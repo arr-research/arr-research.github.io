@@ -111,6 +111,14 @@ class ExternalCitationTests(unittest.TestCase):
         differing["cites"][0]["check"]["outcome"] = "discrepancy"
         self.assertEqual(build_site.citation_check_stamp(differing), "")
 
+    def test_source_version_is_named_apart_from_a_doi(self):
+        self.assertEqual(build_site.source_version_label({"identifier": "arXiv:2611.12289"}, "v1"), "arXiv:2611.12289v1")
+        self.assertEqual(build_site.source_version_label({"identifier": "doi:10.5281/zenodo.1"}, "v1.1.0"), "doi:10.5281/zenodo.1 · v1.1.0")
+        with patch.object(build_site, "EXTERNAL_CITATIONS", self.registry["citations"]), patch.object(build_site, "EXTERNAL_CITED", {}):
+            page = build_site.build_citations("", "")
+        for item in self.registry["citations"]:
+            self.assertIn(build_site.esc(build_site.source_version_label(item, item["source_version"])), page)
+
     def test_nothing_is_shown_without_citations(self):
         with patch.object(build_site, "EXTERNAL_CITATIONS", []):
             self.assertEqual(build_site.external_citations_home(""), "")
