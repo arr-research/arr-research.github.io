@@ -782,6 +782,12 @@ def cited_record_links(cited: dict, base: str) -> tuple[str, str, str]:
     return known.get("title", cited["paper_id"]), page, pdf
 
 
+def source_version_label(item: dict, version: str) -> str:
+    """The citing document's identifier with one of its versions: arXiv appends the version, other sources name it apart."""
+    identifier = item["identifier"]
+    return f"{identifier}{version}" if identifier.startswith("arXiv:") else f"{identifier} · {version}"
+
+
 def external_citation_card(item: dict, base: str) -> str:
     authors = esc(", ".join(author["name"] for author in item["authors"]))
     records = ""
@@ -820,7 +826,7 @@ def external_reference_record(item: dict) -> str:
     if not reference:
         return ""
     rows = "".join(
-        f'<div><dt>{esc(item["identifier"])}{esc(version["version"])}</dt><dd><a href="{esc(version["url"])}" rel="external noopener">Posted {plain_day(version["date"])}</a> · retrieved {plain_day(version["retrieved_on"])} · {"cites AIRR" if version["cites_airr"] else "no longer cites AIRR"}'
+        f'<div><dt>{esc(source_version_label(item, version["version"]))}</dt><dd><a href="{esc(version["url"])}" rel="external noopener">Posted {plain_day(version["date"])}</a> · retrieved {plain_day(version["retrieved_on"])} · {"cites AIRR" if version["cites_airr"] else "no longer cites AIRR"}'
         f'<span class="reference-hash">PDF SHA-256 {esc(version["pdf_sha256"])} · {version["pdf_bytes"]:,} bytes</span></dd></div>'
         for version in reference["versions"]
     )
@@ -874,7 +880,7 @@ def build_citations(base: str, canonical_url: str) -> str:
             compared = ""
             if check:
                 verdict = "Consistent with the record." if check["outcome"] == "consistent" else "Differs from the record."
-                compared = f'<div><dt>Compared with the record</dt><dd><strong>{verdict}</strong> {esc(check["detail"])}<span class="reference-hash">{esc(item["identifier"])}{esc(check["source_version"])} against {esc(cited["paper_id"])} {esc(cited["version"])} · {plain_day(check["checked_on"])} · {esc(check["checked_by"])}</span></dd></div>'
+                compared = f'<div><dt>Compared with the record</dt><dd><strong>{verdict}</strong> {esc(check["detail"])}<span class="reference-hash">{esc(source_version_label(item, check["source_version"]))} against {esc(cited["paper_id"])} {esc(cited["version"])} · {plain_day(check["checked_on"])} · {esc(check["checked_by"])}</span></dd></div>'
             number = f' {esc(cited["reference_number"])}' if cited.get("reference_number") else ""
             cited_blocks += f"""
     <div class="citing-detail">
