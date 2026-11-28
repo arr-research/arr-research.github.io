@@ -540,10 +540,23 @@ def build_subject_page(group: dict, timestamps: dict, base: str, canonical_url: 
     pager += f'<strong>Page {page} of {count} · {len(papers)} records</strong>'
     pager += f'<a href="{root}page/{page+1}/">Next →</a>' if page < count else '<span>Next →</span>'
     pager += '</nav>'
-    content = f'''<section class="page-intro"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{base}/subjects/">Subjects</a><span aria-hidden="true">/</span><span>{esc(group['label'])}</span></nav><h1>{esc(group['label'])}</h1><p>{len(papers)} records · Newest first · Historical imports are labelled separately.</p><a class="text-link" href="{base}/search/?subject={quote(group['key'])}">Search within this subject →</a></section>{pager}<section class="catalogue">{cards}</section>{pager}'''
+    content = f'''<section class="page-intro"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{base}/subjects/">Subjects</a><span aria-hidden="true">/</span><span>{esc(group['label'])}</span></nav><h1>{esc(group['label'])}</h1><p>{len(papers)} open-access records in {esc(group['label'])} on AIRR.SCIENCE · Newest first · Historical imports are labelled separately.</p><a class="text-link" href="{base}/search/?subject={quote(group['key'])}">Search within this subject →</a></section>{pager}<section class="catalogue">{cards}</section>{pager}'''
     suffix = f'/subjects/{group["slug"]}/' + (f'page/{page}/' if page > 1 else '')
     page_label = f" — page {page}" if page > 1 else ""
-    return page_shell(title=f"{group['label']} papers{page_label} — AIRR.SCIENCE", description=f"{len(papers)} open-access records in {group['label']} on AIRR.SCIENCE, newest first, with abstracts, free PDFs and version-specific citations.{page_note(page)}", content=content, base=base, canonical=canonical_url + suffix if canonical_url else "")
+    canon = canonical_url + suffix if canonical_url else ""
+    head_extra = ""
+    if canon:
+        bc = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{canonical_url}/"},
+                {"@type": "ListItem", "position": 2, "name": "Subjects", "item": f"{canonical_url}/subjects/"},
+                {"@type": "ListItem", "position": 3, "name": group["label"], "item": f"{canonical_url}/subjects/{group['slug']}/"},
+            ],
+        }
+        head_extra = f'<script type="application/ld+json">{json.dumps(bc, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>'
+    return page_shell(title=f"{group['label']} papers{page_label} — AIRR.SCIENCE", description=f"{len(papers)} open-access records in {group['label']} on AIRR.SCIENCE, newest first, with abstracts, free PDFs and version-specific citations.{page_note(page)}", content=content, base=base, canonical=canon, head_extra=head_extra)
 
 
 def type_badge(metadata: dict) -> str:
@@ -673,6 +686,21 @@ def scholarly_head(metadata: dict, *, canonical: str, release_url: str = "", pdf
             "encodingFormat": "application/pdf",
         }
     structured_json = json.dumps(structured, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    breadcrumb_script = ""
+    if site_root and canonical:
+        root = site_root.rstrip("/")
+        route_name = "Technical notes" if record_type(metadata) == "technical_note" else "Papers"
+        route_path = record_route(metadata)
+        bc_items = [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{root}/"},
+            {"@type": "ListItem", "position": 2, "name": route_name, "item": f"{root}/{route_path}/"},
+        ]
+        if metadata.get("subjects"):
+            primary_subject = metadata["subjects"][0]
+            bc_items.append({"@type": "ListItem", "position": 3, "name": primary_subject, "item": f"{root}/subjects/{subject_slug(primary_subject)}/"})
+        bc_items.append({"@type": "ListItem", "position": len(bc_items) + 1, "name": title, "item": canonical})
+        bc_json = json.dumps({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": bc_items}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+        breadcrumb_script = f'\n  <script type="application/ld+json">{bc_json}</script>'
     social_tags = "\n  ".join(
         [
             '<meta property="og:type" content="article">',
@@ -685,7 +713,7 @@ def scholarly_head(metadata: dict, *, canonical: str, release_url: str = "", pdf
             f'<meta name="twitter:description" content="{esc(snippet)}">',
         ]
     )
-    return f'{meta_tags}\n  {social_tags}\n  <script type="application/ld+json">{structured_json}</script>'
+    return f'{meta_tags}\n  {social_tags}\n  <script type="application/ld+json">{structured_json}</script>{breadcrumb_script}'
 
 
 def verification_rows(metadata: dict) -> str:
@@ -746,6 +774,7 @@ def paper_card(
     author_lookup: dict[str, dict] | None = None,
     metrics: dict | None = None,
     rating_html: str = "",
+    show_abstract: bool = True,
 ) -> str:
     authors = (
         author_links(metadata, author_lookup, base)
@@ -758,12 +787,13 @@ def paper_card(
         '<p class="working-paper-note"><strong>Working paper.</strong> Citable, but not yet screened for the AIRR collection.</p>'
         if metadata.get("status") == "working_paper" else ""
     )
+    summary_html = f'\n  <p class="paper-summary">{esc(metadata["abstract"])}</p>' if show_abstract else ""
+    card_cls = "paper-card" if show_abstract else "paper-card compact"
     return f"""
-<article class="paper-card">
+<article class="{card_cls}">
   <div class="paper-card-header"><div class="paper-meta">{type_badge(metadata)}{status_badge(metadata['status'])}<span>{esc(metadata['id'])} · {esc(metadata['version'])}</span></div><span class="paper-date">{chronology_label} {display_date(paper_chronology(metadata, timestamp))}</span></div>
   <h3><a href="{base}/{record_route(metadata)}/{quote(metadata['id'])}/">{esc(metadata['title'])}</a> {rating_html}</h3>
-  <div class="paper-byline"><p class="authors">{authors}</p><a class="paper-card-cite" href="{base}{version_path(metadata)}#cite">Cite this version</a></div>
-  <p class="paper-summary">{esc(metadata['abstract'])}</p>
+  <div class="paper-byline"><p class="authors">{authors}</p><a class="paper-card-cite" href="{base}{version_path(metadata)}#cite">Cite this version</a></div>{summary_html}
   {working_note}
 </article>"""
 
@@ -923,7 +953,7 @@ def archive_counts(items: list[tuple[int, str]]) -> str:
 
 
 # The home page lists the newest records so readers see the archive is active.
-HOME_RECENT_LIMIT = 100
+HOME_RECENT_LIMIT = 25
 
 
 def build_home(papers: list, timestamps: dict, base: str, canonical_url: str, author_lookup: dict[str, dict] | None = None, metrics: dict | None = None, author_count: int = 0, google_site_verification: str = "", bing_site_verification: str = "") -> str:
@@ -973,7 +1003,20 @@ def build_home(papers: list, timestamps: dict, base: str, canonical_url: str, au
         verification += f'\n  <meta name="msvalidate.01" content="{esc(bing_site_verification.strip())}">'
     identity = ""
     if canonical:
-        website = {"@context": "https://schema.org", "@type": "WebSite", "@id": f"{canonical}#website", "name": SITE_NAME, "alternateName": ["AIRR", SITE_FULL_NAME, "airr.science"], "url": canonical, "publisher": {"@id": f"{canonical}#organization"}}
+        website = {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "@id": f"{canonical}#website",
+            "name": SITE_NAME,
+            "alternateName": ["AIRR", SITE_FULL_NAME, "airr.science"],
+            "url": canonical,
+            "publisher": {"@id": f"{canonical}#organization"},
+            "potentialAction": {
+                "@type": "SearchAction",
+                "target": {"@type": "EntryPoint", "urlTemplate": f"{canonical}search/?q={{search_term_string}}"},
+                "query-input": "required name=search_term_string",
+            },
+        }
         # The archive's own site is airr.science; the GitHub organisation that hosts its source is a profile of it.
         # Google picked https://arr-research.github.io/ (the pre-domain address, now a 301) as this page's canonical
         # and showed github.com/arr-research for "airr.science"; this states which is the official site.
@@ -1072,7 +1115,7 @@ def build_author_page(profile: dict, author_papers: list, timestamps: dict, metr
         for item in profile.get("links", [])
     )
     cards = "".join(
-        paper_card(paper.metadata, timestamps[(paper.id, paper.version)], base, author_lookup, metrics, rating_html=card_rating(paper, base))
+        paper_card(paper.metadata, timestamps[(paper.id, paper.version)], base, author_lookup, metrics, rating_html=card_rating(paper, base), show_abstract=False)
         for paper in author_papers
     )
     content = f"""
@@ -1351,6 +1394,37 @@ def paper_assessment_section(paper, assessments: list[dict], highlight: dict | N
 </section>"""
 
 
+def build_subject_peer_map(papers: list, limit: int = 6) -> dict[str, list]:
+    """Deterministic related papers within each paper's primary subject to reduce crawl depth and connect the catalogue."""
+    peers: dict[str, list] = {}
+    for group in subject_groups(papers):
+        items = group["papers"]
+        n = len(items)
+        if n < 2:
+            continue
+        for idx, paper in enumerate(items):
+            if paper.id in peers:
+                continue
+            # Only anchor on each paper's first (primary) subject when present
+            primary = paper.metadata.get("subjects", [])
+            if primary and subject_key(primary[0]) != group["key"]:
+                continue
+            chosen = []
+            seen = {paper.id}
+            # Nearby neighbors in the subject ordering (creates a connected ring) plus evenly spaced peers
+            offsets = [-1, 1, -2, 2, n // 3, (2 * n) // 3, -3, 3]
+            for off in offsets:
+                cand = items[(idx + off) % n]
+                if cand.id not in seen:
+                    seen.add(cand.id)
+                    chosen.append(cand)
+                if len(chosen) >= limit:
+                    break
+            if chosen:
+                peers[paper.id] = chosen
+    return peers
+
+
 def build_paper_page(
     paper,
     timestamp: dict,
@@ -1368,6 +1442,7 @@ def build_paper_page(
     assessments: list[dict] | None = None,
     highlight: dict | None = None,
     local_pdf: bool = False,
+    subject_peers: list | None = None,
 ) -> str:
     metadata = paper.metadata
     authors = (
@@ -1438,6 +1513,22 @@ def build_paper_page(
         if related_records
         else ""
     )
+    existing_rel_ids = {item["id"] for item in relationships}
+    peer_items = [p for p in (subject_peers or []) if p.id != metadata["id"] and p.id not in existing_rel_ids]
+    primary_subject_label = metadata.get("subjects", [""])[0] if metadata.get("subjects") else ""
+    subject_peers_html = ""
+    if peer_items and primary_subject_label:
+        peer_li = "".join(
+            f'<li><a href="{base}/{record_route(p.metadata)}/{quote(p.id)}/"><strong>{esc(plain_text(p.metadata["title"]))}</strong></a>'
+            f'<span>{esc(p.id)} · {esc(p.metadata["date"])}</span></li>'
+            for p in peer_items
+        )
+        subject_peers_html = (
+            f'<section class="related-records subject-peers">'
+            f'<h2>More in {esc(primary_subject_label)}</h2><ul>{peer_li}</ul>'
+            f'<p><a class="text-link" href="{base}/subjects/{subject_slug(primary_subject_label)}/">Browse all {esc(primary_subject_label)} papers →</a></p>'
+            f'</section>'
+        )
     route = record_route(metadata)
     root_url = f"{base}/{route}/{quote(metadata['id'])}/"
     history_items = []
@@ -1541,6 +1632,18 @@ def build_paper_page(
     if originality:
         credit_notice = {'independent_agent': 'Independent-agent contribution; identity is self-declared.', 'anonymous': 'Anonymous or pseudonymous contribution.'}.get(metadata.get('publication_mode'), 'Documented originality review.')
         originality_section = f'<section class="callout agent-entry"><h2>Originality and provenance</h2><p>{credit_notice} An editor recorded no unresolved concerns in the sources checked on {esc(originality["checked_at"][:10])}, under {esc(originality["policy"])}.</p><p>{esc(originality["limitations"])}</p><p class="fingerprint">Exact PDF: {esc(originality["manuscript_sha256"])}</p></section>'
+    top_assessment_html = ""
+    top_aggregate = paper_rating(paper, assessments)
+    if top_aggregate is not None:
+        evidence_brief = "; ".join(top_aggregate["evidence_reasons"][:2])
+        top_assessment_html = (
+            f'<aside class="assessment-lead" aria-label="AIRR frontier-model assessment summary">'
+            f'<strong>AIRR Assessment: {top_aggregate["score"]:.2f} / 10.00 ({esc(top_aggregate["tier"])})</strong> · '
+            f'{top_aggregate["count"]} independent model{"s" if top_aggregate["count"] != 1 else ""} '
+            f'(range {top_aggregate["minimum"]:.2f}–{top_aggregate["maximum"]:.2f}). '
+            f'{esc(evidence_brief)}. '
+            f'<a href="#model-assessments">Read full model reports →</a></aside>'
+        )
     content = f"""
 <article class="paper-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{base}/">Home</a><span aria-hidden="true">/</span><a href="{base}/{route}/">{'Technical notes' if route == 'notes' else 'Papers'}</a><span aria-hidden="true">/</span><span>{esc(metadata['id'])}</span></nav>
@@ -1552,6 +1655,7 @@ def build_paper_page(
   <p class="paper-authors">{authors}</p>
   {originality_section}
   {review_status(metadata)}
+  {top_assessment_html}
   <div class="paper-head">
     <section class="abstract"><span>{summary_label}</span><p>{esc(metadata['abstract'])}</p></section>
     <aside class="paper-actions" aria-label="Read and cite this version"><div class="download-row">{''.join(links)}</div>{paper_facts(metadata, timestamp, subjects)}</aside>
@@ -1568,6 +1672,7 @@ def build_paper_page(
   </div>
   {note_section}
   {related_section}
+  {subject_peers_html}
   {paper_cited_by(metadata['id'], base)}
   <section class="disclosure" id="disclosures"><h2>AI assistance statement</h2><p>{disclosure_text(metadata['ai_assistance']['statement'])}</p></section>
   <section class="screening-record"><h2>Frontier-model screening</h2><p>Status: <strong>{esc(metadata['screening']['status'])}</strong>. Any listed reports correspond to this exact version under {esc(metadata['screening']['protocol'])}; no absent assessment is represented as a pass.</p><ul>{evaluators}</ul></section>
@@ -1829,7 +1934,8 @@ def build_submit(
         f"{canonical_url}/submit/" if page_number == 1 else f"{canonical_url}/submit/page/{page_number}/"
     ) if canonical_url else ""
     title = "Submit your paper without an account — AIRR.SCIENCE" if page_number == 1 else f"Most-read papers, page {page_number} — AIRR.SCIENCE"
-    return page_shell(title=title, description=f"Submit a paper privately to AIRR.SCIENCE and browse the paper index ordered by canonical PDF downloads. Activity is not a scientific-quality score.{page_note(page_number)}", content=content, base=base, canonical=canonical)
+    robots_extra = '<meta name="robots" content="noindex, follow">' if page_number > 1 else ""
+    return page_shell(title=title, description=f"Submit a paper privately to AIRR.SCIENCE and browse the paper index ordered by canonical PDF downloads. Activity is not a scientific-quality score.{page_note(page_number)}", content=content, base=base, canonical=canonical, head_extra=robots_extra)
 
 
 def build_agents(base: str, canonical_url: str, intake_url: str = '') -> str:
@@ -2024,6 +2130,11 @@ def write_sitemaps(papers: list, groups: dict, profiles: list[dict], canonical_u
         f"{canonical_url}/governance/",
         f"{canonical_url}/contact/",
     ]
+    # Prioritize original AIRR papers ahead of historical imports and pagination so crawlers index unique records first.
+    original_papers = [paper for paper in papers if not isinstance(paper.metadata.get("archival_source"), dict)]
+    imported_papers = [paper for paper in papers if isinstance(paper.metadata.get("archival_source"), dict)]
+    urls.extend(f"{canonical_url}/{record_route(paper.metadata)}/{paper.id}/" for paper in original_papers)
+    urls.extend(f"{canonical_url}/{record_route(paper.metadata)}/{paper.id}/" for paper in imported_papers)
     urls.extend(f"{canonical_url}/authors/{profile['id']}/" for profile in profiles)
     for group in subject_groups(papers):
         root = f"{canonical_url}/subjects/{group['slug']}/"
@@ -2031,9 +2142,6 @@ def write_sitemaps(papers: list, groups: dict, profiles: list[dict], canonical_u
         urls.extend(f"{root}page/{page}/" for page in range(2, (len(group['papers']) + 49) // 50 + 1))
     paper_page_count = max(1, (sum(paper.record_type == "research_paper" for paper in papers) + 49) // 50)
     urls.extend(f"{canonical_url}/papers/page/{page}/" for page in range(2, paper_page_count + 1))
-    submit_page_count = max(1, (sum(paper.record_type == "research_paper" for paper in papers) + 49) // 50)
-    urls.extend(f"{canonical_url}/submit/page/{page}/" for page in range(2, submit_page_count + 1))
-    urls.extend(f"{canonical_url}/{record_route(paper.metadata)}/{paper.id}/" for paper in papers)
     lastmod: dict[str, str] = {}
     if timestamps is not None:
         for paper in papers:
@@ -2389,6 +2497,7 @@ def main() -> int:
     write(OUTPUT_DIR / "terms" / "index.html", build_terms(base, canonical_url))
     write(OUTPUT_DIR / "governance" / "index.html", build_governance(base, canonical_url))
     write(OUTPUT_DIR / "contact" / "index.html", build_contact(base, canonical_url))
+    subject_peer_lookup = build_subject_peer_map(papers)
     for paper in papers:
         version_timestamps = [entry for (paper_id, _), entry in timestamps.items() if paper_id == paper.id]
         source_versions = {version.version: version for version in groups[paper.id]}
@@ -2415,6 +2524,7 @@ def main() -> int:
                 assessments,
                 highlight_lookup.get((paper.id, paper.version)),
                 local_pdf=(paper.id, paper.version) in local_pdfs,
+                subject_peers=subject_peer_lookup.get(paper.id, []),
             ),
         )
         for version in groups[paper.id]:
@@ -2437,6 +2547,7 @@ def main() -> int:
                     assessments,
                     highlight_lookup.get((version.id, version.version)),
                     local_pdf=(version.id, version.version) in local_pdfs,
+                    subject_peers=subject_peer_lookup.get(paper.id, []),
                 ),
             )
 
