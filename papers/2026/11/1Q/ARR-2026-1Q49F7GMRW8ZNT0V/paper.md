@@ -63,8 +63,7 @@ n :=
 {diag(x1, . . . , xn) : Re(x k)>0 for allk∈[n]}(and its univariate diagonal restrictionP λ(x;M) :=
 2020Mathematics Subject Classification.Primary 15A15, 15A45; Secondary 05E05, 26C10, 30C15.
 Key words and phrases.Immanants, Hurwitz stability, half-plane property, Schur complement, positive-real func-
-tions, Young lattice, Catalan polynomials.
-ORCID: 0009-0006-7494-9040. Manuscript licensed under CC-BY-4.0. Verification suite and figure scripts licensed
+tions, Young lattice, Catalan polynomials.. Manuscript licensed under CC-BY-4.0. Verification suite and figure scripts licensed
 under MIT and archived athttps://github.com/lluiseriksson/immanant-hurwitz-stability(releasev1.0.1).
 1
 AIRR.SCIENCE  ·  ARR-2026-1Q49F7GMRW8ZNT0V v1  [Mathematics]  28 Nov 2026
@@ -445,9 +444,12 @@ Z− 1
 
 ≺ 1
 4I⇐⇒
-Z− 1
+
+
+Z− 1
 2I
-
+
+
 op < 1
 2,
 whereZ:=T −1. Consequently, the normalized Rayleigh quotientw:= (v ∗
