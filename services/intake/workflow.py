@@ -91,6 +91,8 @@ def migrate(db):
         if name not in columns:
             db.execute(f"ALTER TABLE submissions ADD COLUMN {name} {definition}")
     db.commit()
+    from .editorial_api import migrate as migrate_editorial_api
+    migrate_editorial_api(db)
 
 
 def install(app, a):
@@ -284,6 +286,8 @@ def install(app, a):
     install_review_operations(app, a, case, current_plan)
     from .external_editorial import install as install_external_editorial
     install_external_editorial(app, a, case)
+    from .editorial_api import install as install_editorial_api
+    install_editorial_api(app, a)
 
     @app.post('/admin/submission/<submission_id>/founder-authorship')
     @a.editor_required
