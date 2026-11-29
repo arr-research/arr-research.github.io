@@ -321,7 +321,7 @@ def page_shell(*, title: str, description: str, content: str, base: str, canonic
   <footer>
     {submission_invitation(base, PUBLIC_INTAKE_URL, compact=True)}
     <p><strong>AIRR.SCIENCE</strong> is an open research archive operated by Lluis Eriksson, an independent researcher in Sweden. Every version is preserved and citable. Before admission, a paper is checked by named AI models and approved by the editor; this screening is not peer review. <a href="{base}/governance/">Governance and conflicts</a>.</p>
-    <p><a href="{base}/catalog.json">Machine-readable catalogue (CC0)</a> · <a href="{base}/feed.xml">Atom feed</a> · <a href="{base}/registry/model-assessments.json">Model assessments</a> · {f'<a href="{base}/citations/">Papers citing AIRR</a> · ' if EXTERNAL_CITATIONS else ''}<a href="{base}/authors/index.json">Author registry (CC0)</a> · <a href="{base}/metrics.json">Activity snapshot (CC0)</a> · <a href="{base}/registry/record-timestamps.json">Exact record timestamps (CC0)</a> · <a href="{base}/protocol/">Verification protocol</a> · <a href="{base}/licensing/">Licensing</a> · <a href="{base}/privacy/">Privacy</a> · <a href="{base}/terms/">Deposit terms</a> · <a href="{base}/contact/">Contact and complaints</a> · <a href="https://github.com/arr-research/arr-research.github.io">Source (AGPL)</a></p>
+    <p><a href="{base}/catalog.json">Machine-readable catalogue (CC0)</a> · <a href="{base}/feed.xml">Atom feed</a> · <a href="https://zenodo.org/communities/airr-science/" rel="external noopener">Zenodo Community (DataCite DOIs &amp; OAI-PMH)</a> · <a href="{base}/registry/model-assessments.json">Model assessments</a> · {f'<a href="{base}/citations/">Papers citing AIRR</a> · ' if EXTERNAL_CITATIONS else ''}<a href="{base}/authors/index.json">Author registry (CC0)</a> · <a href="{base}/metrics.json">Activity snapshot (CC0)</a> · <a href="{base}/registry/record-timestamps.json">Exact record timestamps (CC0)</a> · <a href="{base}/protocol/">Verification protocol</a> · <a href="{base}/licensing/">Licensing</a> · <a href="{base}/privacy/">Privacy</a> · <a href="{base}/terms/">Deposit terms</a> · <a href="{base}/contact/">Contact and complaints</a> · <a href="https://github.com/arr-research/arr-research.github.io">Source (AGPL)</a></p>
     <p class="brand-credit"><a href="https://erikssonai.se/" rel="noopener" aria-label="Eriksson Lärande &amp; AI"><img src="{base}/assets/eriksson-logo.svg" alt="Eriksson Lärande &amp; AI" width="107" height="27" loading="lazy"></a></p>
   </footer>
   {PAGE_COUNTER}
@@ -536,7 +536,7 @@ def build_subjects(papers: list, base: str, canonical_url: str) -> str:
     return page_shell(title="Research subjects — AIRR.SCIENCE", description="Find research fields across all disciplines, including subjects available for future submissions, and browse the AIRR catalogue.", content=content, base=base, canonical=f"{canonical_url}/subjects/" if canonical_url else "", head_extra=f'<script src="{base}/assets/subjects.js?v={version}" defer></script>')
 
 
-def build_subject_page(group: dict, timestamps: dict, base: str, canonical_url: str, author_lookup: dict, metrics: dict, page: int = 1) -> str:
+def build_subject_page(group: dict, timestamps: dict, base: str, canonical_url: str, author_lookup: dict, metrics: dict, page: int = 1, assessments: list[dict] | None = None) -> str:
     papers = group["papers"]
     count = max(1, (len(papers) + 49) // 50)
     root = f'{base}/subjects/{group["slug"]}/'
@@ -547,7 +547,39 @@ def build_subject_page(group: dict, timestamps: dict, base: str, canonical_url: 
     pager += f'<strong>Page {page} of {count} · {len(papers)} records</strong>'
     pager += f'<a href="{root}page/{page+1}/">Next →</a>' if page < count else '<span>Next →</span>'
     pager += '</nav>'
-    content = f'''<section class="page-intro"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{base}/subjects/">Subjects</a><span aria-hidden="true">/</span><span>{esc(group['label'])}</span></nav><h1>{esc(group['label'])}</h1><p>{len(papers)} open-access records in {esc(group['label'])} on AIRR.SCIENCE · Newest first · Historical imports are labelled separately.</p><a class="text-link" href="{base}/search/?subject={quote(group['key'])}">Search within this subject →</a></section>{pager}<section class="catalogue">{cards}</section>{pager}'''
+    originals = [p for p in papers if not isinstance(p.metadata.get("archival_source"), dict) and p.metadata.get("status") != "withdrawn"]
+    doi_originals = [p for p in originals if p.metadata.get("doi")]
+    subject_highlights_html = ""
+    if page == 1 and originals:
+        top_rated = featured_ranked_papers(originals, assessments, min_score=6.0)[:6]
+        strip = (
+            f'<div class="featured-summary-strip">'
+            f'<span><strong>{len(originals)}</strong> original AIRR papers</span>'
+            f'<span><strong>{len(doi_originals)}</strong> with official DataCite DOIs</span>'
+            f'<span><strong>{sum(1 for _, a in top_rated if a["score"] >= 7.0)}</strong> featured (7.00+)</span>'
+            f'</div>'
+        )
+        spotlight_cards = []
+        for p, agg in top_rated:
+            url = f"{base}/{record_route(p.metadata)}/{quote(p.id)}/"
+            doi_tag = ' · DOI' if p.metadata.get("doi") else ""
+            spotlight_cards.append(
+                f'<article class="featured-card">'
+                f'<div class="featured-card-top"><span class="featured-score">{agg["score"]:.2f} / 10 · {esc(agg["tier"])}</span><span>{esc(p.id)}{doi_tag}</span></div>'
+                f'<h3><a href="{url}">{esc(plain_text(p.metadata["title"]))}</a></h3>'
+                f'<p>{esc(summary(p.metadata["abstract"], limit=165))}</p>'
+                f'<div class="featured-card-meta">n={agg["count"]} model{"s" if agg["count"] != 1 else ""} · {esc(p.metadata["date"])}</div>'
+                f'</article>'
+            )
+        spotlight_section = (
+            f'<section class="featured-home" aria-label="Top-rated papers in {esc(group["label"])}">'
+            f'<div class="section-heading"><div><span>Recommended entry points</span><h2>Top-rated papers in {esc(group["label"])}</h2></div>'
+            f'<a href="{base}/featured/">All featured papers →</a></div>'
+            f'<div class="featured-grid">{"".join(spotlight_cards)}</div>'
+            f'</section>'
+        ) if spotlight_cards else ""
+        subject_highlights_html = strip + spotlight_section
+    content = f'''<section class="page-intro"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{base}/subjects/">Subjects</a><span aria-hidden="true">/</span><span>{esc(group['label'])}</span></nav><h1>{esc(group['label'])}</h1><p>{len(papers)} open-access records in {esc(group['label'])} on AIRR.SCIENCE ({len(originals)} original AIRR manuscripts, {len(doi_originals)} with official DataCite DOIs via Zenodo). Historical imports are labelled separately.</p><div class="browse-tools"><a href="{base}/search/?subject={quote(group['key'])}">Search within {esc(group['label'])}</a><a href="{base}/featured/">Featured papers</a><a href="https://zenodo.org/communities/airr-science/" rel="external noopener">Zenodo Community (OAI-PMH)</a></div></section>{subject_highlights_html}{pager}<section class="catalogue">{cards}</section>{pager}'''
     suffix = f'/subjects/{group["slug"]}/' + (f'page/{page}/' if page > 1 else '')
     page_label = f" — page {page}" if page > 1 else ""
     canon = canonical_url + suffix if canonical_url else ""
@@ -562,8 +594,31 @@ def build_subject_page(group: dict, timestamps: dict, base: str, canonical_url: 
                 {"@type": "ListItem", "position": 3, "name": group["label"], "item": f"{canonical_url}/subjects/{group['slug']}/"},
             ],
         }
-        head_extra = f'<script type="application/ld+json">{json.dumps(bc, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>'
-    return page_shell(title=f"{group['label']} papers{page_label} — AIRR.SCIENCE", description=f"{len(papers)} open-access records in {group['label']} on AIRR.SCIENCE, newest first, with abstracts, free PDFs and version-specific citations.{page_note(page)}", content=content, base=base, canonical=canon, head_extra=head_extra)
+        collection = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"{group['label']} papers — AIRR.SCIENCE",
+            "url": canon,
+            "description": f"{len(originals)} original open-access research papers in {group['label']} on AIRR.SCIENCE.",
+            "mainEntity": {
+                "@type": "ItemList",
+                "numberOfItems": len(originals),
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": pos,
+                        "url": f"{canonical_url}/{record_route(p.metadata)}/{p.id}/",
+                        "name": plain_text(p.metadata["title"]),
+                    }
+                    for pos, p in enumerate(originals[:50], start=1)
+                ],
+            },
+        }
+        head_extra = (
+            f'<script type="application/ld+json">{json.dumps(bc, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>\n  '
+            f'<script type="application/ld+json">{json.dumps(collection, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>'
+        )
+    return page_shell(title=f"{group['label']} papers{page_label} — AIRR.SCIENCE", description=f"{len(originals)} original open-access research papers in {group['label']} on AIRR.SCIENCE ({len(doi_originals)} with official DataCite DOIs), with abstracts, free PDFs and citations.{page_note(page)}", content=content, base=base, canonical=canon, head_extra=head_extra)
 
 
 def type_badge(metadata: dict) -> str:
@@ -720,7 +775,16 @@ def scholarly_head(metadata: dict, *, canonical: str, release_url: str = "", pdf
             f'<meta name="twitter:description" content="{esc(snippet)}">',
         ]
     )
-    return f'{meta_tags}\n  {social_tags}\n  <script type="application/ld+json">{structured_json}</script>{breadcrumb_script}'
+    signposting: list[str] = []
+    if metadata.get("doi"):
+        signposting.append(f'<link rel="cite-as" href="https://doi.org/{esc(metadata["doi"])}">')
+    if pdf_url:
+        signposting.append(f'<link rel="item" type="application/pdf" href="{esc(pdf_url)}">')
+    if site_root and canonical:
+        csl_url = site_root.rstrip("/") + version_path(metadata) + "citation.csl.json"
+        signposting.append(f'<link rel="describedby" type="application/vnd.citationstyles.csl+json" href="{esc(csl_url)}">')
+    signposting_tags = ("\n  " + "\n  ".join(signposting)) if signposting else ""
+    return f'{meta_tags}{signposting_tags}\n  {social_tags}\n  <script type="application/ld+json">{structured_json}</script>{breadcrumb_script}'
 
 
 def verification_rows(metadata: dict) -> str:
@@ -1054,7 +1118,7 @@ def build_featured(
   <span>Curated landmark &amp; high-impact research</span>
   <h1>Featured papers on AIRR.SCIENCE</h1>
   <p>Original, screened research papers with the highest capability-weighted frontier-model assessment scores on their exact hashed PDFs (and zero unresolved material objections). Historical imports are excluded. Model scores are transparent evidence, not peer review. <a href="{base}/assessments/#rating-method">Rating methodology →</a></p>
-  <div class="browse-tools"><a href="{base}/assessments/">Full assessment ranking</a><a href="{base}/papers/">All research papers</a><a href="{base}/subjects/">Browse by subject</a></div>
+  <div class="browse-tools"><a href="{base}/assessments/">Full assessment ranking</a><a href="{base}/papers/">All research papers</a><a href="{base}/subjects/">Browse by subject</a><a href="https://zenodo.org/communities/airr-science/" rel="external noopener">Zenodo Community (OAI-PMH)</a></div>
 </section>
 {summary_strip}
 <section class="catalogue">{cards}</section>
@@ -1159,7 +1223,7 @@ def build_home(papers: list, timestamps: dict, base: str, canonical_url: str, au
         # The archive's own site is airr.science; the GitHub organisation that hosts its source is a profile of it.
         # Google picked https://arr-research.github.io/ (the pre-domain address, now a 301) as this page's canonical
         # and showed github.com/arr-research for "airr.science"; this states which is the official site.
-        organization = {"@context": "https://schema.org", "@type": "Organization", "@id": f"{canonical}#organization", "name": SITE_NAME, "alternateName": ["AIRR", SITE_FULL_NAME], "url": canonical, "logo": f"{canonical}assets/airr-logo.png", "sameAs": ["https://github.com/arr-research"]}
+        organization = {"@context": "https://schema.org", "@type": "Organization", "@id": f"{canonical}#organization", "name": SITE_NAME, "alternateName": ["AIRR", SITE_FULL_NAME], "url": canonical, "logo": f"{canonical}assets/airr-logo.png", "sameAs": ["https://github.com/arr-research", "https://zenodo.org/communities/airr-science/"]}
         structured = json.dumps(website, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
         structured_organization = json.dumps(organization, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
         identity = f'<meta property="og:type" content="website">\n  <meta property="og:title" content="{SITE_NAME} — {esc(SITE_FULL_NAME)}">\n  <meta property="og:url" content="{esc(canonical)}">\n  <script type="application/ld+json">{structured}</script>\n  <script type="application/ld+json">{structured_organization}</script>'
@@ -2553,7 +2617,7 @@ def main() -> int:
             destination = OUTPUT_DIR / "subjects" / group["slug"]
             if page > 1:
                 destination = destination / "page" / str(page)
-            write(destination / "index.html", build_subject_page(group, timestamps, base, canonical_url, author_lookup, metrics, page))
+            write(destination / "index.html", build_subject_page(group, timestamps, base, canonical_url, author_lookup, metrics, page, assessments))
     shutil.copy2(SITE_DIR / "arr-logo.png", OUTPUT_DIR / "assets" / "arr-logo.png")
     shutil.copy2(SITE_DIR / "airr-logo.png", OUTPUT_DIR / "assets" / "airr-logo.png")
     for icon in ("favicon.ico", "favicon.svg", "favicon-96x96.png", "apple-touch-icon.png"):
