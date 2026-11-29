@@ -1355,11 +1355,13 @@ def build_author_page(profile: dict, author_papers: list, timestamps: dict, metr
         paper_card(paper.metadata, timestamps[(paper.id, paper.version)], base, author_lookup, metrics, rating_html=card_rating(paper, base), show_abstract=False)
         for paper in author_papers
     )
+    doi_count = sum(1 for paper in author_papers if paper.metadata.get("doi"))
+    doi_stat = f"<div><strong>{doi_count}</strong><span>DataCite DOIs</span></div>" if doi_count else ""
     content = f"""
 <article class="author-page">
   <div class="author-overview">
     <header class="author-header"><span>AIRR author profile</span><h1>{esc(profile['name'])}</h1><p class="affiliation">{esc(profile.get('affiliation', ''))}</p><p>{esc(profile.get('bio', ''))}</p><div class="profile-links">{links}</div></header>
-    <section class="profile-stats" aria-label="Author activity"><div><strong>{totals['papers']}</strong><span>AIRR records</span></div><div><strong>{metric_number(totals['pdf_downloads'])}</strong><span>PDF downloads</span></div><div><strong>{metric_number(totals['page_views'])}</strong><span>page views</span></div></section>
+    <section class="profile-stats" aria-label="Author activity"><div><strong>{totals['papers']}</strong><span>AIRR records</span></div>{doi_stat}<div><strong>{metric_number(totals['pdf_downloads'])}</strong><span>PDF downloads</span></div><div><strong>{metric_number(totals['page_views'])}</strong><span>page views</span></div></section>
   </div>
   <div class="section-heading"><div><span>Publications</span><h2>All AIRR records</h2></div><a href="{base}/rankings/">Activity rankings</a></div>
   <section class="catalogue">{cards}</section>
@@ -1367,9 +1369,34 @@ def build_author_page(profile: dict, author_papers: list, timestamps: dict, metr
 """
     canonical = f"{canonical_url}/authors/{profile['id']}/" if canonical_url else ""
     same_as = [item["url"] for item in profile.get("links", [])]
-    structured = json.dumps({"@context": "https://schema.org", "@type": "Person", "name": profile["name"], "url": canonical, "affiliation": profile.get("affiliation", ""), "sameAs": same_as}, ensure_ascii=False).replace("</", "<\\/")
+    person_entity = {
+        "@type": "Person",
+        "name": profile["name"],
+        "url": canonical,
+        "affiliation": profile.get("affiliation", ""),
+        "sameAs": same_as,
+    }
+    profile_page = {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        "name": f"{profile['name']} — AIRR.SCIENCE",
+        "url": canonical,
+        "mainEntity": person_entity,
+    }
+    head_scripts = f'<script type="application/ld+json">{json.dumps(profile_page, ensure_ascii=False).replace("</", "<\\/")}</script>'
+    if canonical_url:
+        breadcrumb = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{canonical_url}/"},
+                {"@type": "ListItem", "position": 2, "name": "Authors", "item": f"{canonical_url}/authors/"},
+                {"@type": "ListItem", "position": 3, "name": profile["name"], "item": canonical},
+            ],
+        }
+        head_scripts += f'\n  <script type="application/ld+json">{json.dumps(breadcrumb, ensure_ascii=False).replace("</", "<\\/")}</script>'
     record_count = f"{totals['papers']} open-access {'record' if totals['papers'] == 1 else 'records'} with free PDFs and citations on AIRR.SCIENCE."
-    return page_shell(title=f"{profile['name']} — research papers — AIRR.SCIENCE", description=f"{profile.get('bio', 'AIRR author profile.')} {record_count}", content=content, base=base, canonical=canonical, head_extra=f'<script type="application/ld+json">{structured}</script>')
+    return page_shell(title=f"{profile['name']} — research papers — AIRR.SCIENCE", description=f"{profile.get('bio', 'AIRR author profile.')} {record_count}", content=content, base=base, canonical=canonical, head_extra=head_scripts)
 
 
 def ranking_rows(items: list[tuple[str, str, int]], base: str) -> str:
@@ -2518,6 +2545,9 @@ def write_llm_guides(papers: list, canonical_url: str) -> None:
         "## Machine-readable resources",
         "",
         f"- [Featured landmark papers]({canonical_url}/featured/)",
+        "- [Official Zenodo Community (DataCite DOIs)](https://zenodo.org/communities/airr-science/)",
+        "- [OAI-PMH 2.0 Harvesting Endpoint (OpenAIRE / BASE / CORE)](https://zenodo.org/oai2d?verb=ListIdentifiers&metadataPrefix=oai_dc&set=user-airr-science)",
+        f"- [External DataCite DOI Registry]({canonical_url}/registry/external-dois.json)",
         f"- [Catalogue JSON]({canonical_url}/catalog.json)",
         f"- [Catalogue NDJSON]({canonical_url}/catalog.ndjson)",
         f"- [Partition index]({canonical_url}/catalog/index.json)",
@@ -2537,6 +2567,7 @@ def write_llm_guides(papers: list, canonical_url: str) -> None:
     ]
     records = [
         f"- [{paper.metadata['title']}]({canonical_url}/{record_route(paper.metadata)}/{paper.id}/) — {paper.id} {paper.version}"
+        + (f" · DOI: https://doi.org/{paper.metadata['doi']}" if paper.metadata.get("doi") else "")
         for paper in papers
     ]
     write(OUTPUT_DIR / "llms.txt", "\n".join(intro + records) + "\n")
@@ -2548,6 +2579,7 @@ def write_llm_guides(papers: list, canonical_url: str) -> None:
                 f"### {paper.metadata['title']}",
                 "",
                 f"- Identifier: {paper.id} {paper.version}",
+                *([f"- DOI: https://doi.org/{paper.metadata['doi']}"] if paper.metadata.get("doi") else []),
                 f"- Authors: {', '.join(author['name'] for author in paper.metadata['authors'])}",
                 f"- Date: {paper.metadata['date']}",
                 f"- URL: {canonical_url}/{record_route(paper.metadata)}/{paper.id}/",

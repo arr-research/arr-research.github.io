@@ -671,6 +671,29 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
         self.assertIn("transfer operator satisfies", out)
         self.assertNotIn("References", out)
 
+    def test_author_profile_page_jsonld_and_doi_stat(self):
+        self.paper.metadata["doi"] = "10.5281/zenodo.24641636"
+        profile = {
+            "id": "test-author",
+            "name": "Test Author",
+            "affiliation": "Independent Researcher, Östersund, Sweden",
+            "bio": "Researcher.",
+            "links": [{"label": "GitHub", "url": "https://github.com/example"}],
+        }
+        metrics = {"papers": {}, "views": {"available": False}}
+        rendered = build_site.build_author_page(
+            profile,
+            [self.paper],
+            {(self.paper.id, self.paper.version): self.timestamp},
+            metrics,
+            {"Test Author": profile},
+            "/preview",
+            SITE,
+        )
+        self.assertIn('"@type": "ProfilePage"', rendered)
+        self.assertIn('"@type": "BreadcrumbList"', rendered)
+        self.assertIn("DataCite DOIs", rendered)
+
 
 if __name__ == "__main__":
     unittest.main()
