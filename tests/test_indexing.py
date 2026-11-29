@@ -16,6 +16,7 @@ import xml.etree.ElementTree as ET
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import arrlib
 import build_site
 import check_site_indexing
 import paper_preview_html
@@ -240,6 +241,30 @@ class IndexingTests(unittest.TestCase):
         self.assertIn('<link rel="describedby" type="application/vnd.citationstyles.csl+json"', text)
         card = build_site.paper_card(self.paper.metadata, self.timestamp, "/preview")
         self.assertIn('class="badge badge-doi"', card)
+
+    def test_external_doi_registry_overlay(self):
+        reg_path = self.root / "external-dois.json"
+        reg_path.write_text(
+            json.dumps(
+                {
+                    "schema_version": "1.0",
+                    "records": [
+                        {
+                            "id": self.paper.id,
+                            "version": self.paper.version,
+                            "doi": "10.5281/zenodo.24648072",
+                            "source": "zenodo",
+                        }
+                    ],
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.assertEqual(arrlib.validate_external_dois([self.paper], reg_path), [])
+        dois = arrlib.load_external_dois(reg_path)
+        merged = arrlib.apply_external_dois([self.paper], dois)
+        self.assertEqual(merged[0].metadata["doi"], "10.5281/zenodo.24648072")
+        self.assertNotIn("doi", self.paper.metadata)  # original metadata stays untouched
 
     def test_tex_is_readable_in_discovery_metadata_and_verbatim_on_the_page(self):
         self.paper.metadata["title"] = "The cost at inertia $(m,n)$ for $\\kappa_d$"

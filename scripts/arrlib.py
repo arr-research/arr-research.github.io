@@ -14,6 +14,8 @@ from typing import Any, Iterable
 ROOT = Path(__file__).resolve().parents[1]
 PAPERS_DIR = ROOT / "papers"
 TIMESTAMP_REGISTRY_PATH = ROOT / "registry" / "record-timestamps.json"
+EXTERNAL_DOI_REGISTRY_PATH = ROOT / "registry" / "external-dois.json"
+DOI_PATTERN = re.compile(r"^10\.\d{4,9}/[-._;()/:A-Za-z0-9]+$")
 ID_PATTERN = re.compile(r"^ARR-(\d{4})-([0-9A-HJKMNP-TV-Z]{16})$")
 UUID_PATTERN = r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}"
 RECORD_ID_PATTERN = re.compile(rf"^arr:record:{UUID_PATTERN}$")
@@ -190,6 +192,66 @@ def validate_record_timestamps(papers: Iterable[Paper], path: Path = TIMESTAMP_R
         elif any(field in item for field in ("published_at", "publication_timestamp_basis", "release_tag")):
             errors.append(f"{prefix}: pending records cannot claim release publication fields")
     return errors
+
+
+def load_external_dois(path: Path = EXTERNAL_DOI_REGISTRY_PATH) -> dict[tuple[str, str], str]:
+    """Load official DataCite DOIs for hash-pinned records from registry/external-dois.json."""
+    if not path.is_file():
+        return {}
+    registry = load_json(path)
+    if registry.get("schema_version") != "1.0" or not isinstance(registry.get("records"), list):
+        raise ValueError("external DOI registry must contain schema_version 1.0 and a records array")
+    records: dict[tuple[str, str], str] = {}
+    for index, item in enumerate(registry["records"]):
+        if not isinstance(item, dict):
+            raise ValueError(f"external DOI registry record {index} must be an object")
+        paper_id = item.get("id")
+        version = item.get("version")
+        doi = item.get("doi")
+        if not isinstance(paper_id, str) or not ID_PATTERN.fullmatch(paper_id):
+            raise ValueError(f"external DOI registry record {index}: invalid id")
+        if not isinstance(version, str) or not VERSION_PATTERN.fullmatch(version):
+            raise ValueError(f"external DOI registry record {index}: invalid version")
+        if not isinstance(doi, str) or not DOI_PATTERN.fullmatch(doi):
+            raise ValueError(f"external DOI registry record {index}: invalid DOI")
+        key = (paper_id, version)
+        if key in records:
+            raise ValueError(f"duplicate external DOI registry entry for {paper_id} {version}")
+        records[key] = doi
+    return records
+
+
+def validate_external_dois(papers: Iterable[Paper], path: Path = EXTERNAL_DOI_REGISTRY_PATH) -> list[str]:
+    if not path.is_file():
+        return []
+    try:
+        records = load_external_dois(path)
+    except (OSError, ValueError, json.JSONDecodeError) as error:
+        return [f"registry/external-dois.json: {error}"]
+    by_key = {(paper.id, paper.version): paper for paper in papers}
+    errors: list[str] = []
+    for key, doi in sorted(records.items()):
+        paper = by_key.get(key)
+        if paper is None:
+            errors.append(f"external DOI registry: unknown record {key[0]} {key[1]}")
+            continue
+        inline_doi = paper.metadata.get("doi")
+        if inline_doi and inline_doi != doi:
+            errors.append(f"external DOI registry: {key[0]} {key[1]} conflicts with inline metadata doi ({inline_doi})")
+    return errors
+
+
+def apply_external_dois(papers: Iterable[Paper], external_dois: dict[tuple[str, str], str]) -> list[Paper]:
+    if not external_dois:
+        return list(papers)
+    merged: list[Paper] = []
+    for paper in papers:
+        doi = external_dois.get((paper.id, paper.version))
+        if doi and not paper.metadata.get("doi"):
+            merged.append(Paper(paper.path, {**paper.metadata, "doi": doi}))
+        else:
+            merged.append(paper)
+    return merged
 
 
 def _required_string(metadata: dict[str, Any], field: str, errors: list[str]) -> None:
