@@ -658,6 +658,19 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
         self.assertEqual(rendered.count("ARR-2026-7M6W8M2FQQ8YFBTZ"), 2)  # once in href, once in <small>
         self.assertNotIn("Duplicate incoming", rendered)
 
+    def test_markdown_and_alternate_tex_fallback_in_key_results(self):
+        (self.paper.path / "paper.md").write_text(
+            "## 1. Introduction\n\n## 2. Main spectral gap bound\n\n"
+            "**Theorem 1 (Spectral gap).** For every finite lattice $G$, the transfer operator satisfies $\\lambda_1 \\ge c > 0$ uniformly in volume.\n\n"
+            "## References\n\n- Foo 2025\n",
+            encoding="utf-8",
+        )
+        out = paper_preview_html.render_manuscript_highlights(self.paper, [])
+        self.assertIn('id="key-results"', out)
+        self.assertIn("Main spectral gap bound", out)
+        self.assertIn("transfer operator satisfies", out)
+        self.assertNotIn("References", out)
+
 
 if __name__ == "__main__":
     unittest.main()
