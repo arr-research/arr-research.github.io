@@ -18,8 +18,11 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import build_site
 import check_site_indexing
+import paper_preview_html
+import ping_websub
 import site_pdfs
 import test_validation
+import zenodo_deposit
 
 
 PDF = b"%PDF-1.7\nexact version bytes\n%%EOF\n"
@@ -488,6 +491,97 @@ process.stdout.write(JSON.stringify(log));
         (root / "sitemap.xml").write_text(f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{canonical}</loc></url></urlset>')
         (root / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n")
         self.assertEqual(check_site_indexing.check_site(root, SITE), ([], 1, 0))
+
+    def test_historical_mirror_is_noindex_and_excluded_from_sitemap_and_feed(self):
+        self.historical()
+        self.paper.metadata["archival_source"].update(
+            mirror_release_url="https://github.com/arr-research/arr-research.github.io/releases/tag/bulk",
+            first_submitted_at="2025-12-01T10:00:00+00:00",
+            mirrored_version="v1",
+            versions=[{"version": "v1", "submitted_at": "2025-12-01T10:00:00+00:00", "pdf_url": "https://example.test/old.pdf"}],
+        )
+        text = self.render()
+        page = check_site_indexing.Page(text)
+        self.assertEqual(page.meta.get("robots"), ["noindex, follow"])
+        with patch.object(build_site, "OUTPUT_DIR", self.root):
+            build_site.write_sitemaps([self.paper], {self.paper.id: [self.paper]}, [], SITE)
+            build_site.write_atom_feed([self.paper], {(self.paper.id, self.paper.version): self.timestamp}, SITE, set())
+        sitemap_text = (self.root / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertIn(f"{SITE}/featured/", sitemap_text)
+        self.assertNotIn(f"{SITE}/papers/{self.paper.id}/", sitemap_text)
+        feed_text = (self.root / "feed.xml").read_text(encoding="utf-8")
+        self.assertIn('rel="hub" href="https://pubsubhubbub.appspot.com/"', feed_text)
+        self.assertNotIn(self.paper.id, feed_text)
+        # Checker passes when a noindex mirror is excluded from sitemap, and fails if included.
+        root = self.root / "site-mirror"
+        page_dir = root / "papers" / self.paper.id
+        page_dir.mkdir(parents=True)
+        (page_dir / "index.html").write_text(text, encoding="utf-8")
+        (page_dir / f"{self.paper.id}-v1.pdf").write_bytes(PDF)
+        (root / "sitemap.xml").write_text(f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>', encoding="utf-8")
+        (root / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+        self.assertEqual(check_site_indexing.check_site(root, SITE), ([], 1, 1))
+        canonical = f"{SITE}/papers/{self.paper.id}/"
+        (root / "sitemap.xml").write_text(
+            f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>{canonical}</loc></url></urlset>',
+            encoding="utf-8",
+        )
+        errors, _, _ = check_site_indexing.check_site(root, SITE)
+        self.assertTrue(any("noindex" in error for error in errors))
+
+    def test_tex_highlights_extract_sections_and_theorems_into_key_results(self):
+        (self.paper.path / "paper.tex").write_text(
+            r"""\begin{document}
+\section{Introduction}
+Some intro text.
+\section{Main Spectral Bound for $\kappa_d$}
+\begin{theorem}[Spectral Collapse]
+\label{thm:main}
+For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$, the backward heat-flow threshold satisfies $\tau_*(p) \le \frac{1}{2} \Delta(p)$ with equality iff the roots are symmetric.
+\end{theorem}
+\section{References}
+\end{document}
+""",
+            encoding="utf-8",
+        )
+        extracted = paper_preview_html.extract_tex_highlights(self.paper.path)
+        self.assertEqual(extracted["sections"], ["Introduction", "Main Spectral Bound for κ_d"])
+        self.assertEqual(len(extracted["theorems"]), 1)
+        self.assertEqual(extracted["theorems"][0]["title"], "Spectral Collapse")
+        self.assertIn("ℝ[x]", extracted["theorems"][0]["body"])
+        self.assertNotIn("\\label", extracted["theorems"][0]["body"])
+        rendered = self.render()
+        self.assertIn('id="key-results"', rendered)
+        self.assertIn("Spectral Collapse", rendered)
+        self.assertIn('<a href="#key-results">Key results</a>', rendered)
+
+    def test_featured_page_and_zenodo_metadata_builder(self):
+        html_out = build_site.build_featured(
+            [self.paper],
+            {(self.paper.id, self.paper.version): self.timestamp},
+            [],
+            "/preview",
+            SITE,
+        )
+        self.assertIn('"@type":"CollectionPage"', html_out)
+        self.assertIn("Featured papers on AIRR.SCIENCE", html_out)
+        envelope = zenodo_deposit.build_zenodo_metadata(
+            self.paper,
+            {"Test Author": {"affiliation": "Independent", "orcid": "0009-0006-7494-9040"}},
+            site_root="https://airr.science",
+        )
+        meta = envelope["metadata"]
+        self.assertEqual(meta["upload_type"], "publication")
+        self.assertEqual(meta["publication_type"], "preprint")
+        self.assertEqual(meta["creators"][0]["orcid"], "0009-0006-7494-9040")
+        self.assertTrue(
+            any(
+                rel["relation"] == "isIdenticalTo" and rel["identifier"] == f"https://airr.science/papers/{self.paper.id}/"
+                for rel in meta["related_identifiers"]
+            )
+        )
+        with self.assertRaises(ValueError):
+            ping_websub.ping_hub("http://insecure.example/feed.xml")
 
 
 if __name__ == "__main__":

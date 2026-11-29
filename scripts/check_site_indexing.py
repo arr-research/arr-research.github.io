@@ -88,7 +88,11 @@ def check_site(root: Path, site_url: str) -> tuple[list[str], int, int]:
                     errors.append(f"{label}: canonical URL points at a different page")
                 else:
                     own_url = f"{site_url.rstrip('/')}/{path.parent.relative_to(root).as_posix()}/"
-            if page.canonical not in sitemap_urls:
+            is_noindex = any("noindex" in value.lower() for value in page.meta.get("robots", []))
+            if is_noindex:
+                if page.canonical in sitemap_urls:
+                    errors.append(f"{label}: noindex page must not appear in sitemap")
+            elif page.canonical not in sitemap_urls:
                 errors.append(f"{label}: canonical URL is missing from sitemap")
             for pdf in page.meta.get("citation_pdf_url", []):
                 pdf_count += 1

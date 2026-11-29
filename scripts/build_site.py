@@ -16,6 +16,7 @@ from pathlib import Path
 from urllib.parse import quote, urlsplit
 
 from site_pdfs import published_pdf
+from paper_preview_html import render_manuscript_highlights
 from donationlib import load_donation_url as load_verified_donation_url
 from citationlib import citation_exports, version_path
 from subjectlib import vocabulary, public_vocabulary, subject_counts, record_subject_ids
@@ -301,6 +302,7 @@ def page_shell(*, title: str, description: str, content: str, base: str, canonic
     </a>
     <nav aria-label="Primary navigation">
       <a href="{base}/papers/">Papers</a>
+      <a href="{base}/featured/">Featured</a>
       <a href="{base}/search/">Search</a>
       <a href="{base}/subjects/">Subjects</a>
       <a href="{base}/authors/">Authors</a>
@@ -954,9 +956,133 @@ def archive_counts(items: list[tuple[int, str]]) -> str:
 
 # The home page lists the newest records so readers see the archive is active.
 HOME_RECENT_LIMIT = 25
+FEATURED_MIN_SCORE = 7.0
+HOME_FEATURED_LIMIT = 6
 
 
-def build_home(papers: list, timestamps: dict, base: str, canonical_url: str, author_lookup: dict[str, dict] | None = None, metrics: dict | None = None, author_count: int = 0, google_site_verification: str = "", bing_site_verification: str = "") -> str:
+def featured_ranked_papers(papers: list, assessments: list[dict] | None, min_score: float = FEATURED_MIN_SCORE) -> list[tuple[object, dict]]:
+    """Return original, non-withdrawn papers ranked by capability-weighted assessment score."""
+    if not assessments:
+        return []
+    ranked: list[tuple[object, dict]] = []
+    for paper in papers:
+        if isinstance(paper.metadata.get("archival_source"), dict):
+            continue
+        if paper.metadata.get("status") not in {"accepted", "corrected"}:
+            continue
+        aggregate = paper_rating(paper, assessments)
+        if aggregate is not None and not aggregate.get("material_objection_report_ids"):
+            ranked.append((paper, aggregate))
+    ranked.sort(key=lambda item: (-item[1]["score"], -item[1]["count"], item[0].metadata["date"], item[0].id))
+    high_impact = [item for item in ranked if item[1]["score"] >= min_score]
+    return high_impact if len(high_impact) >= 10 else ranked
+
+
+def featured_home_section(papers: list, assessments: list[dict] | None, base: str) -> str:
+    featured = featured_ranked_papers(papers, assessments)
+    if not featured:
+        return ""
+    cards = []
+    for paper, aggregate in featured[:HOME_FEATURED_LIMIT]:
+        url = f"{base}/{record_route(paper.metadata)}/{quote(paper.id)}/"
+        primary_subject = paper.metadata.get("subjects", [""])[0] if paper.metadata.get("subjects") else ""
+        snippet = summary(paper.metadata["abstract"], limit=175)
+        cards.append(
+            f'<article class="featured-card">'
+            f'<div class="featured-card-top"><span class="featured-score">{aggregate["score"]:.2f} / 10 · {esc(aggregate["tier"])}</span><span>{esc(paper.id)}</span></div>'
+            f'<h3><a href="{url}">{esc(plain_text(paper.metadata["title"]))}</a></h3>'
+            f'<p>{esc(snippet)}</p>'
+            f'<div class="featured-card-meta">{esc(primary_subject)}{" · " if primary_subject else ""}n={aggregate["count"]} model{"s" if aggregate["count"] != 1 else ""} · {esc(paper.metadata["date"])}</div>'
+            f'</article>'
+        )
+    return (
+        f'<section class="featured-home" aria-label="Featured top-rated research">'
+        f'<div class="section-heading"><div><span>Landmark &amp; high-impact research</span><h2>Top-rated screened papers</h2></div>'
+        f'<a href="{base}/featured/">All {len(featured)} featured papers →</a></div>'
+        f'<div class="featured-grid">{"".join(cards)}</div>'
+        f'</section>'
+    )
+
+
+def build_featured(
+    papers: list,
+    timestamps: dict,
+    assessments: list[dict],
+    base: str,
+    canonical_url: str,
+    author_lookup: dict[str, dict] | None = None,
+    metrics: dict | None = None,
+) -> str:
+    featured = featured_ranked_papers(papers, assessments)
+    cards = "".join(
+        paper_card(
+            paper.metadata,
+            timestamps[(paper.id, paper.version)],
+            base,
+            author_lookup,
+            metrics,
+            rating_html=card_rating(paper, base),
+        )
+        for paper, _ in featured
+    )
+    if not cards:
+        cards = '<section class="empty-state compact"><h2>No featured papers yet.</h2><p>Original screened papers with published exact-version model assessments appear here.</p></section>'
+    landmark_count = sum(1 for _, agg in featured if agg["score"] >= 8.0)
+    strong_count = sum(1 for _, agg in featured if 7.5 <= agg["score"] < 8.0)
+    notable_count = sum(1 for _, agg in featured if 7.0 <= agg["score"] < 7.5)
+    summary_strip = (
+        f'<div class="featured-summary-strip">'
+        f'<span><strong>{len(featured)}</strong> curated original papers</span>'
+        f'<span><strong>{landmark_count}</strong> rated 8.00+</span>'
+        f'<span><strong>{strong_count}</strong> rated 7.50–7.99</span>'
+        f'<span><strong>{notable_count}</strong> rated 7.00–7.49</span>'
+        f'</div>'
+    )
+    content = f"""
+<section class="page-intro">
+  <span>Curated landmark &amp; high-impact research</span>
+  <h1>Featured papers on AIRR.SCIENCE</h1>
+  <p>Original, screened research papers with the highest capability-weighted frontier-model assessment scores on their exact hashed PDFs (and zero unresolved material objections). Historical imports are excluded. Model scores are transparent evidence, not peer review. <a href="{base}/assessments/#rating-method">Rating methodology →</a></p>
+  <div class="browse-tools"><a href="{base}/assessments/">Full assessment ranking</a><a href="{base}/papers/">All research papers</a><a href="{base}/subjects/">Browse by subject</a></div>
+</section>
+{summary_strip}
+<section class="catalogue">{cards}</section>
+"""
+    canonical = f"{canonical_url}/featured/" if canonical_url else ""
+    head_extra = ""
+    if canonical:
+        item_list = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": "Featured research papers — AIRR.SCIENCE",
+            "url": canonical,
+            "description": f"{len(featured)} top-rated, screened open-access research papers on AIRR.SCIENCE.",
+            "mainEntity": {
+                "@type": "ItemList",
+                "numberOfItems": len(featured),
+                "itemListElement": [
+                    {
+                        "@type": "ListItem",
+                        "position": pos,
+                        "url": f"{canonical_url}/{record_route(paper.metadata)}/{paper.id}/",
+                        "name": plain_text(paper.metadata["title"]),
+                    }
+                    for pos, (paper, _) in enumerate(featured[:100], start=1)
+                ],
+            },
+        }
+        head_extra = f'<script type="application/ld+json">{json.dumps(item_list, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>'
+    return page_shell(
+        title="Featured research papers — AIRR.SCIENCE",
+        description=f"Curated index of the {len(featured)} highest-rated original open-access research papers in mathematics, physics and computer science on AIRR.SCIENCE.",
+        content=content,
+        base=base,
+        canonical=canonical,
+        head_extra=head_extra,
+    )
+
+
+def build_home(papers: list, timestamps: dict, base: str, canonical_url: str, author_lookup: dict[str, dict] | None = None, metrics: dict | None = None, author_count: int = 0, google_site_verification: str = "", bing_site_verification: str = "", assessments: list[dict] | None = None) -> str:
     accepted_papers = sum(p.metadata["status"] in {"accepted", "corrected"} and p.record_type == "research_paper" for p in papers)
     working_papers = sum(p.metadata["status"] == "working_paper" and p.record_type == "research_paper" for p in papers)
     archived_papers = sum(p.metadata["status"] == "archived" and p.record_type == "research_paper" for p in papers)
@@ -985,6 +1111,7 @@ def build_home(papers: list, timestamps: dict, base: str, canonical_url: str, au
 {submission_invitation(base, PUBLIC_INTAKE_URL)}
 <section class="archive-responsibility" aria-label="Scholarly standards"><h2>A scholarly record carries responsibility.</h2><p>AIRR provides citable records and metadata for discovery by services such as Google Scholar. Help protect the archive’s reputation: submit serious research, support your claims, cite accurately and state limitations. Indexing is decided by each service and does not imply scientific endorsement.</p><p><strong>Minimum standards apply to every paper.</strong> AIRR reserves the right to decline publication or withdraw published work that fails its minimum standards of scholarly relevance, clarity, evidence or integrity, including Working papers. <a href="{base}/protocol/#minimum-standards">Read the publication and withdrawal standards →</a></p></section>
 <nav class="home-subjects" aria-label="Research subjects"><span class="eyebrow">Subjects</span><div class="subject-strip">{subject_links(papers, base, 6)}</div><a class="home-all-subjects" href="{base}/subjects/">All subjects →</a></nav>
+{featured_home_section(papers, assessments, base)}
 {external_citations_home(base)}
 <section class="recent"><div class="section-heading"><div><span>Catalogue</span><h2>Latest research</h2></div><a href="{base}/papers/">View papers</a></div>{recent}</section>
 <section class="stats" aria-label="Archive statistics">
@@ -1644,6 +1771,9 @@ def build_paper_page(
             f'{esc(evidence_brief)}. '
             f'<a href="#model-assessments">Read full model reports →</a></aside>'
         )
+    manuscript_highlights = render_manuscript_highlights(paper, assessments)
+    jump_key_results = '<a href="#key-results">Key results</a>' if manuscript_highlights else ""
+    robots_tag = '<meta name="robots" content="noindex, follow">\n  ' if isinstance(archival, dict) else ""
     content = f"""
 <article class="paper-page">
   <nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{base}/">Home</a><span aria-hidden="true">/</span><a href="{base}/{route}/">{'Technical notes' if route == 'notes' else 'Papers'}</a><span aria-hidden="true">/</span><span>{esc(metadata['id'])}</span></nav>
@@ -1660,7 +1790,8 @@ def build_paper_page(
     <section class="abstract"><span>{summary_label}</span><p>{esc(metadata['abstract'])}</p></section>
     <aside class="paper-actions" aria-label="Read and cite this version"><div class="download-row">{''.join(links)}</div>{paper_facts(metadata, timestamp, subjects)}</aside>
   </div>
-  <nav class="paper-jump" aria-label="On this page"><a href="#cite">Cite</a><a href="#versions">Versions</a><a href="#evidence">Verification</a><a href="#model-assessments">Assessments</a><a href="#disclosures">Disclosures</a></nav>
+  <nav class="paper-jump" aria-label="On this page">{jump_key_results}<a href="#cite">Cite</a><a href="#versions">Versions</a><a href="#evidence">Verification</a><a href="#model-assessments">Assessments</a><a href="#disclosures">Disclosures</a></nav>
+  {manuscript_highlights}
   {preview}
   {citation_section}
   {version_history}
@@ -1687,7 +1818,7 @@ def build_paper_page(
         content=content,
         base=base,
         canonical=search_canonical,
-        head_extra=scholarly_head(metadata, canonical=canonical, release_url=release_url or "", pdf_url=citation_pdf_url, online_date=timestamp.get("published_at", ""), site_root=canonical_url) + f'\n  <script src="{base}/assets/reader.js?v={reader_version}" defer></script>',
+        head_extra=robots_tag + scholarly_head(metadata, canonical=canonical, release_url=release_url or "", pdf_url=citation_pdf_url, online_date=timestamp.get("published_at", ""), site_root=canonical_url) + f'\n  <script src="{base}/assets/reader.js?v={reader_version}" defer></script>',
     )
 
 
@@ -2111,6 +2242,7 @@ def write_sitemaps(papers: list, groups: dict, profiles: list[dict], canonical_u
     # scheduled builds and unrelated new papers must not invent freshness signals.
     urls = [
         f"{canonical_url}/",
+        f"{canonical_url}/featured/",
         f"{canonical_url}/papers/",
         f"{canonical_url}/search/",
         f"{canonical_url}/subjects/",
@@ -2130,11 +2262,9 @@ def write_sitemaps(papers: list, groups: dict, profiles: list[dict], canonical_u
         f"{canonical_url}/governance/",
         f"{canonical_url}/contact/",
     ]
-    # Prioritize original AIRR papers ahead of historical imports and pagination so crawlers index unique records first.
+    # Keep sitemap.xml focused exclusively on original AIRR papers (historical ai.viXra mirrors are marked noindex, follow).
     original_papers = [paper for paper in papers if not isinstance(paper.metadata.get("archival_source"), dict)]
-    imported_papers = [paper for paper in papers if isinstance(paper.metadata.get("archival_source"), dict)]
     urls.extend(f"{canonical_url}/{record_route(paper.metadata)}/{paper.id}/" for paper in original_papers)
-    urls.extend(f"{canonical_url}/{record_route(paper.metadata)}/{paper.id}/" for paper in imported_papers)
     urls.extend(f"{canonical_url}/authors/{profile['id']}/" for profile in profiles)
     for group in subject_groups(papers):
         root = f"{canonical_url}/subjects/{group['slug']}/"
@@ -2144,20 +2274,20 @@ def write_sitemaps(papers: list, groups: dict, profiles: list[dict], canonical_u
     urls.extend(f"{canonical_url}/papers/page/{page}/" for page in range(2, paper_page_count + 1))
     lastmod: dict[str, str] = {}
     if timestamps is not None:
-        for paper in papers:
+        for paper in original_papers:
             route = record_route(paper.metadata)
             latest, released = page_update_times(paper, groups[paper.id], timestamps, assessments or [])
             if latest:
                 lastmod[f"{canonical_url}/{route}/{paper.id}/"] = latest
             for version, released_at in released.items():
                 lastmod[f"{canonical_url}/{route}/{paper.id}/versions/{version}/"] = released_at
-    for paper in papers:
+    for paper in original_papers:
         route = record_route(paper.metadata)
         # The permanent page of the current version declares the record page as its canonical, so only older versions are listed.
         urls.extend(
             f"{canonical_url}/{route}/{paper.id}/versions/{version.version}/"
             for version in groups[paper.id]
-            if version.version != paper.version
+            if version.version != paper.version and not isinstance(version.metadata.get("archival_source"), dict)
         )
     def entry(url: str) -> str:
         return f"  <url><loc>{esc(url)}</loc>" + (f"<lastmod>{esc(lastmod[url])}</lastmod>" if url in lastmod else "") + "</url>\n"
@@ -2181,8 +2311,9 @@ def write_sitemaps(papers: list, groups: dict, profiles: list[dict], canonical_u
 def write_atom_feed(papers: list, timestamps: dict, canonical_url: str, local_pdfs: set[tuple[str, str]], limit: int = 100) -> None:
     if not canonical_url:
         return
+    original_papers = [paper for paper in papers if not isinstance(paper.metadata.get("archival_source"), dict)]
     ordered = sorted(
-        papers,
+        original_papers,
         key=lambda p: (chronology_time(timestamps[(p.id, p.version)]), p.id),
         reverse=True,
     )[:limit]
@@ -2197,6 +2328,7 @@ def write_atom_feed(papers: list, timestamps: dict, canonical_url: str, local_pd
         f"  <title>{esc(SITE_NAME)} — {esc(SITE_FULL_NAME)}</title>",
         "  <subtitle>Open-access, versioned research records with formal verification, exact provenance, and transparent AI screening.</subtitle>",
         f'  <link rel="self" type="application/atom+xml" href="{esc(canonical_url)}/feed.xml"/>',
+        '  <link rel="hub" href="https://pubsubhubbub.appspot.com/"/>',
         f'  <link rel="alternate" type="text/html" href="{esc(canonical_url)}/"/>',
         f"  <updated>{esc(feed_updated)}</updated>",
     ]
@@ -2252,6 +2384,7 @@ def write_llm_guides(papers: list, canonical_url: str) -> None:
         "",
         "## Machine-readable resources",
         "",
+        f"- [Featured landmark papers]({canonical_url}/featured/)",
         f"- [Catalogue JSON]({canonical_url}/catalog.json)",
         f"- [Catalogue NDJSON]({canonical_url}/catalog.ndjson)",
         f"- [Partition index]({canonical_url}/catalog/index.json)",
@@ -2432,7 +2565,8 @@ def main() -> int:
         shutil.copy2(EXTERNAL_CITATIONS_FILE, OUTPUT_DIR / "registry" / "external-citations.json")
     write(OUTPUT_DIR / "citations" / "index.html", build_citations(base, canonical_url))
 
-    write(OUTPUT_DIR / "index.html", build_home(papers, timestamps, base, canonical_url, author_lookup, metrics, len(profiles), args.google_site_verification, args.bing_site_verification))
+    write(OUTPUT_DIR / "index.html", build_home(papers, timestamps, base, canonical_url, author_lookup, metrics, len(profiles), args.google_site_verification, args.bing_site_verification, assessments))
+    write(OUTPUT_DIR / "featured" / "index.html", build_featured(papers, timestamps, assessments, base, canonical_url, author_lookup, metrics))
     research_count = sum(paper.record_type == "research_paper" for paper in papers)
     paper_page_count = max(1, (research_count + 49) // 50)
     for page_number in range(1, paper_page_count + 1):
