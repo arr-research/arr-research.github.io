@@ -1,0 +1,1 @@
+Manuscript files (`paper.pdf`, `paper.tex`, `paper.md`, `paper.txt`, `references.bib`) are licensed under CC-BY-4.0. Metadata is CC0-1.0. Source code (`src/`, `tests/`) and data (`data/`) are licensed under MIT.
