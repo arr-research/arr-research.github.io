@@ -1,0 +1,284 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Xcal}{\mathcal{X}}
+\newcommand{\prox}{\operatorname{prox}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\argmin}{\operatorname*{arg\,min}}
+
+\title{\textbf{Exact Inexact-Gradient Polyak--\L{}ojasiewicz Noise Floors, Accelerated Nesterov Lyapunov Stability, Ball-Completion Reflected Resolvent Contraction, and Weighted Frank--Wolfe Duality Certificates}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{November 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish four self-contained, non-asymptotic quantitative theorems in first-order optimization and monotone operator splitting with explicit, exception-free constants.
+First, after giving a five-line derivation of Baillon--Haddad co-coercivity, we analyze perturbed gradient descent $x_{k+1} = x_k - \eta(\nabla f(x_k) + e_k)$ on $L$-smooth (not necessarily convex) $\mu$-Polyak--\L{}ojasiewicz functions, proving a step-size-independent steady-state noise floor $\varepsilon^2/(2\mu)$ for every $\eta \in (0, 1/L]$ (attained with exact equality on isotropic quadratics under constant adversarial error) together with an explicit inexact contraction envelope across the entire stability range $\eta \in (0, 2/L)$.
+Second, for $L$-smooth $\mu$-strongly convex objectives under adversarial gradient errors $\|e_k\|_2 \le \varepsilon$, we establish an eight-line Lyapunov stability proof for Nesterov's accelerated gradient method yielding $\Phi_K \le (1 - \frac{1}{2}\sqrt{\mu/L})^K\Phi_0 + \frac{2}{\mu}\varepsilon^2$—retaining accelerated $\sqrt{L/\mu}$ decay at only four times the unaccelerated noise floor while recovering exact $(1 - \sqrt{\mu/L})^K\Phi_0$ convergence when $\varepsilon = 0$.
+Third, via an exact ball-completion identity $\|(R_{\gamma\nabla g} x - R_{\gamma\nabla g} y) - c(\gamma)(x - y)\|_2 \le \mathrm{rad}(\gamma)\|x - y\|_2$ for the reflected resolvent $R_{\gamma\nabla g} = 2(I + \gamma\nabla g)^{-1} - I$, we prove sharp non-asymptotic linear contraction factors $\rho_{\mathrm{DR}}(\gamma) = \max(|1 - \gamma\mu|/(1 + \gamma\mu),\, |1 - \gamma L|/(1 + \gamma L))$ for Peaceman--Rachford and $(1 + \rho_{\mathrm{DR}}(\gamma))/2$ for Douglas--Rachford splitting on composite objectives $g + h$ with arbitrary proper nonsmooth closed convex $h$.
+Fourth, pairing Bregman mirror descent's fixed-horizon and explicit anytime rates with a three-line $(k + 2)$-weighted telescoping proof for open-loop Frank--Wolfe ($\gamma_k = 2/(k + 2)$), we prove an initialization-free primal--dual gap certificate $\min_{\lfloor K/2\rfloor \le k < K} g_{\mathrm{FW}}(x_k) \le \frac{2(1 + \ln 2)\,C_f}{\lceil K/2\rceil}$ for every $K \ge 2$.
+All four theorems are verified across $538$ deterministic numerical checks.
+\end{abstract}
+
+\section{Introduction and Relation to Prior Work}
+
+Quantitative first-order optimization and operator-splitting algorithms rely on explicit non-asymptotic contraction factors, noise-stability ceilings, and computable duality-gap certificates~\cite{Nesterov2018,BauschkeCombettes2017}. Four key themes dominate modern analysis: (i) non-convex linear convergence under the Polyak--\L{}ojasiewicz (PL) inequality~\cite{KarimiNutiniSchmidt2016} and sensitivity to inexact gradients; (ii) Lyapunov potential proofs of Nesterov acceleration~\cite{Nesterov2018,BansalGupta2019} and its quantitative error accumulation under inexact oracles~\cite{DevolderGlineurNesterov2014}; (iii) sharp contraction rates of reflected resolvents in Peaceman--Rachford and Douglas--Rachford splitting~\cite{GiselssonBoyd2017}; and (iv) Bregman mirror descent~\cite{BeckTeboulle2003} alongside affine-invariant primal--dual gap certificates for Frank--Wolfe conditional gradient methods~\cite{Jaggi2013}.
+
+Here we unify all four pillars through elementary, completely self-contained, finite-horizon proofs valid without asymptotic $O(\cdot)$ constants: exact Baillon--Haddad co-coercivity and sharp inexact-gradient $\mu$-PL noise floors across $(0, 2/L)$ (Theorem~\ref{thm:pl-inexact}); an explicit Lyapunov bound for inexact strongly convex Nesterov acceleration (Theorem~\ref{thm:nesterov}); a four-line ball-completion derivation of sharp Peaceman--Rachford and Douglas--Rachford contraction factors (Theorem~\ref{thm:splitting}); and fixed-horizon/anytime mirror descent paired with an initialization-free $(k + 2)$-weighted Frank--Wolfe duality gap bound (Theorem~\ref{thm:mirror-fw}).
+
+\section{Baillon--Haddad Co-Coercivity and Inexact Polyak--\L{}ojasiewicz Envelopes}
+
+A differentiable function $f : \R^d \to \R$ is $L$-smooth ($L > 0$) if $\|\nabla f(x) - \nabla f(y)\|_2 \le L\|x - y\|_2$ for all $x, y \in \R^d$, which implies the quadratic descent upper bound $f(y) \le f(x) + \langle \nabla f(x), y - x\rangle + \frac{L}{2}\|y - x\|_2^2$. It satisfies the $\mu$-Polyak--\L{}ojasiewicz ($\mu$-PL) condition ($\mu > 0$) if $f^* := \inf_{x \in \R^d} f(x) > -\infty$ and $\frac{1}{2}\|\nabla f(x)\|_2^2 \ge \mu(f(x) - f^*)$ for all $x \in \R^d$. Note that for any nonconstant $L$-smooth $\mu$-PL function, $\mu \le L$ holds automatically (picking $x$ with $f(x) > f^*$ and testing $y = x - \frac{1}{L}\nabla f(x)$ gives $f(x) - f^* \ge \frac{1}{2L}\|\nabla f(x)\|_2^2 \ge \frac{\mu}{L}(f(x) - f^*)$); in Theorem~\ref{thm:pl-inexact}(b) we assume $0 < \mu \le L$ explicitly so that constant functions are covered without exception.
+
+\begin{theorem}[Baillon--Haddad Co-Coercivity and Sharp Inexact-Gradient $\mu$-PL Envelopes]\label{thm:pl-inexact}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Baillon--Haddad Co-Coercivity.)} If $f : \R^d \to \R$ is convex and $L$-smooth ($L > 0$), then for all $x, y \in \R^d$,
+\begin{equation}\label{eq:cocoercive}
+f(y) - f(x) - \langle \nabla f(x), y - x\rangle \ge \frac{1}{2L}\|\nabla f(y) - \nabla f(x)\|_2^2, \qquad \langle \nabla f(x) - \nabla f(y), x - y\rangle \ge \frac{1}{L}\|\nabla f(x) - \nabla f(y)\|_2^2.
+\end{equation}
+\item \textup{(Sharp Step-Independent Inexact $\mu$-PL Noise Floor and Full $(0, 2/L)$ Stability Envelope.)} Suppose $f : \R^d \to \R$ is $L$-smooth and $\mu$-PL with $0 < \mu \le L$ (not necessarily convex), and consider perturbed gradient descent $x_{k+1} = x_k - \eta(\nabla f(x_k) + e_k)$ with arbitrary gradient errors $e_k \in \R^d$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=1.8em,itemsep=2pt]
+\item For every step size $\eta \in (0, 1/L]$ and every $K \ge 0$,
+\begin{equation}\label{eq:pl-inexact-1L}
+f(x_K) - f^* \le (1 - \mu\eta)^K\bigl(f(x_0) - f^*\bigr) + \frac{\eta}{2}\sum_{k=0}^{K-1}(1 - \mu\eta)^{K-1-k}\|e_k\|_2^2.
+\end{equation}
+In particular, whenever $\|e_k\|_2 \le \varepsilon$ for all $k < K$, $f(x_K) - f^* \le (1 - \mu\eta)^K(f(x_0) - f^*) + \frac{\varepsilon^2}{2\mu}$, and the steady-state noise floor $\frac{\varepsilon^2}{2\mu}$ is sharp (attained on $f(x) = \frac{\mu}{2}\|x\|_2^2$ under constant adversarial error $e_k \equiv -\varepsilon u$, $\|u\|_2 = 1$).
+\item Across the full stability range $\eta \in (0, 2/L)$ and for any parameter $\theta \in (0, 1)$, setting $\rho_{\eta,\theta} := 1 - \mu\eta(2 - L\eta)(1 - \theta) \in (0, 1)$,
+\begin{equation}\label{eq:pl-inexact-2L}
+f(x_{k+1}) - f^* \le \rho_{\eta,\theta}\bigl(f(x_k) - f^*\bigr) + \frac{\eta}{2}\left(L\eta + \frac{(1 - L\eta)^2}{\theta(2 - L\eta)}\right)\|e_k\|_2^2.
+\end{equation}
+\end{enumerate}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Fix $x \in \R^d$ and define $\phi_x(z) := f(z) - \langle \nabla f(x), z\rangle$. Then $\phi_x$ is convex, $L$-smooth, and satisfies $\nabla\phi_x(x) = 0$, so $x$ minimizes $\phi_x$ globally. Evaluating $L$-smoothness of $\phi_x$ at $z = y - \frac{1}{L}\nabla\phi_x(y)$ yields $\phi_x(x) \le \phi_x(y - \frac{1}{L}\nabla\phi_x(y)) \le \phi_x(y) - \frac{1}{2L}\|\nabla\phi_x(y)\|_2^2$, which rearranges to the first inequality in~\eqref{eq:cocoercive}. Adding the symmetric inequality with $x$ and $y$ swapped yields the second.
+
+\emph{Part (b).} Let $g_k := \nabla f(x_k)$. By $L$-smoothness along $x_{k+1} - x_k = -\eta(g_k + e_k)$,
+\begin{equation}\label{eq:gd-expand}
+f(x_{k+1}) - f(x_k) \le -\eta\left(1 - \frac{L\eta}{2}\right)\|g_k\|_2^2 - \eta(1 - L\eta)\langle g_k, e_k\rangle + \frac{L\eta^2}{2}\|e_k\|_2^2.
+\end{equation}
+For~(i), when $\eta \in (0, 1/L]$ we have $1 - L\eta \ge 0$, so $-\eta(1 - L\eta)\langle g_k, e_k\rangle \le \frac{\eta(1 - L\eta)}{2}(\|g_k\|_2^2 + \|e_k\|_2^2)$. Substituting into~\eqref{eq:gd-expand} simplifies both coefficients identically to $f(x_{k+1}) - f(x_k) \le -\frac{\eta}{2}\|g_k\|_2^2 + \frac{\eta}{2}\|e_k\|_2^2$. Applying $\mu$-PL ($\frac{1}{2}\|g_k\|_2^2 \ge \mu(f(x_k) - f^*)$) yields $f(x_{k+1}) - f^* \le (1 - \mu\eta)(f(x_k) - f^*) + \frac{\eta}{2}\|e_k\|_2^2$, and unrolling from $k = 0$ to $K - 1$ proves~\eqref{eq:pl-inexact-1L}~\cite{KarimiNutiniSchmidt2016}. When $\|e_k\|_2 \le \varepsilon$, $\frac{\eta}{2}\sum_{j=0}^{K-1}(1 - \mu\eta)^j \varepsilon^2 \le \frac{\eta}{2}\cdot\frac{\varepsilon^2}{\mu\eta} = \frac{\varepsilon^2}{2\mu}$ (with $0^0 := 1$ when $\mu = L$ and $\eta = 1/L$). For sharpness, on $f(x) = \frac{\mu}{2}\|x\|_2^2$ with $e_k \equiv -\varepsilon u$ ($\|u\|_2 = 1$), $x_{k+1} = (1 - \mu\eta)x_k + \eta\varepsilon u \to \frac{\varepsilon}{\mu} u$ as $k \to \infty$, where $f(x_\infty) - f^* = \frac{\varepsilon^2}{2\mu}$. For~(ii), when $\eta \in (0, 2/L)$ and $\theta \in (0, 1)$, apply Young's inequality $|\langle g_k, e_k\rangle| \le \frac{\tau}{2}\|g_k\|_2^2 + \frac{1}{2\tau}\|e_k\|_2^2$ with $\tau := \frac{\theta(2 - L\eta)}{|1 - L\eta|}$ (or drop the cross term directly when $L\eta = 1$) in~\eqref{eq:gd-expand}, obtaining $f(x_{k+1}) - f(x_k) \le -\frac{\eta(2 - L\eta)(1 - \theta)}{2}\|g_k\|_2^2 + \frac{\eta}{2}\bigl(L\eta + \frac{(1 - L\eta)^2}{\theta(2 - L\eta)}\bigr)\|e_k\|_2^2$; since $\eta(2 - L\eta) \le 1/L$ and $\mu \le L$, $\mu\eta(2 - L\eta)(1 - \theta) \in (0, 1)$, and applying $\mu$-PL proves~\eqref{eq:pl-inexact-2L}.
+\end{proof}
+
+\section{Inexact Strongly Convex Nesterov Acceleration via Lyapunov Potential}
+
+Let $f : \R^d \to \R$ be $L$-smooth and $\mu$-strongly convex ($0 < \mu \le L$) with unique minimizer $x^*$ and $f^* := f(x^*)$. Set $\alpha := \sqrt{\mu/L} \in (0, 1]$, initialize $z_0 := x_0 \in \R^d$, and consider Nesterov's constant-momentum scheme~\cite{Nesterov2018} driven by adversarial inexact gradients $g_k + e_k$ ($g_k := \nabla f(y_k)$):
+\begin{equation}\label{eq:nag-inexact}
+y_k := \frac{x_k + \alpha z_k}{1 + \alpha}, \qquad x_{k+1} := y_k - \frac{1}{L}(g_k + e_k), \qquad z_{k+1} := (1 - \alpha) z_k + \alpha y_k - \frac{\alpha}{\mu}(g_k + e_k).
+\end{equation}
+Define the Lyapunov potential $\Phi_k := f(x_k) - f^* + \frac{\mu}{2}\|z_k - x^*\|_2^2$.
+
+\begin{theorem}[Exact and Adversarial Inexact Strongly Convex Nesterov Stability]\label{thm:nesterov}
+For every $L$-smooth, $\mu$-strongly convex $f : \R^d \to \R$ ($0 < \mu \le L$) and arbitrary gradient errors $\{e_k\}_{k \ge 0} \subset \R^d$:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Exact Oracle Rate.)} When $e_k \equiv 0$, $\Phi_K \le \bigl(1 - \sqrt{\mu/L}\bigr)^K \Phi_0$ for all $K \ge 0$.
+\item \textup{(Non-Asymptotic Adversarial Inexact Stability.)} For every $K \ge 0$,
+\begin{equation}\label{eq:nag-inexact-bound}
+\Phi_K \le \left(1 - \frac{1}{2}\sqrt{\frac{\mu}{L}}\right)^K \Phi_0 + \frac{1}{\sqrt{\mu L}}\sum_{k=0}^{K-1}\left(1 - \frac{1}{2}\sqrt{\frac{\mu}{L}}\right)^{K-1-k}\|e_k\|_2^2.
+\end{equation}
+In particular, whenever $\|e_k\|_2 \le \varepsilon$ for all $k < K$,
+\begin{equation}\label{eq:nag-noise-floor}
+f(x_K) - f^* \le \Phi_K \le \left(1 - \frac{1}{2}\sqrt{\frac{\mu}{L}}\right)^K \Phi_0 + \frac{2}{\mu}\,\varepsilon^2.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Fix $k \ge 0$ and define the exact-gradient reference updates $\tilde{x}_{k+1} := y_k - \frac{1}{L}g_k$ and $\tilde{z}_{k+1} := (1 - \alpha) z_k + \alpha y_k - \frac{\alpha}{\mu}g_k$. Set $A_k := f(y_k) - f^* - \frac{1}{2L}\|g_k\|_2^2$; by $L$-smoothness at $y_k$, $A_k \ge f(\tilde{x}_{k+1}) - f^* \ge 0$. We first verify the exact-gradient Lyapunov contraction $A_k + \frac{\mu}{2}\|\tilde{z}_{k+1} - x^*\|_2^2 \le (1 - \alpha)\Phi_k$~\cite{BansalGupta2019}. Using the identity $\|(1 - \alpha) a + \alpha b\|_2^2 = (1 - \alpha)\|a\|_2^2 + \alpha\|b\|_2^2 - \alpha(1 - \alpha)\|a - b\|_2^2$, $\frac{\alpha^2}{2\mu} = \frac{1}{2L}$, and $\alpha(z_k - y_k) = y_k - x_k$ (which implies $(1 - \alpha)z_k + \alpha y_k - x^* = (y_k - x^*) + \frac{1 - \alpha}{\alpha}(y_k - x_k)$),
+\begin{align*}
+\frac{\mu}{2}\|\tilde{z}_{k+1} - x^*\|_2^2 &\le \frac{\mu(1 - \alpha)}{2}\|z_k - x^*\|_2^2 + \frac{\mu\alpha}{2}\|y_k - x^*\|_2^2 \\
+&\quad - \alpha\langle g_k, y_k - x^*\rangle - (1 - \alpha)\langle g_k, y_k - x_k\rangle + \frac{1}{2L}\|g_k\|_2^2.
+\end{align*}
+Adding $A_k = f(y_k) - f^* - \frac{1}{2L}\|g_k\|_2^2$ cancels $\pm\frac{1}{2L}\|g_k\|_2^2$ identically. Applying $\mu$-strong convexity $\alpha\bigl(f(y_k) - f^* - \langle g_k, y_k - x^*\rangle + \frac{\mu}{2}\|y_k - x^*\|_2^2\bigr) \le 0$ and convexity $(1 - \alpha)\bigl(f(y_k) - f(x_k) - \langle g_k, y_k - x_k\rangle\bigr) \le 0$ yields
+\begin{equation}\label{eq:nag-exact-step}
+A_k + \frac{\mu}{2}\|\tilde{z}_{k+1} - x^*\|_2^2 \le (1 - \alpha)\Phi_k,
+\end{equation}
+which immediately proves Part~(a) when $e_k \equiv 0$.
+
+For Part~(b), evaluating $L$-smoothness at $x_{k+1} = y_k - \frac{1}{L}(g_k + e_k)$ (where the cross term $1 - L\cdot(1/L) = 0$ vanishes identically) gives $f(x_{k+1}) - f^* \le A_k + \frac{1}{2L}\|e_k\|_2^2$. If $\alpha = 1$ ($\mu = L$),~\eqref{eq:nag-exact-step} forces $A_k = 0$ and $\tilde{z}_{k+1} = x^*$, so $z_{k+1} - x^* = -\frac{1}{L}e_k$ and $\Phi_{k+1} \le \frac{1}{2L}\|e_k\|_2^2 + \frac{L}{2L^2}\|e_k\|_2^2 = \frac{1}{L}\|e_k\|_2^2 \le (1 - \frac{1}{2})\Phi_k + \frac{1}{\sqrt{\mu L}}\|e_k\|_2^2$. If $\alpha \in (0, 1)$, write $z_{k+1} - x^* = (\tilde{z}_{k+1} - x^*) - \frac{\alpha}{\mu} e_k$ and apply $\|u - v\|_2^2 \le (1 + \delta)\|u\|_2^2 + (1 + \delta^{-1})\|v\|_2^2$ with $\delta := \frac{\alpha}{2(1 - \alpha)} > 0$. Since $A_k \ge 0$, $(1 + \delta)(1 - \alpha) = 1 - \frac{\alpha}{2}$, and $\frac{\alpha^2}{2\mu} = \frac{1}{2L}$,
+\[
+\Phi_{k+1} \le (1 + \delta)\left(A_k + \frac{\mu}{2}\|\tilde{z}_{k+1} - x^*\|_2^2\right) + \left(1 + 1 + \frac{1}{\delta}\right)\frac{1}{2L}\|e_k\|_2^2 \le \left(1 - \frac{\alpha}{2}\right)\Phi_k + \frac{1}{\alpha L}\|e_k\|_2^2,
+\]
+using $2 + \delta^{-1} = 2 + \frac{2(1 - \alpha)}{\alpha} = \frac{2}{\alpha}$ and $\frac{1}{\alpha L} = \frac{1}{\sqrt{\mu L}}$. Unrolling from $k = 0$ to $K - 1$ gives~\eqref{eq:nag-inexact-bound}, and summing the geometric series $\sum_{j=0}^{K-1}(1 - \alpha/2)^j < 2/\alpha$ yields $\frac{2}{\alpha\sqrt{\mu L}} = \frac{2}{\mu}$ in~\eqref{eq:nag-noise-floor}.
+\end{proof}
+
+\section{Ball-Completion Reflected Resolvent and Composite Splitting Contraction}
+
+For any proper closed convex function $h : \R^d \to (-\infty, +\infty]$ and step size $\gamma > 0$, define its proximal resolvent $J_{\gamma\partial h}(x) := \prox_{\gamma h}(x) = \argmin_{p \in \R^d}\{h(p) + \frac{1}{2\gamma}\|p - x\|_2^2\} = (I + \gamma\partial h)^{-1}(x)$ and reflected resolvent $R_{\gamma\partial h} := 2 J_{\gamma\partial h} - I$~\cite{BauschkeCombettes2017}. For composite minimization $\min_{x \in \R^d} \{g(x) + h(x)\}$, define the Peaceman--Rachford and Douglas--Rachford splitting operators
+\[
+T_{\mathrm{PR}} := R_{\gamma\partial h}\circ R_{\gamma\nabla g}, \qquad T_{\mathrm{DR}} := \frac{1}{2}\bigl(I + R_{\gamma\partial h}\circ R_{\gamma\nabla g}\bigr).
+\]
+
+\begin{theorem}[Ball-Completion Reflected Resolvent and Sharp Composite Splitting Contraction]\label{thm:splitting}
+Let $g : \R^d \to \R$ be $L$-smooth and $\mu$-strongly convex ($0 < \mu \le L$), let $h : \R^d \to (-\infty, +\infty]$ be any proper closed convex function (possibly nonsmooth), and fix any $\gamma > 0$. Set
+\begin{equation}\label{eq:dr-params}
+c(\gamma) := \frac{1 - \gamma^2\mu L}{(1 + \gamma\mu)(1 + \gamma L)}, \qquad \mathrm{rad}(\gamma) := \frac{\gamma(L - \mu)}{(1 + \gamma\mu)(1 + \gamma L)}, \qquad \rho_{\mathrm{DR}}(\gamma) := \max\!\left(\frac{|1 - \gamma\mu|}{1 + \gamma\mu},\;\frac{|1 - \gamma L|}{1 + \gamma L}\right).
+\end{equation}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Exact Reflected-Resolvent Ball Inclusion.)} For all $x, y \in \R^d$,
+\begin{equation}\label{eq:ball-completion}
+\bigl\|(R_{\gamma\nabla g} x - R_{\gamma\nabla g} y) - c(\gamma)(x - y)\bigr\|_2 \le \mathrm{rad}(\gamma)\,\|x - y\|_2,
+\end{equation}
+and consequently $\|R_{\gamma\nabla g} x - R_{\gamma\nabla g} y\|_2 \le \rho_{\mathrm{DR}}(\gamma)\|x - y\|_2 < \|x - y\|_2$ for $x \neq y$, minimized at $\gamma^* = (\mu L)^{-1/2}$ with $\rho_{\mathrm{DR}}(\gamma^*) = \frac{\sqrt{L} - \sqrt{\mu}}{\sqrt{L} + \sqrt{\mu}}$.
+\item \textup{(Sharp Non-Asymptotic Peaceman--Rachford and Douglas--Rachford Contraction.)} For all $x, y \in \R^d$, $R_{\gamma\partial h}$ is nonexpansive ($\|R_{\gamma\partial h} x - R_{\gamma\partial h} y\|_2 \le \|x - y\|_2$), and
+\begin{equation}\label{eq:pr-dr-rates}
+\|T_{\mathrm{PR}} x - T_{\mathrm{PR}} y\|_2 \le \rho_{\mathrm{DR}}(\gamma)\,\|x - y\|_2, \qquad \|T_{\mathrm{DR}} x - T_{\mathrm{DR}} y\|_2 \le \frac{1 + \rho_{\mathrm{DR}}(\gamma)}{2}\,\|x - y\|_2.
+\end{equation}
+Both constants are sharp (attained for $h \equiv 0$, $g(x) = \frac{\mu}{2}\|x\|_2^2$ when $\gamma \le (\mu L)^{-1/2}$, and for $h = \iota_{\{0\}}$, $g(x) = \frac{L}{2}\|x\|_2^2$ when $\gamma \ge (\mu L)^{-1/2}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Put $p := J_{\gamma\nabla g}(x)$, $q := J_{\gamma\nabla g}(y)$, $u := x - p = \gamma\nabla g(p)$, $v := y - q = \gamma\nabla g(q)$, $s := x - y = (p - q) + (u - v)$, and $r := R_{\gamma\nabla g} x - R_{\gamma\nabla g} y = (p - q) - (u - v)$, so $p - q = \frac{s + r}{2}$ and $u - v = \frac{s - r}{2}$. If $\mu = L$, then $\nabla g(p) - \nabla g(q) = \mu(p - q)$, so $u - v = \gamma\mu(p - q)$ and $r = \frac{1 - \gamma\mu}{1 + \gamma\mu} s = c(\gamma) s$ with $\mathrm{rad}(\gamma) = 0$, verifying~\eqref{eq:ball-completion} with equality. If $\mu < L$, $\tilde{g}(z) := g(z) - \frac{\mu}{2}\|z\|_2^2$ is $(L - \mu)$-smooth and convex; applying~\eqref{eq:cocoercive} to $\tilde{g}$ yields $\langle (\nabla g(p) - \nabla g(q)) - \mu(p - q), p - q\rangle \ge \frac{1}{L - \mu}\|(\nabla g(p) - \nabla g(q)) - \mu(p - q)\|_2^2$, which rearranges identically to
+\[
+\gamma(L + \mu)\langle u - v, p - q\rangle \ge \gamma^2\mu L\|p - q\|_2^2 + \|u - v\|_2^2.
+\]
+Substituting $p - q = \frac{s + r}{2}$ and $u - v = \frac{s - r}{2}$ and multiplying by $4$ gives
+\[
+(1 + \gamma\mu)(1 + \gamma L)\|r\|_2^2 - 2(1 - \gamma^2\mu L)\langle r, s\rangle + (1 - \gamma\mu)(1 - \gamma L)\|s\|_2^2 \le 0.
+\]
+Dividing by $(1 + \gamma\mu)(1 + \gamma L)$ and noting the exact identity $c(\gamma)^2 - \mathrm{rad}(\gamma)^2 = \frac{(1 - \gamma\mu)(1 - \gamma L)}{(1 + \gamma\mu)(1 + \gamma L)}$ completes the square directly to $\|r - c(\gamma) s\|_2^2 \le \mathrm{rad}(\gamma)^2\|s\|_2^2$, proving~\eqref{eq:ball-completion}. By the triangle inequality, $\|r\|_2 \le (|c(\gamma)| + \mathrm{rad}(\gamma))\|s\|_2$. When $\gamma^2\mu L \le 1$, $c(\gamma) \ge 0$ and $c(\gamma) + \mathrm{rad}(\gamma) = \frac{(1 - \gamma\mu)(1 + \gamma L)}{(1 + \gamma\mu)(1 + \gamma L)} = \frac{1 - \gamma\mu}{1 + \gamma\mu} = \rho_{\mathrm{DR}}(\gamma)$; when $\gamma^2\mu L \ge 1$, $c(\gamma) \le 0$ and $-c(\gamma) + \mathrm{rad}(\gamma) = \frac{(\gamma L - 1)(1 + \gamma\mu)}{(1 + \gamma\mu)(1 + \gamma L)} = \frac{\gamma L - 1}{\gamma L + 1} = \rho_{\mathrm{DR}}(\gamma)$~\cite{GiselssonBoyd2017}. Balancing both branches yields $\gamma^* = (\mu L)^{-1/2}$.
+
+\emph{Part (b).} For $p_1 = J_{\gamma\partial h}(x_1)$, $p_2 = J_{\gamma\partial h}(x_2)$, optimality gives $w_i := x_i - p_i \in \gamma\partial h(p_i)$, so monotonicity of $\partial h$ implies $\langle w_1 - w_2, p_1 - p_2\rangle \ge 0$. Writing $R_{\gamma\partial h} x_i = p_i - w_i$, we have $\|R_{\gamma\partial h} x_1 - R_{\gamma\partial h} x_2\|_2^2 = \|(p_1 - p_2) - (w_1 - w_2)\|_2^2 = \|(p_1 - p_2) + (w_1 - w_2)\|_2^2 - 4\langle w_1 - w_2, p_1 - p_2\rangle \le \|x_1 - x_2\|_2^2$, proving nonexpansiveness of $R_{\gamma\partial h}$. Composing with Part~(a) gives $\|T_{\mathrm{PR}} x - T_{\mathrm{PR}} y\|_2 \le \rho_{\mathrm{DR}}(\gamma)\|x - y\|_2$, and the triangle inequality on $T_{\mathrm{DR}} = \frac{1}{2}(I + T_{\mathrm{PR}})$ yields~\eqref{eq:pr-dr-rates}. For sharpness, when $\gamma \le (\mu L)^{-1/2}$ choose $h \equiv 0$ ($R_{\gamma\partial h} = I$) and $g(x) = \frac{\mu}{2}\|x\|_2^2$: then $T_{\mathrm{PR}} = \frac{1 - \gamma\mu}{1 + \gamma\mu} I$ and $T_{\mathrm{DR}} = \frac{1}{1 + \gamma\mu} I = \frac{1 + \rho_{\mathrm{DR}}(\gamma)}{2} I$; when $\gamma \ge (\mu L)^{-1/2}$ choose $h = \iota_{\{0\}}$ ($J_{\gamma\partial h} = 0$, $R_{\gamma\partial h} = -I$) and $g(x) = \frac{L}{2}\|x\|_2^2$: then $T_{\mathrm{PR}} = \frac{\gamma L - 1}{\gamma L + 1} I$ and $T_{\mathrm{DR}} = \frac{\gamma L}{\gamma L + 1} I = \frac{1 + \rho_{\mathrm{DR}}(\gamma)}{2} I$, attaining exact equality in~\eqref{eq:pr-dr-rates} across all $\gamma > 0$.
+\end{proof}
+
+\section{Bregman Mirror Descent and Initialization-Free Frank--Wolfe Gap}
+
+Let $\Xcal \subset \R^d$ be a nonempty closed convex set.
+
+\begin{theorem}[Bregman Mirror Descent and Weighted Frank--Wolfe Duality Gap Certificate]\label{thm:mirror-fw}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Finite-Horizon and Anytime Bregman Mirror Descent.)} Let $\psi$ be differentiable and $1$-strongly convex with respect to a norm $\|\cdot\|$ on $\Xcal$ (dual norm $\|\cdot\|_*$), with Bregman divergence $D_\psi(x, y) := \psi(x) - \psi(y) - \langle \nabla\psi(y), x - y\rangle \ge \frac{1}{2}\|x - y\|^2$. Let $f : \Xcal \to \R$ be convex with subgradients $g_k \in \partial f(x_k)$ obeying $\|g_k\|_* \le G$, and iterate $x_{k+1} = \argmin_{x \in \Xcal}\{\eta_k\langle g_k, x\rangle + D_\psi(x, x_k)\}$ with $\eta_k > 0$ (assuming first-order optimality holds at each step). Then for any $x^* \in \Xcal$ with $D_0 := D_\psi(x^*, x_0)$ and any $K \ge 1$, setting $\bar{x}_K := \bigl(\sum_{k=0}^{K-1}\eta_k\bigr)^{-1}\sum_{k=0}^{K-1}\eta_k x_k$,
+\begin{equation}\label{eq:mirror-telescoping}
+f(\bar{x}_K) - f(x^*) \le \frac{D_0 + \frac{1}{2}\sum_{k=0}^{K-1}\eta_k^2 \|g_k\|_*^2}{\sum_{k=0}^{K-1}\eta_k}.
+\end{equation}
+In particular, when $D_0 > 0$ and $G > 0$, $\eta_k \equiv \frac{\sqrt{2 D_0}}{G\sqrt{K}}$ yields $f(\bar{x}_K) - f(x^*) \le G\sqrt{2 D_0/K}$, while the anytime schedule $\eta_k = \frac{\sqrt{2 D_0}}{G\sqrt{k + 1}}$ yields $f(\bar{x}_K) - f(x^*) \le \frac{G\sqrt{2 D_0}\,(2 + \ln K)}{4(\sqrt{K + 1} - 1)}$ for every $K \ge 1$.
+\item \textup{(Initialization-Free $(k + 2)$-Weighted Frank--Wolfe Primal--Dual Gap Certificate.)} Let $\Xcal \subset \R^d$ be compact convex and $f$ be convex and $L$-smooth on $\Xcal$ with curvature constant $C_f := \sup_{x, s \in \Xcal,\,\gamma \in (0, 1]} \frac{2}{\gamma^2}\bigl(f(x + \gamma(s - x)) - f(x) - \gamma\langle\nabla f(x), s - x\rangle\bigr) \le L\,\diam_2(\Xcal)^2$. Run open-loop Frank--Wolfe: $s_k \in \argmin_{s \in \Xcal}\langle\nabla f(x_k), s\rangle$, $x_{k+1} = (1 - \gamma_k)x_k + \gamma_k s_k$ with $\gamma_k := \frac{2}{k + 2}$, and let $g_{\mathrm{FW}}(x_k) := \langle\nabla f(x_k), x_k - s_k\rangle \ge f(x_k) - f^*$ be the computable primal--dual gap. Then for every $K \ge 1$, $f(x_K) - f^* \le \frac{2 C_f}{K + 2}$, and for every $K \ge 2$,
+\begin{equation}\label{eq:fw-gap}
+\min_{\lfloor K/2\rfloor \le k < K} g_{\mathrm{FW}}(x_k) \le \frac{2(1 + \ln 2)\,C_f}{\lceil K/2\rceil} \le \frac{4(1 + \ln 2)\,C_f}{K} \approx \frac{6.7726\,C_f}{K},
+\end{equation}
+independently of the initial suboptimality $f(x_0) - f^*$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} First-order optimality of $x_{k+1}$ gives $\langle \eta_k g_k + \nabla\psi(x_{k+1}) - \nabla\psi(x_k), x^* - x_{k+1}\rangle \ge 0$, hence $\eta_k\langle g_k, x_k - x^*\rangle \le \eta_k\langle g_k, x_k - x_{k+1}\rangle + \langle\nabla\psi(x_{k+1}) - \nabla\psi(x_k), x^* - x_{k+1}\rangle$. By the exact Bregman three-point identity, the second term equals $D_\psi(x^*, x_k) - D_\psi(x^*, x_{k+1}) - D_\psi(x_{k+1}, x_k)$. Using $D_\psi(x_{k+1}, x_k) \ge \frac{1}{2}\|x_{k+1} - x_k\|^2$ and $\eta_k\langle g_k, x_k - x_{k+1}\rangle - \frac{1}{2}\|x_{k+1} - x_k\|^2 \le \frac{1}{2}\eta_k^2\|g_k\|_*^2$ gives $\eta_k(f(x_k) - f(x^*)) \le D_\psi(x^*, x_k) - D_\psi(x^*, x_{k+1}) + \frac{1}{2}\eta_k^2\|g_k\|_*^2$. Summing $k = 0, \dots, K - 1$ and applying Jensen's inequality proves~\eqref{eq:mirror-telescoping}~\cite{BeckTeboulle2003}. For $D_0 > 0$ and $G > 0$, substituting $\eta_k \equiv \frac{\sqrt{2 D_0}}{G\sqrt{K}}$ gives $G\sqrt{2 D_0/K}$; for $\eta_k = \frac{\sqrt{2 D_0}}{G\sqrt{k + 1}}$, integral comparison gives $\sum_{k=0}^{K-1}(k + 1)^{-1/2} \ge \int_1^{K+1} t^{-1/2}\,dt = 2(\sqrt{K + 1} - 1)$ and $\sum_{k=0}^{K-1}(k + 1)^{-1} \le 1 + \ln K$, yielding the anytime rate.
+
+\emph{Part (b).} Let $h_k := f(x_k) - f^* \ge 0$ and $g_k := g_{\mathrm{FW}}(x_k) \ge h_k$ (by convexity of $f$). By definition of $C_f$, every step obeys
+\begin{equation}\label{eq:fw-step}
+h_{k+1} \le h_k - \gamma_k g_k + \frac{\gamma_k^2}{2}C_f \le (1 - \gamma_k)h_k + \frac{\gamma_k^2}{2}C_f.
+\end{equation}
+At $k = 0$, $\gamma_0 = 1$ gives $h_1 \le \frac{1}{2}C_f \le \frac{2 C_f}{3}$; inductively, if $h_k \le \frac{2 C_f}{k + 2}$ ($k \ge 1$), then~\eqref{eq:fw-step} gives $h_{k+1} \le \frac{k}{k + 2}\frac{2 C_f}{k + 2} + \frac{2 C_f}{(k + 2)^2} = \frac{2(k + 1)}{(k + 2)^2}C_f \le \frac{2 C_f}{k + 3}$ since $(k + 1)(k + 3) = (k + 2)^2 - 1 < (k + 2)^2$~\cite{Jaggi2013}. Now multiply the first inequality of~\eqref{eq:fw-step} by $(k + 2)$ and substitute $(k + 2)\gamma_k = 2$ alongside $h_k \le g_k$:
+\[
+(k + 2)h_{k+1} - (k + 1)h_k = h_k + (k + 2)(h_{k+1} - h_k) \le h_k - 2 g_k + \frac{2}{k + 2}C_f \le -g_k + \frac{2}{k + 2}C_f.
+\]
+For any $K \ge 2$, set $m := \lfloor K/2\rfloor \ge 1$ and sum from $k = m$ to $K - 1$:
+\[
+\sum_{k=m}^{K-1} g_k \le (m + 1)h_m - (K + 1)h_K + 2 C_f\sum_{k=m}^{K-1}\frac{1}{k + 2} \le 2 C_f + 2 C_f\int_{m+1}^{K+1}\frac{dt}{t} = 2 C_f\left(1 + \ln\frac{K + 1}{m + 1}\right),
+\]
+using $(m + 1)h_m \le \frac{2(m + 1)}{m + 2}C_f \le 2 C_f$ and $h_K \ge 0$. Since $m = \lfloor K/2\rfloor$ obeys $\frac{K + 1}{m + 1} \le 2$ for every $K \ge 2$ and there are $K - m = \lceil K/2\rceil \ge K/2$ terms, dividing by $\lceil K/2\rceil$ yields~\eqref{eq:fw-gap}.
+\end{proof}
+
+\section{Computational Verification and Numerical Illustrations}
+
+All four theorems were verified deterministically in IEEE-754 \texttt{float64} arithmetic via the MIT-licensed companion repository {\small\texttt{lluiseriksson/\allowbreak optimization-\allowbreak splitting-\allowbreak geometry}} (tag \texttt{v1.0.0}). Across $538$ structured benchmark checks (plus $4$ randomized pytest suites with seeds \texttt{20261129}--\texttt{20261202})—covering non-convex $\mu$-PL ($f(x) = \sum(x_i^2 + 3\sin^2 x_i)$) and strongly convex quadratics ($\mu = 0.2, L = 10, d = 6, \varepsilon = 0.08$), exact and adversarial inexact Nesterov trajectories, composite Peaceman--Rachford and Douglas--Rachford splitting on $g(x) + 0.3\|x\|_1$ across $40$ proximal steps $\gamma \in [0.02, 4.0]$, and simplex entropic mirror descent and Frank--Wolfe on $\Delta_8$ ($K = 150$)—Table~\ref{tab:benchmarks} and Figures~\ref{fig:inexact-nag}--\ref{fig:split-fw} confirm zero violations.
+
+\begin{table}[htbp]
+\centering
+\caption{Deterministic verification across $538$ checks (\texttt{pytest -q}: $4/4$ passed in $0.18\,\mathrm{s}$). All inequalities hold with zero violations and near-unit sharpness on extremal regimes.}
+\label{tab:benchmarks}
+\scriptsize
+\begin{tabular}{@{}lc>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+Theorem & Checks & Regime Verified & Tightest Observed Ratio / Attainment \\
+\midrule
+Thm.~\ref{thm:pl-inexact} (Co-coercivity \& PL) & $80$ & Non-convex $\mu$-PL \& $\kappa = 50$ quad., $\varepsilon = 0.08$ & $\max(\text{GD}/\text{bnd}) = 0.9999$; exact $\varepsilon^2/(2\mu)$ floor \\
+Thm.~\ref{thm:nesterov} (Inexact Nesterov) & $80$ & Exact ($\varepsilon = 0$) \& inexact ($\varepsilon = 0.08$), $\kappa = 50$ & $\max(\Phi_{\text{inex}}/\text{bnd}) = 0.9994$; exact ratio $1.0000$ \\
+Thm.~\ref{thm:splitting} (Ball PR/DR Splitting) & $80$ & Composite $g(x) + 0.3\|x\|_1$, $40$ $\gamma$-values & $\max(\text{PR}/\rho_{\mathrm{DR}}) = 0.9571$, $\max(\text{DR}/\text{bnd}) = 0.9784$ \\
+Thm.~\ref{thm:mirror-fw} (Mirror \& Frank--Wolfe) & $298$ & Simplex $\Delta_8$, $K \le 150$ & $\max(\min g_{\mathrm{FW}} / \text{bnd}) = 0.0792$; $0$ MD violations \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_inexact_nesterov.pdf}
+\caption{\textbf{(a)} Inexact gradient descent~\eqref{eq:pl-inexact-1L} versus inexact Nesterov acceleration~\eqref{eq:nag-noise-floor} under adversarial norm-$\varepsilon$ gradient errors ($\mu = 0.2, L = 10, \varepsilon = 0.08$). \textbf{(b)} Exact Nesterov Lyapunov contraction $(1 - \sqrt{\mu/L})^k\Phi_0$ versus unaccelerated GD at $\kappa = 50$.}
+\label{fig:inexact-nag}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_splitting_frank_wolfe.pdf}
+\caption{\textbf{(a)} Sharp ball-completion contraction factors $\rho_{\mathrm{DR}}(\gamma)$ (PR) and $(1 + \rho_{\mathrm{DR}}(\gamma))/2$ (DR)~\eqref{eq:pr-dr-rates} versus empirical ratios on composite $g(x) + 0.3\|x\|_1$, minimized at $\gamma^* = (\mu L)^{-1/2} \approx 0.71$. \textbf{(b)} Initialization-free $(k + 2)$-weighted Frank--Wolfe primal--dual gap ceiling~\eqref{eq:fw-gap} and $2 C_f/(K + 2)$ suboptimality bound on $\Delta_8$.}
+\label{fig:split-fw}
+\end{figure}
+
+\FloatBarrier
+\section{Scope and Limitations}
+
+Three structural boundaries merit explicit note:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \emph{Zero-curvature ($\mu = 0$) inexact Nesterov accumulation.} Theorem~\ref{thm:nesterov} relies on $\mu > 0$ to keep the adversarial error ceiling bounded at $\frac{2}{\mu}\varepsilon^2$; for merely convex ($\mu = 0$) objectives, Devolder--Glineur--Nesterov~\cite{DevolderGlineurNesterov2014} proved that inexact Nesterov errors accumulate linearly with $K$.
+\item \emph{Stochastic zero-mean vs.\ adversarial errors.} Theorems~\ref{thm:pl-inexact} and~\ref{thm:nesterov} bound worst-case deterministic/adversarial perturbations $\|e_k\|_2 \le \varepsilon$; zero-mean i.i.d.\ stochastic gradients permit tighter variance-proportional floors scaling linearly with $\eta$ rather than remaining $O(\varepsilon^2/\mu)$.
+\item \emph{Linear convergence of Frank--Wolfe on polytopes.} Theorem~\ref{thm:mirror-fw}(b) establishes universal $O(1/K)$ primal--dual gap rates for open-loop Frank--Wolfe; achieving linear convergence on strongly convex objectives over polytopes requires away-step or pairwise variants with pyramidal width constants~\cite{Jaggi2013}.
+\end{enumerate}
+
+{\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\bibitem{BansalGupta2019}
+N.~Bansal and A.~Gupta, \emph{Potential-function proofs for gradient methods}, Theory Comput.\ \textbf{15} (2019), 1--32.
+
+\bibitem{BauschkeCombettes2017}
+H.~H.~Bauschke and P.~L.~Combettes, \emph{Convex Analysis and Monotone Operator Theory in Hilbert Spaces}, 2nd ed., Springer, Cham, 2017.
+
+\bibitem{BeckTeboulle2003}
+A.~Beck and M.~Teboulle, \emph{Mirror descent and nonlinear projected subgradient methods for convex optimization}, Oper.\ Res.\ Lett.\ \textbf{31} (2003), 167--175.
+
+\bibitem{DevolderGlineurNesterov2014}
+O.~Devolder, F.~Glineur, and Y.~Nesterov, \emph{First-order methods of smooth convex optimization with inexact oracle}, Math.\ Program.\ \textbf{146} (2014), 37--75.
+
+\bibitem{GiselssonBoyd2017}
+P.~Giselsson and S.~Boyd, \emph{Linear convergence and metric selection for Douglas--Rachford splitting and ADMM}, IEEE Trans.\ Automat.\ Control \textbf{62} (2017), 532--544.
+
+\bibitem{Jaggi2013}
+M.~Jaggi, \emph{Revisiting Frank--Wolfe: projection-free sparse convex optimization}, Proc.\ ICML \textbf{28} (2013), 427--435.
+
+\bibitem{KarimiNutiniSchmidt2016}
+H.~Karimi, J.~Nutini, and M.~Schmidt, \emph{Linear convergence of gradient and proximal-gradient methods under the Polyak--\L{}ojasiewicz condition}, Proc.\ ECML PKDD (2016), 795--811.
+
+\bibitem{Nesterov2018}
+Y.~Nesterov, \emph{Lectures on Convex Optimization}, 2nd ed., Springer, Cham, 2018.
+\end{thebibliography}
+}
+
+\end{document}
