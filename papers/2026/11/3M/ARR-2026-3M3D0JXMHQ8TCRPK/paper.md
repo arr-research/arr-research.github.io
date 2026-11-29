@@ -1,6 +1,6 @@
 # The Vorticity-Immune Subspace, Kirchhoff Circulation Rank, and Exact Topological Obstructions to Non-Reversible Acceleration of Finite Markov Chains
 
-**Author:** Lluis Eriksson (ORCID: 0009-0006-7494-9040)
+**Author:** Lluis Eriksson
 
 **Canonical Source of Truth:** paper.pdf (17 pages)
 
@@ -66,8 +66,7 @@ Monte Carlo variance in Markov chain sampling and non-equilibrium statistical ph
 edge conductances wij = wji > 0 for {i, j} ∈E (wij = 0 otherwise), and a strictly positive target
 2020 Mathematics Subject Classification. Primary 60J27, 05C50; Secondary 05C70, 15A03, 60J22.
 Key words and phrases. non-reversible Markov chains, asymptotic variance, vorticity, Kirchhoff circulation,
-factor-critical graphs, odd ear decomposition, Tutte rank, block-cut tree.
-ORCID: 0009-0006-7494-9040. Reproducible verification suite, exhaustive Graph Atlas tests, 50-digit tables, and
+factor-critical graphs, odd ear decomposition, Tutte rank, block-cut tree.. Reproducible verification suite, exhaustive Graph Atlas tests, 50-digit tables, and
 figures archived at https://github.com/lluiseriksson/kirchhoff-vorticity-markov (release tag v1.0.3).
 1
 AIRR.SCIENCE  ·  ARR-2026-3M3D0JXMHQ8TCRPK v1  [Mathematics]  28 Nov 2026
@@ -278,9 +277,13 @@ with σ2(f, Qγ) = ˜f⊤
 to
 lim
 |γ|→∞σ2(f, Qγ) = 2
-P E
+
+
+P E
 ker(J)(−L)−1f
-2
+
+
+2
 E = 2
 sup
 v∈ker(J)
@@ -519,9 +522,13 @@ For every f ∈L2
 0(π) and every J ∈Z1(G),
 σ2(f, L + D−1
 π J) ≥2
-P E
+
+
+P E
 I(G)(−L)−1f
-2
+
+
+2
 E,
 (10)
 and σ2(f, L + D−1
@@ -583,13 +590,21 @@ so dim Fimm(G, L) = dim I(G) −1 = bbridge(G) + bbip(G).
 Proof of (c). Since I(G) ⊆ker(J) for every J ∈Z1(G), Theorem 2.1(a)–(b) gives
 σ2(f, L + D−1
 π J) ≥2
-P E
+
+
+P E
 ker(J)(−L)−1f
-2
+
+
+2
 E ≥2
-P E
+
+
+P E
 I(G)(−L)−1f
-2
+
+
+2
 E,
 proving (10). By Theorem 2.1(b), σ2(f, L + D−1
 π J) = σ2(f, L) for all J ∈Z1(G) iff (−L)−1f ∈

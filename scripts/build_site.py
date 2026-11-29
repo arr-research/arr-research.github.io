@@ -796,10 +796,11 @@ def paper_card(
     )
     summary_html = f'\n  <p class="paper-summary">{esc(metadata["abstract"])}</p>' if show_abstract else ""
     doi_badge = '<span class="badge badge-doi" title="Official DataCite DOI archived via Zenodo">DOI</span>' if metadata.get("doi") else ""
+    linked_badge = '<span class="badge badge-related" title="Cross-linked with companion or related AIRR records">Linked</span>' if metadata.get("related_records") else ""
     card_cls = "paper-card" if show_abstract else "paper-card compact"
     return f"""
 <article class="{card_cls}">
-  <div class="paper-card-header"><div class="paper-meta">{type_badge(metadata)}{status_badge(metadata['status'])}{doi_badge}<span>{esc(metadata['id'])} · {esc(metadata['version'])}</span></div><span class="paper-date">{chronology_label} {display_date(paper_chronology(metadata, timestamp))}</span></div>
+  <div class="paper-card-header"><div class="paper-meta">{type_badge(metadata)}{status_badge(metadata['status'])}{doi_badge}{linked_badge}<span>{esc(metadata['id'])} · {esc(metadata['version'])}</span></div><span class="paper-date">{chronology_label} {display_date(paper_chronology(metadata, timestamp))}</span></div>
   <h3><a href="{base}/{record_route(metadata)}/{quote(metadata['id'])}/">{esc(metadata['title'])}</a> {rating_html}</h3>
   <div class="paper-byline"><p class="authors">{authors}</p><a class="paper-card-cite" href="{base}{version_path(metadata)}#cite">Cite this version</a></div>{summary_html}
   {working_note}
@@ -1037,10 +1038,12 @@ def build_featured(
     strong_count = sum(1 for _, agg in featured if 7.5 <= agg["score"] < 8.0)
     notable_count = sum(1 for _, agg in featured if 7.0 <= agg["score"] < 7.5)
     doi_count = sum(1 for paper, _ in featured if paper.metadata.get("doi"))
+    pdf_count = sum(1 for paper, _ in featured if (paper.path / "paper.pdf").is_file())
     summary_strip = (
         f'<div class="featured-summary-strip">'
         f'<span><strong>{len(featured)}</strong> curated original papers</span>'
-        f'<span><strong>{doi_count}</strong> with official DataCite DOIs</span>'
+        f'<span><strong>{pdf_count}/{len(featured)}</strong> verified PDF downloads</span>'
+        f'<span><strong>{doi_count}/{len(featured)}</strong> with official DataCite DOIs</span>'
         f'<span><strong>{landmark_count}</strong> rated 8.00+</span>'
         f'<span><strong>{strong_count}</strong> rated 7.50–7.99</span>'
         f'<span><strong>{notable_count}</strong> rated 7.00–7.49</span>'
@@ -1579,6 +1582,7 @@ def build_paper_page(
     highlight: dict | None = None,
     local_pdf: bool = False,
     subject_peers: list | None = None,
+    record_titles: dict[str, str] | None = None,
 ) -> str:
     metadata = paper.metadata
     authors = (
@@ -1639,13 +1643,24 @@ def build_paper_page(
         '</span></li>'
         for item in metadata["screening"]["evaluators"]
     )
-    relationships = list(metadata.get("related_records", [])) + incoming_relations
-    related_records = "".join(
-        f'<li><a href="{base}/{record_routes.get(item["id"], "papers")}/{quote(item["id"])}/"><strong>{esc(item["id"])}</strong></a><span>{esc(item["relationship"].replace("_", " ").title())} · {esc(item["note"])}</span></li>'
-        for item in relationships
-    )
+    outgoing_relations = list(metadata.get("related_records", []))
+    outgoing_ids = {item["id"] for item in outgoing_relations}
+    deduped_incoming = [item for item in incoming_relations if item["id"] not in outgoing_ids]
+    relationships = outgoing_relations + deduped_incoming
+    titles_map = record_titles or {}
+    related_items = []
+    for item in relationships:
+        rel_id = item["id"]
+        rel_title = titles_map.get(rel_id, "")
+        link_label = f"<strong>{esc(rel_title)}</strong><small class=\"related-id\">{esc(rel_id)}</small>" if rel_title else f"<strong>{esc(rel_id)}</strong>"
+        rel_kind = item["relationship"].replace("_", " ").title()
+        related_items.append(
+            f'<li><a href="{base}/{record_routes.get(rel_id, "papers")}/{quote(rel_id)}/">{link_label}</a>'
+            f'<span><em class="rel-kind">{esc(rel_kind)}</em> · {esc(item["note"])}</span></li>'
+        )
+    related_records = "".join(related_items)
     related_section = (
-        f'<section class="related-records"><h2>Related AIRR records</h2><ul>{related_records}</ul></section>'
+        f'<section class="related-records" id="related-records"><h2>Related AIRR records &amp; scope disclosures</h2><ul>{related_records}</ul></section>'
         if related_records
         else ""
     )
@@ -1792,6 +1807,7 @@ def build_paper_page(
         )
     manuscript_highlights = render_manuscript_highlights(paper, assessments)
     jump_key_results = '<a href="#key-results">Key results</a>' if manuscript_highlights else ""
+    jump_related = '<a href="#related-records">Related</a>' if related_section else ""
     robots_tag = '<meta name="robots" content="noindex, follow">\n  ' if isinstance(archival, dict) else ""
     content = f"""
 <article class="paper-page">
@@ -1809,7 +1825,7 @@ def build_paper_page(
     <section class="abstract"><span>{summary_label}</span><p>{esc(metadata['abstract'])}</p></section>
     <aside class="paper-actions" aria-label="Read and cite this version"><div class="download-row">{''.join(links)}</div>{paper_facts(metadata, timestamp, subjects)}</aside>
   </div>
-  <nav class="paper-jump" aria-label="On this page">{jump_key_results}<a href="#cite">Cite</a><a href="#versions">Versions</a><a href="#evidence">Verification</a><a href="#model-assessments">Assessments</a><a href="#disclosures">Disclosures</a></nav>
+  <nav class="paper-jump" aria-label="On this page">{jump_key_results}{jump_related}<a href="#cite">Cite</a><a href="#versions">Versions</a><a href="#evidence">Verification</a><a href="#model-assessments">Assessments</a><a href="#disclosures">Disclosures</a></nav>
   {manuscript_highlights}
   {preview}
   {citation_section}
@@ -2502,6 +2518,7 @@ def main() -> int:
     highlight_lookup = {(item["paper_id"], item["version"]): item for item in highlights}
     by_author = papers_by_author(profiles, papers)
     record_routes = {paper.id: record_route(paper.metadata) for paper in papers}
+    record_titles = {paper.id: plain_text(paper.metadata["title"]) for paper in papers}
     incoming_relations: dict[str, list[dict]] = defaultdict(list)
     for source in papers:
         for relation in source.metadata.get("related_records", []):
@@ -2678,6 +2695,7 @@ def main() -> int:
                 highlight_lookup.get((paper.id, paper.version)),
                 local_pdf=(paper.id, paper.version) in local_pdfs,
                 subject_peers=subject_peer_lookup.get(paper.id, []),
+                record_titles=record_titles,
             ),
         )
         for version in groups[paper.id]:
@@ -2701,6 +2719,7 @@ def main() -> int:
                     highlight_lookup.get((version.id, version.version)),
                     local_pdf=(version.id, version.version) in local_pdfs,
                     subject_peers=subject_peer_lookup.get(paper.id, []),
+                    record_titles=record_titles,
                 ),
             )
 

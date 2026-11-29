@@ -16,6 +16,7 @@ from texlib import plain_text
 
 
 SECTION_RE = re.compile(r"\\section\*?\s*(?:\[[^\]]*\])?\s*\{")
+SUBSECTION_RE = re.compile(r"\\subsection\*?\s*(?:\[[^\]]*\])?\s*\{")
 ENV_NAMES = (
     "maintheorem",
     "mainthm",
@@ -145,13 +146,30 @@ def clean_tex_prose(raw: str, *, limit: int = 620) -> str:
     text = re.sub(r"\\(?:eqref|cref|Cref|autoref|ref)\{[^}]*\}", "the stated relation", text)
     text = re.sub(r"\\(?:smallskip|medskip|bigskip|noindent|newline|quad|qquad|hfill|break|allowbreak)\b", " ", text)
     text = re.sub(r"\\\\(?:\[[^\]]*\])?", " ", text)
+    # Normalize common LaTeX diacritics and long arrows before plain_text
+    for latex_seq, unicode_char in (
+        (r'\"o', "ö"), (r'\"{o}', "ö"), (r'\"O', "Ö"), (r'\"{O}', "Ö"),
+        (r'\"a', "ä"), (r'\"{a}', "ä"), (r'\"A', "Ä"), (r'\"{A}', "Ä"),
+        (r'\"u', "ü"), (r'\"{u}', "ü"), (r'\"U', "Ü"), (r'\"{U}', "Ü"),
+        (r"\'e", "é"), (r"\'{e}", "é"), (r"\'a", "á"), (r"\'{a}", "á"),
+        (r"\'i", "í"), (r"\'{i}", "í"), (r"\'o", "ó"), (r"\'{o}", "ó"),
+        (r"\'u", "ú"), (r"\'{u}", "ú"), (r"\`e", "è"), (r"\`a", "à"),
+        (r"\Longleftrightarrow", "⇔"), (r"\Longrightarrow", "⇒"),
+        (r"\Longleftarrow", "⇐"), (r"\iff", "⇔"),
+        (r"\_", "_"), (r"\%", "%"), (r"\&", "&"),
+    ):
+        text = text.replace(latex_seq, unicode_char)
     text = text.replace("``", "“").replace("''", "”").replace("---", "—").replace("--", "–").replace("~", " ")
     # Collapse newlines before plain_text so texlib's single-line regex never sees "\\\n" or trailing "\\" before "$".
     text = re.sub(r"\s+", " ", text)
     text = re.sub(r"\\(?=\s*\$)", " ", text)
     text = plain_text(text)
+    # Replace stray arrow macro names that survived outside $...$
+    for bare, sym in (("Longleftrightarrow", "⇔"), ("Longrightarrow", "⇒"), ("Longleftarrow", "⇐")):
+        text = re.sub(rf"\b{bare}\b", sym, text)
     # Remove any stray TeX macros that lived outside $...$
     text = re.sub(r"\\[A-Za-z]+\*?", "", text)
+    text = text.replace("\\", "")
     text = re.sub(r"[{}]", "", text)
     text = re.sub(r"\s+", " ", text).strip()
     text = re.sub(r"\s+([,.;:)])", r"\1", text)
@@ -199,15 +217,18 @@ def extract_tex_highlights(
 
     sections: list[str] = []
     seen_sections: set[str] = set()
-    for match in SECTION_RE.finditer(text):
-        heading, _ = _balanced_braces(text, match.end() - 1)
-        cleaned = clean_tex_prose(heading, limit=140)
-        key = cleaned.casefold()
-        if not cleaned or len(cleaned) < 3 or key in SKIP_SECTIONS or key in seen_sections:
-            continue
-        seen_sections.add(key)
-        sections.append(cleaned)
-        if len(sections) >= max_sections:
+    for heading_re in (SECTION_RE, SUBSECTION_RE):
+        for match in heading_re.finditer(text):
+            heading, _ = _balanced_braces(text, match.end() - 1)
+            cleaned = clean_tex_prose(heading, limit=140)
+            key = cleaned.casefold()
+            if not cleaned or len(cleaned) < 3 or key in SKIP_SECTIONS or key in {"abstract"} or key in seen_sections:
+                continue
+            seen_sections.add(key)
+            sections.append(cleaned)
+            if len(sections) >= max_sections:
+                break
+        if sections:
             break
 
     candidates: list[tuple[int, int, str, str, str]] = []

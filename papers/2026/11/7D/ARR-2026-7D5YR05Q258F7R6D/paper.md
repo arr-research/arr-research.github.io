@@ -1,6 +1,6 @@
 # The Exact Krein-Dirichlet-to-Neumann Law for Critical Braess Transitions in Quantum Graphs, Cubic Tangent Scaling, and Universal Multiplicity-2 Collapse
 
-**Author:** Lluis Eriksson (ORCID: 0009-0006-7494-9040)
+**Author:** Lluis Eriksson
 
 **Canonical Source of Truth:** `paper.pdf` (17 pages)
 
@@ -91,8 +91,7 @@ On a finite combinatorial graph, adding an edge can never decrease the algebraic
 {i,j}∈E(fi −fj)2
 2020 Mathematics Subject Classification. Primary 34B45, 81Q35; Secondary 35P15, 47A10, 05C50.
 Key words and phrases. quantum graphs, metric graphs, spectral gap, Braess paradox, Krein resolvent formula,
-Dirichlet-to-Neumann map, reduced Green’s function, eigenvalue multiplicity.
-ORCID: 0009-0006-7494-9040. Reproducible verification suite, 50-digit mpmath checks, pytest suite, and vector
+Dirichlet-to-Neumann map, reduced Green’s function, eigenvalue multiplicity.. Reproducible verification suite, 50-digit mpmath checks, pytest suite, and vector
 figure scripts archived at https://github.com/lluiseriksson/quantum-graph-braess (release tag v1.0.2).
 1
 AIRR.SCIENCE  ·  ARR-2026-7D5YR05Q258F7R6D v1  [Mathematics]  28 Nov 2026
