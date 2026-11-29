@@ -189,7 +189,72 @@ def _find_tex_source(paper_path: Path) -> Path | None:
         path = paper_path / candidate
         if path.is_file():
             return path
+    for path in sorted(paper_path.glob("*.tex")):
+        if path.is_file():
+            return path
     return None
+
+
+MD_HEADING_RE = re.compile(r"^(#{2,3})\s+(.+?)\s*#*\s*$")
+MD_THEOREM_RE = re.compile(
+    r"^(?:\*\*|__)(Main Theorem|Theorem|Proposition|Corollary|Conjecture|Lemma)\b([^*\n_]{0,120})(?:\*\*|__)[:.\s]*(.+)$",
+    re.I,
+)
+
+
+def extract_markdown_highlights(
+    paper_path: Path,
+    *,
+    max_sections: int = 12,
+    max_theorems: int = 6,
+    max_chars: int = 9_500,
+) -> dict[str, list]:
+    """Extract section headings and bold theorem statements from paper.md when TeX is absent."""
+    md_file = paper_path / "paper.md"
+    if not md_file.is_file():
+        return {"sections": [], "theorems": []}
+    try:
+        raw = md_file.read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return {"sections": [], "theorems": []}
+
+    sections: list[str] = []
+    seen_sections: set[str] = set()
+    for line in raw.splitlines():
+        m = MD_HEADING_RE.match(line.strip())
+        if not m:
+            continue
+        cleaned = clean_tex_prose(re.sub(r"[*_`]+", "", m.group(2)), limit=140)
+        cleaned = re.sub(r"^\d+(?:\.\d+)*\.?\s+", "", cleaned).strip()
+        key = cleaned.casefold()
+        if not cleaned or len(cleaned) < 3 or key in SKIP_SECTIONS or key == "abstract" or key in seen_sections:
+            continue
+        seen_sections.add(key)
+        sections.append(cleaned)
+        if len(sections) >= max_sections:
+            break
+
+    theorems: list[dict[str, str]] = []
+    budget = max_chars
+    for block in re.split(r"\n\s*\n", raw):
+        para = " ".join(line.strip() for line in block.splitlines() if line.strip())
+        m = MD_THEOREM_RE.match(para)
+        if not m:
+            continue
+        kind = m.group(1).title()
+        raw_title = re.sub(r"^[\s0-9A-Za-z.\-]+[\(\[\u2014\-:]*", "", m.group(2)).strip(" ()[]:.—-")
+        opt_title = clean_tex_prose(raw_title, limit=110) if raw_title else ""
+        body = clean_tex_prose(re.sub(r"[*_`]+", "", m.group(3)), limit=580)
+        if len(body) < 40:
+            continue
+        if len(body) > budget and theorems:
+            break
+        theorems.append({"kind": kind, "title": opt_title, "body": body})
+        budget -= len(body)
+        if len(theorems) >= max_theorems:
+            break
+
+    return {"sections": sections, "theorems": theorems}
 
 
 def extract_tex_highlights(
@@ -302,6 +367,10 @@ def render_manuscript_highlights(paper, assessments: list[dict]) -> str:
     tex_data = extract_tex_highlights(paper.path)
     sections = tex_data["sections"]
     theorems = tex_data["theorems"]
+    if not sections and not theorems:
+        md_data = extract_markdown_highlights(paper.path)
+        sections = md_data["sections"]
+        theorems = md_data["theorems"]
     novelty_points = extract_assessment_highlights(paper, assessments, max_items=3 if theorems else 4)
     if not sections and not theorems and not novelty_points:
         return ""
