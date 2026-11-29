@@ -63,6 +63,7 @@ Check every theorem dependency, quantifier, hidden regularity assumption, dimens
 Scales:
 
 - `millennium_score` is 0.00-10.00. 3.00 means acceptable and substantive; 4.00 strong; 5.00 very good; 6.00 excellent; 7.00 exceptional; 8.00 potentially field-shaping; 9.00 potentially historic; 10.00 is reserved for an unconditional solution of a recognized Millennium Prize Problem that survives extraordinary independent verification. This is a comparison scale, not a probability or school grade.
+- Anti-inflation calibration (ARR-CALIB-2026): scores >= 9.50 (10 stars) are strictly forbidden unless the manuscript unconditionally solves a recognized Clay Millennium Prize Problem (fixed-lattice, strong-coupling, finite-regime, conditional, or partial results must stay strictly below 9.50). Do not inflate `millennium_score` for Lean 4 formalization of auxiliary arithmetic/combinatorics, high-precision interval certificates, clean typography, or honest-scope disclaimers; credit those in `rigor` and `reproducibility` stars only.
 - `overall_stars` is the nearest whole-number rendering of that score, minimum 1.
 - Each criterion uses 1-5 stars and must include a concise basis.
 - Any unresolved objection capable of invalidating a main claim must appear in `unresolved_material_objections`; if that array is nonempty, the recommendation must be `major_revision` or `reject`.
