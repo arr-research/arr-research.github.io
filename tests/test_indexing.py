@@ -671,6 +671,16 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
         self.assertIn("transfer operator satisfies", out)
         self.assertNotIn("References", out)
 
+    def test_home_featured_spotlight_disabled_during_calibration(self):
+        self.assertFalse(build_site.SHOW_HOME_FEATURED_SPOTLIGHT)
+        fake_agg = {"score": 7.5, "tier": "Exceptional", "count": 3, "provider_count": 2, "cross_provider": True}
+        with patch.object(build_site, "featured_ranked_papers", return_value=[(self.paper, fake_agg)]):
+            self.assertEqual(build_site.featured_home_section([self.paper], [{}], "/preview"), "")
+            with patch.object(build_site, "SHOW_HOME_FEATURED_SPOTLIGHT", True):
+                rendered = build_site.featured_home_section([self.paper], [{}], "/preview")
+                self.assertIn("Top-rated screened papers", rendered)
+                self.assertIn("featured-home", rendered)
+
 
 if __name__ == "__main__":
     unittest.main()
