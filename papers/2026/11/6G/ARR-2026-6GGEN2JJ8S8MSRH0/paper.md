@@ -59,7 +59,7 @@ d2
 min(R) = Θ K(R−2K/pmin(K)) for composite K (e.g. Θ(R−6) at K = 9 ) versus ΘK(R−2)
 for every odd prime K = p ≥ 3, with closed-form constants for K = 3 , 5 and twin-
 dipole O(p−4R−2) suppression for all odd primes p ≥ 5. (4) Exact Global Minimax
-∗ Independent Researcher. ORCID: 0009-0006-7494-9040. Code, Lean 4 formal proofs, and exact ratio-
+∗ Independent Researcher.. Code, Lean 4 formal proofs, and exact ratio-
 nal/cyclotomic certificates: https://github.com/lluiseriksson/paper148-huffman-distance-barriers (tag
 v1.0.1). Manuscript and figures licensed under CC-BY-4.0; code, Lean 4 proofs, and tests under MIT.
 1

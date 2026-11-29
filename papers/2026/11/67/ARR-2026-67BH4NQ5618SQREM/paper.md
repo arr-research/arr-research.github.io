@@ -20,9 +20,7 @@ Support-Reweighting Barriers, and
 Subquadratic-Slack Support Thresholds in
 Extensive-Form Games
 Lluis Eriksson
-Independent Researcher
-ORCID: 0009-0006-7494-9040
-November 27, 2026
+Independent ResearcherNovember 27, 2026
 Abstract
 Cheval, Horn, Paul, and Shirmohammadi (2026, arXiv:2611.34897v1) resolved a major
 open problem in algorithmic game theory by placing the computation of a normal-form

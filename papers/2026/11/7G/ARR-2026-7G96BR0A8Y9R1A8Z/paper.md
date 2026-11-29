@@ -67,7 +67,7 @@ yk/(1 + 2 bkγmin) with exact gap 4b2
 kγmin(γmin − x0)/((1 + 2 bkγmin)(1 + 2 bkx0)) > 0,
 cutting step counts from (1 +κ) ln(c0/ε) and (1 + 7κ/6) ln(c0/ε) to (κ+x0/γmin) ln(c0/ε)
 and (7κ/6 + x0/γmin) ln(c0/ε).
-∗ Independent Researcher. ORCID: 0009-0006-7494-9040. Code and Lean 4 formalization: MIT License;
+∗ Independent Researcher.. Code and Lean 4 formalization: MIT License;
 manuscript: CC-BY-4.0. Repository: https://github.com/lluiseriksson/paper145-double-bracket-flows
 (v1.0.3).
 1

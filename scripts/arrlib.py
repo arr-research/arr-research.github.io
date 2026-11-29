@@ -198,6 +198,20 @@ def _required_string(metadata: dict[str, Any], field: str, errors: list[str]) ->
         errors.append(f"{field}: a non-empty string is required")
 
 
+def is_valid_orcid(orcid: str) -> bool:
+    """Validate an ORCID against syntax and the ISO 7064 Mod 11-2 check digit."""
+    if not isinstance(orcid, str) or not re.fullmatch(r"\d{4}-\d{4}-\d{4}-\d{3}[0-9X]", orcid):
+        return False
+    digits = orcid.replace("-", "")
+    total = 0
+    for ch in digits[:-1]:
+        total = (total + int(ch)) * 2
+    rem = total % 11
+    res = (12 - rem) % 11
+    expected = "X" if res == 10 else str(res)
+    return digits[-1] == expected
+
+
 def validate_paper(paper: Paper) -> list[str]:
     metadata = paper.metadata
     errors: list[str] = []
@@ -392,6 +406,9 @@ def validate_paper(paper: Paper) -> list[str]:
         for index, author in enumerate(authors):
             if not isinstance(author, dict) or not isinstance(author.get("name"), str) or not author["name"].strip():
                 errors.append(f"authors[{index}].name: a non-empty name is required")
+            elif author.get("orcid") is not None and author.get("orcid") != "":
+                if not is_valid_orcid(author["orcid"]):
+                    errors.append(f"authors[{index}].orcid: invalid ORCID or failed ISO 7064 checksum")
 
     related_records = metadata.get("related_records", [])
     if not isinstance(related_records, list):
