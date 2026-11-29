@@ -235,6 +235,9 @@ class IndexingTests(unittest.TestCase):
         self.assertIn('id="paper-doi"', text)
         self.assertIn("Official DataCite DOI", text)
         self.assertIn('class="doi-link"', text)
+        self.assertIn('<link rel="cite-as" href="https://doi.org/10.1234/example">', text)
+        self.assertIn('<link rel="item" type="application/pdf"', text)
+        self.assertIn('<link rel="describedby" type="application/vnd.citationstyles.csl+json"', text)
         card = build_site.paper_card(self.paper.metadata, self.timestamp, "/preview")
         self.assertIn('class="badge badge-doi"', card)
 
@@ -460,6 +463,7 @@ process.stdout.write(JSON.stringify(log));
                     self.assertEqual(organization["url"], f"{root}/")
                     self.assertEqual(structured["publisher"], {"@id": f"{root}/#organization"})
                     self.assertIn("https://github.com/arr-research", organization["sameAs"])
+                    self.assertIn("https://zenodo.org/communities/airr-science/", organization["sameAs"])
                 else:
                     self.assertNotIn('"@type":"WebSite"', text)
 
