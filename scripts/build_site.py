@@ -24,11 +24,14 @@ from texlib import plain_text, summary
 
 from arrlib import (
     ROOT,
+    apply_external_dois,
     discover_papers,
     group_paper_versions,
+    load_external_dois,
     load_record_timestamps,
     parse_exact_timestamp,
     validate_collection,
+    validate_external_dois,
     validate_record_timestamps,
 )
 from assessmentlib import (
@@ -2533,16 +2536,19 @@ def main() -> int:
     all_versions = discover_papers()
     failures = validate_collection(all_versions)
     timestamp_errors = validate_record_timestamps(all_versions)
-    if failures or timestamp_errors:
+    external_doi_errors = validate_external_dois(all_versions)
+    if failures or timestamp_errors or external_doi_errors:
         print("Cannot build site: record validation failed.", file=sys.stderr)
         for path, errors in failures.items():
             for error in errors:
                 print(f"{path}: {error}", file=sys.stderr)
-        for error in timestamp_errors:
+        for error in timestamp_errors + external_doi_errors:
             print(error, file=sys.stderr)
         return 1
 
     timestamps = load_record_timestamps()
+    external_dois = load_external_dois()
+    all_versions = apply_external_dois(all_versions, external_dois)
     groups = group_paper_versions(all_versions)
     papers = [versions[-1] for versions in groups.values()]
     papers.sort(key=lambda paper: (paper_chronology(paper.metadata, timestamps[(paper.id, paper.version)]), paper.id), reverse=True)

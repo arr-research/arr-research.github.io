@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import sys
 
-from arrlib import discover_papers, validate_collection, validate_record_timestamps
+from arrlib import discover_papers, validate_collection, validate_external_dois, validate_record_timestamps
 from assessmentlib import load_assessment_registry, validate_public_assessments
 from legacyreviewlib import load_preserved_reviews, validate_preserved_reviews
 from reviewnotelib import load_review_note
@@ -13,6 +13,7 @@ def main() -> int:
     papers = discover_papers()
     failures = validate_collection(papers)
     timestamp_errors = validate_record_timestamps(papers)
+    external_doi_errors = validate_external_dois(papers)
     assessment_errors = []
     if not failures:
         try:
@@ -22,7 +23,7 @@ def main() -> int:
                 load_review_note(paper)
         except (OSError, ValueError) as error:
             assessment_errors = [str(error)]
-    if failures or timestamp_errors or assessment_errors:
+    if failures or timestamp_errors or external_doi_errors or assessment_errors:
         print("AIRR validation failed:")
         for path, errors in failures.items():
             print(f"\n{path}")
@@ -31,6 +32,10 @@ def main() -> int:
         if timestamp_errors:
             print("\nregistry/record-timestamps.json")
             for error in timestamp_errors:
+                print(f"  - {error}")
+        if external_doi_errors:
+            print("\nregistry/external-dois.json")
+            for error in external_doi_errors:
                 print(f"  - {error}")
         if assessment_errors:
             print("\nregistry/model-assessments.json")
