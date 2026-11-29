@@ -262,6 +262,22 @@ class RatingTests(unittest.TestCase):
         self.assertFalse(cal_agg["tier_capped"])
         self.assertLess(cal_agg["score"], 5.3)
         c_weight = next(w["weight"] for w in cal_agg["weights"] if w["model"] == ("Google", "carbon"))
-        self.assertAlmostEqual(c_weight, 0.20)
+        self.assertAlmostEqual(c_weight, 0.0)
+        # Verify extreme frontier upward outlier (> 4.0 above median) is also excluded (w=0.0)
+        h_old = self.fixture.response(score=9.6)
+        h_old["provider"], h_old["model_id"] = "Google", "hydrogen"
+        opus2 = self.fixture.response(score=3.4)
+        opus2["provider"], opus2["model_id"] = "Anthropic", "claude-opus-5-5"
+        neon2 = self.fixture.response(score=4.15)
+        neon2["provider"], neon2["model_id"] = "Google DeepMind", "gemini-4-neon"
+        ym7_agg = aggregate_ratings([c, h_old, opus2, neon2])
+        self.assertAlmostEqual(ym7_agg["score"], (3.4 + 4.15) / 2.0)
+        h_w = next(w["weight"] for w in ym7_agg["weights"] if w["model"] == ("Google", "hydrogen"))
+        self.assertAlmostEqual(h_w, 0.0)
+        from ratinglib import is_lightweight_model
+        self.assertFalse(is_lightweight_model("gemini-4-neon"))
+        self.assertFalse(is_lightweight_model("gemini-4-argon"))
+        self.assertTrue(is_lightweight_model("gpt-5-mini"))
+        self.assertTrue(is_lightweight_model("carbon"))
 
 if __name__=="__main__":unittest.main()
