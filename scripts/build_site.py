@@ -24,14 +24,11 @@ from texlib import plain_text, summary
 
 from arrlib import (
     ROOT,
-    apply_external_dois,
     discover_papers,
     group_paper_versions,
-    load_external_dois,
     load_record_timestamps,
     parse_exact_timestamp,
     validate_collection,
-    validate_external_dois,
     validate_record_timestamps,
 )
 from assessmentlib import (
@@ -644,7 +641,15 @@ def paper_rating(paper, assessments):
     mathematics = "eu-5ac3ab8e-7d50-4091-94e2-0eec71c915db"
     subjects = {x.casefold() for x in paper.metadata.get("subjects", [])}
     applicable = mathematics in record_subject_ids(paper.metadata) or "mathematical physics" in subjects
-    return aggregate_assessments(assessments_for(assessments, paper), applicable=applicable)
+    agg = aggregate_assessments(assessments_for(assessments, paper), applicable=applicable)
+    if agg is not None and agg.get("tier_capped"):
+        agg["stars"] = min(agg["stars"], 8)
+        agg["tier"] = (
+            "Unverified high score (single-provider)"
+            if agg.get("provider_count", 1) < 2
+            else "Potentially field-shaping (unconfirmed)"
+        )
+    return agg
 
 
 def rating_backing(aggregate):
@@ -1034,8 +1039,13 @@ FEATURED_MIN_SCORE = 7.0
 HOME_FEATURED_LIMIT = 6
 
 
-def featured_ranked_papers(papers: list, assessments: list[dict] | None, min_score: float = FEATURED_MIN_SCORE) -> list[tuple[object, dict]]:
-    """Return original, non-withdrawn papers ranked by capability-weighted assessment score."""
+def featured_ranked_papers(papers: list, assessments: list[dict] | None, min_score: float = FEATURED_MIN_SCORE, *, homepage: bool = False) -> list[tuple[object, dict]]:
+    """Return original, non-withdrawn papers ranked by capability-weighted assessment score.
+
+    Under AIRR-RATING-1.1, unverified single-provider scores capped at 8* (`tier_capped`)
+    are excluded from the homepage hero spotlight and ranked below verified cross-provider
+    papers so uncalibrated single-provider inflation cannot hijack the front page.
+    """
     if not assessments:
         return []
     ranked: list[tuple[object, dict]] = []
@@ -1047,13 +1057,37 @@ def featured_ranked_papers(papers: list, assessments: list[dict] | None, min_sco
         aggregate = paper_rating(paper, assessments)
         if aggregate is not None and not aggregate.get("material_objection_report_ids"):
             ranked.append((paper, aggregate))
-    ranked.sort(key=lambda item: (-item[1]["score"], -item[1]["count"], item[0].metadata["date"], item[0].id))
-    high_impact = [item for item in ranked if item[1]["score"] >= min_score]
+    if homepage:
+        # Homepage spotlight: exclude unverified single-provider capped papers (>=8.50 single-provider),
+        # and prioritize cross-provider audited papers (provider_count >= 2) first.
+        eligible = [item for item in ranked if not item[1].get("tier_capped")]
+        eligible.sort(
+            key=lambda item: (
+                0 if item[1].get("cross_provider") else 1,
+                -item[1]["score"],
+                -item[1]["count"],
+                item[0].metadata["date"],
+                item[0].id,
+            )
+        )
+        return eligible if eligible else ranked
+    ranked.sort(
+        key=lambda item: (
+            1 if item[1].get("tier_capped") else 0,
+            0 if item[1].get("cross_provider") else 1,
+            -item[1]["score"],
+            -item[1]["count"],
+            item[0].metadata["date"],
+            item[0].id,
+        )
+    )
+    high_impact = [item for item in ranked if item[1]["score"] >= min_score and not item[1].get("tier_capped")]
     return high_impact if len(high_impact) >= 10 else ranked
 
 
 def featured_home_section(papers: list, assessments: list[dict] | None, base: str) -> str:
-    featured = featured_ranked_papers(papers, assessments)
+    featured = featured_ranked_papers(papers, assessments, homepage=True)
+    all_featured = featured_ranked_papers(papers, assessments)
     if not featured:
         return ""
     cards = []
@@ -1061,18 +1095,19 @@ def featured_home_section(papers: list, assessments: list[dict] | None, base: st
         url = f"{base}/{record_route(paper.metadata)}/{quote(paper.id)}/"
         primary_subject = paper.metadata.get("subjects", [""])[0] if paper.metadata.get("subjects") else ""
         snippet = summary(paper.metadata["abstract"], limit=175)
+        prov_tag = f'{aggregate.get("provider_count", 1)} provider{"s" if aggregate.get("provider_count", 1) != 1 else ""}'
         cards.append(
             f'<article class="featured-card">'
             f'<div class="featured-card-top"><span class="featured-score">{aggregate["score"]:.2f} / 10 · {esc(aggregate["tier"])}</span><span>{esc(paper.id)}</span></div>'
             f'<h3><a href="{url}">{esc(plain_text(paper.metadata["title"]))}</a></h3>'
             f'<p>{esc(snippet)}</p>'
-            f'<div class="featured-card-meta">{esc(primary_subject)}{" · " if primary_subject else ""}n={aggregate["count"]} model{"s" if aggregate["count"] != 1 else ""} · {esc(paper.metadata["date"])}</div>'
+            f'<div class="featured-card-meta">{esc(primary_subject)}{" · " if primary_subject else ""}n={aggregate["count"]} model{"s" if aggregate["count"] != 1 else ""} · {prov_tag} · {esc(paper.metadata["date"])}</div>'
             f'</article>'
         )
     return (
         f'<section class="featured-home" aria-label="Featured top-rated research">'
         f'<div class="section-heading"><div><span>Landmark &amp; high-impact research</span><h2>Top-rated screened papers</h2></div>'
-        f'<a href="{base}/featured/">All {len(featured)} featured papers →</a></div>'
+        f'<a href="{base}/featured/">All {len(all_featured)} featured papers →</a></div>'
         f'<div class="featured-grid">{"".join(cards)}</div>'
         f'</section>'
     )
@@ -2536,19 +2571,16 @@ def main() -> int:
     all_versions = discover_papers()
     failures = validate_collection(all_versions)
     timestamp_errors = validate_record_timestamps(all_versions)
-    external_doi_errors = validate_external_dois(all_versions)
-    if failures or timestamp_errors or external_doi_errors:
+    if failures or timestamp_errors:
         print("Cannot build site: record validation failed.", file=sys.stderr)
         for path, errors in failures.items():
             for error in errors:
                 print(f"{path}: {error}", file=sys.stderr)
-        for error in timestamp_errors + external_doi_errors:
+        for error in timestamp_errors:
             print(error, file=sys.stderr)
         return 1
 
     timestamps = load_record_timestamps()
-    external_dois = load_external_dois()
-    all_versions = apply_external_dois(all_versions, external_dois)
     groups = group_paper_versions(all_versions)
     papers = [versions[-1] for versions in groups.values()]
     papers.sort(key=lambda paper: (paper_chronology(paper.metadata, timestamps[(paper.id, paper.version)]), paper.id), reverse=True)

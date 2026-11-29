@@ -74,7 +74,7 @@ class RatingTests(unittest.TestCase):
             r=self.report(model=model,effort=effort)
             r["runtime_provenance"]["provider"]=row["organization"]
             w=weight_for(r,self.benchmark)["weight"]
-            self.assertGreaterEqual(w,1)
+            self.assertGreaterEqual(w,0.25)
             self.assertLessEqual(w,3)
         for x,y in [(0,10),(3,4),(10,0),(6,6)]:
             agg=aggregate_ratings([self.report(x),self.report(y,"gpt-5.6-sol")])
@@ -233,5 +233,34 @@ class RatingTests(unittest.TestCase):
             self.assertNotIn("review_context",r)
         for r in registry["assessments"]:
             self.assertEqual(aggregate_ratings([r])["evidence_backing"],"Limited")
+
+    def test_airr_rating_1_1_lightweight_weight_outlier_damping_and_millennium_gate(self):
+        from assessmentlib import aggregate_assessments
+        # Lightweight model (carbon) receives w=0.25 under AIRR-RATING-1.1
+        c = self.fixture.response(score=10.0)
+        c["provider"], c["model_id"] = "Google", "carbon"
+        h = self.fixture.response(score=9.6)
+        h["provider"], h["model_id"] = "Google", "hydrogen"
+        self.assertAlmostEqual(weight_for(c, self.benchmark)["weight"], 0.25)
+        self.assertAlmostEqual(weight_for(h, self.benchmark)["weight"], 1.0)
+        # Single-provider 9.68 CANNOT display Millennium-resolution benchmark or Potentially historic
+        single_agg = build_site.paper_rating(self.paper, [c, h])
+        self.assertTrue(single_agg["tier_capped"])
+        self.assertLessEqual(single_agg["stars"], 8)
+        self.assertNotIn("Millennium", single_agg["tier"])
+        # Adding two calibrated frontier models triggers positive-outlier damping on legacy carbon=10.0
+        opus = self.fixture.response(score=4.2)
+        opus["provider"], opus["model_id"] = "Anthropic", "claude-opus-5-5"
+        neon = self.fixture.response(score=4.9)
+        neon["provider"], neon["model_id"] = "Google DeepMind", "gemini-4-neon"
+        h_recal = self.fixture.response(score=4.85)
+        h_recal["provider"], h_recal["model_id"] = "Google", "hydrogen"
+        h_recal["assessed_at"] = "2026-11-29T08:00:00Z"
+        cal_agg = build_site.paper_rating(self.paper, [c, h, h_recal, opus, neon])
+        self.assertTrue(cal_agg["cross_provider"])
+        self.assertFalse(cal_agg["tier_capped"])
+        self.assertLess(cal_agg["score"], 5.3)
+        c_weight = next(w["weight"] for w in cal_agg["weights"] if w["model"] == ("Google", "carbon"))
+        self.assertAlmostEqual(c_weight, 0.20)
 
 if __name__=="__main__":unittest.main()

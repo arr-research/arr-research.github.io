@@ -10,8 +10,12 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
-POLICY = "AIRR-RATING-1.0"
+POLICY = "AIRR-RATING-1.1"
 SNAPSHOT = Path(__file__).resolve().parents[1] / "registry/benchmarks/epoch-frontiermath-tier4-v2-20260912.json"
+LIGHTWEIGHT_MODEL_TOKENS = ("carbon", "flash-lite", "flash_lite", "haiku", "nano", "mini", "instant")
+LIGHTWEIGHT_MODEL_WEIGHT = 0.25
+OUTLIER_SPREAD_THRESHOLD = 2.5
+OUTLIER_DAMPED_WEIGHT = 0.20
 
 
 @lru_cache(maxsize=1)
@@ -39,10 +43,29 @@ def identity(report):
     return source["provider"].strip(), source["model_id"].strip()
 
 
+def provider_family(provider: str) -> str:
+    low = provider.strip().lower()
+    if low.startswith("google"):
+        return "Google"
+    if low.startswith("openai"):
+        return "OpenAI"
+    if low.startswith("anthropic"):
+        return "Anthropic"
+    return provider.strip()
+
+
+def is_lightweight_model(model_id: str) -> bool:
+    low = model_id.strip().lower()
+    return any(tok in low for tok in LIGHTWEIGHT_MODEL_TOKENS)
+
+
 def weight_for(report, benchmark, applicable=True):
     runtime = report.get("runtime_provenance")
     reason = "No evidenced exact benchmark configuration"
+    _, model_id = identity(report)
     if not applicable:
+        if is_lightweight_model(model_id):
+            return {"weight": LIGHTWEIGHT_MODEL_WEIGHT, "matched": False, "reason": "Lightweight model tier down-weighted under AIRR-RATING-1.1"}
         return {"weight": 1.0, "matched": False, "reason": "Benchmark outside declared mathematical scope"}
     if runtime and re.fullmatch(r"[0-9a-f]{64}", str(runtime.get("evidence_sha256", ""))) and runtime.get("basis") in {"platform_runtime_metadata", "author_verified_ui", "operator_verified_ui"}:
         key = runtime["model_id"] + "_" + runtime["reasoning_effort"]
@@ -55,7 +78,16 @@ def weight_for(report, benchmark, applicable=True):
             q = max(0.0, row["accuracy"] - row["standard_error"])
             return {"weight": 1.0 + 2.0*q, "matched": True, "reason": "Exact evidenced model and effort",
                     "benchmark_key": key, "accuracy": row["accuracy"], "standard_error": row["standard_error"], "run_id": row["run_id"]}
+    if is_lightweight_model(model_id):
+        return {"weight": LIGHTWEIGHT_MODEL_WEIGHT, "matched": False, "reason": "Lightweight model tier down-weighted under AIRR-RATING-1.1"}
     return {"weight": 1.0, "matched": False, "reason": reason}
+
+
+def _median(values: list[float]) -> float:
+    s = sorted(values)
+    n = len(s)
+    mid = n // 2
+    return s[mid] if n % 2 == 1 else 0.5 * (s[mid - 1] + s[mid])
 
 
 def aggregate_ratings(items, *, benchmark=None, applicable=True):
@@ -83,10 +115,20 @@ def aggregate_ratings(items, *, benchmark=None, applicable=True):
     benchmark = load_benchmark() if benchmark is None else benchmark
     weighted = [{"assessment_id": r.get("assessment_id"), "model": identity(r), "score": float(r["millennium_score"]),
                  "involvement": r["independence"], **weight_for(r, benchmark, applicable)} for r in selected]
+    # AIRR-RATING-1.1 positive-outlier damping for n >= 3:
+    # A lightweight upward outlier (> 2.5 above median) or extreme outlier (> 4.0 above median) cannot dominate consensus.
+    if len(weighted) >= 3:
+        med = _median([x["score"] for x in weighted])
+        for x in weighted:
+            spread = x["score"] - med
+            if (is_lightweight_model(x["model"][1]) and spread > OUTLIER_SPREAD_THRESHOLD) or spread > 4.0:
+                if x["weight"] > OUTLIER_DAMPED_WEIGHT:
+                    x["weight"] = OUTLIER_DAMPED_WEIGHT
+                    x["reason"] = f"Positive outlier damped (+{spread:.2f} above median {med:.2f})"
     total = sum(x["weight"] for x in weighted)
     score = sum(x["score"]*x["weight"] for x in weighted)/total
     raw_mean = sum(x["score"] for x in weighted)/len(weighted)
-    providers = {identity(r)[0] for r in selected}
+    providers = {provider_family(identity(r)[0]) for r in selected}
     blockers = [r.get("assessment_id") for r in reports if r["recommendation"] != "accept" or r["unresolved_material_objections"]]
     material = [r.get("assessment_id") for r in reports if r["unresolved_material_objections"]]
     reasons = []
@@ -103,8 +145,15 @@ def aggregate_ratings(items, *, benchmark=None, applicable=True):
     if span>1.0:reasons.append("Review scores differ by more than one point")
     if blockers:reasons.append("Adverse reports or unresolved objections require editorial disposition")
     backing = "Limited" if reasons else "Broader model support"
-    return {"policy": POLICY,"count":len(selected),"preserved_reports":len(reports),"score":score,"unweighted_mean":raw_mean,
-            "minimum":min(x["score"] for x in weighted),"maximum":max(x["score"] for x in weighted),
+    min_score = min(x["score"] for x in weighted)
+    max_score = max(x["score"] for x in weighted)
+    raw_stars = max(1, min(10, int(score + 0.5)))
+    millennium_eligible = len(selected) >= 3 and len(providers) >= 2 and min_score >= 9.0 and not blockers
+    historic_eligible = len(providers) >= 2 and min_score >= 8.0 and not blockers
+    tier_capped = (raw_stars == 10 and not millennium_eligible) or (raw_stars == 9 and not historic_eligible)
+    return {"policy": POLICY,"count":len(selected),"provider_count":len(providers),"cross_provider":len(providers)>=2,
+            "tier_capped":tier_capped,"preserved_reports":len(reports),"score":score,"unweighted_mean":raw_mean,
+            "minimum":min_score,"maximum":max_score,
             "weights":weighted,"benchmark_matches":sum(x["matched"] for x in weighted),
             "benchmark_snapshot":benchmark["snapshot_id"],"benchmark_snapshot_sha256":benchmark.get("snapshot_sha256"),
             "evidence_backing":backing,"evidence_reasons":reasons,"confidence_probability":None,
