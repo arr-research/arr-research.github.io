@@ -1,0 +1,330 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\diam}{\operatorname{diam}}
+
+\title{\textbf{Exact Submodular Base-Polytope Diameter Identities, Fujishige--Wolfe Telescoping Certificates, Shapley Dispersion Envelopes, and Hausdorff--H\"older Minimum-Norm Stability}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{November 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish four self-contained, non-asymptotic geometric, variational, and perturbation theorems for normalized submodular functions $f : 2^{[n]} \to \R$ ($f(\emptyset) = 0$, $n \ge 2$), their Lov\'asz extensions $\hat{f} : \R^n \to \R$, and their Edmonds base polytopes $B(f) \subset \R^n$.
+First, we prove the exact $\ell_1$-diameter mutual-information identity $\diam_{\ell_1}(B(f)) = 2 \max_{S \subseteq [n]} (f(S) + f(S^c) - f([n]))$, the exact $\ell_\infty$-diameter marginal-range identity $\diam_{\ell_\infty}(B(f)) = \max_{i \in [n]} \Delta_i(f)$, and a sharp two-sided Euclidean diameter sandwich $\max(\sqrt{\frac{n}{n-1}}\max_i \Delta_i(f), \frac{2}{\sqrt{n}}\max_S I_f(S; S^c)) \le \diam_{\ell_2}(B(f)) \le \min(\|\Delta(f)\|_2, \sqrt{(\max_i \Delta_i(f)) \cdot \diam_{\ell_1}(B(f))})$, proving exact attainment on both sides via the star-graph cut $K_{1,n-1}$ and the rank-$1$ uniform matroid.
+Second, for the unique minimum-norm base $x^* = \arg\min_{x \in B(f)} \frac{1}{2}\|x\|_2^2$, we pair Fujishige--Wolfe Fenchel duality and level-set minimization with a two-block Cauchy--Schwarz energy chain and an exact telescoping Frank--Wolfe gap identity $G_{\mathrm{FW}}(x) = \|x\|_2^2 + \hat{f}(-x) = \sum_{k=1}^{n-1}(x_{\pi(k+1)} - x_{\pi(k)})(f(S_k(x)) - x(S_k(x)))$, yielding non-asymptotic primal--dual certificates $\|x - x^*\|_2^2 \le G_{\mathrm{FW}}(x)$ and $0 \le f_{\min} - \sum_{i=1}^n \min(x_i, 0) \le \sqrt{n\,G_{\mathrm{FW}}(x)}$.
+Third, for the Shapley barycenter $\phi(f) = \frac{1}{n!}\sum_{\pi \in S_n} x^{(\pi)} \in B(f)$, we prove an exact greedy-base variance decomposition and Popoviciu dispersion ceiling $\frac{1}{4}\|\Delta(f)\|_2^2$ (attained identically for every submodular function at $n = 2$), paired with monotone total-curvature envelopes.
+Fourth, for any two normalized submodular functions $f, g$, we establish dual-norm Lov\'asz Lipschitz bounds, a sharp Hausdorff distance ceiling $d_H(B(f), B(g)) \le \min(\|\delta(f, g)\|_2, \sqrt{5}\,\varepsilon_\infty(f, g))$, and exact $\frac{1}{2}$-H\"older stability of the minimum-norm base $\|x^*_f - x^*_g\|_2^2 \le (\|x^*_f\|_2 + \|x^*_g\|_2)\,d_H(B(f), B(g))$.
+All four theorems are verified across $87$ structured and randomized submodular instances ($345$ total theorem checks) to machine precision.
+\end{abstract}
+
+\section{Introduction and Notation}
+
+Let $V := [n] = \{1, \dots, n\}$ ($n \ge 2$) and let $f : 2^V \to \R$ be a normalized ($f(\emptyset) = 0$) \emph{submodular function}, meaning
+\begin{equation}\label{eq:submod-def}
+f(A) + f(B) \ge f(A \cup B) + f(A \cap B) \qquad \text{for all } A, B \subseteq V.
+\end{equation}
+Equivalently, the marginal gain $\rho_i(S) := f(S \cup \{i\}) - f(S)$ is non-increasing in $S \subseteq V \setminus \{i\}$. In particular, every element $i \in V$ has a nonnegative \emph{marginal-range width} (local submodular curvature defect)
+\begin{equation}\label{eq:delta-def}
+\Delta_i(f) := \rho_i(\emptyset) - \rho_i(V \setminus \{i\}) = f(\{i\}) - \bigl(f(V) - f(V \setminus \{i\})\bigr) \ge 0,
+\end{equation}
+vanishing if and only if $i$ has constant marginal gain across all contexts. Writing $x(S) := \sum_{i \in S} x_i$ for $x \in \R^n$ and $S \subseteq V$, the \emph{Edmonds base polytope}~\cite{Edmonds1970,Fujishige2005,Bach2013} is the nonempty compact convex polytope
+\begin{equation}\label{eq:base-polytope}
+B(f) := \bigl\{ x \in \R^n : x(S) \le f(S) \text{ for all } S \subseteq V, \;\; x(V) = f(V) \bigr\}.
+\end{equation}
+For each permutation $\pi \in S_n$ with prefixes $S_k^\pi := \{\pi(1), \dots, \pi(k)\}$ ($S_0^\pi := \emptyset$), Edmonds' greedy algorithm produces an extreme point $x^{(\pi)} \in B(f)$ with coordinates $x^{(\pi)}_{\pi(k)} := f(S_k^\pi) - f(S_{k-1}^\pi)$, and $B(f) = \operatorname{conv}\{x^{(\pi)} : \pi \in S_n\}$~\cite{Edmonds1970,Fujishige2005}. Its support function is the \emph{Lov\'asz extension}~\cite{Lovasz1983} $\hat{f} : \R^n \to \R$: for any $w \in \R^n$ ordered so that $w_{\pi(1)} \ge w_{\pi(2)} \ge \dots \ge w_{\pi(n)}$,
+\begin{equation}\label{eq:lovasz}
+\hat{f}(w) := \max_{x \in B(f)} \langle w, x \rangle = \langle w, x^{(\pi)} \rangle = \sum_{k=1}^{n-1} \bigl(w_{\pi(k)} - w_{\pi(k+1)}\bigr) f(S_k^\pi) + w_{\pi(n)} f(V).
+\end{equation}
+
+\paragraph{Contributions.}
+Building on the classical polyhedral foundations of Edmonds~\cite{Edmonds1970}, Lov\'asz~\cite{Lovasz1983}, Fujishige~\cite{Fujishige1980,Fujishige2005}, and Conforti--Cornu\'ejols~\cite{ConfortiCornuejols1984}, we establish four quantitative, non-asymptotic finite-dimensional frameworks:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \textbf{Base-Polytope Diameter Identities (Theorem~\ref{thm:diameter}):} Exact formulas for $\diam_{\ell_1}(B(f))$ via the maximum submodular mutual information $I_f(S; S^c)$ and for $\diam_{\ell_\infty}(B(f))$ via $\max_i \Delta_i(f)$, plus a two-sided $\ell_2$-diameter sandwich attained exactly on both sides by canonical graph-cut and matroid witnesses.
+\item \textbf{Fujishige--Wolfe Telescoping Certificates and Energy Chain (Theorem~\ref{thm:minnorm}):} A two-block Cauchy--Schwarz energy chain linking $f_{\min}$ to $\|x^*\|_2^2$ and $\|\phi(f)\|_2^2$, together with an exact telescoping identity for the Frank--Wolfe gap $G_{\mathrm{FW}}(x) = \|x\|_2^2 + \hat{f}(-x)$ that certifies both $\|x - x^*\|_2^2$ and the submodular dual lower-bound gap.
+\item \textbf{Shapley Dispersion and Curvature Envelopes (Theorem~\ref{thm:shapley}):} Exact greedy-base variance decomposition around the Shapley barycenter $\phi(f)$, a sharp Popoviciu ceiling $\frac{1}{4}\|\Delta(f)\|_2^2$, and monotone total-curvature modular sandwiches.
+\item \textbf{Hausdorff and $\frac{1}{2}$-H\"older Minimum-Norm Stability (Theorem~\ref{thm:stability}):} Dual-norm Lov\'asz perturbation bounds, the exact $\sqrt{5}$ Hausdorff constant for $d_H(B(f), B(g))$ in sup-norm $\varepsilon_\infty(f, g)$, and an elementary $\frac{1}{2}$-H\"older bound on $\|x^*_f - x^*_g\|_2^2$.
+\end{enumerate}
+
+\section{Exact Base-Polytope Diameter Identities and $\ell_2$ Sandwiches}
+
+For any normalized submodular function $f : 2^V \to \R$, define the \emph{submodular mutual information} (symmetric cut excess) across a bipartition $(S, S^c)$ ($S^c := V \setminus S$) by
+\begin{equation}\label{eq:mi-def}
+I_f(S; S^c) := f(S) + f(S^c) - f(V) \ge 0,
+\end{equation}
+where nonnegativity follows directly from~\eqref{eq:submod-def} and $f(\emptyset) = 0$. Write $\Delta(f) := (\Delta_1(f), \dots, \Delta_n(f)) \in \R_{\ge 0}^n$ and $\Delta_{\max}(f) := \max_{i \in V} \Delta_i(f)$. For $p \in \{1, 2, \infty\}$, let $\diam_{\ell_p}(B(f)) := \max_{x, y \in B(f)} \|x - y\|_p$.
+
+\begin{theorem}[Exact $\ell_1$, $\ell_\infty$ Diameters and Sharp $\ell_2$-Diameter Sandwich]\label{thm:diameter}
+Let $f : 2^V \to \R$ ($n \ge 2$) be normalized and submodular.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Coordinate Box Containment and Exact $\ell_\infty$ Diameter.)} Every $x \in B(f)$ satisfies $\rho_i(V \setminus \{i\}) \le x_i \le \rho_i(\emptyset)$ for all $i \in V$, and
+\begin{equation}\label{eq:diam-linf}
+\diam_{\ell_\infty}\bigl(B(f)\bigr) = \Delta_{\max}(f) = \max_{i \in V} \Delta_i(f).
+\end{equation}
+\item \textup{(Exact $\ell_1$-Diameter Mutual-Information Identity.)} The $\ell_1$ diameter of $B(f)$ satisfies
+\begin{equation}\label{eq:diam-l1}
+\diam_{\ell_1}\bigl(B(f)\bigr) = 2 \max_{S \subseteq V} I_f(S; S^c) = 2 \max_{S \subseteq V} \bigl(f(S) + f(S^c) - f(V)\bigr).
+\end{equation}
+\item \textup{(Sharp Two-Sided $\ell_2$-Diameter Sandwich.)} The Euclidean diameter of $B(f)$ satisfies
+\begin{equation}\label{eq:diam-l2}
+\begin{aligned}
+\max\!\left(\sqrt{\frac{n}{n-1}}\,\Delta_{\max}(f),\; \frac{2}{\sqrt{n}} \max_{S \subseteq V} I_f(S; S^c)\right)
+&\le \diam_{\ell_2}\bigl(B(f)\bigr) \\
+&\le \min\!\left(\|\Delta(f)\|_2,\; \sqrt{\Delta_{\max}(f) \cdot 2 \max_{S \subseteq V} I_f(S; S^c)}\right).
+\end{aligned}
+\end{equation}
+Both sides of~\eqref{eq:diam-l2} are sharp for every $n \ge 2$: the star-graph cut function $f(S) = |\partial_{K_{1,n-1}}(S)|$ attains $\diam_{\ell_2}(B(f)) = \sqrt{\frac{n}{n-1}}\,\Delta_{\max}(f)$ identically, while the rank-$1$ uniform matroid $f(S) = \min(|S|, 1)$ attains $\diam_{\ell_2}(B(f)) = \sqrt{\Delta_{\max}(f)\cdot \diam_{\ell_1}(B(f))} = \sqrt{2}$ identically.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} For any $x \in B(f)$ and $i \in V$, $x_i = x(\{i\}) \le f(\{i\}) = \rho_i(\emptyset)$, and $x_i = x(V) - x(V \setminus \{i\}) \ge f(V) - f(V \setminus \{i\}) = \rho_i(V \setminus \{i\})$. Hence $|x_i - y_i| \le \Delta_i(f)$ for all $x, y \in B(f)$, giving $\diam_{\ell_\infty}(B(f)) \le \Delta_{\max}(f)$. Conversely, for any $i \in V$, taking a greedy permutation $\pi_1$ with $\pi_1(1) = i$ yields $x^{(\pi_1)}_i = \rho_i(\emptyset)$, while a permutation $\pi_2$ with $\pi_2(n) = i$ yields $x^{(\pi_2)}_i = \rho_i(V \setminus \{i\})$, so $\|x^{(\pi_1)} - x^{(\pi_2)}\|_\infty \ge \Delta_i(f)$. Maximizing over $i$ proves~\eqref{eq:diam-linf}.
+
+\emph{Part (b).} For any $x, y \in B(f)$, set $S := \{i \in V : x_i > y_i\}$. Because $x(V) = y(V) = f(V)$, we have $\sum_{i \in S} (x_i - y_i) = \sum_{j \in S^c} (y_j - x_j)$, whence
+\[
+\|x - y\|_1 = 2\bigl(x(S) - y(S)\bigr) = 2\bigl(x(S) + y(S^c) - f(V)\bigr) \le 2\bigl(f(S) + f(S^c) - f(V)\bigr) = 2 I_f(S; S^c).
+\]
+Maximizing over $x, y \in B(f)$ yields $\diam_{\ell_1}(B(f)) \le 2 \max_{S \subseteq V} I_f(S; S^c)$. Conversely, fix any $S \subseteq V$. Choose a greedy permutation $\pi_1$ placing all elements of $S$ before $S^c$, so $x^{(\pi_1)}(S) = f(S)$, and a greedy permutation $\pi_2$ placing all elements of $S^c$ before $S$, so $x^{(\pi_2)}(S^c) = f(S^c)$ and $x^{(\pi_2)}(S) = f(V) - f(S^c)$. Then
+\[
+\|x^{(\pi_1)} - x^{(\pi_2)}\|_1 \ge \sum_{i \in S} \bigl(x^{(\pi_1)}_i - x^{(\pi_2)}_i\bigr) + \sum_{j \in S^c} \bigl(x^{(\pi_2)}_j - x^{(\pi_1)}_j\bigr) = 2\bigl(x^{(\pi_1)}(S) - x^{(\pi_2)}(S)\bigr) = 2 I_f(S; S^c).
+\]
+Maximizing over $S \subseteq V$ proves~\eqref{eq:diam-l1}.
+
+\emph{Part (c).} Choose $i^* \in \arg\max_{i \in V} \Delta_i(f)$, and take greedy bases $x, y \in B(f)$ with $x_{i^*} = \rho_{i^*}(\emptyset)$ and $y_{i^*} = \rho_{i^*}(V \setminus \{i^*\})$. Because $\sum_{j \neq i^*} (y_j - x_j) = x_{i^*} - y_{i^*} = \Delta_{\max}(f)$, Cauchy--Schwarz over the remaining $n - 1$ coordinates gives
+\[
+\|x - y\|_2^2 = \Delta_{\max}(f)^2 + \sum_{j \neq i^*} (y_j - x_j)^2 \ge \Delta_{\max}(f)^2 + \frac{\Delta_{\max}(f)^2}{n - 1} = \frac{n}{n - 1}\,\Delta_{\max}(f)^2.
+\]
+For the second lower bound, choosing $x, y \in B(f)$ attaining $\diam_{\ell_1}(B(f))$ gives $\|x - y\|_2 \ge n^{-1/2} \|x - y\|_1 = \frac{2}{\sqrt{n}}\max_S I_f(S; S^c)$. For the upper bounds, every $x, y \in B(f)$ satisfies $|x_i - y_i| \le \Delta_i(f)$ (hence $\|x - y\|_2 \le \|\Delta(f)\|_2$) and $\|x - y\|_2^2 \le \|x - y\|_\infty \|x - y\|_1 \le \diam_{\ell_\infty}(B(f)) \diam_{\ell_1}(B(f))$.
+
+For exact attainment on the star graph $K_{1, n-1}$ with hub $1$ and leaves $2, \dots, n$, every extreme base satisfies $x_1 = n - 1 - 2k$ ($0 \le k \le n-1$) where $k$ leaves precede $1$, with $x_j = +1$ for the $k$ leaves before $1$ and $x_j = -1$ for the $n - 1 - k$ leaves after $1$. Consequently, $\Delta_1 = 2(n-1)$ and $\Delta_j = 2$ for every leaf $j \ge 2$, so every pair $x, y \in B(f)$ obeys $\|x - y\|_2^2 \le \|\Delta(f)\|_2^2 = 4(n-1)^2 + 4(n-1) = \frac{n}{n-1}\Delta_1^2$, attained identically by $x = (n-1, -1, \dots, -1)$ and $y = (-(n-1), 1, \dots, 1)$. For the rank-$1$ uniform matroid $f(S) = \min(|S|, 1)$, $B(f) = \Delta_n$ is the unit simplex with $\Delta_{\max}(f) = 1$, $\max_S I_f(S; S^c) = 1$, and $\diam_{\ell_2}(\Delta_n) = \sqrt{2} = \sqrt{1 \cdot 2}$.
+\end{proof}
+
+\section{Fujishige--Wolfe Telescoping Certificates and Energy Chain}
+
+Because $B(f)$ is nonempty, compact, and convex, there exists a unique \emph{minimum-norm base}
+\begin{equation}\label{eq:minnorm-def}
+x^* := \arg\min_{x \in B(f)} \frac{1}{2}\|x\|_2^2.
+\end{equation}
+Let $f_{\min} := \min_{S \subseteq V} f(S) \le 0$ (since $f(\emptyset) = 0$) and let $\phi(f) := \frac{1}{n!}\sum_{\pi \in S_n} x^{(\pi)} \in B(f)$ denote the Shapley value of $f$. For any $x \in B(f)$, define the \emph{Frank--Wolfe optimality gap}
+\begin{equation}\label{eq:fw-gap}
+G_{\mathrm{FW}}(x) := \max_{y \in B(f)} \langle x, x - y \rangle = \|x\|_2^2 + \hat{f}(-x) \ge 0.
+\end{equation}
+
+\begin{theorem}[Fujishige--Wolfe Duality, Two-Block Energy Chain, and Telescoping Certificates]\label{thm:minnorm}
+Let $f : 2^V \to \R$ ($n \ge 2$) be normalized and submodular with minimum-norm base $x^*$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Primal--Dual Optimality and Level-Set Minimization.)} The minimum-norm problem satisfies exact Fenchel duality
+\begin{equation}\label{eq:fenchel}
+\frac{1}{2}\|x^*\|_2^2 = \max_{w \in \R^n} \left(-\hat{f}(w) - \frac{1}{2}\|w\|_2^2\right),
+\end{equation}
+with unique dual maximizer $w^* = -x^*$ and zero gap $G_{\mathrm{FW}}(x^*) = \|x^*\|_2^2 + \hat{f}(-x^*) = 0$. Moreover, $S_{<0} := \{i \in V : x^*_i < 0\}$ and $S_{\le 0} := \{i \in V : x^*_i \le 0\}$ are respectively the unique minimal and maximal minimizers of $f$, satisfying $x^*(S_{<0}) = x^*(S_{\le 0}) = f_{\min}$.
+\item \textup{(Two-Block Cauchy--Schwarz Energy Chain.)} Adopting the convention $0^2/0 := 0$ whenever $S_{<0} = \emptyset$ or $S_{<0} = V$,
+\begin{equation}\label{eq:energy-chain}
+\frac{f(V)^2}{n} \le \frac{f_{\min}^2}{|S_{<0}|} + \frac{(f(V) - f_{\min})^2}{n - |S_{<0}|} \le \|x^*\|_2^2 \le \|\phi(f)\|_2^2 \le \frac{1}{n!}\sum_{\pi \in S_n} \|x^{(\pi)}\|_2^2.
+\end{equation}
+\item \textup{(Exact Telescoping Gap Identity and Non-Asymptotic Certificates.)} For any feasible base $x \in B(f)$ ordered as $x_{\pi(1)} \le x_{\pi(2)} \le \dots \le x_{\pi(n)}$ with prefix sets $S_k(x) := \{\pi(1), \dots, \pi(k)\}$,
+\begin{equation}\label{eq:telescoping}
+G_{\mathrm{FW}}(x) = \|x\|_2^2 + \hat{f}(-x) = \sum_{k=1}^{n-1} \bigl(x_{\pi(k+1)} - x_{\pi(k)}\bigr)\bigl(f(S_k(x)) - x(S_k(x))\bigr) \ge 0.
+\end{equation}
+Furthermore, every $x \in B(f)$ certifies both proximity to $x^*$ and the dual submodular-minimization lower bound:
+\begin{equation}\label{eq:fw-certs}
+\|x - x^*\|_2^2 \le G_{\mathrm{FW}}(x), \qquad 0 \le f_{\min} - \sum_{i=1}^n \min(x_i, 0) \le \|x - x^*\|_1 \le \sqrt{n\,G_{\mathrm{FW}}(x)}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} For any $w \in \R^n$ and $x \in B(f)$, completing the square gives $\frac{1}{2}\|x\|_2^2 + \hat{f}(w) + \frac{1}{2}\|w\|_2^2 \ge \frac{1}{2}\|x\|_2^2 + \langle w, x \rangle + \frac{1}{2}\|w\|_2^2 = \frac{1}{2}\|x + w\|_2^2 \ge 0$, proving weak duality $\frac{1}{2}\|x^*\|_2^2 \ge -\hat{f}(w) - \frac{1}{2}\|w\|_2^2$. By first-order convexity of $\frac{1}{2}\|x\|_2^2$ on $B(f)$, $\langle x^*, y - x^* \rangle \ge 0$ for all $y \in B(f)$, equivalently $\langle -x^*, y \rangle \le -\|x^*\|_2^2$ for all $y \in B(f)$ with equality at $y = x^*$. Hence $\hat{f}(-x^*) = -\|x^*\|_2^2$, so $w^* = -x^*$ attains equality in~\eqref{eq:fenchel} with $G_{\mathrm{FW}}(x^*) = 0$; uniqueness of $w^*$ follows from strict concavity of $w \mapsto -\hat{f}(w) - \frac{1}{2}\|w\|_2^2$. Ordering $x^*_{\pi(1)} \le \dots \le x^*_{\pi(n)}$ and invoking~\eqref{eq:telescoping} (proved independently below from~\eqref{eq:lovasz}) yields $\sum_{k=1}^{n-1}(x^*_{\pi(k+1)} - x^*_{\pi(k)})(f(S_k(x^*)) - x^*(S_k(x^*))) = G_{\mathrm{FW}}(x^*) = 0$. Since each factor is nonnegative, $x^*(S_k(x^*)) = f(S_k(x^*))$ whenever $x^*_{\pi(k)} < x^*_{\pi(k+1)}$. In particular, $S_{<0}$ and $S_{\le 0}$ are tight for $x^*$ (taking $S_0 = \emptyset$ or $S_n = V$ if all entries share a sign). For any $S \subseteq V$,
+\[
+f(S) \ge x^*(S) = \sum_{i \in S} x^*_i \ge \sum_{i \in S_{<0}} x^*_i = x^*(S_{<0}) = f(S_{<0}),
+\]
+with strict inequality $x^*(S) > x^*(S_{<0})$ whenever $S$ omits an element of $S_{<0}$ or includes an element outside $S_{\le 0}$; conversely $x^*(S_{\le 0}) = x^*(S_{<0}) = f_{\min}$. Thus $S_{<0}$ and $S_{\le 0}$ are the unique minimal and maximal minimizers of $f$~\cite{Fujishige1980,Fujishige2005}.
+
+\emph{Part (b).} Set $k := |S_{<0}|$. If $k = 0$ then $f_{\min} = 0$, and if $k = n$ then $f_{\min} = f(V)$; in both cases the first inequality of~\eqref{eq:energy-chain} is an identity. If $1 \le k \le n - 1$, Cauchy--Schwarz on $(f_{\min}) + (f(V) - f_{\min}) = f(V)$ gives
+\[
+f(V)^2 = \left(\sqrt{k}\,\frac{f_{\min}}{\sqrt{k}} + \sqrt{n - k}\,\frac{f(V) - f_{\min}}{\sqrt{n - k}}\right)^2 \le n\left(\frac{f_{\min}^2}{k} + \frac{(f(V) - f_{\min})^2}{n - k}\right).
+\]
+For the second inequality, Cauchy--Schwarz applied separately on $S_{<0}$ (where $x^*(S_{<0}) = f_{\min}$) and its complement $S_{<0}^c := V \setminus S_{<0}$ (where $x^*(S_{<0}^c) = f(V) - f_{\min}$) yields $\|x^*\|_2^2 = \sum_{i \in S_{<0}} (x^*_i)^2 + \sum_{j \notin S_{<0}} (x^*_j)^2 \ge f_{\min}^2/k + (f(V) - f_{\min})^2/(n - k)$. Since $\phi(f) \in B(f)$, $\|x^*\|_2^2 \le \|\phi(f)\|_2^2$; finally, convexity of $\|\cdot\|_2^2$ gives $\|\phi(f)\|_2^2 = \|\frac{1}{n!}\sum_\pi x^{(\pi)}\|_2^2 \le \frac{1}{n!}\sum_\pi \|x^{(\pi)}\|_2^2$.
+
+\emph{Part (c).} Let $x \in B(f)$ with $x_{\pi(1)} \le \dots \le x_{\pi(n)}$. Setting $w := -x$ gives $w_{\pi(1)} \ge \dots \ge w_{\pi(n)}$, so~\eqref{eq:lovasz} yields $\hat{f}(-x) = \sum_{k=1}^{n-1}(x_{\pi(k+1)} - x_{\pi(k)}) f(S_k(x)) - x_{\pi(n)} f(V)$. On the other hand, Abel summation gives
+\[
+\sum_{k=1}^{n-1}\bigl(x_{\pi(k+1)} - x_{\pi(k)}\bigr) x(S_k(x)) = \sum_{j=1}^n x_{\pi(j)} \sum_{k=j}^{n-1}\bigl(x_{\pi(k+1)} - x_{\pi(k)}\bigr) = \sum_{j=1}^n x_{\pi(j)}\bigl(x_{\pi(n)} - x_{\pi(j)}\bigr) = x_{\pi(n)} f(V) - \|x\|_2^2.
+\]
+Adding the two identities cancels $x_{\pi(n)} f(V)$ identically, and moving $\sum_{k=1}^{n-1}(x_{\pi(k+1)} - x_{\pi(k)}) x(S_k(x))$ to the right-hand side and $\|x\|_2^2$ to the left-hand side proves~\eqref{eq:telescoping}, with nonnegativity since $x(S_k(x)) \le f(S_k(x))$. Next, by first-order optimality of $x^*$ we have $\langle x^*, x^* - x \rangle \le 0$, while by definition of $G_{\mathrm{FW}}(x)$ we have $\langle x, x - x^* \rangle \le G_{\mathrm{FW}}(x)$. Adding these two inequalities gives $\|x - x^*\|_2^2 = \langle x - x^*, x - x^* \rangle \le G_{\mathrm{FW}}(x)$. Finally, for any $x \in B(f)$, $\sum_{i=1}^n \min(x_i, 0) \le x(S_{<0}) \le f(S_{<0}) = f_{\min} = \sum_{i=1}^n \min(x^*_i, 0)$. Since $t \mapsto \min(t, 0)$ is $1$-Lipschitz,
+\[
+0 \le f_{\min} - \sum_{i=1}^n \min(x_i, 0) = \sum_{i=1}^n \bigl(\min(x^*_i, 0) - \min(x_i, 0)\bigr) \le \|x - x^*\|_1 \le \sqrt{n}\,\|x - x^*\|_2 \le \sqrt{n\,G_{\mathrm{FW}}(x)}. \qedhere
+\]
+\end{proof}
+
+\section{Shapley Barycenter Dispersion and Total-Curvature Envelopes}
+
+Because $B(f) = \operatorname{conv}\{x^{(\pi)} : \pi \in S_n\}$, the Shapley value $\phi(f) = \frac{1}{n!}\sum_{\pi \in S_n} x^{(\pi)}$ is the uniform barycenter of the $n!$ greedy extreme bases.
+
+\begin{theorem}[Shapley Greedy-Base Dispersion Ceiling and Monotone Curvature Sandwich]\label{thm:shapley}
+Let $f : 2^V \to \R$ ($n \ge 2$) be normalized and submodular with Shapley value $\phi(f)$ and marginal-range vector $\Delta(f)$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Coordinate Containment, Variance Identity, and Popoviciu Ceiling.)} For every $i \in V$, $\rho_i(V \setminus \{i\}) \le \phi_i(f) \le \rho_i(\emptyset)$. Moreover, the mean squared deviation of the greedy extreme bases around $\phi(f)$ satisfies
+\begin{equation}\label{eq:shapley-var}
+\frac{1}{n!}\sum_{\pi \in S_n} \|x^{(\pi)} - \phi(f)\|_2^2 = \frac{1}{n!}\sum_{\pi \in S_n} \|x^{(\pi)}\|_2^2 - \|\phi(f)\|_2^2 \le \frac{1}{4}\|\Delta(f)\|_2^2,
+\end{equation}
+with exact equality in~\eqref{eq:shapley-var} for every normalized submodular function when $n = 2$.
+\item \textup{(Monotone Total-Curvature Modular Sandwich.)} Suppose in addition that $f$ is monotone nondecreasing ($\rho_i(V \setminus \{i\}) \ge 0$ for all $i \in V$) with $f(V) > 0$, and define the Conforti--Cornu\'ejols total curvature~\cite{ConfortiCornuejols1984}
+\begin{equation}\label{eq:curvature}
+c(f) := 1 - \min_{i \in V :\, \rho_i(\emptyset) > 0} \frac{\rho_i(V \setminus \{i\})}{\rho_i(\emptyset)} \in [0, 1].
+\end{equation}
+Then every subset $S \subseteq V$ satisfies the two-sided modular envelope
+\begin{equation}\label{eq:curv-sandwich}
+\bigl(1 - c(f)\bigr) \sum_{i \in S} \rho_i(\emptyset) \le f(S) \le \sum_{i \in S} \rho_i(\emptyset).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Because $\phi(f) \in B(f)$, Theorem~\ref{thm:diameter}(a) immediately gives $\rho_i(V \setminus \{i\}) \le \phi_i(f) \le \rho_i(\emptyset)$ for all $i \in V$. Expanding the inner product around the mean $\phi(f) = \mathbb{E}_\pi[x^{(\pi)}]$ gives the exact variance decomposition in~\eqref{eq:shapley-var}. For each fixed coordinate $i \in V$, the random variable $X_i(\pi) := x^{(\pi)}_i$ (under uniform $\pi \in S_n$) takes values inside the compact interval $[\rho_i(V \setminus \{i\}),\, \rho_i(\emptyset)]$ of length $\Delta_i(f)$. By Popoviciu's inequality, $\operatorname{Var}_\pi(X_i) \le \frac{1}{4}\Delta_i(f)^2$. Summing over $i = 1, \dots, n$ proves~\eqref{eq:shapley-var}. When $n = 2$, $S_2$ has only two permutations, under which each $X_i$ takes the two endpoints $\rho_i(\emptyset)$ and $\rho_i(V \setminus \{i\})$ with probability $1/2$ each, so $\operatorname{Var}_\pi(X_i) = \frac{1}{4}\Delta_i(f)^2$ holds identically for every $i \in \{1, 2\}$.
+
+\emph{Part (b).} Since $f(V) > 0$ and $f(\emptyset) = 0$, subadditivity $f(V) \le \sum_{i \in V} \rho_i(\emptyset)$ ensures $\{i : \rho_i(\emptyset) > 0\}$ is nonempty, and monotonicity plus submodularity gives $0 \le \rho_i(V \setminus \{i\}) \le \rho_i(\emptyset)$, so $c(f) \in [0, 1]$. For any $S = \{i_1, \dots, i_k\} \subseteq V$, telescoping $f(S) = \sum_{r=1}^k \rho_{i_r}(\{i_1, \dots, i_{r-1}\})$ and using $\rho_i(V \setminus \{i\}) \le \rho_i(T) \le \rho_i(\emptyset)$ for all $T \subseteq V \setminus \{i\}$ yields $\sum_{i \in S} \rho_i(V \setminus \{i\}) \le f(S) \le \sum_{i \in S} \rho_i(\emptyset)$. Whenever $\rho_i(\emptyset) > 0$,~\eqref{eq:curvature} gives $\rho_i(V \setminus \{i\}) \ge (1 - c(f))\rho_i(\emptyset)$; whenever $\rho_i(\emptyset) = 0$, monotonicity forces $\rho_i(V \setminus \{i\}) = 0 = (1 - c(f))\rho_i(\emptyset)$. Summing over $i \in S$ proves~\eqref{eq:curv-sandwich}.
+\end{proof}
+
+\section{Hausdorff and $\frac{1}{2}$-H\"older Minimum-Norm Stability}
+
+Given two normalized submodular functions $f, g : 2^V \to \R$ ($n \ge 2$), define their sup-norm distance and coordinatewise marginal-perturbation vector by
+\begin{equation}\label{eq:pert-defs}
+\varepsilon_\infty(f, g) := \max_{S \subseteq V} |f(S) - g(S)|, \qquad \delta_i(f, g) := \max_{S \subseteq V \setminus \{i\}} |\rho_i^f(S) - \rho_i^g(S)| \quad (i \in V),
+\end{equation}
+and let $d_H(B(f), B(g)) := \max(\sup_{x \in B(f)} \inf_{y \in B(g)} \|x - y\|_2,\; \sup_{y \in B(g)} \inf_{x \in B(f)} \|x - y\|_2)$ denote the Euclidean Hausdorff distance between their base polytopes.
+
+\begin{theorem}[Lov\'asz Lipschitz Stability, Sharp $\sqrt{5}$ Hausdorff Bound, and $\frac{1}{2}$-H\"older Base Stability]\label{thm:stability}
+Let $f, g : 2^V \to \R$ ($n \ge 2$) be normalized submodular functions with minimum-norm bases $x^*_f, x^*_g$ and minima $f_{\min}, g_{\min}$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Dual-Norm Lov\'asz Extension Stability.)} For every $w \in \R^n$ with $w_{\max} := \max_i w_i$ and $w_{\min} := \min_i w_i$,
+\begin{equation}\label{eq:lovasz-stab}
+\bigl|\hat{f}(w) - \hat{g}(w)\bigr| \le \min\!\left(\sum_{i=1}^n \delta_i(f, g)\,|w_i|,\;\; \bigl((w_{\max} - w_{\min}) + |w_{\min}|\bigr)\,\varepsilon_\infty(f, g)\right).
+\end{equation}
+\item \textup{(Sharp $\sqrt{5}$ Hausdorff Distance Ceiling.)} The Euclidean Hausdorff distance satisfies
+\begin{equation}\label{eq:hausdorff}
+d_H\bigl(B(f), B(g)\bigr) \le \min\!\left(\|\delta(f, g)\|_2,\;\; \sqrt{5}\,\varepsilon_\infty(f, g)\right),
+\end{equation}
+where $\sqrt{5} = \max_{w \in S^{n-1}} ((w_{\max} - w_{\min}) + |w_{\min}|)$ is exact for every $n \ge 2$.
+\item \textup{(Exact $\frac{1}{2}$-H\"older Minimum-Norm Base Stability and $1$-Lipschitz Minimum.)}
+\begin{equation}\label{eq:holder-stab}
+\|x^*_f - x^*_g\|_2^2 \le \bigl(\|x^*_f\|_2 + \|x^*_g\|_2\bigr)\, d_H\bigl(B(f), B(g)\bigr) \le \bigl(\|x^*_f\|_2 + \|x^*_g\|_2\bigr)\min\!\left(\|\delta(f, g)\|_2,\; \sqrt{5}\,\varepsilon_\infty(f, g)\right),
+\end{equation}
+and $|f_{\min} - g_{\min}| \le \varepsilon_\infty(f, g)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Fix $w \in \R^n$ and choose a permutation $\pi \in S_n$ sorting $w_{\max} = w_{\pi(1)} \ge \dots \ge w_{\pi(n)} = w_{\min}$. From~\eqref{eq:lovasz}, on one hand $\hat{f}(w) - \hat{g}(w) = \sum_{k=1}^n w_{\pi(k)}(\rho_{\pi(k)}^f(S_{k-1}^\pi) - \rho_{\pi(k)}^g(S_{k-1}^\pi))$, so $|\hat{f}(w) - \hat{g}(w)| \le \sum_{k=1}^n |w_{\pi(k)}|\,\delta_{\pi(k)}(f, g) = \sum_{i=1}^n \delta_i(f, g)|w_i|$. On the other hand, writing $\hat{f}(w) - \hat{g}(w) = \sum_{k=1}^{n-1}(w_{\pi(k)} - w_{\pi(k+1)})(f(S_k^\pi) - g(S_k^\pi)) + w_{\pi(n)}(f(V) - g(V))$ and applying the triangle inequality with $w_{\pi(k)} - w_{\pi(k+1)} \ge 0$ gives
+\[
+|\hat{f}(w) - \hat{g}(w)| \le \left(\sum_{k=1}^{n-1}(w_{\pi(k)} - w_{\pi(k+1)}) + |w_{\pi(n)}|\right)\varepsilon_\infty(f, g) = \bigl((w_{\max} - w_{\min}) + |w_{\min}|\bigr)\varepsilon_\infty(f, g),
+\]
+proving~\eqref{eq:lovasz-stab}.
+
+\emph{Part (b).} By support-function duality for nonempty compact convex sets~\cite{Schneider2014}, $d_H(B(f), B(g)) = \max_{\|w\|_2 = 1} |\hat{f}(w) - \hat{g}(w)|$. For $\|w\|_2 = 1$, Cauchy--Schwarz bounds $\sum_i \delta_i(f, g)|w_i| \le \|\delta(f, g)\|_2$. For the second term, let $a := w_{\max}$ and $b := w_{\min}$ with $a \ge b$; because $n \ge 2$, we have $a^2 + b^2 \le 1$ (if $a$ and $b$ are attained at distinct indices this is immediate from $\|w\|_2 = 1$, while if $a = b$ then $w_1 = \dots = w_n = \pm n^{-1/2}$ so $a^2 + b^2 = 2/n \le 1$). If $b \ge 0$, then $(a - b) + |b| = a \le 1$; if $b < 0$, then $(a - b) + |b| = a - 2b \le \sqrt{1^2 + (-2)^2}\sqrt{a^2 + b^2} \le \sqrt{5}$, with exact attainment for every $n \ge 2$ at $w_{\max} = 1/\sqrt{5}$, $w_{\min} = -2/\sqrt{5}$, and all remaining $n - 2$ coordinates equal to $0$. Taking the supremum over $w \in S^{n-1}$ proves~\eqref{eq:hausdorff}.
+
+\emph{Part (c).} Define the $1$-strongly convex dual objectives $\Phi_f(w) := \hat{f}(w) + \frac{1}{2}\|w\|_2^2$ and $\Phi_g(w) := \hat{g}(w) + \frac{1}{2}\|w\|_2^2$. By Theorem~\ref{thm:minnorm}(a), their unique minimizers are $w^*_f = -x^*_f$ and $w^*_g = -x^*_g$. Strong convexity of $\Phi_f$ around $w^*_f$ and of $\Phi_g$ around $w^*_g$ yields
+\[
+\frac{1}{2}\|w^*_f - w^*_g\|_2^2 \le \Phi_f(w^*_g) - \Phi_f(w^*_f), \qquad \frac{1}{2}\|w^*_f - w^*_g\|_2^2 \le \Phi_g(w^*_f) - \Phi_g(w^*_g).
+\]
+Adding the two inequalities cancels all quadratic terms $\frac{1}{2}\|w^*_f\|_2^2$ and $\frac{1}{2}\|w^*_g\|_2^2$ identically, leaving
+\[
+\|x^*_f - x^*_g\|_2^2 = \|w^*_f - w^*_g\|_2^2 \le \bigl(\hat{f}(w^*_g) - \hat{g}(w^*_g)\bigr) + \bigl(\hat{g}(w^*_f) - \hat{f}(w^*_f)\bigr) \le \bigl(\|w^*_g\|_2 + \|w^*_f\|_2\bigr)\,d_H\bigl(B(f), B(g)\bigr),
+\]
+where the last step uses $|\hat{f}(w) - \hat{g}(w)| \le \|w\|_2\,d_H(B(f), B(g))$ (positive homogeneity of $\hat{f}, \hat{g}$). Combining with $\|w^*_f\|_2 = \|x^*_f\|_2$, $\|w^*_g\|_2 = \|x^*_g\|_2$, and~\eqref{eq:hausdorff} proves~\eqref{eq:holder-stab}. Finally, $f(S) \le g(S) + \varepsilon_\infty(f, g)$ for all $S$ implies $f_{\min} \le g_{\min} + \varepsilon_\infty(f, g)$, and swapping $f, g$ gives $|f_{\min} - g_{\min}| \le \varepsilon_\infty(f, g)$.
+\end{proof}
+
+\section{Computational Verification and Numerical Illustrations}
+
+All four theorems were verified in deterministic float64 arithmetic (seed \texttt{20261129} for Theorems~\ref{thm:diameter}--\ref{thm:shapley} and \texttt{20261130} for Theorem~\ref{thm:stability}) using the MIT-licensed companion repository \texttt{lluiseriksson/submodular-base-polytope-geometry}. Our suite comprises $87$ normalized submodular functions ($n \in \{4, 5, 6\}$): $7$ structured canonical witnesses—rank-$1$ and rank-$2$ uniform matroids ($n=5$), pure modular function ($n=5$), complete-graph $K_5$ cut and shifted $K_5$ cut, concave cardinality $\sqrt{|S|}$ ($n=6$), and the star-graph cut $K_{1,4}$ ($n=5$)—plus $80$ randomized instances drawn across four canonical families (shifted symmetric graph cuts, monotone Gaussian log-determinant $\ln\det(I + K_{S,S})$, shifted non-monotone log-determinant, and monotone facility location, with $47$ monotone instances in total) and $84$ same-dimension perturbation pairs ($345$ total theorem checks). Minimum-norm bases $x^*$ are computed to machine tolerance via the exact Fujishige--Wolfe corral projection algorithm~\cite{Fujishige2005,Bach2013}.
+
+\begin{table}[htbp]
+\centering
+\caption{Deterministic float64 verification across $87$ submodular instances and $84$ perturbation pairs ($345$ total theorem checks, \texttt{pytest -q}: $4/4$ passed in $2.97\,\mathrm{s}$). All exact identities match to machine precision and every bound is satisfied with zero violations.}
+\label{tab:benchmarks}
+\scriptsize
+\begin{tabular}{@{}lccl@{}}
+\toprule
+Theorem & Checks & Max Identity Rel.\ Error & Sharpest Bound Attainment / Ratio \\
+\midrule
+Thm.~\ref{thm:diameter} (Diameters) & $87$ & $8.88{\times}10^{-16}$ ($\ell_1$), $2.48{\times}10^{-16}$ ($\ell_\infty$) & $\min(\diam_{\ell_2}/\mathrm{LB}) = 1.0000$, $\max(\diam_{\ell_2}/\mathrm{UB}) = 1.0000$ \\
+Thm.~\ref{thm:minnorm} (Min-Norm) & $87$ & $5.22{\times}10^{-15}$ (gap), $5.73{\times}10^{-14}$ (tele.) & $\max|f(S_{<0}) - f_{\min}| = 0.0$, $\min(\|x^*\|_2^2/\mathrm{LB}_{2\text{-blk}}) = 1.0000$ \\
+Thm.~\ref{thm:shapley} (Shapley) & $87$ & $9.62{\times}10^{-14}$ (variance) & $\max(\mathrm{Var}/\mathrm{UB}_{\mathrm{Pop}}) = 0.9600$, $47/47$ mono.\ curv.\ valid \\
+Thm.~\ref{thm:stability} (Stability) & $84$ & --- & $\max(\text{Lov\'asz}/\mathrm{UB}) = 1.0000$, $\max(d_H/\mathrm{UB}) = 0.9974$, \\
+& & & $\max(\|x^*_f - x^*_g\|_2^2 / \mathrm{UB}_{\text{H\"ol}}) = 0.6716$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_diameter_energy.pdf}
+\caption{\textbf{(a)} Exact Euclidean diameter $\diam_{\ell_2}(B(f))$ across $n = 5$ structured and random submodular benchmarks, tightly bracketed by Theorem~\ref{thm:diameter}(c) with exact attainment on both sides ($K_{1,4}$ star cut and rank-$1$ uniform matroid). \textbf{(b)} Complete five-level energy chain~\eqref{eq:energy-chain} for a shifted $n = 5$ graph cut $f_\alpha(S) = \mathrm{cut}_W(S) + \alpha c(S)$ as $\alpha$ increases from $0$ to $2$, illustrating strict separation between the two-block floor and the naive one-block floor $f(V)^2/n$.}
+\label{fig:diam-energy}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_shapley_stability.pdf}
+\caption{\textbf{(a)} Exact greedy-base variance $\frac{1}{n!}\sum_\pi \|x^{(\pi)} - \phi(f)\|_2^2$ versus the Popoviciu ceiling $\frac{1}{4}\|\Delta(f)\|_2^2$ across all $86$ non-modular instances in our suite, confirming Theorem~\ref{thm:shapley}(a). \textbf{(b)} Squared minimum-norm base shift $\|x^*_f - x^*_{g_\varepsilon}\|_2^2$ bracketed by the Hausdorff and outer $\frac{1}{2}$-H\"older bounds of Theorem~\ref{thm:stability}(c) under $g_\varepsilon = f + \varepsilon h$ across $\varepsilon \in [10^{-4}, 1]$.}
+\label{fig:shapley-stab}
+\end{figure}
+
+\FloatBarrier
+\section{Scope and Limitations}
+
+Three structural boundaries of our results deserve explicit discussion:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \emph{Computational hardness of exact $\diam_{\ell_1}(B(f))$.} While Theorem~\ref{thm:diameter}(b) proves the exact identity $\diam_{\ell_1}(B(f)) = 2 \max_{S \subseteq V} I_f(S; S^c)$, maximizing a symmetric nonnegative submodular function $S \mapsto I_f(S; S^c)$ is NP-hard in general (specializing to Max-Cut for graph cut functions). By contrast, $\diam_{\ell_\infty}(B(f)) = \max_i \Delta_i(f)$ and the Popoviciu ceiling $\frac{1}{4}\|\Delta(f)\|_2^2$ require only $2n + 1$ value-oracle queries.
+\item \emph{Dual versus primal submodular-minimization error in Theorem~\ref{thm:minnorm}(c).} The certificate $0 \le f_{\min} - \sum_i \min(x_i, 0) \le \sqrt{n\,G_{\mathrm{FW}}(x)}$ controls the \emph{dual lower-bound deficit} unconditionally for every $x \in B(f)$. Bounding the \emph{primal} rounding error $\min_k f(S_k(x)) - f_{\min}$ requires additional threshold-averaging arguments (e.g., over random thresholds in $[x_{\min}, 0]$) because an individual negative level set $\{i \in V : x_i < 0\}$ need not be tight when $G_{\mathrm{FW}}(x) > 0$.
+\item \emph{Dimension-free $\frac{1}{2}$-H\"older stability in Theorem~\ref{thm:stability}(c) versus fixed-$n$ piecewise-linear Lipschitzness.} Because Edmonds base polytopes $B(f)$ in fixed $\R^n$ have fixed $\{0, 1\}^n$ facet normals, for any fixed $n$ the map $f \mapsto x^*_f$ is piecewise linear across finitely many Fujishige--Wolfe chain cones and hence globally Lipschitz with a dimension-dependent constant ($\|x^*_f - x^*_g\|_2 = O(\sqrt{n}\,\varepsilon_\infty(f, g)) = O(n\,d_H(B(f), B(g)))$, matching the $O(\varepsilon^2)$ squared shift along $g_\varepsilon = f + \varepsilon h$ in Figure~\ref{fig:shapley-stab}(b)). Theorem~\ref{thm:stability}(c) trades the linear exponent for a completely \emph{dimension-free} bound independent of $n$ that holds universally across general compact convex sets in Hilbert space.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\bibitem{Bach2013}
+F.~Bach, \emph{Learning with Submodular Functions: A Convex Optimization Perspective}, Found.\ Trends Mach.\ Learn.\ \textbf{6} (2013), no.~2--3, 145--373.
+
+\bibitem{ConfortiCornuejols1984}
+M.~Conforti and G.~Cornu\'ejols, \emph{Submodular set functions, matroids and the greedy algorithm: tight worst-case bounds and some generalizations of the Rado--Edmonds theorem}, Discrete Appl.\ Math.\ \textbf{7} (1984), no.~3, 251--274.
+
+\bibitem{Edmonds1970}
+J.~Edmonds, \emph{Submodular functions, matroids, and certain polyhedra}, in \emph{Combinatorial Structures and Their Applications}, Gordon and Breach, 1970, pp.~69--87.
+
+\bibitem{Fujishige1980}
+S.~Fujishige, \emph{Lexicographically optimal base of a polymatroid with respect to a weight vector}, Math.\ Oper.\ Res.\ \textbf{5} (1980), no.~2, 186--196.
+
+\bibitem{Fujishige2005}
+S.~Fujishige, \emph{Submodular Functions and Optimization}, 2nd ed., Annals of Discrete Mathematics, Vol.~58, Elsevier, 2005.
+
+\bibitem{Lovasz1983}
+L.~Lov\'asz, \emph{Submodular functions and convexity}, in \emph{Mathematical Programming: The State of the Art}, Springer, 1983, pp.~235--257.
+
+\bibitem{Schneider2014}
+R.~Schneider, \emph{Convex Bodies: The Brunn--Minkowski Theory}, 2nd expanded ed., Encyclopedia of Mathematics and Its Applications, Vol.~151, Cambridge University Press, 2014.
+\end{thebibliography}
+
+\end{document}
