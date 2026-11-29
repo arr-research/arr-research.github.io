@@ -18,6 +18,24 @@ def publication_rating_errors(papers, reports):
             errors.append(f'{paper.id} {paper.version}: new public versions require a genuine '
                           'numerical exact-PDF assessment with overall and five criterion stars; '
                           'a qualitative report or predecessor score does not satisfy this gate.')
+            continue
+        providers = {
+            ((r.get('runtime_provenance') or r).get('provider') or '').strip().lower()
+            for r in valid
+        }
+        scores = [float(r['millennium_score']) for r in valid]
+        if len(providers) < 2 and max(scores) >= 9.50:
+            errors.append(
+                f'{paper.id} {paper.version}: single-provider assessment contains score >= 9.50 '
+                '(Millennium-resolution benchmark); recalibrate under ARR-CALIB-2026 or provide '
+                'independent cross-provider verification (>= 2 distinct providers).'
+            )
+        elif len(providers) < 2 and (sum(scores) / len(scores)) >= 8.50:
+            errors.append(
+                f'{paper.id} {paper.version}: single-provider aggregate >= 8.50 is blocked by '
+                'AIRR-RATING-1.1 anti-inflation gate; obtain cross-provider verification '
+                '(>= 2 distinct providers) before depositing.'
+            )
     return errors
 
 
