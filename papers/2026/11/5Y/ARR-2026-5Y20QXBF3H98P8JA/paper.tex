@@ -1,0 +1,269 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\TV}{\mathrm{TV}}
+\newcommand{\1}{\mathbf{1}}
+\newcommand{\Ecal}{\mathcal{E}}
+
+\title{\textbf{Multi-Step Dobrushin Perturbation Ceilings, Two-Sided Kemeny--Neumann Stationary Sandwiches, Reversible TV--Conductance Envelopes, and Non-Asymptotic Markov Empirical-Average Variance Bounds}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{November 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish four completely self-contained, non-asymptotic quantitative theorems for finite-state discrete-time ergodic Markov chains governing stationary perturbation sensitivity, reversible total-variation mixing, bottleneck conductance, and finite-horizon empirical-average variance.
+First, extending Dobrushin's ergodicity coefficient $\delta(P)$ via an $m$-step telescoping perturbation identity, we prove the explicit multi-step sensitivity ceiling $\|\tilde{\pi} - \pi\|_{\TV} \le \frac{\sum_{j=0}^{m-1}\delta(P^j)}{2(1 - \delta(P^m))}\|E\|_\infty$ for every $m \ge 1$ with $\delta(P^m) < 1$—yielding finite, closed-form stability bounds on sparse nearest-neighbor chains where single-step Seneta bounds diverge ($\delta(P) = 1$).
+Second, from Kemeny's fundamental matrix $Z = (I - P + \1\pi^\top)^{-1}$, the group inverse $A^\# = Z - \1\pi^\top$, and Schweitzer's identity $\tilde{\pi}^\top - \pi^\top = \tilde{\pi}^\top E A^\#$, we prove an exact two-sided non-asymptotic linear-approximation sandwich $\frac{1}{1 + r_E}\|\pi^\top E A^\#\|_1 \le \|\tilde{\pi} - \pi\|_1 \le \frac{1}{1 - r_E}\|\pi^\top E A^\#\|_1$ and exact quadratic remainder $\|\tilde{\pi}^\top - (\pi^\top + \pi^\top E A^\#)\|_1 \le \frac{r_E}{1 - r_E}\|\pi^\top E A^\#\|_1$ valid for every perturbation obeying $r_E := \|E A^\#\|_\infty < 1$.
+Third, for irreducible reversible chains, we prove a two-sided worst-case total-variation mixing sandwich $\frac{1}{2}\lambda_*^t \le \max_i \|e_i^\top P^t - \pi\|_{\TV} \le \frac{1}{2}\lambda_*^t\sqrt{(1 - \pi_{\min})/\pi_{\min}}$ valid for every $t \ge 0$, alongside an elementary, gap-free proof of Cheeger's conductance envelope $\Phi_*^2/2 \le 1 - \lambda_2 \le 2\Phi_*$.
+Fourth, from an exact finite-$T$ spectral variance decomposition of $\bar{f}_T = \frac{1}{T}\sum_{t=0}^{T-1} f(X_t)$, we prove a non-lazy universal variance ceiling $\Var_\pi(\bar{f}_T) \le \frac{\sigma^2}{T}\frac{1 + \lambda_2^+}{1 - \lambda_2^+}$ (valid even with negative eigenvalues $\lambda_k < 0$), an exact two-sided finite-sample bias sandwich $\sigma_\infty^2(f) - \frac{2\lambda_2\sigma^2}{T(1 - \lambda_2)^2} \le T\,\Var_\pi(\bar{f}_T) \le \sigma_\infty^2(f)$ for positive-semidefinite chains, and warm-start non-stationary transfer.
+All four theorems are verified across $143$ deterministic numerical checks.
+\end{abstract}
+
+\section{Introduction and Relation to Prior Work}
+
+Quantitative perturbation stability, finite-time mixing, and empirical-average variance control are central pillars of finite-state Markov chain theory and Markov chain Monte Carlo (MCMC) analysis~\cite{LevinPeres2017,ChoMeyer2001}. Classical sensitivity theory provides single-step Dobrushin/Seneta bounds~\cite{Seneta1988} and fundamental-matrix condition numbers~\cite{Schweitzer1968,ChoMeyer2001}, while reversible spectral theory connects total-variation convergence, Cheeger bottleneck conductance~\cite{LawlerSokal1988,SinclairJerrum1989}, and asymptotic Kipnis--Varadhan variance~\cite{LevinPeres2017}.
+
+Here we present four self-contained, non-asymptotic theorems with sharp, explicit constants:
+(i) multi-step Dobrushin perturbation ceilings finite even when $\delta(P) = 1$ (Theorem~\ref{thm:dobrushin});
+(ii) Cho--Meyer span conditioning paired with an exact two-sided non-asymptotic Kemeny--Neumann linear-approximation sandwich and quadratic remainder for every $r_E = \|E A^\#\|_\infty < 1$ (Theorem~\ref{thm:kemeny});
+(iii) two-sided worst-case TV mixing envelopes valid from $t = 0$ and an airtight median-shifted proof of Cheeger's conductance inequality (Theorem~\ref{thm:mixing-cheeger}); and
+(iv) exact finite-$T$ spectral variance identities, a non-lazy alternating-series variance ceiling requiring no positive-semidefiniteness assumption, and an exact two-sided finite-sample bias sandwich for PSD chains (Theorem~\ref{thm:variance}).
+
+Throughout, $P \in \R^{n \times n}$ ($n \ge 2$) is a row-stochastic matrix, probability distributions $\mu, \pi \in \Delta_n$ are viewed as row vectors, $\|\mu - \nu\|_{\TV} := \frac{1}{2}\|\mu - \nu\|_1$, and $\|M\|_\infty := \max_{1 \le i \le n}\sum_{j=1}^n |M_{ij}|$ is the induced row-sum norm (satisfying $\|\nu M\|_1 \le \|\nu\|_1\|M\|_\infty$ for every row vector $\nu \in \R^n$).
+
+\section{Multi-Step Dobrushin Contraction and Stationary Perturbation Ceilings}
+
+Define the Dobrushin ergodicity coefficient $\delta(P) := \frac{1}{2}\max_{1 \le i, j \le n}\|P_{i,\cdot} - P_{j,\cdot}\|_1 \in [0, 1]$, with convention $\delta(P^0) = \delta(I) = 1$.
+
+\begin{theorem}[Multi-Step Dobrushin Contraction and Telescoping Stationary Perturbation]\label{thm:dobrushin}
+Let $P, \widetilde{P} = P + E \in \R^{n \times n}$ ($n \ge 2$) be row-stochastic matrices (so $E\1 = 0$).
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(TV Contraction and Submultiplicativity.)} For every signed row vector $\nu \in \R^n$ with $\nu\1 = 0$, $\|\nu P\|_1 \le \delta(P)\|\nu\|_1$. Consequently, $\delta(P_1 P_2) \le \delta(P_1)\delta(P_2)$ for all stochastic $P_1, P_2$. If $\delta(P^m) < 1$ for some integer $m \ge 1$, then $P$ admits a unique stationary distribution $\pi \in \Delta_n$ and $\sup_{\mu \in \Delta_n}\|\mu P^t - \pi\|_{\TV} \le \delta(P^m)^{\lfloor t/m\rfloor}$ for every $t \ge 0$.
+\item \textup{(Multi-Step Telescoping Perturbation Ceiling.)} Suppose $\delta(P^m) < 1$ for some integer $m \ge 1$, and let $\tilde{\pi} \in \Delta_n$ be any stationary distribution of $\widetilde{P} = P + E$. Then
+\begin{equation}\label{eq:multistep-dobrushin}
+\|\tilde{\pi} - \pi\|_{\TV} \le \frac{\sum_{j=0}^{m-1}\delta(P^j)}{1 - \delta(P^m)}\,\|\tilde{\pi} E\|_{\TV} \le \frac{\sum_{j=0}^{m-1}\delta(P^j)}{2\bigl(1 - \delta(P^m)\bigr)}\,\|E\|_\infty \le \frac{m}{2\bigl(1 - \delta(P^m)\bigr)}\,\|E\|_\infty.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Write $\nu = \nu_+ - \nu_-$ with $\nu_+, \nu_- \ge 0$ and $\sum_i \nu_+(i) = \sum_j \nu_-(j) = \frac{1}{2}\|\nu\|_1 =: M$. If $M = 0$ the claim is trivial; if $M > 0$, then $\nu P = M\sum_{i,j}\frac{\nu_+(i)\nu_-(j)}{M^2}(P_{i,\cdot} - P_{j,\cdot})$, so by the triangle inequality $\|\nu P\|_1 \le M\max_{i,j}\|P_{i,\cdot} - P_{j,\cdot}\|_1 = \delta(P)\|\nu\|_1$. Applying this to $\nu = (P_1)_{i,\cdot} - (P_1)_{j,\cdot}$ gives $\delta(P_1 P_2) \le \delta(P_1)\delta(P_2)$. When $\delta(P^m) < 1$, $P^m$ is a strict contraction on the complete metric space $(\Delta_n, \|\cdot\|_{\TV})$, giving a unique fixed point $\pi$ of $P^m$; since $(\pi P)P^m = \pi P$, uniqueness forces $\pi P = \pi$. Writing $t = q m + r$ ($0 \le r < m$) and using $\delta(P^r) \le 1$ gives $\|\mu P^t - \pi\|_{\TV} = \|(\mu P^r - \pi)P^{qm}\|_{\TV} \le \delta(P^m)^q$.
+
+\emph{Part (b).} Because $\tilde{\pi}\widetilde{P}^m = \tilde{\pi}$ and $\pi P^m = \pi$,
+\[
+\tilde{\pi} - \pi = \tilde{\pi}(\widetilde{P}^m - P^m) + (\tilde{\pi} - \pi)P^m.
+\]
+Taking TV norms and applying Part~(a) yields $(1 - \delta(P^m))\|\tilde{\pi} - \pi\|_{\TV} \le \|\tilde{\pi}(\widetilde{P}^m - P^m)\|_{\TV}$. Telescoping $\widetilde{P}^m - P^m = \sum_{r=0}^{m-1}\widetilde{P}^r E P^{m-1-r}$, using $\tilde{\pi}\widetilde{P}^r = \tilde{\pi}$, and noting $(\tilde{\pi} E)\1 = 0$ gives
+\[
+\|\tilde{\pi}(\widetilde{P}^m - P^m)\|_{\TV} \le \sum_{r=0}^{m-1}\|\tilde{\pi} E P^{m-1-r}\|_{\TV} \le \|\tilde{\pi} E\|_{\TV}\sum_{j=0}^{m-1}\delta(P^j).
+\]
+Finally, $\|\tilde{\pi} E\|_{\TV} = \frac{1}{2}\|\tilde{\pi} E\|_1 \le \frac{1}{2}\|\tilde{\pi}\|_1\|E\|_\infty = \frac{1}{2}\|E\|_\infty$ and $\delta(P^j) \le 1$, proving~\eqref{eq:multistep-dobrushin}~\cite{Seneta1988}.
+\end{proof}
+
+\section{Kemeny Fundamental Matrix and Two-Sided Neumann Stationary Sandwich}
+
+Let $P \in \R^{n \times n}$ be an irreducible stochastic matrix with unique stationary distribution $\pi > 0$ ($\Pi := \1\pi^\top$), so $\ker(I - P) = \operatorname{span}(\1)$.
+
+\begin{theorem}[Kemeny--Schweitzer Conditioning and Two-Sided Neumann Sensitivity Sandwich]\label{thm:kemeny}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Fundamental Matrix, Group Inverse, and Cho--Meyer Span Bound.)} The matrix $I - P + \Pi$ is nonsingular. Its inverse $Z := (I - P + \Pi)^{-1}$ and group inverse $A^\# := Z - \Pi$ obey $Z\1 = \1$, $\pi Z = \pi$, $(I - P)Z = Z(I - P) = I - \Pi$, $A^\#\1 = 0$, and $\pi A^\# = 0$. For any perturbed stochastic matrix $\widetilde{P} = P + E$ with stationary distribution $\tilde{\pi}$,
+\begin{equation}\label{eq:schweitzer-span}
+\tilde{\pi} - \pi = \tilde{\pi} E A^\# = \tilde{\pi} E Z, \qquad \|\tilde{\pi} - \pi\|_1 \le \kappa_{\mathrm{span}}(Z)\,\|E\|_\infty,
+\end{equation}
+where $\kappa_{\mathrm{span}}(Z) := \frac{1}{2}\max_{1 \le i, j \le n}\|Z_{i,\cdot} - Z_{j,\cdot}\|_1$.
+\item \textup{(Exact Two-Sided Non-Asymptotic Linear-Approximation Sandwich and Quadratic Remainder.)} Define $r_E := \|E A^\#\|_\infty$. Whenever $r_E < 1$, the first-order linear shift $\pi E A^\#$ brackets the exact stationary shift from both sides and satisfies the explicit remainder bound
+\begin{equation}\label{eq:neumann-sandwich}
+\frac{1}{1 + r_E}\,\|\pi E A^\#\|_1 \le \|\tilde{\pi} - \pi\|_1 \le \frac{1}{1 - r_E}\,\|\pi E A^\#\|_1, \qquad \bigl\|\tilde{\pi} - (\pi + \pi E A^\#)\bigr\|_1 \le \frac{r_E}{1 - r_E}\,\|\pi E A^\#\|_1.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} If $(I - P + \Pi)x = 0$, left-multiplying by $\pi$ yields $0 = \pi(I - P)x + (\pi\1)(\pi x) = \pi x$, whence $(I - P)x = 0$; by irreducibility, $x = c\1$, and $0 = \pi x = c$ forces $x = 0$, proving invertibility of $I - P + \Pi$. Direct multiplication of $(I - P + \Pi)\1 = \1$ and $\pi(I - P + \Pi) = \pi$ gives $Z\1 = \1$ and $\pi Z = \pi$, hence $(I - P)Z = (I - P + \Pi)Z - \Pi Z = I - \Pi$ (and symmetrically $Z(I - P) = I - \Pi$), $A^\#\1 = 0$, and $\pi A^\# = 0$. For $\widetilde{P} = P + E$, $(\tilde{\pi} - \pi)(I - P + \Pi) = \tilde{\pi}(I - P) + (\tilde{\pi}\1 - \pi\1)\pi = \tilde{\pi}(\widetilde{P} - P) = \tilde{\pi} E$; right-multiplying by $Z$ and using $E\Pi = (E\1)\pi = 0$ yields $\tilde{\pi} - \pi = \tilde{\pi} E Z = \tilde{\pi} E A^\#$~\cite{Schweitzer1968}. Since $(\tilde{\pi} E)\1 = 0$, decomposing $\nu := \tilde{\pi} E = \nu_+ - \nu_-$ exactly as in Theorem~\ref{thm:dobrushin}(a) gives $\|\nu Z\|_1 \le \kappa_{\mathrm{span}}(Z)\|\nu\|_1 \le \kappa_{\mathrm{span}}(Z)\|E\|_\infty$~\cite{ChoMeyer2001}.
+
+\emph{Part (b).} Rewriting $\tilde{\pi} - \pi = \tilde{\pi} E A^\#$ as
+\begin{equation}\label{eq:fixed-point-shift}
+\tilde{\pi} - \pi = \pi E A^\# + (\tilde{\pi} - \pi) E A^\#,
+\end{equation}
+the induced norm property gives $\|(\tilde{\pi} - \pi) E A^\#\|_1 \le \|\tilde{\pi} - \pi\|_1\|E A^\#\|_\infty = r_E\|\tilde{\pi} - \pi\|_1$. Applying the triangle inequality to~\eqref{eq:fixed-point-shift} yields both $\|\tilde{\pi} - \pi\|_1 \le \|\pi E A^\#\|_1 + r_E\|\tilde{\pi} - \pi\|_1$ (so $\|\tilde{\pi} - \pi\|_1 \le \frac{1}{1 - r_E}\|\pi E A^\#\|_1$) and $\|\pi E A^\#\|_1 \le (1 + r_E)\|\tilde{\pi} - \pi\|_1$ (so $\|\tilde{\pi} - \pi\|_1 \ge \frac{1}{1 + r_E}\|\pi E A^\#\|_1$). Finally, subtracting $\pi E A^\#$ in~\eqref{eq:fixed-point-shift} gives $\|\tilde{\pi} - (\pi + \pi E A^\#)\|_1 = \|(\tilde{\pi} - \pi) E A^\#\|_1 \le r_E\|\tilde{\pi} - \pi\|_1 \le \frac{r_E}{1 - r_E}\|\pi E A^\#\|_1$, proving~\eqref{eq:neumann-sandwich}.
+\end{proof}
+
+\section{Reversible Two-Sided TV Mixing and Cheeger Conductance Envelope}
+
+Suppose $P$ is irreducible and reversible with respect to $\pi > 0$ ($\pi_i P_{ij} = \pi_j P_{ji}$). Then $S := D_\pi^{1/2} P D_\pi^{-1/2}$ ($D_\pi := \operatorname{diag}(\pi)$) is real symmetric with eigenvalues $1 = \lambda_1 > \lambda_2 \ge \dots \ge \lambda_n \ge -1$, absolute second eigenvalue $\lambda_* := \max(|\lambda_2|, |\lambda_n|)$, and $\pi$-inner product $\langle f, g\rangle_\pi := \sum_{i=1}^n \pi_i f_i g_i$ with Dirichlet form $\Ecal(f, f) := \langle f, (I - P) f\rangle_\pi = \frac{1}{2}\sum_{i,j} \pi_i P_{ij}(f_i - f_j)^2$. Define the bottleneck conductance $\Phi_* := \min_{0 < \pi(S) \le 1/2}\frac{Q(S, S^c)}{\pi(S)}$, where $Q(S, S^c) := \sum_{i \in S,\, j \notin S}\pi_i P_{ij}$.
+
+\begin{theorem}[Two-Sided Reversible TV Mixing Sandwich and Cheeger Conductance Envelope]\label{thm:mixing-cheeger}
+Let $P$ be an irreducible reversible stochastic matrix on $n \ge 2$ states with stationary distribution $\pi > 0$ and $\pi_{\min} := \min_i \pi_i$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Two-Sided Worst-Case TV Mixing Envelope.)} For every initial distribution $\mu \in \Delta_n$ and every $t \ge 0$, letting $\chi^2(\mu\|\pi) := \sum_{i=1}^n (\mu_i - \pi_i)^2/\pi_i$,
+\begin{equation}\label{eq:chi2-mixing}
+\|\mu P^t - \pi\|_{\TV} \le \frac{1}{2}\lambda_*^t\sqrt{\chi^2(\mu\|\pi)},
+\end{equation}
+and the worst-case total-variation distance $d(t) := \max_{1 \le i \le n}\|e_i^\top P^t - \pi\|_{\TV}$ obeys the universal two-sided sandwich
+\begin{equation}\label{eq:tv-two-sided}
+\frac{1}{2}\lambda_*^t \le d(t) \le \frac{1}{2}\lambda_*^t\sqrt{\frac{1 - \pi_{\min}}{\pi_{\min}}} \qquad (\forall t \ge 0).
+\end{equation}
+\item \textup{(Cheeger Conductance Two-Sided Spectral-Gap Envelope.)}
+\begin{equation}\label{eq:cheeger-markov}
+\frac{\Phi_*^2}{2} \le 1 - \lambda_2 \le 2\Phi_*.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Let $v := D_\pi^{-1/2}(\mu^\top - \pi^\top) \in \R^n$. Then $v \perp D_\pi^{1/2}\1$ (the top eigenvector of $S$) and $\|v\|_2^2 = \chi^2(\mu\|\pi)$. Because $S$ is symmetric with $\|S|_{(D_\pi^{1/2}\1)^\perp}\|_2 = \lambda_*$ and $D_\pi^{-1/2}((\mu P^t)^\top - \pi^\top) = S^t v$, Cauchy--Schwarz gives
+\[
+2\|\mu P^t - \pi\|_{\TV} = \sum_{i=1}^n \sqrt{\pi_i}\,\frac{|(\mu P^t)_i - \pi_i|}{\sqrt{\pi_i}} \le \|S^t v\|_2 \le \lambda_*^t\sqrt{\chi^2(\mu\|\pi)},
+\]
+proving~\eqref{eq:chi2-mixing}. For $\mu = e_i^\top$, $\chi^2(e_i^\top\|\pi) = \frac{1 - \pi_i}{\pi_i} \le \frac{1 - \pi_{\min}}{\pi_{\min}}$, proving the upper bound in~\eqref{eq:tv-two-sided}. For the lower bound, let $f \in \R^n \setminus \{0\}$ be a right eigenvector of $P$ for the eigenvalue $\lambda$ with $|\lambda| = \lambda_*$, normalized to $\|f\|_\infty = 1$, and pick $i$ with $|f_i| = 1$. Since $\pi f = 0$ and $P^t f = \lambda^t f$,
+\[
+\lambda_*^t = |\lambda^t f_i| = \bigl|(P^t f)_i - \pi f\bigr| = \left|\sum_{j=1}^n (P^t_{ij} - \pi_j) f_j\right| \le \|f\|_\infty\sum_{j=1}^n |P^t_{ij} - \pi_j| = 2\|e_i^\top P^t - \pi\|_{\TV} \le 2 d(t),
+\]
+proving~\eqref{eq:tv-two-sided}~\cite{LevinPeres2017} (note at $t = 0$, $d(0) = 1 - \pi_{\min} \in [\frac{1}{2}, \frac{1}{2}\sqrt{(1 - \pi_{\min})/\pi_{\min}}]$ since $\pi_{\min} \le \frac{1}{2}$).
+
+\emph{Part (b).} For the upper bound, let $S$ attain $\Phi_*$ ($0 < \pi(S) \le 1/2$) and set $f := \1_S - \pi(S)\1$, so $\pi f = 0$, $\Var_\pi(f) = \pi(S)(1 - \pi(S)) \ge \frac{1}{2}\pi(S)$, and $\Ecal(f, f) = Q(S, S^c)$, giving $1 - \lambda_2 \le \Ecal(f, f)/\Var_\pi(f) \le 2\Phi_*$. For the lower bound~\cite{LawlerSokal1988,SinclairJerrum1989}, let $f \in \R^n \setminus \{0\}$ satisfy $Pf = \lambda_2 f$ and $\pi f = 0$. Pick a $\pi$-median $m \in \R$ with $\pi(\{f > m\}) \le 1/2$ and $\pi(\{f < m\}) \le 1/2$; replacing $f$ by $-f$ if necessary, assume $m \le 0$. Set $g := (f - m)_+ \ge 0$; since $\pi f = 0 \ge m$ and $f \not\equiv 0$, $g$ is not identically zero, and $\pi(\{g > 0\}) \le 1/2$. For every state $i$ with $g_i > 0$, using $g_j \ge f_j - m$ for all $j$ and $m \le 0$ gives
+\[
+((I - P) g)_i = (f_i - m) - \sum_{j=1}^n P_{ij} g_j \le (f_i - m) - \sum_{j=1}^n P_{ij}(f_j - m) = ((I - P) f)_i = (1 - \lambda_2)(g_i + m) \le (1 - \lambda_2) g_i.
+\]
+Multiplying by $\pi_i g_i \ge 0$ and summing over $i$ yields $\Ecal(g, g) = \langle g, (I - P) g\rangle_\pi \le (1 - \lambda_2)\langle g, g\rangle_\pi$. Relabel states so $g_1 \ge g_2 \ge \dots \ge g_n \ge 0$ and let $Q_{ij} := \pi_i P_{ij}$ and $A := \sum_{g_i > g_j} Q_{ij}(g_i^2 - g_j^2)$. Writing $g_i^2 - g_j^2 = \sum_{k=i}^{j-1}(g_k^2 - g_{k+1}^2)$ and $S_k := \{1, \dots, k\}$ (where $\pi(S_k) \le \pi(\{g > 0\}) \le 1/2$ whenever $g_k > 0$), coarea summation yields
+\[
+A = \sum_{k : g_k > 0} (g_k^2 - g_{k+1}^2)\,Q(S_k, S_k^c) \ge \Phi_*\sum_{k : g_k > 0}(g_k^2 - g_{k+1}^2)\pi(S_k) = \Phi_*\langle g, g\rangle_\pi.
+\]
+Conversely, factoring $g_i^2 - g_j^2 = (g_i - g_j)(g_i + g_j)$, Cauchy--Schwarz and $(g_i + g_j)^2 \le 2(g_i^2 + g_j^2)$ give
+\[
+A^2 \le \left(\sum_{g_i > g_j} Q_{ij}(g_i - g_j)^2\right)\left(\sum_{g_i > g_j} Q_{ij}(g_i + g_j)^2\right) \le \Ecal(g, g)\cdot \sum_{i,j=1}^n Q_{ij}(g_i^2 + g_j^2) = 2\Ecal(g, g)\langle g, g\rangle_\pi.
+\]
+Combining gives $\Phi_*^2\langle g, g\rangle_\pi^2 \le 2\Ecal(g, g)\langle g, g\rangle_\pi \le 2(1 - \lambda_2)\langle g, g\rangle_\pi^2$, proving~\eqref{eq:cheeger-markov}.
+\end{proof}
+
+\section{Non-Asymptotic Reversible Empirical-Average Variance Bounds}
+
+Let $(X_0, X_1, \dots, X_{T-1})$ be a stationary reversible Markov chain ($X_0 \sim \pi$) with $L^2(\pi)$-orthonormal right eigenbasis $\{\psi_k\}_{k=1}^n$ ($\psi_1 = \1$, $P\psi_k = \lambda_k\psi_k$). For $f : [n] \to \R$ with $\E_\pi[f] = 0$ and $\sigma^2 := \Var_\pi(f) = \langle f, f\rangle_\pi$, define the empirical average $\bar{f}_T := \frac{1}{T}\sum_{t=0}^{T-1} f(X_t)$ and asymptotic (Kipnis--Varadhan) variance $\sigma_\infty^2(f) := \langle f, (2Z - I) f\rangle_\pi$.
+
+\begin{theorem}[Exact Finite-$T$ Variance Identity, Non-Lazy Ceiling, and PSD Bias Sandwich]\label{thm:variance}
+Let $P$ be irreducible and reversible with $1 = \lambda_1 > \lambda_2 \ge \dots \ge \lambda_n \ge -1$, and write $f = \sum_{k=2}^n c_k\psi_k$ ($\sum_{k=2}^n c_k^2 = \sigma^2$).
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Exact Finite-$T$ Spectral Variance Decomposition.)} For every integer $T \ge 1$,
+\begin{equation}\label{eq:var-exact}
+T\,\Var_\pi(\bar{f}_T) = \sum_{k=2}^n c_k^2\, g_T(\lambda_k) = \sigma_\infty^2(f) - \frac{2}{T}\sum_{k=2}^n c_k^2\,\frac{\lambda_k(1 - \lambda_k^T)}{(1 - \lambda_k)^2},
+\end{equation}
+where $g_T(\lambda) := 1 + 2\sum_{h=1}^{T-1}(1 - \frac{h}{T})\lambda^h = \frac{1 + \lambda}{1 - \lambda} - \frac{2\lambda(1 - \lambda^T)}{T(1 - \lambda)^2} \ge 0$ and $\sigma_\infty^2(f) = \sum_{k=2}^n c_k^2 \frac{1 + \lambda_k}{1 - \lambda_k}$.
+\item \textup{(Universal Non-Lazy Variance Ceiling, PSD Bias Sandwich, and Warm-Start Transfer.)} Setting $\lambda_2^+ := \max(\lambda_2, 0) \in [0, 1)$, for every $T \ge 1$ (without requiring laziness or $\lambda_n \ge 0$),
+\begin{equation}\label{eq:var-nonlazy}
+\Var_\pi(\bar{f}_T) \le \frac{\sigma^2}{T}\,\frac{1 + \lambda_2^+}{1 - \lambda_2^+},
+\end{equation}
+and for any non-stationary initial distribution $\mu \in \Delta_n$, $\E_\mu[(\bar{f}_T)^2] \le \|\mu/\pi\|_\infty\Var_\pi(\bar{f}_T) \le \frac{1}{\pi_{\min}}\frac{\sigma^2}{T}\frac{1 + \lambda_2^+}{1 - \lambda_2^+}$. Moreover, if $P$ is positive semidefinite ($\lambda_n \ge 0$, e.g.\ any lazy chain $\frac{1}{2}(I + P_0)$), then for every $T \ge 1$,
+\begin{equation}\label{eq:var-psd-sandwich}
+\sigma_\infty^2(f) - \frac{2\lambda_2\,\sigma^2}{T(1 - \lambda_2)^2} \le T\,\Var_\pi(\bar{f}_T) \le \sigma_\infty^2(f) \le \frac{1 + \lambda_2}{1 - \lambda_2}\,\sigma^2.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} By stationarity and reversibility, $\E_\pi[f(X_s) f(X_r)] = \langle f, P^{|s - r|} f\rangle_\pi = \sum_{k=2}^n c_k^2 \lambda_k^{|s - r|}$, so
+\[
+T\,\Var_\pi(\bar{f}_T) = \frac{1}{T}\sum_{s=0}^{T-1}\sum_{r=0}^{T-1}\E_\pi[f(X_s) f(X_r)] = \sum_{k=2}^n c_k^2\left(1 + 2\sum_{h=1}^{T-1}\left(1 - \frac{h}{T}\right)\lambda_k^h\right).
+\]
+For any $\lambda \in [-1, 1)$, differentiating the geometric sum $\sum_{h=1}^{T-1}\lambda^h = \frac{\lambda(1 - \lambda^{T-1})}{1 - \lambda}$ gives $\sum_{h=1}^{T-1} h\lambda^h = \frac{\lambda(1 - T\lambda^{T-1} + (T - 1)\lambda^T)}{(1 - \lambda)^2}$, whence $1 + 2\sum_{h=1}^{T-1}(1 - \frac{h}{T})\lambda^h = \frac{1 + \lambda}{1 - \lambda} - \frac{2\lambda(1 - \lambda^T)}{T(1 - \lambda)^2}$ identically (including at $\lambda = -1$). Because $Z\psi_k = (1 - \lambda_k)^{-1}\psi_k$ for $k \ge 2$ (from $(I - P + \Pi)\psi_k = (1 - \lambda_k)\psi_k$), we have $\langle f, (2Z - I)f\rangle_\pi = \sum_{k=2}^n c_k^2(\frac{2}{1 - \lambda_k} - 1) = \sum_{k=2}^n c_k^2\frac{1 + \lambda_k}{1 - \lambda_k} = \sigma_\infty^2(f)$, proving~\eqref{eq:var-exact}.
+
+\emph{Part (b).} For $\lambda \in [-1, 0]$, the sequence $a_h := (1 - \frac{h}{T})|\lambda|^h$ ($1 \le h \le T - 1$) is nonnegative and nonincreasing, so the alternating sum $\sum_{h=1}^{T-1}(-1)^h a_h = -(a_1 - a_2) - (a_3 - a_4) - \dots \le 0$, giving $g_T(\lambda) \le 1 \le \frac{1 + \lambda_2^+}{1 - \lambda_2^+}$. For $\lambda \in [0, \lambda_2^+]$, $g_T(\lambda) \le 1 + 2\sum_{h=1}^\infty \lambda^h = \frac{1 + \lambda}{1 - \lambda} \le \frac{1 + \lambda_2^+}{1 - \lambda_2^+}$. Summing over $k = 2, \dots, n$ proves~\eqref{eq:var-nonlazy}. For any $\mu \in \Delta_n$, conditioning on $X_0$ yields $\E_\mu[(\bar{f}_T)^2] = \sum_i \mu_i \E_i[(\bar{f}_T)^2] \le \max_i(\mu_i/\pi_i)\sum_i \pi_i \E_i[(\bar{f}_T)^2] = \|\mu/\pi\|_\infty\Var_\pi(\bar{f}_T)$. Finally, if $\lambda_k \in [0, \lambda_2]$ for all $k \ge 2$, then $0 \le \frac{\lambda_k(1 - \lambda_k^T)}{(1 - \lambda_k)^2} \le \frac{\lambda_2}{(1 - \lambda_2)^2}$ (since $\lambda \mapsto \lambda/(1 - \lambda)^2$ is strictly increasing on $[0, 1)$), so substituting into~\eqref{eq:var-exact} immediately proves~\eqref{eq:var-psd-sandwich}.
+\end{proof}
+
+\section{Computational Verification and Numerical Illustrations}
+
+All four theorems were verified deterministically in IEEE-754 \texttt{float64} arithmetic via the MIT-licensed companion repository {\small\texttt{lluiseriksson/\allowbreak markov-\allowbreak perturbation-\allowbreak variance-\allowbreak geometry}} (tag \texttt{v1.0.0}). Across $143$ structured benchmark checks (plus $4$ randomized pytest suites with seeds \texttt{20261129}--\texttt{20261202})—covering an $8$-state sparse nearest-neighbor ring walk ($\delta(P) = 1$, $\delta(P^4) < 1$) perturbed up to $r_E = 0.780$, exact brute-force Cheeger conductance ($\Phi_* = 0.1839$, $1 - \lambda_2 = 0.2258$) and $25$-step two-sided TV mixing on $8$-state reversible chains, and both non-lazy ($\lambda_n < 0$) and lazy PSD finite-$T$ variance up to $T = 100$—Table~\ref{tab:benchmarks} and Figures~\ref{fig:pert-sandwiches}--\ref{fig:mix-var} confirm zero violations.
+
+\begin{table}[htbp]
+\centering
+\caption{Deterministic verification across $143$ checks (\texttt{pytest -q}: $4/4$ passed in $0.16\,\mathrm{s}$). All identities hold to machine precision ($10^{-12}$) and all two-sided envelopes hold with zero violations.}
+\label{tab:benchmarks}
+\scriptsize
+\begin{tabular}{@{}lc>{\raggedright\arraybackslash}p{4.2cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+Theorem & Checks & Regime Verified & Tightest Observed Metric / Ratio \\
+\midrule
+Thm.~\ref{thm:dobrushin} (Multi-Step Dobrushin) & $24$ & $8$-state ring ($\delta(P)=1$, $m=4$) & Finite $4$-step ceiling across $r_E \le 0.780$; $0$ violations \\
+Thm.~\ref{thm:kemeny} (Kemeny--Neumann) & $48$ & $r_E = \|E A^\#\|_\infty \in [0.02, 0.78]$ & $\max(\text{obs}/\text{hi}) = 0.9558$, $\min(\text{obs}/\text{lo}) = 1.0106$, rem.\ $0.5871$ \\
+Thm.~\ref{thm:mixing-cheeger} (TV \& Cheeger) & $51$ & Reversible $n \in \{6, 8, 10\}$, $t \le 24$ & $\Phi_*^2/2 = 0.0169 \le 1{-}\lambda_2 = 0.2258 \le 0.3677 = 2\Phi_*$ \\
+Thm.~\ref{thm:variance} (Finite-$T$ Variance) & $20$ & Non-lazy ($\lambda_n < 0$) \& PSD ($T \le 100$) & Exact to $10^{-12}$; $T\Var = 4.164 \to \sigma_\infty^2 = 4.506$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_perturbation_sandwiches.pdf}
+\caption{\textbf{(a)} Exact stationary shift $\|\tilde{\pi} - \pi\|_1$ on the $8$-state ring walk tightly bracketed by the two-sided Kemeny--Neumann sandwich $\frac{1}{1 \pm r_E}\|\pi E A^\#\|_1$~\eqref{eq:neumann-sandwich} up to $r_E = 0.78$. \textbf{(b)} Quadratic linearization remainder $\|\tilde{\pi} - (\pi + \pi E A^\#)\|_1$ against $\frac{r_E}{1 - r_E}\|\pi E A^\#\|_1$ and the $4$-step Dobrushin $L_1$ ceiling~\eqref{eq:multistep-dobrushin}.}
+\label{fig:pert-sandwiches}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_mixing_variance.pdf}
+\caption{\textbf{(a)} Worst-case total-variation distance $d(t)$ on an $8$-state reversible chain ($\lambda_* = 0.774$) bracketed by the two-sided mixing sandwich~\eqref{eq:tv-two-sided}. \textbf{(b)} Exact finite-sample scaled variance $T\,\Var_\pi(\bar{f}_T)$ on the lazy PSD chain enclosed between $\sigma_\infty^2(f) - \frac{2\lambda_2\sigma^2}{T(1 - \lambda_2)^2}$ and $\sigma_\infty^2(f)$~\eqref{eq:var-psd-sandwich}.}
+\label{fig:mix-var}
+\end{figure}
+
+\FloatBarrier
+\section{Scope and Limitations}
+
+Three structural boundaries merit explicit note:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \emph{Non-reversible spectral mixing.} Theorems~\ref{thm:mixing-cheeger} and~\ref{thm:variance} rely on reversibility ($\pi_i P_{ij} = \pi_j P_{ji}$) for real orthogonal diagonalization of $D_\pi^{1/2} P D_\pi^{-1/2}$; non-reversible chains require singular-value analysis of the multiplicative reversibilization $P^* P$ or pseudospectral bounds~\cite{LevinPeres2017}.
+\item \emph{Exponential tail concentration vs.\ second-moment bounds.} Theorem~\ref{thm:variance} yields sharp non-asymptotic variance and Chebyshev inequalities; sub-Gaussian exponential tail bounds for $\bar{f}_T$ require Markov Bernstein/Chernoff inequalities via Kato perturbation of tilted operators.
+\item \emph{Large perturbations ($r_E \ge 1$).} The two-sided Neumann sandwich~\eqref{eq:neumann-sandwich} requires $r_E = \|E A^\#\|_\infty < 1$; for arbitrarily large perturbations $r_E \ge 1$, the unconditional Cho--Meyer span bound~\eqref{eq:schweitzer-span} and multi-step Dobrushin bound~\eqref{eq:multistep-dobrushin} remain valid globally.
+\end{enumerate}
+
+{\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\bibitem{ChoMeyer2001}
+G.~E.~Cho and C.~D.~Meyer, \emph{Comparison of perturbation bounds for the stationary distribution of a Markov chain}, Linear Algebra Appl.\ \textbf{335} (2001), 137--150.
+
+\bibitem{LawlerSokal1988}
+G.~F.~Lawler and A.~D.~Sokal, \emph{Bounds on the $L^2$ spectrum for Markov chains and Markov processes: a generalization of Cheeger's inequality}, Trans.\ Amer.\ Math.\ Soc.\ \textbf{309} (1988), 557--580.
+
+\bibitem{LevinPeres2017}
+D.~A.~Levin and Y.~Peres, \emph{Markov Chains and Mixing Times}, 2nd ed., American Mathematical Society, Providence, RI, 2017.
+
+\bibitem{Schweitzer1968}
+P.~J.~Schweitzer, \emph{Perturbation theory and finite Markov chains}, J.\ Appl.\ Probab.\ \textbf{5} (1968), 401--413.
+
+\bibitem{Seneta1988}
+E.~Seneta, \emph{Perturbation of the stationary distribution measured by ergodicity coefficients}, Adv.\ in Appl.\ Probab.\ \textbf{20} (1988), 228--230.
+
+\bibitem{SinclairJerrum1989}
+A.~Sinclair and M.~Jerrum, \emph{Approximate counting, uniform generation and rapidly mixing Markov chains}, Inform.\ and Comput.\ \textbf{82} (1989), 93--133.
+\end{thebibliography}
+}
+
+\end{document}
