@@ -1,0 +1,379 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{hyperref}
+\usepackage[margin=1.0in]{geometry}
+\emergencystretch=1.5em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Ric}{Ric}
+\DeclareMathOperator{\Hess}{Hess}
+\DeclareMathOperator{\op}{op}
+\DeclareMathOperator{\HS}{HS}
+\DeclareMathOperator{\st}{st}
+\DeclareMathOperator{\iso}{iso}
+\DeclareMathOperator{\QCD}{QCD}
+\DeclareMathOperator{\YM}{YM}
+\DeclareMathOperator{\arsinh}{arsinh}
+
+\title[Exact Non-Perturbative Bounds for Isospin-Asymmetric $\mathrm{SU}(N)$ Lattice QCD]{Exact Non-Perturbative Bounds for $\mathrm{SU}(N)$ Lattice QCD at Non-Zero Isospin Chemical Potential: Silver-Blaze Stability, Pion-Condensation Exclusion, and Bakry--\'Emery Susceptibility Controls}
+
+\author{Llu\'is Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\email{\href{https://airr.science/papers/ARR-2026-5XWN679QGQ8M6BWN/}{https://airr.science/papers/ARR-2026-5XWN679QGQ8M6BWN/}}
+
+\date{November 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish four cluster-expansion-free, rigorous non-perturbative theorems for two-flavor isospin-asymmetric $\mathrm{SU}(N)$ staggered lattice QCD ($\mu_u = +\mu_I$, $\mu_d = -\mu_I$, $N \ge 2$, bare quark mass $m > 0$) on even periodic lattices $\Lambda = \mathbb{T}_{N_\tau} \times \mathbb{T}_L^{d-1}$ with antiperiodic temporal fermion boundary conditions.
+First, decomposing the staggered Dirac operator into Hermitian and anti-Hermitian parts proves the exact all-field singular-value floor $\sigma_{\min}(D_{\st}(U; m, \mu_I)) \ge \delta(m, \mu_I) := m - \sinh|\mu_I| > 0$ uniformly over all $U \in \mathrm{SU}(N)^{|E|}$ and all dimensions $d \ge 1$ throughout the spectral-gap strip $|\mu_I| < \mu_c := \arsinh(m)$, guaranteeing strict positivity of the two-flavor isospin determinant $|\det D_{\st}(U; m, \mu_I)|^2 > 0$.
+Second, in $d = 1$ ($N_\tau \ge 2$ even), we derive the exact closed-form $\mathrm{SU}(2)$ polynomial partition function $Z_{\iso}^{(1\mathrm{D})}(N_\tau; m, \mu_I) = 2^{-4N_\tau}[(A^2 + B^2 - 3)^2 + A^2 B^2 + 1]$ ($A = 2\cosh(N_\tau\mu_c)$, $B = 2\cosh(N_\tau\mu_I)$) and closed-form isospin density $n_I(\mu_I)$, demonstrating the exact zero-temperature Silver-Blaze transition at $|\mu_I| = \mu_c$ from a flat zero-density plateau to saturated density $n_I \to 4\operatorname{sgn}\mu_I$.
+Third, for every $d \ge 2$, $N \ge 2$, and \emph{every} gauge coupling $\beta > 0$ on $|\mu_I| < \arsinh(m)$, we prove exact baryon/isospin dominance $|Z_{\QCD}(\beta, m, \mu)| \le Z_{\iso}(\beta, m, \mu)$, explicit $O(1)$ bounds on the isospin density $|n_I|$ and logarithmic free-energy shift $|f_{\iso}(\beta, m, \mu_I) - f_{\iso}(\beta, m, 0)| \le 2N\ln(m/\delta(m, \mu_I))$, and all-coupling exclusion of spontaneous pion condensation via the $\lambda$-deformed source bound $0 < \langle\pi^\pm\rangle_\lambda \le 2N\lambda/(\delta(m, \mu_I)^2 + \lambda^2) \to 0$ as $\lambda \to 0^+$.
+Fourth, for full dynamical $4$D $\mathrm{SU}(N)$ isospin QCD on $\mathbb{T}_{N_\tau}\times\mathbb{T}_L^3$ ($N_\tau, L \ge 4$ even), we prove an explicit volume-independent fermion Hessian bound yielding the Bakry--\'Emery curvature floor $\kappa_{\iso} = N(\frac{1}{2} - 24\gamma) - (2\cosh\mu_I/\delta + \cosh(2\mu_I)/\delta^2) > 0$ (demonstrating $O(N)$ gauge dominance over $O(1)$ quark backreaction) and a volume-uniform ceiling on the dynamical isospin susceptibility $|\chi_I(\beta, m, \mu_I)|$.
+All $25$ benchmarks across Tables~\ref{tab:1d_sb}--\ref{tab:be4d_iso} are certified in $140$-digit outward-rounded interval arithmetic, cross-checked by direct staggered determinant, Gauss--Legendre Haar integration, and finite-difference Hessian/gradient tests, and mechanically verified in a standalone zero-import, zero-axiom Lean~4.36.0 kernel.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+Lattice QCD at non-zero baryon chemical potential $\mu_B$ suffers from a severe complex-action sign problem, whereas turning on an opposite chemical potential for the two light flavors ($\mu_u = +\mu_I$, $\mu_d = -\mu_I$)---isospin-asymmetric QCD---yields a strictly real, non-negative fermion measure $|\det D(U; m, \mu_I)|^2 \ge 0$ accessible to both rigorous analysis and first-principles lattice simulations~\cite{SonStephanov2001,KogutSinclair2002,BrandtEndrodiSchmalzbauer2018}. At zero temperature, isospin QCD exhibits the classic Silver-Blaze phenomenon~\cite{Cohen2003}: physical observables remain completely independent of $\mu_I$ below the onset of charged pion condensation at $\mu_I = m_\pi/2$, while the isospin partition function simultaneously provides an exact non-perturbative upper bound on the baryon-density partition function ($Z_{\QCD}(\mu) \le Z_{\iso}(\mu)$).
+
+In this paper we establish four cluster-expansion-free, rigorous non-perturbative theorems for two-flavor staggered isospin-asymmetric $\mathrm{SU}(N)$ lattice QCD~\cite{KogutSusskind1975Stag}:
+\begin{enumerate}
+  \item \textbf{Exact all-field spectral gap and $1$D $\mathrm{SU}(2)$ Silver-Blaze transition (Theorems~\ref{thm:gap_pos} and~\ref{thm:1d_sb}):} Splitting $D_{\st}(U; m, \mu_I)$ into Hermitian and anti-Hermitian parts gives $\sigma_{\min}(D_{\st}) \ge \delta(m, \mu_I) := m - \sinh|\mu_I| > 0$ uniformly over all $U \in \mathrm{SU}(N)^{|E|}$ and all $d \ge 1$ on $|\mu_I| < \arsinh(m)$. In $d = 1$ ($N_\tau \ge 2$ even), exact $\mathrm{SU}(2)$ Haar integration yields the closed-form polynomial $Z_{\iso}^{(1\mathrm{D})} = 2^{-4N_\tau}[(A^2+B^2-3)^2 + A^2B^2 + 1]$ and exact Silver-Blaze threshold $\mu_c = \arsinh(m)$~\cite{BilicDemeterfi1988,RavagliSplittorff2007}.
+  \item \textbf{All-coupling dominance, free-energy shift, and pion-condensation exclusion (Theorem~\ref{thm:all_beta}):} For every $d \ge 2$, $N \ge 2$, and every $\beta > 0$ on the all-coupling spectral-gap strip $|\mu_I| < \arsinh(m)$ inside the Silver-Blaze region, we prove $|Z_{\QCD}(\mu)| \le Z_{\iso}(\mu)$, uniform $O(1)$ bounds $|n_I| \le 2N\cosh\mu_I/\delta$ and $|f_{\iso}(\mu_I) - f_{\iso}(0)| \le 2N\ln(m/\delta)$, and exact exclusion of spontaneous pion condensation $\lim_{\lambda\to 0^+}\limsup_{V\to\infty}\langle\pi^\pm\rangle_\lambda = 0$.
+  \item \textbf{4D full dynamical Bakry--\'Emery curvature and volume-uniform isospin susceptibility (Theorem~\ref{thm:be_iso}):} On $\mathbb{T}_{N_\tau}\times\mathbb{T}_L^3$ ($N_\tau, L \ge 4$ even), explicit matrix trace-norm and Hilbert--Schmidt bounds on the dynamical fermion effective action $S_{\mathrm{f}} = -\ln|\det D_{\st}|^2$ yield the volume-uniform Bakry--\'Emery curvature floor $\kappa_{\iso} = N(\frac{1}{2} - 24\gamma) - (2\cosh\mu_I/\delta + \cosh(2\mu_I)/\delta^2) > 0$~\cite{BakryEmery1985,BakryGentilLedoux2014} and an explicit volume-uniform ceiling on the full dynamical isospin susceptibility $|\chi_I(\beta, m, \mu_I)|$.
+\end{enumerate}
+
+All $25$ benchmarks across Tables~\ref{tab:1d_sb}--\ref{tab:be4d_iso} are certified in $140$-digit outward-rounded interval arithmetic (\texttt{mpmath.iv} with \texttt{mp.mp.dps = 140} and \texttt{mp.iv.dps = 140}, zero black-box special functions, zero quadrature), cross-checked via direct staggered matrix determinants, $64$-point Gauss--Legendre integration, and finite-difference Hessian/gradient tests ($4/4$ \texttt{pytest} passing), and mechanically verified in a standalone zero-import, zero-axiom Lean~4.36.0 kernel (\texttt{IsospinQcdCerts.lean})~\cite{deMoura2021Lean4}.
+
+\section{Staggered Spectral Gap and Exact $1$D $\mathrm{SU}(2)$ Silver-Blaze Solution}
+\label{sec:gap_1d}
+
+Let $\Lambda = \mathbb{T}_{N_\tau} \times \mathbb{T}_L^{d-1}$ ($d \ge 1$, $N_\tau \ge 2$ even, $L \ge 2$ even, volume $V := N_\tau L^{d-1}$) carry gauge links $U_{(x,\mu)} \in \mathrm{SU}(N)$. With standard staggered phases $\eta_0(x) = 1$, $\eta_k(x) = (-1)^{x_0 + \dots + x_{k-1}}$ ($1 \le k \le d - 1$) and antiperiodic temporal boundary conditions folded into the unitary forward-shift operator $T_0$, the staggered Dirac operator at quark mass $m > 0$ and chemical potential $\mu_I \in \mathbb{R}$ is
+\begin{equation}
+\label{eq:d_stag}
+  D_{\st}(U; m, \mu_I) := m I + \frac{1}{2}\bigl(e^{\mu_I} U_0 T_0 - e^{-\mu_I} T_0^\dagger U_0^\dagger\bigr) + \frac{1}{2}\sum_{k=1}^{d-1}\eta_k\bigl(U_k T_k - T_k^\dagger U_k^\dagger\bigr).
+\end{equation}
+For two degenerate flavors at opposite chemical potentials ($\mu_u = +\mu_I$, $\mu_d = -\mu_I$), with $dU$ denoting the normalized product Haar probability measure on $\mathrm{SU}(N)^{|E|}$, the lattice isospin-QCD partition function with Wilson gauge action $S_W(U) = \beta \sum_p (1 - \frac{1}{N}\RePart\Tr U_p)$ is
+\begin{equation}
+\label{eq:z_iso}
+  Z_{\iso}(\beta, m, \mu_I) := \int_{\mathrm{SU}(N)^{|E|}} e^{-S_W(U)} \det D_{\st}(U; m, \mu_I)\,\det D_{\st}(U; m, -\mu_I)\,dU.
+\end{equation}
+
+\begin{theorem}[Exact $\epsilon$-Hermiticity, all-field singular-value floor, and strict positivity]
+\label{thm:gap_pos}
+Let $d \ge 1$, $N \ge 2$, $m > 0$, $\mu_I \in \mathbb{R}$, and $U \in \mathrm{SU}(N)^{|E|}$. Define the parity operator $(\epsilon\psi)(x) := (-1)^{x_0 + \dots + x_{d-1}}\psi(x)$ and $\mu_c := \arsinh(m)$.
+\begin{enumerate}
+  \item \textbf{Exact $\epsilon$-Hermiticity:} $\epsilon D_{\st}(U; m, \mu_I)\epsilon = D_{\st}(U; m, -\mu_I)^\dagger$, whence
+  \[
+    \det D_{\st}(U; m, \mu_I)\,\det D_{\st}(U; m, -\mu_I) \;=\; \bigl|\det D_{\st}(U; m, \mu_I)\bigr|^2 \;\ge\; 0
+  \]
+  identically.
+  \item \textbf{All-field singular-value floor and operator norms:} Whenever $|\mu_I| < \mu_c$, setting $\delta(m, \mu_I) := m - \sinh|\mu_I| > 0$,
+  \begin{equation}
+  \label{eq:smin_floor}
+    \sigma_{\min}\bigl(D_{\st}(U; m, \mu_I)\bigr) \;\ge\; \delta(m, \mu_I) \;>\; 0, \qquad \bigl\|D_{\st}(U; m, \mu_I)^{-1}\bigr\|_{\op} \;\le\; \frac{1}{\delta(m, \mu_I)},
+  \end{equation}
+  so $|\det D_{\st}(U; m, \mu_I)|^2 > 0$ strictly everywhere on $\mathrm{SU}(N)^{|E|}$. Moreover, for all $\mu_I \in \mathbb{R}$,
+  \begin{equation}
+  \label{eq:dmu_norms}
+    \bigl\|\partial_{\mu_I} D_{\st}(U; m, \mu_I)\bigr\|_{\op} \;\le\; \cosh\mu_I, \qquad \bigl\|\partial_{\mu_I}^2 D_{\st}(U; m, \mu_I)\bigr\|_{\op} \;\le\; \cosh\mu_I.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows immediately from $\epsilon T_\mu \epsilon = -T_\mu$ (since $N_\tau, L$ are even) and $\epsilon^\dagger = \epsilon = \epsilon^{-1}$, giving $\epsilon (e^{\mu_I} U_0 T_0 - e^{-\mu_I} T_0^\dagger U_0^\dagger)\epsilon = (e^{-\mu_I} U_0 T_0 - e^{\mu_I} T_0^\dagger U_0^\dagger)^\dagger$, while the spatial Dirac part is anti-Hermitian and anticommutes with $\epsilon$.
+
+For part~(2), split $D_{\st} = H_{\mathrm{H}} + A_{\mathrm{A}}$ with $H_{\mathrm{H}} := \frac{1}{2}(D_{\st} + D_{\st}^\dagger) = m I + \sinh(\mu_I)\cdot\frac{1}{2}(W + W^\dagger)$ (where $W := U_0 T_0$ is unitary) and $A_{\mathrm{A}} := \frac{1}{2}(D_{\st} - D_{\st}^\dagger) = \cosh(\mu_I)\cdot\frac{1}{2}(W - W^\dagger) + \not{D}_{\mathrm{s}}(U)$ (anti-Hermitian, $A_{\mathrm{A}}^\dagger = -A_{\mathrm{A}}$). Since $W$ is unitary, $\|\frac{1}{2}(W + W^\dagger)\|_{\op} \le 1$, so for every unit vector $\psi$,
+\[
+  \|D_{\st}\psi\|_2 \;\ge\; \RePart\langle\psi, D_{\st}\psi\rangle \;=\; \langle\psi, H_{\mathrm{H}}\psi\rangle \;\ge\; m - \sinh|\mu_I| \;=\; \delta(m, \mu_I) \;>\; 0,
+\]
+proving~\eqref{eq:smin_floor}. For~\eqref{eq:dmu_norms}, $\partial_{\mu_I} D_{\st} = \frac{1}{2}(e^{\mu_I} W + e^{-\mu_I} W^\dagger)$ and $\partial_{\mu_I}^2 D_{\st} = \frac{1}{2}(e^{\mu_I} W - e^{-\mu_I} W^\dagger)$ are normal functions of the unitary operator $W$; on eigenvalues $e^{i\phi}$ of $W$, $|\cosh(\mu_I + i\phi)| = \sqrt{\cosh^2\mu_I - \sin^2\phi} \le \cosh\mu_I$ and $|\sinh(\mu_I + i\phi)| = \sqrt{\sinh^2\mu_I + \sin^2\phi} \le \cosh\mu_I$.
+\end{proof}
+
+\begin{theorem}[Exact $1$D $\mathrm{SU}(2)$ isospin-QCD polynomial partition function and Silver-Blaze transition]
+\label{thm:1d_sb}
+Let $d = 1$, $N = 2$, $N_\tau \ge 2$ even, $m > 0$, $\mu_c := \arsinh(m)$, and $\mu_I \in \mathbb{R}$. Set $A := 2\cosh(N_\tau \mu_c) > 2$ and $B := 2\cosh(N_\tau \mu_I) \ge 2$. Then the exact two-flavor isospin-QCD partition function~\eqref{eq:z_iso} ($S_W \equiv 0$) and isospin density $n_I^{(1\mathrm{D})}(\mu_I) := N_\tau^{-1}\partial_{\mu_I}\ln Z_{\iso}^{(1\mathrm{D})}$ are
+\begin{align}
+\label{eq:z_1d_su2}
+  Z_{\iso}^{(1\mathrm{D})}(N_\tau; m, \mu_I) &= 2^{-4N_\tau}\!\left[\bigl(A^2 + B^2 - 3\bigr)^2 + A^2 B^2 + 1\right], \\
+\label{eq:n_1d_su2}
+  n_I^{(1\mathrm{D})}(N_\tau; m, \mu_I) &= \frac{4 B\sinh(N_\tau\mu_I)\bigl(3A^2 + 2B^2 - 6\bigr)}{\bigl(A^2 + B^2 - 3\bigr)^2 + A^2 B^2 + 1} \;\in\; (-4, 4).
+\end{align}
+In the zero-temperature limit $N_\tau \to \infty$, $f_{\iso}^{(1\mathrm{D})}(m, \mu_I) := \lim_{N_\tau\to\infty} N_\tau^{-1}\ln Z_{\iso}^{(1\mathrm{D})} = 4\max(\mu_c, |\mu_I|) - 4\ln 2$, exhibiting an exact Silver-Blaze plateau ($n_I \to 0$ exponentially fast) for $|\mu_I| < \mu_c$ and exact saturation ($n_I \to 4\operatorname{sgn}\mu_I$) for $|\mu_I| > \mu_c$.
+\end{theorem}
+
+\begin{proof}
+In $d = 1$ ($N_\tau$ even, antiperiodic BC), gauging all temporal links into the single Polyakov loop $P = \prod_{t=0}^{N_\tau-1} U_t \in \mathrm{SU}(N)$ yields the exact block-tridiagonal determinant~\cite{BilicDemeterfi1988,RavagliSplittorff2007} $\det D_{\st}^{(1\mathrm{D})}(P; m, \mu_I) = 2^{-N N_\tau}\det(A I_N + e^{N_\tau\mu_I} P + e^{-N_\tau\mu_I} P^\dagger)$. For $N = 2$ with eigenvalues $e^{\pm i\theta}$ of $P$, expanding the $2\times 2$ determinant gives the real polynomial
+\[
+  \det D_{\st}^{(1\mathrm{D})}(P; m, \mu_I) = 2^{-2N_\tau}\bigl(C + 2AB\cos\theta + 2\cos(2\theta)\bigr), \qquad C := A^2 + B^2 - 2.
+\]
+Squaring and integrating against the $\mathrm{SU}(2)$ class Haar measure $\frac{2}{\pi}\sin^2\theta\,d\theta$ using $\int 1 = 1$, $\int\cos\theta = \int\cos\theta\cos(2\theta) = 0$, $\int\cos^2\theta = \frac{1}{4}$, $\int\cos(2\theta) = -\frac{1}{2}$, and $\int\cos^2(2\theta) = \frac{1}{2}$ yields $2^{-4N_\tau}(C^2 - 2C + A^2 B^2 + 2) = 2^{-4N_\tau}[(C-1)^2 + A^2 B^2 + 1]$, proving~\eqref{eq:z_1d_su2}. Differentiating with respect to $\mu_I$ using $\partial_{\mu_I} B = 2 N_\tau\sinh(N_\tau\mu_I)$ gives~\eqref{eq:n_1d_su2}, and the $N_\tau \to \infty$ asymptotics follow directly from $A \sim e^{N_\tau\mu_c}$ and $B \sim e^{N_\tau|\mu_I|}$.
+\end{proof}
+
+\section{All-Coupling Free-Energy Bounds and Pion-Condensation Exclusion}
+\label{sec:all_beta}
+
+\begin{theorem}[All-coupling baryon/isospin dominance, Silver-Blaze shift, and pion exclusion]
+\label{thm:all_beta}
+Let $d \ge 2$, $N \ge 2$, $m > 0$, $\beta > 0$, and $N_\tau, L \ge 2$ even, with free-energy density $f_{\iso}(\beta, m, \mu_I) := V^{-1}\ln Z_{\iso}(\beta, m, \mu_I)$ and isospin density $n_I(\beta, m, \mu_I) := \partial_{\mu_I} f_{\iso}(\beta, m, \mu_I)$.
+\begin{enumerate}
+  \item \textbf{Exact baryon/isospin dominance:} For every $\mu \in \mathbb{R}$, the two-flavor baryon-density partition function $Z_{\QCD}(\beta, m, \mu) := \int e^{-S_W}(\det D_{\st}(U; m, \mu))^2\,dU$ satisfies $|Z_{\QCD}(\beta, m, \mu)| \le Z_{\iso}(\beta, m, \mu)$.
+  \item \textbf{All-coupling Silver-Blaze density and logarithmic free-energy shift:} For every $|\mu_I| < \arsinh(m)$ and \textbf{every} $\beta > 0$, with $\delta(m, \mu_I) = m - \sinh|\mu_I| > 0$,
+  \begin{equation}
+  \label{eq:all_beta_shift}
+    \bigl|n_I(\beta, m, \mu_I)\bigr| \;\le\; \frac{2N\cosh\mu_I}{\delta(m, \mu_I)}, \qquad \bigl|f_{\iso}(\beta, m, \mu_I) - f_{\iso}(\beta, m, 0)\bigr| \;\le\; 2N\ln\!\left(\frac{m}{\delta(m, \mu_I)}\right).
+  \end{equation}
+  \item \textbf{All-coupling exclusion of spontaneous pion condensation:} Adding an explicit charged-pion source $\lambda > 0$ via $Z_{\iso}(\beta, m, \mu_I, \lambda) := \int e^{-S_W}\det(D_{\st}^\dagger D_{\st} + \lambda^2 I)\,dU$, the pion condensate $\langle\pi^\pm\rangle_\lambda := V^{-1}\partial_\lambda \ln Z_{\iso}(\beta, m, \mu_I, \lambda)$ obeys uniformly in volume $V$ and coupling $\beta > 0$:
+  \begin{equation}
+  \label{eq:pion_excl}
+    0 \;<\; \langle\pi^\pm\rangle_\lambda \;\le\; \frac{2N\lambda}{\delta(m, \mu_I)^2 + \lambda^2} \qquad \Longrightarrow \qquad \lim_{\lambda \to 0^+}\limsup_{V \to \infty} \langle\pi^\pm\rangle_\lambda \;=\; 0 \qquad \forall\,|\mu_I| < \arsinh(m).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) is immediate from $|(\det D_{\st})^2| = |\det D_{\st}|^2$ and $e^{-S_W} > 0$. For part~(2), on $|\mu_I| < \arsinh(m)$, compactness of $\mathrm{SU}(N)^{|E|}$ together with the uniform lower bound $|\det D_{\st}|^2 \ge \delta^{2NV} > 0$ justifies $C^\infty$ differentiation under the integral sign; Theorem~\ref{thm:gap_pos} gives $\partial_{\mu_I}\ln|\det D_{\st}|^2 = 2\RePart\Tr(D_{\st}^{-1}\partial_{\mu_I} D_{\st})$ and hence pointwise on $\mathrm{SU}(N)^{|E|}$,
+\[
+  \frac{1}{V}\bigl|\partial_{\mu_I}\ln|\det D_{\st}|^2\bigr| \;\le\; \frac{2}{V}\cdot (NV)\,\|D_{\st}^{-1}\|_{\op}\|\partial_{\mu_I} D_{\st}\|_{\op} \;\le\; \frac{2N\cosh\mu_I}{m - \sinh|\mu_I|}.
+\]
+Averaging against the positive isospin-QCD measure proves the first inequality in~\eqref{eq:all_beta_shift}; integrating from $0$ to $|\mu_I|$ via the substitution $u = \sinh s$ ($du = \cosh s\,ds$) yields $\int_0^{|\mu_I|}\frac{\cosh s}{m - \sinh s}\,ds = \ln\bigl(\frac{m}{m - \sinh|\mu_I|}\bigr)$, proving the second. For part~(3), $D_{\st}^\dagger D_{\st} \ge \delta(m, \mu_I)^2 I$ pointwise by Theorem~\ref{thm:gap_pos}, so $(D_{\st}^\dagger D_{\st} + \lambda^2 I)^{-1} \le (\delta^2 + \lambda^2)^{-1} I$, whence $\frac{1}{V}\partial_\lambda\ln\det(D_{\st}^\dagger D_{\st} + \lambda^2 I) = \frac{2\lambda}{V}\Tr((D_{\st}^\dagger D_{\st} + \lambda^2 I)^{-1}) \le \frac{2N\lambda}{\delta^2 + \lambda^2}$ uniformly in $U, V, \beta$, proving~\eqref{eq:pion_excl}.
+\end{proof}
+
+\section{$4$D Dynamical Bakry--\'Emery Curvature and Isospin Susceptibility}
+\label{sec:be_4d}
+
+Finally, we control the full dynamical $4$D $\mathrm{SU}(N)$ isospin-QCD measure $d\mu_{\iso} \propto e^{-S_W(U) - S_{\mathrm{f}}(U)}\,dU$, where $S_{\mathrm{f}}(U) := -\ln|\det D_{\st}(U; m, \mu_I)|^2$, using Bakry--\'Emery curvature~\cite{BakryEmery1985,BakryGentilLedoux2014}.
+
+\begin{theorem}[$4$D dynamical isospin-QCD Bakry--\'Emery curvature floor and susceptibility ceiling]
+\label{thm:be_iso}
+Let $\Lambda = \mathbb{T}_{N_\tau}\times\mathbb{T}_L^3$ with $N_\tau, L \ge 4$ even, $N \ge 2$, $\gamma := \beta/N^2 > 0$, $m > 0$, and $|\mu_I| < \arsinh(m)$ with $\delta := m - \sinh|\mu_I| > 0$. Define the fermion Hessian constant
+\begin{equation}
+\label{eq:h_ferm}
+  H_{\mathrm{f}}(m, \mu_I) := \frac{2\cosh\mu_I}{\delta} + \frac{\cosh(2\mu_I)}{\delta^2}, \qquad \kappa_{\iso}(N, \gamma, m, \mu_I) := N\!\left(\frac{1}{2} - 24\gamma\right) - H_{\mathrm{f}}(m, \mu_I).
+\end{equation}
+Whenever $\kappa_{\iso}(N, \gamma, m, \mu_I) > 0$:
+\begin{enumerate}
+  \item Equipping $\mathrm{SU}(N)^{|E|}$ with the bi-invariant Hilbert--Schmidt metric $\langle X, Y\rangle_{\HS} = \sum_e \Tr(X_e^\dagger Y_e)$, the dynamical isospin-QCD measure obeys $\Ric + \Hess(S_W + S_{\mathrm{f}}) \ge \kappa_{\iso}\,I$, hence satisfies $\mathrm{LSI}(\kappa_{\iso})$ and Poincar\'e spectral gap $\lambda_1 \ge \kappa_{\iso}$ uniformly in $N_\tau$ and $L$.
+  \item The full dynamical isospin susceptibility $\chi_I(\beta, m, \mu_I) := \partial_{\mu_I}^2 f_{\iso}(\beta, m, \mu_I)$ obeys the volume-uniform two-sided bound
+  \begin{equation}
+  \label{eq:chi_i_ub}
+    \bigl|\chi_I(\beta, m, \mu_I)\bigr| \;\le\; 2N\!\left(\frac{\cosh\mu_I}{\delta} + \frac{\cosh^2\mu_I}{\delta^2}\right) \;+\; \frac{2N\cosh(2\mu_I)}{\kappa_{\iso}(N, \gamma, m, \mu_I)}\left(\frac{1}{\delta} + \frac{\cosh\mu_I}{\delta^2}\right)^2.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), under the bi-invariant Hilbert--Schmidt inner product $\langle X, Y\rangle_{\HS} = \Tr(X^\dagger Y) = -\Tr(XY)$ on $\mathfrak{su}(N)$, the Killing form is $B(X, Y) = \Tr_{\mathfrak{su}(N)}(\operatorname{ad}_X\operatorname{ad}_Y) = 2N\Tr(XY) = -2N\langle X, Y\rangle_{\HS}$, giving $\Ric_{\mathrm{SU}(N)}(X, X) = -\frac{1}{4}B(X, X) = \frac{N}{2}\|X\|_{\HS}^2$ on each link factor. Along bi-invariant geodesics $U_e(s) = U_e e^{s X_e}$ ($X_e \in \mathfrak{su}(N)$), differentiating a plaquette holonomy $U_p(s) = U_{e_1}(s)^{\sigma_1}\cdots U_{e_4}(s)^{\sigma_4}$ twice at $s = 0$ produces four diagonal terms $U_p^{(j)} X_{e_j}^2 V_p^{(j)}$ (with $|\Tr(U_p^{(j)} X_{e_j}^2 V_p^{(j)})| \le \|X_{e_j}^2\|_1 = \|X_{e_j}\|_{\HS}^2$) and six cross terms $2 A_p^{(i,j)} (\pm X_{e_i}) B_p^{(i,j)} (\pm X_{e_j}) C_p^{(i,j)}$ (bounded by $2\|X_{e_i}\|_{\HS}\|X_{e_j}\|_{\HS}$ via Cauchy--Schwarz), whence $|\Hess_p S_W(X, X)| \le \frac{\beta}{N}(\sum_{j=1}^4 \|X_{e_j}\|_{\HS})^2 \le 4\gamma N\sum_{e\in\partial p}\|X_e\|_{\HS}^2$. Since each link in $d = 4$ lies on $2(d - 1) = 6$ plaquettes, summing over all $p$ yields $|\Hess S_W(X, X)| \le 24\gamma N\|X\|_{\HS}^2$ and hence $\Ric + \Hess S_W \ge N(\frac{1}{2} - 24\gamma)I$.
+
+Next, write $D(s) := D_{\st}(U(s); m, \mu_I)$, $D' = \sum_e A_e$, and $D'' = \sum_e B_e$. Then $\Hess S_{\mathrm{f}}(X, X) = -2\RePart\Tr(D^{-1} D'' - D^{-1} D' D^{-1} D')$. Each edge $e = (x, \mu)$ contributes two $N\times N$ blocks to $B_e$ with weights $\frac{1}{2} w_\mu^+$ and $\frac{1}{2} w_\mu^-$ ($w_0^\pm = e^{\pm\mu_I}$, $w_k^\pm = 1$), so $\|B_e\|_1 \le \frac{1}{2}(w_\mu^+ + w_\mu^-)\|X_e^2\|_1 = \cosh(\mu_I\delta_{\mu,0})\|X_e\|_{\HS}^2$, whence
+\[
+  \bigl|-2\RePart\Tr(D^{-1} D'')\bigr| \;\le\; \frac{2}{\delta}\sum_e \|B_e\|_1 \;\le\; \frac{2\cosh\mu_I}{\delta}\sum_{e\in E}\|X_e\|_{\HS}^2.
+\]
+For the quadratic term, $2|\RePart\Tr(D^{-1}D'D^{-1}D')| \le 2\|D^{-1}D'\|_{\HS}^2 \le \frac{2}{\delta^2}\|D'\|_{\HS}^2$. Because $N_\tau, L \ge 4$, all directed edge blocks $(x, x+\hat{\mu})$ and $(x+\hat{\mu}, x)$ are pairwise disjoint across $e \in E$, so
+\begin{align*}
+  \|D'\|_{\HS}^2 &= \sum_{e=(x,\mu)} \frac{(w_\mu^+)^2 + (w_\mu^-)^2}{4}\|X_e\|_{\HS}^2 \\
+  &= \frac{1}{2}\sum_{e\in E_s}\|X_e\|_{\HS}^2 + \frac{\cosh(2\mu_I)}{2}\sum_{e\in E_t}\|X_e\|_{\HS}^2 \;\le\; \frac{\cosh(2\mu_I)}{2}\|X\|_{\HS}^2.
+\end{align*}
+Combining both bounds yields $|\Hess S_{\mathrm{f}}(X, X)| \le H_{\mathrm{f}}(m, \mu_I)\|X\|_{\HS}^2$ and hence $\Ric + \Hess(S_W + S_{\mathrm{f}}) \ge \kappa_{\iso} I > 0$; Bakry--\'Emery~\cite{BakryEmery1985,BakryGentilLedoux2014} gives $\mathrm{LSI}(\kappa_{\iso})$.
+
+For part~(2), compactness of $\mathrm{SU}(N)^{|E|}$ and $|\det D|^2 \ge \delta^{2NV} > 0$ justify differentiating~\eqref{eq:z_iso} twice under the integral sign, giving $\chi_I = V^{-1}\langle \partial_{\mu_I}^2 \ln|\det D|^2\rangle + V^{-1}\Var_{\mu_{\iso}}(G)$, where $G(U) := \partial_{\mu_I}\ln|\det D|^2 = 2\RePart\Tr(D^{-1}\partial_{\mu_I} D)$. By~\eqref{eq:smin_floor}--\eqref{eq:dmu_norms},
+\[
+  \frac{1}{V}\bigl|\partial_{\mu_I}^2 \ln|\det D|^2\bigr| = \frac{2}{V}\bigl|\RePart\Tr(D^{-1}\partial_{\mu_I}^2 D - D^{-1}\partial_{\mu_I} D\, D^{-1}\partial_{\mu_I} D)\bigr| \le 2N\!\left(\frac{\cosh\mu_I}{\delta} + \frac{\cosh^2\mu_I}{\delta^2}\right).
+\]
+For any unit tangent vector $X$ ($\|X\|_{\HS} = 1$), $\langle\nabla G, X\rangle = 2\RePart\Tr(D^{-1}\partial_{\mu_I} D' - D^{-1}D'D^{-1}\partial_{\mu_I} D)$. Note that $\|\partial_{\mu_I} D'\|_{\HS}^2 = \frac{\cosh(2\mu_I)}{2}\sum_{e\in E_t}\|X_e\|_{\HS}^2 \le \frac{\cosh(2\mu_I)}{2}$, $\|D'\|_{\HS} \le \sqrt{\frac{\cosh(2\mu_I)}{2}}$, $\|D^{-1}\|_{\HS} \le \frac{\sqrt{NV}}{\delta}$, and $\|D^{-1}(\partial_{\mu_I} D)D^{-1}\|_{\HS} \le \frac{\cosh\mu_I}{\delta^2}\sqrt{NV}$. Cauchy--Schwarz yields
+\[
+  \|\nabla G\|_{\HS} = \sup_{\|X\|_{\HS}=1}|\langle\nabla G, X\rangle| \;\le\; \sqrt{2NV\cosh(2\mu_I)}\left(\frac{1}{\delta} + \frac{\cosh\mu_I}{\delta^2}\right).
+\]
+Applying the Poincar\'e inequality $\Var_{\mu_{\iso}}(G) \le \kappa_{\iso}^{-1}\mathbb{E}[\|\nabla G\|_{\HS}^2]$ cancels $V$ identically and proves~\eqref{eq:chi_i_ub}.
+\end{proof}
+
+\section{Certified $140$-Digit Benchmarks and Independent Verification}
+\label{sec:benchmarks}
+
+All $25$ benchmarks in Tables~\ref{tab:1d_sb}--\ref{tab:be4d_iso} were certified by \texttt{certify\_isospin\_qcd.py} in \texttt{mpmath.iv} at $140$-digit precision (\texttt{mp.mp.dps = 140}, \texttt{mp.iv.dps = 140}, zero black-box special functions, zero quadrature), outward-rounded directly via \texttt{mp.floor}/\texttt{mp.ceil} at scale $10^{12}$ (Tables~\ref{tab:1d_sb}--\ref{tab:be4d_iso} display $6$-digit outward-rounded projections of these $10^{12}$-scale Lean-certified bounds).
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit $1$D $\mathrm{SU}(2)$ isospin-QCD free energy $f_{\iso}^{(1\mathrm{D})}$, zero-temperature limit $f_0 = 4\max(\mu_c, |\mu_I|) - 4\ln 2$, and exact isospin density $n_I^{(1\mathrm{D})}$ at $m = 1$ ($\mu_c = \arsinh(1) \approx 0.881374$, Theorem~\ref{thm:1d_sb}).}
+\label{tab:1d_sb}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$N_\tau$ & $\mu_I$ & $f_{\iso}^{(1\mathrm{D})} \in$ & $f_0$ & $n_I^{(1\mathrm{D})} \in$ \\
+\midrule
+$4$  & $1/2$  & $[0.787380,\, 0.787381]$ & $0.752906$ & $[0.255309,\, 0.255310]$ \\
+$8$  & $1/2$  & $[0.753743,\, 0.753744]$ & $0.752906$ & $[0.013360,\, 0.013361]$ \\
+$16$ & $1/2$  & $[0.752906,\, 0.752907]$ & $0.752906$ & $[0.000030,\, 0.000031]$ \\
+$8$  & $4/5$  & $[0.832475,\, 0.832476]$ & $0.752906$ & $[1.020063,\, 1.020064]$ \\
+$16$ & $4/5$  & $[0.765712,\, 0.765713]$ & $0.752906$ & $[0.379476,\, 0.379477]$ \\
+$8$  & $9/10$ & $[0.993555,\, 0.993556]$ & $0.827411$ & $[2.237708,\, 2.237709]$ \\
+$16$ & $9/10$ & $[0.895162,\, 0.895163]$ & $0.827411$ & $[2.471099,\, 2.471100]$ \\
+$8$  & $6/5$  & $[2.029685,\, 2.029686]$ & $2.027411$ & $[3.963861,\, 3.963862]$ \\
+$16$ & $6/5$  & $[2.027418,\, 2.027419]$ & $2.027411$ & $[3.999776,\, 3.999777]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit all-coupling ($d \ge 2$, all $\beta > 0$) Silver-Blaze spectral gap $\delta = m - \sinh|\mu_I|$, density ceiling $|n_I|$, logarithmic free-energy shift $|f_{\iso}(\mu_I) - f_{\iso}(0)|$, and pion-condensate ceiling at source $\lambda = 10^{-2}$ (Theorems~\ref{thm:gap_pos} and~\ref{thm:all_beta}).}
+\label{tab:all_beta}
+\small
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$N$ & $m$ & $\mu_I$ & $\delta \ge$ & $|n_I| \le$ & $|f_{\iso}(\mu_I) - f_{\iso}(0)| \le$ & $\langle\pi^\pm\rangle_{\lambda=0.01} \le$ \\
+\midrule
+$2$ & $1$   & $1/4$  & $0.747387$ & $5.520097$  & $1.164685$ & $0.071597$ \\
+$2$ & $1$   & $1/2$  & $0.478904$ & $9.418375$  & $2.945015$ & $0.174331$ \\
+$3$ & $1$   & $1/4$  & $0.747387$ & $8.280146$  & $1.747028$ & $0.107395$ \\
+$3$ & $1$   & $1/2$  & $0.478904$ & $14.127563$ & $4.417523$ & $0.261496$ \\
+$3$ & $1$   & $7/10$ & $0.241416$ & $31.195136$ & $8.527395$ & $1.027718$ \\
+$3$ & $3/2$ & $1/2$  & $0.978904$ & $6.911558$  & $2.560717$ & $0.062608$ \\
+$3$ & $2$   & $1$    & $0.824798$ & $11.225143$ & $5.314578$ & $0.088185$ \\
+$4$ & $2$   & $1$    & $0.824798$ & $14.966857$ & $7.086104$ & $0.117580$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit $4$D full dynamical $\mathrm{SU}(N)$ isospin-QCD Bakry--\'Emery gauge curvature $\kappa_{\YM} = N(\frac{1}{2} - 24\gamma)$, fermion Hessian ceiling $H_{\mathrm{f}}(m, \mu_I)$, net curvature floor $\kappa_{\iso} = \kappa_{\YM} - H_{\mathrm{f}} > 0$, and volume-uniform isospin susceptibility ceiling $|\chi_I|$ (Theorem~\ref{thm:be_iso}).}
+\label{tab:be4d_iso}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$N$ & $\gamma$ & $m$ & $\mu_I$ & $\kappa_{\YM} \ge$ & $H_{\mathrm{f}} \le$ & $\kappa_{\iso} \ge$ & $|\chi_I| \le$ \\
+\midrule
+$2$ & $1/100$ & $5$  & $0$   & $0.520000$ & $0.440000$ & $0.080000$ & $3.840000$ \\
+$2$ & $1/100$ & $6$  & $1/2$ & $0.520000$ & $0.463030$ & $0.056970$ & $6.240365$ \\
+$3$ & $1/100$ & $4$  & $0$   & $0.780000$ & $0.562500$ & $0.217500$ & $4.568966$ \\
+$3$ & $1/100$ & $5$  & $1/2$ & $0.780000$ & $0.580449$ & $0.199551$ & $5.514876$ \\
+$3$ & $1/80$  & $6$  & $3/4$ & $0.600000$ & $0.587851$ & $0.012149$ & $69.590408$ \\
+$4$ & $1/100$ & $4$  & $1/2$ & $1.040000$ & $0.775763$ & $0.264237$ & $10.201593$ \\
+$4$ & $1/60$  & $10$ & $1$   & $0.400000$ & $0.398025$ & $0.001975$ & $271.613083$ \\
+$6$ & $1/100$ & $5$  & $1$   & $1.560000$ & $1.064055$ & $0.495945$ & $19.050775$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.90]
+  % Left panel: 1D SU(2) Silver-Blaze density n_I(mu_I) at m=1 for Nt=4, 8, 16
+  \begin{scope}[xshift=0cm]
+    \draw[->,thick] (0,0) -- (6.2,0) node[right] {\small $\mu_I$};
+    \draw[->,thick] (0,0) -- (0,4.2) node[above] {\small $n_I^{(1\mathrm{D})}(\mu_I)$};
+    \foreach \x/\lbl in {0/0, 1.5/0.35, 3.0/0.70, 4.5/1.05, 6.0/1.40} {
+      \draw (\x,0.08) -- (\x,-0.08) node[below] {\scriptsize $\lbl$};
+    }
+    \foreach \y/\lbl in {0/0, 1.0/1, 2.0/2, 3.0/3, 4.0/4} {
+      \draw (0.08,\y) -- (-0.08,\y) node[left] {\scriptsize $\lbl$};
+    }
+    \draw[gray!25,very thin] (0,0) grid[xstep=1.5,ystep=1.0] (6.0,4.0);
+    % Silver-Blaze threshold mu_c = 0.88137 -> x = 0.88137/1.40 * 6 = 3.777
+    \draw[black!60,dotted,thick] (3.777,0) -- (3.777,4.0);
+    \node[black!70,anchor=south] at (3.777,4.02) {\scriptsize $\mu_c$};
+    % Nt=8: (0,0), (2.143, 0.013), (3.429, 1.020), (3.857, 2.238), (5.143, 3.964), (6.0, 4.0)
+    \draw[red!75!black,very thick,dashed,smooth] plot coordinates {
+      (0.0,0.0) (2.143,0.013) (3.000,0.38) (3.429,1.020) (3.857,2.238) (4.450,3.60) (5.143,3.964) (6.0,4.0)
+    };
+    % Nt=16: sharper step! (0,0), (2.143, 0.000), (3.429, 0.379), (3.857, 2.471), (5.143, 4.000)
+    \draw[blue!75!black,very thick,smooth] plot coordinates {
+      (0.0,0.0) (2.143,0.000) (3.100,0.06) (3.429,0.379) (3.777,2.00) (3.857,2.471) (4.300,3.88) (5.143,4.000) (6.0,4.0)
+    };
+    \node[blue!75!black,anchor=west] at (0.35,2.45) {\scriptsize $N_\tau = 16$ (step $\to \mu_c$)};
+    \node[red!75!black,anchor=west] at (0.35,1.80) {\scriptsize $N_\tau = 8$};
+    \node[font=\footnotesize\bfseries] at (3.0,-0.85) {(a) $1$D $\mathrm{SU}(2)$ Silver-Blaze onset};
+  \end{scope}
+
+  % Right panel: 4D Bakry-Emery curvature kappa_iso vs N at gamma=1/100, m=5, mu_I=1/2
+  \begin{scope}[xshift=8.3cm]
+    \draw[->,thick] (0,0) -- (6.2,0) node[right] {\small $N$};
+    \draw[->,thick] (0,0) -- (0,4.2) node[above] {\small $\kappa_{\iso}$ ($4$D)};
+    \foreach \x/\lbl in {0/2, 1.5/3, 3.0/4, 4.5/5, 6.0/6} {
+      \draw (\x,0.08) -- (\x,-0.08) node[below] {\scriptsize $\lbl$};
+    }
+    \foreach \y/\lbl in {0/0, 1.0/0.25, 2.0/0.50, 3.0/0.75, 4.0/1.00} {
+      \draw (0.08,\y) -- (-0.08,\y) node[left] {\scriptsize $\lbl$};
+    }
+    \draw[gray!25,very thin] (0,0) grid[xstep=1.5,ystep=1.0] (6.0,4.0);
+    % At gamma=1/100, m=5, mu=1/2: H_f = 0.580449; k_ym = 0.26*N -> k_iso = 0.26*N - 0.580449
+    % N=3->0.200 (y=0.798), N=4->0.460 (y=1.838), N=5->0.720 (y=2.878), N=6->0.980 (y=3.918)
+    \draw[blue!75!black,very thick] (1.5,0.798) -- (6.0,3.918);
+    \foreach \px/\py in {1.5/0.798, 3.0/1.838, 4.5/2.878, 6.0/3.918} {
+      \fill[blue!75!black] (\px,\py) circle (2.2pt);
+    }
+    % At gamma=1/100, m=5, mu=1: H_f = 1.064055 -> k_iso = 0.26*N - 1.064055
+    % N=5->0.236 (y=0.944), N=6->0.496 (y=1.984)
+    \draw[red!75!black,very thick,dashed] (4.5,0.944) -- (6.0,1.984);
+    \foreach \px/\py in {4.5/0.944, 6.0/1.984} {
+      \fill[red!75!black] (\px,\py) circle (2.2pt);
+    }
+    \node[blue!75!black,anchor=west] at (1.1,3.35) {\scriptsize $\mu_I = 0.5$ ($O(N)$ slope)};
+    \node[red!75!black,anchor=west] at (4.55,0.45) {\scriptsize $\mu_I = 1.0$};
+    \node[font=\footnotesize\bfseries] at (3.0,-0.85) {(b) Large-$N$ dynamical curvature};
+  \end{scope}
+\end{tikzpicture}
+\caption{Certified isospin-QCD profiles. (a) Exact $1$D $\mathrm{SU}(2)$ isospin density $n_I^{(1\mathrm{D})}(\mu_I)$ at $m = 1$ sharpening toward a step at $\mu_c = \arsinh(1)$ as $N_\tau$ increases (Theorem~\ref{thm:1d_sb}). (b) $4$D dynamical Bakry--\'Emery curvature floor $\kappa_{\iso}$ at $\gamma = 1/100, m = 5$ (markers at integer $N \in \{3,4,5,6\}$ with $\kappa_{\iso} > 0$) growing linearly in $N$ as gauge curvature $O(N)$ dominates $O(1)$ quark backreaction (Theorem~\ref{thm:be_iso}).}
+\label{fig:iso_profiles}
+\end{figure}
+
+\subsection*{Independent Verification and Zero-Axiom Lean~4.36.0 Benchmark Kernel}
+Our repository provides a four-part test suite (\texttt{test\_isospin\_qcd.py}, $4/4$ passing) and a standalone $65$-line Lean~4.36.0 kernel (\texttt{IsospinQcdCerts.lean}):
+\begin{itemize}
+  \item \emph{Direct $1$D staggered determinant and $64$-point Gauss--Legendre check:} Verifies the block-tridiagonal determinant identity for random $\mathrm{SU}(2)/\mathrm{SU}(3)$ links to $10^{-11}$, verifies $\epsilon$-Hermiticity to $10^{-13}$, and matches Table~\ref{tab:1d_sb} by direct Haar quadrature to $10^{-10}$.
+  \item \emph{Direct $4\times 4$ staggered spectral-gap and $\mu_I$-derivative checks:} Verifies $\sigma_{\min}(D_{\st}) \ge m - \sinh|\mu_I|$ and $\|\partial_{\mu_I} D_{\st}\|_{\op}, \|\partial_{\mu_I}^2 D_{\st}\|_{\op} \le \cosh\mu_I$ via singular values and central finite differences on random $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ lattices.
+  \item \emph{Direct finite-difference dynamical Hessian and susceptibility-gradient checks:} Verifies $|\Hess S_{\mathrm{f}}(X, X)| \le H_{\mathrm{f}}\|X\|_{\HS}^2$ and $\|\nabla(\partial_{\mu_I}\ln|\det D_{\st}|^2)\|_{\HS}$ directly on $4\times 4$ $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ lattices.
+  \item \emph{Zero-axiom Lean~4.36.0 benchmark kernel:} \texttt{IsospinQcdCerts.lean} compiles cleanly under \texttt{-DwarningAsError=true} with $0$ warnings, $0$ \texttt{sorry}, and \texttt{\#print axioms} reporting \emph{zero axioms} across all five theorems certifying the $25$ outward-rounded ($10^{12}$) inequalities and algebraic identities (the analytical proofs are given in Sections~\ref{sec:gap_1d}--\ref{sec:be_4d}).
+\end{itemize}
+
+\section{Scope and Limitations}
+\label{sec:scope}
+
+\begin{enumerate}
+  \item \emph{Pion-condensed phase $|\mu_I| > m_\pi/2$:} Theorem~\ref{thm:all_beta}(3) rigorously excludes spontaneous pion condensation throughout the all-coupling spectral-gap strip $|\mu_I| < \arsinh(m)$ inside the Silver-Blaze region at all couplings $\beta > 0$ (where Theorem~\ref{thm:all_beta}(2) gives uniform $O(1)$ ceilings on $|n_I|$ and $|\Delta f_{\iso}|$, while the exact zero-temperature plateau $n_I \to 0$ is established in $d = 1$ by Theorem~\ref{thm:1d_sb}). Constructing the pion-condensed phase above $\mu_I = m_\pi/2$ in $4$D remains beyond direct single-operator spectral bounds.
+  \item \emph{Heavy-quark strong-coupling Bakry--\'Emery window:} Theorem~\ref{thm:be_iso} requires $\kappa_{\iso} = N(\frac{1}{2} - 24\gamma) - H_{\mathrm{f}}(m, \mu_I) > 0$, which restricts $4$D dynamical susceptibility bounds to strong gauge coupling ($\gamma < 1/48$) and sufficiently large spectral gap ($\delta \gtrsim \Theta(N^{-1/2})$ as $N \to \infty$ at fixed $\gamma < 1/48$).
+\end{enumerate}
+
+\section*{Data and Code Availability}
+All verification scripts (\texttt{certify\_isospin\_qcd.py}, \texttt{generate\_lean.py}), certified $140$-digit data (\texttt{isospin\_qcd\_certs.json}), independent tests (\texttt{test\_isospin\_qcd.py}), and the standalone zero-axiom Lean~4.36.0 benchmark kernel (\texttt{IsospinQcdCerts.lean}) are archived online at:
+\begin{center}
+  \href{https://airr.science/papers/ARR-2026-5XWN679QGQ8M6BWN/}{\texttt{https://airr.science/papers/ARR-2026-5XWN679QGQ8M6BWN/}}
+\end{center}
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}
