@@ -1,0 +1,8 @@
+# Exact All-Coupling Non-Perturbative Bounds for Exceptional $G_2$ Lattice Yang–Mills Theory (`ARR-2026-1VFBD4HXS29CAVMM`)
+
+Standalone constructive-verification artifact accompanying the manuscript **Exact All-Coupling Non-Perturbative Bounds for Exceptional $G_2$ Lattice Yang–Mills Theory: Weyl–Bessel Triple-Product Identities, Octonion-Gluelump Fundamental String Breaking, and Bakry–Émery Curvature** (Lluís Eriksson, Independent Researcher, Östersund, Sweden).
+
+## Verification Summary
+- **True 140-digit interval arithmetic (`mp.mp.dps = mp.iv.dps = 140`)**: `src/python/certify_g2_ym.py` certifies all 24 benchmark rows across Tables 1–3 with zero black-box special functions and zero numerical quadrature (using the exact 12-term $W(G_2)$ alternating sum of 1D modified-Bessel triple products with rigorous tail remainders).
+- **Standalone zero-import, zero-axiom Lean 4.36.0 kernel**: `src/lean/G2YangMillsCerts.lean` compiles cleanly under `lean -DwarningAsError=true` with exit code `0`, `0` imports, `0` `sorry`, and `0` axioms across all 5 theorems (`g2_combinatorics_verified`, `table1_2d_g2_certified`, `table2_dd_g2_enclosures_certified`, `table3_gluelump_and_bakry_certified`, `all_24_g2_ym_benchmarks_certified`).
+- **Independent test suite (`4/4 pytest`)**: `tests/test_g2_ym.py` directly verifies $\dim\mathfrak{g}_2 = 14$, $\mathrm{Ric}_{G_2} = 1\cdot g_{\mathrm{HS}}$, $G_2$-equivariance and exact 4-term character identity for the single-plaquette octonion gluelump $\|v(U)\|^2$, independent 2D Weyl quadrature and geodesic Hessian finite differences, independent 80-digit `mpmath` cross-checks, and exact JSON/Lean/LaTeX parity.
