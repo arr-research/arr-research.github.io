@@ -10,12 +10,13 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
-POLICY = "AIRR-RATING-1.1"
+POLICY = "AIRR-RATING-1.2"
 SNAPSHOT = Path(__file__).resolve().parents[1] / "registry/benchmarks/epoch-frontiermath-tier4-v2-20260912.json"
 LIGHTWEIGHT_MODEL_TOKENS = ("carbon", "flash-lite", "flash_lite", "haiku", "nano", "mini", "instant")
 LIGHTWEIGHT_MODEL_WEIGHT = 0.25
 OUTLIER_SPREAD_THRESHOLD = 2.5
-OUTLIER_DAMPED_WEIGHT = 0.20
+EXTREME_OUTLIER_THRESHOLD = 4.0
+OUTLIER_DAMPED_WEIGHT = 0.00
 
 
 @lru_cache(maxsize=1)
@@ -115,16 +116,28 @@ def aggregate_ratings(items, *, benchmark=None, applicable=True):
     benchmark = load_benchmark() if benchmark is None else benchmark
     weighted = [{"assessment_id": r.get("assessment_id"), "model": identity(r), "score": float(r["millennium_score"]),
                  "involvement": r["independence"], **weight_for(r, benchmark, applicable)} for r in selected]
-    # AIRR-RATING-1.1 positive-outlier damping for n >= 3:
-    # A lightweight upward outlier (> 2.5 above median) or extreme outlier (> 4.0 above median) cannot dominate consensus.
-    if len(weighted) >= 3:
-        med = _median([x["score"] for x in weighted])
+    # AIRR-RATING-1.2 robust anti-inflation exclusion formulas:
+    # (1) Once >= 2 non-lightweight (frontier) models have evaluated a paper, lightweight/lite models
+    #     (carbon, flash-lite, haiku, nano, mini, instant) are excluded from the score (w = 0.00) while
+    #     remaining preserved transparently in the public audit table.
+    frontier_items = [x for x in weighted if not is_lightweight_model(x["model"][1])]
+    if len(frontier_items) >= 2:
         for x in weighted:
+            if is_lightweight_model(x["model"][1]):
+                x["weight"] = 0.0
+                x["reason"] = "Lightweight model excluded once >=2 frontier models exist (AIRR-RATING-1.2)"
+    # (2) Asymmetric extreme upward-outlier exclusion among active frontier models (n >= 3):
+    #     Any model scoring strictly > 4.0 points above the active frontier median is excluded (w = 0.00)
+    #     so legacy uncalibrated 9-10 scores cannot distort a multi-model frontier consensus.
+    active = [x for x in weighted if x["weight"] > 0]
+    if len(active) >= 3:
+        med = _median([x["score"] for x in active])
+        for x in active:
             spread = x["score"] - med
-            if (is_lightweight_model(x["model"][1]) and spread > OUTLIER_SPREAD_THRESHOLD) or spread > 4.0:
-                if x["weight"] > OUTLIER_DAMPED_WEIGHT:
+            if (is_lightweight_model(x["model"][1]) and spread > OUTLIER_SPREAD_THRESHOLD) or spread > EXTREME_OUTLIER_THRESHOLD:
+                if sum(1 for y in active if y["weight"] > 0) > 2:
                     x["weight"] = OUTLIER_DAMPED_WEIGHT
-                    x["reason"] = f"Positive outlier damped (+{spread:.2f} above median {med:.2f})"
+                    x["reason"] = f"Extreme upward outlier excluded (+{spread:.2f} above median {med:.2f} under AIRR-RATING-1.2)"
     total = sum(x["weight"] for x in weighted)
     score = sum(x["score"]*x["weight"] for x in weighted)/total
     raw_mean = sum(x["score"] for x in weighted)/len(weighted)
