@@ -1033,6 +1033,9 @@ def archive_counts(items: list[tuple[int, str]]) -> str:
 HOME_RECENT_LIMIT = 25
 FEATURED_MIN_SCORE = 7.0
 HOME_FEATURED_LIMIT = 6
+# Temporarily disabled while archive-wide cross-provider assessment calibration
+# determines objectively which papers are the strongest. Re-enable once calibration converges.
+SHOW_HOME_FEATURED_SPOTLIGHT = False
 
 
 def featured_ranked_papers(papers: list, assessments: list[dict] | None, min_score: float = FEATURED_MIN_SCORE, *, homepage: bool = False) -> list[tuple[object, dict]]:
@@ -1082,6 +1085,8 @@ def featured_ranked_papers(papers: list, assessments: list[dict] | None, min_sco
 
 
 def featured_home_section(papers: list, assessments: list[dict] | None, base: str) -> str:
+    if not SHOW_HOME_FEATURED_SPOTLIGHT:
+        return ""
     featured = featured_ranked_papers(papers, assessments, homepage=True)
     all_featured = featured_ranked_papers(papers, assessments)
     if not featured:
