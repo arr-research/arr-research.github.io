@@ -590,6 +590,45 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
         with self.assertRaises(ValueError):
             ping_websub.ping_hub("http://insecure.example/feed.xml")
 
+    def test_zenodo_own_id_and_clean_highlights_and_deduped_relations(self):
+        fake_dep = {
+            "metadata": {
+                "description": "Extends ARR-2026-0000000000000001 with new bounds.",
+                "related_identifiers": [
+                    {"relation": "isIdenticalTo", "identifier": "https://airr.science/papers/ARR-2026-2KHV642RDE9W6RF5/"}
+                ],
+                "notes": "Deposited from AIRR.SCIENCE record ARR-2026-2KHV642RDE9W6RF5 (v1).",
+            }
+        }
+        self.assertEqual(zenodo_deposit.extract_own_arr_id(fake_dep), "ARR-2026-2KHV642RDE9W6RF5")
+        cleaned = paper_preview_html.clean_tex_prose(r'The L\"owner matrix $A \Longleftrightarrow B$ and foo\_bar.')
+        self.assertIn("Löwner", cleaned)
+        self.assertIn("⇔", cleaned)
+        self.assertIn("foo_bar", cleaned)
+        self.assertNotIn("\\", cleaned)
+
+        self.paper.metadata["related_records"] = [
+            {"id": "ARR-2026-7M6W8M2FQQ8YFBTZ", "relationship": "extends", "note": "Companion scope disclosure note."}
+        ]
+        with patch.object(build_site, "ROOT", self.root):
+            rendered = build_site.build_paper_page(
+                self.paper,
+                self.timestamp,
+                [{"id": "ARR-2026-7M6W8M2FQQ8YFBTZ", "relationship": "referenced_by", "note": "Duplicate incoming"}],
+                {"ARR-2026-7M6W8M2FQQ8YFBTZ": "papers"},
+                [{**self.timestamp, "version": self.paper.version}],
+                {self.paper.version: self.paper},
+                self.paper.version,
+                False,
+                "/preview",
+                SITE,
+                "arr-research/arr-research.github.io",
+                record_titles={"ARR-2026-7M6W8M2FQQ8YFBTZ": "Companion Hodge Title"},
+            )
+        self.assertIn("Companion Hodge Title", rendered)
+        self.assertEqual(rendered.count("ARR-2026-7M6W8M2FQQ8YFBTZ"), 2)  # once in href, once in <small>
+        self.assertNotIn("Duplicate incoming", rendered)
+
 
 if __name__ == "__main__":
     unittest.main()

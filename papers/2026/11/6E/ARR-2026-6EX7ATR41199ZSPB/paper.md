@@ -18,9 +18,7 @@ Witnesses, Analytic Even- n Bound Magic,
 Depolarizing Magic-Breaking, and the
 Anticommuting-Triple Outer Spectrahedron
 Lluis Eriksson
-Independent Researcher
-ORCID: 0009-0006-7494-9040
-November 27, 2026
+Independent ResearcherNovember 27, 2026
 Abstract
 Kitzinger, Eisert, and Kunjwal [ 9] recently resolved a long-standing question in quantum
 resource theory by proving the existence of bound magic in multi-qubit systems: deﬁning

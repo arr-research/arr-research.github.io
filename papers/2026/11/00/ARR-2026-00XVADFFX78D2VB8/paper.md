@@ -18,9 +18,7 @@ Boundary-Flux Signed-Rectangle Rank, Convex
 Split-Oﬀ Linear-Time Partitioning, and Optimal
 Min-Plus Scaling Thresholds
 Lluis Eriksson
-Independent Researcher
-ORCID: 0009-0006-7494-9040
-November 27, 2026
+Independent ResearcherNovember 27, 2026
 Abstract
 Chen (2026, arXiv:2611.34733v1) developed a uniﬁed column-sweep framework for min-
 plus matrix multiplication and sequential dynamic programming with s(B) violations of the

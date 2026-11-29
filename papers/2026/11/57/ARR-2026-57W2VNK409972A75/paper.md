@@ -18,7 +18,7 @@ Impossibility Barrier, Closed-Form All- d ≥ 8 NPT
 Bound-Entangled Werner Families, and Equivariant
 Branch Uniqueness
 Lluis Eriksson
-Independent Researcher ( ORCID: 0009-0006-7494-9040 )
+Independent Researcher
 November 27, 2026
 Abstract
 Faisal [ 6] recently proved that negative partial transpose (NPT) bound entanglement

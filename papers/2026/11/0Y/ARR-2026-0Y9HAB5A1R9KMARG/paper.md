@@ -18,9 +18,7 @@ Towers, Elementary 2-Descent Rank-Zero Proofs,
 Group-Law Duality, and Constructive Fermat
 Descent for Pythapotent Hypotenuse–Leg Pairs
 Lluis Eriksson
-Independent Researcher
-ORCID: 0009-0006-7494-9040
-November 27, 2026
+Independent ResearcherNovember 27, 2026
 Abstract
 Halbeisen, Hungerbühler, and Shamsi Zargar [ 4] recently introduced pythapotent
 hypotenuse–leg pairs (hl-pairs) of degree h: positive integer pairs (c,d) with c2 − d2 = e2 >0

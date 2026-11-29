@@ -26,8 +26,11 @@ from texlib import plain_text
 ZENODO_API = "https://zenodo.org/api"
 ZENODO_SANDBOX_API = "https://sandbox.zenodo.org/api"
 SITE_ROOT = "https://airr.science"
-USER_AGENT = "AIRR-Zenodo-Depositor/1.0 (+https://airr.science/)"
+USER_AGENT = "AIRR-Zenodo-Depositor/1.2 (+https://airr.science/)"
 GITHUB_REPO_RE = re.compile(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+OWN_ARR_NOTE_RE = re.compile(r"Deposited from AIRR\.SCIENCE record (ARR-20\d{2}-[A-Z0-9]{16})\b")
+OWN_ARR_URL_RE = re.compile(r"https://airr\.science/(?:papers|notes)/(ARR-20\d{2}-[A-Z0-9]{16})/?$")
+OWN_ARR_FILE_RE = re.compile(r"^(ARR-20\d{2}-[A-Z0-9]{16})-v\d+\.pdf$")
 
 LICENSE_MAP = {
     "CC-BY-4.0": "cc-by-4.0",
@@ -119,7 +122,12 @@ def build_zenodo_metadata(paper, author_lookup: dict[str, dict[str, str]], site_
         name = author["name"]
         creator: dict[str, str] = {"name": format_creator_name(name)}
         extra = author_lookup.get(name, {})
-        affiliation = author.get("affiliation") or extra.get("affiliation")
+        raw_aff = (author.get("affiliation") or "").strip()
+        profile_aff = (extra.get("affiliation") or "").strip()
+        if profile_aff and (not raw_aff or raw_aff.casefold() in {"independent researcher", "independent researcher, sweden"}):
+            affiliation = profile_aff
+        else:
+            affiliation = raw_aff or profile_aff
         if affiliation:
             creator["affiliation"] = affiliation
         orcid = author.get("orcid") or extra.get("orcid") or ""
@@ -195,6 +203,47 @@ def _api_request(url: str, token: str, *, method: str = "GET", data: bytes | Non
     with urllib.request.urlopen(request, timeout=60) as response:
         body = response.read().decode("utf-8")
         return json.loads(body) if body else {}
+
+
+def extract_own_arr_id(dep: dict) -> str:
+    """Identify the canonical AIRR paper ID owned by a Zenodo deposition without matching cited IDs in abstracts."""
+    meta = dep.get("metadata") or {}
+    for rel in meta.get("related_identifiers") or []:
+        if rel.get("relation") == "isIdenticalTo":
+            m = OWN_ARR_URL_RE.match(str(rel.get("identifier", "")))
+            if m:
+                return m.group(1)
+    notes = str(meta.get("notes") or "")
+    m = OWN_ARR_NOTE_RE.search(notes)
+    if m:
+        return m.group(1)
+    for f in dep.get("files") or []:
+        fname = str(f.get("filename") or f.get("key") or "")
+        m = OWN_ARR_FILE_RE.match(fname)
+        if m:
+            return m.group(1)
+    return ""
+
+
+def existing_deposited_arr_ids(api_base: str, token: str) -> dict[str, str]:
+    """Return {arr_id: doi} for already-published Zenodo records owned by this token."""
+    found: dict[str, str] = {}
+    page = 1
+    while page <= 20:
+        items = _api_request(f"{api_base}/deposit/depositions?size=100&page={page}", token)
+        if not isinstance(items, list) or not items:
+            break
+        for dep in items:
+            if not dep.get("submitted"):
+                continue
+            doi = dep.get("doi") or dep.get("metadata", {}).get("doi") or ""
+            aid = extract_own_arr_id(dep)
+            if aid and doi:
+                found.setdefault(aid, doi)
+        if len(items) < 100:
+            break
+        page += 1
+    return found
 
 
 def deposit_paper(paper, *, token: str, api_base: str, author_lookup: dict[str, dict[str, str]], publish: bool = False) -> dict:
@@ -317,7 +366,19 @@ def main() -> int:
         return 1
 
     api_base = ZENODO_SANDBOX_API if args.sandbox else ZENODO_API
+    already_on_zenodo = existing_deposited_arr_ids(api_base, token)
     for paper, sc in selected:
+        if paper.id in already_on_zenodo:
+            doi = already_on_zenodo[paper.id]
+            print(f"SKIP (already published on Zenodo) {paper.id} -> DOI={doi}")
+            if args.write_doi and args.publish and doi and not args.sandbox:
+                meta_path = paper.path / "metadata.json"
+                meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                if meta.get("doi") != doi:
+                    meta["doi"] = doi
+                    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                    print(f"  Synced existing DOI into {meta_path.relative_to(ROOT)}")
+            continue
         try:
             result = deposit_paper(paper, token=token, api_base=api_base, author_lookup=author_lookup, publish=args.publish)
         except (urllib.error.HTTPError, urllib.error.URLError, OSError) as error:
