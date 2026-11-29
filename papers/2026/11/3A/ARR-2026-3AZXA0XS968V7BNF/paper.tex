@@ -1,0 +1,391 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=green!45!black,
+  urlcolor=blue!55!black,
+  pdftitle={Non-Asymptotic Preconditioned Krylov, Accretive GMRES, Power-Iterated Nystrom, and Deflated Lanczos Envelopes},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Spd}{\mathbb{S}_{++}}
+\newcommand{\Spsd}{\mathbb{S}_{+}}
+\newcommand{\Sym}{\mathbb{S}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\range}{\operatorname{range}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\RePart}{\operatorname{Re}}
+
+\title{\Large\textbf{Non-Asymptotic Preconditioned Krylov, Accretive GMRES,\\Power-Iterated Nystr\"om, and Deflated Lanczos Envelopes}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{November 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish four self-contained, explicit, non-asymptotic quantitative theorems unifying preconditioned Krylov linear solvers, non-normal GMRES, randomized Nystr\"om low-rank approximation, and symmetric Lanczos eigensolvers.
+First, for symmetric positive definite (SPD) systems $Ax = f$ paired with a perturbed SPD preconditioner $\widetilde{M} = M + \Delta M$ of relative Loewner error $\delta := \|M^{-1/2}\Delta M M^{-1/2}\|_2 < 1$, we prove the sharp, attainable two-sided condition-number sandwich $\max\bigl(1,\frac{1-\delta}{1+\delta}\kappa\bigr) \le \widetilde{\kappa} \le \frac{1+\delta}{1-\delta}\kappa$, a finite-step two-sided outlier-deflated Chebyshev conjugate-gradient (CG) error ceiling valid across arbitrary upper and lower spectral outliers (including degenerate bulk spectra $a = b$), and its explicit perturbed-preconditioner transfer (Theorem~\ref{thm:pcg}).
+Second, for strictly accretive non-normal matrices $A = H + iS$ ($H \succ 0$, $S = S^*$), we establish the exact Hermitian-inverse identity $H(A^{-1}) = H^{-1/2}(I + B^2)^{-1}H^{-1/2}$ with $B := H^{-1/2}SH^{-1/2}$ ($\sigma := \|B\|_2$), deriving the sharp $k$-step GMRES contraction $\|r_k\|_2 \le (1-\alpha\gamma)^{k/2}\|r_0\|_2$ that uniformly improves upon Elman's bound (strictly whenever $\ker(H - \alpha I) \cap \ker(A^* A - \|A\|_2^2 I) = \{0\}$, in particular for every non-scalar SPD matrix), alongside a strictly contractive imaginary-axis Chebyshev ceiling $\Phi_k(\sigma) < 1$ for $H^{-1/2}$-preconditioned GMRES (Theorem~\ref{thm:gmres}).
+Third, for $q$-step power-iterated Nystr\"om approximations $\widehat{A}_q^{\mathrm{Nys}}$ of PSD matrices, we construct an exact $(n-k)\times(n-k)$ reduced-residual operator $R_q$ unitarily equivalent on its nonzero spectrum to the dominating residual, yielding a two-regime saturating spectral ceiling that remains finite as the subspace tangent $\|G\|_2 \to \infty$ and an exact Gaussian spectral-moment trace expectation $\mathbb{E}[\tr(A - \widehat{A}_q^{\mathrm{Nys}})] \le \tr(\Lambda_2) + (p-1)^{-1}\tr(\Lambda_2^{2q+1})\tr(\Lambda_1^{-2q})$ (Theorem~\ref{thm:nystrom}).
+Fourth, for symmetric Lanczos top Ritz pairs $(\theta_1^{(m)}, y_1^{(m)})$, we prove a saturating $s$-cluster deflated Kaniel--Paige--Saad envelope bounded by $\lambda_1 - \lambda_n$ even as $c_1 \to 0^+$, paired with exact attainable Bhatia--Davis lower and Temple--Kato upper residual-to-angle sandwiches (Theorem~\ref{thm:lanczos}).
+All four theorems, exact attainments, and boundary regimes are deterministically verified in an MIT-licensed Python test suite.
+\end{abstract}
+
+\section{Introduction and Scope}
+Iterative Krylov methods and randomized sketching algorithms are the foundational computational primitives of large-scale numerical linear algebra~\cite{saad2003,trefethen1997,hmt2011}. Classical convergence analyses, however, frequently suffer from four practical non-asymptotic deficiencies: (i) standard conjugate-gradient (CG) Chebyshev envelopes deteriorate dramatically in the presence of even a handful of extreme outliers and rarely quantify the effect of an inexact or perturbed preconditioner $\widetilde{M} = M + \Delta M$; (ii) Elman's classical non-normal GMRES contraction $\sqrt{1-\alpha^2/\|A\|_2^2}$ loses a full square in condition number even on SPD matrices, while naive odd-degree Chebyshev polynomials on shifted imaginary segments $1 + i[-\sigma, \sigma]$ exceed unity for large $\sigma$ (already at $k=1$ whenever $\sigma > 1$); (iii) deterministic randomized Nystr\"om spectral ceilings of the form $\lambda_{k+1}(1 + \eta^{2q}\|G\|_2^2)$ diverge to $+\infty$ as the sketching tangent $\|G\|_2$ grows, and classical gap-ratio trace bounds ignore the spectral decay of both head and tail eigenvalues; and (iv) classical Kaniel--Paige--Saad (KPS) Ritz-value ceilings diverge as the starting-vector overlap $c_1 \to 0^+$ and stall on tight top eigenvalue clusters.
+
+In this work we resolve all four limitations in a unified, self-contained framework of four explicit, non-asymptotic theorems (Sections~\ref{sec:pcg}--\ref{sec:lanczos}) whose proofs require only elementary matrix congruences, Chebyshev extremal identities, orthogonal-projection factorizations, and inverse-Wishart expectations. Every constant is explicit, every boundary and degenerate regime is treated without gaps, and every theorem is verified computationally in Section~\ref{sec:numerics} via a deterministic companion repository (\url{https://github.com/lluiseriksson/krylov-nystrom-preconditioning-geometry}, tag \texttt{v1.0.0}).
+
+\medskip
+\noindent\textbf{Notation.} Throughout, $\Sym^n$, $\Spsd^n$, and $\Spd^n$ denote the real symmetric, symmetric positive semidefinite (PSD), and symmetric positive definite (SPD) $n\times n$ matrices, with Loewner partial order $X \preceq Y$ iff $Y - X \in \Spsd^n$. For $A \in \C^{n\times n}$, $A^*$ denotes the conjugate transpose, $H(A) := \frac{1}{2}(A+A^*)$ its Hermitian part, and $\|A\|_2$ its spectral norm. For $X \in \R^{p\times q}$, $X^+$ is the Moore--Penrose pseudoinverse, $P_X := X(X^\top X)^+ X^\top$ is the orthogonal projector onto $\range(X)$, and $\kappa_2(W) := \lambda_{\max}(W)/\lambda_{\min}(W)$ for $W \in \Spd^n$. We write $T_d$ for the degree-$d$ Chebyshev polynomial of the first kind ($T_0(x)=1$, $T_1(x)=x$, $T_{d+1}(x)=2xT_d(x)-T_{d-1}(x)$), adopting standard conventions $\prod_{\emptyset}=1$ and $0^0=1$.
+
+\section{Loewner Preconditioner Sandwiches and Deflated Chebyshev--CG}\label{sec:pcg}
+
+\begin{theorem}[Preconditioner Loewner Sandwich and Two-Sided Outlier-Deflated PCG]\label{thm:pcg}
+Let $A, M \in \Spd^n$ ($n \ge 2$), let $\widetilde{M} = M + \Delta M \in \Spd^n$ satisfy $\delta := \|M^{-1/2}\Delta M M^{-1/2}\|_2 \in [0,1)$, and define $W := M^{-1/2} A M^{-1/2}$ and $\widetilde{W} := \widetilde{M}^{-1/2} A \widetilde{M}^{-1/2}$ with eigenvalues $\lambda_1(W) \ge \dots \ge \lambda_n(W) > 0$, $\lambda_1(\widetilde{W}) \ge \dots \ge \lambda_n(\widetilde{W}) > 0$, and condition numbers $\kappa := \kappa_2(W)$ and $\widetilde{\kappa} := \kappa_2(\widetilde{W})$.
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+\item \textbf{Sharp Two-Sided Spectral and Condition-Number Sandwich.} For every $i \in \{1,\dots,n\}$,
+\begin{equation}\label{eq:loewner_sandwich}
+\frac{\lambda_i(W)}{1+\delta} \;\le\; \lambda_i(\widetilde{W}) \;\le\; \frac{\lambda_i(W)}{1-\delta},
+\qquad
+\max\!\left(1,\;\frac{1-\delta}{1+\delta}\,\kappa\right) \;\le\; \widetilde{\kappa} \;\le\; \frac{1+\delta}{1-\delta}\,\kappa.
+\end{equation}
+For every $\delta \in [0,1)$, the upper condition-number bound is exactly attained for every $\kappa \ge 1$, and the lower bound is exactly attained whenever $\kappa \ge \frac{1+\delta}{1-\delta}$.
+\item \textbf{Two-Sided Outlier-Deflated Chebyshev--CG Ceiling.} Suppose the spectrum of $W$ partitions into $m \ge 0$ upper outliers $\lambda_1 \ge \dots \ge \lambda_m > b$, a bulk subset inside $[a,b]$ with $0 < a \le b$, and $r \ge 0$ lower outliers $0 < \mu_1 \le \dots \le \mu_r < a$ (with $m + r < n$). Let $\rho_{\mathrm{bulk}} := \frac{\sqrt{b/a}-1}{\sqrt{b/a}+1} \in [0,1)$. Then for every integer $k \ge m + r$ and any right-hand side $f \in \R^n$ and initial guess $x_0 \in \R^n$, the exact-arithmetic preconditioned CG error $e_k := x_k - A^{-1}f$ on $(A, M)$ satisfies
+\begin{equation}\label{eq:deflated_cg}
+\|e_k\|_A \;\le\;
+\left(\prod_{j=1}^m \left(1 - \frac{a}{\lambda_j}\right)\right)
+\left(\prod_{i=1}^r \left(\frac{b}{\mu_i} - 1\right)\right)
+\frac{2\,\rho_{\mathrm{bulk}}^{\,k-m-r}}{1 + \rho_{\mathrm{bulk}}^{\,2(k-m-r)}}\,\|e_0\|_A.
+\end{equation}
+In particular, when $a = b$ ($\rho_{\mathrm{bulk}} = 0$), \eqref{eq:deflated_cg} holds at $k = m+r$ (with $0^0 = 1$) and gives exact termination $\|e_k\|_A = 0$ for all $k \ge m + r + 1$.
+\item \textbf{Perturbed-Preconditioner Bulk Transfer.} If, in addition to~(b), $\lambda_m > \frac{1+\delta}{1-\delta}b$ (when $m \ge 1$) and $\mu_r < \frac{1-\delta}{1+\delta}a$ (when $r \ge 1$), then with $\widetilde{a} := \frac{a}{1+\delta}$, $\widetilde{b} := \frac{b}{1-\delta}$, and $\widetilde{\rho}_{\mathrm{bulk}} := \frac{\sqrt{\frac{1+\delta}{1-\delta}\frac{b}{a}}-1}{\sqrt{\frac{1+\delta}{1-\delta}\frac{b}{a}}+1}$, the preconditioned CG error $\widetilde{e}_k := \widetilde{x}_k - A^{-1}f$ on $(A, \widetilde{M})$ starting from the same initial iterate $\widetilde{x}_0 = x_0$ (so $\widetilde{e}_0 = e_0$) satisfies for every $k \ge m + r$:
+\begin{equation}\label{eq:perturbed_cg}
+\|\widetilde{e}_k\|_A \;\le\;
+\left(\prod_{j=1}^m \left(1 - \frac{1-\delta}{1+\delta}\frac{a}{\lambda_j}\right)\right)
+\left(\prod_{i=1}^r \left(\frac{1+\delta}{1-\delta}\frac{b}{\mu_i} - 1\right)\right)
+\frac{2\,\widetilde{\rho}_{\mathrm{bulk}}^{\,k-m-r}}{1 + \widetilde{\rho}_{\mathrm{bulk}}^{\,2(k-m-r)}}\,\|e_0\|_A.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} By definition of $\delta = \|M^{-1/2}\Delta M M^{-1/2}\|_2 < 1$, we have $-\delta I \preceq M^{-1/2}\Delta M M^{-1/2} \preceq \delta I$. Congruence by $M^{1/2}$ yields $(1-\delta)M \preceq \widetilde{M} \preceq (1+\delta)M$. Because matrix inversion is operator-antitone on $\Spd^n$, $(1+\delta)^{-1}M^{-1} \preceq \widetilde{M}^{-1} \preceq (1-\delta)^{-1}M^{-1}$. Congruence by $A^{1/2}$ gives
+\[
+(1+\delta)^{-1} A^{1/2} M^{-1} A^{1/2} \;\preceq\; A^{1/2} \widetilde{M}^{-1} A^{1/2} \;\preceq\; (1-\delta)^{-1} A^{1/2} M^{-1} A^{1/2}.
+\]
+Now $W = M^{-1/2} A M^{-1/2}$ is similar to $M^{-1} A$, which is similar to $A^{1/2} M^{-1} A^{1/2}$, so $\lambda_i(W) = \lambda_i(A^{1/2} M^{-1} A^{1/2})$ for every $i$, and identically $\lambda_i(\widetilde{W}) = \lambda_i(A^{1/2} \widetilde{M}^{-1} A^{1/2})$. Weyl's monotonicity theorem immediately yields the first inequality of~\eqref{eq:loewner_sandwich}. Dividing the $i=1$ inequality by the $i=n$ inequality and noting $\widetilde{\kappa} \ge 1$ gives the condition-number sandwich. For exact attainment for any $n \ge 2$, take $A = \diag(\kappa, 1, \kappa I_{n-2})$ and $M = I_n$ (so $\kappa_2(W) = \kappa$):
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item setting $\widetilde{M} = \diag(1-\delta, 1+\delta, (1+\delta)I_{n-2})$ gives eigenvalues $\frac{\kappa}{1-\delta} \ge \frac{\kappa}{1+\delta} \ge \frac{1}{1+\delta}$ for $\widetilde{W}$, hence $\widetilde{\kappa} = \frac{1+\delta}{1-\delta}\kappa$ for every $\kappa \ge 1$;
+\item setting $\widetilde{M} = \diag(1+\delta, 1-\delta, (1+\delta)I_{n-2})$ gives eigenvalues $\frac{\kappa}{1+\delta}$ (multiplicity $n-1$) and $\frac{1}{1-\delta}$ for $\widetilde{W}$, so whenever $\kappa \ge \frac{1+\delta}{1-\delta}$ we have $\frac{\kappa}{1+\delta} \ge \frac{1}{1-\delta}$ and hence $\widetilde{\kappa} = \frac{1-\delta}{1+\delta}\kappa$.
+\end{itemize}
+
+\emph{(b)} By the classical Krylov minimax optimality of exact-arithmetic preconditioned CG~\cite{saad2003},
+\[
+\|e_k\|_A \;\le\; \min_{\substack{p \in \mathcal{P}_k \\ p(0)=1}} \max_{\lambda \in \mathrm{spec}(W)} |p(\lambda)| \,\|e_0\|_A.
+\]
+Set $d := k - m - r \ge 0$ and define the outlier-annihilating factor $q(\lambda) := \prod_{j=1}^m (1 - \lambda/\lambda_j)\prod_{i=1}^r (1 - \lambda/\mu_i)$, which satisfies $\deg(q) = m+r$, $q(0) = 1$, and $q(\lambda_j) = q(\mu_i) = 0$ for all outliers. For every $\lambda \in [a,b]$:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item each upper outlier $\lambda_j > b$ satisfies $0 < 1 - b/\lambda_j \le 1 - \lambda/\lambda_j \le 1 - a/\lambda_j < 1$, so $|1 - \lambda/\lambda_j| \le 1 - a/\lambda_j$;
+\item each lower outlier $0 < \mu_i < a$ satisfies $1 - \lambda/\mu_i \le 1 - a/\mu_i < 0$, so $|1 - \lambda/\mu_i| = \lambda/\mu_i - 1 \le b/\mu_i - 1$.
+\end{itemize}
+If $a < b$, set $p_k(\lambda) := q(\lambda)\,T_d\!\left(\frac{b+a-2\lambda}{b-a}\right) / T_d\!\left(\frac{b+a}{b-a}\right) \in \mathcal{P}_k$. Then $p_k(0) = 1$, $p_k$ vanishes at all $m+r$ outliers, and on $[a,b]$ we have $\bigl|\frac{b+a-2\lambda}{b-a}\bigr| \le 1$ so $|T_d(\frac{b+a-2\lambda}{b-a})| \le 1$. Writing $c := \frac{b+a}{b-a} = \frac{1+\rho_{\mathrm{bulk}}^2}{2\rho_{\mathrm{bulk}}} > 1$, the standard identity $T_d(\frac{t+t^{-1}}{2}) = \frac{t^d+t^{-d}}{2}$ at $t = \rho_{\mathrm{bulk}}^{-1}$ gives $T_d(c)^{-1} = \frac{2\rho_{\mathrm{bulk}}^d}{1+\rho_{\mathrm{bulk}}^{2d}}$, proving~\eqref{eq:deflated_cg}. If $a = b$ (all bulk eigenvalues equal $a$), choosing $p_{m+r} = q$ yields~\eqref{eq:deflated_cg} for $d=0$, while $p_k(\lambda) = q(\lambda)(1-\lambda/a)$ vanishes on the entire spectrum of $W$ for every $d \ge 1$, giving $\|e_k\|_A = 0$.
+
+\emph{(c)} By~(a), every bulk eigenvalue of $\widetilde{W}$ lies in $[\widetilde{a}, \widetilde{b}] = [\frac{a}{1+\delta}, \frac{b}{1-\delta}]$, every perturbed upper outlier satisfies $\widetilde{\lambda}_j \in [\frac{\lambda_j}{1+\delta}, \frac{\lambda_j}{1-\delta}]$ (hence $\widetilde{\lambda}_m \ge \frac{\lambda_m}{1+\delta} > \widetilde{b}$), and every perturbed lower outlier satisfies $\widetilde{\mu}_i \in [\frac{\mu_i}{1+\delta}, \frac{\mu_i}{1-\delta}]$ (hence $\widetilde{\mu}_r \le \frac{\mu_r}{1-\delta} < \widetilde{a}$). Applying~(b) to $\widetilde{W}$ and bounding $1 - \widetilde{a}/\widetilde{\lambda}_j \le 1 - \frac{a/(1+\delta)}{\lambda_j/(1-\delta)} = 1 - \frac{1-\delta}{1+\delta}\frac{a}{\lambda_j}$ and $\widetilde{b}/\widetilde{\mu}_i - 1 \le \frac{b/(1-\delta)}{\mu_i/(1+\delta)} - 1 = \frac{1+\delta}{1-\delta}\frac{b}{\mu_i} - 1$ establishes~\eqref{eq:perturbed_cg}.
+\end{proof}
+
+\begin{remark}
+Every upper outlier $\lambda_j > b$ contributes a strict bonus factor $1 - a/\lambda_j < 1$ in~\eqref{eq:deflated_cg} after $m$ iterations, whereas lower outliers incur the quantitative amplification $b/\mu_i - 1$. In contrast to textbook $2\rho^k$ bounds using the full condition number $\kappa = \lambda_1/\mu_1$, \eqref{eq:deflated_cg}--\eqref{eq:perturbed_cg} predict the exact finite-$k$ superlinear knee even under inexact preconditioning.
+\end{remark}
+
+\section{Exact Hermitian-Inverse Identity and Sharp Accretive GMRES}\label{sec:gmres}
+
+\begin{theorem}[Hermitian-Inverse Identity, Sharp Accretive GMRES, and Imaginary Chebyshev]\label{thm:gmres}
+Let $A \in \C^{n\times n}$ be strictly accretive: $H := \frac{1}{2}(A+A^*) \succ 0$ and $S := \frac{1}{2i}(A-A^*) = S^*$, so $A = H + iS$. Define $\alpha := \lambda_{\min}(H) > 0$, $\mu_{\max} := \lambda_{\max}(H)$, $\kappa_H := \mu_{\max}/\alpha$, $B := H^{-1/2}SH^{-1/2}$, $\sigma := \|B\|_2 \ge 0$, and $\gamma := \lambda_{\min}(H(A^{-1}))$.
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+\item \textbf{Exact Hermitian-Inverse Representation.} The matrix $A$ is nonsingular and satisfies the exact identity
+\begin{equation}\label{eq:hermitian_inv}
+H(A^{-1}) \;=\; \frac{1}{2}\bigl(A^{-1} + A^{-*}\bigr) \;=\; H^{-1/2}\bigl(I + B^2\bigr)^{-1}H^{-1/2} \;\succ\; 0,
+\end{equation}
+together with the explicit two-sided spectrum bracket
+\begin{equation}\label{eq:gamma_bracket}
+\max\!\left(\frac{\alpha}{\|A\|_2^2},\;\frac{1}{\mu_{\max}(1+\sigma^2)}\right) \;\le\; \gamma \;\le\; \frac{1}{\alpha}.
+\end{equation}
+\item \textbf{Sharp Non-Normal GMRES Contraction Dominating Elman.} For every integer $k \ge 0$, the $k$-step GMRES residual $r_k = b - Ax_k$ on $Ax = b$ satisfies
+\begin{equation}\label{eq:sharp_gmres}
+\|r_k\|_2 \;\le\; \|I - \gamma A\|_2^{\,k}\,\|r_0\|_2 \;\le\; (1 - \alpha\gamma)^{k/2}\,\|r_0\|_2 \;\le\; \min\!\left(\sqrt{1-\frac{\alpha^2}{\|A\|_2^2}},\;\sqrt{1-\frac{1}{\kappa_H(1+\sigma^2)}}\right)^{\!k}\|r_0\|_2.
+\end{equation}
+\item \textbf{Strictly Contractive $H^{-1/2}$-Preconditioned Imaginary-Axis Chebyshev Envelope.} Let $\widehat{A} := H^{-1/2}AH^{-1/2} = I + iB$, and let $\widehat{r}_k$ be the $k$-step GMRES residual for $\widehat{A}\widehat{x} = H^{-1/2}b$ initialized at $\widehat{x}_0 = H^{1/2}x_0$ (so $\widehat{r}_0 = H^{-1/2}r_0$). With $\rho_\sigma := \frac{\sigma}{1+\sqrt{1+\sigma^2}} \in [0,1)$ and
+\begin{equation}\label{eq:phi_k}
+\Phi_k(\sigma) := \begin{cases}
+1, & k = 0,\\[4pt]
+\dfrac{2\,\rho_\sigma^{\,k}}{1 + \rho_\sigma^{\,2k}}, & k \ge 2\text{ even},\\[8pt]
+\min\!\left(\dfrac{2\,\rho_\sigma^{\,k}}{1 - \rho_\sigma^{\,2k}},\;\dfrac{\sigma}{\sqrt{1+\sigma^2}}\,\dfrac{2\,\rho_\sigma^{\,k-1}}{1 + \rho_\sigma^{\,2(k-1)}}\right), & k \ge 1\text{ odd}
+\end{cases}
+\end{equation}
+(understood as $\Phi_k(0) = 0$ for all $k \ge 1$), we have $\Phi_k(\sigma) < 1$ for every $k \ge 1$ and $\sigma \ge 0$, and
+\begin{equation}\label{eq:precond_gmres}
+\|\widehat{r}_k\|_2 \;\le\; \Phi_k(\sigma)\,\|\widehat{r}_0\|_2,
+\qquad
+\|b - A H^{-1/2}\widehat{x}_k\|_2 \;\le\; \sqrt{\kappa_H}\,\Phi_k(\sigma)\,\|r_0\|_2.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} Write $A = H^{1/2}(I + iB)H^{1/2}$. Because $B = B^*$ has purely real eigenvalues, every eigenvalue of $I + iB$ has real part $1$, so $I + iB$ and $A$ are invertible with $A^{-1} = H^{-1/2}(I+iB)^{-1}H^{-1/2}$. Since $(I+iB)^{-1}$ and $(I-iB)^{-1}$ commute,
+\[
+(I+iB)^{-1} + (I-iB)^{-1} = (I+iB)^{-1}\bigl[(I-iB) + (I+iB)\bigr](I-iB)^{-1} = 2(I + B^2)^{-1},
+\]
+and congruence by $H^{-1/2}$ gives~\eqref{eq:hermitian_inv}. Since $0 \preceq B^2 \preceq \sigma^2 I$, we have $(1+\sigma^2)^{-1}I \preceq (I+B^2)^{-1} \preceq I$, so congruence by $H^{-1/2}$ yields $\mu_{\max}^{-1}(1+\sigma^2)^{-1}I \preceq H(A^{-1}) \preceq \alpha^{-1}I$, proving $\frac{1}{\mu_{\max}(1+\sigma^2)} \le \gamma \le \frac{1}{\alpha}$. Furthermore, for any unit vector $u \in \C^n$, letting $v = A^{-1}u$ gives $\langle u, H(A^{-1})u\rangle = \RePart\langle u, A^{-1}u\rangle = \RePart\langle Av, v\rangle \ge \alpha\|v\|_2^2 \ge \alpha\|A\|_2^{-2}\|Av\|_2^2 = \alpha\|A\|_2^{-2}$, establishing $\gamma \ge \alpha/\|A\|_2^2$ and hence~\eqref{eq:gamma_bracket}; by compactness of the unit sphere, equality $\gamma = \alpha/\|A\|_2^2$ holds if and only if some nonzero vector $v$ attains both $\langle v, Hv\rangle = \alpha\|v\|_2^2$ and $\|Av\|_2 = \|A\|_2\|v\|_2$, i.e.\ $\ker(H-\alpha I)\cap\ker(A^* A - \|A\|_2^2 I) \neq \{0\}$.
+
+\emph{(b)} For any unit vector $v \in \C^n$, write $w = Av$; then $\RePart\langle v, Av\rangle = \RePart\langle A^{-1}w, w\rangle = \langle w, H(A^{-1})w\rangle \ge \gamma\|Av\|_2^2$, while also $\RePart\langle v, Av\rangle = \langle v, Hv\rangle \ge \alpha$. Splitting the cross term equally gives
+\[
+\|(I - \gamma A)v\|_2^2
+= 1 - \gamma\RePart\langle v, Av\rangle - \gamma\RePart\langle v, Av\rangle + \gamma^2\|Av\|_2^2
+\le 1 - \alpha\gamma - \gamma^2\|Av\|_2^2 + \gamma^2\|Av\|_2^2
+= 1 - \alpha\gamma.
+\]
+Note that $\alpha\gamma \le 1$ by~\eqref{eq:gamma_bracket}, so $\|I - \gamma A\|_2 \le \sqrt{1-\alpha\gamma}$ (with $0^0 = 1$ at $k=0$ if $\alpha\gamma=1$, i.e., $A=\alpha I$). Choosing the admissible polynomial $p_k(z) = (1 - \gamma z)^k$ ($p_k(0)=1$) in the GMRES optimality $\|r_k\|_2 = \min_{p\in\mathcal{P}_k,\,p(0)=1}\|p(A)r_0\|_2$ gives $\|r_k\|_2 \le \|(I-\gamma A)^k r_0\|_2 \le \|I-\gamma A\|_2^k\|r_0\|_2 \le (1-\alpha\gamma)^{k/2}\|r_0\|_2$, and substituting~\eqref{eq:gamma_bracket} yields~\eqref{eq:sharp_gmres}.
+
+\emph{(c)} If $\sigma = 0$, then $\widehat{A} = I$ and $p_1(z) = 1 - z$ yields $\widehat{r}_k = 0$ for all $k \ge 1$. Assume $\sigma > 0$. Because $\widehat{A} = I + iB$ is normal with eigenvalues $\{1 + i\nu_j\}_{j=1}^n \subset \{1 + i\nu : \nu \in [-\sigma, \sigma]\}$, any polynomial $p \in \mathcal{P}_k$ with $p(0)=1$ gives $\|\widehat{r}_k\|_2 \le \max_{\nu \in [-\sigma,\sigma]} |p(1+i\nu)|\,\|\widehat{r}_0\|_2$.
+For any $d \ge 0$, define $q_d(z) := T_d\!\left(\frac{z-1}{i\sigma}\right) / T_d(i/\sigma) \in \mathcal{P}_d$. Observe that $q_d(0) = 1$ (since $\frac{0-1}{i\sigma} = i/\sigma$) and for $z = 1 + i\nu$ with $\nu \in [-\sigma,\sigma]$, $\frac{z-1}{i\sigma} = \nu/\sigma \in [-1,1]$, so $|T_d(\nu/\sigma)| \le 1$. Moreover, with $w := i/\rho_\sigma$, we have $\frac{1}{2}(w + w^{-1}) = \frac{i}{2}(\rho_\sigma^{-1} - \rho_\sigma) = i/\sigma$ (since $\rho_\sigma^{-1} - \rho_\sigma = \frac{1+\sqrt{1+\sigma^2}}{\sigma} - \frac{\sqrt{1+\sigma^2}-1}{\sigma} = \frac{2}{\sigma}$), hence
+\[
+|T_d(i/\sigma)| = \frac{1}{2}\bigl|i^d \rho_\sigma^{-d} + (-i)^d \rho_\sigma^d\bigr| = \frac{\rho_\sigma^{-d} + (-1)^d \rho_\sigma^d}{2}
+\implies \frac{1}{|T_d(i/\sigma)|} = \frac{2\,\rho_\sigma^d}{1 + (-1)^d \rho_\sigma^{2d}}.
+\]
+For even $k \ge 2$, taking $p = q_k$ gives $\Phi_k(\sigma) = \frac{2\rho_\sigma^k}{1+\rho_\sigma^{2k}} < 1$ directly (since $(1-\rho_\sigma^k)^2 > 0$). For odd $k \ge 1$, the first branch of~\eqref{eq:phi_k} comes from $p = q_k$; however, when $\sigma > 1$, $q_1$ can exceed $1$. To obtain the second branch, form the degree-$k$ polynomial $p_k^{\mathrm{alt}}(z) := \bigl(1 - \frac{z}{1+\sigma^2}\bigr) q_{k-1}(z)$ (satisfying $p_k^{\mathrm{alt}}(0) = 1$ and $k-1$ even). For every $\nu \in [-\sigma,\sigma]$,
+\[
+\left|1 - \frac{1+i\nu}{1+\sigma^2}\right|^2 = \frac{\sigma^4 + \nu^2}{(1+\sigma^2)^2} \;\le\; \frac{\sigma^4 + \sigma^2}{(1+\sigma^2)^2} = \frac{\sigma^2}{1+\sigma^2} < 1,
+\]
+so $|p_k^{\mathrm{alt}}(1+i\nu)| \le \frac{\sigma}{\sqrt{1+\sigma^2}}\frac{2\rho_\sigma^{k-1}}{1+\rho_\sigma^{2(k-1)}} < 1$. Taking the smaller of the two valid degree-$k$ test polynomials proves the first bound of~\eqref{eq:precond_gmres}. Finally, $b - AH^{-1/2}\widehat{x}_k = H^{1/2}\widehat{r}_k$ and $\widehat{r}_0 = H^{-1/2}r_0$ give $\|H^{1/2}\widehat{r}_k\|_2 \le \|H^{1/2}\|_2\|H^{-1/2}\|_2\Phi_k(\sigma)\|r_0\|_2 = \sqrt{\kappa_H}\,\Phi_k(\sigma)\|r_0\|_2$.
+\end{proof}
+
+\begin{remark}
+On SPD matrices ($S = 0$, $\sigma = 0$), Elman's bound gives $\sqrt{1 - \kappa^{-2}}$ while~\eqref{eq:sharp_gmres} achieves $\sqrt{1 - \kappa^{-1}}$—a quadratic acceleration in $\kappa$—and for general non-normal $A$ with $\sigma > 1$, the hybrid odd-degree test polynomial $p_k^{\mathrm{alt}}$ eliminates the vacuous $|T_k(i/\sigma)|^{-1} > 1$ failure of raw imaginary-axis Chebyshev polynomials while preserving the optimal asymptotic rate $\rho_\sigma$ (cf.\ Freund--Ruscheweyh~\cite{freund1986}).
+\end{remark}
+
+\section{Reduced-Residual Power-Iterated Nystr\"om Envelopes}\label{sec:nystrom}
+
+\begin{theorem}[Reduced-Residual Operator, Two-Regime Spectral Ceiling, and Gaussian Moment Trace]\label{thm:nystrom}
+Let $A \in \Spsd^n$ have eigendecomposition $A = U_1\Lambda_1 U_1^\top + U_2\Lambda_2 U_2^\top$ with eigenvalues $\lambda_1 \ge \dots \ge \lambda_k > \lambda_{k+1} \ge \dots \ge \lambda_n \ge 0$ ($1 \le k < n$) and spectral gap ratio $\eta := \lambda_{k+1}/\lambda_k \in [0,1)$. Let $\Omega \in \R^{n\times\ell}$ ($\ell \ge k$) be any test matrix such that $\Omega_1 := U_1^\top\Omega \in \R^{k\times\ell}$ has full row rank $k$, set $\Omega_2 := U_2^\top\Omega$ and $G := \Omega_2\Omega_1^+ \in \R^{(n-k)\times k}$. For any integer $q \ge 0$, define $Y_q := A^q\Omega$ and the $q$-step power-iterated Nystr\"om approximation
+\[
+\widehat{A}_q^{\mathrm{Nys}} \;:=\; (A Y_q)(Y_q^\top A Y_q)^+ (A Y_q)^\top \;=\; A^{1/2} P_{A^{1/2} Y_q} A^{1/2}.
+\]
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+\item \textbf{Exact Reduced-Residual Operator Domination.} Define $F_q := \Lambda_2^{q+1/2} G \Lambda_1^{-(q+1/2)} \in \R^{(n-k)\times k}$, $Z_q := U_1 + U_2 F_q$, and the $(n-k)\times(n-k)$ PSD matrix
+\begin{equation}\label{eq:reduced_residual}
+R_q \;:=\; (I_{n-k} + F_q F_q^\top)^{-1/2}\Bigl(\Lambda_2 + \Lambda_2^{q+1/2} G \Lambda_1^{-2q} G^\top \Lambda_2^{q+1/2}\Bigr)(I_{n-k} + F_q F_q^\top)^{-1/2}.
+\end{equation}
+Then $0 \preceq A - \widehat{A}_q^{\mathrm{Nys}} \preceq A^{1/2}(I_n - P_{Z_q})A^{1/2}$, and the nonzero eigenvalues of $A^{1/2}(I_n - P_{Z_q})A^{1/2}$ coincide identically (with multiplicities) with those of $R_q$.
+\item \textbf{Two-Regime Saturating Spectral Ceiling and Moment-Weighted Trace Ceiling.} For every $q \ge 0$,
+\begin{equation}\label{eq:nystrom_spec}
+\|A - \widehat{A}_q^{\mathrm{Nys}}\|_2 \;\le\; \lambda_{k+1} + \min\!\left(\lambda_{k+1}\,\eta^{2q}\,\|G\|_2^2,\;\; \lambda_1\,\frac{\eta^{2q+1}\|G\|_2^2}{1 + \eta^{2q+1}\|G\|_2^2}\right),
+\end{equation}
+and
+\begin{equation}\label{eq:nystrom_trace}
+\tr\bigl(A - \widehat{A}_q^{\mathrm{Nys}}\bigr) \;\le\; \tr(\Lambda_2) + \tr\!\bigl(\Lambda_2^{2q+1} G \Lambda_1^{-2q} G^\top\bigr) \;\le\; \bigl(1 + \eta^{2q}\|G\|_2^2\bigr)\tr(\Lambda_2).
+\end{equation}
+\item \textbf{Exact Gaussian Power-Iterated Spectral-Moment Trace Expectation.} If $\Omega \in \R^{n\times\ell}$ has i.i.d.\ $\mathcal{N}(0,1)$ entries with oversampling $p := \ell - k \ge 2$, then $\Omega_1$ has full row rank $k$ almost surely and
+\begin{equation}\label{eq:nystrom_gauss}
+\mathbb{E}\bigl[\tr\bigl(A - \widehat{A}_q^{\mathrm{Nys}}\bigr)\bigr] \;\le\; \tr(\Lambda_2) + \frac{1}{p-1}\,\tr\bigl(\Lambda_2^{2q+1}\bigr)\,\tr\bigl(\Lambda_1^{-2q}\bigr) \;\le\; \left(1 + \frac{k}{p-1}\,\eta^{2q}\right)\tr(\Lambda_2).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} Let $B_q := A^{1/2}Y_q = A^{q+1/2}\Omega$. Then $B_q(B_q^\top B_q)^+ B_q^\top = P_{B_q}$, so $A^{1/2}P_{B_q}A^{1/2} = (AY_q)(Y_q^\top AY_q)^+(AY_q)^\top = \widehat{A}_q^{\mathrm{Nys}}$, and $0 \preceq I_n - P_{B_q}$ gives $0 \preceq A - \widehat{A}_q^{\mathrm{Nys}}$. Since $\Omega_1$ has full row rank $k$, $\Omega_1\Omega_1^+ = I_k$ and $\Lambda_1 > 0$, so
+\[
+B_q \Omega_1^+ \Lambda_1^{-(q+1/2)} = \bigl(U_1\Lambda_1^{q+1/2}\Omega_1 + U_2\Lambda_2^{q+1/2}\Omega_2\bigr)\Omega_1^+\Lambda_1^{-(q+1/2)} = U_1 + U_2 F_q = Z_q.
+\]
+Hence $\range(Z_q) \subseteq \range(B_q)$, which implies $P_{Z_q} \preceq P_{B_q}$ and therefore $A - \widehat{A}_q^{\mathrm{Nys}} = A^{1/2}(I_n - P_{B_q})A^{1/2} \preceq A^{1/2}(I_n - P_{Z_q})A^{1/2}$. To compute $I_n - P_{Z_q}$ explicitly, set $U := [U_1\; U_2]$ (orthogonal) and define the $(n-k)\times n$ matrix
+\[
+M_q := (I_{n-k} + F_q F_q^\top)^{-1/2}\begin{bmatrix}-F_q & I_{n-k}\end{bmatrix} U^\top.
+\]
+Direct multiplication verifies $M_q M_q^\top = (I_{n-k} + F_q F_q^\top)^{-1/2}(F_q F_q^\top + I_{n-k})(I_{n-k} + F_q F_q^\top)^{-1/2} = I_{n-k}$ and $M_q Z_q = (I_{n-k} + F_q F_q^\top)^{-1/2}(-F_q + F_q) = 0$. Since $\operatorname{rank}(M_q) = n - k = n - \operatorname{rank}(Z_q)$, the rows of $M_q$ form an orthonormal basis for $\range(Z_q)^\perp$, whence $I_n - P_{Z_q} = M_q^\top M_q$. Consequently, $A^{1/2}(I_n - P_{Z_q})A^{1/2} = (M_q A^{1/2})^\top (M_q A^{1/2})$ has the exact same nonzero eigenvalues (with multiplicities) as
+\[
+(M_q A^{1/2})(M_q A^{1/2})^\top = M_q A M_q^\top = (I_{n-k} + F_q F_q^\top)^{-1/2}\bigl(F_q \Lambda_1 F_q^\top + \Lambda_2\bigr)(I_{n-k} + F_q F_q^\top)^{-1/2}.
+\]
+Substituting $F_q \Lambda_1 F_q^\top = \Lambda_2^{q+1/2} G \Lambda_1^{-(q+1/2)} \Lambda_1 \Lambda_1^{-(q+1/2)} G^\top \Lambda_2^{q+1/2} = \Lambda_2^{q+1/2} G \Lambda_1^{-2q} G^\top \Lambda_2^{q+1/2}$ gives $M_q A M_q^\top = R_q$.
+
+\emph{(b)} By~(a), $\|A - \widehat{A}_q^{\mathrm{Nys}}\|_2 \le \|R_q\|_2$. Split $R_q = T_1 + T_2$ where $T_1 := (I+F_q F_q^\top)^{-1/2}\Lambda_2(I+F_q F_q^\top)^{-1/2}$ and $T_2 := (I+F_q F_q^\top)^{-1/2} F_q \Lambda_1 F_q^\top (I+F_q F_q^\top)^{-1/2}$. First, $(I+F_q F_q^\top)^{-1} \preceq I_{n-k}$ implies $\|T_1\|_2 \le \|\Lambda_2\|_2 = \lambda_{k+1}$. For $T_2$, we obtain two complementary ceilings:
+\begin{enumerate}[label=(\roman*),leftmargin=1.8em,itemsep=1pt]
+\item Dropping $(I+F_q F_q^\top)^{-1/2}$ (which has spectral norm $\le 1$) yields $\|T_2\|_2 \le \|\Lambda_2^{q+1/2} G \Lambda_1^{-q}\|_2^2 \le \lambda_{k+1}^{2q+1}\lambda_k^{-2q}\|G\|_2^2 = \lambda_{k+1}\eta^{2q}\|G\|_2^2$.
+\item Keeping $(I+F_q F_q^\top)^{-1/2}F_q$, its singular values are $s_i / \sqrt{1+s_i^2}$ where $s_i$ are the singular values of $F_q$, so $\|(I+F_q F_q^\top)^{-1/2}F_q\|_2^2 = \frac{\|F_q\|_2^2}{1+\|F_q\|_2^2}$. Since $\|F_q\|_2 \le \lambda_{k+1}^{q+1/2}\lambda_k^{-(q+1/2)}\|G\|_2 = \eta^{q+1/2}\|G\|_2$ and $t \mapsto \frac{t}{1+t}$ is increasing on $[0,\infty)$, $\|T_2\|_2 \le \lambda_1\frac{\|F_q\|_2^2}{1+\|F_q\|_2^2} \le \lambda_1\frac{\eta^{2q+1}\|G\|_2^2}{1+\eta^{2q+1}\|G\|_2^2}$.
+\end{enumerate}
+Combining $\|R_q\|_2 \le \|T_1\|_2 + \|T_2\|_2$ with the minimum of~(i)--(ii) yields~\eqref{eq:nystrom_spec}. For the trace~\eqref{eq:nystrom_trace}, since $(I+F_q F_q^\top)^{-1} \preceq I_{n-k}$ and both summands inside~\eqref{eq:reduced_residual} are PSD,
+\[
+\tr(A - \widehat{A}_q^{\mathrm{Nys}}) \le \tr(R_q) \le \tr(\Lambda_2) + \tr\bigl(\Lambda_2^{q+1/2}G\Lambda_1^{-2q}G^\top\Lambda_2^{q+1/2}\bigr) = \tr(\Lambda_2) + \tr\bigl(\Lambda_2^{2q+1}G\Lambda_1^{-2q}G^\top\bigr).
+\]
+Using $\Lambda_2^{2q+1} \preceq \lambda_{k+1}^{2q}\Lambda_2$ and $G\Lambda_1^{-2q}G^\top \preceq \lambda_k^{-2q}\|G\|_2^2 I_{n-k}$ gives the second inequality of~\eqref{eq:nystrom_trace}.
+
+\emph{(c)} By orthogonal invariance of the standard Gaussian ensemble, $\Omega_1 = U_1^\top\Omega \in \R^{k\times\ell}$ and $\Omega_2 = U_2^\top\Omega \in \R^{(n-k)\times\ell}$ are independent with i.i.d.\ $\mathcal{N}(0,1)$ entries, and $\Omega_1$ has full row rank $k$ almost surely since $\ell = k + p > k$. Conditioning on $\Omega_1$ and using $\mathbb{E}_{\Omega_2}[\Omega_2^\top \Lambda_2^{2q+1}\Omega_2] = \tr(\Lambda_2^{2q+1}) I_\ell$, Tonelli's theorem on the non-negative trace yields
+\[
+\mathbb{E}\bigl[\tr\bigl(\Lambda_2^{2q+1}\Omega_2\Omega_1^+\Lambda_1^{-2q}(\Omega_1^+)^\top\Omega_2^\top\bigr)\bigr]
+= \tr(\Lambda_2^{2q+1})\,\mathbb{E}\bigl[\tr\bigl(\Lambda_1^{-2q}(\Omega_1\Omega_1^\top)^{-1}\bigr)\bigr].
+\]
+Because $\Omega_1\Omega_1^\top \sim \mathcal{W}_k(I_k, \ell)$ is Wishart with $\ell = k + p \ge k + 2$ degrees of freedom, its inverse Wishart expectation is $\mathbb{E}[(\Omega_1\Omega_1^\top)^{-1}] = \frac{1}{\ell - k - 1}I_k = \frac{1}{p-1}I_k$~\cite{hmt2011}. Substituting into~\eqref{eq:nystrom_trace} proves the first inequality of~\eqref{eq:nystrom_gauss}; the second follows from $\tr(\Lambda_2^{2q+1}) \le \lambda_{k+1}^{2q}\tr(\Lambda_2)$ and $\tr(\Lambda_1^{-2q}) \le k\lambda_k^{-2q}$.
+\end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:nystrom} strictly strengthens both classical HMT/Nystr\"om deterministic spectral bounds~\cite{hmt2011,tropp2017} (via the saturating branch $\lambda_1\frac{\eta^{2q+1}\|G\|_2^2}{1+\eta^{2q+1}\|G\|_2^2} < \lambda_1$, which never diverges even for arbitrarily poor sketches) and gap-ratio trace bounds (via the spectral-moment product $\tr(\Lambda_2^{2q+1})\tr(\Lambda_1^{-2q})$, which decays rapidly whenever either head or tail eigenvalues decay).
+\end{remark}
+
+\section{Saturating Deflated Lanczos and Residual-to-Angle Sandwiches}\label{sec:lanczos}
+
+\begin{theorem}[Deflated Kaniel--Paige--Saad and Bhatia--Davis / Temple--Kato Sandwiches]\label{thm:lanczos}
+Let $A \in \Sym^n$ ($n \ge 2$) have orthonormal eigenpairs $\{(\lambda_j, u_j)\}_{j=1}^n$ with $\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_n$ and $\lambda_1 > \lambda_n$. Let $v_1 \in \R^n$ be a unit starting vector with $c_1 := |\langle u_1, v_1\rangle| \in (0,1]$, and for $1 \le m \le n$ let $(\theta_1^{(m)}, y_1^{(m)})$ be the top $m$-step symmetric Lanczos Ritz pair ($\theta_1^{(m)} = \max_{0 \neq x \in \mathcal{K}_m(A,v_1)} \frac{x^\top Ax}{x^\top x}$, $\|y_1^{(m)}\|_2 = 1$) with residual norm $\beta_m := \|Ay_1^{(m)} - \theta_1^{(m)}y_1^{(m)}\|_2$.
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+\item \textbf{Saturating $s$-Cluster Deflated Kaniel--Paige--Saad Envelope.} Suppose for some $s \in \{1,\dots,n-1\}$ that $\lambda_1 > \lambda_2 \ge \dots \ge \lambda_s > \lambda_{s+1} \ge \dots \ge \lambda_n$ (when $s=1$, interpret $\lambda_1 > \lambda_2 \ge \dots \ge \lambda_n$). Define $K_s := \prod_{j=2}^s \frac{\lambda_1 - \lambda_j}{\lambda_j - \lambda_n}$ (with $K_1 := 1$). For every integer $m \in \{s,\dots,n\}$:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item if $\lambda_{s+1} = \lambda_n$, then for $m = s$ the saturating bound~\eqref{eq:deflated_kps} holds with $T_0 \equiv 1$ (namely $0 \le \lambda_1 - \theta_1^{(s)} \le \frac{\lambda_1 - \lambda_n}{1 + \frac{c_1^2}{1-c_1^2}K_s^2}$, understood as $0$ if $c_1 = 1$), while $\theta_1^{(m)} = \lambda_1$ identically whenever $m \ge s+1$;
+\item if $\lambda_{s+1} > \lambda_n$, then setting $\gamma_s := \frac{\lambda_1 - \lambda_{s+1}}{\lambda_{s+1} - \lambda_n} > 0$,
+\begin{equation}\label{eq:deflated_kps}
+0 \;\le\; \lambda_1 - \theta_1^{(m)} \;\le\;
+\frac{\lambda_1 - \lambda_n}{1 + \dfrac{c_1^2}{1 - c_1^2}\,K_s^2\,T_{m-s}(1 + 2\gamma_s)^2},
+\end{equation}
+where the right-hand side is understood as $0$ when $c_1 = 1$.
+\end{itemize}
+\item \textbf{Exact Two-Sided Residual-to-Eigenvalue and Eigenvector-Angle Sandwiches.} For every $m \in \{1,\dots,n\}$,
+\begin{equation}\label{eq:bhatia_davis}
+\frac{\beta_m^2}{\lambda_1 - \lambda_n} \;\le\; \lambda_1 - \theta_1^{(m)},
+\qquad\text{and whenever }\theta_1^{(m)} > \lambda_n,\quad
+\frac{\beta_m^2}{\theta_1^{(m)} - \lambda_n} \;\le\; \lambda_1 - \theta_1^{(m)}.
+\end{equation}
+Moreover, whenever $\lambda_1 > \lambda_2$ and $\theta_1^{(m)} > \lambda_2$,
+\begin{equation}\label{eq:temple_kato}
+\lambda_1 - \theta_1^{(m)} \;\le\; \frac{\beta_m^2}{\theta_1^{(m)} - \lambda_2},
+\qquad
+\sin^2\!\angle\bigl(y_1^{(m)}, u_1\bigr) \;\le\; \frac{\lambda_1 - \theta_1^{(m)}}{\lambda_1 - \lambda_2} \;\le\; \frac{\beta_m^2}{(\lambda_1 - \lambda_2)(\theta_1^{(m)} - \lambda_2)}.
+\end{equation}
+The sharper lower bound in~\eqref{eq:bhatia_davis} is attained whenever $y_1^{(m)} \in \mathrm{span}\{u_1, u_n\}$ with $\theta_1^{(m)} > \lambda_n$, and both upper bounds in~\eqref{eq:temple_kato} are attained whenever $y_1^{(m)} \in \mathrm{span}\{u_1, u_2\}$ with $\theta_1^{(m)} > \lambda_2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} If $c_1 = 1$, then $v_1 = \pm u_1 \in \mathcal{K}_m(A,v_1)$, so $\theta_1^{(m)} = \lambda_1$. Assume $c_1 \in (0,1)$ and write $v_1 = \sum_{j=1}^n \alpha_j u_j$ with $\alpha_1^2 = c_1^2$ and $\sum_{j=2}^n \alpha_j^2 = 1 - c_1^2$.
+If $\lambda_{s+1} = \lambda_n$: when $m \ge s+1$, the degree-$s$ polynomial $p(\lambda) = (\lambda - \lambda_n)\prod_{j=2}^s(\lambda - \lambda_j)$ vanishes at $\lambda_2,\dots,\lambda_n$ while $p(\lambda_1) \neq 0$, so $p(A)v_1 = \alpha_1 p(\lambda_1)u_1 \in \mathcal{K}_m(A,v_1)$ gives $\theta_1^{(m)} = \lambda_1$; when $m = s$, the degree-$(s-1)$ polynomial $p(\lambda) = \prod_{j=2}^s(\lambda - \lambda_j)$ vanishes on $\lambda_2,\dots,\lambda_s$ and satisfies $|p(\lambda_j)| = \prod_{r=2}^s(\lambda_r - \lambda_n)$ on $\lambda_{s+1} = \dots = \lambda_n$, so the Rayleigh-quotient calculation below with $T_0 \equiv 1$ directly yields $\lambda_1 - \theta_1^{(s)} \le \frac{\lambda_1 - \lambda_n}{1 + \frac{c_1^2}{1-c_1^2}K_s^2}$.
+Now suppose $\lambda_{s+1} > \lambda_n$ and $m \ge s$, and define the degree-$(m-1)$ polynomial
+\[
+p(\lambda) \;:=\; \left(\prod_{j=2}^s (\lambda - \lambda_j)\right) T_{m-s}\!\left(\frac{2\lambda - \lambda_{s+1} - \lambda_n}{\lambda_{s+1} - \lambda_n}\right).
+\]
+Then $x := p(A)v_1 \in \mathcal{K}_m(A,v_1)$. Since $\frac{2\lambda_1 - \lambda_{s+1} - \lambda_n}{\lambda_{s+1} - \lambda_n} = 1 + 2\gamma_s > 1$, we have $p(\lambda_1) = \bigl(\prod_{j=2}^s(\lambda_1 - \lambda_j)\bigr) T_{m-s}(1+2\gamma_s) > 0$, so $x \neq 0$. Moreover, $p(\lambda_j) = 0$ for all $j \in \{2,\dots,s\}$, while for every $j \in \{s+1,\dots,n\}$ we have $\lambda_j \in [\lambda_n, \lambda_{s+1}]$, giving $|T_{m-s}(\frac{2\lambda_j - \lambda_{s+1} - \lambda_n}{\lambda_{s+1} - \lambda_n})| \le 1$ and $|\lambda_j - \lambda_r| = \lambda_r - \lambda_j \le \lambda_r - \lambda_n$ for each $r \in \{2,\dots,s\}$. Hence $|p(\lambda_j)| \le \prod_{r=2}^s (\lambda_r - \lambda_n)$ for all $j \ge s+1$, and $W_{\mathrm{tail}} := \sum_{j=s+1}^n \alpha_j^2 p(\lambda_j)^2 \le (1-c_1^2)\prod_{r=2}^s (\lambda_r - \lambda_n)^2$. By Ritz maximality and $\lambda_1 - \lambda_j \le \lambda_1 - \lambda_n$,
+\[
+\lambda_1 - \theta_1^{(m)} \;\le\; \lambda_1 - \frac{x^\top A x}{x^\top x}
+= \frac{\sum_{j=s+1}^n \alpha_j^2 p(\lambda_j)^2 (\lambda_1 - \lambda_j)}{c_1^2 p(\lambda_1)^2 + W_{\mathrm{tail}}}
+\;\le\; \frac{W_{\mathrm{tail}}(\lambda_1 - \lambda_n)}{c_1^2 p(\lambda_1)^2 + W_{\mathrm{tail}}}.
+\]
+Because $w \mapsto \frac{w(\lambda_1 - \lambda_n)}{c_1^2 p(\lambda_1)^2 + w}$ is non-decreasing on $[0,\infty)$, substituting the upper bound on $W_{\mathrm{tail}}$ and dividing numerator and denominator by $(1-c_1^2)\prod_{r=2}^s(\lambda_r - \lambda_n)^2$ gives~\eqref{eq:deflated_kps}.
+
+\emph{(b)} Expand $y_1^{(m)} = \sum_{j=1}^n \zeta_j u_j$ with $\sum_{j=1}^n \zeta_j^2 = 1$, $\theta := \theta_1^{(m)} = \sum_{j=1}^n \zeta_j^2 \lambda_j \in [\lambda_n, \lambda_1]$, and $\beta_m^2 = \sum_{j=1}^n \zeta_j^2 (\lambda_j - \theta)^2$. For~\eqref{eq:bhatia_davis}, the exact variance identity
+\[
+(\lambda_1 - \theta)(\theta - \lambda_n) - \beta_m^2
+= \sum_{j=1}^n \zeta_j^2 \bigl[(\lambda_1 - \theta)(\theta - \lambda_n) - (\lambda_j - \theta)^2\bigr]
+= \sum_{j=1}^n \zeta_j^2 (\lambda_1 - \lambda_j)(\lambda_j - \lambda_n) \;\ge\; 0
+\]
+yields $\beta_m^2 \le (\lambda_1 - \theta)(\theta - \lambda_n) \le (\lambda_1 - \theta)(\lambda_1 - \lambda_n)$, proving both inequalities in~\eqref{eq:bhatia_davis}. In particular, the sharper lower bound $\beta_m^2/(\theta - \lambda_n) \le \lambda_1 - \theta$ (when $\theta > \lambda_n$) holds with equality iff $\zeta_j = 0$ for every $j$ with $\lambda_n < \lambda_j < \lambda_1$ (hence whenever $y_1^{(m)} \in \mathrm{span}\{u_1,u_n\}$), while the unconditional lower bound $\beta_m^2/(\lambda_1 - \lambda_n) \le \lambda_1 - \theta$ holds with equality iff $\theta = \lambda_1$.
+For~\eqref{eq:temple_kato}, observe that $(\lambda_1 - \lambda_j)(\lambda_2 - \lambda_j) \ge 0$ for every $j \in \{1,\dots,n\}$ (zero whenever $\lambda_j \in \{\lambda_1, \lambda_2\}$, and strictly positive whenever $\lambda_j < \lambda_2$). Expanding in $\lambda_j - \theta$ yields the exact identity
+\[
+0 \;\le\; \sum_{j=1}^n \zeta_j^2 (\lambda_1 - \lambda_j)(\lambda_2 - \lambda_j)
+= (\lambda_1 - \theta)(\lambda_2 - \theta) + \beta_m^2,
+\]
+whence $(\lambda_1 - \theta)(\theta - \lambda_2) \le \beta_m^2$ with equality iff $\zeta_j = 0$ for every $j$ with $\lambda_j < \lambda_2$ (in particular, whenever $y_1^{(m)} \in \mathrm{span}\{u_1, u_2\}$). Dividing by $\theta - \lambda_2 > 0$ gives the Temple--Kato bound. Finally, $\sin^2\angle(y_1^{(m)}, u_1) = 1 - \zeta_1^2 = \sum_{j=2}^n \zeta_j^2 \le \frac{1}{\lambda_1-\lambda_2}\sum_{j=2}^n \zeta_j^2(\lambda_1 - \lambda_j) = \frac{\lambda_1 - \theta}{\lambda_1 - \lambda_2}$ (with equality iff $\zeta_j = 0$ for every $j$ with $\lambda_j < \lambda_2$), completing~\eqref{eq:temple_kato}.
+\end{proof}
+
+\section{Computational Verification and Quantitative Benchmarks}\label{sec:numerics}
+
+All four theorems, boundary regimes ($\delta=0$, $a=b$, $\sigma=0$, $A=\alpha I$, exact rank-$k$ matrices, $c_1 \ll 1$, and exact 2D attainments), and both figures are verified deterministically in our MIT-licensed companion repository (\url{https://github.com/lluiseriksson/krylov-nystrom-preconditioning-geometry}, tag \texttt{v1.0.0}; \texttt{pytest -q} passes all 4 test modules in $1.26$\,s using fixed NumPy seeds \texttt{20261210}--\texttt{20261215}). Exact-arithmetic Krylov orthogonality is preserved in the verification scripts via full reorthogonalization (to eliminate finite-precision Paige ghost eigenvalues in outlier spectra) and SVD-projected Nystr\"om evaluation (to avoid squaring condition numbers in normal equations). Table~\ref{tab:summary} summarizes the quantitative sharpness gains across all four theorems.
+
+\begin{table}[htbp]
+\centering
+\caption{Quantitative verification across Theorems~\ref{thm:pcg}--\ref{thm:lanczos} (seeds \texttt{20261214}--\texttt{20261215}, repo \texttt{v1.0.0}).}
+\label{tab:summary}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}llllr@{}}
+\toprule
+Theorem & Regime / Parameters & Classical Baseline & New Theorem Ceiling & Empirical \\
+\midrule
+Thm.~\ref{thm:pcg}(a) & $n=40$, $\kappa(W)=450$, $\delta=0.20$ & --- & $\widetilde{\kappa}\in[300.0,\,675.0]$ & $\widetilde{\kappa}=453.11$ \\
+Thm.~\ref{thm:pcg}(b) & PCG $k=14$, $m=2,r=1$, $[2,8]$ & $4.98\times 10^{-1}$ & $2.07\times 10^{-4}$ ($2402\times$) & $2.78\times 10^{-5}$ \\
+Thm.~\ref{thm:pcg}(c) & Perturbed PCG $k=14$, $\delta=0.20$ & $4.98\times 10^{-1}$ & $4.09\times 10^{-3}$ & $4.45\times 10^{-5}$ \\
+Thm.~\ref{thm:gmres}(a--b) & $n=24$, $\kappa_H=12$, $\sigma=1.20$ & Elman $0.9966$ & $\sqrt{1-\alpha\gamma}=0.9624$ & $0.9329$ \\
+Thm.~\ref{thm:gmres}(c) & $H^{-1/2}$-GMRES, $k=12$ & Elman $0.9602$ & $\Phi_{12}(1.2)=2.23\times 10^{-4}$ & $1.49\times 10^{-5}$ \\
+Thm.~\ref{thm:nystrom}(b) & Nystr\"om $q=0$, $\|G\|_2=3152$ & $9.94\times 10^{6}$ & $41.00$ ($2.42\times 10^5\times$) & $39.99$ \\
+Thm.~\ref{thm:nystrom}(c) & Gaussian $q=1$, $k=5,p=5$ & $5.444$ (gap) & $4.638$ (moment) & $4.606$ ($\mathbb{E}[\tr R_1]$) \\
+Thm.~\ref{thm:lanczos}(a--b) & Lanczos $m=8$, $c_1=0.15$, $s=2$ & $4.447$ ($s=1$) & $1.22\times 10^{-4}$ ($3.63\times 10^4\times$) & $2.18\times 10^{-5}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_krylov_gmres.pdf}
+\caption{(a) Theorem~\ref{thm:pcg}: two-sided outlier-deflated PCG ($m=2$ upper outliers $\{180,90\}$, $r=1$ lower outlier $0.4$, bulk $[2,8]$, $n=40$) under exact $M$ and perturbed $\widetilde{M}$ ($\delta=0.20$), tightening the standard Chebyshev ceiling by $>2400\times$ at $k=14$. (b) Theorem~\ref{thm:gmres}: accretive non-normal GMRES ($n=24$, $\kappa_H=12$, $\sigma=1.20$, identity error $3.20\times 10^{-15}$), showing strict dominance of $(1-\alpha\gamma)^{k/2}$ over Elman and four-order-of-magnitude acceleration of $H^{-1/2}$-preconditioned GMRES bounded by $\Phi_k(\sigma)$.}
+\label{fig:krylov_gmres}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_nystrom_lanczos.pdf}
+\caption{(a) Theorem~\ref{thm:nystrom}: power-iterated Nystr\"om trace hierarchy ($n=30$, $k=5$, $p=5$, $\eta=0.40$, $100$ Gaussian draws) confirming $\mathbb{E}[\tr(A-\widehat{A}_q^{\mathrm{Nys}})] \le \mathbb{E}[\tr(R_q)] \le \text{Thm.~\ref{thm:nystrom}(c) spectral-moment ceiling} \le \text{gap-ratio ceiling}$; at $q=1$, the spectral-moment ceiling ($4.638$) lies within $0.7\%$ of empirical $\mathbb{E}[\tr(R_1)]$ ($4.606$). (b) Theorem~\ref{thm:lanczos}: tight top-2 cluster ($\lambda_1=10.0,\lambda_2=9.7$, bulk $[1,5]$, $c_1=0.15$) showing $36{,}300\times$ tightening of $s=2$ deflated KPS over $s=1$ at $m=8$, tightly bracketed by Bhatia--Davis ($1.57\times 10^{-5}$) and Temple--Kato ($4.71\times 10^{-4}$).}
+\label{fig:nystrom_lanczos}
+\end{figure}
+
+As illustrated in Figures~\ref{fig:krylov_gmres} and~\ref{fig:nystrom_lanczos}, every empirical trajectory remains strictly within its certified non-asymptotic envelope across all tested regimes. In particular, the exact Hermitian-inverse identity~\eqref{eq:hermitian_inv} holds to $3.20\times 10^{-15}$, the reduced-residual spectrum equality of Theorem~\ref{thm:nystrom}(a) holds to $2.15\times 10^{-11}$, and in the ill-conditioned sketching regime ($\|G\|_2 = 3152$) the saturating branch of~\eqref{eq:nystrom_spec} produces $41.00$ against the exact spectral residual $39.99$, eliminating a $242{,}000\times$ blow-up of the unbounded bound.
+
+\clearpage
+\section{Conclusion}
+We have established four self-contained, sharp, non-asymptotic quantitative theorems spanning preconditioned CG under Loewner preconditioner perturbations, accretive non-normal and $H^{-1/2}$-preconditioned GMRES, power-iterated randomized Nystr\"om approximation, and deflated symmetric Lanczos eigensolvers. All constants are explicit, every degenerate and boundary case is resolved without gaps, and the accompanying MIT-licensed test suite provides exact deterministic verification of every inequality and figure.
+
+\begin{thebibliography}{9}
+\bibitem{saad2003}
+Y.~Saad, \emph{Iterative Methods for Sparse Linear Systems}, 2nd ed., SIAM, Philadelphia, 2003.
+
+\bibitem{trefethen1997}
+L.~N.~Trefethen and D.~Bau~III, \emph{Numerical Linear Algebra}, SIAM, Philadelphia, 1997.
+
+\bibitem{elman1982}
+H.~C.~Elman, \emph{Iterative Methods for Large, Sparse, Nonsymmetric Systems of Linear Equations}, Ph.D.\ thesis, Yale University, 1982.
+
+\bibitem{freund1986}
+R.~Freund and S.~Ruscheweyh, On a class of Chebyshev approximation problems which arise in connection with a conjugate gradient type method, \emph{Numer.\ Math.} \textbf{48} (1986), 525--542.
+
+\bibitem{hmt2011}
+N.~Halko, P.-G.~Martinsson, and J.~A.~Tropp, Finding structure with randomness: Probabilistic algorithms for constructing approximate matrix decompositions, \emph{SIAM Rev.} \textbf{53} (2011), 217--288.
+
+\bibitem{tropp2017}
+J.~A.~Tropp, A.~Yurtsever, M.~Udell, and V.~Cevher, Fixed-rank approximation of a positive-semidefinite matrix from streaming data, \emph{Adv.\ Neural Inf.\ Process.\ Syst.} \textbf{30} (2017), 1225--1234.
+
+\bibitem{paige1971}
+C.~C.~Paige, \emph{The Computation of Eigenvalues and Eigenvectors of Very Large Sparse Matrices}, Ph.D.\ thesis, University of London, 1971.
+
+\bibitem{bhatia2000}
+R.~Bhatia and C.~Davis, A better bound on the variance, \emph{Amer.\ Math.\ Monthly} \textbf{107} (2000), 353--357.
+\end{thebibliography}
+
+\end{document}

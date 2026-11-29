@@ -1,0 +1,319 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=green!45!black,
+  urlcolor=blue!55!black,
+  pdftitle={Non-Asymptotic Entropic Optimal Transport, Gauge-Invariant Birkhoff-Sinkhorn Contraction, Debiased Sinkhorn Divergence, and Bures-Wasserstein Envelopes},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\KL}{\operatorname{KL}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\diam}{\operatorname{diam}}
+\newcommand{\Sym}{\mathbb{S}}
+\newcommand{\Spd}{\mathbb{S}_{++}}
+\newcommand{\one}{\mathbf{1}}
+
+\title{\large\textbf{Non-Asymptotic Entropic Optimal Transport, Gauge-Invariant Birkhoff--Sinkhorn\\Contraction, Debiased Sinkhorn Divergence, and Bures--Wasserstein Envelopes}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{November 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish four self-contained, explicit, non-asymptotic quantitative theorems unifying discrete entropic optimal transport, Sinkhorn--Knopp scaling, debiased Sinkhorn divergences, and Bures--Wasserstein covariance geometry.
+First, for arbitrary discrete marginals $\mu \in \Delta_m$, $\nu \in \Delta_n$ and cost matrix $C \in \R^{m\times n}$, we sharpen the classical $\varepsilon\ln\min(m,n)$ entropic bias ceiling to the exact mutual-information envelope $0 \le \langle C, \pi_\varepsilon^*\rangle - W_C(\mu,\nu) \le \varepsilon\bigl(\min(H(\mu),H(\nu)) - I(\pi_\varepsilon^*)\bigr)$, paired with a sharp two-point curvature sandwich $\varepsilon_1(I(\pi_{\varepsilon_1}^*)-I(\pi_{\varepsilon_2}^*)) \le \langle C,\pi_{\varepsilon_2}^*\rangle - \langle C,\pi_{\varepsilon_1}^*\rangle \le \varepsilon_2(I(\pi_{\varepsilon_1}^*)-I(\pi_{\varepsilon_2}^*))$ for all $0<\varepsilon_1<\varepsilon_2$ (Theorem~\ref{thm:entropic}).
+Second, we give a self-contained eight-line proof of the Birkhoff--Hopf projective contraction $\tau := \tanh(\Delta(C)/(4\varepsilon))$ in terms of the gauge-invariant cross-ratio oscillation $\Delta(C) := \max_{i,i',j,j'}(C_{ij}+C_{i'j'}-C_{ij'}-C_{i'j})$, and prove an exact AM--GM Hilbert-to-$\ell_1$ transfer yielding the zero-unknown-constant, simplex-saturating marginal residual envelope $\|\pi^{(t)}\one - \mu\|_1 \le 2\tanh(d_H(u^{(t+1)},u^{(t)})/4) \le 2\tanh(\tau^{2(t-1)}\Delta(C)/(4\varepsilon))$ for all $t \ge 1$ (Theorem~\ref{thm:sinkhorn}).
+Third, for symmetric costs $C$ with positive definite Gibbs kernel $K = (e^{-C_{ij}/\varepsilon}) \in \Spd^n$, we derive the explicit quadratic positivity bound $S_\varepsilon(\mu,\nu) \ge \frac{\varepsilon}{2}\|u_\mu - u_\nu\|_K^2 \ge \frac{\varepsilon}{2}\lambda_{\min}(K)\|u_\mu - u_\nu\|_2^2$ (giving a one-line definiteness proof valid even on boundary supports) together with a two-sided debiasing sandwich around $W_C(\mu,\nu)$ (Theorem~\ref{thm:divergence}).
+Fourth, we establish a four-term spectral sandwich bracketing the Bures--Wasserstein covariance distance $W_2^2(\Sigma_1,\Sigma_2)$ between Frobenius ratios with exact equality characterization, paired with a self-contained discrete Marton $T_1$ transport--entropy bound and exact cost-perturbation stability (Theorem~\ref{thm:bures}).
+All four theorems, boundary regimes, and numerical benchmarks are deterministically verified in an MIT-licensed Python test suite.
+\end{abstract}
+
+\section{Introduction and Scope}
+Entropic optimal transport (EOT), Sinkhorn--Knopp matrix scaling, debiased Sinkhorn divergences, and Bures--Wasserstein geometry form the analytical core of computational optimal transport~\cite{peyre2019,cuturi2013,franklin1989,feydy2019,bhatia2019}. Standard textbook analyses, however, leave four non-asymptotic tightenings unexploited: (i) entropic bias bounds typically use the uniform support size $\varepsilon\ln\min(m,n)$ rather than the marginal Shannon entropies $\min(H(\mu),H(\nu))$; (ii) Hilbert-metric Sinkhorn convergence bounds commonly translate to $\ell_1$ marginal residuals via $e^{d_H}-1$, which diverges exponentially for small $t$ and loses a factor of $2$ asymptotically; (iii) Sinkhorn divergence positivity proofs often restrict to strictly positive measures or rely on infinite-dimensional RKHS machinery; and (iv) Bures--Wasserstein perturbation bounds are rarely presented alongside their exact four-term spectral Frobenius sandwich and commuting equality characterization.
+
+Sections~\ref{sec:entropic}--\ref{sec:bures} provide self-contained, completely explicit proofs of all four quantitative theorems without black-box dependencies, followed by deterministic numerical verification in Section~\ref{sec:numerics} (\url{https://github.com/lluiseriksson/optimal-transport-sinkhorn-geometry}, tag \texttt{v1.0.0}).
+
+\section{Entropy-Sharpened EOT Bias and Two-Point Curvature}\label{sec:entropic}
+
+Let $\Delta_m := \{p \in \R_{\ge 0}^m : \sum_{i=1}^m p_i = 1\}$ and $\Delta_m^+ := \Delta_m \cap \R_{>0}^m$. For $\mu \in \Delta_m$ and $\nu \in \Delta_n$, let $\Pi(\mu,\nu) := \{\pi \in \R_{\ge 0}^{m\times n} : \pi\one = \mu,\; \pi^\top\one = \nu\}$ be the transport polytope, $H(\mu) := -\sum_{i:\mu_i>0}\mu_i\ln\mu_i$ the Shannon entropy, and for $\pi \in \Pi(\mu,\nu)$ let $I(\pi) := \KL(\pi\|\mu\otimes\nu) = \sum_{i,j:\pi_{ij}>0}\pi_{ij}\ln\frac{\pi_{ij}}{\mu_i\nu_j}$ be the mutual information. For any cost matrix $C \in \R^{m\times n}$ and $\varepsilon > 0$, define
+\[
+W_C(\mu,\nu) \;:=\; \min_{\pi \in \Pi(\mu,\nu)}\langle C, \pi\rangle,
+\qquad
+F_\varepsilon(\mu,\nu) \;:=\; \min_{\pi \in \Pi(\mu,\nu)}\bigl\{\langle C, \pi\rangle + \varepsilon\,I(\pi)\bigr\},
+\]
+where $\langle C,\pi\rangle := \sum_{i,j} C_{ij}\pi_{ij}$. Because $\pi \mapsto I(\pi)$ is strictly convex on the nonempty compact convex polytope $\Pi(\mu,\nu)$ (all $\pi \in \Pi(\mu,\nu)$ vanish outside $\supp(\mu)\times\supp(\nu)$), $F_\varepsilon(\mu,\nu)$ admits a unique minimizer $\pi_\varepsilon^* \in \Pi(\mu,\nu)$.
+
+\begin{theorem}[Entropy-Sharpened Bias Envelope and Two-Point Curvature Sandwich]\label{thm:entropic}
+For all $\mu \in \Delta_m$, $\nu \in \Delta_n$, $C \in \R^{m\times n}$, and $\varepsilon > 0$:
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+\item \textbf{Mutual-Information Bias Ceiling.} Every $\pi \in \Pi(\mu,\nu)$ satisfies $0 \le I(\pi) \le \min(H(\mu), H(\nu))$, and therefore
+\begin{equation}\label{eq:eot_bias}
+0 \;\le\; \langle C, \pi_\varepsilon^*\rangle - W_C(\mu,\nu) \;\le\; \varepsilon\Bigl(\min\bigl(H(\mu), H(\nu)\bigr) - I(\pi_\varepsilon^*)\Bigr) \;\le\; \varepsilon\,\min\bigl(H(\mu), H(\nu)\bigr),
+\end{equation}
+\begin{equation}\label{eq:eot_obj}
+W_C(\mu,\nu) \;\le\; F_\varepsilon(\mu,\nu) \;\le\; W_C(\mu,\nu) + \varepsilon\,\min\bigl(H(\mu), H(\nu)\bigr).
+\end{equation}
+\item \textbf{Exact Two-Point Entropic Curvature Sandwich.} For all $0 < \varepsilon_1 < \varepsilon_2$,
+\begin{equation}\label{eq:eot_curv}
+\varepsilon_1\bigl(I(\pi_{\varepsilon_1}^*) - I(\pi_{\varepsilon_2}^*)\bigr)
+\;\le\; \langle C, \pi_{\varepsilon_2}^*\rangle - \langle C, \pi_{\varepsilon_1}^*\rangle
+\;\le\; \varepsilon_2\bigl(I(\pi_{\varepsilon_1}^*) - I(\pi_{\varepsilon_2}^*)\bigr).
+\end{equation}
+Consequently, $\varepsilon \mapsto I(\pi_\varepsilon^*)$ is non-increasing, $\varepsilon \mapsto \langle C, \pi_\varepsilon^*\rangle$ is non-decreasing, and $\varepsilon \mapsto F_\varepsilon(\mu,\nu)$ is concave and continuously differentiable on $(0,\infty)$ with derivative $\frac{d}{d\varepsilon}F_\varepsilon(\mu,\nu) = I(\pi_\varepsilon^*)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} For any coupling $\pi \in \Pi(\mu,\nu)$, letting $(X,Y) \sim \pi$, we have $I(\pi) = H(\mu) + H(\nu) - H(\pi) \ge 0$ (by Gibbs' inequality). Moreover, for every $i \in \supp(\mu)$ and $j \in \supp(\nu)$ with $\pi_{ij} > 0$, $\pi_{ij} \le \mu_i$ implies $-\ln\pi_{ij} \ge -\ln\mu_i$, so $H(\pi) = -\sum_{i,j}\pi_{ij}\ln\pi_{ij} \ge -\sum_{i,j}\pi_{ij}\ln\mu_i = H(\mu)$, and symmetrically $H(\pi) \ge H(\nu)$. Hence $H(\pi) \ge \max(H(\mu),H(\nu))$, which gives $I(\pi) = H(\mu)+H(\nu)-H(\pi) \le \min(H(\mu),H(\nu))$. Let $\pi_0^* \in \Pi(\mu,\nu)$ attain $W_C(\mu,\nu)$. By optimality of $\pi_\varepsilon^*$ and $\pi_0^*$,
+\[
+W_C(\mu,\nu) \;\le\; \langle C, \pi_\varepsilon^*\rangle \;\le\; F_\varepsilon(\mu,\nu)
+= \langle C, \pi_\varepsilon^*\rangle + \varepsilon I(\pi_\varepsilon^*)
+\;\le\; \langle C, \pi_0^*\rangle + \varepsilon I(\pi_0^*)
+\;\le\; W_C(\mu,\nu) + \varepsilon\min\bigl(H(\mu),H(\nu)\bigr).
+\]
+Subtracting $\varepsilon I(\pi_\varepsilon^*)$ yields~\eqref{eq:eot_bias}, and retaining $F_\varepsilon(\mu,\nu)$ yields~\eqref{eq:eot_obj}. (When either marginal is a Dirac mass, $\min(H(\mu),H(\nu)) = 0$ and all bounds collapse to $0$.)
+
+\emph{(b)} By optimality of $\pi_{\varepsilon_1}^*$ at $\varepsilon_1$ and $\pi_{\varepsilon_2}^*$ at $\varepsilon_2$,
+\[
+\langle C, \pi_{\varepsilon_1}^*\rangle + \varepsilon_1 I(\pi_{\varepsilon_1}^*) \;\le\; \langle C, \pi_{\varepsilon_2}^*\rangle + \varepsilon_1 I(\pi_{\varepsilon_2}^*),
+\qquad
+\langle C, \pi_{\varepsilon_2}^*\rangle + \varepsilon_2 I(\pi_{\varepsilon_2}^*) \;\le\; \langle C, \pi_{\varepsilon_1}^*\rangle + \varepsilon_2 I(\pi_{\varepsilon_1}^*).
+\]
+Rearranging the first inequality gives the left-hand side of~\eqref{eq:eot_curv}; rearranging the second gives the right-hand side. Subtracting the two yields $(\varepsilon_2 - \varepsilon_1)(I(\pi_{\varepsilon_1}^*) - I(\pi_{\varepsilon_2}^*)) \ge 0$, proving monotonicity of $I(\pi_\varepsilon^*)$ and $\langle C,\pi_\varepsilon^*\rangle$. Finally, $F_\varepsilon(\mu,\nu)$ is concave in $\varepsilon$ as an infimum of affine functions, and dividing $F_{\varepsilon_2} - F_{\varepsilon_1} = (\langle C,\pi_{\varepsilon_2}^*\rangle - \langle C,\pi_{\varepsilon_1}^*\rangle) + \varepsilon_2 I(\pi_{\varepsilon_2}^*) - \varepsilon_1 I(\pi_{\varepsilon_1}^*)$ by $\varepsilon_2 - \varepsilon_1$ with~\eqref{eq:eot_curv} gives $I(\pi_{\varepsilon_2}^*) \le \frac{F_{\varepsilon_2}-F_{\varepsilon_1}}{\varepsilon_2-\varepsilon_1} \le I(\pi_{\varepsilon_1}^*)$; by uniqueness of $\pi_\varepsilon^*$ and compactness of $\Pi(\mu,\nu)$, $\varepsilon \mapsto \pi_\varepsilon^*$ is continuous, hence $F'_\varepsilon(\mu,\nu) = I(\pi_\varepsilon^*)$.
+\end{proof}
+
+\section{Gauge-Invariant Birkhoff--Sinkhorn and Exact $\ell_1$ Transfer}\label{sec:sinkhorn}
+
+For $x, y \in \R_{>0}^m$, define Hilbert's projective metric $d_H(x,y) := \ln\bigl(\max_i(x_i/y_i)\cdot\max_{i'}(y_{i'}/x_{i'})\bigr) \ge 0$. For $C \in \R^{m\times n}$, define the cross-ratio oscillation
+\[
+\Delta(C) \;:=\; \max_{1\le i,i'\le m,\; 1\le j,j'\le n}\bigl(C_{ij} + C_{i'j'} - C_{ij'} - C_{i'j}\bigr) \;\ge\; 0,
+\]
+which is invariant under every gauge transformation $C_{ij} \mapsto C_{ij} + a_i + b_j$.
+
+\begin{theorem}[Self-Contained Birkhoff--Sinkhorn Contraction and Saturating $\ell_1$ Envelope]\label{thm:sinkhorn}
+Let $\mu \in \Delta_m^+$, $\nu \in \Delta_n^+$, $C \in \R^{m\times n}$, $\varepsilon > 0$, $K_{ij} := e^{-C_{ij}/\varepsilon} > 0$, and $\tau := \tanh\bigl(\frac{\Delta(C)}{4\varepsilon}\bigr) \in [0,1)$. Starting from any $v^{(0)} \in \R_{>0}^n$, define the Sinkhorn--Knopp iterates $u^{(t)} := \mu \oslash (K v^{(t-1)})$, $v^{(t)} := \nu \oslash (K^\top u^{(t)})$, and $\pi^{(t)} := \diag(u^{(t)})K\diag(v^{(t)})$ for $t \ge 1$ (so $\pi^{(t)\top}\one = \nu$ identically), and let $(u^*,v^*)$ be the unique (up to reciprocal scaling) fixed point of the iteration.
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+\item \textbf{Projective Diameter and Birkhoff Contraction.} For all $x, y \in \R_{>0}^n$,
+\begin{equation}\label{eq:birkhoff}
+d_H(Kx, Ky) \;\le\; \min\!\left(\frac{\Delta(C)}{\varepsilon},\;\; \tau\,d_H(x, y)\right),
+\end{equation}
+and identically for $K^\top$ on $\R_{>0}^m$. Consequently, for every $t \ge 1$ (with $0^0 = 1$ when $\Delta(C) = 0$),
+\begin{equation}\label{eq:sinkhorn_dH}
+d_H(u^{(t)}, u^*) \;\le\; \tau^{2(t-1)}\frac{\Delta(C)}{\varepsilon},
+\qquad
+d_H(u^{(t+1)}, u^{(t)}) \;\le\; \tau^{2(t-1)}\frac{\Delta(C)}{\varepsilon}.
+\end{equation}
+\item \textbf{Sharp Saturating Hilbert-to-$\ell_1$ Marginal Error Envelope.} For every $t \ge 1$,
+\begin{equation}\label{eq:sinkhorn_l1}
+\bigl\|\pi^{(t)}\one - \mu\bigr\|_1
+\;\le\; 2\tanh\!\left(\frac{d_H(u^{(t+1)}, u^{(t)})}{4}\right)
+\;\le\; 2\tanh\!\left(\frac{\tau^{2(t-1)}\,\Delta(C)}{4\varepsilon}\right).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} Set $D := e^{\Delta(C)/(2\varepsilon)} \ge 1$, so $\max_{i,i',j,j'}\frac{K_{ij}K_{i'j'}}{K_{i'j}K_{ij'}} = D^2$ and $\tau = \frac{D-1}{D+1}$. For any $x,y \in \R_{>0}^n$ and any $i,i'$,
+\[
+\frac{(Kx)_i(Ky)_{i'}}{(Kx)_{i'}(Ky)_i} = \frac{\sum_{j,j'} K_{ij}K_{i'j'}x_j y_{j'}}{\sum_{j,j'} K_{i'j}K_{ij'}x_j y_{j'}} \;\le\; D^2,
+\]
+so taking $\ln$ gives $d_H(Kx,Ky) \le 2\ln D = \Delta(C)/\varepsilon$. To prove $d_H(Kx,Ky) \le \tau\,d_H(x,y)$, set $r_j := x_j/y_j \in [m_r, M_r]$ with $M_r/m_r = e^{d_H(x,y)}$. If $M_r = m_r$, then $x \propto y$ and $d_H(Kx,Ky)=0$. Assume $M_r > m_r$ and set $t_0 := \sqrt{M_r/m_r} = e^{d_H(x,y)/2} > 1$, $s_j := \frac{r_j - m_r}{M_r - m_r} \in [0,1]$, $a_j := K_{ij}y_j > 0$, $b_j := K_{i'j}y_j > 0$. Define $A_1 := \sum_j a_j s_j$, $A_0 := \sum_j a_j(1-s_j)$, $B_1 := \sum_j b_j s_j$, $B_0 := \sum_j b_j(1-s_j)$. Since $s_j$ takes both $0$ and $1$ and $a_j,b_j>0$, all four sums $A_0,A_1,B_0,B_1$ are strictly positive. Moreover,
+\[
+A_1 B_0 = \sum_{j,j'} K_{ij}K_{i'j'} y_j y_{j'} s_j(1-s_{j'}) \;\le\; D^2 \sum_{j,j'} K_{i'j}K_{ij'} y_j y_{j'} s_j(1-s_{j'}) = D^2 B_1 A_0.
+\]
+Writing $\alpha := A_1/A_0 > 0$ and $\beta := B_1/B_0 > 0$ (so $\alpha \le D^2\beta$), we have
+\[
+\frac{(Kx)_i(Ky)_{i'}}{(Kx)_{i'}(Ky)_i}
+= \frac{(M_r\alpha + m_r)(1+\beta)}{(\alpha+1)(M_r\beta + m_r)}
+\;\le\; \frac{(t_0^2 D^2\beta + 1)(1+\beta)}{(D^2\beta + 1)(t_0^2\beta + 1)}
+\]
+because $\alpha \mapsto \frac{t_0^2\alpha+1}{\alpha+1}$ is increasing. Expanding $\frac{(t_0^2 D^2\beta+1)(1+\beta)}{(D^2\beta+1)(t_0^2\beta+1)} = \frac{t_0^2 D^2\beta + 1/\beta + t_0^2 D^2 + 1}{t_0^2 D^2\beta + 1/\beta + D^2 + t_0^2}$ and noting that $u \mapsto \frac{u + t_0^2 D^2 + 1}{u + D^2 + t_0^2}$ is decreasing in $u > 0$ (as $t_0^2 D^2 + 1 \ge D^2 + t_0^2$), AM--GM minimizes $u = t_0^2 D^2\beta + 1/\beta \ge 2t_0 D$ at $\beta = 1/(t_0 D)$, yielding the maximum $\frac{2t_0 D + t_0^2 D^2 + 1}{2t_0 D + D^2 + t_0^2} = \bigl(\frac{Dt_0+1}{D+t_0}\bigr)^2$. Now $\psi(s) := \frac{D-1}{D+1}\ln s - \ln\frac{Ds+1}{D+s}$ satisfies $\psi(1)=0$ and
+\[
+\psi'(s) = \frac{D-1}{(D+1)s} - \frac{D^2-1}{(Ds+1)(D+s)} = \frac{(D-1)D(s-1)^2}{(D+1)s(Ds+1)(D+s)} \;\ge\; 0 \qquad (\forall s \ge 1),
+\]
+so $2\ln\frac{Dt_0+1}{D+t_0} \le 2\frac{D-1}{D+1}\ln t_0 = \tau\,d_H(x,y)$, proving~\eqref{eq:birkhoff}. Since componentwise positive scaling and inversion are isometries of $d_H$, $d_H(u^{(1)}, u^*) = d_H(Kv^{(0)}, Kv^*) \le \Delta(C)/\varepsilon$ and $d_H(u^{(2)}, u^{(1)}) = d_H(Kv^{(1)}, Kv^{(0)}) \le \Delta(C)/\varepsilon$; applying~\eqref{eq:birkhoff} alternately to $K$ and $K^\top$ gives $d_H(u^{(t+1)}, u^*) \le \tau^2 d_H(u^{(t)}, u^*)$ and $d_H(u^{(t+2)}, u^{(t+1)}) \le \tau^2 d_H(u^{(t+1)}, u^{(t)})$, yielding~\eqref{eq:sinkhorn_dH} by induction.
+
+\emph{(b)} Set $r^{(t)} := \pi^{(t)}\one$; its $i$-th coordinate is $r_i^{(t)} = u_i^{(t)}(Kv^{(t)})_i = \mu_i\frac{(Kv^{(t)})_i}{(Kv^{(t-1)})_i} = \mu_i\frac{u_i^{(t)}}{u_i^{(t+1)}}$. Let $\alpha_i := r_i^{(t)}/\mu_i > 0$, $\alpha_{\min} := \min_i\alpha_i$, $\alpha_{\max} := \max_i\alpha_i$, and $\eta_t := d_H(u^{(t+1)}, u^{(t)}) = \ln(\alpha_{\max}/\alpha_{\min}) \ge 0$. Because $\sum_i \mu_i\alpha_i = \one^\top\pi^{(t)}\one = \one^\top\nu = 1$, we have $\alpha_{\min} \le 1 \le \alpha_{\max}$. If $\alpha_{\max} = \alpha_{\min} = 1$, then $\|r^{(t)}-\mu\|_1 = 0 = 2\tanh(0)$. Otherwise $\alpha_{\min} < 1 < \alpha_{\max}$; by convexity of $s \mapsto |s-1|$ on $[\alpha_{\min}, \alpha_{\max}]$, every $s \in [\alpha_{\min}, \alpha_{\max}]$ satisfies
+\[
+|s - 1| \;\le\; \frac{\alpha_{\max}-s}{\alpha_{\max}-\alpha_{\min}}(1-\alpha_{\min}) + \frac{s-\alpha_{\min}}{\alpha_{\max}-\alpha_{\min}}(\alpha_{\max}-1).
+\]
+Multiplying by $\mu_i$ and summing over $i$ (using $\sum_i \mu_i s_i = 1$ with $s_i = \alpha_i$) gives
+\[
+\bigl\|r^{(t)} - \mu\bigr\|_1 = \sum_{i=1}^m \mu_i|\alpha_i - 1| \;\le\; \frac{2(\alpha_{\max}-1)(1-\alpha_{\min})}{\alpha_{\max}-\alpha_{\min}}.
+\]
+Writing $\alpha_{\max} = e^{\eta_t}\alpha_{\min}$, we have $\frac{(\alpha_{\max}-1)(1-\alpha_{\min})}{\alpha_{\max}-\alpha_{\min}} = \frac{e^{\eta_t}+1 - (e^{\eta_t}\alpha_{\min} + \alpha_{\min}^{-1})}{e^{\eta_t}-1} \le \frac{e^{\eta_t}+1 - 2e^{\eta_t/2}}{e^{\eta_t}-1} = \frac{e^{\eta_t/2}-1}{e^{\eta_t/2}+1} = \tanh(\eta_t/4)$ by AM--GM on $e^{\eta_t}\alpha_{\min} + \alpha_{\min}^{-1} \ge 2e^{\eta_t/2}$. Combining with~\eqref{eq:sinkhorn_dH} and monotonicity of $\tanh$ yields~\eqref{eq:sinkhorn_l1}.
+\end{proof}
+
+\section{Sinkhorn Divergence Positivity and Two-Sided Debiasing}\label{sec:divergence}
+
+\begin{theorem}[Quadratic Sinkhorn Divergence Positivity and Debiasing Sandwich]\label{thm:divergence}
+Let $C = C^\top \in \R_{\ge 0}^{n\times n}$ satisfy $C_{ii} = 0$ for all $i \in \{1,\dots,n\}$, let $\varepsilon > 0$, and suppose the symmetric Gibbs kernel $K = (e^{-C_{ij}/\varepsilon})_{i,j=1}^n \in \Spd^n$ is positive definite. Define the debiased Sinkhorn divergence
+\[
+S_\varepsilon(\mu,\nu) \;:=\; F_\varepsilon(\mu,\nu) - \frac{1}{2}F_\varepsilon(\mu,\mu) - \frac{1}{2}F_\varepsilon(\nu,\nu) \qquad (\mu,\nu \in \Delta_n).
+\]
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+\item \textbf{Explicit $K$-Norm Quadratic Positivity and Definiteness.} For any $\mu \in \Delta_n$, let $u_\mu \in \R_{\ge 0}^n$ denote the unique vector supported on $\supp(\mu)$ solving $u_{\mu,i}(K u_\mu)_i = \mu_i$ for all $i \in \{1,\dots,n\}$. Then for all $\mu, \nu \in \Delta_n$,
+\begin{equation}\label{eq:sinkhorn_div_pos}
+S_\varepsilon(\mu,\nu) \;\ge\; \frac{\varepsilon}{2}\,\|u_\mu - u_\nu\|_K^2 \;\ge\; \frac{\varepsilon}{2}\,\lambda_{\min}(K)\,\|u_\mu - u_\nu\|_2^2 \;\ge\; 0,
+\end{equation}
+where $\|z\|_K^2 := z^\top K z$. In particular, $S_\varepsilon(\mu,\nu) = 0$ if and only if $\mu = \nu$.
+\item \textbf{Two-Sided Debiasing Sandwich Around $W_C(\mu,\nu)$.} For all $\mu, \nu \in \Delta_n$,
+\begin{equation}\label{eq:sinkhorn_debias}
+W_C(\mu,\nu) - \frac{\varepsilon}{2}\bigl(H(\mu) + H(\nu)\bigr)
+\;\le\; S_\varepsilon(\mu,\nu)
+\;\le\; W_C(\mu,\nu) + \varepsilon\,\min\bigl(H(\mu), H(\nu)\bigr).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} By Fenchel--Rockafellar duality for entropic optimal transport~\cite{peyre2019,feydy2019}, for any $\mu, \nu \in \Delta_n$,
+\[
+F_\varepsilon(\mu,\nu) = \max_{f,g \in \R^n}\Bigl\{\langle f, \mu\rangle + \langle g, \nu\rangle - \varepsilon\Bigl(\bigl\langle e^{f/\varepsilon}\odot\mu,\; K(e^{g/\varepsilon}\odot\nu)\bigr\rangle - 1\Bigr)\Bigr\},
+\]
+where $\odot$ denotes entrywise multiplication. For $(\mu,\mu)$, by symmetry and uniqueness of the minimizer $\pi_\varepsilon^*(\mu,\mu) = \diag(u_\mu)K\diag(u_\mu)$, there exists a unique $u_\mu \in \R_{\ge 0}^n$ with $\supp(u_\mu) = \supp(\mu)$ such that $u_{\mu,i}(K u_\mu)_i = \mu_i$ for every $i \in \{1,\dots,n\}$ (trivially $0 = 0$ for $i \notin \supp(\mu)$). Because $K_{ij} > 0$ everywhere and $u_\mu \neq 0$, we have $(K u_\mu)_i > 0$ for EVERY $i \in \{1,\dots,n\}$, so $a_\mu := -\varepsilon\ln(K u_\mu) \in \R^n$ is everywhere finite and satisfies $e^{a_{\mu,i}/\varepsilon}\mu_i = \frac{\mu_i}{(K u_\mu)_i} = u_{\mu,i}$ for every $i \in \{1,\dots,n\}$. Moreover, $\langle u_\mu, K u_\mu\rangle = \sum_{i=1}^n u_{\mu,i}(K u_\mu)_i = \sum_{i=1}^n \mu_i = 1$, and evaluating the primal/dual objective at $(a_\mu, a_\mu)$ yields $F_\varepsilon(\mu,\mu) = 2\langle a_\mu, \mu\rangle$ (since $\pi_{ij} = u_{\mu,i}K_{ij}u_{\mu,j}$ satisfies $C_{ij} + \varepsilon\ln\frac{\pi_{ij}}{\mu_i\mu_j} = a_{\mu,i} + a_{\mu,j}$ on $\supp(\mu)^2$). Similarly $F_\varepsilon(\nu,\nu) = 2\langle a_\nu, \nu\rangle$ and $\langle u_\nu, K u_\nu\rangle = 1$.
+
+Substituting the everywhere-finite feasible pair $(f, g) = (a_\mu, a_\nu)$ into the dual of $F_\varepsilon(\mu,\nu)$ gives
+\[
+F_\varepsilon(\mu,\nu) \;\ge\; \langle a_\mu, \mu\rangle + \langle a_\nu, \nu\rangle - \varepsilon\bigl(\langle u_\mu, K u_\nu\rangle - 1\bigr)
+= \frac{1}{2}F_\varepsilon(\mu,\mu) + \frac{1}{2}F_\varepsilon(\nu,\nu) + \varepsilon\bigl(1 - \langle u_\mu, K u_\nu\rangle\bigr).
+\]
+Using $\langle u_\mu, K u_\mu\rangle = \langle u_\nu, K u_\nu\rangle = 1$, we have $1 - \langle u_\mu, K u_\nu\rangle = \frac{1}{2}(u_\mu - u_\nu)^\top K (u_\mu - u_\nu) = \frac{1}{2}\|u_\mu - u_\nu\|_K^2$, establishing~\eqref{eq:sinkhorn_div_pos}. If $S_\varepsilon(\mu,\nu) = 0$, then $K \in \Spd^n$ forces $u_\mu = u_\nu$, whence $\mu = u_\mu\odot(K u_\mu) = u_\nu\odot(K u_\nu) = \nu$; conversely $\mu = \nu$ gives $S_\varepsilon(\mu,\mu) = 0$.
+
+\emph{(b)} Because $C_{ii} = 0$ and $C_{ij} \ge 0$, the diagonal coupling $\diag(\mu) \in \Pi(\mu,\mu)$ achieves $W_C(\mu,\mu) = 0$, so Theorem~\ref{thm:entropic}(a) gives $0 \le F_\varepsilon(\mu,\mu) \le \varepsilon H(\mu)$ and $0 \le F_\varepsilon(\nu,\nu) \le \varepsilon H(\nu)$, while $W_C(\mu,\nu) \le F_\varepsilon(\mu,\nu) \le W_C(\mu,\nu) + \varepsilon\min(H(\mu),H(\nu))$. Combining these inequalities directly yields~\eqref{eq:sinkhorn_debias}.
+\end{proof}
+
+\section{Bures--Wasserstein Sandwich and Discrete Marton $T_1$}\label{sec:bures}
+
+\begin{theorem}[Bures--Wasserstein Spectral Sandwich, Marton $T_1$, and Cost Stability]\label{thm:bures}
+\leavevmode
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em]
+\item \textbf{Four-Term Bures--Wasserstein Spectral Sandwich.} For all $\Sigma_1, \Sigma_2 \in \Spd^d$, the squared $2$-Wasserstein (Bures--Wasserstein) distance $W_2^2(\Sigma_1,\Sigma_2) := \tr(\Sigma_1) + \tr(\Sigma_2) - 2\tr\bigl((\Sigma_1^{1/2}\Sigma_2\Sigma_1^{1/2})^{1/2}\bigr)$ satisfies
+\begin{equation}\label{eq:bures_sandwich}
+\frac{\|\Sigma_1 - \Sigma_2\|_F^2}{(\sqrt{\lambda_{\max}(\Sigma_1)} + \sqrt{\lambda_{\max}(\Sigma_2)})^2}
+\le W_2^2(\Sigma_1,\Sigma_2)
+\le \|\Sigma_1^{1/2} - \Sigma_2^{1/2}\|_F^2
+\le \frac{\|\Sigma_1 - \Sigma_2\|_F^2}{(\sqrt{\lambda_{\min}(\Sigma_1)} + \sqrt{\lambda_{\min}(\Sigma_2)})^2}.
+\end{equation}
+The middle inequality holds with equality if and only if $\Sigma_1\Sigma_2 = \Sigma_2\Sigma_1$, and all four quantities coincide whenever $\Sigma_1$ and $\Sigma_2$ are scalar multiples of $I_d$.
+\item \textbf{Discrete Marton $T_1$ Inequality and Exact Cost Stability.} For any finite metric space $(X, d)$ of diameter $D_X := \max_{x,y\in X}d(x,y)$ and distributions $\mu,\nu \in \Delta(X)$,
+\begin{equation}\label{eq:marton_t1}
+W_1(\mu,\nu) \;\le\; \frac{D_X}{2}\,\|\mu - \nu\|_1 \;\le\; D_X\sqrt{\frac{\KL(\mu\|\nu)}{2}},
+\end{equation}
+and for any two cost matrices $C, \widetilde{C} \in \R^{m\times n}$ and marginals $\mu \in \Delta_m$, $\nu \in \Delta_n$,
+\begin{equation}\label{eq:cost_stab}
+\bigl|W_{\widetilde{C}}(\mu,\nu) - W_C(\mu,\nu)\bigr| \;\le\; \bigl\|\widetilde{C} - C\bigr\|_\infty,
+\end{equation}
+with exact attainment whenever $\widetilde{C} - C = \pm\eta\,\one\one^\top$ ($\eta \ge 0$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} Write $A := \Sigma_1^{1/2}\Sigma_2^{1/2}$, which is nonsingular with polar decomposition $A = U|A|$, where $U \in O(d)$ and $|A| = (A^\top A)^{1/2} = (\Sigma_2^{1/2}\Sigma_1\Sigma_2^{1/2})^{1/2}$ has the same spectrum as $(\Sigma_1^{1/2}\Sigma_2\Sigma_1^{1/2})^{1/2}$. By von Neumann's trace inequality (or SVD of $A$), $\max_{Q\in O(d)}\tr(AQ) = \tr(|A|)$, attained uniquely at $Q = U^\top$, so
+\[
+W_2^2(\Sigma_1,\Sigma_2) = \min_{Q\in O(d)}\bigl\|\Sigma_1^{1/2} - \Sigma_2^{1/2}Q\bigr\|_F^2.
+\]
+Evaluating at $Q = I_d$ gives $W_2^2(\Sigma_1,\Sigma_2) \le \|\Sigma_1^{1/2}-\Sigma_2^{1/2}\|_F^2$, with equality iff $U = I_d$, i.e.\ $A = |A| \in \Spd^d \iff A = A^\top \iff \Sigma_1^{1/2}\Sigma_2^{1/2} = \Sigma_2^{1/2}\Sigma_1^{1/2} \iff \Sigma_1\Sigma_2 = \Sigma_2\Sigma_1$ (using uniqueness of the SPD square root).
+For the left-hand side of~\eqref{eq:bures_sandwich}, fix any $Q \in O(d)$ and set $X := \Sigma_1^{1/2}$, $Y := \Sigma_2^{1/2}Q$, so $XX^\top = \Sigma_1$ and $YY^\top = \Sigma_2$. Then $\Sigma_1 - \Sigma_2 = \frac{1}{2}\bigl((X-Y)(X+Y)^\top + (X+Y)(X-Y)^\top\bigr)$, whence
+\[
+\|\Sigma_1 - \Sigma_2\|_F \;\le\; \|X-Y\|_F\|X+Y\|_2 \;\le\; \|X-Y\|_F\bigl(\sqrt{\lambda_{\max}(\Sigma_1)} + \sqrt{\lambda_{\max}(\Sigma_2)}\bigr).
+\]
+Squaring and minimizing over $Q \in O(d)$ gives the left-hand side. For the right-hand side, let $D := \Sigma_1^{1/2} - \Sigma_2^{1/2} \in \Sym^d$; then $\Sigma_1 - \Sigma_2 = \Sigma_1^{1/2}D + D\Sigma_2^{1/2}$. In orthonormal eigenbases $\Sigma_1^{1/2} = U_1\Lambda_1^{1/2}U_1^\top$ and $\Sigma_2^{1/2} = U_2\Lambda_2^{1/2}U_2^\top$, each entry satisfies $(U_1^\top(\Sigma_1-\Sigma_2)U_2)_{ij} = (\sqrt{\lambda_i(\Sigma_1)}+\sqrt{\lambda_j(\Sigma_2)})(U_1^\top D U_2)_{ij}$, so
+\[
+\bigl\|\Sigma_1^{1/2} - \Sigma_2^{1/2}\bigr\|_F^2
+= \sum_{i,j}\frac{\bigl|(U_1^\top(\Sigma_1-\Sigma_2)U_2)_{ij}\bigr|^2}{\bigl(\sqrt{\lambda_i(\Sigma_1)}+\sqrt{\lambda_j(\Sigma_2)}\bigr)^2}
+\;\le\; \frac{\|\Sigma_1-\Sigma_2\|_F^2}{\bigl(\sqrt{\lambda_{\min}(\Sigma_1)}+\sqrt{\lambda_{\min}(\Sigma_2)}\bigr)^2}.
+\]
+
+\emph{(b)} For any $1$-Lipschitz function $f : X \to \R$, shift $\widetilde{f} := f - \frac{1}{2}(\max f + \min f)$ so that $\|\widetilde{f}\|_\infty = \frac{1}{2}(\max f - \min f) \le D_X/2$ and $\langle f, \mu-\nu\rangle = \langle \widetilde{f}, \mu-\nu\rangle \le \frac{D_X}{2}\|\mu-\nu\|_1$. Taking the supremum over $1$-Lipschitz $f$ (Kantorovich--Rubinstein duality) and applying Pinsker's inequality $\|\mu-\nu\|_1 \le \sqrt{2\KL(\mu\|\nu)}$ gives~\eqref{eq:marton_t1}. Finally, for any $\pi \in \Pi(\mu,\nu)$, $|\langle \widetilde{C}-C,\pi\rangle| \le \|\widetilde{C}-C\|_\infty\sum_{i,j}\pi_{ij} = \|\widetilde{C}-C\|_\infty$, giving~\eqref{eq:cost_stab}.
+\end{proof}
+
+\section{Computational Verification and Quantitative Benchmarks}\label{sec:numerics}
+
+All four theorems, exact gauge invariance, boundary regimes ($\mu=\nu$, scalar covariances, Dirac/skewed marginals), and both figures are deterministically verified in our MIT-licensed companion repository (\url{https://github.com/lluiseriksson/optimal-transport-sinkhorn-geometry}, tag \texttt{v1.0.0}; \texttt{pytest -q} passes all 4 test modules in $1.00$\,s using fixed NumPy seeds \texttt{20261230}--\texttt{20261235}). Table~\ref{tab:summary} summarizes the quantitative benchmarks.
+
+\begin{table}[htbp]
+\centering
+\caption{Quantitative verification across Theorems~\ref{thm:entropic}--\ref{thm:bures} (seeds \texttt{20261234}--\texttt{20261235}, repo \texttt{v1.0.0}).}
+\label{tab:summary}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllr@{}}
+\toprule
+Theorem & Regime / Parameters & Classical Baseline & New Theorem Ceiling / Bound & Exact / Empirical \\
+\midrule
+Thm.~\ref{thm:entropic}(a) & $m=10,n=12,\varepsilon=0.219$ & $\varepsilon\ln 10 = 0.5046$ & $\varepsilon(\min H - I)=0.1747$ ($2.89\times$) & Bias $= 0.0567$ \\
+Thm.~\ref{thm:sinkhorn}(b) & Sinkhorn $t=10,\Delta(C)=3.54,\varepsilon=0.85$ & $e^{d_H}-1 = 0.0468$ & $2\tanh(\frac{d_H}{4}) = 0.0229$ ($2.05\times$) & $2.70\times 10^{-9}$ \\
+Thm.~\ref{thm:sinkhorn}(b) & Step residual $t=10$ & --- & $2\tanh(\frac{d_H(u^{(11)},u^{(10)})}{4}) = 4.84\times 10^{-9}$ & $2.70\times 10^{-9}$ \\
+Thm.~\ref{thm:divergence}(a--b) & Squared-Eucl.\ $n=12,\varepsilon=0.703$ & Biased $F_\varepsilon = 3.248$ & $S_\varepsilon \ge \frac{\varepsilon}{2}\|u_\mu-u_\nu\|_K^2 = 0.1055$ & $S_\varepsilon = 1.993$ ($W_C=2.438$) \\
+Thm.~\ref{thm:bures}(a) & Bures--Wasserstein $d=10,\alpha=1$ & --- & $[1.021,\,4.262]$ (sq-rt $1.791$) & $W_2^2 = 1.775$ \\
+Thm.~\ref{thm:bures}(b) & Marton $T_1$ ($n=12$, Euclidean) & $D_X\sqrt{\KL/2} = 3.624$ & $\frac{D_X}{2}\|\mu-\nu\|_1 = 2.548$ & $W_1 = 0.974$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_entropic_sinkhorn.pdf}
+\caption{(a) Theorem~\ref{thm:entropic}(a): entropic OT bias on a skewed marginal ($H_{\min}=1.465$ vs.\ $\ln 10 = 2.303$), showing $2.89\times$ tightening of $\varepsilon(\min H - I(\pi_\varepsilon^*))$ over $\varepsilon\ln\min(m,n)$ at $\varepsilon=0.219$. (b) Theorem~\ref{thm:sinkhorn}(b): Birkhoff--Sinkhorn marginal $\ell_1$ contraction ($\Delta(C)=3.54$, $\varepsilon=0.85$, $\tau=0.778$), confirming both the a priori $2\tanh(\tau^{2(t-1)}\Delta(C)/(4\varepsilon))$ improvement over $\min(2,e^{d_H}-1)$ and tight empirical tracking by $2\tanh(d_H(u^{(t+1)},u^{(t)})/4)$.}
+\label{fig:entropic_sinkhorn}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_divergence_bures.pdf}
+\caption{(a) Theorem~\ref{thm:divergence}: debiased Sinkhorn divergence $S_\varepsilon(\mu,\nu)$ on squared-Euclidean cost ($n=12$), cleanly bracketed below by the explicit quadratic $K$-norm floor $\frac{\varepsilon}{2}\|u_\mu - u_\nu\|_K^2 > 0$ and above by $W_C + \varepsilon\min H$, eliminating the large-$\varepsilon$ upward bias of $F_\varepsilon(\mu,\nu)$. (b) Theorem~\ref{thm:bures}(a): Bures--Wasserstein four-term spectral sandwich across $\alpha \in [0.05, 1.0]$ ($d=10$), tightly enclosing $W_2^2(\Sigma_1,\Sigma_2)$ and $\|\Sigma_1^{1/2}-\Sigma_2^{1/2}\|_F^2$.}
+\label{fig:divergence_bures}
+\end{figure}
+
+As demonstrated in Figures~\ref{fig:entropic_sinkhorn} and~\ref{fig:divergence_bures}, every empirical trajectory stays cleanly inside its certified non-asymptotic envelope across all tested regimes, including exact gauge invariance of $\Delta(C)$ to machine precision ($<10^{-12}$) and exact four-term collapse on scalar covariances.
+
+\clearpage
+\section{Conclusion}
+We have established four self-contained, sharp, non-asymptotic quantitative theorems spanning entropy-sharpened EOT bias and curvature, gauge-invariant Birkhoff--Sinkhorn contraction with saturating $2\tanh(d_H/4)$ marginal error transfer, quadratic $K$-norm Sinkhorn divergence positivity and debiasing, and four-term Bures--Wasserstein spectral sandwiches alongside discrete Marton $T_1$ transport--entropy bounds. Every constant is explicit, every proof is elementary and self-contained, and all numerical benchmarks are deterministically verified in an MIT-licensed repository.
+
+\begin{thebibliography}{9}
+\bibitem{peyre2019}
+G.~Peyr\'e and M.~Cuturi, Computational optimal transport, \emph{Found.\ Trends Mach.\ Learn.} \textbf{11} (2019), 355--607.
+
+\bibitem{cuturi2013}
+M.~Cuturi, Sinkhorn distances: Lightspeed computation of optimal transport, in \emph{Adv.\ Neural Inf.\ Process.\ Syst.} \textbf{26} (2013), 2292--2300.
+
+\bibitem{franklin1989}
+J.~Franklin and J.~Lorenz, On the scaling of multidimensional matrices, \emph{Linear Algebra Appl.} \textbf{114/115} (1989), 717--735.
+
+\bibitem{feydy2019}
+J.~Feydy, T.~S\'ejourn\'e, F.-X.~Vialard, S.-i.~Amari, A.~Trouv\'e, and G.~Peyr\'e, Interpolating between optimal transport and MMD using Sinkhorn divergences, in \emph{Proc.\ AISTATS}, 2019, pp.\ 2681--2690.
+
+\bibitem{bhatia2019}
+R.~Bhatia, T.~Jain, and Y.~Lim, On the Bures--Wasserstein distance between positive definite matrices, \emph{Expo.\ Math.} \textbf{37} (2019), 165--191.
+\end{thebibliography}
+
+\end{document}
