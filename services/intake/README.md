@@ -183,3 +183,27 @@ The operator can run the host-only command `flask --app services.intake.programm
 The reader verifies the tagged metadata, receipt, original review, GitHub release asset and public AIRR PDF. It rechecks the current delegation and exact permission under the database write lock, then invokes the existing operator command. Repeated runs skip an already matching release. A missing mirror or invalid item defers that item while other records progress.
 
 For unattended operation deploy the tested service revision through the normal intake upgrade procedure, then install the supplied `airr-programme-release-sync.service` and `airr-programme-release-sync.timer` in the system unit directory, reload systemd and enable the timer. Stop and disable that dedicated timer to suspend reconciliation. The first run can be verified with a separate authenticated read of the original receipt. Merging the public repository alone does not deploy the private service.
+
+
+## Revocable Editorial Agent API (`/api/v1/editorial/*`)
+
+An operator on the authenticated Netcup host can mint a scoped, revocable Bearer token
+for an active MFA-enrolled `operator` or `independent_editor` account so automated
+editorial assistants can inspect the queue, download clean PDFs, run originality checks,
+record assessment plans and validated `ARR-INTAKE-ASSESS-1.1` reports, message depositors,
+and record editorial decisions without depending on 8-hour browser cookies or storing
+passwords/TOTP secrets on a client machine.
+
+```console
+flask --app services.intake.app init-db
+flask --app services.intake.app create-editorial-agent --email lluiseriksson@gmail.com --name "Antigravity Editorial Assistant" --days 365
+flask --app services.intake.app list-editorial-agents
+flask --app services.intake.app revoke-editorial-agent EDT-XXXXXXXXXXXXXXXX
+```
+
+Security invariants:
+- Only the SHA-256 digest of the token (`airr_ed_...`) is stored in `editorial_tokens`.
+- Browser cookies never authenticate `/api/v1/editorial/*`, and editorial tokens never authorize depositor upload routes.
+- Every request re-verifies that the token is active and unexpired and that the bound user is active with MFA (`totp_secret`) enrolled.
+- All originality, assessment-plan, model-gate, conflict, and independent-editor case-assignment rules apply identically to the web UI, and every action is recorded in `audit_log` with `method='editorial_api_token'` and `token_id`.
+- Use `scripts/airr_editorial_client.py` with `AIRR_EDITORIAL_TOKEN` set in the environment (never printed or committed).
