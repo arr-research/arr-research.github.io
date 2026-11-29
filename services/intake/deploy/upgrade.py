@@ -5,7 +5,6 @@ printed or changed. This command never opens intake or publishes the public site
 """
 import argparse
 import hashlib
-import io
 import json
 import os
 from pathlib import Path
@@ -14,6 +13,7 @@ import shutil
 import sqlite3
 import subprocess
 import tarfile
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -25,7 +25,7 @@ BACKGROUND = ['airr-intake-' + name for name in ('mail', 'maintenance', 'backup'
 if Path('/etc/systemd/system/airr-programme-release-sync.service').is_file():
     BACKGROUND.append('airr-programme-release-sync')
 # The public archive also contains PDFs that are not extracted for the receiver.
-MAX_SOURCE_BYTES = 512 * 1024 * 1024
+MAX_SOURCE_BYTES = 2 * 1024 * 1024 * 1024
 
 
 def deployable_path(relative):
@@ -103,35 +103,45 @@ def main():
     if not (values.get('ARR_INTAKE_OPEN', '0').strip().strip('"\'') == '0'):
         raise AssertionError('Pause intake before upgrading')
     url = 'https://codeload.github.com/arr-research/arr-research.github.io/tar.gz/' + args.commit
-    with urllib.request.urlopen(url, timeout=90) as response:
-        archive = response.read(MAX_SOURCE_BYTES + 1)
-    if not (len(archive) <= MAX_SOURCE_BYTES):
-        raise AssertionError('Source archive exceeds deployment limit')
-    archive_hash = hashlib.sha256(archive).hexdigest()
-    release.mkdir(mode=0o755)
-    release.chmod(0o755)
-    with tarfile.open(fileobj=io.BytesIO(archive)) as source:
-        for member in source.getmembers():
-            parts = member.name.split('/', 1)
-            if len(parts) != 2:
-                continue
-            relative = parts[1]
-            if not deployable_path(relative):
-                continue
-            target = release / relative
-            if not (target.resolve().is_relative_to(release)):
-                raise AssertionError
-            if member.isdir():
-                target.mkdir(parents=True, exist_ok=True, mode=0o755)
-            elif member.isfile():
-                if not (member.size <= 16 * 1024 * 1024):
+    hasher = hashlib.sha256()
+    total = 0
+    with tempfile.TemporaryFile() as spool:
+        with urllib.request.urlopen(url, timeout=180) as response:
+            while True:
+                chunk = response.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if not (total <= MAX_SOURCE_BYTES):
+                    raise AssertionError('Source archive exceeds deployment limit')
+                hasher.update(chunk)
+                spool.write(chunk)
+        archive_hash = hasher.hexdigest()
+        spool.seek(0)
+        release.mkdir(mode=0o755)
+        release.chmod(0o755)
+        with tarfile.open(fileobj=spool) as source:
+            for member in source.getmembers():
+                parts = member.name.split('/', 1)
+                if len(parts) != 2:
+                    continue
+                relative = parts[1]
+                if not deployable_path(relative):
+                    continue
+                target = release / relative
+                if not (target.resolve().is_relative_to(release)):
                     raise AssertionError
-                target.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
-                with source.extractfile(member) as stream, target.open('wb') as output:
-                    shutil.copyfileobj(stream, output)
-                target.chmod(0o644)
-            else:
-                raise RuntimeError('Source archive contains an unsupported link')
+                if member.isdir():
+                    target.mkdir(parents=True, exist_ok=True, mode=0o755)
+                elif member.isfile():
+                    if not (member.size <= 16 * 1024 * 1024):
+                        raise AssertionError
+                    target.parent.mkdir(parents=True, exist_ok=True, mode=0o755)
+                    with source.extractfile(member) as stream, target.open('wb') as output:
+                        shutil.copyfileobj(stream, output)
+                    target.chmod(0o644)
+                else:
+                    raise RuntimeError('Source archive contains an unsupported link')
     for filename in ('app.py', 'accounts.py', 'agents.py', 'workflow.py', 'pageviews.py', 'independent_agents.py', 'originality.py'):
         if not ((release / 'services/intake' / filename).is_file()):
             raise AssertionError
