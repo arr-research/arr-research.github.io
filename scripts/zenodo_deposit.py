@@ -38,8 +38,29 @@ LICENSE_MAP = {
 }
 
 
+def is_valid_orcid(orcid: str) -> bool:
+    """Validate an ORCID against both syntax and ISO 7064 Mod 11-2 check digit."""
+    if not orcid or not re.fullmatch(r"\d{4}-\d{4}-\d{4}-\d{3}[0-9X]", orcid):
+        return False
+    digits = orcid.replace("-", "")
+    total = 0
+    for ch in digits[:-1]:
+        total = (total + int(ch)) * 2
+    rem = total % 11
+    res = (12 - rem) % 11
+    expected = "X" if res == 10 else str(res)
+    return digits[-1] == expected
+
+
+def format_creator_name(name: str) -> str:
+    parts = name.strip().split()
+    if "," in name or len(parts) != 2:
+        return name.strip()
+    return f"{parts[1]}, {parts[0]}"
+
+
 def load_author_orcids(authors_file: Path = ROOT / "registry" / "authors.json") -> dict[str, dict[str, str]]:
-    """Map author names/aliases to affiliation and bare ORCID identifier (0000-0000-0000-0000)."""
+    """Map author names/aliases to affiliation and verified bare ORCID identifier (0000-0000-0000-0000)."""
     if not authors_file.is_file():
         return {}
     data = json.loads(authors_file.read_text(encoding="utf-8"))
@@ -55,7 +76,7 @@ def load_author_orcids(authors_file: Path = ROOT / "registry" / "authors.json") 
                     break
         info = {
             "affiliation": profile.get("affiliation", ""),
-            "orcid": orcid,
+            "orcid": orcid if is_valid_orcid(orcid) else "",
         }
         for label in [profile.get("name", ""), *profile.get("aliases", [])]:
             if label:
@@ -96,13 +117,13 @@ def build_zenodo_metadata(paper, author_lookup: dict[str, dict[str, str]], site_
     creators = []
     for author in meta["authors"]:
         name = author["name"]
-        creator: dict[str, str] = {"name": name}
+        creator: dict[str, str] = {"name": format_creator_name(name)}
         extra = author_lookup.get(name, {})
         affiliation = author.get("affiliation") or extra.get("affiliation")
         if affiliation:
             creator["affiliation"] = affiliation
-        orcid = author.get("orcid") or extra.get("orcid")
-        if orcid:
+        orcid = author.get("orcid") or extra.get("orcid") or ""
+        if is_valid_orcid(orcid):
             creator["orcid"] = orcid
         creators.append(creator)
 
