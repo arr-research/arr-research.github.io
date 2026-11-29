@@ -732,6 +732,101 @@ class PaperValidationTests(unittest.TestCase):
         self.assertLess(page.index("View leader"), page.index("Download leader"))
         self.assertIn("50</strong><span>page views", page)
 
+    def test_authors_index_hides_unavailable_page_views_and_orders_by_records(self) -> None:
+        def author_paper(suffix: str, author_name: str, date: str, subjects: list[str]):
+            paper_id = f"ARR-2026-{suffix}"
+            return SimpleNamespace(
+                id=paper_id,
+                version="v1",
+                record_type="research_paper",
+                metadata={
+                    "id": paper_id,
+                    "version": "v1",
+                    "date": date,
+                    "title": f"Paper {suffix}",
+                    "subjects": subjects,
+                    "authors": [{"name": author_name}],
+                },
+            )
+
+        profiles = [
+            {"id": "abel-liu", "name": "Abel Liu", "affiliation": "", "bio": "Working paper author.", "links": []},
+            {
+                "id": "lluis-eriksson",
+                "name": "Lluis Eriksson",
+                "affiliation": "Independent Researcher, Östersund, Sweden",
+                "bio": "Independent researcher.",
+                "links": [{"label": "GitHub", "url": "https://github.com/lluiseriksson"}],
+            },
+        ]
+        p1 = author_paper("0000000000000001", "Abel Liu", "2026-09-26", ["Number Theory"])
+        p2 = author_paper("0000000000000002", "Lluis Eriksson", "2026-10-10", ["Mathematical Physics"])
+        p3 = author_paper("0000000000000003", "Lluis Eriksson", "2026-11-29", ["Mathematical Physics", "Quantum Information"])
+        by_author = {"abel-liu": [p1], "lluis-eriksson": [p2, p3]}
+        metrics_no_views = {
+            "views": {"available": False},
+            "papers": {
+                p1.id: {"pdf_downloads": 2, "page_views": None, "unique_visitors": None},
+                p2.id: {"pdf_downloads": 10, "page_views": None, "unique_visitors": None},
+                p3.id: {"pdf_downloads": 5, "page_views": None, "unique_visitors": None},
+            },
+        }
+
+        page = build_site.build_authors_index(profiles, by_author, metrics_no_views, "", "https://arr.example")
+        self.assertLess(page.index("Lluis Eriksson"), page.index("Abel Liu"))
+        self.assertNotIn("Page views", page)
+        self.assertNotIn("Not available", page)
+        self.assertIn("Browse 2 records →", page)
+        self.assertIn("29 Nov 2026", page)
+        self.assertIn("Mathematical Physics", page)
+
+        metrics_with_views = {
+            "views": {"available": True},
+            "papers": {
+                p1.id: {"pdf_downloads": 2, "page_views": 11, "unique_visitors": 9},
+                p2.id: {"pdf_downloads": 10, "page_views": 20, "unique_visitors": 15},
+                p3.id: {"pdf_downloads": 5, "page_views": 25, "unique_visitors": 18},
+            },
+        }
+        page_with_views = build_site.build_authors_index(profiles, by_author, metrics_with_views, "", "https://arr.example")
+        self.assertIn("<dt>Page views</dt><dd>45</dd>", page_with_views)
+        self.assertIn("measured page views", page_with_views)
+
+    def test_author_page_omits_unavailable_page_views_and_empty_affiliation(self) -> None:
+        paper_id = "ARR-2026-0000000000000009"
+        paper = SimpleNamespace(
+            id=paper_id,
+            version="v1",
+            record_type="research_paper",
+            metadata={
+                "id": paper_id,
+                "version": "v1",
+                "record_type": "research_paper",
+                "status": "working_paper",
+                "date": "2026-11-29",
+                "title": "Sample Working Paper",
+                "abstract": "Short abstract.",
+                "subjects": ["Number Theory"],
+                "authors": [{"name": "Abel Liu"}],
+            },
+        )
+        profile = {"id": "abel-liu", "name": "Abel Liu", "affiliation": "", "bio": "Working paper author.", "links": []}
+        timestamps = {
+            (paper_id, "v1"): {
+                "deposit_recorded_at": "2026-11-29T10:00:00+00:00",
+                "published_at": "2026-11-29T10:05:00+00:00",
+                "publication_state": "published",
+            }
+        }
+        metrics = {"views": {"available": False}, "papers": {paper_id: {"pdf_downloads": 4, "page_views": None, "unique_visitors": None}}}
+
+        page = build_site.build_author_page(profile, [paper], timestamps, metrics, {"Abel Liu": profile}, "", "https://arr.example")
+        self.assertNotIn("Not available", page)
+        self.assertNotIn("page views", page)
+        self.assertNotIn('<p class="affiliation">', page)
+        self.assertNotIn('<div class="profile-links">', page)
+        self.assertIn("29 Nov 2026", page)
+
 
 class RepositoryContractTests(unittest.TestCase):
     def test_all_json_schemas_parse(self) -> None:
