@@ -435,9 +435,14 @@ def paper_facts(metadata: dict, timestamp: dict, subjects_html: str) -> str:
     rows = [
         ("Version", f'{esc(metadata["version"])} · {display_date(paper_chronology(metadata, timestamp))}'),
         ("Identifier", esc(metadata["id"])),
+    ]
+    if metadata.get("doi"):
+        doi = metadata["doi"]
+        rows.append(("DOI", f'<a class="doi-link" href="https://doi.org/{esc(doi)}" rel="external noopener">{esc(doi)}</a>'))
+    rows.extend([
         ("Subjects", subjects_html or "—"),
         ("License", esc(LICENSE_LABELS.get(license_id, license_id))),
-    ]
+    ])
     return '<dl class="paper-facts">' + "".join(f"<div><dt>{label}</dt><dd>{value}</dd></div>" for label, value in rows) + "</dl>"
 
 
@@ -790,10 +795,11 @@ def paper_card(
         if metadata.get("status") == "working_paper" else ""
     )
     summary_html = f'\n  <p class="paper-summary">{esc(metadata["abstract"])}</p>' if show_abstract else ""
+    doi_badge = '<span class="badge badge-doi" title="Official DataCite DOI archived via Zenodo">DOI</span>' if metadata.get("doi") else ""
     card_cls = "paper-card" if show_abstract else "paper-card compact"
     return f"""
 <article class="{card_cls}">
-  <div class="paper-card-header"><div class="paper-meta">{type_badge(metadata)}{status_badge(metadata['status'])}<span>{esc(metadata['id'])} · {esc(metadata['version'])}</span></div><span class="paper-date">{chronology_label} {display_date(paper_chronology(metadata, timestamp))}</span></div>
+  <div class="paper-card-header"><div class="paper-meta">{type_badge(metadata)}{status_badge(metadata['status'])}{doi_badge}<span>{esc(metadata['id'])} · {esc(metadata['version'])}</span></div><span class="paper-date">{chronology_label} {display_date(paper_chronology(metadata, timestamp))}</span></div>
   <h3><a href="{base}/{record_route(metadata)}/{quote(metadata['id'])}/">{esc(metadata['title'])}</a> {rating_html}</h3>
   <div class="paper-byline"><p class="authors">{authors}</p><a class="paper-card-cite" href="{base}{version_path(metadata)}#cite">Cite this version</a></div>{summary_html}
   {working_note}
@@ -1030,9 +1036,11 @@ def build_featured(
     landmark_count = sum(1 for _, agg in featured if agg["score"] >= 8.0)
     strong_count = sum(1 for _, agg in featured if 7.5 <= agg["score"] < 8.0)
     notable_count = sum(1 for _, agg in featured if 7.0 <= agg["score"] < 7.5)
+    doi_count = sum(1 for paper, _ in featured if paper.metadata.get("doi"))
     summary_strip = (
         f'<div class="featured-summary-strip">'
         f'<span><strong>{len(featured)}</strong> curated original papers</span>'
+        f'<span><strong>{doi_count}</strong> with official DataCite DOIs</span>'
         f'<span><strong>{landmark_count}</strong> rated 8.00+</span>'
         f'<span><strong>{strong_count}</strong> rated 7.50–7.99</span>'
         f'<span><strong>{notable_count}</strong> rated 7.00–7.49</span>'
@@ -1087,6 +1095,7 @@ def build_home(papers: list, timestamps: dict, base: str, canonical_url: str, au
     working_papers = sum(p.metadata["status"] == "working_paper" and p.record_type == "research_paper" for p in papers)
     archived_papers = sum(p.metadata["status"] == "archived" and p.record_type == "research_paper" for p in papers)
     accepted_notes = sum(p.metadata["status"] != "withdrawn" and p.record_type == "technical_note" for p in papers)
+    doi_papers = sum(bool(p.metadata.get("doi")) for p in papers)
     recent = "".join(paper_card(p.metadata, timestamps[(p.id, p.version)], base, author_lookup, metrics, rating_html=card_rating(p, base)) for p in papers[:HOME_RECENT_LIMIT])
     if not recent:
         recent = """
@@ -1109,13 +1118,13 @@ def build_home(papers: list, timestamps: dict, base: str, canonical_url: str, au
   </div>
 </section>
 {submission_invitation(base, PUBLIC_INTAKE_URL)}
-<section class="archive-responsibility" aria-label="Scholarly standards"><h2>A scholarly record carries responsibility.</h2><p>AIRR provides citable records and metadata for discovery by services such as Google Scholar. Help protect the archive’s reputation: submit serious research, support your claims, cite accurately and state limitations. Indexing is decided by each service and does not imply scientific endorsement.</p><p><strong>Minimum standards apply to every paper.</strong> AIRR reserves the right to decline publication or withdraw published work that fails its minimum standards of scholarly relevance, clarity, evidence or integrity, including Working papers. <a href="{base}/protocol/#minimum-standards">Read the publication and withdrawal standards →</a></p></section>
+<section class="archive-responsibility" aria-label="Scholarly standards"><h2>A scholarly record carries responsibility.</h2><p>AIRR provides citable records, machine-readable bibliographic exports and official DataCite DOIs (archived via Zenodo) for screened original papers so work can be cited permanently across Google Scholar, OpenAlex and reference managers. A DOI is a persistent citation identifier, not journal peer review; indexing is decided by each service and does not imply scientific endorsement.</p><p><strong>Minimum standards apply to every paper.</strong> AIRR reserves the right to decline publication or withdraw published work that fails its minimum standards of scholarly relevance, clarity, evidence or integrity, including Working papers. <a href="{base}/protocol/#minimum-standards">Read the publication and withdrawal standards →</a></p></section>
 <nav class="home-subjects" aria-label="Research subjects"><span class="eyebrow">Subjects</span><div class="subject-strip">{subject_links(papers, base, 6)}</div><a class="home-all-subjects" href="{base}/subjects/">All subjects →</a></nav>
 {featured_home_section(papers, assessments, base)}
 {external_citations_home(base)}
 <section class="recent"><div class="section-heading"><div><span>Catalogue</span><h2>Latest research</h2></div><a href="{base}/papers/">View papers</a></div>{recent}</section>
 <section class="stats" aria-label="Archive statistics">
-  {archive_counts([(accepted_papers, "screened papers"), (working_papers, "working papers"), (archived_papers, "historical imports"), (accepted_notes, "technical notes")])}
+  {archive_counts([(accepted_papers, "screened papers"), (doi_papers, "papers with DataCite DOIs"), (working_papers, "working papers"), (archived_papers, "historical imports"), (accepted_notes, "technical notes")])}
 </section>
 <section class="principles">
   <div><span>01</span><h2>Inspectable by default</h2><p>Manuscripts, metadata and code remain readable as plain files—not trapped behind a PDF or proprietary interface.</p></div>
@@ -1742,12 +1751,22 @@ def build_paper_page(
     permanent_url = canonical_url + version_path(metadata) if canonical_url else base + version_path(metadata)
     citation_root = base + version_path(metadata)
     export_links = ''.join(f'<a href="{citation_root}citation.{suffix}" download="{esc(tag)}.{suffix}">{label}</a>' for suffix, label in [('bib', 'BibTeX'), ('ris', 'RIS'), ('csl.json', 'CSL JSON'), ('txt', 'Plain text')])
+    doi_block = ""
+    if metadata.get("doi"):
+        doi_url = f'https://doi.org/{metadata["doi"]}'
+        doi_block = (
+            f'<label class="permalink-label" for="paper-doi">Official DataCite DOI (archived via Zenodo)</label>'
+            f'<div class="permalink-row doi-row"><input id="paper-doi" type="url" readonly value="{esc(doi_url)}">'
+            f'<button class="button secondary" type="button" hidden data-copy-target="paper-doi" data-copy-label="DOI">Copy DOI</button>'
+            f'<a class="button secondary" href="{esc(doi_url)}" rel="external noopener">Open DOI ↗</a></div>'
+        )
     citation_section = f'''<section class="citation-panel" id="cite" aria-labelledby="cite-heading">
       <div class="section-heading"><div><span>Reference this work</span><h2 id="cite-heading">Cite this paper</h2></div><span class="citation-version">{esc(metadata['version'])} · {esc(metadata['date'])}</span></div>
       <p class="citation-text" id="citation-text" tabindex="-1">{esc(exports['txt'].strip())}</p>
       <div class="citation-actions"><button class="button" type="button" hidden data-copy-target="citation-text" data-copy-label="Citation">Copy citation</button>{export_links}</div>
+      {doi_block}
       <label class="permalink-label" for="paper-permalink">Permanent link to this version</label><div class="permalink-row"><input id="paper-permalink" type="url" readonly value="{esc(permanent_url)}"><button class="button secondary" type="button" hidden data-copy-target="paper-permalink" data-copy-label="Version link">Copy link</button></div>
-      <p class="citation-help">Use this version link to cite the manuscript you read. A Working paper label means the version has not completed AIRR screening. AIRR screening is not journal peer review. Import BibTeX, RIS or CSL JSON into your reference manager to apply a citation style.</p>
+      <p class="citation-help">Use the DataCite DOI (when listed) or permanent version link to cite the exact manuscript you read. A DOI is a persistent citation identifier archived via Zenodo, not journal peer review. A Working paper label means the version has not completed AIRR screening. Import BibTeX, RIS or CSL JSON into your reference manager to apply a citation style.</p>
       <p class="copy-status" role="status" aria-live="polite" data-copy-status></p>
     </section>'''
     preview = ''
@@ -1916,7 +1935,7 @@ def build_about(base: str, canonical_url: str) -> str:
   <article><h2>Two publication types</h2><p>Research papers present complete scholarly arguments at paper scale. Technical notes preserve narrower but rigorous results, proofs, formalizations, methods, replications, negative results, software or protocols. A note is different in scope, not exempt from evidence or integrity requirements.</p></article>
   <article><h2>What AIRR is not</h2><p>AIRR is not a journal, a replacement for expert peer review or a guarantee that a scientific claim is true. Activity rankings measure use; the separate scientific ranking reports version-locked model opinions with their provenance and limits.</p></article>
   <article><h2>Governance</h2><p>Lluis Eriksson is founder, registry operator, responsible editor and data controller. Every decision is human. Under AIRR-FOUNDER-1.0, he may accept his own work after two distinct model reviews, with his author-editor role and prior model participation disclosed. Other conflicts and appeals require an independent editor.</p></article>
-  <article><h2>Preservation</h2><p>Stable identifiers are independent of GitHub. Versioned releases distribute generated and large files; future object storage and independent preservation mirrors can replace any provider without changing citations.</p></article>
+  <article><h2>Preservation &amp; DataCite DOIs</h2><p>Stable AIRR identifiers are independent of GitHub. Versioned releases preserve immutable PDFs and code, and screened original papers are archived on Zenodo with official resolvable DataCite DOIs for long-term preservation and citation across OpenAlex, DataCite Commons and Google Scholar.</p></article>
   <article><h2>One paper, one key</h2><p>Add your PDF, check the title, abstract and subject, save your secret key and send. No account, email or invitation is needed. Use the same key for replies, new versions and withdrawal requests. Submission, assessment, publication and withdrawal are currently free.</p><p>Grant assessment and publication permissions together when you send. Return with your key to see reports, editorial decisions and requested changes.</p></article>
   <article><h2>How AI screening is used</h2><p>AIRR asks strong current AI models to look for errors, gaps and overstated claims in the exact version submitted. Their reports stay comparable over time: model, date, score, strengths, weaknesses, possible errors and novelty candidates are preserved rather than overwritten. They do not replace expert peer review.</p></article>
   <article><h2>Public does not mean Accepted</h2><p>A permitted Working paper is public and citable while assessment and revision continue. Admission to the accepted collection requires frontier-model screening and a signed editorial decision; admitted records appear as “Screened” in the catalogue. A non-accept recommendation or unresolved material objection blocks acceptance until correction or a signed, evidenced human adjudication.</p><p>Minimum standards of scholarly relevance, clarity, evidence and integrity apply to every paper. AIRR reserves the right to decline publication or withdraw published work that does not meet them, including Working papers. Withdrawal normally leaves a notice and version history.</p></article>

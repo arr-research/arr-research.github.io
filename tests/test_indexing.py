@@ -232,6 +232,11 @@ class IndexingTests(unittest.TestCase):
         structured = json.loads(text.split('<script type="application/ld+json">')[1].split("</script>")[0])
         self.assertIn("https://doi.org/10.1234/example", structured["identifier"])
         self.assertEqual(structured["encoding"]["contentUrl"], page.meta["citation_pdf_url"][0])
+        self.assertIn('id="paper-doi"', text)
+        self.assertIn("Official DataCite DOI", text)
+        self.assertIn('class="doi-link"', text)
+        card = build_site.paper_card(self.paper.metadata, self.timestamp, "/preview")
+        self.assertIn('class="badge badge-doi"', card)
 
     def test_tex_is_readable_in_discovery_metadata_and_verbatim_on_the_page(self):
         self.paper.metadata["title"] = "The cost at inertia $(m,n)$ for $\\kappa_d$"
@@ -567,13 +572,15 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
         self.assertIn("Featured papers on AIRR.SCIENCE", html_out)
         envelope = zenodo_deposit.build_zenodo_metadata(
             self.paper,
-            {"Test Author": {"affiliation": "Independent", "orcid": "0009-0006-7494-9040"}},
+            {"Test Author": {"affiliation": "Independent", "orcid": "0000-0002-1825-0097"}},
             site_root="https://airr.science",
         )
         meta = envelope["metadata"]
         self.assertEqual(meta["upload_type"], "publication")
         self.assertEqual(meta["publication_type"], "preprint")
-        self.assertEqual(meta["creators"][0]["orcid"], "0009-0006-7494-9040")
+        self.assertEqual(meta["creators"][0]["orcid"], "0000-0002-1825-0097")
+        self.assertFalse(zenodo_deposit.is_valid_orcid("0009-0006-7494-9040"))
+        self.assertTrue(zenodo_deposit.is_valid_orcid("0000-0002-1825-0097"))
         self.assertTrue(
             any(
                 rel["relation"] == "isIdenticalTo" and rel["identifier"] == f"https://airr.science/papers/{self.paper.id}/"
