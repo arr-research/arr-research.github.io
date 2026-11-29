@@ -1321,6 +1321,38 @@ def papers_by_author(profiles: list[dict], papers: list) -> dict[str, list]:
     return result
 
 
+def author_latest_date(author_papers: list) -> str:
+    dates = [
+        paper.metadata["date"].strip()
+        for paper in author_papers
+        if isinstance(paper.metadata.get("date"), str)
+        and re.fullmatch(r"\d{4}-\d{2}-\d{2}", paper.metadata["date"].strip())
+    ]
+    return max(dates) if dates else ""
+
+
+def author_top_subjects(author_papers: list, limit: int = 3) -> tuple[list[str], int]:
+    counts: Counter[str] = Counter()
+    labels: dict[str, str] = {}
+    for paper in author_papers:
+        seen_in_paper: set[str] = set()
+        for raw in paper.metadata.get("subjects") or []:
+            if not isinstance(raw, str):
+                continue
+            label = raw.strip()
+            if not label:
+                continue
+            key = subject_key(label)
+            if key in seen_in_paper:
+                continue
+            seen_in_paper.add(key)
+            counts[key] += 1
+            labels.setdefault(key, label)
+    ordered = sorted(counts.items(), key=lambda item: (-item[1], labels[item[0]].casefold()))
+    top = [labels[key] for key, _ in ordered[:limit]]
+    return top, max(0, len(ordered) - len(top))
+
+
 def author_totals(author_papers: list, metrics: dict) -> dict:
     activities = [paper_activity(paper.id, metrics) for paper in author_papers]
     views_available = bool(metrics.get("views", {}).get("available"))
@@ -1328,23 +1360,95 @@ def author_totals(author_papers: list, metrics: dict) -> dict:
         "papers": len(author_papers),
         "pdf_downloads": sum(item["pdf_downloads"] for item in activities),
         "page_views": sum(item["page_views"] or 0 for item in activities) if views_available else None,
+        "latest_date": author_latest_date(author_papers),
     }
 
 
 def build_authors_index(profiles: list[dict], by_author: dict[str, list], metrics: dict, base: str, canonical_url: str) -> str:
+    entries = []
+    for profile in profiles:
+        author_papers = by_author.get(profile["id"], [])
+        entries.append((profile, author_papers, author_totals(author_papers, metrics)))
+    entries.sort(key=lambda item: (-item[2]["papers"], -item[2]["pdf_downloads"], item[0]["name"].casefold()))
+
+    unique_paper_ids = {paper.id for _, author_papers, _ in entries for paper in author_papers}
+    total_records = len(unique_paper_ids)
+    total_downloads = sum(paper_activity(paper_id, metrics)["pdf_downloads"] for paper_id in unique_paper_ids)
+    views_available = bool(metrics.get("views", {}).get("available"))
+    total_views = (
+        sum(paper_activity(paper_id, metrics)["page_views"] or 0 for paper_id in unique_paper_ids)
+        if views_available
+        else None
+    )
+
     cards = []
-    for profile in sorted(profiles, key=lambda item: item["name"].casefold()):
-        totals = author_totals(by_author[profile["id"]], metrics)
+    for profile, author_papers, totals in entries:
+        profile_url = f"{base}/authors/{quote(profile['id'])}/"
+        affiliation = (profile.get("affiliation") or "").strip()
+        affiliation_html = f'<p class="author-affiliation">{esc(affiliation)}</p>' if affiliation else ""
+        bio = (profile.get("bio") or "").strip()
+        bio_html = f'<p class="author-bio">{esc(bio)}</p>' if bio else ""
+        record_word = "record" if totals["papers"] == 1 else "records"
+        cta_label = f"Browse {totals['papers']:,} {record_word} →" if totals["papers"] else "View profile →"
+
+        top_subjects, extra_subjects = author_top_subjects(author_papers, limit=3)
+        subjects_html = ""
+        if top_subjects:
+            subject_chips = "".join(
+                f'<a class="author-subject" href="{base}/subjects/{subject_slug(subject)}/">{esc(subject)}</a>'
+                for subject in top_subjects
+            )
+            more_chip = f'<span class="author-subject-more">+{extra_subjects} more</span>' if extra_subjects else ""
+            subjects_html = f'<div class="author-subjects" aria-label="Research subjects">{subject_chips}{more_chip}</div>'
+
+        metric_items = [
+            f'<div><dt>AIRR records</dt><dd>{totals["papers"]:,}</dd></div>',
+            f'<div><dt>PDF downloads</dt><dd>{metric_number(totals["pdf_downloads"])}</dd></div>',
+        ]
+        if totals["latest_date"]:
+            metric_items.append(f'<div><dt>Latest deposit</dt><dd>{plain_day(totals["latest_date"])}</dd></div>')
+        if totals["page_views"] is not None:
+            metric_items.append(f'<div><dt>Page views</dt><dd>{metric_number(totals["page_views"])}</dd></div>')
+
+        ext_links = "".join(
+            f'<a href="{esc(item["url"])}" rel="me external noopener">{esc(item["label"])} ↗</a>'
+            for item in profile.get("links", [])
+        )
+        ext_html = f'<div class="author-external-links">{ext_links}</div>' if ext_links else ""
+
         cards.append(f"""
 <article class="author-card">
-  <span>{esc(profile.get('affiliation', ''))}</span>
-  <h2><a href="{base}/authors/{quote(profile['id'])}/">{esc(profile['name'])}</a></h2>
-  <p>{esc(profile.get('bio', ''))}</p>
-  <dl><div><dt>AIRR records</dt><dd>{totals['papers']}</dd></div><div><dt>PDF downloads</dt><dd>{metric_number(totals['pdf_downloads'])}</dd></div><div><dt>Page views</dt><dd>{metric_number(totals['page_views'])}</dd></div></dl>
+  <div class="author-card-head">
+    <div class="author-identity">
+      <h2><a href="{profile_url}">{esc(profile['name'])}</a></h2>
+      {affiliation_html}
+    </div>
+    <a class="author-record-badge" href="{profile_url}">{totals['papers']:,} {record_word}</a>
+  </div>
+  {bio_html}
+  {subjects_html}
+  <dl class="author-metrics">{''.join(metric_items)}</dl>
+  <div class="author-card-foot">
+    <a class="author-profile-cta" href="{profile_url}">{cta_label}</a>
+    {ext_html}
+  </div>
 </article>""")
+
+    summary_items = [
+        f'<span><strong>{len(entries):,}</strong> {"author profile" if len(entries) == 1 else "author profiles"}</span>',
+        f'<span><strong>{total_records:,}</strong> AIRR {"record" if total_records == 1 else "records"}</span>',
+        f'<span><strong>{total_downloads:,}</strong> canonical PDF downloads</span>',
+    ]
+    if total_views is not None:
+        summary_items.append(f'<span><strong>{total_views:,}</strong> measured page views</span>')
+
     content = f"""
-<section class="page-intro"><span>Public author registry</span><h1>Authors and their AIRR records.</h1><p>Each stable profile gathers every AIRR paper attributed to that author. Activity counts are descriptive, reproducible and never presented as scientific quality.</p></section>
-<section class="author-grid">{''.join(cards)}</section>
+<section class="page-intro"><span>Public author registry</span><h1>Authors and their AIRR records.</h1><p>Each stable profile gathers every AIRR paper attributed to that author, with permanent citations and canonical GitHub Release PDF download counts. Activity counts are descriptive, reproducible and never presented as scientific quality.</p></section>
+<div class="authors-summary-strip">
+  <div class="authors-summary-counts">{''.join(summary_items)}</div>
+  <div class="authors-summary-links"><a href="{base}/rankings/">Activity rankings →</a><a href="{base}/authors/index.json">Registry JSON</a></div>
+</div>
+<section class="author-grid" aria-label="Author profiles">{''.join(cards)}</section>
 """
     canonical = f"{canonical_url}/authors/" if canonical_url else ""
     return page_shell(title="Authors — AIRR.SCIENCE", description="Stable author profiles on AIRR.SCIENCE: every paper attributed to each author in one place, with descriptive activity counts that are never a quality score.", content=content, base=base, canonical=canonical)
@@ -1353,20 +1457,34 @@ def build_authors_index(profiles: list[dict], by_author: dict[str, list], metric
 def build_author_page(profile: dict, author_papers: list, timestamps: dict, metrics: dict, author_lookup: dict[str, dict], base: str, canonical_url: str) -> str:
     totals = author_totals(author_papers, metrics)
     links = "".join(
-        f'<a href="{esc(item["url"])}" rel="me external">{esc(item["label"])}</a>'
+        f'<a href="{esc(item["url"])}" rel="me external noopener">{esc(item["label"])}</a>'
         for item in profile.get("links", [])
     )
+    affiliation = (profile.get("affiliation") or "").strip()
+    affiliation_html = f'<p class="affiliation">{esc(affiliation)}</p>' if affiliation else ""
+    bio = (profile.get("bio") or "").strip()
+    bio_html = f'<p>{esc(bio)}</p>' if bio else ""
+    links_html = f'<div class="profile-links">{links}</div>' if links else ""
+    doi_count = sum(1 for paper in author_papers if paper.metadata.get("doi"))
+    stat_items = [
+        f'<div><strong>{totals["papers"]:,}</strong><span>AIRR records</span></div>',
+    ]
+    if doi_count:
+        stat_items.append(f'<div><strong>{doi_count:,}</strong><span>DataCite DOIs</span></div>')
+    stat_items.append(f'<div><strong>{metric_number(totals["pdf_downloads"])}</strong><span>PDF downloads</span></div>')
+    if totals["latest_date"]:
+        stat_items.append(f'<div><strong>{plain_day(totals["latest_date"])}</strong><span>Latest deposit</span></div>')
+    if totals["page_views"] is not None:
+        stat_items.append(f'<div><strong>{metric_number(totals["page_views"])}</strong><span>page views</span></div>')
     cards = "".join(
         paper_card(paper.metadata, timestamps[(paper.id, paper.version)], base, author_lookup, metrics, rating_html=card_rating(paper, base), show_abstract=False)
         for paper in author_papers
     )
-    doi_count = sum(1 for paper in author_papers if paper.metadata.get("doi"))
-    doi_stat = f"<div><strong>{doi_count}</strong><span>DataCite DOIs</span></div>" if doi_count else ""
     content = f"""
 <article class="author-page">
   <div class="author-overview">
-    <header class="author-header"><span>AIRR author profile</span><h1>{esc(profile['name'])}</h1><p class="affiliation">{esc(profile.get('affiliation', ''))}</p><p>{esc(profile.get('bio', ''))}</p><div class="profile-links">{links}</div></header>
-    <section class="profile-stats" aria-label="Author activity"><div><strong>{totals['papers']}</strong><span>AIRR records</span></div>{doi_stat}<div><strong>{metric_number(totals['pdf_downloads'])}</strong><span>PDF downloads</span></div><div><strong>{metric_number(totals['page_views'])}</strong><span>page views</span></div></section>
+    <header class="author-header"><span>AIRR author profile</span><h1>{esc(profile['name'])}</h1>{affiliation_html}{bio_html}{links_html}</header>
+    <section class="profile-stats" aria-label="Author activity">{''.join(stat_items)}</section>
   </div>
   <div class="section-heading"><div><span>Publications</span><h2>All AIRR records</h2></div><a href="{base}/rankings/">Activity rankings</a></div>
   <section class="catalogue">{cards}</section>
