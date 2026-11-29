@@ -333,8 +333,6 @@ def create_app(test_config: dict | None = None) -> Flask:
     install_originality(app, sys.modules[__name__])
     from services.intake.independent_agents import install as install_independent_agents
     install_independent_agents(app, sys.modules[__name__])
-    from services.intake.editorial_api import install as install_editorial_api
-    install_editorial_api(app, sys.modules[__name__])
 
     @app.after_request
     def security_headers(response):
@@ -397,8 +395,6 @@ def init_db() -> None:
     migrate_independent_agents(db)
     from services.intake.paper_keys import migrate as migrate_paper_keys
     migrate_paper_keys(db)
-    from services.intake.editorial_api import migrate as migrate_editorial_api
-    migrate_editorial_api(db)
 
 
 def audit(event: str, submission_id: str | None = None, **detail) -> None:
