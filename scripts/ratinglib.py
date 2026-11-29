@@ -12,7 +12,7 @@ from pathlib import Path
 
 POLICY = "AIRR-RATING-1.2"
 SNAPSHOT = Path(__file__).resolve().parents[1] / "registry/benchmarks/epoch-frontiermath-tier4-v2-20260912.json"
-LIGHTWEIGHT_MODEL_TOKENS = ("carbon", "flash-lite", "flash_lite", "haiku", "nano", "mini", "instant")
+LIGHTWEIGHT_MODEL_RE = re.compile(r"(?:^|[-_/\s])(carbon|flash[-_]?lite|haiku|nano|mini|instant)(?:$|[-_/\s0-9])")
 LIGHTWEIGHT_MODEL_WEIGHT = 0.25
 OUTLIER_SPREAD_THRESHOLD = 2.5
 EXTREME_OUTLIER_THRESHOLD = 4.0
@@ -57,7 +57,7 @@ def provider_family(provider: str) -> str:
 
 def is_lightweight_model(model_id: str) -> bool:
     low = model_id.strip().lower()
-    return any(tok in low for tok in LIGHTWEIGHT_MODEL_TOKENS)
+    return bool(LIGHTWEIGHT_MODEL_RE.search(low))
 
 
 def weight_for(report, benchmark, applicable=True):

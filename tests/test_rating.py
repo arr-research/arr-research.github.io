@@ -274,5 +274,10 @@ class RatingTests(unittest.TestCase):
         self.assertAlmostEqual(ym7_agg["score"], (3.4 + 4.15) / 2.0)
         h_w = next(w["weight"] for w in ym7_agg["weights"] if w["model"] == ("Google", "hydrogen"))
         self.assertAlmostEqual(h_w, 0.0)
+        from ratinglib import is_lightweight_model
+        self.assertFalse(is_lightweight_model("gemini-4-neon"))
+        self.assertFalse(is_lightweight_model("gemini-4-argon"))
+        self.assertTrue(is_lightweight_model("gpt-5-mini"))
+        self.assertTrue(is_lightweight_model("carbon"))
 
 if __name__=="__main__":unittest.main()
