@@ -1,0 +1,429 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{lemma}[proposition]{Lemma}
+\newtheorem{corollary}[proposition]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[proposition]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[proposition]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Om}{O^-(6,2)}
+
+\title{\textbf{Improved Upper Bounds and Complete Lean~4 Formalization for the Off-Diagonal Ramsey Multiplicity $c_{4,5}$ via Elliptic Orthogonal Graphons}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{November 30, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For positive integers $s, t \ge 2$, the \emph{off-diagonal Ramsey multiplicity constant} introduced by Parczyk, Pokutta, Spiegel, and Szab\'o (\emph{Found.\ Comput.\ Math.}\ 25, 2025) is
+\[
+c_{s,t} := \lim_{N \to \infty} \min_{|V(G)|=N} \left( \frac{k_s(G)}{\binom{N}{s}} + \frac{k_t(\overline{G})}{\binom{N}{t}} \right),
+\]
+where $k_r(G)$ counts $r$-cliques in a simple graph $G$. While Parczyk et~al.\ settled $c_{3,4} = 689 \cdot 3^{-8}$ and $c_{3,5} = 24011 \cdot 3^{-12}$ via the $27$-vertex Schl\"afli graph, the first open off-diagonal case is $c_{4,5}$, for which their Theorem~1.4 established $0.007688 < c_{4,5} \le 0.007932$ using a $128$-vertex discrete $\{0,1\}$ Cayley graph.
+
+We relax discrete blow-ups to continuous $[0,1]$-valued step graphons invariant under the elliptic orthogonal group $\Om$ (isomorphic to the Weyl group $W(E_6)$ of order $51{,}840$) acting on $(\F_2^6, Q^-)$ with $Q^-(x) = x_0 x_1 + x_2 x_3 + x_4^2 + x_4 x_5 + x_5^2$. Using an elementary finite first-moment framework and an algebraic $\Om$ reflection-word stabilizer chain ($64^3 \to 138$ orbits, every word of length $\le 2$), we prove two exact polynomial families for all $p \in [0,1]$:
+\begin{enumerate}[label=(\roman*), nosep]
+\item On $64$ blocks ($\F_2^6$), the $1$-parameter elliptic orthogonal graphon $W_{64}(p)$ yields an exact degree-$10$ polynomial $\Phi_{4,5}(p)$ giving at $p = 5/288$:
+\[
+c_{4,5} \le \frac{33286321197541737526685567}{4235049842663352018394939392} = 0.007859723600469\ldots < 0.00785973.
+\]
+\item On $128$ blocks ($\Z_2 \times \F_2^6$), bipartizing the $Q^- = 1$ edge orbit yields the $1$-parameter graphon $W_{128}(p)$ whose exact density collapses to a $7$-term degree-$6$ polynomial $\Phi_{4,5}^{\mathrm{bip}}(p)$ (all terms of degree $\ge 5$ in $t(K_4, W)$ and degree $\ge 7$ in $t(K_5, 1-W)$ vanish identically by bipartiteness), giving at $p = 4/115$:
+\[
+c_{4,5} \le \frac{61001069290471937}{7761344017203200000} = 0.007859601269479\ldots < 0.007859602.
+\]
+\end{enumerate}
+This improves the upper bound of Parczyk et~al.\ by $7.240 \times 10^{-5}$ and closes $29.67\%$ of the entire remaining gap to the flag-algebra lower bound $0.007688$. Both exact polynomial families (for all $p \in [0,1]$) and both rational bounds are formally verified end-to-end inside the \textbf{Lean~4 (v4.31.0) + Mathlib} kernel with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, zero warnings, and only \texttt{[propext, Classical.choice, Quot.sound]} at \url{https://github.com/lluiseriksson/offdiag-ramsey-multiplicity-k4-k5} (tag \texttt{v1.0.0}).
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+Goodman~\cite{Goodman1959} and Erd\H{o}s~\cite{Erdos1962} initiated the study of the minimum asymptotic density of monochromatic $t$-cliques in $2$-edge-colorings of complete graphs, known as the Ramsey multiplicity constant $c_t$. Following Thomason's~\cite{Thomason1989,Thomason1997} disproof of Erd\H{o}s's conjecture ($c_t = 2^{1-\binom{t}{2}}$) for all $t \ge 4$ and recent computational advances~\cite{Parczyk2025,Eriksson2026diag}, Parczyk, Pokutta, Spiegel, and Szab\'o~\cite{Parczyk2025} introduced the \emph{off-diagonal Ramsey multiplicity constant}
+\[
+c_{s,t} := \lim_{N \to \infty} \min_{|V(G)| = N} \left( \frac{k_s(G)}{\binom{N}{s}} + \frac{k_t(\overline{G})}{\binom{N}{t}} \right),
+\]
+where $k_r(G)$ denotes the number of $r$-cliques in $G$ (existence of the limit follows from averaging over $(N-1)$-vertex induced subgraphs~\cite{Parczyk2025}). In Theorem~1.4 of~\cite{Parczyk2025}, they determined the exact values $c_{3,4} = 689 \cdot 3^{-8}$ and $c_{3,5} = 24011 \cdot 3^{-12}$ (realized uniquely by balanced blow-ups of the $27$-vertex Schl\"afli graph and its complement) and established the first non-trivial bounds for the next open case $c_{4,5}$:
+\[
+0.007688 < c_{4,5} \le 0.007932,
+\]
+with the lower bound proved via flag algebras and the upper bound obtained from blow-ups of a $128$-vertex discrete $\{0,1\}$ Cayley graph.
+
+\subsection{Elliptic Orthogonal Graphons and the Bipartite Perturbation Mechanism}
+
+In our companion work~\cite{Eriksson2026diag}, continuous $[0,1]$-valued step graphons invariant under the \emph{hyperbolic} orthogonal group $O^+(6,2)$ on $\Z_r \times \F_2^6$ improved the diagonal Ramsey multiplicity constants $c_4$ and $c_5$. For the asymmetric off-diagonal objective $\Phi_{4,5}(W) := t(K_4, W) + t(K_5, 1-W)$, the optimal edge density shifts below $1/2$ (near $0.432$) to suppress $4$-cliques in $G$ more strongly than $5$-cliques in $\overline{G}$. Remarkably, the \emph{elliptic} quadratic form on $\F_2^6$,
+\[
+Q^-(x) := x_0 x_1 + x_2 x_3 + x_4^2 + x_4 x_5 + x_5^2 \in \F_2,
+\]
+has $27$ nonzero isotropic vectors ($Q^-(x)=0, x \ne 0$) and $36$ anisotropic vectors ($Q^-(x)=1$). Its isotropic Cayley graph $\mathrm{Cay}(\F_2^6, \{v \ne 0 : Q^-(v) = 0\})$ is the strongly regular graph $\mathrm{SRG}(64, 27, 10, 12)$ with average density $27/64 = 0.421875$ and full automorphism group containing the elliptic orthogonal group $\Om \cong W(E_6)$ of order $51{,}840$.
+
+In the binary $\{0,1\}$ setting ($p = 0$), setting $W_{64}(0)(u,v) = 1$ on nonzero isotropic pairs and $0$ otherwise gives $\Phi_{4,5}(0) = 133741/2^{24} \approx 0.007971585$, which is \emph{worse} than the $128$-vertex discrete bound $0.007932$ of~\cite{Parczyk2025}. Softening the anisotropic orbit $Q^-(u \oplus v) = 1$ from $0$ to a small positive edge probability $p \in (0, 1)$ lifts the edge density from $27/64 = 0.421875$ to $(27 + 36p)/64 \approx 0.431641$ and produces a strictly negative first derivative $\Phi_{4,5}'(0) = -6795/2^{19} < 0$, dropping the density immediately to $0.0078597236$.
+
+A second, structural phenomenon then emerges: lifting $W_{64}$ to $128$ blocks $\Z_2 \times \F_2^6$ and placing the $p$-weight \emph{exclusively between distinct $\Z_2$-parts} ($a \ne b, Q^-(u \oplus v) = 1$) bipartizes the random $p$-edges. Because a bipartite graph on $4$ vertices has at most $4$ edges (no triangles) and a bipartite graph on $5$ vertices has at most $\lfloor 5^2/4 \rfloor = 6$ edges, replacing $q$ by $p = 2q$ preserves the constant, linear, and quadratic terms of $\Phi_{4,5}(q)$ identically while annihilating all degrees $\ge 5$ in $t(K_4, W)$ and all degrees $\ge 7$ in $t(K_5, 1-W)$, strictly lowering the cubic coefficient and reducing the bound further to $0.0078596013$.
+
+\subsection{Main Theorems}
+
+\begin{theorem}[$64$-Block Elliptic Orthogonal Graphon Family]\label{thm:c45_64}
+Let $W_{64}(p) \colon \F_2^6 \times \F_2^6 \to [0,1]$ be the $1$-parameter $\Om$-invariant symmetric graphon defined in Section~\ref{sec:elliptic64}. For every $p \in [0,1]$,
+\begin{align}
+t\bigl(K_4, W_{64}(p)\bigr) &= \frac{135}{2^{17}} + \frac{405}{2^{13}}p + \frac{1053}{2^{13}}p^2 + \frac{2565}{2^{13}}p^3 + \frac{15795}{2^{16}}p^4 + \frac{1215}{2^{13}}p^5 + \frac{225}{2^{13}}p^6, \label{eq:red64}\\
+t\bigl(K_5, 1 - W_{64}(p)\bigr) &= \frac{116461}{2^{24}} - \frac{32715}{2^{19}}p + \frac{263655}{2^{20}}p^2 - \frac{626445}{2^{20}}p^3 + \frac{3882195}{2^{22}}p^4 - \frac{1022625}{2^{20}}p^5 \nonumber\\
+&\quad + \frac{1480545}{2^{21}}p^6 - \frac{181125}{2^{19}}p^7 + \frac{114075}{2^{20}}p^8 - \frac{5175}{2^{18}}p^9 + \frac{405}{2^{18}}p^{10}, \label{eq:blue64}
+\end{align}
+and $c_{4,5} \le \Phi_{4,5}(p) := t(K_4, W_{64}(p)) + t(K_5, 1 - W_{64}(p))$. Evaluating at $p = 5/288$ yields
+\[
+c_{4,5} \le \frac{33286321197541737526685567}{4235049842663352018394939392} = 0.007859723600469\ldots < 0.00785973.
+\]
+\end{theorem}
+
+\begin{theorem}[$128$-Block Bipartite Elliptic Orthogonal Graphon Family]\label{thm:c45_128}
+Let $W_{128}(p) \colon (\Z_2 \times \F_2^6)^2 \to [0,1]$ be the $1$-parameter bipartite elliptic orthogonal graphon defined in Section~\ref{sec:bip128}. For every $p \in [0,1]$,
+\begin{align}
+t\bigl(K_4, W_{128}(p)\bigr) &= \frac{135}{2^{17}} + \frac{405}{2^{14}}p + \frac{1053}{2^{15}}p^2 + \frac{2025}{2^{16}}p^3 + \frac{2835}{2^{19}}p^4, \label{eq:red128}\\
+t\bigl(K_5, 1 - W_{128}(p)\bigr) &= \frac{116461}{2^{24}} - \frac{32715}{2^{20}}p + \frac{263655}{2^{22}}p^2 - \frac{574695}{2^{23}}p^3 \nonumber\\
+&\quad + \frac{2875365}{2^{26}}p^4 - \frac{245835}{2^{24}}p^5 + \frac{72045}{2^{25}}p^6, \label{eq:blue128}
+\end{align}
+and consequently
+\begin{align}
+c_{4,5} \le \Phi_{4,5}^{\mathrm{bip}}(p) &= \frac{133741}{2^{24}} - \frac{6795}{2^{20}}p + \frac{398439}{2^{22}}p^2 - \frac{315495}{2^{23}}p^3 \nonumber\\
+&\quad + \frac{3238245}{2^{26}}p^4 - \frac{245835}{2^{24}}p^5 + \frac{72045}{2^{25}}p^6. \label{eq:phi128}
+\end{align}
+Evaluating at $p = 4/115$ yields
+\[
+c_{4,5} \le \frac{61001069290471937}{7761344017203200000} = 0.007859601269479\ldots < 0.007859602.
+\]
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Bounds on the off-diagonal Ramsey multiplicity constant $c_{4,5}$.}
+\label{tab:c45_summary}
+\smallskip
+\begin{tabular}{@{}llllr@{}}
+\toprule
+Type & Reference & Construction / Method & Density & Value \\
+\midrule
+Upper & Random $G(N, p)$ & Constant graphon $p \approx 0.4180$ & $0.4180$ & $0.0097930\phantom{00}$ \\
+Upper & Parczyk et~al.\ (2025)~\cite{Parczyk2025} & $128$-v.\ $\{0,1\}$ Cayley blow-up & --- & $0.007932\phantom{000}$ \\
+Upper & Binary $W_{64}(0)$ & $64$-v.\ $\mathrm{SRG}(64,27,10,12)$ & $0.421875$ & $0.007971585$ \\
+\textbf{Upper} & \textbf{Theorem~\ref{thm:c45_64} (Lean~4)} & \textbf{$64$-block $\Om$, $W_{64}(5/288)$} & $0.431641$ & $\mathbf{0.007859724}$ \\
+\textbf{Upper} & \textbf{Theorem~\ref{thm:c45_128} (Lean~4)} & \textbf{$128$-block $K_2 \otimes \Om$, $W_{128}(4/115)$} & $0.431658$ & $\mathbf{0.007859601}$ \\
+Lower & Parczyk et~al.\ (2025)~\cite{Parczyk2025} & Flag algebras & --- & $> 0.007688\phantom{000}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As summarized in Table~\ref{tab:c45_summary}, Theorem~\ref{thm:c45_128} improves upon~\cite{Parczyk2025} by $7.240 \times 10^{-5}$, closing $29.67\%$ of the entire remaining interval $(0.007688, 0.007932]$. Note that $W_{64}(p)$ and $W_{128}(p)$ are step graphons on $64$ and $128$ blocks whose probabilistic realization (Proposition~\ref{prop:offdiag_fm}) produces deterministic simple graphs on arbitrarily large $N$ vertices approaching the stated density bounds.
+
+\section{Finite First-Moment Framework for Off-Diagonal Graphon Densities}\label{sec:firstmoment}
+
+We generalize the elementary finite first-moment framework of~\cite{Eriksson2026diag} to arbitrary off-diagonal clique sizes $(s, t)$, avoiding continuous measure theory and graph-limit machinery completely.
+
+\begin{definition}\label{def:offdiagphi}
+Let $U$ be a finite nonempty set of cardinality $m = |U| \ge 1$, let $W \colon U \times U \to [0,1]$ be symmetric, and let $k \in \N$. Define the \emph{$k$-clique homomorphism sum} and \emph{density} by
+\[
+S_k(W) := \sum_{(u_1,\dots,u_k) \in U^k} \prod_{1 \le i < j \le k} W(u_i, u_j), \qquad
+t(K_k, W) := \frac{S_k(W)}{m^k},
+\]
+and for $s, t \in \N$ set $\Phi_{s,t}(W) := t(K_s, W) + t(K_t, 1 - W)$.
+\end{definition}
+
+\begin{proposition}[Finite Off-Diagonal First-Moment Existence Bound]\label{prop:offdiag_fm}
+Let $U$ be a finite nonempty set of cardinality $m \ge 1$, let $W \colon U \times U \to [0,1]$ be symmetric, and let $s, t, N \in \N$ satisfy $N > \max(s, t)$. Then there exists a simple graph $G$ on vertex set $V = \{0, \dots, N-1\}$ such that
+\begin{equation}\label{eq:offdiag_finite}
+\frac{k_s(G)}{\binom{N}{s}} + \frac{k_t(\overline{G})}{\binom{N}{t}}
+\le \left(\frac{N + m}{N - s}\right)^{\!s} t(K_s, W) + \left(\frac{N + m}{N - t}\right)^{\!t} t(K_t, 1 - W).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Fix a bijection $\iota \colon \{0,\dots,m-1\} \xrightarrow{\sim} U$ and assign each $x \in V$ the block $\tau(x) := \iota(x \bmod m)$, so each fiber satisfies $|\tau^{-1}(u)| \le \lceil N/m \rceil \le (N+m)/m$. Let $E_N := \{(x,y) \in V^2 : x < y\}$ and equip $\Omega = \{0,1\}^{E_N}$ with the product Bernoulli distribution where each pair $e = (x,y) \in E_N$ is placed in the edge set of $G(\omega)$ independently with probability $P(x,y) := W(\tau(x), \tau(y)) \in [0,1]$ (extending $P$ symmetrically to all of $V \times V$).
+
+For any $k$-element subset $S \subseteq V$, let $E(S) := \{(x,y) \in E_N : x, y \in S\}$. By linearity of expectation and independence across edges,
+\[
+\E[k_s(G)] = \sum_{S \in \binom{V}{s}} \prod_{e \in E(S)} P(e), \qquad
+\E[k_t(\overline{G})] = \sum_{S \in \binom{V}{t}} \prod_{e \in E(S)} \bigl(1 - P(e)\bigr).
+\]
+For any symmetric nonnegative matrix $M \colon U \times U \to [0,\infty)$ and any $k < N$, each $S \in \binom{V}{k}$ has exactly $k!$ injective enumerations $g \in V^k$ with image $S$, and dropping injectivity adds only nonnegative terms:
+\begin{align*}
+k!\sum_{S \in \binom{V}{k}} \prod_{e \in E(S)} M(\tau(e_1),\tau(e_2))
+&\le \sum_{g \in V^k} \prod_{1 \le i < j \le k} M(\tau(g_i),\tau(g_j)) \\
+&\le \left\lceil \frac{N}{m} \right\rceil^{\!k} S_k(M)
+\le \left(\frac{N+m}{m}\right)^{\!k} S_k(M).
+\end{align*}
+Since $k!\binom{N}{k} = N(N-1)\cdots(N-k+1) \ge (N-k)^k > 0$, dividing by $k!\binom{N}{k}$ gives
+\[
+\frac{\E[k_s(G)]}{\binom{N}{s}} \le \left(\frac{N+m}{N-s}\right)^{\!s} t(K_s, W), \qquad
+\frac{\E[k_t(\overline{G})]}{\binom{N}{t}} \le \left(\frac{N+m}{N-t}\right)^{\!t} t(K_t, 1 - W).
+\]
+Summing these two inequalities bounds $\E\bigl[k_s(G)/\binom{N}{s} + k_t(\overline{G})/\binom{N}{t}\bigr]$ by the right-hand side of~\eqref{eq:offdiag_finite}. Because $\Omega$ is finite with $\sum_{\omega \in \Omega} \Pr(\omega) = 1$, some outcome $G = G(\omega)$ satisfies~\eqref{eq:offdiag_finite}.
+\end{proof}
+
+\begin{corollary}\label{cor:offdiag_asymp}
+Under the hypotheses of Proposition~\ref{prop:offdiag_fm}, for every $\varepsilon > 0$ there exists $N_0 \in \N$ such that for all $N \ge N_0$ there exists an $N$-vertex simple graph $G$ with $k_s(G)/\binom{N}{s} + k_t(\overline{G})/\binom{N}{t} \le \Phi_{s,t}(W) + \varepsilon$; in particular, $c_{s,t} \le \Phi_{s,t}(W)$.
+\end{corollary}
+
+\section{The Elliptic Orthogonal Space \texorpdfstring{$(\F_2^6, Q^-)$}{(F2-6, Q-)} and Stabilizer Reduction}\label{sec:ortho6m}
+
+On $\F_2^6$ (with bitwise XOR denoted $u \oplus v$), define the non-degenerate elliptic quadratic form
+\[
+Q^-(x) := x_0 x_1 + x_2 x_3 + x_4^2 + x_4 x_5 + x_5^2 \in \F_2, \qquad x = (x_0,\dots,x_5) \in \F_2^6.
+\]
+Its associated alternating bilinear form $B(x,y) := Q^-(x \oplus y) + Q^-(x) + Q^-(y)$ satisfies
+\[
+B(x, y) = x_0 y_1 + x_1 y_0 + x_2 y_3 + x_3 y_2 + x_4 y_5 + x_5 y_4 \in \F_2,
+\]
+because over $\F_2$ the squares are linear ($(x_4+y_4)^2 = x_4^2 + y_4^2$). Direct counting shows that $Q^-(0) = 0$, there are exactly $27$ nonzero isotropic vectors ($Q^-(x) = 0, x \ne 0$), and $36$ anisotropic vectors ($Q^-(x) = 1$). The Cayley graph generated by the $27$ nonzero isotropic vectors is $\mathrm{SRG}(64, 27, 10, 12)$, and its complement (generated by the $36$ anisotropic vectors) is $\mathrm{SRG}(64, 36, 20, 20)$.
+
+\begin{lemma}[Elliptic Orthogonal Reflections]\label{lem:refl_m}
+For any anisotropic vector $w \in \F_2^6$ ($Q^-(w) = 1$), the reflection $r_w(x) := x \oplus B(x,w)w$ is an involutive $\F_2$-linear isometry of $(\F_2^6, Q^-)$: $r_w(r_w(x)) = x$, $r_w(x \oplus y) = r_w(x) \oplus r_w(y)$, $r_w(0) = 0$, and $Q^-(r_w(x)) = Q^-(x)$ for all $x, y \in \F_2^6$.
+\end{lemma}
+
+\begin{proof}
+Since $B(w,w) = 0$, $B(r_w(x), w) = B(x,w)$, giving $r_w(r_w(x)) = x$. Bi-additivity of $B$ yields linearity and $r_w(0) = 0$. Finally, $Q^-(r_w(x)) = Q^-(x) + B(x,w)Q^-(w) + B(x,w)^2 = Q^-(x) + B(x,w) + B(x,w) = Q^-(x)$ since $Q^-(w) = 1$ and $B(x,w)^2 = B(x,w)$ in $\F_2$.
+\end{proof}
+
+The $36$ reflections $\{r_w : Q^-(w) = 1\}$ generate the elliptic orthogonal group $\Om \cong W(E_6)$ of order $51{,}840$. Remarkably, every orbit transfer in the three-level stabilizer chain on $(\F_2^6)^3$ requires at most \emph{two} reflections.
+
+\begin{proposition}[Polymorphic $\Om$ Orbit Reduction]\label{prop:orbits_m}
+Let $R$ be any commutative semiring (in particular $R = \N, \Z, \R$), and let $F \colon (\F_2^6)^3 \to R$ satisfy
+\[
+F\bigl(r_w(v_1), r_w(v_2), r_w(v_3)\bigr) = F(v_1, v_2, v_3) \quad \text{for all } w \text{ with } Q^-(w) = 1 \text{ and all } v_1, v_2, v_3 \in \F_2^6.
+\]
+Then there exists an explicit list $\mathcal{O}_3^- = \{(r_{1,k}, r_{2,k}, r_{3,k}, \mu_k)\}_{k=1}^{138}$ of $138$ canonical orbit representatives and positive integer multiplicities with $\sum_{k=1}^{138} \mu_k = 64^3 = 262{,}144$ such that
+\begin{equation}\label{eq:orbits_m}
+\sum_{v_1, v_2, v_3 \in \F_2^6} F(v_1, v_2, v_3) = \sum_{k=1}^{138} \mu_k \cdot F(r_{1,k}, r_{2,k}, r_{3,k}).
+\end{equation}
+\end{proposition}
+
+\begin{proof}[Proof structure (formally verified in \texttt{Ortho6Minus.lean})]
+Three successive orbit partitions via breadth-first search over the $36$ reflections establish:
+\begin{itemize}[nosep]
+\item \textbf{Level~1 ($64 \to 3$):} $64$ reflection words of length $\le 2$ map $\F_2^6$ onto $\{0, 1, 3\}$ with orbit sizes $1, 27, 36$ (where integer $\sum_{i=0}^5 x_i 2^i \in \{0,\dots,63\}$ encodes $x \in \F_2^6$, so $Q^-(0)=Q^-(1)=0$ and $Q^-(3)=1$).
+\item \textbf{Level~2 ($3 \times 64 \to 15$):} $192$ reflection words of length $\le 2$ fixing $r_1$ reduce $(r_1, v_2)$ to $15$ canonical pairs.
+\item \textbf{Level~3 ($15 \times 64 \to 138$):} $960$ reflection words of length $\le 2$ fixing $(r_1, r_2)$ reduce $(r_1, r_2, v_3)$ to $138$ canonical triples.
+\end{itemize}
+Reindexing each summation level by the bijective isometries $r_w$ from Lemma~\ref{lem:refl_m} yields~\eqref{eq:orbits_m}.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:c45_64} (\texorpdfstring{$64$}{64}-Block Elliptic Graphon)}\label{sec:elliptic64}
+
+For any $p \in [0,1]$, define the symmetric graphon $W_{64}(p) \colon \F_2^6 \times \F_2^6 \to [0,1]$ by
+\begin{equation}\label{eq:W64}
+W_{64}(p)(u, v) :=
+\begin{cases}
+0 & \text{if } u = v, \\
+1 & \text{if } u \ne v \text{ and } Q^-(u \oplus v) = 0, \\
+p & \text{if } Q^-(u \oplus v) = 1.
+\end{cases}
+\end{equation}
+Its average edge density is $d(W_{64}(p)) = (27 + 36p)/64$. By translation invariance on $\F_2^6$, we may fix $x_0 = 0$ and factor out $64$, leaving sums over $(v_1, v_2, v_3) \in (\F_2^6)^3$. By Lemma~\ref{lem:refl_m}, both the $K_4$ summand and the inner $v_4$-sum for $\overline{K_5}$ are $\Om$-invariant functions of $(v_1, v_2, v_3)$, so Proposition~\ref{prop:orbits_m} (with $R = \R$) collapses both $64^3$-term sums identically to $138$ weighted orbits.
+
+\paragraph{Exact degree-histogram decomposition.}
+Every edge weight in $W_{64}(p)$ belongs to $\{0, 1, p\}$ and every complement weight in $1 - W_{64}(p)$ belongs to $\{1, 0, 1 - p\}$. Consequently:
+\begin{itemize}[nosep]
+\item Each $4$-tuple $(0, v_1, v_2, v_3)$ contributes $0$ to $S_4(W_{64}(p))$ if any of its $6$ edges is diagonal ($u = v$), and otherwise contributes $p^d$, where $d \in \{0,\dots,6\}$ is the number of anisotropic edges ($Q^- = 1$).
+\item Each $5$-tuple $(0, v_1, v_2, v_3, v_4)$ contributes $0$ to $S_5(1 - W_{64}(p))$ if any of its $10$ edges is nonzero isotropic ($u \ne v, Q^- = 0$), and otherwise contributes $(1 - p)^d$, where $d \in \{0,\dots,10\}$ is the number of anisotropic edges.
+\end{itemize}
+Summing the exact integer multiplicities $N_d^{(4)}$ and $N_d^{(5)}$ over the $138$ $\Om$-orbits yields the histograms in Table~\ref{tab:histograms}, so that for \emph{all} $p \in \R$,
+\[
+t\bigl(K_4, W_{64}(p)\bigr) = \frac{1}{64^3} \sum_{d=0}^{6} N_d^{(4)} p^d, \qquad
+t\bigl(K_5, 1 - W_{64}(p)\bigr) = \frac{1}{64^4} \sum_{d=0}^{10} N_d^{(5)} (1 - p)^d.
+\]
+Expanding $(1 - p)^d$ gives~\eqref{eq:red64}--\eqref{eq:blue64} identically, and Corollary~\ref{cor:offdiag_asymp} yields $c_{4,5} \le \Phi_{4,5}(p)$ for all $p \in [0,1]$.
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\caption{Exact integer edge-count histograms (fixing $x_0 = 0$) certified by kernel \texttt{rfl} in \texttt{EvalElliptic.lean}.}
+\label{tab:histograms}
+\smallskip
+\begin{tabular}{@{}lrrrrrrrrrrr@{}}
+\toprule
+Histogram & $d=0$ & $d=1$ & $d=2$ & $d=3$ & $d=4$ & $d=5$ & $d=6$ & $d=7$ & $d=8$ & $d=9$ & $d=10$ \\
+\midrule
+$W_{64}$ red ($K_4$, $/64^3$) & $270$ & $12960$ & $33696$ & $82080$ & $63180$ & $38880$ & $7200$ & $0$ & $0$ & $0$ & $0$ \\
+$W_{64}$ blue ($K_5$, $/64^4$) & $1$ & $0$ & $0$ & $0$ & $180$ & $0$ & $360$ & $7200$ & $10800$ & $72000$ & $25920$ \\
+\midrule
+$W_{128}$ red ($K_4$, $/128^3$) & $2160$ & $51840$ & $67392$ & $64800$ & $11340$ & $\mathbf{0}$ & $\mathbf{0}$ & $0$ & $0$ & $0$ & $0$ \\
+$W_{128}$ blue ($K_5$, $/128^4$) & $116476$ & $720$ & $23760$ & $190800$ & $480060$ & $475200$ & $576360$ & $\mathbf{0}$ & $\mathbf{0}$ & $\mathbf{0}$ & $\mathbf{0}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Numerical stationarity and exact evaluation.}
+Numerically, $\Phi_{4,5}(p)$ is minimized on $[0,1]$ at $p^* = 0.017360678357604\ldots$ with $\Phi_{4,5}(p^*) = 0.007859723600400\ldots$. Numerical evaluation of the $64 \times 64$ gradient $\nabla_W \Phi_{4,5}(W)$ at $W = W_{64}(p^*)$ indicates first-order Karush--Kuhn--Tucker (KKT) stationarity across all $2{,}080$ independent edge variables of $[0,1]^{64 \times 64}$: $\partial \Phi_{4,5}/\partial W_{uv} \approx +4.623 \times 10^{-6} > 0$ on every diagonal entry ($W_{uv} = 0$), $\partial \Phi_{4,5}/\partial W_{uv} = 0$ on every anisotropic entry ($W_{uv} = p^*$), and $\partial \Phi_{4,5}/\partial W_{uv} \approx -1.130 \times 10^{-5} < 0$ on every nonzero isotropic entry ($W_{uv} = 1$). Evaluating~\eqref{eq:red64}--\eqref{eq:blue64} exactly at the simple rational $p = 5/288 = 0.01736111\ldots$ (edge density $221/512 \approx 0.431641$) yields $t(K_4, W_{64}(5/288)) \approx 0.001928679$, $t(K_5, 1 - W_{64}(5/288)) \approx 0.005931045$, and
+\[
+\Phi_{4,5}\!\left(\frac{5}{288}\right) = \frac{33286321197541737526685567}{4235049842663352018394939392} = 0.007859723600469\ldots < 0.00785973,
+\]
+lying within $6.9 \times 10^{-14}$ of $\Phi_{4,5}(p^*)$.
+
+\section{Proof of Theorem~\ref{thm:c45_128} (\texorpdfstring{$128$}{128}-Block Bipartite Elliptic Graphon)}\label{sec:bip128}
+
+Even though $W_{64}(p^*)$ is first-order KKT-stationary in $[0,1]^{64 \times 64}$, splitting each block into two halves permits a \emph{bipartite correlation} on the anisotropic $p$-edges that eliminates all $p$-triangles. On $U_{128} := \Z_2 \times \F_2^6$ ($|U_{128}| = 128$), define for $p \in [0,1]$:
+\begin{equation}\label{eq:W128}
+W_{128}(p)\bigl((a,u), (b,v)\bigr) :=
+\begin{cases}
+0 & \text{if } u = v, \\
+1 & \text{if } u \ne v \text{ and } Q^-(u \oplus v) = 0, \\
+0 & \text{if } a = b \text{ and } Q^-(u \oplus v) = 1, \\
+p & \text{if } a \ne b \text{ and } Q^-(u \oplus v) = 1.
+\end{cases}
+\end{equation}
+The average edge density is $d(W_{128}(p)) = (54 + 36p)/128 = (27 + 18p)/64$, matching $d(W_{64}(q))$ identically upon setting $p = 2q$. Because $W_{128}(p)$ is invariant under translations of $\Z_2 \times \F_2^6$ and under reflections $(a, u) \mapsto (a, r_w(u))$ ($Q^-(w) = 1$), fixing $x_0 = (0,0)$ and applying Proposition~\ref{prop:orbits_m} collapses the sums over $(\F_2^6)^3$ to the exact same $138$ $\Om$-orbits.
+
+\paragraph{Bipartite degree collapse and strict improvement over $W_{64}$.}
+Every pair of weight $p$ in $W_{128}(p)$ connects a coordinate with $a = 0$ to one with $b = 1$. For any $k$-tuple $((a_1,u_1),\dots,(a_k,u_k)) \in U_{128}^k$ (even with repeated vertices), partitioning the index set $\{1,\dots,k\}$ into $m_0$ indices with $a_i = 0$ and $m_1 = k - m_0$ indices with $a_i = 1$ allows at most $m_0 m_1 \le \lfloor k^2/4 \rfloor$ unordered cross-part index pairs $\{i, j\}$ with $a_i \ne a_j$—hence at most $4$ for $k = 4$ and at most $6$ for $k = 5$. Consequently, the exact histograms in Table~\ref{tab:histograms} satisfy $N_5^{(4)} = N_6^{(4)} = 0$ and $N_7^{(5)} = N_8^{(5)} = N_9^{(5)} = N_{10}^{(5)} = 0$, collapsing $t(K_4, W_{128}(p))$ to degree~$4$ and $t(K_5, 1 - W_{128}(p))$ to degree~$6$ (equations~\eqref{eq:red128}--\eqref{eq:phi128}).
+
+Comparing $\Phi_{4,5}^{\mathrm{bip}}(2q)$ against $\Phi_{4,5}(q)$ at equal edge density makes the mechanism transparent:
+\[
+\Phi_{4,5}^{\mathrm{bip}}(2q) - \Phi_{4,5}(q) = -\frac{17370}{2^{20}}\,q^3 - \frac{1654830}{2^{22}}\,q^4 + O(q^5).
+\]
+Under uniformly random $\Z_2$-labels, every acyclic pattern of $d$ edges survives bipartization with probability $2^{-d}$, so substituting $p = 2q$ preserves the constant, linear, and quadratic terms of both $t(K_4, W)$ and $t(K_5, 1-W)$ identically, while annihilating $p$-triangles shifts the cubic coefficient by $-69120/2^{20}$ in $t(K_4, W)$ and $+51750/2^{20}$ in $t(K_5, 1-W)$ for a net reduction of $-17370/2^{20}$.
+
+\paragraph{Exact evaluation at $p = 4/115$.}
+Numerically,~\eqref{eq:phi128} achieves its minimum on $[0,1]$ near $p^* \approx 0.03478447$ with $\Phi_{4,5}^{\mathrm{bip}}(p^*) \approx 0.007859601269162$. Choosing $p = 4/115 = 0.0347826\ldots$ (edge density $3177/7360 \approx 0.431658$) gives $t(K_4, W_{128}(4/115)) \approx 0.001929954$, $t(K_5, 1 - W_{128}(4/115)) \approx 0.005929647$, and
+\[
+\Phi_{4,5}^{\mathrm{bip}}\!\left(\frac{4}{115}\right) = \frac{61001069290471937}{7761344017203200000} = 0.007859601269479\ldots < 0.007859602,
+\]
+lying within $3.17 \times 10^{-13}$ of $\Phi_{4,5}^{\mathrm{bip}}(p^*)$. Applying Corollary~\ref{cor:offdiag_asymp} completes the proof of Theorem~\ref{thm:c45_128}.
+
+\section{Formal Verification in Lean~4 and Exact Faithfulness Audit}\label{sec:lean}
+
+Every definition, proposition, general polynomial identity (for all $p \in [0,1]$), and rational record bound in this paper is formally verified end-to-end in \textbf{Lean~4 (v4.31.0) + Mathlib} and released under the MIT license at
+\begin{center}
+\url{https://github.com/lluiseriksson/offdiag-ramsey-multiplicity-k4-k5} \quad (tag \texttt{v1.0.0}).
+\end{center}
+
+\paragraph{Core definitions and headline theorem signatures.}
+To allow direct inspection of definitional faithfulness from this manuscript alone, the core definitions in \texttt{OffDiagRamsey/Defs.lean} (rendered in ASCII; the repository uses standard Lean~4 Unicode notation) are:
+{\footnotesize
+\begin{verbatim}
+def cliqueCount (s : Nat) {N : Nat} (G : SimpleGraph (Fin N))
+    [DecidableRel G.Adj] : Nat :=
+  (Finset.univ.filter fun S : Finset (Fin N) =>
+    S.card = s /\ G.IsClique (S : Set (Fin N))).card
+
+noncomputable def offDiagDensity (s t : Nat) {N : Nat}
+    (G : SimpleGraph (Fin N)) [DecidableRel G.Adj] : Real :=
+  (cliqueCount s G : Real) / (Nat.choose N s : Real) +
+  (cliqueCount t G^c : Real) / (Nat.choose N t : Real)
+
+def IsOffDiagRamseyMultUpperBound (s t : Nat) (c : Real) : Prop :=
+  forall eps > 0, exists N0, forall N >= N0,
+    exists (G : SimpleGraph (Fin N)) (_ : DecidableRel G.Adj),
+      offDiagDensity s t G <= c + eps
+\end{verbatim}
+}
+The seven headline theorems across \texttt{Defs.lean} and \texttt{EvalElliptic.lean} have signatures:
+{\footnotesize
+\begin{verbatim}
+theorem limit_le_of_isOffDiagRamseyMultUpperBound {s t : Nat} {c L : Real}
+    (h : IsOffDiagRamseyMultUpperBound s t c)
+    (hlim : Tendsto (minOffDiagDensity s t) atTop (nhds L)) : L <= c
+
+theorem offdiag_k4_k5_elliptic_poly (p : Real) (hp : 0 <= p /\ p <= 1) :
+    IsOffDiagRamseyMultUpperBound 4 5 (Phi45 p)
+theorem offdiag_k4_k5_elliptic_exact :
+    IsOffDiagRamseyMultUpperBound 4 5
+      (33286321197541737526685567 / 4235049842663352018394939392)
+theorem offdiag_k4_k5_elliptic_record :
+    IsOffDiagRamseyMultUpperBound 4 5 (785973 / 100000000)
+
+theorem offdiag_k4_k5_bipartite_poly (p : Real) (hp : 0 <= p /\ p <= 1) :
+    IsOffDiagRamseyMultUpperBound 4 5 (Phi45Bip p)
+theorem offdiag_k4_k5_bipartite_exact :
+    IsOffDiagRamseyMultUpperBound 4 5
+      (61001069290471937 / 7761344017203200000)
+theorem offdiag_k4_k5_bipartite_record :
+    IsOffDiagRamseyMultUpperBound 4 5 (7859602 / 1000000000)
+\end{verbatim}
+}
+
+\begin{table}[ht]
+\centering
+\small
+\caption{Module architecture of the Lean~4 formalization (\texttt{OffDiagRamsey}).}
+\label{tab:lean}
+\smallskip
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{9.8cm}@{}}
+\toprule
+File & Formalized Content \\
+\midrule
+\texttt{Defs.lean} & \texttt{cliqueCount}, \texttt{offDiagDensity}, \texttt{IsOffDiagRamseyMultUpperBound}, and \texttt{limit\_le\_of\_isOffDiagRamseyMultUpperBound} \\
+\texttt{FirstMoment.lean} & Off-diagonal finite product-Bernoulli first-moment theorem \texttt{exists\_graph\_offDiag\_le} (Proposition~\ref{prop:offdiag_fm}) and \texttt{graphon\_isOffDiagRamseyMultUpperBound} (Corollary~\ref{cor:offdiag_asymp}) \\
+\texttt{Ortho6Minus.lean} & Elliptic quadratic form \texttt{Q6m}, reflections \texttt{refl6m}, Lemma~\ref{lem:refl_m}, verification of $1{,}216$ reflection words of length $\le 2$, and polymorphic \texttt{sum\_f2\_6\_cube\_eq\_orbs3m} (Proposition~\ref{prop:orbits_m}) \\
+\texttt{EvalElliptic.lean} & Compact degree-histogram evaluator \texttt{Hist11} with $64$-bit mask \texttt{q6mMask = 0x8777877787777888} ($36$ set bits), kernel \texttt{rfl} certification of Table~\ref{tab:histograms}, and proofs of Theorems~\ref{thm:c45_64} and~\ref{thm:c45_128} for all $p \in [0,1]$ \\
+\texttt{CheckAxioms.lean} & \texttt{\#print axioms} audit of all seven headline theorems \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Strict kernel-only trust boundary and independent Python check.}
+Every finite calculation in \texttt{Ortho6Minus.lean} and \texttt{EvalElliptic.lean} is checked strictly inside the Lean~4 kernel (\texttt{rfl}/\texttt{decide}, completing in under $1$~minute total), with \textbf{zero \texttt{native\_decide}}, \textbf{zero \texttt{sorry}}, \textbf{zero \texttt{admit}}, \textbf{zero custom axioms}, and \textbf{zero compiler warnings}. Running \texttt{lake env lean CheckAxioms.lean} confirms that all seven headline theorems depend exclusively on \texttt{[propext, Classical.choice, Quot.sound]}. Independently of the $138$-orbit reduction, the zero-dependency Python script \texttt{verify\_records.py} (using \texttt{fractions.Fraction}) verifies both polynomials at $11$ rational interpolation points via direct matrix-vector contraction using only the $3$-orbit partition of $v_1 \in \F_2^6$, confirming both rational records identically in under $5$~seconds.
+
+\section{Concluding Remarks}\label{sec:concluding}
+
+Together with~\cite{Eriksson2026diag}, our constructions exhibit a striking geometric contrast: the \emph{hyperbolic} orthogonal space $O^+(6,2)$ yields improved symmetric diagonal bounds ($c_4, c_5$), whereas the \emph{elliptic} orthogonal space $\Om$ ($\mathrm{SRG}(64, 27, 10, 12)$) yields an improved asymmetric off-diagonal bound for $c_{4,5}$, with bipartite edge-weight perturbation strictly lowering higher-order clique contributions. The exact value of $c_{4,5}$ remains open within $(0.007688, 0.007859602)$; closing this remaining interval via stronger flag-algebra SDP hierarchies or higher-dimensional continuous orthogonal graphons remains an intriguing open problem.
+
+\section*{AI Assistance Disclosure and Code Availability}
+
+This research was conducted by Lluis Eriksson with AI assistance from \textbf{Google Antigravity} for continuous graphon search, $\Om$ reflection-word synthesis, Lean~4 formalization, and manuscript drafting. All mathematical claims, exact polynomial identities, and rational bounds are independently machine-checked by the Lean~4 kernel (\texttt{v4.31.0}) and by the standalone Python verifier. Complete source code and continuous-integration logs are publicly available under the MIT License at \url{https://github.com/lluiseriksson/offdiag-ramsey-multiplicity-k4-k5} (tag \texttt{v1.0.0}).
+
+\begin{thebibliography}{10}
+
+\bibitem{Erdos1962}
+P.~Erd\H{o}s.
+\newblock On the number of complete subgraphs contained in certain graphs.
+\newblock \emph{Magyar Tudom\'anyos Akad\'emia Matematikai Kutat\'o Int\'ezet\'enek K\"ozlem\'enyei}, 7(3):459--464, 1962.
+
+\bibitem{Eriksson2026diag}
+L.~Eriksson.
+\newblock Improved upper bounds and first Lean~4 formalization for the Ramsey multiplicity of $K_4$ and $K_5$ via orthogonal graphons.
+\newblock \emph{AIRR.SCIENCE}, ARR-2026-2C4QWMJXCK971VNZ (v1), November 2026.
+
+\bibitem{Goodman1959}
+A.~W. Goodman.
+\newblock On sets of acquaintances and strangers at any party.
+\newblock \emph{The American Mathematical Monthly}, 66(9):778--783, 1959.
+
+\bibitem{Parczyk2025}
+O.~Parczyk, S.~Pokutta, C.~Spiegel, and T.~Szab\'o.
+\newblock New Ramsey multiplicity bounds and search heuristics.
+\newblock \emph{Foundations of Computational Mathematics}, 25:1777--1814, 2025 (arXiv:2206.04036v3).
+
+\bibitem{Thomason1989}
+A.~Thomason.
+\newblock A disproof of a conjecture of Erd\H{o}s in Ramsey theory.
+\newblock \emph{Journal of the London Mathematical Society}, 2(2):246--255, 1989.
+
+\bibitem{Thomason1997}
+A.~Thomason.
+\newblock Graph products and monochromatic multiplicities.
+\newblock \emph{Combinatorica}, 17(1):125--134, 1997.
+
+\end{thebibliography}
+
+\end{document}
