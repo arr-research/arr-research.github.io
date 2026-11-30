@@ -237,7 +237,7 @@ def install(app, a):
         row = load_case(submission_id)
         db = a.get_db()
         from services.intake.originality import latest as latest_originality_review, ready as originality_ready
-        from services.intake.submission_permissions import get as get_upfront_permission
+        from services.intake.submission_permissions import doi_authorized, get as get_upfront_permission, permits_doi
 
         plan = current_plan(submission_id)
         reviews = db.execute(
@@ -297,13 +297,17 @@ def install(app, a):
                 },
                 "upfront_permissions": (
                     {
+                        "policy_version": json.loads(upfront["policy_json"]).get("version"),
                         "license": upfront["license"],
                         "authorized_at": upfront["authorized_at"],
                         "providers": json.loads(upfront["policy_json"]).get("providers", []),
+                        "doi_registration": permits_doi(upfront),
+                        "doi_providers": json.loads(upfront["policy_json"]).get("doi_providers", []),
                     }
                     if upfront
                     else None
                 ),
+                "doi_registration_authorized": doi_authorized(db, row, upfront),
                 "publication_permission": dict(permission) if permission else None,
                 "assessment_plan": (
                     {

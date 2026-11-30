@@ -2,8 +2,9 @@
 import hashlib
 import json
 
-VERSION = 'AIRR-SEND-1.0'
+VERSION = 'AIRR-SEND-1.1'
 PROVIDERS = ('OpenAI', 'Anthropic', 'Google', 'OpenRouter')
+DOI_PROVIDERS = ('Zenodo (CERN)', 'DataCite')
 NOTICE = ("AIRR may send this manuscript to OpenAI, Anthropic, Google or OpenRouter "
           "for AI assessment and originality checking, using models selected by the editor. "
           "OpenRouter may route it to the named providers only. AIRR must use services with "
@@ -13,15 +14,26 @@ NOTICE = ("AIRR may send this manuscript to OpenAI, Anthropic, Google or OpenRou
           "the actual provider, model and service controls in your case. Your PDF, author credit, "
           "metadata, assessments and editorial decisions may be published worldwide after checks, "
           "as a Working paper or Accepted record under the selected manuscript license. "
-          "Metadata is CC0. Third-party material retains its own rights. Submission does not "
-          "guarantee acceptance or publication. Check decisions and requests with your secret key; "
-          "no email or further permission click is required within this scope. Submitted PDFs, "
-          "reports and citation history are preserved; withdrawal changes status without erasure.")
+          "If published after checks, AIRR may also deposit this exact PDF and its bibliographic "
+          "metadata (title, public author credit, abstract, subjects, license and canonical AIRR "
+          "links) with Zenodo (operated by CERN) and DataCite to mint and assign a permanent DOI, "
+          "and syndicate metadata to scholarly indexes. Metadata is CC0. Third-party material "
+          "retains its own rights. Submission does not guarantee acceptance, publication or DOI "
+          "assignment. Check decisions and requests with your secret key; no email or further "
+          "permission click is required within this scope. Submitted PDFs, reports, citation "
+          "history and minted DOIs are preserved; withdrawal changes status without erasing "
+          "published copies or DOIs.")
 LICENSES = {'CC-BY-4.0', 'CC-BY-SA-4.0', 'CC0-1.0'}
 
 
 def policy():
-    value = dict(version=VERSION, providers=list(PROVIDERS), notice=NOTICE)
+    value = dict(
+        version=VERSION,
+        providers=list(PROVIDERS),
+        doi_registration=True,
+        doi_providers=list(DOI_PROVIDERS),
+        notice=NOTICE,
+    )
     value['hash'] = hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
     return value
 
@@ -63,3 +75,24 @@ def get(db, row):
 def permits(saved, providers):
     allowed = {name.casefold() for name in json.loads(saved['policy_json'])['providers']}
     return all(item['provider'].strip().casefold() in allowed for item in providers)
+
+
+def permits_doi(saved):
+    if not saved:
+        return False
+    return bool(json.loads(saved['policy_json']).get('doi_registration'))
+
+
+def doi_authorized(db, row, upfront=None):
+    saved = upfront if upfront is not None else get(db, row)
+    if permits_doi(saved):
+        return True
+    audit = db.execute(
+        "SELECT detail_json FROM audit_log WHERE event='publication_permission_recorded' "
+        "AND submission_id=? ORDER BY id DESC LIMIT 1",
+        (row['id'],),
+    ).fetchone()
+    if not audit:
+        return False
+    detail = json.loads(audit['detail_json'])
+    return detail.get('sha256') == row['sha256'] and detail.get('doi_registration') is True
