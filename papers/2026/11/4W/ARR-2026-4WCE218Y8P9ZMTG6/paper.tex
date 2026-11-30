@@ -1,0 +1,546 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[dvipsnames]{xcolor}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,citecolor=NavyBlue,urlcolor=NavyBlue]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ex}{\operatorname{ex}}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\Stab}{\operatorname{Stab}}
+\newcommand{\Emb}{\operatorname{Emb}}
+\newcommand{\Wglued}{W_{\mathrm{glued}}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+
+\title{\textbf{Breaking the $3/5$ Barrier for Erd\H{o}s Problem \#86:\\
+A Formally Verified Flag-Algebra Bound on $\ex(Q_n, C_4)$}}
+
+\author{Lluis Eriksson\\[4pt]
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{November 30, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In 1984, Paul Erd\H{o}s conjectured that every subgraph of the $n$-dimensional hypercube $Q_n$ containing at least $(\tfrac{1}{2}+\varepsilon)\,e(Q_n)$ edges must contain a $4$-cycle $C_4$ for all sufficiently large $n$ (Erd\H{o}s Problem \#86). Since Rahil Baber's 2012 flag-algebra breakthrough establishing the asymptotic Tur\'an density bound $\pi_e(Q_2) \le 0.60318$, the $3/5 = 0.6$ threshold has stood unbroken for fourteen years. We break the $3/5$ barrier and establish a new world record:
+\[
+\pi_e(Q_2) \;\le\; \frac{11{,}982{,}606{,}913}{20{,}000{,}000{,}000} \;=\; 0.59913034565 \;<\; \frac{3}{5}.
+\]
+Furthermore, we prove an explicit finite-$n$ upper bound valid for every $n \ge 4$: every $C_4$-free subgraph $H \subseteq Q_n$ satisfies
+\[
+|E(H)| \;\le\; \left(\frac{11{,}982{,}606{,}913}{20{,}000{,}000{,}000} + \frac{14{,}485{,}953{,}995}{10{,}000{,}000{,}000\,(n - 3)}\right) n\,2^{n-1}.
+\]
+In particular, for every integer $n \ge 1669$, every subgraph of $Q_n$ with at least $\frac{3}{5}\,n\,2^{n-1}$ edges contains a $C_4$.
+
+Our proof introduces a compact connected partial $4$-cube universe, the glued cube $\Wglued = Q_3 \cup_{Q_2} Q_3$ ($12$ vertices, $20$ edges, $36{,}579$ $C_4$-free orbit classes---$2.5\times$ smaller than Baber's $90{,}179$-class universe), combining un-greyed $Q_3$ flags over all five canonical $C_4$-free $Q_2$ types with three active four-dimensional double-coset averaging constraints ($14$ exact hyperoctahedral cancellations). The entire proof---including exact integer sum-of-squares verification, symmetry orbit lifting, double-coset cancellation, and the finite-$n$ and asymptotic theorems matching the official \texttt{formal-conjectures} statement---is formally verified in Lean~4 + Mathlib (\texttt{v4.31.0}) with zero \texttt{sorry}, zero \texttt{native\_decide}, and only the three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. Erd\H{o}s's full conjecture $\pi_e(Q_2)=1/2$ remains open.
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+Let $Q_n$ denote the $n$-dimensional hypercube graph with vertex set $\{0,1\}^n$ and $e(Q_n) = n\,2^{n-1}$ edges joining pairs of vertices that differ in exactly one coordinate. For any subgraph $F$, the hypercube Tur\'an number $\ex(Q_n, F)$ is the maximum number of edges in a subgraph $H \subseteq Q_n$ containing no copy of $F$. In 1984, Paul Erd\H{o}s~\cite{Erdos1984} asked for the asymptotic edge density of $C_4$-free subgraphs of $Q_n$ (where $C_4 \cong Q_2$ is the $4$-cycle), offering a \$100 prize for proving that
+\[
+\pi_e(Q_2) \;:=\; \limsup_{n \to \infty} \frac{\ex(Q_n, C_4)}{e(Q_n)} \;=\; \frac{1}{2}.
+\]
+This question is recorded as Erd\H{o}s Problem \#86~\cite{ErdosProblems86} and formalized in Google DeepMind's \texttt{formal-conjectures} benchmark~\cite{FormalConjectures}. On the lower-bound side, partitioning $Q_n$ by edge parity yields $\ex(Q_n, C_4) \ge \frac{1}{2} e(Q_n)$, and Brass, Harborth, and Nienborg~\cite{BrassHarborthNienborg1995} improved this to $\ex(Q_n, C_4) \ge \frac{1}{2}\bigl(1 + n^{-1/2} - o(n^{-1/2})\bigr) e(Q_n)$, matching Erd\H{o}s's conjectured asymptotic density $1/2$.
+
+Upper bounds on $\pi_e(Q_2)$ have progressed slowly over four decades (Table~\ref{tab:history}). Chung~\cite{Chung1992} established $\pi_e(Q_2) \le 0.62284$ (and also proved $\pi_e(C_{2k}) = 0$ for all even $k \ge 4$, i.e., $C_{4m}$ with $m \ge 2$; see also Conlon~\cite{Conlon2010} for odd-$k$ even-cycle Tur\'an bounds in $Q_n$); Thomason and Wagner~\cite{ThomasonWagner2009} refined Chung's method to $0.62256$. Adapting Razborov's flag-algebra calculus~\cite{Razborov2007} to hypercube subgraphs, Baber~\cite{Baber2012} (and independently Balogh, Hu, Lidick\'y, and Liu~\cite{BHLL2014}) obtained $0.60680$ using $Q_3$ flags, and Baber~\cite{Baber2012} pushed the bound to $0.60318$ via a partial $4$-cube construction with three deleted edges ($90{,}179$ orbit classes). Despite extensive interest over the subsequent fourteen years, no proof has broken the $3/5 = 0.60000$ barrier, nor has any prior upper bound on $\ex(Q_n, C_4)$ been machine-verified in an interactive theorem prover.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\caption{Historical progression of upper bounds on $\pi_e(Q_2) = \limsup_{n\to\infty} \ex(Q_n, C_4) / e(Q_n)$.}
+\label{tab:history}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Year & Authors & Upper bound & Method / Verification \\
+\midrule
+1992 & Chung~\cite{Chung1992} & $0.62284$ & Local double counting \\
+2009 & Thomason--Wagner~\cite{ThomasonWagner2009} & $0.62256$ & Refined $Q_3$ counting \\
+2012/14 & Baber~\cite{Baber2012}; BHLL~\cite{BHLL2014} & $0.60680$ & Flag algebras on $Q_3$ \\
+2012 & Baber~\cite{Baber2012} & $0.60318$ & Partial $Q_4$ ($90{,}179$ orbits, float SDP) \\
+\textbf{2026} & \textbf{This work} & $\mathbf{0.59913034565 < 3/5}$ & \textbf{$\Wglued$ ($36{,}579$ orbits), Lean~4} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In this paper, we break the $3/5$ barrier with an exact, fully explicit finite-$n$ theorem whose entire proof is checked by the Lean~4 kernel.
+
+\begin{theorem}[Exact Finite-$n$ Bound for Erd\H{o}s Problem \#86]
+\label{thm:finite}
+For every integer $n \ge 4$ and every $C_4$-free subgraph $H \subseteq Q_n$,
+\begin{equation}
+\label{eq:finite-int}
+20{,}000{,}000{,}000\,(n - 3)\,|E(H)| \;\le\; \bigl(11{,}982{,}606{,}913\,(n - 3) + 28{,}971{,}907{,}990\bigr)\,n\,2^{n-1}.
+\end{equation}
+Equivalently,
+\begin{equation}
+\label{eq:finite-real}
+|E(H)| \;\le\; \left(\frac{11{,}982{,}606{,}913}{20{,}000{,}000{,}000} + \frac{14{,}485{,}953{,}995}{10{,}000{,}000{,}000\,(n - 3)}\right) n\,2^{n-1}.
+\end{equation}
+\end{theorem}
+
+Because the error term in~\eqref{eq:finite-real} is completely explicit, we immediately obtain a concrete finite-dimensional threshold strictly below $3/5$ without any asymptotic $\varepsilon$.
+
+\begin{corollary}[Explicit Breakthrough Below $3/5$]
+\label{cor:three-fifths}
+For every integer $n \ge 1669$, every subgraph $H \subseteq Q_n$ with
+\[
+|E(H)| \;\ge\; \frac{3}{5}\,n\,2^{n-1}
+\]
+contains a copy of $C_4$.
+\end{corollary}
+
+\begin{proof}
+Suppose $n \ge 1669$ and $H \subseteq Q_n$ is $C_4$-free. Since $12{,}000{,}000{,}000 - 11{,}982{,}606{,}913 = 17{,}393{,}087$ and
+\[
+17{,}393{,}087 \cdot (n - 3) \;\ge\; 17{,}393{,}087 \cdot 1666 \;=\; 28{,}976{,}882{,}942 \;>\; 28{,}971{,}907{,}990,
+\]
+inequality~\eqref{eq:finite-int} implies
+\[
+20{,}000{,}000{,}000\,(n - 3)\,|E(H)| \;<\; 12{,}000{,}000{,}000\,(n - 3)\,n\,2^{n-1}.
+\]
+Dividing both sides by $4{,}000{,}000{,}000\,(n - 3) > 0$ gives $5\,|E(H)| < 3\,n\,2^{n-1}$, i.e., $|E(H)| < \frac{3}{5}\,n\,2^{n-1}$.
+\end{proof}
+
+\begin{corollary}[Asymptotic Record in \texttt{formal-conjectures} Form]
+\label{cor:asymptotic}
+For every $\varepsilon > 0$, there exists $N(\varepsilon)$ such that for every $n \ge N(\varepsilon)$ and every subgraph $H \subseteq Q_n$, if
+\[
+|E(H)| \;\ge\; \left(\frac{11{,}982{,}606{,}913}{20{,}000{,}000{,}000} + \varepsilon\right) n\,2^{n-1},
+\]
+then $H$ contains a copy of $C_4$. In particular,
+\[
+\pi_e(Q_2) \;\le\; \frac{11{,}982{,}606{,}913}{20{,}000{,}000{,}000} \;=\; 0.59913034565 \;<\; \frac{29{,}957}{50{,}000} \;=\; 0.59914 \;<\; \frac{3}{5}.
+\]
+\end{corollary}
+
+\begin{remark}[Scope and Open Status of the Full Conjecture]
+Our bound improves Baber's 2012 record ($0.60318$) by $0.00405$, closing roughly $3.9\%$ of the remaining gap to $1/2$ and crossing the $3/5$ barrier for the first time. Erd\H{o}s's full conjecture $\pi_e(Q_2) = 1/2$ (and its \$100 prize) remains open.
+\end{remark}
+
+\section{The Glued Partial \texorpdfstring{$4$-Cube Architecture $\Wglued$}{4-Cube Architecture W\_glued}}
+
+A central bottleneck in hypercube flag algebras is combinatorial explosion at dimension~$4$: the full $4$-cube $Q_4$ has $32$ edges and over $10^7$ $C_4$-free subgraphs up to $\Aut(Q_4)$, far beyond standard semidefinite programming (SDP) solvers. To remain tractable, Baber~\cite{Baber2012} deleted three edges from $Q_4$ and ``greyed out'' edges in the flag algebra basis, arriving at a universe of $90{,}179$ orbit classes and an upper bound of $0.60318$.
+
+Our key structural observation is that \emph{removing an entire $2$-face of vertices} from $Q_4$ produces a far cleaner, strictly more informative flag-algebra universe with $2.5\times$ fewer orbits.
+
+\begin{definition}[The Glued Partial $4$-Cube $\Wglued$]
+Identify the vertices of $Q_4$ with $\{0,1,\dots,15\}$ via binary expansion $v = \sum_{b=0}^{3} v_b 2^b$ ($v_b \in \{0,1\}$). Define $\Wglued \subset Q_4$ to be the induced subgraph on the $12$ vertices
+\[
+V(\Wglued) \;=\; \{v \in \{0,1\}^4 : (v_2, v_3) \neq (1,1)\} \;=\; \{0,1,\dots,11\}.
+\]
+\end{definition}
+
+Geometrically, $\Wglued$ is the union of two full $3$-cubes
+\[
+Q_3^{(a)} = \{v : v_3 = 0\} = \{0,\dots,7\}, \qquad Q_3^{(b)} = \{v : v_2 = 0\} = \{0,1,2,3,8,9,10,11\},
+\]
+glued along their common $2$-face $Q_2 = \{v : v_2 = v_3 = 0\} = \{0,1,2,3\}$ (Figure~\ref{fig:wglued}). It has:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+\item $|V(\Wglued)| = 12$ vertices and $|E(\Wglued)| = 20$ edges: $4$ edges in the shared $Q_2$, $8$ extension edges in $Q_3^{(a)} \setminus Q_2$, and $8$ extension edges in $Q_3^{(b)} \setminus Q_2$;
+\item $11$ active $4$-cycles ($6$ faces in $Q_3^{(a)}$ and $6$ faces in $Q_3^{(b)}$, sharing the bottom face $Q_2$);
+\item automorphism stabilizer $G_W := \Stab_{\Aut(Q_4)}(\Wglued) \cong \Aut(Q_2) \times \Z_2 \cong D_4 \times \Z_2$ of order $|G_W| = 16$, acting independently via $D_4$ on coordinates $\{0,1\}$ and by swapping coordinates $2 \leftrightarrow 3$ (exchanging $Q_3^{(a)}$ and $Q_3^{(b)}$).
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.88,
+  vtx/.style={circle,fill=NavyBlue!85,inner sep=1.7pt},
+  q2v/.style={circle,fill=BrickRed!85,inner sep=2.0pt},
+  q2e/.style={BrickRed!85,line width=1.4pt},
+  qae/.style={NavyBlue!85,line width=0.9pt},
+  qbe/.style={ForestGreen!80!black,line width=0.9pt},
+  lbl/.style={font=\scriptsize}
+]
+% Left panel: W_glued = Q_3^(a) cup_{Q_2} Q_3^(b)
+\begin{scope}[shift={(0,0)}]
+  \coordinate (v0) at (0,0);
+  \coordinate (v1) at (1.5,0);
+  \coordinate (v2) at (0.55,0.65);
+  \coordinate (v3) at (2.05,0.65);
+  % Q3a upward (coord 2)
+  \coordinate (v4) at (0,1.55);
+  \coordinate (v5) at (1.5,1.55);
+  \coordinate (v6) at (0.55,2.20);
+  \coordinate (v7) at (2.05,2.20);
+  % Q3b downward/right (coord 3)
+  \coordinate (v8) at (0,-1.55);
+  \coordinate (v9) at (1.5,-1.55);
+  \coordinate (v10) at (0.55,-0.90);
+  \coordinate (v11) at (2.05,-0.90);
+
+  % Q3a edges
+  \draw[qae] (v0)--(v4) (v1)--(v5) (v2)--(v6) (v3)--(v7);
+  \draw[qae] (v4)--(v5)--(v7)--(v6)--(v4);
+  % Q3b edges
+  \draw[qbe] (v0)--(v8) (v1)--(v9) (v2)--(v10) (v3)--(v11);
+  \draw[qbe] (v8)--(v9)--(v11)--(v10)--(v8);
+  % Shared Q2 edges
+  \draw[q2e] (v0)--(v1)--(v3)--(v2)--(v0);
+
+  \foreach \p/\t/\pos in {v0/0/left, v1/1/right, v2/2/above left, v3/3/right}
+    \node[q2v,label={[lbl]\pos:$\t$}] at (\p) {};
+  \foreach \p/\t/\pos in {v4/4/left, v5/5/right, v6/6/above left, v7/7/above right}
+    \node[vtx,label={[lbl]\pos:$\t$}] at (\p) {};
+  \foreach \p/\t/\pos in {v8/8/below left, v9/9/below right, v10/10/left, v11/11/right}
+    \node[vtx,fill=ForestGreen!80!black,label={[lbl]\pos:$\t$}] at (\p) {};
+
+  \node[font=\footnotesize\bfseries] at (1.02,-2.25) {(a) $\Wglued = Q_3^{(a)} \cup_{Q_2} Q_3^{(b)}$ ($20$ edges)};
+  \node[font=\scriptsize,NavyBlue] at (-0.85,1.35) {$Q_3^{(a)}$};
+  \node[font=\scriptsize,BrickRed] at (-0.75,0.25) {$Q_2$};
+  \node[font=\scriptsize,ForestGreen!80!black] at (-0.85,-1.25) {$Q_3^{(b)}$};
+\end{scope}
+
+% Right panel: the 3 double-coset overlap subgraphs S_1, S_2, S_3
+\begin{scope}[shift={(4.4,0.1)}]
+  % S1: Q3
+  \draw[rounded corners=4pt,fill=NavyBlue!5,draw=NavyBlue!40] (-0.30,0.82) rectangle (9.65,2.28);
+  \node[anchor=west,font=\footnotesize] at (-0.10,1.86) {\textbf{Family I ($\tau_1$: $v \mapsto v \oplus e_2$, 2 cosets, weight 8)}};
+  \node[anchor=west,font=\scriptsize] at (-0.10,1.44) {$S_1 = Q_3^{(a)}$ ($8$ vertices, $12$ edges), $|H_{\mathrm{stab},1}|=8$;};
+  \node[anchor=west,font=\scriptsize] at (-0.10,1.08) {maps shared face $Q_2 \leftrightarrow \{4,5,6,7\}$.};
+
+  % S2: P3 x P3
+  \draw[rounded corners=4pt,fill=BrickRed!5,draw=BrickRed!40] (-0.30,-0.78) rectangle (9.65,0.68);
+  \node[anchor=west,font=\footnotesize] at (-0.10,0.26) {\textbf{Family II ($\tau_2$: $(0,1) \leftrightarrow (2,3)$, 4 cosets, weight 4)}};
+  \node[anchor=west,font=\scriptsize] at (-0.10,-0.16) {$S_2 \cong P_3 \square P_3$ ($9$ vertices $\{0,1,2,4,5,6,8,9,10\}$);};
+  \node[anchor=west,font=\scriptsize] at (-0.10,-0.52) {$12$ edges, $|H_{\mathrm{stab},2}|=4$, paired with bit-permuted \texttt{tree256R}.};
+
+  % S3: Q3 + {8,9}
+  \draw[rounded corners=4pt,fill=ForestGreen!6,draw=ForestGreen!45] (-0.30,-2.38) rectangle (9.65,-0.92);
+  \node[anchor=west,font=\footnotesize] at (-0.10,-1.34) {\textbf{Family III ($\tau_3$: $1 \leftrightarrow 2$, 8 cosets, weight 2)}};
+  \node[anchor=west,font=\scriptsize] at (-0.10,-1.76) {$S_3 = Q_3^{(a)} \cup \{8,9\}$ (induced on $\{0,\dots,9\}$, $10$ vertices, $15$ edges);};
+  \node[anchor=west,font=\scriptsize] at (-0.10,-2.12) {$|H_{\mathrm{stab},3}|=2$, encoded in $15$-bit decision tree \texttt{tree32}.};
+\end{scope}
+\end{tikzpicture}
+\caption{(a) The glued partial $4$-cube $\Wglued = Q_3^{(a)} \cup_{Q_2} Q_3^{(b)}$ obtained by deleting the vertex face $\{12,13,14,15\}$ from $Q_4$. (b) The three active double-coset overlap families $S_r = \Wglued \cap \tau_r^{-1}(\Wglued)$ generating all $14$ exact global cancellation constraints over $\Emb_4(n)$.}
+\label{fig:wglued}
+\end{figure}
+
+Crucially, because $Q_3^{(a)}$ and $Q_3^{(b)}$ intersect precisely in $Q_2$ and share no other edges or $4$-cycles, a pair of $C_4$-free extensions $(m_a, m_b) \in \{0,\dots,255\}^2$ of a $C_4$-free $Q_2$-colouring $\sigma \in \{0,\dots,14\}$ yields a $C_4$-free colouring of $\Wglued$ \emph{if and only if} both $(\sigma, m_a)$ and $(\sigma, m_b)$ are individually $C_4$-free in $Q_3$. Thus, for each of the five canonical $D_4$-orbits of $C_4$-free $Q_2$ edge masks
+\[
+\sigma \;\in\; \{0,\, 1,\, 3,\, 6,\, 7\}
+\]
+(representing $0$ edges, $1$ edge, $2$ adjacent edges, $2$ opposite edges, and $3$ edges of $Q_2$, respectively), the set $\mathcal{F}_\sigma$ of \emph{full, un-greyed} $C_4$-free $Q_3$-extensions of $\sigma$ forms a complete flag basis whose Cartesian product $\mathcal{F}_\sigma \times \mathcal{F}_\sigma$ parametrizes every $C_4$-free colouring of $\Wglued$ with base type $\sigma$.
+
+\begin{table}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Exact flag-basis dimensions, symmetry groups, SOS certificate ranks, and canonical pair counts across all five canonical $C_4$-free $Q_2$ types $\sigma \in \{0,1,3,6,7\}$.}
+\label{tab:types}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Type $\sigma$ & $Q_2$ edges & $|\Aut(\sigma)|$ & $|\mathcal{F}_\sigma|$ & Rank $r_\sigma$ & Pairs $|\mathcal{F}_\sigma|^2$ & Canonical & Slices \\
+\midrule
+$\sigma_0$ (empty) & $0$ & $8$ & $240$ & $123$ & $57{,}600$ & $3{,}871$ & $3$ \\
+$\sigma_1$ ($K_2$) & $1$ & $2$ & $212$ & $116$ & $44{,}944$ & $11{,}463$ & $8$ \\
+$\sigma_3$ ($P_3$) & $2$ (adj.) & $2$ & $190$ & $92$ & $36{,}100$ & $9{,}241$ & $5$ \\
+$\sigma_6$ ($2K_2$) & $2$ (opp.) & $4$ & $187$ & $151$ & $34{,}969$ & $4{,}594$ & $4$ \\
+$\sigma_7$ ($P_4$) & $3$ & $2$ & $170$ & $60$ & $28{,}900$ & $7{,}410$ & $3$ \\
+\midrule
+\textbf{Total} & --- & --- & $\mathbf{999}$ & $\mathbf{542}$ & $\mathbf{202{,}513}$ & $\mathbf{36{,}579}$ & $\mathbf{23}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:types} records the exact combinatorial sizes. Across all five types, there are $999$ un-greyed $Q_3$-flags and $202{,}513$ ordered pairs, which collapse under $\Aut(\sigma) \times \Z_2$ (the action of $\Aut(\sigma)$ together with the swap $Q_3^{(a)} \leftrightarrow Q_3^{(b)}$) to exactly
+\[
+|\mathcal{H}(\Wglued)| \;=\; 3{,}871 + 11{,}463 + 9{,}241 + 4{,}594 + 7{,}410 \;=\; 36{,}579
+\]
+canonical $G_W$-orbits.
+
+\section{\texorpdfstring{Finite-$n$}{Finite-n} Embeddings and Exact Double-Coset Identities}
+
+Rather than appealing to abstract continuum graph limits (which leave finite-$n$ error terms implicit), we perform the entire averaging argument directly on the finite set of canonical $4$-cube embeddings in $Q_n$.
+
+\begin{definition}[Canonical Hypercube Embeddings]
+For $n \ge 4$, define the sets of canonical $4$-cube and $2$-cube embeddings into $Q_n$:
+\[
+\Emb_4(n) \;:=\; \{0,1\}^n \times \operatorname{Inj}([4], [n]), \qquad
+\Emb_2(n) \;:=\; \{0,1\}^n \times \operatorname{Inj}([2], [n]),
+\]
+where $\operatorname{Inj}([k],[n])$ is the set of injective maps $\mathrm{Fin}\,k \hookrightarrow \mathrm{Fin}\,n$. Clearly $|\Emb_4(n)| = 2^n n(n-1)(n-2)(n-3)$ and $|\Emb_2(n)| = 2^n n(n-1)$. Given $\Phi = (v_0, d) \in \Emb_4(n)$ and a $4$-bit vertex $x \in \{0,\dots,15\}$, the embedded vertex $\phi_\Phi(x) \in \{0,1\}^n$ is obtained from $v_0$ by flipping coordinate $d(k)$ whenever bit $k$ of $x$ is $1$.
+\end{definition}
+
+Each element $\psi = (\pi, m) \in \Aut(Q_4) = S_4 \ltimes \{0,1\}^4$ (order $384$, acting on $4$-bit vertices $x \in \{0,\dots,15\}$ by permuting bit positions via $\pi$ and XORing with $m$) induces a bijection $\Phi \mapsto \psi \cdot \Phi$ on $\Emb_4(n)$ defined by
+\[
+(\pi, m) \cdot (v_0, d) \;=\; \bigl(\phi_{(v_0,d)}(m),\, d \circ \pi\bigr)
+\]
+(a right action written in prefix notation, since $(d \circ \pi_2) \circ \pi_1 = d \circ (\pi_2 \circ \pi_1)$), satisfying $\phi_{\psi \cdot \Phi}(x) = \phi_\Phi(\psi(x))$ for every $\psi \in \Aut(Q_4)$ and $x \in \{0,\dots,15\}$. Because each $\psi \in \Aut(Q_4)$ is a bijection $\Emb_4(n) \xrightarrow{\sim} \Emb_4(n)$, we obtain the universal reindexing identity:
+\begin{equation}
+\label{eq:aut-inv}
+\sum_{\Phi \in \Emb_4(n)} F(\psi \cdot \Phi) \;=\; \sum_{\Phi \in \Emb_4(n)} F(\Phi)
+\qquad \text{for every } F : \Emb_4(n) \to \Z.
+\end{equation}
+
+\begin{lemma}[Exact Edge Counting on $\Wglued$]
+\label{lem:edgesW}
+Let $n \ge 4$ and $H \subseteq Q_n$. Define $e_W(H, \Phi)$ to be the number of edges of $H$ among the $20$ edges of $\phi_\Phi(\Wglued)$. Then
+\begin{equation}
+\label{eq:edgesW}
+\sum_{\Phi \in \Emb_4(n)} e_W(H, \Phi) \;=\; 40\,(n-1)(n-2)(n-3)\,|E(H)|.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For the canonical edge $(0,1)$, factoring $d \in \operatorname{Inj}([4],[n])$ by its first coordinate $d(0)$ and the remaining $3$ directions yields $(n-1)(n-2)(n-3)$ extensions per ordered pair $(v_0, d(0))$, so summing $\mathbf{1}[\phi_\Phi(0)\phi_\Phi(1) \in E(H)]$ over $\Emb_4(n)$ yields $(n-1)(n-2)(n-3) \sum_{v \in Q_n} \deg_H(v) = 2(n-1)(n-2)(n-3)|E(H)|$. Each of the $20$ edges of $\Wglued$ is mapped from $(0,1)$ by an element of $\Aut(Q_4)$; applying~\eqref{eq:aut-inv} twenty times yields~\eqref{eq:edgesW}.
+\end{proof}
+
+A pure $Q_3$ flag-algebra SDP over $\Wglued$ would ignore the fact that $\Wglued$ embeds inside $Q_4$ in multiple overlapping ways. The key mechanism that pushes the bound from $0.60680$ past $0.60318$ and below $3/5$ is the addition of \emph{double-coset linear constraints}: for any $\tau \in \Aut(Q_4) \setminus G_W$ and any function $f : \{0,1\}^{E(S_\tau)} \to \Z$ defined on the overlap subgraph $S_\tau = \Wglued \cap \tau^{-1}(\Wglued)$, the $G_W$-averaged difference
+\[
+\Delta_\tau[f](\Phi) \;:=\; \sum_{g \in G_W} \Bigl( f\bigl(H|_{\phi_\Phi(g(S_\tau))}\bigr) - f\bigl(H|_{\phi_\Phi(g(\tau(S_\tau)))}\bigr) \Bigr)
+\]
+is manifestly $G_W$-invariant on $\Wglued$, and yet sums identically to $0$ over $\Emb_4(n)$ by~\eqref{eq:aut-inv} applied to each $\psi_g = g \tau g^{-1} \in \Aut(Q_4)$!
+
+When $\tau$ is an involution ($\tau^2 = \mathrm{id}$) satisfying $\tau H_{\mathrm{stab},\tau} \tau^{-1} = H_{\mathrm{stab},\tau}$ for the overlap stabilizer $H_{\mathrm{stab},\tau} := \{h \in G_W : h(S_\tau) = S_\tau \text{ and } \tau h \tau^{-1} \in G_W\}$ and $f$ is $H_{\mathrm{stab},\tau}$-invariant, both sums in $\Delta_\tau[f]$ collapse identically over the same $|G_W / H_{\mathrm{stab},\tau}|$ left cosets multiplied by $|H_{\mathrm{stab},\tau}|$. Our dual certificate uses three active involutive double-coset families (Figure~\ref{fig:wglued}(b)), corresponding to:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \textbf{Family I ($\tau_1$: coordinate-2 flip, $S_1 = Q_3^{(a)}$, $12$ edges):} $|H_{\mathrm{stab},1}| = 8$, giving $2$ coset terms weighted by $8$, encoded in a $12$-bit binary decision tree \texttt{tree4} ($4{,}096$ leaves).
+\item \textbf{Family II ($\tau_2$: swap $(0,1) \leftrightarrow (2,3)$, $S_2 \cong P_3 \square P_3$, $12$ edges):} $|H_{\mathrm{stab},2}| = 4$, giving $4$ coset terms weighted by $4$, encoded in a $12$-bit tree \texttt{tree256} (together with its bit-permuted image \texttt{tree256R}).
+\item \textbf{Family III ($\tau_3$: transpose $1 \leftrightarrow 2$, $S_3 = Q_3^{(a)} \cup \{8,9\}$, $10$ vertices, $15$ edges):} $|H_{\mathrm{stab},3}| = 2$, giving $8$ coset terms weighted by $2$, encoded in a $15$-bit tree \texttt{tree32} ($32{,}768$ leaves).
+\end{enumerate}
+Splitting $\Delta = L(\Phi) - R(\Phi)$ into nonnegative shifted integer sums $L(\Phi), R(\Phi) \in \N$ across all $2 + 4 + 8 = 14$ cosets yields the exact identity (formalized as \texttt{sum\_emb4\_lin\_eq}):
+\begin{equation}
+\label{eq:lin-cancel}
+\sum_{\Phi \in \Emb_4(n)} L(H, \Phi) \;=\; \sum_{\Phi \in \Emb_4(n)} R(H, \Phi).
+\end{equation}
+
+\section{Exact Integer SOS Certificate and Proof of \texorpdfstring{Theorem~\ref{thm:finite}}{Theorem 1.1}}
+
+Solving the flag-algebra SDP on the $36{,}579$ $C_4$-free orbits of $\Wglued$ with all five un-greyed $Q_3$ flag blocks and the three double-coset families yields a floating-point upper bound of $0.5991279971$. To obtain a 100\% exact rational proof with zero floating-point trust, we construct an exact integer certificate with scaling parameters $S_V = 10^5$, $S_\mu = S_V^2 = 10^{10}$, and shift $M = 10^5$:
+
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+\item For each canonical type $\sigma \in \{0,1,3,6,7\}$, we compute a symmetric positive semidefinite Cholesky/eigendecomposition of the $\Aut(\sigma)$-invariant dual block $X_\sigma \approx U_\sigma^\top U_\sigma$, round the entries of $S_V U_\sigma$ to integers while preserving exact $\Aut(\sigma)$-invariance via orthogonal row actions, and store each column as a nonnegative \texttt{Nat} vector $v_{\sigma,i} \in \N^{r_\sigma}$ shifted by $+M = 100{,}000$. Concretely, for every generator $g \in \Aut(\sigma)$, the checker \texttt{checkVecAction} verifies coordinate-by-coordinate that $v_{\sigma,g(i)}$ is obtained from $v_{\sigma,i}$ by three exact shifted-integer orthogonal tags: tag~$0$ ($y_c = x_c$, i.e.\ $y_c - M = x_c - M$), tag~$1$ ($x_c + y_c = 2M$, i.e.\ $y_c - M = -(x_c - M)$), and tag~$2$ ($x_c = y_{c+1}$ and $x_{c+1} + y_c = 2M$, a $90^\circ$ rotation on the $2$-dimensional irreducible representation of $D_4$ for $\sigma = 0$). Each block preserves $\langle u, w \rangle_{\mathrm{signed}}$ identically (proved in \texttt{Symmetry.lean}).
+\item Define the exact signed inner product
+\[
+\langle u, w \rangle_{\mathrm{signed}} \;:=\; \sum_{c=1}^{r} (u_c - 10^5)(w_c - 10^5) \;=\; \sum_{c=1}^{r} u_c w_c + r \cdot 10^{10} - 10^5 \!\left(\sum_{c=1}^{r} u_c + \sum_{c=1}^{r} w_c\right).
+\]
+In the pointwise inequality~\eqref{eq:pointwise}, the negative cross term $80 \cdot 10^5 \bigl(\sum u_c + \sum w_c\bigr)$ is moved algebraically to the right-hand side so that \texttt{checkPairPacked} evaluates strictly in unsigned \texttt{Nat} arithmetic (\texttt{dotSimple}) with zero \texttt{Nat.sub} truncation and zero integer sign overhead.
+\item We round the dual multipliers $\mu$ for Families I--III (representing the $H_{\mathrm{stab},r}$-invariant dual functions $f_r : \{0,1\}^{E(S_r)} \to \R$ from the SDP) to integers scaled by $S_\mu = 10^{10}$, shift each table by a constant so all entries of \texttt{tree4}, \texttt{tree256}, \texttt{tree32} are nonnegative \texttt{Nat}s (shifts cancel identically between $L$ and $R$), and compute the exact worst-case integer upper bound
+\[
+B_{\mathrm{num}} \;=\; 479{,}304{,}276{,}520, \qquad
+C_{\mathrm{diag}} \;=\; \max_{\sigma, i} \langle v_{\sigma,i}, v_{\sigma,i} \rangle_{\mathrm{signed}} \;=\; 14{,}485{,}953{,}995.
+\]
+\end{itemize}
+
+\begin{proposition}[Pointwise Certificate Inequality]
+\label{prop:pointwise}
+For every $n \ge 4$, every $C_4$-free subgraph $H \subseteq Q_n$, and every canonical embedding $\Phi \in \Emb_4(n)$ with underlying $Q_2$-embedding $\theta$, remaining directions $(d_a, d_b)$, and canonicalized SOS vectors $V(H,\theta,d_a), V(H,\theta,d_b)$ (canonicalized using the deterministic $D_4$-automorphism $k(m_{Q_2}(H,\theta))$ depending solely on $\theta$ and independent of $d_a, d_b$):
+\begin{equation}
+\label{eq:pointwise}
+40{,}000{,}000{,}000\,e_W(H,\Phi) + 80\,\langle V(H,\theta,d_a), V(H,\theta,d_b) \rangle_{\mathrm{signed}} + 5\,R(H,\Phi)
+\;\le\; B_{\mathrm{num}} + 5\,L(H,\Phi).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Because $H$ is $C_4$-free, the $Q_2$-mask $m_{Q_2}(H,\theta)$ lies in $\{0,\dots,14\}$, so an explicit canonical automorphism $k \in D_4$ maps $m_{Q_2}$ to $\sigma \in \{0,1,3,6,7\}$ while preserving $C_4$-freeness, edge counts, and both $L$ and $R$ (verified via \texttt{linLHS\_masks\_q2Aut} and \texttt{linRHS\_masks\_q2Aut}). Within type $\sigma$, the two mapped extension masks correspond to indices $(i,j) \in \{0,\dots,|\mathcal{F}_\sigma|-1\}^2$. Minimizing the lexicographic key $a \cdot |\mathcal{F}_\sigma| + b$ over the finite $(\Aut(\sigma) \times \Z_2)$-orbit of $(i,j)$ yields a canonical representative $(i', j')$ with $i' \le j'$ that passes the exact kernel-verified inequality in \texttt{CheckAll} (covering all $36{,}579$ canonical pairs). Because $L$, $R$, edge count, and $\langle \cdot, \cdot \rangle_{\mathrm{signed}}$ are all proven invariant under every generator of $\Aut(\sigma)$ and under swapping $i \leftrightarrow j$, the inequality transfers identically from $(i', j')$ back to $(i,j)$ and hence to $\Phi$.
+\end{proof}
+
+\begin{proposition}[Global Gram-Matrix PSD Lower Bound]
+\label{prop:psd}
+For every $n \ge 4$ and every $C_4$-free subgraph $H \subseteq Q_n$,
+\begin{equation}
+\label{eq:psd-global}
+\sum_{\Phi \in \Emb_4(n)} \langle V(H,\theta(\Phi),d_a(\Phi)),\, V(H,\theta(\Phi),d_b(\Phi)) \rangle_{\mathrm{signed}}
+\;\ge\; -C_{\mathrm{diag}} \cdot 2^n\,n(n-1)(n-2).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Factor $\Emb_4(n)$ via the canonical bijection
+\[
+\Emb_4(n) \;\simeq\; \bigsqcup_{\theta \in \Emb_2(n)} \bigl\{(d_a, d_b) \in D_\theta \times D_\theta : d_a \neq d_b\bigr\},
+\]
+where $D_\theta = \{j \in \mathrm{Fin}\,n : j \neq \theta_d(0) \text{ and } j \neq \theta_d(1)\}$ has cardinality $|D_\theta| = n - 2$. For each fixed $\theta \in \Emb_2(n)$, all vectors $V(H,\theta,d)$ ($d \in D_\theta$) share the same rank $r = r_{\sigma(\theta)}$, so the full double sum is a sum of squares:
+\[
+\sum_{d_a, d_b \in D_\theta} \langle V(H,\theta,d_a), V(H,\theta,d_b) \rangle_{\mathrm{signed}}
+\;=\; \sum_{c=1}^{r} \left(\sum_{d \in D_\theta} \bigl(V(H,\theta,d)_c - 10^5\bigr)\right)^2 \;\ge\; 0.
+\]
+Subtracting the $n-2$ diagonal terms $d_a = d_b$, each bounded above by $C_{\mathrm{diag}} = 14{,}485{,}953{,}995$ (verified across all $999$ flags by \texttt{checkDiagSafe}), gives
+\[
+\sum_{\substack{d_a, d_b \in D_\theta \\ d_a \neq d_b}} \langle V(H,\theta,d_a), V(H,\theta,d_b) \rangle_{\mathrm{signed}}
+\;\ge\; -(n-2)\,C_{\mathrm{diag}}.
+\]
+Summing over all $|\Emb_2(n)| = 2^n n(n-1)$ choices of $\theta$ yields~\eqref{eq:psd-global}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:finite}]
+Summing~\eqref{eq:pointwise} over all $\Phi \in \Emb_4(n)$ and substituting Lemma~\ref{lem:edgesW}, the exact double-coset cancellation~\eqref{eq:lin-cancel}, Proposition~\ref{prop:psd}, and $|\Emb_4(n)| = 2^n n(n-1)(n-2)(n-3)$, the terms $5 \sum L$ and $5 \sum R$ cancel identically, yielding
+\begin{align*}
+&1{,}600{,}000{,}000{,}000\,(n-1)(n-2)(n-3)\,|E(H)| \\
+&\qquad \le\; \bigl(B_{\mathrm{num}}(n-3) + 80\,C_{\mathrm{diag}}\bigr)\,2^n\,n(n-1)(n-2).
+\end{align*}
+Substituting $2^n = 2 \cdot 2^{n-1}$, $B_{\mathrm{num}} / 40 = 11{,}982{,}606{,}913$, and $2\,C_{\mathrm{diag}} = 28{,}971{,}907{,}990$, and dividing both sides by $80(n-1)(n-2) > 0$ (for $n \ge 4$) yields~\eqref{eq:finite-int}. Dividing further by $20{,}000{,}000{,}000\,(n-3) > 0$ gives~\eqref{eq:finite-real}.
+\end{proof}
+
+\section{Lean~4 Kernel Verification Architecture}
+
+The complete proof is formalized in Lean~4~\cite{deMouraUllrich2021} + Mathlib (\texttt{v4.31.0}) and publicly archived at \url{https://github.com/lluiseriksson/erdos-86-hypercube-c4} (release tag \texttt{v1.0.0}). Table~\ref{tab:modules} summarizes the module architecture.
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Module layout of the Lean~4 formalization (\texttt{HypercubeC4}, Lean \texttt{v4.31.0}).}
+\label{tab:modules}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Module & Lines & Role in formal proof \\
+\midrule
+\texttt{Hypercube.lean} & $476$ & \texttt{SimpleGraph.hypercube}, \texttt{Emb4}, \texttt{AutQ4}, edge counts, $C_4$ bridge \\
+\texttt{DoubleCosetsData.lean} & $293$ & Exact \texttt{BTree} tables (\texttt{tree4}, \texttt{tree256}, \texttt{tree32}), \texttt{T8}/\texttt{T32} \\
+\texttt{FlagDataBase.lean} & $101$ & \texttt{PackedFlag}, \texttt{dotSimple}, \texttt{checkPairPacked}, \texttt{checkRangePacked} \\
+\texttt{DataSig\{0,1,3,6,7\}.lean} & $1{,}228$ & Exact shifted-\texttt{Nat} SOS vectors, curried tables, metadata \\
+\texttt{CertInvariants.lean} & $372$ & \texttt{BTree.swapAt} stabilizers, \texttt{checkVecOrth}, completeness, $\Aut(\sigma)$ \\
+\texttt{Check/Sig*.lean} + \texttt{CheckAll} & $295$ & Kernel verification of all $36{,}579$ canonical pairs ($23$ slices) \\
+\texttt{Symmetry.lean} & $1{,}050$ & $D_4$-invariance, $14$-coset cancellation \texttt{sum\_emb4\_lin\_eq} \\
+\texttt{Averaging.lean} & $1{,}850$ & Orbit lifting, \texttt{checkDiagSafe}, PSD bound, \texttt{finite\_exact\_int} \\
+\texttt{Main.lean} & $157$ & \texttt{finite\_exact}, \texttt{below\_three\_fifths}, \texttt{record}, \texttt{below\_0\_59914} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Checking $36{,}579$ high-rank SOS inequalities together with $15$-bit lookup tables purely inside Lean~4's trusted kernel (strictly forbidding \texttt{native\_decide}, which would invoke the unverified compiler via \texttt{Lean.ofReduceBool}) requires five specific proof-engineering techniques:
+
+\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+\item \textbf{Shifted unsigned \texttt{Nat} inner products (zero \texttt{Nat.sub}):} In \texttt{checkPairPacked}, the negative cross term $80 \cdot 10^5(\mathrm{sum}(u) + \mathrm{sum}(w))$ from $80\,\langle u, w \rangle_{\mathrm{signed}}$ is moved to the right-hand side:
+\[
+40{\cdot}10^9 e_W + 80(\texttt{dotSimple}\,u\,w\,0 + r{\cdot}10^{10}) + 5R \;\le\; B_{\mathrm{num}} + 8{\cdot}10^6(\mathrm{sum}(u)+\mathrm{sum}(w)) + 5L.
+\]
+This avoids both signed \texttt{Int} arithmetic and \texttt{Nat.sub} truncation in the kernel, achieving ${\sim}12{,}700$ multiply-accumulate operations per second in kernel WHNF.
+\item \textbf{Flat \texttt{T8}/\texttt{T32} curried memoization and plain-literal storage:} Each \texttt{DataSig} file stores one \texttt{PackedFlag} record (including its plain integer list literal \texttt{vec}) per source line, while \texttt{DoubleCosetsData.lean} stores \texttt{tree4}, \texttt{tree256}, and \texttt{tree32} as plain nested \texttt{BTree} literals with zero runtime compression or decoding. Each flag $f \in \mathcal{F}_\sigma$ precomputes its partial evaluation of the $12$-bit and $15$-bit double-coset trees into flat $8$-way and $32$-way structures (\texttt{T8}, \texttt{T32}), proven definitionally equal to \texttt{mkCurriedA} and \texttt{mkCurriedB} by \texttt{rfl} in each \texttt{DataSig} module, reducing every canonical pair check to $O(1)$ tree-projection lookups.
+\item \textbf{Structural \texttt{BTree.swapAt} invariance:} Rather than enumerating $2^{15} = 32{,}768$ bit combinations to verify stabilizer invariance of \texttt{tree4}, \texttt{tree256}, and \texttt{tree32}, we verify structural equivalence of binary trees under adjacent-level transpositions (\texttt{BTree.applySwaps}), checking all stabilizer generators and \texttt{tree256R} in one single pass in \texttt{CertInvariants.lean}.
+\item \textbf{Abstract-function rewriting:} Rewriting or calling \texttt{ring} directly on terms containing the $32{,}768$-leaf constant \texttt{tree32} causes kernel memory blowup. Instead, all $D_4$-invariance and $14$-coset cancellation theorems in \texttt{Symmetry.lean} are proved over abstract function variables $(f_4, f_{256}, f_{256R}, f_{32})$ and instantiated to the concrete trees in a single final line, reducing compile time to ${\sim}11$ seconds.
+\item \textbf{Left-constant ordering in \texttt{Nat.mul}/\texttt{Nat.add}:} Because Lean's \texttt{Nat.mul} and \texttt{Nat.add} recurse structurally on their \emph{second} argument, placing a large numeral (such as $10^{10}$) on the right of a symbolic variable triggers unary unfolding in kernel WHNF. Defining \texttt{checkDiagSafe} with large constants strictly on the left eliminates kernel recursion overhead entirely.
+\end{enumerate}
+
+\subsection*{Verbatim Formal Definitions, Headline Theorems, and CI Audit}
+
+For complete statement-fidelity verification directly from this manuscript, we reproduce verbatim the Lean~4 definition of $Q_n$ in \nolinkurl{Hypercube.lean} (matching \nolinkurl{ErdosProblems/86.lean} in \texttt{formal-conjectures}) and the headline theorem signatures in \nolinkurl{Averaging.lean} and \nolinkurl{Main.lean} (where \texttt{cycleGraph 4} and the subgraph copy relation $\sqsubseteq$ come directly from Mathlib's \nolinkurl{SimpleGraph.Circulant} and \nolinkurl{SimpleGraph.Copy}):
+
+\begin{quote}\footnotesize\ttfamily
+def SimpleGraph.hypercube (n : Nat) : SimpleGraph (Fin n -> Bool) where\\
+\hspace*{1em}Adj u v := \#\{i | u i != v i\} = 1\\[4pt]
+theorem erdos\_86\_finite\_exact\_int \{n : Nat\} (hn : 4 <= n)\\
+\hspace*{1em}(H : SimpleGraph (Fin n -> Bool)) [DecidableRel H.Adj]\\
+\hspace*{1em}(hsub : H <= hypercube n) (hC4 : !(cycleGraph 4 <=c H)) :\\
+\hspace*{1em}20000000000 * (n - 3) * H.edgeFinset.card <=\\
+\hspace*{2em}(11982606913 * (n - 3) + 28971907990) * n * 2 \^{} (n - 1)\\[4pt]
+theorem erdos\_86\_finite\_exact \{n : Nat\} (hn : 4 <= n)\\
+\hspace*{1em}\{H : SimpleGraph (Fin n -> Bool)\} (hsub : H <= hypercube n)\\
+\hspace*{1em}(hC4 : !(cycleGraph 4 <=c H)) :\\
+\hspace*{1em}(H.edgeSet.ncard : Real) <=\\
+\hspace*{2em}((11982606913 : Real) / 20000000000 +\\
+\hspace*{2em}\phantom{(}(14485953995 : Real) / (10000000000 * ((n : Real) - 3)))\\
+\hspace*{2em}* (n : Real) * 2 \^{} (n - 1 : Nat)\\[4pt]
+theorem erdos\_86\_below\_three\_fifths \{n : Nat\} (hn : 1669 <= n)\\
+\hspace*{1em}\{H : SimpleGraph (Fin n -> Bool)\} (hsub : H <= hypercube n)\\
+\hspace*{1em}(hedges : (3 / 5 : Real) * (n : Real) * 2 \^{} (n - 1 : Nat)\\
+\hspace*{2em}<= (H.edgeSet.ncard : Real)) : cycleGraph 4 <=c H\\[4pt]
+theorem erdos\_86\_record :\\
+\hspace*{1em}forall eps : Real, 0 < eps ->\\
+\hspace*{2em}forall\_eventually n : Nat in Filter.atTop,\\
+\hspace*{3em}forall H <= hypercube n,\\
+\hspace*{4em}((11982606913 : Real) / 20000000000 + eps)\\
+\hspace*{5em}* (n : Real) * 2 \^{} (n - 1 : Nat) <= (H.edgeSet.ncard : Real) ->\\
+\hspace*{4em}cycleGraph 4 <=c H
+\end{quote}
+\noindent (ASCII shorthands \texttt{<=c} and \texttt{forall\_eventually} above correspond to Mathlib's Unicode \texttt{$\sqsubseteq$} and \texttt{$\forall^f$} in the source files; \texttt{erdos\_86\_below\_0\_59914} is an immediate corollary of \texttt{erdos\_86\_record} with $29{,}957/50{,}000 = 0.59914$.)
+
+Running \texttt{lake env lean CheckAxioms.lean} confirms that all five headline theorems depend exclusively on Lean's three standard mathematical axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}. An independent clean build from scratch on GitHub Actions (\texttt{ubuntu-latest}, $4$ vCPU, $16$\,GB RAM, workflow \texttt{.github/workflows/lean.yml}) completes all $1{,}325$ build jobs and passes the zero-\texttt{sorry}/zero-\texttt{native\_decide}/axiom audit in $9\text{m}\,34\text{s}$ (public run \url{https://github.com/lluiseriksson/erdos-86-hypercube-c4/actions/runs/46396346957}, commit \texttt{f7ad624}, release tag \texttt{v1.0.0}).
+
+\section{Discussion and Outlook}
+
+Our result shows that choosing a geometrically aligned partial $4$-cube ($\Wglued = Q_3 \cup_{Q_2} Q_3$) with un-greyed flags and exact $4$-dimensional double-coset constraints yields both a substantially stronger Tur\'an density bound ($0.59913034565 < 3/5$) and a $2.5\times$ smaller orbit space than earlier greyed partial-$Q_4$ formulations. Notably, pure un-greyed $Q_3$ flag blocks on $\Wglued$ without double-coset constraints recover only the classical $Q_3$ bound $0.60680$, whereas adding the three active $4$-dimensional double-coset families drops the bound to $0.5991280 < 3/5$---demonstrating that enforcing exact $4$-dimensional overlap consistency across full un-greyed $Q_3$ blocks captures strictly stronger local correlations than greying edges out of a larger $Q_4$-minus-three-edges universe.
+
+Because the underlying floating-point SDP optimum for this $Q_2$-rooted $\Wglued$ relaxation with the three active double-coset families is $0.5991280$, our exact rational bound $0.59913034565$ lies within $2.35 \times 10^{-6}$ of the numerical SDP optimum for this constraint set. Pushing significantly closer to Erd\H{o}s's conjectured $1/2$ will likely require either enlarging the base universe (for example, to $Q_4$ minus a single vertex or edge with symmetry-reduced double-coset blocks) or combining flag-algebra stability with structural hypercube decomposition arguments. We hope that the open-source Lean~4 infrastructure, exact integer certification pipeline, and kernel-engineering techniques introduced here will facilitate both stronger bounds on Erd\H{o}s Problem \#86 and machine-verified flag-algebra proofs for other extremal hypercube problems.
+
+\section*{Acknowledgments and AI Disclosure}
+
+The author thanks the Lean~4 and Mathlib communities and Thomas Bloom for maintaining the Erd\H{o}s Problems database. This work was developed with Google Antigravity AI assistance for SDP dual rounding, Lean~4 proof engineering, and manuscript drafting. All mathematical claims and bounds are independently and exhaustively certified by the Lean~4 kernel with zero trusted external computation.
+
+\begin{thebibliography}{10}
+
+\bibitem{Baber2012}
+R.~Baber,
+\newblock Tur\'an densities of hypercubes,
+\newblock \emph{arXiv:1201.3587} (2012).
+
+\bibitem{BHLL2014}
+J.~Balogh, P.~Hu, B.~Lidick\'y, and H.~Liu,
+\newblock Upper bounds on the size of $4$- and $6$-cycle-free subgraphs of the hypercube,
+\newblock \emph{European Journal of Combinatorics} \textbf{35} (2014), 75--85.
+
+\bibitem{ErdosProblems86}
+T.~F.~Bloom,
+\newblock Erd\H{o}s Problem \#86,
+\newblock \url{https://www.erdosproblems.com/86} (accessed November 2026).
+
+\bibitem{BrassHarborthNienborg1995}
+P.~Brass, H.~Harborth, and H.~Nienborg,
+\newblock On the maximum number of edges in a $C_4$-free subgraph of $Q_n$,
+\newblock \emph{Journal of Graph Theory} \textbf{19} (1995), 17--23.
+
+\bibitem{Chung1992}
+F.~R.~K.~Chung,
+\newblock Subgraphs of a hypercube containing no small even cycles,
+\newblock \emph{Journal of Graph Theory} \textbf{16} (1992), 273--286.
+
+\bibitem{Conlon2010}
+D.~Conlon,
+\newblock An extremal theorem in the hypercube,
+\newblock \emph{Electronic Journal of Combinatorics} \textbf{17} (2010), R111.
+
+\bibitem{deMouraUllrich2021}
+L.~de Moura and S.~Ullrich,
+\newblock The Lean~4 theorem prover and programming language,
+\newblock in \emph{Automated Deduction -- CADE 28}, LNCS \textbf{12699}, Springer (2021), 625--635.
+
+\bibitem{Erdos1984}
+P.~Erd\H{o}s,
+\newblock On some problems in graph theory, combinatorial analysis and combinatorial number theory,
+\newblock in \emph{Graph Theory and Combinatorics (Cambridge, 1983)}, Academic Press (1984), 1--17.
+
+\bibitem{FormalConjectures}
+Google DeepMind,
+\newblock \emph{Formal Conjectures} (\texttt{FormalConjectures/ErdosProblems/86.lean}),
+\newblock \url{https://github.com/google-deepmind/formal-conjectures} (2025).
+
+\bibitem{Razborov2007}
+A.~A.~Razborov,
+\newblock Flag algebras,
+\newblock \emph{Journal of Symbolic Logic} \textbf{72} (2007), 1239--1282.
+
+\bibitem{ThomasonWagner2009}
+A.~Thomason and P.~Wagner,
+\newblock Bounding the size of square-free subgraphs of the hypercube,
+\newblock \emph{Discrete Mathematics} \textbf{309} (2009), 1730--1735.
+
+\end{thebibliography}
+
+\end{document}
