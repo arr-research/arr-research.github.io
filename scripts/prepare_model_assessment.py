@@ -62,8 +62,16 @@ Check every theorem dependency, quantifier, hidden regularity assumption, dimens
 
 Scales:
 
-- `millennium_score` is 0.00-10.00. 3.00 means acceptable and substantive; 4.00 strong; 5.00 very good; 6.00 excellent; 7.00 exceptional; 8.00 potentially field-shaping; 9.00 potentially historic; 10.00 is reserved for an unconditional solution of a recognized Millennium Prize Problem that survives extraordinary independent verification. This is a comparison scale, not a probability or school grade.
-- Anti-inflation calibration (ARR-CALIB-2026): scores >= 9.50 (10 stars) are strictly forbidden unless the manuscript unconditionally solves a recognized Clay Millennium Prize Problem (fixed-lattice, strong-coupling, finite-regime, conditional, or partial results must stay strictly below 9.50). Do not inflate `millennium_score` for Lean 4 formalization of auxiliary arithmetic/combinatorics, high-precision interval certificates, clean typography, or honest-scope disclaimers; credit those in `rigor` and `reproducibility` stars only.
+- `millennium_score` is a logarithmic 0.00-10.00 comparison scale, NOT a probability or school grade. Use these exact unified anchors (ARR-CALIB-2026):
+  - 3.00-3.99 (Acceptable): publishable floor; narrow, routine, or modest technical note.
+  - 4.00-4.99 (Strong): solid specialist journal paper; clean proofs in a fixed-lattice, strong-coupling, finite-regime, or incremental sharpening setting.
+  - 5.00-5.99 (Very good): notably strong original multi-theorem paper or substantial quantitative breakthrough on a named open problem.
+  - 6.00-6.99 (Excellent): deep, substantial subfield contribution with strong novelty (>= 4/5) and clear significance (>= 4/5).
+  - 7.00-7.99 (Exceptional): rare major technical or conceptual breakthrough (top-tier landmark; NEVER award >= 7.00 when `significance <= 3` or for routine parameter/action extensions of an existing lattice/series template).
+  - 8.00-8.49 (Potentially field-shaping): genuinely opens a new research direction or shatters a major long-standing barrier.
+  - 8.50-9.49 (Potentially historic): reserved ONLY for complete unconditional resolutions of famous decades-old open problems/conjectures.
+  - 9.50-10.00 (Millennium-resolution benchmark): STRICTLY FORBIDDEN unless the manuscript unconditionally solves a recognized Clay Millennium Prize Problem.
+- Anti-packaging & blind-integrity rule (ARR-CALIB-2026): do NOT inflate `millennium_score` for Lean 4 formalization of auxiliary arithmetic/combinatorics, high-precision interval certificates, clean typography, or honest-scope disclaimers; credit those in `rigor` and `reproducibility` stars only. Each report MUST be the verbatim raw JSON output of an independent blind reviewer session — never summarize, rewrite, or batch-stamp reviewer JSONs from the manuscript-authoring session.
 - `overall_stars` is the nearest whole-number rendering of that score, minimum 1.
 - Each criterion uses 1-5 stars and must include a concise basis.
 - Any unresolved objection capable of invalidating a main claim must appear in `unresolved_material_objections`; if that array is nonempty, the recommendation must be `major_revision` or `reject`.

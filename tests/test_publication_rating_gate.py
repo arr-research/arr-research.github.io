@@ -46,21 +46,41 @@ class NewPublicationRatingTests(unittest.TestCase):
             report[field] = bad
             self.assertTrue(publication_rating_errors([self.paper], [report]))
 
-    def test_single_provider_inflated_score_is_blocked(self):
+    def _make_accept_report(self, provider, model_id, score, stars):
         p = self.paper
-        r1 = normalize_model_response({
+        return normalize_model_response({
             'paper_id': p.id, 'version': p.version, 'version_id': p.metadata['version_id'],
             'canonical_sha256': p.metadata['integrity']['canonical_sha256'],
-            'provider': 'Google', 'model_id': 'carbon',
+            'provider': provider, 'model_id': model_id,
             'assessed_at': '2026-11-29T08:00:00+00:00', 'prompt_version': 'ARR-ASSESS-1.0',
             'independence': 'not_involved_in_manuscript', 'recommendation': 'accept',
-            'millennium_score': 9.8, 'overall_stars': 10,
-            'criteria': {n: {'stars': 5, 'basis': 'Fixture finding for anti-inflation gate validation.'}
+            'millennium_score': score, 'overall_stars': stars,
+            'criteria': {n: {'stars': 4, 'basis': 'Fixture finding for anti-inflation gate validation.'}
                          for n in ('correctness_confidence', 'rigor', 'novelty', 'significance', 'reproducibility')},
-            'summary': 'A single-provider inflated assessment that must be blocked by the AIRR-RATING-1.1 CI gate.',
+            'summary': 'A fixture numerical assessment validating the unified cross-provider anti-inflation gate.',
             'strengths': [], 'weaknesses': [], 'potential_errors': [],
             'strong_novelty_candidates': [], 'unresolved_material_objections': []})
-        self.assertTrue(publication_rating_errors([p], [r1]))
+
+    def test_single_provider_inflated_score_is_blocked(self):
+        r1 = self._make_accept_report('Google', 'carbon', 9.8, 10)
+        self.assertTrue(publication_rating_errors([self.paper], [r1]))
+
+    def test_single_provider_six_plus_is_blocked_including_same_family(self):
+        r_hydro = self._make_accept_report('Google', 'hydrogen', 7.3, 7)
+        r_carbon = self._make_accept_report('Google', 'carbon', 4.5, 5)
+        self.assertTrue(publication_rating_errors([self.paper], [r_hydro, r_carbon]))
+        r_neon = self._make_accept_report('Google DeepMind', 'gemini-4-neon', 6.4, 6)
+        self.assertTrue(publication_rating_errors([self.paper], [r_hydro, r_neon]))
+
+    def test_cross_provider_six_plus_is_allowed(self):
+        r_hydro = self._make_accept_report('Google', 'hydrogen', 7.2, 7)
+        r_opus = self._make_accept_report('Anthropic', 'claude-opus-5-5', 6.5, 7)
+        self.assertEqual(publication_rating_errors([self.paper], [r_hydro, r_opus]), [])
+
+    def test_calibrated_single_provider_below_six_is_allowed(self):
+        r_hydro = self._make_accept_report('Google', 'hydrogen', 4.65, 5)
+        r_carbon = self._make_accept_report('Google', 'carbon', 4.35, 4)
+        self.assertEqual(publication_rating_errors([self.paper], [r_hydro, r_carbon]), [])
 
     def test_transcribed_score_or_missing_criterion_is_rejected(self):
         original = self.report()
@@ -71,19 +91,3 @@ class NewPublicationRatingTests(unittest.TestCase):
             else:
                 del report['criteria']['novelty']
             self.assertTrue(publication_rating_errors([self.paper], [report]))
-
-    def test_single_provider_inflated_score_is_blocked(self):
-        p = self.paper
-        r1 = normalize_model_response({
-            'paper_id': p.id, 'version': p.version, 'version_id': p.metadata['version_id'],
-            'canonical_sha256': p.metadata['integrity']['canonical_sha256'],
-            'provider': 'Google', 'model_id': 'carbon',
-            'assessed_at': '2026-11-29T08:00:00+00:00', 'prompt_version': 'ARR-ASSESS-1.0',
-            'independence': 'not_involved_in_manuscript', 'recommendation': 'accept',
-            'millennium_score': 9.8, 'overall_stars': 10,
-            'criteria': {n: {'stars': 5, 'basis': 'Fixture finding for anti-inflation gate validation.'}
-                         for n in ('correctness_confidence', 'rigor', 'novelty', 'significance', 'reproducibility')},
-            'summary': 'A single-provider inflated assessment that must be blocked by the AIRR-RATING-1.1 CI gate.',
-            'strengths': [], 'weaknesses': [], 'potential_errors': [],
-            'strong_novelty_candidates': [], 'unresolved_material_objections': []})
-        self.assertTrue(publication_rating_errors([p], [r1]))
