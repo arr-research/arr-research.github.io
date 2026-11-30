@@ -1,0 +1,429 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Ric}{Ric}
+\DeclareMathOperator{\Hess}{Hess}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\QCD}{\mathrm{QCD}}
+\newcommand{\scr}{\mathrm{scr}}
+\newcommand{\ch}{\mathrm{ch}}
+
+\title[Exact Bounds for Lattice QCD Meson Screening Correlators]{Exact Non-Perturbative Bounds for Lattice QCD Spatial Meson Screening Correlators, Matsubara--Polyakov Thresholds, and Exponentially Distance-Decaying 4D Bakry--\'Emery Concentration}
+
+\author{Llu\'is Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\email{editor@airr.science}
+\urladdr{https://airr.science}
+\date{November 30, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We prove three cluster-expansion-free, rigorous non-perturbative theorems for finite-temperature spatial pseudoscalar meson screening correlators $\widehat{C}_{PP}^{\scr}(z; U)$ of Kogut--Susskind staggered fermions in $\mathrm{SU}(N)$ lattice QCD ($N \ge 2$, $m > 0$).
+First, on any finite even $D$-dimensional torus ($D \ge 2$) at arbitrary gauge coupling $\beta \ge 0$, Combes--Thomas exponential resolvent weighting proves the universal configuration-wise screening bound $\widehat{C}_{PP}^{\scr}(z; U) \le \Phi(d_{N_z}(z, 0), m)^2$ with closed-form algebraic optimizer $e^{\alpha_*(d, m)} = \frac{d m + \sqrt{d^2(m^2 + 1) - 1}}{d + 1}$ ($d m > 1$), establishing the exact all-coupling screening mass floor $M_{\scr} \ge 2\operatorname{arcsinh}(m)$ alongside exact spatial-reflection symmetry and the susceptibility sum rule $\sum_z \widehat{C}_{PP}^{\scr}(z; U) = \frac{1}{m}\widehat{\chi}_{\ch}(U)$.
+Second, on the finite-temperature $(1+1)$D antiperiodic staggered cylinder with static $\mathrm{SU}(2)$ Polyakov holonomy $W = \diag(e^{i\theta}, e^{-i\theta})$ ($\theta \in [0, \pi]$), exact momentum-space contour integration yields the closed-form single-exponential sum $C_{PP}^{\scr}(z; \theta) = \frac{1}{2N_\tau}\sum_{\sigma=\pm 1}\sum_{k=0}^{N_\tau - 1} e^{-2\mu_{k,\sigma}(\theta)|z|}/(1 + m^2 + \omega_{k,\sigma}(\theta)^2)$ valid for all integers $z \in \mathbb{Z}$, whose exact screening mass $M_{\scr}(\theta) = 2\operatorname{arcsinh}\!\sqrt{m^2 + \sin^2\!\frac{\pi - \theta}{N_\tau}}$ interpolates monotonically from the lattice Matsubara $2\pi T$ threshold ($M_{\scr}(0; 0^+, N_\tau) = 2\operatorname{arcsinh}(\sin\frac{\pi}{N_\tau})$) down to exact $\mathbb{Z}_2$ center-twist collapse ($M_{\scr}(\pi) = 2\operatorname{arcsinh}(m)$); Chebyshev association proves strict dynamical sea-quark ($N_f$) and Polyakov-coupling ($\beta_P$) screening enhancement.
+Third, in $4$D dynamical $\mathrm{SU}(N)$ lattice QCD ($\kappa_{\QCD} > 0$), combining Combes--Thomas slice norms with orthogonal-slice decomposition and Bakry--\'Emery $\mathrm{LSI}(\kappa_{\QCD})$ proves an exponentially distance-decaying variance ceiling $V\Var(\widehat{C}_{PP}^{\scr}(z)) \le 2\Phi(d, m)^2 / (N m^4 \kappa_{\QCD}) = \Theta(d^2 e^{-2\operatorname{arcsinh}(m)\,d}/(N^2))$ (with $d := d_{N_z}(z, 0)$) and exponentially stiffening Herbst concentration rate $c_{\scr}(z) = \Theta(N^2 d^{-2} e^{2\operatorname{arcsinh}(m)\,d})$ as $d \to \infty$.
+All 22 discrete benchmark rows are certified at true 140-digit interval precision and formally verified in standalone zero-axiom Lean~4.36.0.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+At finite temperature $T = 1/N_\tau$, spatial hadronic screening correlators $C_{PP}^{\scr}(z)$ decay exponentially along a spatial coordinate $z$ with screening masses $M_{\scr}(T)$ that serve as direct probes of deconfinement and chiral restoration in lattice QCD~\cite{Wilson1974,KogutSusskind1975,DeTarKogut1987}.
+In the high-temperature quark-gluon plasma, antiperiodic temporal boundary conditions induce a lowest fermionic Matsubara frequency $\pi T$, driving mesonic screening masses toward the free-quark threshold $M_{\scr} \to 2\pi T$~\cite{EletskyIoffe1988,LaineVepsalainen2004}.
+From a rigorous mathematical physics standpoint, three non-perturbative questions arise immediately: (i) What exact, coupling-independent lower bound constrains $M_{\scr}$ and $C_{PP}^{\scr}(z; U)$ on every gauge configuration $U$? (ii) How does a nontrivial Polyakov loop holonomy $W \in \mathrm{SU}(2)$ deform the lattice Matsubara $2\pi T$ threshold, and how do dynamical quarks weight the resulting screening mass? (iii) Can $4$D dynamical QCD concentration bounds for $\widehat{C}_{PP}^{\scr}(z; U)$ capture exponential decay in the spatial separation $z$, rather than saturating at a $z$-independent constant?
+
+We answer all three questions via three cluster-expansion-free non-perturbative theorems:
+\begin{enumerate}
+  \item \textbf{All-coupling Combes--Thomas exponential screening bound (Theorem~\ref{thm:ct}):} Applying exponential spatial weighting~\cite{CombesThomas1973} directly to the Kogut--Susskind Dirac operator $D(U)$ on any finite even $D$-dimensional torus ($D \ge 2$) at arbitrary $\beta \ge 0$ and $m > 0$ yields the configuration-wise ceiling $\widehat{C}_{PP}^{\scr}(z; U) \le \Phi(d_{N_z}(z, 0), m)^2$ with an explicit algebraic optimizer $e^{\alpha_*(d, m)}$ and universal screening mass floor $M_{\scr} \ge 2\operatorname{arcsinh}(m)$.
+  \item \textbf{Exact $(1+1)$D Matsubara--Polyakov $2\pi T$ threshold and center-twist collapse (Theorem~\ref{thm:2d}):} On the finite-temperature antiperiodic staggered cylinder with static $\mathrm{SU}(2)$ Polyakov holonomy $W = \diag(e^{i\theta}, e^{-i\theta})$, we obtain the exact closed-form screening correlator for all $z \in \mathbb{Z}$, proving monotonic collapse of $M_{\scr}(\theta)$ from $2\operatorname{arcsinh}(\sin\frac{\pi}{N_\tau}) \approx 2\pi T$ ($\theta = 0$) to $2\operatorname{arcsinh}(m)$ ($\theta = \pi$) and strict $N_f$- and $\beta_P$-enhancement via Chebyshev association.
+  \item \textbf{Exponentially distance-decaying $4$D Bakry--\'Emery concentration (Theorem~\ref{thm:4d}):} Inside the $4$D dynamical QCD logarithmic Sobolev window $\kappa_{\QCD} > 0$~\cite{BakryEmery1985,Ledoux2001}, combining Combes--Thomas slice operator norms $\|P_{s+z}^{(z)} G^\dagger P_s^{(z)}\|_{\op} \le \Phi(d, m)$ ($d := d_{N_z}(z, 0)$) with orthogonal-slice decomposition improves separation-uniform variance bounds by a factor $\Theta(d^2 e^{-2\operatorname{arcsinh}(m)\,d})$ (exceeding $15{,}705\times$ tightening at $m = 3$, $d = 4$).
+\end{enumerate}
+
+All 22 discrete benchmark rows (Tables~\ref{tab:t1}--\ref{tab:t3}) are certified at true 140-digit interval precision (\texttt{mp.mp.dps} $=$ \texttt{mp.iv.dps} $= 140$, zero black-box special functions, zero quadrature), cross-checked by four independent \texttt{pytest} verifications, and formally verified in standalone zero-axiom Lean~4.36.0.
+
+\section{All-Coupling Combes--Thomas Spatial Screening Bound}
+\label{sec:ct}
+
+Let $\Lambda = \prod_{\mu=1}^D \mathbb{T}_{N_\mu}$ ($D \ge 2$, all $N_\mu \ge 2$ even, $V = |\Lambda|$, $|E| = DV$) with designated spatial screening axis $z \equiv x_{D-1} \in \mathbb{Z}_{N_z}$ ($N_z := N_{D-1}$, transverse slice volume $V_\perp := V/N_z$), periodic spatial boundary conditions ($\mu \le D - 1$), and antiperiodic (or periodic) temporal boundary conditions along $x_D \in \mathbb{Z}_{N_\tau}$ ($\sigma_{x,D} = -1$ at $x_D = N_\tau - 1$ for APBC, $+1$ otherwise).
+For $U = \{U_{x,\mu}\} \in \mathrm{SU}(N)^{|E|}$ ($N \ge 2$) and bare mass $m > 0$, the staggered Dirac operator $D(U) = m I + \not{D}(U)$ acts on $\mathbb{C}^{NV}$ by
+\begin{equation}\label{eq:dslash}
+  (\not{D}(U)\psi)_x := \frac{1}{2}\sum_{\mu=1}^D \eta_\mu(x)\Bigl(\sigma_{x,\mu} U_{x,\mu}\psi_{x+\hat{e}_\mu} - \sigma_{x-\hat{e}_\mu,\mu} U_{x-\hat{e}_\mu,\mu}^\dagger \psi_{x-\hat{e}_\mu}\Bigr),
+\end{equation}
+where $\eta_\mu(x) := (-1)^{\sum_{\nu < \mu} x_\nu}$ and $\varepsilon(x) := (-1)^{\sum_{\mu=1}^D x_\mu}$ satisfy $\not{D}^\dagger = -\not{D}$ and $\varepsilon \not{D} \varepsilon = -\not{D}$.
+Write $G(U) := D(U)^{-1}$ ($\varepsilon G \varepsilon = G^\dagger$), let $P_s^{(z)}$ ($s \in \mathbb{Z}_{N_z}$) be the orthogonal projector onto the $z$-slice $\{x \in \Lambda : x_{D-1} = s\}$ ($\rank(P_s^{(z)}) = N V_\perp$, $\sum_s P_s^{(z)} = I$), and let $d_{N_z}(a, b) := \min\bigl((a - b) \bmod N_z,\, (b - a) \bmod N_z\bigr)$ be geodesic distance on $\mathbb{T}_{N_z}$.
+Define the spacetime-averaged spatial Goldstone pseudoscalar screening correlator
+\begin{equation}\label{eq:cscr-def}
+  \widehat{C}_{PP}^{\scr}(z; U)
+  := \frac{1}{NV}\sum_{s=0}^{N_z - 1}\Tr\bigl(P_{s+z}^{(z)} G(U)^\dagger P_s^{(z)} G(U)\bigr)
+  = \frac{1}{NV}\sum_{s=0}^{N_z - 1}\bigl\|P_{s+z}^{(z)} G(U) P_s^{(z)}\bigr\|_{\HS}^2.
+\end{equation}
+For every integer $d \ge 0$ and real $m > 0$, define the closed-form Combes--Thomas envelope
+\begin{equation}\label{eq:phi-def}
+  \Phi(d, m) := \inf_{0 \le \alpha < \operatorname{arcsinh}(m)} \frac{e^{-\alpha d}}{m - \sinh\alpha}
+  = \begin{cases}
+    \dfrac{1}{m}, & d m \le 1, \\[8pt]
+    \dfrac{e^{-\alpha_*(d, m)\, d}}{m - \sinh\alpha_*(d, m)}, & d m > 1,
+  \end{cases}
+\end{equation}
+where $e^{\alpha_*(d, m)} := \frac{d m + \sqrt{d^2(m^2 + 1) - 1}}{d + 1} \in \bigl(1, m + \sqrt{m^2 + 1}\bigr)$.
+
+\begin{theorem}[All-Coupling Combes--Thomas Screening Bound and Spatial Sum Rule]
+\label{thm:ct}
+For every finite even lattice $\Lambda$ ($D \ge 2$), $N \ge 2$, $m > 0$, gauge configuration $U \in \mathrm{SU}(N)^{|E|}$, and spatial separation $z \in \mathbb{Z}_{N_z}$:
+\begin{enumerate}
+  \item \textbf{Non-negativity, reflection symmetry, and susceptibility sum rule:} With $\widehat{\chi}_{\ch}(U) := \frac{1}{NV}\Tr G(U)$ and $\widehat{\zeta}_1(U) := \frac{1}{NV}\Tr(G(U)^\dagger G(U))$,
+  \begin{equation}\label{eq:sum-rule}
+  \begin{aligned}
+    \widehat{C}_{PP}^{\scr}(z; U) &\ge 0 \quad \bigl(\widehat{C}_{PP}^{\scr}(0; U) > 0\bigr),
+    \qquad \widehat{C}_{PP}^{\scr}(N_z - z; U) = \widehat{C}_{PP}^{\scr}(z; U), \\
+    \sum_{z=0}^{N_z - 1}\widehat{C}_{PP}^{\scr}(z; U) &= \widehat{\zeta}_1(U) = \frac{1}{m}\widehat{\chi}_{\ch}(U).
+  \end{aligned}
+  \end{equation}
+  \item \textbf{Sharp slice-to-slice Combes--Thomas operator bound and screening floor:} For all $s, z \in \mathbb{Z}_{N_z}$,
+  \begin{equation}\label{eq:ct-slice}
+    \bigl\|P_{s+z}^{(z)} G(U) P_s^{(z)}\bigr\|_{\op} = \bigl\|P_s^{(z)} G(U)^\dagger P_{s+z}^{(z)}\bigr\|_{\op} \le \Phi\bigl(d_{N_z}(z, 0), m\bigr),
+  \end{equation}
+  and consequently
+  \begin{equation}\label{eq:ct-corr}
+    \widehat{C}_{PP}^{\scr}(z; U) \le \Phi\bigl(d_{N_z}(z, 0), m\bigr)^2.
+  \end{equation}
+  In particular, at arbitrary coupling $\beta \ge 0$, color $N \ge 2$, flavor $N_f \ge 0$, and temperature $T = 1/N_\tau$, the screening mass obeys the universal non-perturbative lower bound
+  \begin{equation}\label{eq:ct-floor}
+    \liminf_{d \to \infty}\left(-\frac{1}{d}\ln \sup_{N_z \ge 2d,\, U}\widehat{C}_{PP}^{\scr}(d; U)\right) \ge 2\operatorname{arcsinh}(m).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), $\widehat{C}_{PP}^{\scr}(z; U) \ge 0$ is immediate from~\eqref{eq:cscr-def}; at $z = 0$, $\frac{1}{2}(G + G^\dagger) = m G^\dagger G \succ 0$ implies $\RePart\langle v, P_s^{(z)} G P_s^{(z)} v\rangle = m\|G P_s^{(z)} v\|_2^2 > 0$ for every nonzero $v \in \operatorname{ran}(P_s^{(z)})$, so $P_s^{(z)} G P_s^{(z)} \ne 0$ on every slice and $\widehat{C}_{PP}^{\scr}(0; U) > 0$.
+Using $\varepsilon G \varepsilon = G^\dagger$ and $[\varepsilon, P_s^{(z)}] = 0$,
+\begin{equation*}
+  \Tr\bigl(P_{s+z}^{(z)} G^\dagger P_s^{(z)} G\bigr)
+  = \Tr\bigl(P_s^{(z)} G P_{s+z}^{(z)} G^\dagger\bigr)
+  = \Tr\bigl(P_s^{(z)} \varepsilon G^\dagger \varepsilon P_{s+z}^{(z)} \varepsilon G \varepsilon\bigr)
+  = \Tr\bigl(P_s^{(z)} G^\dagger P_{s+z}^{(z)} G\bigr);
+\end{equation*}
+summing over $s \in \mathbb{Z}_{N_z}$ and shifting $s \mapsto s - z$ gives $\widehat{C}_{PP}^{\scr}(N_z - z; U) = \widehat{C}_{PP}^{\scr}(z; U)$.
+Summing~\eqref{eq:cscr-def} over $z$ with $\sum_z P_{s+z}^{(z)} = I$ and $\sum_s P_s^{(z)} = I$ gives $\frac{1}{NV}\Tr(G^\dagger G) = \widehat{\zeta}_1(U)$, while $G = m(D^\dagger D)^{-1} - \not{D}(D^\dagger D)^{-1}$ and $\Tr(\not{D}(D^\dagger D)^{-1}) = 0$ (by $\varepsilon$-parity) yield $\widehat{\zeta}_1(U) = \frac{1}{m}\widehat{\chi}_{\ch}(U)$, proving~\eqref{eq:sum-rule}.
+
+For part~(2), fix $s \in \mathbb{Z}_{N_z}$ and $\alpha \in [0, \operatorname{arcsinh}(m))$, and define the diagonal Combes--Thomas weight $W_{\alpha, s}(x) := e^{\alpha d_{N_z}(x_{D-1}, s)} I_N$.
+Set $D_{\alpha, s}(U) := W_{\alpha, s} D(U) W_{\alpha, s}^{-1}$.
+Since $W_{\alpha, s}$ depends only on $x_{D-1}$, all hopping terms in directions $\mu \ne D - 1$ commute with $W_{\alpha, s}$ and remain anti-Hermitian, hence cancel identically in the Hermitian part $\RePart(D_{\alpha, s}) := \frac{1}{2}(D_{\alpha, s} + D_{\alpha, s}^\dagger)$.
+On each $z$-link $e = (x, D - 1)$ connecting $x$ to $y = x + \hat{e}_{D-1}$, let $\Delta_e := d_{N_z}(x_{D-1}, s) - d_{N_z}(y_{D-1}, s) \in \{-1, 0, +1\}$ (by the triangle inequality on $\mathbb{T}_{N_z}$).
+Link-by-link conjugation multiplies the forward-$z$ hopping contribution $\frac{1}{2}\eta_{D-1}(x) U_e$ by $e^{\alpha\Delta_e}$ and its reverse $-\frac{1}{2}\eta_{D-1}(x) U_e^\dagger$ by $e^{-\alpha\Delta_e}$ (which holds equally at $N_z = 2$ where forward and backward links connect the same pair of sites); taking the Hermitian part leaves $\frac{1}{2}\eta_{D-1}(x)\sinh(\alpha\Delta_e) U_e$ and its adjoint.
+Writing $\RePart(D_{\alpha, s}) = m I + K_{\alpha, s}$, the off-diagonal operator $K_{\alpha, s}$ splits into a forward-$z$ shift unitary and a backward-$z$ shift unitary each weighted by coefficients of magnitude at most $\frac{1}{2}\sinh\alpha$, so $\|K_{\alpha, s}\|_{\op} \le \sinh\alpha$ and $\RePart(D_{\alpha, s}) \succeq (m - \sinh\alpha) I$.
+For every $v \in \mathbb{C}^{NV}$, Cauchy--Schwarz yields $\|D_{\alpha, s} v\|_2 \|v\|_2 \ge \RePart\langle v, D_{\alpha, s} v\rangle \ge (m - \sinh\alpha)\|v\|_2^2$, hence $\|D_{\alpha, s}(U)^{-1}\|_{\op} \le (m - \sinh\alpha)^{-1}$.
+Since $W_{\alpha, s} P_s^{(z)} = P_s^{(z)}$ and $P_{s+z}^{(z)} W_{\alpha, s}^{-1} = e^{-\alpha d_{N_z}(z, 0)} P_{s+z}^{(z)}$,
+\begin{equation*}
+  \bigl\|P_{s+z}^{(z)} G(U) P_s^{(z)}\bigr\|_{\op}
+  = e^{-\alpha d_{N_z}(z, 0)}\bigl\|P_{s+z}^{(z)} D_{\alpha, s}(U)^{-1} P_s^{(z)}\bigr\|_{\op}
+  \le \frac{e^{-\alpha d_{N_z}(z, 0)}}{m - \sinh\alpha}.
+\end{equation*}
+To evaluate the infimum~\eqref{eq:phi-def}, differentiate $g(\alpha) := -\alpha d - \ln(m - \sinh\alpha)$: $g'(\alpha) = -d + \frac{\cosh\alpha}{m - \sinh\alpha}$ is strictly increasing on $[0, \operatorname{arcsinh}(m))$ with $g'(0) = \frac{1}{m} - d$.
+Thus if $d m \le 1$ the unique minimum occurs at $\alpha = 0$ ($\Phi = 1/m$); if $d m > 1$ the unique stationary point solves $d\sinh\alpha + \cosh\alpha = d m \iff (d+1)e^{2\alpha} - 2 d m e^\alpha - (d-1) = 0$, whose unique root exceeding $1$ is $e^{\alpha_*(d, m)} = \frac{d m + \sqrt{d^2(m^2+1) - 1}}{d + 1}$, proving~\eqref{eq:ct-slice}.
+Because $\rank(P_s^{(z)}) = N V_\perp = NV / N_z$, $\|P_{s+z}^{(z)} G P_s^{(z)}\|_{\HS}^2 \le N V_\perp \Phi(d_{N_z}(z, 0), m)^2$; averaging over $s = 0, \dots, N_z - 1$ proves~\eqref{eq:ct-corr}.
+Finally, as $d \to \infty$, $e^{\alpha_*(d, m)} \to m + \sqrt{m^2+1} = e^{\operatorname{arcsinh}(m)}$ while $m - \sinh\alpha_* = \frac{\cosh\alpha_*}{d} = \Theta(1/d)$, so $-\frac{1}{d}\ln(\Phi(d, m)^2) \to 2\operatorname{arcsinh}(m)$, proving~\eqref{eq:ct-floor}.
+\end{proof}
+
+\section{Exact $(1+1)$D Matsubara--Polyakov Threshold and Center-Twist Collapse}
+\label{sec:2d}
+
+Consider the finite-temperature $(1+1)$D staggered cylinder $\mathbb{T}_{N_\tau}\times \mathbb{Z}$ ($N_\tau \ge 2$ even, antiperiodic temporal BCs $\sigma_{t=N_\tau - 1} = -1$) in a static $\mathrm{SU}(2)$ Polyakov-loop background: spatial links $U_{(z,t), z} = I_2$ and temporal links gauge-fixed to $U_{(z,t), t} = I_2$ ($0 \le t < N_\tau - 1$), $U_{(z, N_\tau - 1), t} = W = \diag(e^{i\theta}, e^{-i\theta})$ ($\theta \in [0, \pi]$).
+Denote the spatial pseudoscalar screening correlator on the infinite cylinder by $C_{PP}^{\scr}(z; \theta, m, N_\tau) := \frac{1}{2 N_\tau}\sum_{t, t' = 0}^{N_\tau - 1}\Tr_{\mathrm{c}}\bigl(G_{(0, t), (z, t')}^\dagger G_{(0, t), (z, t')}\bigr)$ ($z \in \mathbb{Z}$).
+For $k \in \{0, \dots, N_\tau - 1\}$ and color sector $\sigma \in \{\pm 1\}$, define the Matsubara-twisted temporal frequency and spatial decay rate
+\begin{equation}\label{eq:matsubara-def}
+  \omega_{k,\sigma}(\theta) := \sin\!\left(\frac{(2k + 1)\pi + \sigma\theta}{N_\tau}\right),
+  \quad M_{k,\sigma}(\theta) := \sqrt{m^2 + \omega_{k,\sigma}(\theta)^2},
+  \quad \mu_{k,\sigma}(\theta) := \operatorname{arcsinh}\bigl(M_{k,\sigma}(\theta)\bigr).
+\end{equation}
+
+\begin{theorem}[Exact $(1+1)$D Matsubara--Polyakov Screening Correlator and $2\pi T$ Threshold]
+\label{thm:2d}
+For every even $N_\tau \ge 2$, bare mass $m > 0$, and static $\mathrm{SU}(2)$ Polyakov angle $\theta \in [0, \pi]$:
+\begin{enumerate}
+  \item \textbf{Exact all-$z$ single-exponential mode expansion and susceptibility:} For every integer $z \in \mathbb{Z}$ (both even and odd),
+  \begin{equation}\label{eq:2d-exact}
+    C_{PP}^{\scr}(z; \theta, m, N_\tau)
+    = \frac{1}{2 N_\tau}\sum_{\sigma \in \{\pm 1\}}\sum_{k=0}^{N_\tau - 1} \frac{e^{-2\mu_{k,\sigma}(\theta)|z|}}{1 + m^2 + \omega_{k,\sigma}(\theta)^2},
+  \end{equation}
+  and the exact spatial screening susceptibility is
+  \begin{equation}\label{eq:2d-chi}
+    \chi_{\scr}(\theta; m, N_\tau) := \sum_{z \in \mathbb{Z}} C_{PP}^{\scr}(z; \theta, m, N_\tau)
+    = \frac{1}{2 N_\tau}\sum_{\sigma \in \{\pm 1\}}\sum_{k=0}^{N_\tau - 1} \frac{1}{M_{k,\sigma}(\theta)\sqrt{1 + M_{k,\sigma}(\theta)^2}}.
+  \end{equation}
+  \item \textbf{Exact screening mass, Matsubara $2\pi T$ threshold, and $\mathbb{Z}_2$ center-twist collapse:} The exact asymptotic screening mass is
+  \begin{equation}\label{eq:2d-mass}
+    M_{\scr}(\theta; m, N_\tau)
+    := \lim_{|z|\to\infty}\left(-\frac{1}{|z|}\ln C_{PP}^{\scr}(z; \theta, m, N_\tau)\right)
+    = 2\operatorname{arcsinh}\!\sqrt{m^2 + \sin^2\!\left(\frac{\pi - \theta}{N_\tau}\right)},
+  \end{equation}
+  which is strictly decreasing on $\theta \in [0, \pi]$, interpolating from the deconfined lattice Matsubara $2\pi T$ threshold ($\theta = 0$, $W = I_2$),
+  \begin{equation}\label{eq:matsubara-2pit}
+    M_{\scr}(0; 0^+, N_\tau) = 2\operatorname{arcsinh}\!\left(\sin\frac{\pi}{N_\tau}\right) = \frac{2\pi}{N_\tau}\bigl(1 + O(N_\tau^{-2})\bigr) = 2\pi T\bigl(1 + O(N_\tau^{-2})\bigr),
+  \end{equation}
+  down to exact $\mathbb{Z}_2$ center-twist collapse ($\theta = \pi$, $W = -I_2$), where $M_{\scr}(\pi; m, N_\tau) = 2\operatorname{arcsinh}(m)$ saturates the universal all-coupling Combes--Thomas floor~\eqref{eq:ct-floor}.
+  \item \textbf{Dynamical sea-quark and Polyakov-coupling screening enhancement:} Under any $\mathrm{SU}(2)$ Polyakov ensemble $d\nu_{\beta_P, N_f}(\theta) \propto \sin^2\theta\, e^{\beta_P\cos\theta}(c + \cos\theta)^{2 N_f}\,d\theta$ ($c > 1$, $\beta_P \ge 0$, $N_f \in \mathbb{Z}_{\ge 0}$), $\mathbb{E}_{\nu_{\beta_P, N_f}}[M_{\scr}(\theta)]$ is strictly increasing in both $N_f$ and $\beta_P$.
+  Moreover, at $N_\tau = 2$ ($\omega_{k,\sigma}(\theta)^2 = \frac{1 + \cos\theta}{2}$ for all four modes), both $\mathbb{E}_{\nu_{\beta_P, N_f}}[C_{PP}^{\scr}(z; \theta)]$ (for every $z \in \mathbb{Z}$) and $\mathbb{E}_{\nu_{\beta_P, N_f}}[\chi_{\scr}(\theta)]$ are strictly decreasing in both $N_f$ and $\beta_P$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), diagonalizing in the temporal coordinate via the APBC-twisted Fourier modes $e^{i t \phi_{k,\sigma}}$ with $\phi_{k,\sigma} := \frac{(2k+1)\pi + \sigma\theta}{N_\tau}$ replaces the temporal hopping operator $\not{D}_t$ (whose staggered phase is $\eta_t(z) = (-1)^z$) by $i\omega_{k,\sigma}(\theta)(-1)^z$.
+Taking the spatial Fourier transform over $p \in [-\pi, \pi]$, the sign $(-1)^z$ couples $p$ only to $p + \pi$, yielding decoupled $2\times 2$ blocks
+\begin{equation*}
+  \widetilde{D}_{k,\sigma}(p) = \begin{pmatrix} m + i\sin p & i\omega_{k,\sigma} \\ i\omega_{k,\sigma} & m - i\sin p \end{pmatrix},
+  \qquad \det\widetilde{D}_{k,\sigma}(p) = m^2 + \omega_{k,\sigma}^2 + \sin^2 p = M_{k,\sigma}^2 + \sin^2 p.
+\end{equation*}
+Inverting $\widetilde{D}_{k,\sigma}(p)$ gives the exact spatial propagator $G_{k,\sigma}(z_1, z_2) = (m - (-1)^{z_1} i\omega_{k,\sigma}) I_0(z_1 - z_2; M_{k,\sigma}) + I_s(z_1 - z_2; M_{k,\sigma})$, where
+\begin{equation*}
+  I_0(z; M) := \int_{-\pi}^{\pi}\frac{e^{ipz}}{M^2 + \sin^2 p}\,\frac{dp}{2\pi},
+  \qquad
+  I_s(z; M) := \int_{-\pi}^{\pi}\frac{-i\sin p\,e^{ipz}}{M^2 + \sin^2 p}\,\frac{dp}{2\pi}.
+\end{equation*}
+Writing $\sin^2 p = \frac{1 - \cos(2p)}{2}$ and evaluating via residues on the unit circle ($w = e^{2ip}$, pole at $w = e^{-2\mu}$ where $\sinh\mu = M$), $I_0(z; M) = 0$ for odd $z$ and $I_0(z; M) = \frac{e^{-\mu|z|}}{M\cosh\mu}$ for even $z$.
+Similarly, $-i\sin p = -\frac{1}{2}(e^{ip} - e^{-ip})$ gives $I_s(z; M) = 0$ for even $z$ and, for odd $z$, $I_s(z; M) = \operatorname{sgn}(z)\frac{e^{-\mu(|z|-1)} - e^{-\mu(|z|+1)}}{2 M\cosh\mu} = \operatorname{sgn}(z)\frac{e^{-\mu|z|}}{\cosh\mu}$.
+Therefore, for \emph{even} $z$, $|G_{k,\sigma}(z, 0)|^2 = (m^2 + \omega_{k,\sigma}^2) I_0(z; M_{k,\sigma})^2 = \frac{e^{-2\mu_{k,\sigma}|z|}}{\cosh^2\mu_{k,\sigma}}$, and for \emph{odd} $z$, $|G_{k,\sigma}(z, 0)|^2 = I_s(z; M_{k,\sigma})^2 = \frac{e^{-2\mu_{k,\sigma}|z|}}{\cosh^2\mu_{k,\sigma}}$!
+Since $\cosh^2\mu_{k,\sigma} = 1 + M_{k,\sigma}^2 = 1 + m^2 + \omega_{k,\sigma}^2$, averaging over the $2 N_\tau$ modes proves~\eqref{eq:2d-exact} identically for all $z \in \mathbb{Z}$.
+Summing the geometric series $\sum_{z\in\mathbb{Z}} e^{-2\mu|z|} = \coth\mu = \frac{\sqrt{1 + M^2}}{M}$ yields~\eqref{eq:2d-chi}.
+
+For part~(2), as $|z| \to \infty$ the sum~\eqref{eq:2d-exact} is governed by the smallest exponent $\min_{k,\sigma} 2\mu_{k,\sigma}(\theta)$, i.e., by $\min_{k,\sigma} \sin^2\frac{(2k+1)\pi + \sigma\theta}{N_\tau}$.
+Because $\theta \in [0, \pi]$ and $N_\tau \ge 2$ is even, the angles $\frac{(2k+1)\pi \pm \theta}{N_\tau}$ are spaced by $\frac{2\pi}{N_\tau}$ and approach multiples of $\pi$ most closely at $\frac{\pi - \theta}{N_\tau}$ (attained at $k = 0, \sigma = -1$, and symmetrically at $k = \frac{N_\tau}{2} - 1, \sigma = +1$, etc.), giving $\min_{k,\sigma}\omega_{k,\sigma}(\theta)^2 = \sin^2\frac{\pi - \theta}{N_\tau}$ and proving~\eqref{eq:2d-mass}.
+Since $\frac{\pi - \theta}{N_\tau} \in [0, \frac{\pi}{2}]$, $M_{\scr}(\theta)$ is strictly decreasing on $[0, \pi]$; setting $\theta = 0, m \to 0^+$ yields~\eqref{eq:matsubara-2pit} (using $\sin x = x + O(x^3)$ and $\operatorname{arcsinh} x = x + O(x^3)$), while $\theta = \pi$ gives $M_{\scr}(\pi) = 2\operatorname{arcsinh}(m)$.
+
+For part~(3), let $w(\theta) := (c + \cos\theta)^2$ (for incrementing $N_f \mapsto N_f + 1$) or $w(\theta) := e^{\Delta\beta_P \cos\theta}$ ($\Delta\beta_P > 0$).
+Both $w(\theta)$ and $M_{\scr}(\theta)$ are strictly decreasing on $[0, \pi]$; by Chebyshev's association inequality (strictly positive covariance of two strictly comonotone non-constant functions under a measure with full support on $(0, \pi)$), $\mathbb{E}[w M_{\scr}] / \mathbb{E}[w] > \mathbb{E}[M_{\scr}]$.
+At $N_\tau = 2$, $\sin^2\frac{\pi \pm \theta}{2} = \cos^2(\frac{\theta}{2}) = \frac{1 + \cos\theta}{2}$ is strictly decreasing in $\theta$, making $C_{PP}^{\scr}(z; \theta)$ and $\chi_{\scr}(\theta)$ strictly increasing in $\theta$, hence anti-monotone with $w(\theta)$, so Chebyshev's inequality reverses the sign.
+\end{proof}
+
+\section{Exponentially Distance-Decaying $4$D Bakry--\'Emery Concentration}
+\label{sec:4d}
+
+On the finite-temperature $4$D even torus $\Lambda = \mathbb{T}_{N_x}\times \mathbb{T}_{N_y}\times \mathbb{T}_{N_z}\times \mathbb{T}_{N_\tau}$ ($N_x, N_y, N_z, N_\tau \ge 4$ even, $V = N_x N_y N_z N_\tau$, $|E| = 4V$, APBC or PBC in $x_4$), equip $\mathrm{SU}(N)^{|E|}$ with $\langle X, Y\rangle_{\HS} = \sum_{e\in E}\Tr(X_e^\dagger Y_e)$ ($\Ric = \frac{N}{2}I$).
+With Wilson plaquette action $S_W(U) := \frac{\beta}{N}\sum_{\Box}\RePart\Tr(I - U_\Box)$ ($\beta \ge 0$, $\gamma := \beta/N^2$) and $N_f \in \mathbb{Z}_{\ge 0}$ degenerate flavors of bare mass $m > 0$, define the dynamical QCD measure $d\mu_{\mathrm{dyn}}(U) := Z^{-1} e^{-S_W(U)}(\det D(U))^{N_f}\,d\mu_H(U)$ and Bakry--\'Emery curvature $\kappa_{\QCD} := N(\frac{1}{2} - 24\gamma) - N_f\frac{m+1}{2m^2}$, where $\mathrm{LSI}(\kappa)$ denotes $\operatorname{Ent}_{\mu_{\mathrm{dyn}}}(f^2) \le \frac{2}{\kappa}\mathbb{E}_{\mu_{\mathrm{dyn}}}\|\nabla f\|_{\HS}^2$.
+
+\begin{theorem}[Exponentially Distance-Decaying $4$D QCD Concentration for $\widehat{C}_{PP}^{\scr}(z)$]
+\label{thm:4d}
+Let $\Lambda = \mathbb{T}_{N_x}\times \mathbb{T}_{N_y}\times \mathbb{T}_{N_z}\times \mathbb{T}_{N_\tau}$ ($N_x, N_y, N_z, N_\tau \ge 4$ even), $N \ge 2$, $N_f \in \mathbb{Z}_{\ge 0}$, $m > 0$, and $\gamma = \beta/N^2 \ge 0$ satisfy $\kappa_{\QCD} > 0$.
+Then $\mu_{\mathrm{dyn}}$ satisfies $\mathrm{LSI}(\kappa_{\QCD})$, and for every spatial separation $z \in \mathbb{Z}_{N_z}$ with $d := d_{N_z}(z, 0)$ and $\Phi(d, m)$ given by~\eqref{eq:phi-def}:
+\begin{enumerate}
+  \item \textbf{Exponentially distance-decaying Riemannian gradient ceiling:} For every $U \in \mathrm{SU}(N)^{|E|}$,
+  \begin{equation}\label{eq:grad-scr}
+    \bigl\|\nabla\widehat{C}_{PP}^{\scr}(z)\bigr\|_{\HS}^2 \le \frac{2\,\Phi(d, m)^2}{N V m^4}.
+  \end{equation}
+  \item \textbf{Exponentially tightening $\Theta(d^2 e^{-2\operatorname{arcsinh}(m)\,d}/(N^2 V))$ variance ceiling and Herbst rate:} For every $u > 0$, setting $c_{\scr}(z) := \frac{N m^4 \kappa_{\QCD}}{4\,\Phi(d, m)^2} = \Theta(N^2 d^{-2} e^{2\operatorname{arcsinh}(m)\,d})$ as $d \to \infty$,
+  \begin{equation}\label{eq:conc-scr}
+    V\Var_{\mu_{\mathrm{dyn}}}\!\bigl(\widehat{C}_{PP}^{\scr}(z)\bigr) \le \frac{2\,\Phi(d, m)^2}{N m^4 \kappa_{\QCD}},
+    \qquad
+    \mu_{\mathrm{dyn}}\!\left(\bigl|\widehat{C}_{PP}^{\scr}(z) - \mathbb{E}\widehat{C}_{PP}^{\scr}(z)\bigr| \ge u\right) \le 2\,e^{-c_{\scr}(z)\, V u^2}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+On the even $4$D torus with $N_\mu \ge 4$, $\Ric = \frac{N}{2}I$, $|\Hess S_W[X, X]| \le 24\gamma N\|X\|_{\HS}^2$, and splitting $G = m H^{-1} - \not{D} H^{-1}$ ($H := D^\dagger D$, $\Tr(m H^{-1} D'') = 0$, $\|\not{D} H^{-1}\|_{\op} \le \frac{1}{2m}$, $\|D''\|_1 \le \|X\|_{\HS}^2$, $\|D'\|_{\HS}^2 = \frac{1}{2}\|X\|_{\HS}^2$ by block disjointness) yields $|\Hess(-\ln\det D)[X, X]| = |\Tr(G D'' - G D' G D')| \le \frac{m+1}{2m^2}\|X\|_{\HS}^2$, establishing $\mathrm{LSI}(\kappa_{\QCD})$ via Bakry--\'Emery~\cite{BakryEmery1985}.
+
+For part~(1), differentiating~\eqref{eq:cscr-def} gives
+\begin{equation*}
+  \delta\widehat{C}_{PP}^{\scr}(z)
+  = \frac{1}{NV}\sum_{s=0}^{N_z - 1}\Bigl(\Tr\bigl(P_{s+z}^{(z)}(\delta G^\dagger) P_s^{(z)} G\bigr) + \Tr\bigl(P_{s+z}^{(z)} G^\dagger P_s^{(z)}(\delta G)\bigr)\Bigr).
+\end{equation*}
+Since the first trace is the exact complex conjugate of the second ($\Tr(A^\dagger) = \overline{\Tr(A)}$ for $A = P_{s+z}^{(z)} G^\dagger P_s^{(z)} (\delta G)$) and $\delta G = -G(\delta D) G$, setting $T_z := \sum_{s=0}^{N_z-1} P_{s+z}^{(z)} G^\dagger P_s^{(z)}$ and $M_z := 2 G T_z G$ gives
+\begin{equation*}
+  \delta\widehat{C}_{PP}^{\scr}(z)
+  = \frac{2}{NV}\RePart\sum_{s=0}^{N_z - 1}\Tr\bigl(P_{s+z}^{(z)} G^\dagger P_s^{(z)}(\delta G)\bigr)
+  = -\frac{1}{NV}\RePart\Tr\bigl(M_z\,\delta D\bigr).
+\end{equation*}
+Because the source slices $\{P_s^{(z)}\}_{s=0}^{N_z-1}$ are pairwise orthogonal and the target slices $\{P_{s+z}^{(z)}\}_{s=0}^{N_z-1}$ are pairwise orthogonal, the operator norm of the block-permutation sum $T_z$ equals the maximum of its block norms; using $\varepsilon G \varepsilon = G^\dagger$ (with $[\varepsilon, P_s^{(z)}] = 0$) and applying Theorem~\ref{thm:ct}(2)~\eqref{eq:ct-slice} gives
+\begin{equation*}
+  \|T_z\|_{\op}
+  = \max_{s \in \mathbb{Z}_{N_z}}\bigl\|P_{s+z}^{(z)} G^\dagger P_s^{(z)}\bigr\|_{\op}
+  = \max_{s \in \mathbb{Z}_{N_z}}\bigl\|P_{s+z}^{(z)} G P_s^{(z)}\bigr\|_{\op}
+  \le \Phi(d, m).
+\end{equation*}
+Together with $\|G\|_{\op} \le \frac{1}{m}$, this yields $\|M_z\|_{\op} \le \frac{2}{m^2}\Phi(d, m)$.
+Since $N_\mu \ge 4$ ensures that all $2|E| = 8V$ ordered nearest-neighbor pairs $(x, x\pm\hat{e}_\mu)$ index pairwise disjoint $N\times N$ blocks of $M_z$, summing the squared directional derivatives over all links yields
+\begin{equation*}
+  \bigl\|\nabla\widehat{C}_{PP}^{\scr}(z)\bigr\|_{\HS}^2
+  \le \frac{1}{2 N^2 V^2}\|M_z\|_{\HS}^2
+  \le \frac{1}{2 NV}\|M_z\|_{\op}^2
+  \le \frac{2\,\Phi(d, m)^2}{N V m^4},
+\end{equation*}
+proving~\eqref{eq:grad-scr}.
+Applying Poincar\'e's inequality and Herbst's sub-Gaussian concentration bound~\cite{Ledoux2001} proves~\eqref{eq:conc-scr}.
+\end{proof}
+
+\begin{remark}
+At $d = 0$, $\Phi(0, m) = 1/m$ recovers the separation-uniform ceiling $2/(N V m^6)$.
+For every $d \ge 1$ with $d m > 1$, the gain factor $\frac{1/m^2}{\Phi(d, m)^2}$ grows exponentially as $\Theta(d^{-2} e^{2\operatorname{arcsinh}(m)\,d})$, reaching $> 15{,}705\times$ already at $m = 3$, $d = 4$ (Table~\ref{tab:t3}).
+\end{remark}
+
+\section{Certified 140-Digit Benchmarks and Zero-Axiom Lean 4 Verification}
+\label{sec:certs}
+
+All 22 discrete benchmark rows in Tables~\ref{tab:t1}--\ref{tab:t3} are certified by \texttt{certify\_\allowbreak meson\_\allowbreak screening.py} in true 140-digit interval arithmetic (\texttt{mp.mp.dps} $=$ \texttt{mp.iv.dps} $= 140$) with zero black-box special functions and zero quadrature: every square root uses verified interval Newton iteration, every $\operatorname{arcsinh}$ uses argument-reduced interval Taylor logarithms with explicit remainder bounds, and all six angles in Table~\ref{tab:t2} use exact algebraic radicals ($\sin^2 \in \{0, \frac{2-\sqrt{3}}{4}, \frac{2-\sqrt{2}}{4}, \frac{1}{4}, \frac{1}{2}, \frac{3}{4}, \frac{2+\sqrt{2}}{4}, \frac{2+\sqrt{3}}{4}, 1\}$).
+Every bound is outward-rounded at scale $10^{12}$ (archived in \texttt{certs\_\allowbreak meson\_\allowbreak screening.json}) and outward to 6 decimals in Tables~\ref{tab:t1}--\ref{tab:t3}.
+The standalone zero-import Lean~4.36.0 file \texttt{Meson\allowbreak Screening\allowbreak Certs.lean} checks all 22 scaled rows, the universal floors $2\operatorname{arcsinh}(1) \in [1.762747, 1.762748]$ and $2\operatorname{arcsinh}(1/2) \in [0.962423, 0.962424]$, strict monotonicity of $\Phi(d, 1)^2$ across Table~\ref{tab:t1}, strict Matsubara collapse and susceptibility rise across $N_\tau = 4$ in Table~\ref{tab:t2}, and exact rational $\kappa_{\QCD}$ plus $> 15{,}000\times$ exponential tightening in Table~\ref{tab:t3} across 7 theorems under \texttt{lean} with \texttt{-Dwarning\allowbreak AsError=true}, \texttt{0} \texttt{sorry}, and \texttt{0} axioms.
+Four independent \texttt{pytest} checks verify: (i) $\RePart(D_{\alpha, s}) \succeq (m-\sinh\alpha) I$, the Combes--Thomas ceiling~\eqref{eq:ct-corr}, reflection symmetry, and the sum rule~\eqref{eq:sum-rule} on random $4$D $\mathrm{SU}(3)$; (ii) all six rows of Table~\ref{tab:t2} against direct $(1+1)$D matrix inversion ($N_z = 80$, agreement $< 10^{-6}$); (iii) the exponentially decaying $4$D gradient ceiling~\eqref{eq:grad-scr} on a full $4^4$ even torus and by central finite differences on $4$D $\mathrm{SU}(3)$; and (iv) independent 100-digit recomputation of all 22 JSON rows.
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit exact all-coupling Combes--Thomas optimizer $e^{\alpha_*(d, 1)}$ and universal spatial screening ceiling $\Phi(d, m)^2$ (Theorem~\ref{thm:ct}, outward-rounded to 6 decimals), decaying exponentially at universal rates $2\operatorname{arcsinh}(1) \in [1.762747, 1.762748]$ and $2\operatorname{arcsinh}(1/2) \in [0.962423, 0.962424]$.}
+\label{tab:t1}
+\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$d$ & $e^{\alpha_*(d, 1)}$ & $\Phi(d, 1)^2$ & $\Phi(d, 1/2)^2$ \\
+\midrule
+$0$  & $[1.000000, 1.000000]$ & $[1.000000, 1.000000]$ & $[4.000000, 4.000000]$ \\
+$1$  & $[1.000000, 1.000000]$ & $[1.000000, 1.000000]$ & $[4.000000, 4.000000]$ \\
+$2$  & $[1.548583, 1.548584]$ & $[0.577796, 0.577797]$ & $[4.000000, 4.000000]$ \\
+$3$  & $[1.780776, 1.780777]$ & $[0.205754, 0.205755]$ & $[3.325499, 3.325500]$ \\
+$4$  & $[1.913552, 1.913553]$ & $[0.059986, 0.059987]$ & $[2.207803, 2.207804]$ \\
+$6$  & $[2.060878, 2.060879]$ & $[0.003784, 0.003785]$ & $[0.705760, 0.705761]$ \\
+$8$  & $[2.141047, 2.141048]$ & $[0.000193, 0.000194]$ & $[0.180364, 0.180365]$ \\
+$10$ & $[2.191521, 2.191522]$ & $[0.000008, 0.000009]$ & $[0.040732, 0.040733]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit exact $(1+1)$D static-Polyakov thermal screening masses $M_{\scr}(\theta)$, correlators $C_{PP}^{\scr}(0), C_{PP}^{\scr}(2)$, and screening susceptibilities $\chi_{\scr}(\theta)$ at $m = 1/5$ (Theorem~\ref{thm:2d}, outward-rounded to 6 decimals), exhibiting monotonic $\mathbb{Z}_2$ center-twist collapse from the Matsubara threshold ($\theta = 0$) to the Combes--Thomas floor $2\operatorname{arcsinh}(1/5) \in [0.397380, 0.397381]$ ($\theta = \pi$).}
+\label{tab:t2}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$N_\tau$ & $\theta$ & $M_{\scr}(\theta)$ & $C_{PP}^{\scr}(0)$ & $C_{PP}^{\scr}(2)$ & $\chi_{\scr}(\theta)$ \\
+\midrule
+$4$ & $0$       & $[1.361961, 1.361962]$ & $[0.649350, 0.649351]$ & $[0.042608, 0.042609]$ & $[1.096586, 1.096587]$ \\
+$4$ & $\pi/3$   & $[1.030788, 1.030789]$ & $[0.666926, 0.666927]$ & $[0.060684, 0.060685]$ & $[1.237943, 1.237944]$ \\
+$4$ & $\pi/2$   & $[0.838783, 0.838784]$ & $[0.685480, 0.685481]$ & $[0.087827, 0.087828]$ & $[1.447475, 1.447476]$ \\
+$4$ & $2\pi/3$  & $[0.643041, 0.643042]$ & $[0.705095, 0.705096]$ & $[0.132574, 0.132575]$ & $[1.813755, 1.813756]$ \\
+$4$ & $\pi$     & $[0.397380, 0.397381]$ & $[0.725867, 0.725868]$ & $[0.223982, 0.223983]$ & $[2.794723, 2.794724]$ \\
+$6$ & $0$       & $[1.030788, 1.030789]$ & $[0.680194, 0.680195]$ & $[0.070313, 0.070314]$ & $[1.318818, 1.318819]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit dynamical $4$D $\mathrm{SU}(N)$ lattice QCD ($N_f = 2$, $\gamma = 1/100$, $\kappa_{\QCD} = N(\frac{1}{2} - 24\gamma) - \frac{m+1}{m^2}$) exponentially distance-decaying Combes--Thomas--Bakry--\'Emery variance ceilings, Herbst rates $c_{\scr}(z)$, and tightening gains $(1/m^2)/\Phi(d, m)^2$ over the uniform $d = 0$ bound (Theorem~\ref{thm:4d}, outward-rounded to 6 decimals).}
+\label{tab:t3}
+\small
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$N$ & $m$ & $d$ & $\kappa_{\QCD} \ge$ & $V\Var(\widehat{C}_{PP}^{\scr}(z)) \le$ & $c_{\scr}(z) \ge$ & Gain $\ge$ \\
+\midrule
+$3$ & $3$ & $0$ & $0.335555$ & $0.002726$ & $183.464999$     & $0.999999$ \\
+$3$ & $3$ & $1$ & $0.335555$ & $0.000982$ & $509.624999$     & $2.777777$ \\
+$3$ & $3$ & $2$ & $0.335555$ & $0.000076$ & $6619.831389$    & $36.082257$ \\
+$3$ & $3$ & $3$ & $0.335555$ & $0.000004$ & $126312.168655$  & $688.481010$ \\
+$3$ & $3$ & $4$ & $0.335555$ & $0.000001$ & $2881354.849135$ & $15705.201804$ \\
+$3$ & $4$ & $2$ & $0.467500$ & $0.000004$ & $148015.819079$  & $103.063599$ \\
+$4$ & $3$ & $2$ & $0.595555$ & $0.000032$ & $15665.472956$   & $36.082257$ \\
+$6$ & $3$ & $2$ & $1.115555$ & $0.000012$ & $44015.302746$   & $36.082257$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.88]
+  % Panel (a): log10(Phi(d, m)^2) vs d in [0, 10]
+  \begin{scope}
+    \draw[->] (0,0) -- (5.65,0) node[right,font=\footnotesize] {$d$};
+    \draw[->] (0,0) -- (0,3.55) node[above,font=\footnotesize] {$\log_{10}\Phi(d, m)^2$};
+    \foreach \x/\lbl in {0.000/0, 1.080/2, 2.160/4, 3.240/6, 4.320/8, 5.400/10}
+      \draw (\x,0) -- (\x,-0.08) node[below,font=\scriptsize] {\lbl};
+    \foreach \y/\lbl in {0.000/-6, 0.971/-4, 1.943/-2, 2.914/0}
+      \draw (0,\y) -- (-0.08,\y) node[left,font=\scriptsize] {\lbl};
+    \draw[gray!25,very thin] (0,0.971) -- (5.4,0.971) (0,1.943) -- (5.4,1.943) (0,2.914) -- (5.4,2.914);
+    % Exact Combes-Thomas envelope curves
+    \draw[blue!75!black,thick]
+      (0.000,3.207) -- (0.540,3.207) -- (1.080,3.207) -- (1.620,3.168) -- (2.160,3.081) -- (2.700,2.969) -- (3.240,2.841) -- (3.780,2.701) -- (4.320,2.553) -- (4.860,2.399) -- (5.400,2.239);
+    \draw[red!75!black,thick]
+      (0.000,2.914) -- (0.540,2.914) -- (1.080,2.799) -- (1.620,2.581) -- (2.160,2.321) -- (2.700,2.037) -- (3.240,1.738) -- (3.780,1.428) -- (4.320,1.110) -- (4.860,0.786) -- (5.400,0.457);
+    \draw[teal!80!black,thick]
+      (0.000,2.743) -- (0.540,2.709) -- (1.080,2.445) -- (1.620,2.091) -- (2.160,1.696) -- (2.700,1.279) -- (3.240,0.847) -- (3.780,0.404);
+    % Legend in empty bottom-left void
+    \draw[fill=white,draw=gray!50] (0.20,0.20) rectangle (2.68,1.32);
+    \draw[blue!75!black,thick] (0.30,1.10) -- (0.60,1.10) node[right,black,font=\scriptsize] {$m = 1/2$};
+    \draw[red!75!black,thick] (0.30,0.76) -- (0.60,0.76) node[right,black,font=\scriptsize] {$m = 1$};
+    \draw[teal!80!black,thick] (0.30,0.42) -- (0.60,0.42) node[right,black,font=\scriptsize] {$m = 3/2$};
+    \node[font=\footnotesize] at (2.7,-0.78) {(a) All-coupling Combes--Thomas decay};
+  \end{scope}
+
+  % Panel (b): Exact (1+1)D Matsubara-Polyakov M_scr(theta) vs theta/pi at m = 1/5
+  \begin{scope}[xshift=7.5cm]
+    \draw[->] (0,0) -- (5.45,0) node[right,font=\footnotesize] {$\theta/\pi$};
+    \draw[->] (0,0) -- (0,3.55) node[above,font=\footnotesize] {$M_{\scr}(\theta; \frac{1}{5}, N_\tau)$};
+    \foreach \x/\lbl in {0.000/0, 1.300/0.25, 2.600/0.50, 3.900/0.75, 5.200/1.00}
+      \draw (\x,0) -- (\x,-0.08) node[below,font=\scriptsize] {\lbl};
+    \foreach \y/\lbl in {0.000/0, 0.850/0.4, 1.700/0.8, 2.550/1.2, 3.400/1.6}
+      \draw (0,\y) -- (-0.08,\y) node[left,font=\scriptsize] {\lbl};
+    \draw[gray!25,very thin] (0,0.850) -- (5.2,0.850) (0,1.700) -- (5.2,1.700) (0,2.550) -- (5.2,2.550) (0,3.400) -- (5.2,3.400);
+    % Universal Combes-Thomas floor 2*asinh(1/5) = 0.397380 -> y=0.844
+    \draw[black!75,thick,densely dashed] (0,0.844) -- (5.2,0.844);
+    % Exact curves
+    \draw[blue!75!black,thick]
+      (0.000,2.894) -- (0.260,2.800) -- (0.520,2.702) -- (0.780,2.600) -- (1.040,2.493) -- (1.300,2.383) -- (1.560,2.268) -- (1.820,2.151) -- (2.080,2.030) -- (2.340,1.907) -- (2.600,1.782) -- (2.860,1.657) -- (3.120,1.531) -- (3.380,1.407) -- (3.640,1.287) -- (3.900,1.172) -- (4.160,1.068) -- (4.420,0.977) -- (4.680,0.906) -- (4.940,0.860) -- (5.200,0.844);
+    \draw[red!75!black,thick]
+      (0.000,2.190) -- (0.260,2.111) -- (0.520,2.030) -- (0.780,1.948) -- (1.040,1.866) -- (1.300,1.782) -- (1.560,1.699) -- (1.820,1.615) -- (2.080,1.531) -- (2.340,1.448) -- (2.600,1.366) -- (2.860,1.287) -- (3.120,1.210) -- (3.380,1.136) -- (3.640,1.068) -- (3.900,1.006) -- (4.160,0.951) -- (4.420,0.906) -- (4.680,0.872) -- (4.940,0.852) -- (5.200,0.844);
+    \draw[teal!80!black,thick]
+      (0.000,1.782) -- (0.260,1.720) -- (0.520,1.657) -- (0.780,1.594) -- (1.040,1.531) -- (1.300,1.469) -- (1.560,1.407) -- (1.820,1.346) -- (2.080,1.287) -- (2.340,1.229) -- (2.600,1.172) -- (2.860,1.119) -- (3.120,1.068) -- (3.380,1.020) -- (3.640,0.977) -- (3.900,0.939) -- (4.160,0.906) -- (4.420,0.880) -- (4.680,0.860) -- (4.940,0.848) -- (5.200,0.844);
+    \fill[black] (5.200,0.844) circle (1.9pt);
+    % Legend strictly inside axis bounds with generous vertical spacing
+    \draw[fill=white,draw=gray!50] (1.72,1.98) rectangle (5.18,3.44);
+    \draw[blue!75!black,thick] (1.82,3.20) -- (2.12,3.20) node[right,black,font=\scriptsize] {$N_\tau = 4$};
+    \draw[red!75!black,thick] (1.82,2.86) -- (2.12,2.86) node[right,black,font=\scriptsize] {$N_\tau = 6$};
+    \draw[teal!80!black,thick] (1.82,2.52) -- (2.12,2.52) node[right,black,font=\scriptsize] {$N_\tau = 8$};
+    \draw[black!75,thick,densely dashed] (1.82,2.18) -- (2.12,2.18) node[right,black,font=\scriptsize] {Floor: $2\operatorname{arcsinh}(\tfrac{1}{5})$};
+    \node[font=\footnotesize] at (2.6,-0.78) {(b) Matsubara--Polyakov collapse ($m = 1/5$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Certified non-perturbative spatial screening bounds (Tables~\ref{tab:t1}--\ref{tab:t2}). (a) Universal all-coupling Combes--Thomas ceiling $\log_{10}\Phi(d, m)^2$ decaying at exact asymptotic slope $-2\operatorname{arcsinh}(m)/\ln 10$. (b) Exact $(1+1)$D Matsubara--Polyakov screening mass $M_{\scr}(\theta; 1/5, N_\tau)$ collapsing monotonically from the $2\pi T$ threshold ($\theta = 0$) to the Combes--Thomas floor $2\operatorname{arcsinh}(1/5)$ at the $\mathbb{Z}_2$ center twist ($\theta = \pi$).}
+\label{fig:scr}
+\end{figure}
+
+\section{Scope and Limitations}
+\label{sec:scope}
+
+All theorems are cluster-expansion-free and non-perturbative, with clear physical scope boundaries:
+(i) Theorem~\ref{thm:ct} holds at arbitrary gauge coupling $\beta \ge 0$ and bare mass $m > 0$, proving the universal screening mass floor $M_{\scr} \ge 2\operatorname{arcsinh}(m)$; this floor vanishes as $m \to 0^+$ and does not prove a positive chiral-limit $2\pi T$ thermal screening gap in interacting $4$D weak-coupling QCD.
+(ii) Theorem~\ref{thm:2d} evaluates exact $(1+1)$D static-Polyakov thermal screening with unit spatial links ($U_{x,z} = I_2$), capturing Matsubara-Polyakov holonomy physics without dynamical $3$D magnetic-scale interactions ($g^2 T$).
+(iii) Theorem~\ref{thm:4d} holds inside the strong-coupling heavy-quark Bakry--\'Emery window $\kappa_{\QCD} > 0$ ($\gamma < \frac{1}{48}$), well away from the $4$D continuum limit.
+(iv) The standalone Lean~4.36.0 file formally verifies all 22 scaled benchmark rows, monotonicity, Matsubara collapse, and exponential variance tightening, while the analytic Combes--Thomas, residue, Chebyshev, and Bakry--\'Emery proofs appear in Sections~\ref{sec:ct}--\ref{sec:4d}.
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}

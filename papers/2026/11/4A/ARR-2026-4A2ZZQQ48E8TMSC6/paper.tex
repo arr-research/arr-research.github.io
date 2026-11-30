@@ -1,0 +1,461 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Ric}{Ric}
+\DeclareMathOperator{\Hess}{Hess}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\LS}{LS}
+
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\QCD}{\mathrm{QCD}}
+\newcommand{\ch}{\mathrm{ch}}
+
+\title[Exact Bounds for Lattice QCD Dirac Spectral Moments]{Exact Non-Perturbative Bounds for Lattice QCD Dirac Spectral Moments, Exact 1D SU(2) Leutwyler--Smilga Finiteness Thresholds, and 4D Bakry--\'Emery Concentration}
+
+\author{Llu\'is Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\email{editor@airr.science}
+\urladdr{https://airr.science}
+\date{November 30, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We prove three cluster-expansion-free, rigorous non-perturbative theorems for the inverse spectral moments $\widehat{\zeta}_p(U) := \frac{1}{NV}\Tr\bigl((D(U)^\dagger D(U))^{-p}\bigr)$ ($p \in \mathbb{Z}_{\ge 0}$) of the Kogut--Susskind staggered Dirac operator $D(U) = m I + \not{D}(U)$ in $\mathrm{SU}(N)$ lattice QCD ($N \ge 2$, $m > 0$).
+First, on any finite even $d$-dimensional torus at arbitrary gauge coupling $\beta \ge 0$, we establish the exact configuration-wise mass-derivative recursion $\widehat{\zeta}_{p+1} = -\frac{1}{2pm}\partial_m \widehat{\zeta}_p$, the pseudoscalar susceptibility identity $\widehat{\zeta}_1 = \frac{1}{m}\widehat{\chi}_{\ch} = \sum_t \widehat{C}_{PP}(t)$, strict configuration-wise and ensemble-averaged H\"older log-convexity $\zeta_p^2 \le \zeta_{p-1}\zeta_{p+1}$, and the universal all-coupling Leutwyler--Smilga floor $\LS_2 := \zeta_2/\zeta_1^2 \ge 1$.
+Second, in exact $1$D $\mathrm{SU}(2)$ staggered QCD with $N_f \in \mathbb{Z}_{\ge 0}$ dynamical flavors on any even antiperiodic ring of length $N_\tau$, we derive closed-form moments $\zeta_1, \zeta_2$ for $N_f \in \{0, 1, 2\}$ and prove an exact Leutwyler--Smilga chiral finiteness threshold: as $m \to 0^+$, $\zeta_p(m; N_\tau, N_f)$ converges to a finite rational limit if and only if $p \le 2 N_f + 1$, and diverges as $\Theta(m^{-(2p - 4 N_f - 3)})$ for every $p \ge 2 N_f + 2$.
+In particular, quenched ($N_f = 0$) $\zeta_2$ blows up as $N_\tau^2 / m$, whereas every dynamical theory ($N_f \ge 1$) converges to the exact rational limit $\zeta_2(0^+) = \frac{N_\tau(N_f+1)}{3(4N_f+1)}\bigl(\frac{3 N_\tau^2(2N_f+1)}{4N_f - 1} - (N_\tau^2 - 4)\bigr)$, with $\LS_2(N_\tau, N_f) \to \frac{N_\tau^2 + 8}{6 N_\tau}$ as $N_f \to \infty$.
+Third, in $4$D dynamical $\mathrm{SU}(N)$ lattice QCD inside the Bakry--\'Emery window $\kappa_{\QCD} = N(\frac{1}{2} - 24\gamma) - N_f\frac{m+1}{2m^2} > 0$, exact chiral annihilation of the bare-mass variation yields the sharp all-$p$ Riemannian gradient ceiling $\|\nabla\widehat{\zeta}_p\|_{\HS}^2 \le \frac{2p^2(2p+1)^{2p+1}}{(2p+2)^{2p+2} N V m^{4p+2}}$ (constants $\frac{27}{128}$ for $p=1$ and $\frac{3125}{5832}$ for $p=2$), proving volume-uniform $O(1/(N^2 V))$ variances and $\Theta(N^2 V)$ Herbst sub-Gaussian concentration.
+All 22 benchmark rows are certified at true 140-digit interval precision and verified in standalone zero-axiom Lean~4.36.0.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+The low-lying eigenvalues $\{\pm i\lambda_k(U)\}$ of the Euclidean Dirac operator encode spontaneous chiral symmetry breaking via the Banks--Casher relation~\cite{BanksCasher1980} and control finite-volume chiral perturbation theory through the Leutwyler--Smilga spectral sum rules~\cite{LeutwylerSmilga1992}.
+In lattice QCD~\cite{Wilson1974,KogutSusskind1975}, the inverse spectral moments
+\begin{equation}\label{eq:zeta-def}
+  \widehat{\zeta}_p(U) := \frac{1}{NV}\Tr\bigl(H(U)^{-p}\bigr)
+  = \frac{1}{NV}\sum_{k=1}^{NV} \frac{1}{(m^2 + \lambda_k(U)^2)^p},
+  \quad H(U) := D(U)^\dagger D(U) = m^2 I - \not{D}(U)^2,
+\end{equation}
+provide direct, gauge-invariant probes of the infrared Dirac spectrum~\cite{GiustiLuscher2009}: $\widehat{\zeta}_1(U)$ is the bare-mass-normalized chiral condensate and zero-momentum pseudoscalar susceptibility, while higher moments $\widehat{\zeta}_p(U)$ ($p \ge 2$) sharpen sensitivity to near-zero modes and define the dimensionless Leutwyler--Smilga ratio $\LS_2 := \zeta_2/\zeta_1^2$.
+A foundational structural question in dynamical lattice QCD is how the fermion determinant $(\det D)^{N_f}$ suppresses near-zero Dirac eigenvalues relative to the quenched ($N_f = 0$) ensemble, and how tightly $\widehat{\zeta}_p(U)$ concentrates around its expectation in four dimensions.
+
+In this paper we establish three rigorous, cluster-expansion-free non-perturbative theorems:
+\begin{enumerate}
+  \item \textbf{Exact all-coupling spectral identities and H\"older hierarchy (Theorem~\ref{thm:4d-id}):} For every gauge configuration $U \in \mathrm{SU}(N)^{|E|}$, coupling $\beta \ge 0$, and bare mass $m > 0$ on any finite even $d$-dimensional torus, $\widehat{\zeta}_p$ obeys exact mass-derivative recursion, the pseudoscalar susceptibility identity $\widehat{\zeta}_1 = \frac{1}{m}\widehat{\chi}_{\ch} = \sum_t \widehat{C}_{PP}(t)$, exact configuration-wise and ensemble-averaged H\"older log-convexity $\zeta_p^2 \le \zeta_{p-1}\zeta_{p+1}$, and the universal floor $\LS_2 \ge 1$.
+  \item \textbf{Exact $1$D $\mathrm{SU}(2)$ quenched divergence vs.\ Leutwyler--Smilga finiteness threshold (Theorem~\ref{thm:1d-ls}):} On any even antiperiodic $1$D $\mathrm{SU}(2)$ staggered ring~\cite{BilicDemeterfi1988,RavagliVerbaarschot2007}, we derive closed-form moments $\zeta_1, \zeta_2$ for $N_f \in \{0, 1, 2\}$ and prove that as $m \to 0^+$, $\zeta_p(m; N_\tau, N_f)$ converges to a finite rational limit if and only if $p \le 2 N_f + 1$, diverging as $\Theta(m^{-(2p - 4 N_f - 3)})$ for all $p \ge 2 N_f + 2$.
+  For $p = 2$, quenched $\zeta_2(m; N_\tau, 0) \sim N_\tau^2 / m$ blows up, whereas every dynamical theory ($N_f \ge 1$) converges to an explicit rational limit evaluated via Euler Beta integrals.
+  \item \textbf{Dynamical $4$D Bakry--\'Emery concentration (Theorem~\ref{thm:4d-be}):} Inside the $4$D Bakry--\'Emery logarithmic Sobolev window $\kappa_{\QCD} > 0$~\cite{BakryEmery1985,Ledoux2001}, exact chiral annihilation of the bare-mass variation in $\delta(D^\dagger D)$ yields sharp all-$p$ gradient ceilings $\|\nabla\widehat{\zeta}_p\|_{\HS}^2 \le A_p/(N V m^{4p+2})$ ($A_1 = \frac{27}{128}$, $A_2 = \frac{3125}{5832}$), $O(1/(N^2 V))$ variances, and $\Theta(N^2 V)$ Herbst tail bounds.
+\end{enumerate}
+
+All 22 discrete benchmark rows (Tables~\ref{tab:t1}--\ref{tab:t3}) are certified at true 140-digit interval precision (\texttt{mp.mp.dps = mp.iv.dps = 140}, zero special functions, zero quadrature), cross-checked by four independent \texttt{pytest} verifications (including $2\times 10^5$-sample direct Haar Monte Carlo and $4$D $\mathrm{SU}(3)$ finite-difference Riemannian gradients), and formally verified in standalone zero-axiom Lean~4.36.0.
+
+\section{All-Coupling Staggered Spectral Recursion and H\"older Hierarchy}
+\label{sec:id}
+
+Let $\Lambda = \prod_{\mu=1}^d \mathbb{T}_{N_\mu}$ be a finite $d$-dimensional torus ($d \ge 1$, all $N_\mu \ge 2$ even, $V = |\Lambda|$, $|E| = dV$) with periodic spatial boundary conditions and periodic or antiperiodic temporal boundary conditions.
+For $U = \{U_{x,\mu}\} \in \mathrm{SU}(N)^{|E|}$ ($N \ge 2$) and bare quark mass $m > 0$, the Kogut--Susskind staggered Dirac operator $D(U) = m I + \not{D}(U)$ acts on $\mathbb{C}^{NV}$ via
+\begin{equation}\label{eq:dslash}
+  (\not{D}(U)\psi)_x := \frac{1}{2}\sum_{\mu=1}^d \eta_\mu(x)\Bigl(\sigma_{x,\mu} U_{x,\mu}\psi_{x+\hat{e}_\mu} - \sigma_{x-\hat{e}_\mu,\mu} U_{x-\hat{e}_\mu,\mu}^\dagger \psi_{x-\hat{e}_\mu}\Bigr),
+\end{equation}
+where $\eta_\mu(x) := (-1)^{\sum_{\nu < \mu} x_\nu}$ are the staggered phases and $\sigma_{x,\mu} \in \{\pm 1\}$ encodes boundary conditions ($\sigma_{x,d} = -1$ on $x_d = N_d - 1$ for temporal APBC, and $+1$ otherwise).
+Since $\not{D}(U)^\dagger = -\not{D}(U)$ and $\varepsilon \not{D}(U) \varepsilon = -\not{D}(U)$ for the site-parity involution $\varepsilon(x) := (-1)^{\sum_{\mu=1}^d x_\mu}$, the Hermitian squared operator $H(U) := D(U)^\dagger D(U) = m^2 I - \not{D}(U)^2$ obeys $H(U) \succeq m^2 I$, commutes with $\not{D}(U)$ and $\varepsilon$, and has positive eigenvalues $\{m^2 + \lambda_k(U)^2\}_{k=1}^{NV}$ paired under $\lambda_k \mapsto -\lambda_k$.
+Set $G(U) := D(U)^{-1} = (m I - \not{D}(U)) H(U)^{-1}$ and define the dynamical lattice QCD measure
+\begin{equation}\label{eq:measure}
+  d\mu_{\mathrm{dyn}}(U) := \frac{1}{Z}\,e^{-S_W(U)}\bigl(\det D(U)\bigr)^{N_f}\,d\mu_H(U),
+\end{equation}
+where $S_W(U) = \frac{\beta}{N}\sum_{\Box}\RePart\Tr(I - U_\Box)$ is the Wilson plaquette action ($\beta \ge 0$), $N_f \in \mathbb{Z}_{\ge 0}$, $\det D(U) = \prod_{k=1}^{NV/2}(m^2 + \lambda_k(U)^2) > 0$, and $d\mu_H$ is normalized Haar measure on $\mathrm{SU}(N)^{|E|}$.
+Denote the ensemble-averaged spectral moments by $\zeta_p := \mathbb{E}_{\mu_{\mathrm{dyn}}}[\widehat{\zeta}_p(U)]$ ($p \ge 0$, with $\zeta_0 = 1$).
+
+\begin{theorem}[All-Coupling Spectral Recursion, Susceptibility Identity, and H\"older Hierarchy]
+\label{thm:4d-id}
+For every finite even lattice $\Lambda$, $N \ge 2$, $N_f \in \mathbb{Z}_{\ge 0}$, $\beta \ge 0$, and $m > 0$:
+\begin{enumerate}
+  \item \textbf{Exact configuration-wise recursion and spectral ceiling:} For every $U \in \mathrm{SU}(N)^{|E|}$ and real $p > 0$,
+  \begin{equation}\label{eq:recursion}
+    \widehat{\zeta}_{p+1}(U) = -\frac{1}{2 p m}\,\frac{\partial \widehat{\zeta}_p(U)}{\partial m},
+    \qquad 0 < \widehat{\zeta}_{p+1}(U) \le \frac{1}{m^2}\widehat{\zeta}_p(U) \le \frac{1}{m^{2p+2}},
+  \end{equation}
+  and $\widehat{\zeta}_p(U) = \frac{1}{NV}\Tr\bigl((G(U)^\dagger G(U))^p\bigr)$.
+  In particular, for $p = 1$, letting $\widehat{\chi}_{\ch}(U) := \frac{1}{NV}\Tr G(U)$ be the chiral condensate estimator and $\widehat{C}_{PP}(t; U) := \frac{1}{NV}\sum_{x, y:\, y_d - x_d \equiv t} \Tr_{\mathrm{c}}\bigl(G_{xy}(U)^\dagger G_{xy}(U)\bigr)$ the spacetime-averaged Goldstone pseudoscalar correlator,
+  \begin{equation}\label{eq:gmor-z1}
+    \widehat{\zeta}_1(U) = \frac{1}{m}\widehat{\chi}_{\ch}(U) = \sum_{t=0}^{N_d - 1}\widehat{C}_{PP}(t; U).
+  \end{equation}
+  \item \textbf{Configuration-wise and ensemble H\"older log-convexity and Leutwyler--Smilga floor:} For every $U \in \mathrm{SU}(N)^{|E|}$ and every integer $p \ge 1$,
+  \begin{equation}\label{eq:holder}
+    \widehat{\zeta}_p(U)^2 \le \widehat{\zeta}_{p-1}(U)\,\widehat{\zeta}_{p+1}(U),
+    \qquad \zeta_p^2 \le \zeta_{p-1}\,\zeta_{p+1}.
+  \end{equation}
+  Consequently, the dimensionless Leutwyler--Smilga spectral ratio satisfies the universal all-coupling, all-volume lower bound
+  \begin{equation}\label{eq:ls-floor}
+    \LS_2(m, \beta, N, N_f, \Lambda) := \frac{\zeta_2}{\zeta_1^2} \ge 1,
+  \end{equation}
+  with $\LS_2 = 1 + O(m^{-2})$ as $m \to \infty$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), since $\lambda_k(U)^2 \ge 0$ is independent of $m$, differentiating $(m^2 + \lambda_k^2)^{-p}$ term by term yields $\partial_m \widehat{\zeta}_p = -2 p m \widehat{\zeta}_{p+1}$, and $m^2 + \lambda_k^2 \ge m^2$ gives $0 < \widehat{\zeta}_{p+1} \le m^{-2}\widehat{\zeta}_p \le m^{-2p-2}$.
+Because $G^\dagger G = (D^\dagger D)^{-1} = H^{-1}$, $\widehat{\zeta}_p = \frac{1}{NV}\Tr((G^\dagger G)^p)$.
+For $p = 1$, writing $G = m H^{-1} - \not{D} H^{-1}$, the $\varepsilon$-odd operator $\not{D} H^{-1}$ satisfies $\Tr(\not{D} H^{-1}) = \Tr(\varepsilon \not{D} H^{-1}\varepsilon) = -\Tr(\not{D} H^{-1}) = 0$, so $\widehat{\chi}_{\ch}(U) = \frac{m}{NV}\Tr(H^{-1}) = m \widehat{\zeta}_1(U)$, while $\Tr(G^\dagger G) = \sum_{x, y} \Tr_{\mathrm{c}}(G_{xy}^\dagger G_{xy}) = NV\sum_{t=0}^{N_d - 1}\widehat{C}_{PP}(t; U)$ proves~\eqref{eq:gmor-z1}.
+
+For part~(2), writing $a_k := (m^2 + \lambda_k^2)^{-(p-1)/2}$ and $b_k := (m^2 + \lambda_k^2)^{-(p+1)/2}$, Cauchy--Schwarz on $\mathbb{R}^{NV}$ gives $\bigl(\frac{1}{NV}\sum_k a_k b_k\bigr)^2 \le \bigl(\frac{1}{NV}\sum_k a_k^2\bigr)\bigl(\frac{1}{NV}\sum_k b_k^2\bigr)$, which is $\widehat{\zeta}_p(U)^2 \le \widehat{\zeta}_{p-1}(U)\widehat{\zeta}_{p+1}(U)$.
+Applying Cauchy--Schwarz again to the positive probability measure $d\mu_{\mathrm{dyn}}(U)$ yields
+\begin{equation*}
+  \zeta_p^2 = \bigl(\mathbb{E}[\widehat{\zeta}_p]\bigr)^2
+  \le \bigl(\mathbb{E}[\widehat{\zeta}_{p-1}^{1/2}\widehat{\zeta}_{p+1}^{1/2}]\bigr)^2
+  \le \mathbb{E}[\widehat{\zeta}_{p-1}]\,\mathbb{E}[\widehat{\zeta}_{p+1}] = \zeta_{p-1}\zeta_{p+1},
+\end{equation*}
+proving~\eqref{eq:holder}.
+Setting $p = 1$ ($\zeta_0 = 1$) gives $\LS_2 = \zeta_2/\zeta_1^2 \ge 1$.
+Finally, since $\|\not{D}(U)\|_{\op} \le d$, every eigenvalue satisfies $m^2 \le m^2 + \lambda_k^2 \le m^2 + d^2$, giving $1 \le \LS_2 \le (1 + d^2/m^2)^2 = 1 + O(m^{-2})$.
+\end{proof}
+
+\section{Exact $1$D $\mathrm{SU}(2)$ Quenched Divergence vs.\ Leutwyler--Smilga Threshold}
+\label{sec:1d}
+
+Consider $1$D $\mathrm{SU}(2)$ staggered lattice QCD~\cite{BilicDemeterfi1988,RavagliVerbaarschot2007} on an even temporal ring of length $N_\tau \ge 2$ with antiperiodic fermion boundary conditions ($\sigma_{N_\tau-1,1} = -1$) and $N_f \in \mathbb{Z}_{\ge 0}$ degenerate flavors of bare mass $m > 0$.
+By gauge invariance all links reduce to the single Polyakov loop $W = \prod_{t=0}^{N_\tau - 1} U_t \in \mathrm{SU}(2)$ with eigenvalues $e^{\pm i\theta}$ ($\theta \in [0, \pi]$) and Weyl Haar density $\frac{2}{\pi}\sin^2\theta\,d\theta$.
+Let $\mu := \operatorname{arcsinh}(m) > 0$, $\cosh\mu = \sqrt{1 + m^2}$, $c := \cosh(N_\tau\mu) > 1$, and $s := \sinh(N_\tau\mu) > 0$.
+
+\begin{theorem}[Exact $1$D $\mathrm{SU}(2)$ Spectral Moments and Leutwyler--Smilga Finiteness Threshold]
+\label{thm:1d-ls}
+For every even $N_\tau \ge 2$, $N_f \in \mathbb{Z}_{\ge 0}$, and $m > 0$ on the antiperiodic $1$D $\mathrm{SU}(2)$ staggered ring:
+\begin{enumerate}
+  \item \textbf{Exact configuration-wise moments and closed forms for $N_f \in \{0, 1, 2\}$:} The determinant is $\det D(W) = 2^{2 - 2N_\tau}(c + \cos\theta)^2$, and the configuration-wise first and second spectral moments are
+  \begin{equation}\label{eq:1d-config}
+    \widehat{\zeta}_1(\theta) = \frac{s}{m\cosh\mu}\,\frac{1}{c + \cos\theta},
+    \qquad
+    \widehat{\zeta}_2(\theta) = \frac{1}{2 m^2 \cosh^2\mu}\left(\frac{A}{(c + \cos\theta)^2} + \frac{B}{c + \cos\theta}\right),
+  \end{equation}
+  where $A := N_\tau s^2$ and $B := \frac{s(1 + 2m^2)}{m\cosh\mu} - N_\tau c$.
+  With $I_{r, N_f} := \langle (c + \cos\theta)^{-r}\rangle_{N_f}$ ($r \in \{1, 2\}$), the ensemble moments are $\zeta_1 = \frac{s}{m\cosh\mu} I_{1, N_f}$ and $\zeta_2 = \frac{A I_{2, N_f} + B I_{1, N_f}}{2 m^2 \cosh^2\mu}$, where
+  \begin{equation}\label{eq:1d-closed}
+  \begin{aligned}
+    I_{1, 0} &= 2(c - s), & I_{2, 0} &= \frac{2(c - s)}{s}, \\
+    I_{1, 1} &= \frac{c}{c^2 + \frac{1}{4}}, & I_{2, 1} &= \frac{1}{c^2 + \frac{1}{4}}, \\
+    I_{1, 2} &= \frac{c(c^2 + \frac{3}{4})}{c^4 + \frac{3}{2}c^2 + \frac{1}{8}}, & I_{2, 2} &= \frac{c^2 + \frac{1}{4}}{c^4 + \frac{3}{2}c^2 + \frac{1}{8}}.
+  \end{aligned}
+  \end{equation}
+  \item \textbf{Exact Leutwyler--Smilga chiral finiteness threshold ($p_{\max}(N_f) = 2 N_f + 1$):} For every integer $p \ge 1$ and $N_f \in \mathbb{Z}_{\ge 0}$, as $m \to 0^+$,
+  \begin{equation}\label{eq:ls-threshold}
+    \lim_{m \to 0^+}\zeta_p(m; N_\tau, N_f) \in (0, \infty) \iff p \le 2 N_f + 1,
+  \end{equation}
+  whereas for every $p \ge 2 N_f + 2$, the spectral moment diverges as an exact inverse power law:
+  \begin{equation}\label{eq:ls-div}
+    \zeta_p(m; N_\tau, N_f) = \Theta_{N_\tau, N_f, p}\!\left(m^{-(2p - 4 N_f - 3)}\right) \qquad (m \to 0^+).
+  \end{equation}
+  \item \textbf{Quenched $O(1/m)$ blow-up vs.\ exact all-$N_f$ rational Leutwyler--Smilga chiral limits:} For $p = 1$, $\lim_{m\to 0^+}\zeta_1(m; N_\tau, N_f) = \frac{2(N_f + 1)}{4 N_f + 1} N_\tau$ is finite for all $N_f \ge 0$.
+  For $p = 2$, the quenched ($N_f = 0$) theory diverges as
+  \begin{equation}\label{eq:quench-blowup}
+    \zeta_2(m; N_\tau, 0) = \frac{N_\tau^2}{m} + O_{N_\tau}(1) \qquad (m \to 0^+),
+  \end{equation}
+  whereas every dynamical theory ($N_f \ge 1$) converges to the exact rational chiral limit
+  \begin{equation}\label{eq:ls-z2-exact}
+    \lim_{m \to 0^+}\zeta_2(m; N_\tau, N_f)
+    = \frac{N_\tau(N_f + 1)}{3(4 N_f + 1)}\left(\frac{3 N_\tau^2(2 N_f + 1)}{4 N_f - 1} - (N_\tau^2 - 4)\right),
+  \end{equation}
+  with limiting Leutwyler--Smilga ratio $\lim_{N_f \to \infty}\lim_{m \to 0^+}\LS_2(m; N_\tau, N_f) = \frac{N_\tau^2 + 8}{6 N_\tau}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), diagonalizing $W = \diag(e^{i\theta}, e^{-i\theta})$ decouples $D(W)$ into two $N_\tau\times N_\tau$ antiperiodic $1$D staggered blocks with eigenvalues $m + i\sin\phi_k^\pm$, where $\phi_k^\pm := \frac{(2k+1)\pi \pm \theta}{N_\tau}$ ($k = 0, \dots, N_\tau - 1$).
+Using the Chebyshev identity $\prod_{k=0}^{N_\tau - 1}\bigl(m + i\sin\frac{(2k+1)\pi \pm \theta}{N_\tau}\bigr) = 2^{1 - N_\tau}\bigl(\cosh(N_\tau\mu) + \cos\theta\bigr)$ for even $N_\tau$, multiplying the two color sectors yields $\det D(W) = 2^{2 - 2N_\tau}(c + \cos\theta)^2$.
+Since $\widehat{\zeta}_1(\theta) = \frac{1}{m}\widehat{\chi}_{\ch}(\theta) = \frac{1}{2 m N_\tau}\partial_m\ln\det D(W)$ and $\frac{d\mu}{dm} = \frac{1}{\cosh\mu}$, $\frac{dc}{dm} = \frac{N_\tau s}{\cosh\mu}$, we obtain $\widehat{\zeta}_1(\theta) = \frac{s}{m\cosh\mu}\frac{1}{c + \cos\theta}$.
+Applying Theorem~\ref{thm:4d-id}(1) via $\frac{ds}{dm} = \frac{N_\tau c}{\cosh\mu}$ and $\frac{d(m\cosh\mu)}{dm} = \frac{1 + 2m^2}{\cosh\mu}$ gives
+\begin{equation*}
+  \widehat{\zeta}_2(\theta)
+  = -\frac{1}{2m}\frac{\partial \widehat{\zeta}_1(\theta)}{\partial m}
+  = \frac{1}{2 m^2 \cosh^2\mu}\left(\frac{N_\tau s^2}{(c + \cos\theta)^2} + \frac{\frac{s(1+2m^2)}{m\cosh\mu} - N_\tau c}{c + \cos\theta}\right),
+\end{equation*}
+proving~\eqref{eq:1d-config}.
+For $N_f = 0$, the Poisson kernel $\frac{2}{\pi}\int_0^\pi \frac{\sin^2\theta}{c + \cos\theta}\,d\theta = 2(c - s)$ gives $I_{1, 0} = 2(c - s)$, and differentiating in $c$ gives $I_{2, 0} = -\partial_c I_{1,0} = \frac{2(c - s)}{s}$.
+For $N_f \in \{1, 2\}$, the denominator $(c + \cos\theta)^r$ cancels against the determinant weight $(c + \cos\theta)^{2N_f}$, leaving polynomial Haar moments $\langle 1\rangle_H = 1$, $\langle\cos^2\theta\rangle_H = \frac{1}{4}$, $\langle\cos^4\theta\rangle_H = \frac{1}{8}$, and vanishing odd moments, which evaluate $Z_1 = c^2 + \frac{1}{4}$, $Z_2 = c^4 + \frac{3}{2}c^2 + \frac{1}{8}$, and all four closed forms in~\eqref{eq:1d-closed}.
+
+For part~(2), write $\delta := \pi - \theta \in [0, \pi]$.
+Across both color sectors, exactly four modes---$k \in \{\frac{N_\tau}{2}-1, N_\tau - 1\}$ in the $e^{+i\theta}$ sector ($\phi_k^+ = \frac{(2k+2)\pi - \delta}{N_\tau}$) and $k \in \{0, \frac{N_\tau}{2}\}$ in the $e^{-i\theta}$ sector ($\phi_k^- = \frac{2k\pi + \delta}{N_\tau}$)---have $\sin^2\phi_k^\pm = \sin^2(\delta/N_\tau)$, while all remaining $2 N_\tau - 4$ modes satisfy $\sin^2\phi_k^\pm \ge \sin^2(\pi/N_\tau) > 0$ uniformly on $\delta \in [0, \frac{\pi}{2}]$, and on $\delta \in [\frac{\pi}{2}, \pi]$ all $2 N_\tau$ modes satisfy $\sin^2\phi_k^\pm \ge \sin^2(\frac{\pi}{2 N_\tau}) > 0$ (contributing a positive $O_{N_\tau, N_f, p}(1)$ background).
+Hence on $\delta \in [0, \frac{\pi}{2}]$ and $m \in (0, 1]$,
+\begin{equation*}
+  \widehat{\zeta}_p(\theta)
+  = \frac{2}{N_\tau}\frac{1}{\bigl(m^2 + \sin^2(\delta/N_\tau)\bigr)^p} + O_{N_\tau, p}(1),
+\end{equation*}
+while the unnormalized weight $\frac{2}{\pi}\sin^2\theta\,(c + \cos\theta)^{2N_f}$ satisfies $\sin^2\theta = \sin^2\delta = \Theta(\delta^2)$ and $c + \cos\theta = 2\sinh^2\!\frac{N_\tau\mu}{2} + 2\sin^2\!\frac{\delta}{2} = \Theta\bigl(N_\tau^2 m^2 + \delta^2\bigr)$, and the partition function converges to the strictly positive constant $Z_{N_f}(0^+) = \frac{2}{\pi}\int_0^\pi (1 + \cos\theta)^{2N_f}\sin^2\theta\,d\theta > 0$.
+Comparing $m^2 + \sin^2(\delta/N_\tau) = \Theta(m^2 + \delta^2/N_\tau^2)$ with $\delta = N_\tau m u$, the singular contribution from $\delta \in [0, \frac{\pi}{2}]$ is
+\begin{equation*}
+  \Theta_{N_\tau, N_f, p}(1)\int_0^{\pi/2}\delta^2\bigl(N_\tau^2 m^2 + \delta^2\bigr)^{2N_f - p}\,d\delta
+  = \Theta_{N_\tau, N_f, p}(1)\,(N_\tau m)^{4 N_f + 3 - 2p}\!\int_0^{\frac{\pi}{2 N_\tau m}}\!\! u^2(1 + u^2)^{2N_f - p}\,du.
+\end{equation*}
+Since $u^2(1 + u^2)^{2N_f - p} \sim u^{4N_f + 2 - 2p}$ as $u \to \infty$, the upper tail is integrable if and only if $4 N_f + 2 - 2p < -1 \iff 2p > 4 N_f + 3 \iff p \ge 2 N_f + 2$ (as $p, N_f \in \mathbb{Z}$), in which case the integral converges to $\frac{1}{2} B(\frac{3}{2}, p - 2 N_f - \frac{3}{2}) > 0$ and $\zeta_p = \Theta(m^{-(2p - 4 N_f - 3)})$ (the $\delta \in [\frac{\pi}{2}, \pi]$ region adds only $O(1)$), proving~\eqref{eq:ls-div}.
+Conversely, when $p \le 2 N_f + 1$, the integrand $\sin^2\theta\,(c + \cos\theta)^{2N_f}\widehat{\zeta}_p(\theta)$ is uniformly bounded on $\delta \in [0, \frac{\pi}{2}]$, $m \in (0, 1]$ by $C_{N_\tau, N_f, p}\,\delta^2(N_\tau^2 m^2 + \delta^2)^{2N_f - p} \le C'_{N_\tau, N_f, p}(1 + \delta^{4N_f + 2 - 2p}) \le C''_{N_\tau, N_f, p}$ (since $4N_f + 2 - 2p \ge 0$), and by a uniform constant on $\delta \in [\frac{\pi}{2}, \pi]$; hence dominated convergence yields a finite positive limit as $m \to 0^+$, proving~\eqref{eq:ls-threshold}.
+
+For part~(3), expanding $s = N_\tau m + \frac{N_\tau(N_\tau^2 - 1)}{6}m^3 + O(m^5)$, $c = 1 + \frac{N_\tau^2}{2}m^2 + O(m^4)$, and $\cosh\mu = 1 + \frac{1}{2}m^2 + O(m^4)$ gives
+\begin{equation*}
+  \lim_{m\to 0^+}\frac{s}{m\cosh\mu} = N_\tau,
+  \qquad \lim_{m\to 0^+}\frac{A}{2 m^2 \cosh^2\mu} = \frac{N_\tau^3}{2},
+  \qquad \lim_{m\to 0^+}\frac{B}{2 m^2 \cosh^2\mu} = -\frac{N_\tau(N_\tau^2 - 4)}{6}.
+\end{equation*}
+For $N_f = 0$, $I_{1,0} = 2 + O(m)$ and $I_{2,0} = \frac{2}{N_\tau m} + O(1)$, yielding $\zeta_1(0^+; N_\tau, 0) = 2 N_\tau$ and $\zeta_2(m; N_\tau, 0) = \frac{N_\tau^3}{2}\frac{2}{N_\tau m} + O(1) = \frac{N_\tau^2}{m} + O(1)$, proving~\eqref{eq:quench-blowup}.
+For every $N_f \ge 1$, setting $c = 1$ and $\theta = 2\phi$ ($\phi \in [0, \frac{\pi}{2}]$, $1 + \cos\theta = 2\cos^2\phi$, $\sin^2\theta = 4\sin^2\phi\cos^2\phi$) evaluates both limits via Euler's Beta function $B(a, b) = \frac{\Gamma(a)\Gamma(b)}{\Gamma(a+b)}$:
+\begin{equation*}
+\begin{aligned}
+  I_{1, N_f}(1) &= \frac{B(2N_f + \tfrac{1}{2}, \tfrac{3}{2})}{2\,B(2N_f + \tfrac{3}{2}, \tfrac{3}{2})} = \frac{2(N_f + 1)}{4 N_f + 1}, \\
+  I_{2, N_f}(1) &= \frac{B(2N_f - \tfrac{1}{2}, \tfrac{3}{2})}{4\,B(2N_f + \tfrac{3}{2}, \tfrac{3}{2})} = \frac{2(N_f + 1)(2N_f + 1)}{(4 N_f + 1)(4 N_f - 1)}.
+\end{aligned}
+\end{equation*}
+Substituting into $\zeta_1(0^+) = N_\tau I_{1,N_f}(1)$ and $\zeta_2(0^+) = \frac{N_\tau^3}{2} I_{2,N_f}(1) - \frac{N_\tau(N_\tau^2 - 4)}{6} I_{1,N_f}(1)$ yields~\eqref{eq:ls-z2-exact}.
+Taking $N_f \to \infty$ gives $\zeta_1(0^+) \to \frac{N_\tau}{2}$ and $\zeta_2(0^+) \to \frac{N_\tau}{12}(\frac{3}{2}N_\tau^2 - N_\tau^2 + 4) = \frac{N_\tau(N_\tau^2 + 8)}{24}$, whence $\LS_2(0^+; N_\tau, N_f) \to \frac{N_\tau^2 + 8}{6 N_\tau}$.
+\end{proof}
+
+\section{Dynamical $4$D QCD Chiral-Annihilation Bakry--\'Emery Concentration}
+\label{sec:4d}
+
+On the $4$D even periodic torus $\Lambda = \mathbb{T}_{N_\tau}\times \mathbb{T}_{N_s}^3$ ($N_\tau, N_s \ge 4$ even, $V = N_\tau N_s^3$, $|E| = 4V$), equip $\mathrm{SU}(N)^{|E|}$ with the bi-invariant Hilbert--Schmidt metric $\langle X, Y\rangle_{\HS} = \sum_{e\in E}\Tr(X_e^\dagger Y_e)$ ($\Ric = \frac{N}{2}I$).
+For $N_f \in \mathbb{Z}_{\ge 0}$ degenerate Kogut--Susskind flavors of bare mass $m > 0$ and $\gamma := \beta/N^2 \ge 0$, define the Bakry--\'Emery curvature constant
+\begin{equation}\label{eq:kappa-qcd}
+  \kappa_{\QCD} := N\!\left(\frac{1}{2} - 24\gamma\right) - N_f\,\frac{m + 1}{2 m^2}.
+\end{equation}
+
+\begin{theorem}[Dynamical $4$D QCD All-$p$ Chiral-Annihilation Concentration for $\widehat{\zeta}_p$]
+\label{thm:4d-be}
+Let $\Lambda = \mathbb{T}_{N_\tau}\times \mathbb{T}_{N_s}^3$ ($N_\tau, N_s \ge 4$ even), $N \ge 2$, $N_f \in \mathbb{Z}_{\ge 0}$, $m > 0$, and $\gamma = \beta/N^2 \ge 0$ satisfy $\kappa_{\QCD} > 0$.
+Then $\mu_{\mathrm{dyn}}$ satisfies $\mathrm{LSI}(\kappa_{\QCD})$, and for every integer $p \ge 1$, setting
+\begin{equation}\label{eq:ap-const}
+  A_p := \frac{2 p^2 (2p + 1)^{2p + 1}}{(2p + 2)^{2p + 2}}
+  \qquad \left(A_1 = \frac{27}{128}, \quad A_2 = \frac{3125}{5832}\right),
+\end{equation}
+the spectral moment estimator $\widehat{\zeta}_p(U)$ obeys:
+\begin{enumerate}
+  \item \textbf{Chiral-annihilation Riemannian gradient ceiling:} For every $U \in \mathrm{SU}(N)^{|E|}$,
+  \begin{equation}\label{eq:grad-zp}
+    \bigl\|\nabla\widehat{\zeta}_p(U)\bigr\|_{\HS}^2 \le \frac{A_p}{N V m^{4p + 2}}.
+  \end{equation}
+  \item \textbf{Volume-uniform $O(1/(N^2 V))$ variance ceiling and $\Theta(N^2 V)$ Herbst concentration:} For every $u > 0$, setting $c_p := \frac{N m^{4p+2}\kappa_{\QCD}}{2 A_p}$,
+  \begin{equation}\label{eq:conc-zp}
+    V\Var_{\mu_{\mathrm{dyn}}}(\widehat{\zeta}_p) \le \frac{A_p}{N m^{4p + 2}\kappa_{\QCD}},
+    \qquad
+    \mu_{\mathrm{dyn}}\!\left(\bigl|\widehat{\zeta}_p(U) - \zeta_p\bigr| \ge u\right) \le 2\,e^{-c_p V u^2}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+On the even $4$D torus, $\Ric = \frac{N}{2}I$ and the Wilson action Hessian satisfies $|\Hess S_W[X, X]| \le 24\gamma N\|X\|_{\HS}^2$.
+For each staggered flavor, writing $G = m H^{-1} - \not{D} H^{-1}$, the $\varepsilon$-even part $m H^{-1}$ annihilates $\Tr(m H^{-1} D'') = 0$ against the $\varepsilon$-odd second derivative $D''$, while $\|\not{D} H^{-1}\|_{\op} \le \frac{1}{2m}$, $\|G\|_{\op} \le \frac{1}{m}$, $\|D''\|_1 \le \|X\|_{\HS}^2$, and $\|D'\|_{\HS}^2 = \frac{1}{2}\|X\|_{\HS}^2$ (by disjointness of the $2|E|$ hopping blocks for $N_\tau, N_s \ge 4$) yield
+\begin{equation*}
+  \bigl|\Hess(-\ln\det D)[X, X]\bigr|
+  = \bigl|\Tr(G D'' - G D' G D')\bigr|
+  \le \frac{m + 1}{2 m^2}\|X\|_{\HS}^2;
+\end{equation*}
+hence Bakry--\'Emery proves $\mathrm{LSI}(\kappa_{\QCD})$~\cite{BakryEmery1985}.
+
+For part~(1), consider any tangent variation $\delta U_{x,\mu} = U_{x,\mu} X_{x,\mu}$ ($X_{x,\mu} \in \mathfrak{su}(N)$), for which $\delta D = \delta\not{D}$ and $\delta D^\dagger = -\delta\not{D}$.
+The bare-mass terms in $\delta H = \delta(D^\dagger D)$ cancel identically:
+\begin{equation}\label{eq:chiral-annih}
+  \delta H = (-\delta\not{D})(m I + \not{D}) + (m I - \not{D})(\delta\not{D})
+  = -(\delta\not{D})\not{D} - \not{D}(\delta\not{D}).
+\end{equation}
+Since $H$ and $\not{D}$ commute, differentiating $\widehat{\zeta}_p = \frac{1}{NV}\Tr(H^{-p})$ and cycling traces gives
+\begin{equation*}
+  \delta\widehat{\zeta}_p
+  = -\frac{p}{NV}\Tr\bigl(H^{-(p+1)}\delta H\bigr)
+  = \frac{2p}{NV}\Tr\bigl(\not{D}\,H^{-(p+1)}\,\delta\not{D}\bigr)
+  = -\frac{1}{NV}\RePart\Tr\bigl(M_p\,\delta\not{D}\bigr),
+\end{equation*}
+where $M_p := -2p\,\not{D}\,H^{-(p+1)}$ (real trace because $M_p$ and $\delta\not{D}$ are both anti-Hermitian).
+Because $N_\tau, N_s \ge 4$ ensures that all $2|E| = 8V$ ordered nearest-neighbor pairs $(x, x\pm\hat{e}_\mu)$ index pairwise disjoint $N\times N$ blocks of $M_p$, for each link $e = (x, \mu)$ the directional derivative is $-\frac{\eta_\mu(x)}{2NV}\RePart\Tr\bigl((M_p)_{x+\hat{e}_\mu, x} U_e X_e - (M_p)_{x, x+\hat{e}_\mu} X_e^\dagger U_e^\dagger\bigr)$, whose squared $\mathfrak{su}(N)$ norm is bounded by $\frac{1}{2 N^2 V^2}\bigl(\|(M_p)_{x+\hat{e}_\mu, x}\|_{\HS}^2 + \|(M_p)_{x, x+\hat{e}_\mu}\|_{\HS}^2\bigr)$.
+Summing over all $e \in E$ and using block disjointness gives
+\begin{equation*}
+  \bigl\|\nabla\widehat{\zeta}_p(U)\bigr\|_{\HS}^2
+  \le \frac{1}{2 N^2 V^2}\|M_p\|_{\HS}^2
+  \le \frac{1}{2 NV}\|M_p\|_{\op}^2
+  = \frac{2 p^2}{NV}\bigl\|\not{D}\,H^{-(p+1)}\bigr\|_{\op}^2.
+\end{equation*}
+Since $\not{D}$ has eigenvalues $\pm i\lambda_k$ and $H$ has eigenvalues $m^2 + \lambda_k^2$, we have $\|\not{D}\,H^{-(p+1)}\|_{\op} \le \sup_{\lambda \ge 0} f_p(\lambda)$ where $f_p(\lambda) := \lambda (m^2 + \lambda^2)^{-(p+1)}$.
+Elementary differentiation gives $f_p'(\lambda) = \bigl(m^2 - (2p+1)\lambda^2\bigr)(m^2 + \lambda^2)^{-(p+2)}$, so $f_p$ attains its unique global maximum at $\lambda_* = m/\sqrt{2p+1}$ with value
+\begin{equation*}
+  f_p(\lambda_*)^2
+  = \frac{m^2/(2p+1)}{\bigl(\frac{2p+2}{2p+1}m^2\bigr)^{2p+2}}
+  = \frac{(2p+1)^{2p+1}}{(2p+2)^{2p+2}\, m^{4p+2}},
+\end{equation*}
+yielding~\eqref{eq:grad-zp}.
+Part~(2) follows immediately from $\mathrm{LSI}(\kappa_{\QCD})$ via the Poincar\'e variance inequality $\Var_{\mu_{\mathrm{dyn}}}(F) \le \frac{1}{\kappa_{\QCD}}\mathbb{E}\|\nabla F\|_{\HS}^2$ and Herbst's sub-Gaussian concentration inequality~\cite{Ledoux2001}.
+\end{proof}
+
+\begin{remark}
+Exploiting the exact bare-mass cancellation~\eqref{eq:chiral-annih} in $\delta(D^\dagger D)$ and optimizing the exact spectral supremum $\sup_{\lambda \ge 0} f_p(\lambda)$ tightens the prefactor dramatically compared to direct resolvent bounding: a naive bound on $\delta\Tr((G^\dagger G)^p)$ via $\|G\|_{\op} \le m^{-1}$ yields $2 p^2/(N V m^{4p+2})$ (larger than $A_p$ by factors $\frac{256}{27} \approx 9.48$ at $p = 1$ and $\frac{46656}{3125} \approx 14.93$ at $p = 2$), while bounding $\delta H$ without cancelling $\pm m\,\delta\not{D}$ and without pairing $D$ with $H^{-(p+1)}$ incurs an extra $O(m^{-2})$ penalty ($O(m^{-4p-4})$).
+\end{remark}
+
+\section{Certified 140-Digit Benchmarks and Zero-Axiom Lean 4 Verification}
+\label{sec:certs}
+
+All 22 discrete benchmark rows in Tables~\ref{tab:t1}--\ref{tab:t3} are certified by \texttt{certify\_\allowbreak dirac\_\allowbreak spectral\_\allowbreak moments.py} in true 140-digit interval arithmetic (\texttt{mp.mp.dps} $=$ \texttt{mp.iv.dps} $= 140$) with zero black-box special functions and zero quadrature: $e^{\pm\mu} = \sqrt{1+m^2} \pm m$ is enclosed via interval-verified Newton square roots, while Tables~\ref{tab:t2} and~\ref{tab:t3} are evaluated in exact rational arithmetic.
+Every bound is outward-rounded at scale $10^{12}$ (archived in \texttt{certs\_\allowbreak dirac\_\allowbreak spectral\_\allowbreak moments.json}) and outward to 6 decimals in Tables~\ref{tab:t1}--\ref{tab:t3}.
+The standalone zero-import Lean~4.36.0 file \texttt{Dirac\allowbreak Spectral\allowbreak Moments\allowbreak Certs.lean} checks all 22 scaled rows, the quenched-vs-dynamical blow-up separation and strict $\LS_2 > 1$ floor across Table~\ref{tab:t1}, exact rational Leutwyler--Smilga limits and finiteness thresholds $p_{\max}(N_f) = 2 N_f + 1$ across Table~\ref{tab:t2}, and exact rational $4$D Bakry--\'Emery ceilings and large-$N$ scaling across Table~\ref{tab:t3} across 7 theorems under \texttt{lean} with \texttt{-Dwarning\allowbreak AsError=true} (\texttt{0} \texttt{sorry}, \texttt{0} axioms).
+Four independent \texttt{pytest} checks verify: (i) exact $4$D $\mathrm{SU}(3)$ mass-derivative recursion~\eqref{eq:recursion}, H\"older log-convexity~\eqref{eq:holder}, and $m^2\widehat{\zeta}_{p+1} \le \widehat{\zeta}_p$; (ii) Table~\ref{tab:t1} via $2\times 10^5$-sample direct Haar Monte Carlo on $\mathrm{SU}(2)$ ($N_f \in \{1, 2\}$) plus the quenched $m\zeta_2 \to N_\tau^2 = 36$ asymptote; (iii) the chiral-annihilation gradient ceiling~\eqref{eq:grad-zp} for $p \in \{1, 2, 3\}$ on a full $4^4$ even torus and by central finite differences on $4$D $\mathrm{SU}(3)$; and (iv) independent 100-digit recomputation of all 22 JSON rows.
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit exact $1$D $\mathrm{SU}(2)$ staggered Dirac spectral moments ($N_\tau = 6$, outward-rounded to 6 decimals, Theorem~\ref{thm:1d-ls}), contrasting quenched $O(1/m)$ blow-up of $\zeta_2(N_f = 0) \sim 36/m$ against finite chiral convergence of $\zeta_2(N_f = 1) \to \frac{304}{5} = 60.8$ and $\zeta_2(N_f = 2) \to \frac{632}{21} \approx 30.095238$, with $\LS_2(N_f = 2) = \zeta_2/\zeta_1^2 > 1$.}
+\label{tab:t1}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$m$ & $\zeta_1(N_f = 2)$ & $\zeta_2(N_f = 0)$ & $\zeta_2(N_f = 1)$ & $\zeta_2(N_f = 2)$ & $\LS_2(N_f = 2)$ \\
+\midrule
+$1/100$ & $[3.998362, 3.998363]$ & $[3331.709441, 3331.709442]$ & $[60.666050, 60.666051]$ & $[30.067211, 30.067212]$ & $[1.880740, 1.880741]$ \\
+$1/50$  & $[3.993455, 3.993456]$ & $[1542.748067, 1542.748068]$ & $[60.266520, 60.266521]$ & $[29.983267, 29.983268]$ & $[1.880101, 1.880102]$ \\
+$1/20$  & $[3.959345, 3.959346]$ & $[492.256400, 492.256401]$   & $[57.564854, 57.564855]$ & $[29.401129, 29.401130]$ & $[1.875500, 1.875501]$ \\
+$1/10$  & $[3.840636, 3.840637]$ & $[171.525663, 171.525664]$   & $[49.143994, 49.143995]$ & $[27.390271, 27.390272]$ & $[1.856906, 1.856907]$ \\
+$3/20$  & $[3.651581, 3.651582]$ & $[81.417571, 81.417572]$     & $[38.501952, 38.501953]$ & $[24.251482, 24.251483]$ & $[1.818763, 1.818764]$ \\
+$1/4$   & $[3.109684, 3.109685]$ & $[26.546384, 26.546385]$     & $[20.326352, 20.326353]$ & $[16.226220, 16.226221]$ & $[1.677971, 1.677972]$ \\
+$2/5$   & $[2.219163, 2.219164]$ & $[7.877838, 7.877839]$       & $[7.446017, 7.446018]$   & $[7.049150, 7.049151]$   & $[1.431390, 1.431391]$ \\
+$7/10$  & $[1.168014, 1.168015]$ & $[1.583053, 1.583054]$       & $[1.578542, 1.578543]$   & $[1.574047, 1.574048]$   & $[1.153775, 1.153776]$ \\
+$1$     & $[0.707016, 0.707017]$ & $[0.530240, 0.530241]$       & $[0.530136, 0.530137]$   & $[0.530032, 0.530033]$   & $[1.060336, 1.060337]$ \\
+$3/2$   & $[0.369799, 0.369800]$ & $[0.139069, 0.139070]$       & $[0.139068, 0.139069]$   & $[0.139068, 0.139069]$   & $[1.016942, 1.016943]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Certified exact rational Leutwyler--Smilga chiral limits ($m \to 0^+$) on the $N_\tau = 6$ $1$D $\mathrm{SU}(2)$ ring across $N_f \in \{1, 2, 3, 4\}$ with exact finiteness threshold $p_{\max}(N_f) = 2 N_f + 1$ (Theorem~\ref{thm:1d-ls}; $\LS_2(0^+) \to \frac{11}{9} \approx 1.222222$ as $N_f \to \infty$).}
+\label{tab:t2}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$N_f$ & $p_{\max}$ & $\zeta_1(0^+)$ (exact / 6 dec.) & $\zeta_2(0^+)$ (exact / 6 dec.) & $\LS_2(0^+)$ (exact / 6 dec.) \\
+\midrule
+$1$ & $3$ & $24/5 = 4.800000$                & $304/5 = 60.800000$                  & $95/36 \in [2.638888, 2.638889]$ \\
+$2$ & $5$ & $4 = 4.000000$                   & $632/21 \in [30.095238, 30.095239]$  & $79/42 \in [1.880952, 1.880953]$ \\
+$3$ & $7$ & $48/13 \in [3.692307, 3.692308]$ & $3232/143 \in [22.601398, 22.601399]$ & $1313/792 \in [1.657828, 1.657829]$ \\
+$4$ & $9$ & $60/17 \in [3.529411, 3.529412]$ & $328/17 \in [19.294117, 19.294118]$  & $697/450 \in [1.548888, 1.548889]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Certified exact-rational dynamical $4$D $\mathrm{SU}(N)$ lattice QCD ($N_f = 2$, $\kappa_{\QCD} = N(\frac{1}{2} - 24\gamma) - \frac{m+1}{m^2}$) chiral-annihilation Bakry--\'Emery variance ceilings and Herbst rates for $\widehat{\zeta}_1$ ($A_1 = \frac{27}{128}$) and $\widehat{\zeta}_2$ ($A_2 = \frac{3125}{5832}$, Theorem~\ref{thm:4d-be}, outward-rounded to 6 decimals).}
+\label{tab:t3}
+\small
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$N$ & $\gamma$ & $m$ & $\kappa_{\QCD} \ge$ & $V\Var(\widehat{\zeta}_1) \le$ & $c_1 \ge$ & $V\Var(\widehat{\zeta}_2) \le$ & $c_2 \ge$ \\
+\midrule
+$3$ & $1/200$ & $3$ & $0.695555$ & $0.000139$ & $3605.760000$  & $0.000005$ & $114974.922009$ \\
+$3$ & $1/100$ & $3$ & $0.335555$ & $0.000288$ & $1739.520000$  & $0.000010$ & $55467.134899$ \\
+$3$ & $1/100$ & $4$ & $0.467500$ & $0.000037$ & $13616.924444$ & $0.000001$ & $1372272.250060$ \\
+$3$ & $1/80$  & $4$ & $0.287500$ & $0.000060$ & $8374.044444$  & $0.000001$ & $843910.742016$ \\
+$4$ & $1/100$ & $3$ & $0.595555$ & $0.000122$ & $4116.480000$  & $0.000004$ & $131259.974860$ \\
+$4$ & $1/100$ & $4$ & $0.727500$ & $0.000018$ & $28253.297777$ & $0.000001$ & $2847281.460019$ \\
+$6$ & $1/100$ & $3$ & $1.115555$ & $0.000044$ & $11566.080000$ & $0.000002$ & $368801.347276$ \\
+$8$ & $1/100$ & $3$ & $1.635555$ & $0.000023$ & $22609.920000$ & $0.000001$ & $720950.309683$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.88]
+  % Panel (a): log10(zeta_2(m; Nt=6, Nf)) vs m in [0.01, 0.50]
+  \begin{scope}
+    \draw[->] (0,0) -- (5.65,0) node[right,font=\footnotesize] {$m$};
+    \draw[->] (0,0) -- (0,3.55) node[above,font=\footnotesize] {$\log_{10}\zeta_2(m; 6, N_f)$};
+    \foreach \x/\lbl in {0.000/0, 1.080/0.1, 2.160/0.2, 3.240/0.3, 4.320/0.4, 5.400/0.5}
+      \draw (\x,0) -- (\x,-0.08) node[below,font=\scriptsize] {\lbl};
+    \foreach \y/\lbl in {0.486/1, 1.457/2, 2.429/3, 3.400/4}
+      \draw (0,\y) -- (-0.08,\y) node[left,font=\scriptsize] {\lbl};
+    \draw[gray!25,very thin] (0,0.486) -- (5.4,0.486) (0,1.457) -- (5.4,1.457) (0,2.429) -- (5.4,2.429) (0,3.400) -- (5.4,3.400);
+    % Chiral plateau dashed guides (304/5 -> y=1.247, 632/21 -> y=0.951)
+    \draw[red!65!black,densely dotted] (0,1.247) -- (1.05,1.247);
+    \draw[teal!70!black,densely dotted] (0,0.951) -- (1.05,0.951);
+    % Exact curves
+    \draw[blue!75!black,thick]
+      (0.108,2.936) -- (0.162,2.749) -- (0.216,2.611) -- (0.324,2.408) -- (0.432,2.255) -- (0.540,2.130) -- (0.756,1.926) -- (1.080,1.685) -- (1.620,1.370) -- (2.160,1.115) -- (2.700,0.898) -- (3.240,0.707) -- (3.780,0.537) -- (4.320,0.385) -- (4.860,0.247) -- (5.400,0.122);
+    \draw[red!75!black,thick]
+      (0.108,1.246) -- (0.162,1.245) -- (0.216,1.244) -- (0.324,1.239) -- (0.432,1.232) -- (0.540,1.224) -- (0.756,1.202) -- (1.080,1.157) -- (1.620,1.054) -- (2.160,0.926) -- (2.700,0.785) -- (3.240,0.640) -- (3.780,0.497) -- (4.320,0.361) -- (4.860,0.233) -- (5.400,0.113);
+    \draw[teal!80!black,thick]
+      (0.108,0.950) -- (0.162,0.950) -- (0.216,0.949) -- (0.324,0.947) -- (0.432,0.944) -- (0.540,0.941) -- (0.756,0.931) -- (1.080,0.911) -- (1.620,0.859) -- (2.160,0.785) -- (2.700,0.690) -- (3.240,0.579) -- (3.780,0.460) -- (4.320,0.338) -- (4.860,0.219) -- (5.400,0.105);
+    % Chiral intercept dots
+    \fill[red!75!black] (0,1.247) circle (1.7pt);
+    \fill[teal!80!black] (0,0.951) circle (1.7pt);
+    % Legend top-right strictly inside box
+    \draw[fill=white,draw=gray!50] (1.62,2.22) rectangle (5.92,3.34);
+    \draw[blue!75!black,thick] (1.72,3.12) -- (2.02,3.12) node[right,black,font=\scriptsize] {$N_f = 0$: $\sim 36/m$ (div.)};
+    \draw[red!75!black,thick] (1.72,2.78) -- (2.02,2.78) node[right,black,font=\scriptsize] {$N_f = 1$: $\to 304/5 = 60.8$};
+    \draw[teal!80!black,thick] (1.72,2.44) -- (2.02,2.44) node[right,black,font=\scriptsize] {$N_f = 2$: $\to 632/21 \approx 30.1$};
+    \node[font=\footnotesize] at (2.7,-0.78) {(a) Quenched blow-up vs.\ saturation};
+  \end{scope}
+
+  % Panel (b): Exact chiral Leutwyler-Smilga ratio LS_2(0+; Nt=6, Nf) vs Nf = 1..6
+  \begin{scope}[xshift=7.6cm]
+    \draw[->] (0,0) -- (5.45,0) node[right,font=\footnotesize] {$N_f$};
+    \draw[->] (0,0) -- (0,3.55) node[above,font=\footnotesize] {$\LS_2(0^+; 6, N_f)$};
+    \foreach \x/\lbl in {0.400/1, 1.300/2, 2.200/3, 3.100/4, 4.000/5, 4.900/6}
+      \draw (\x,0) -- (\x,-0.08) node[below,font=\scriptsize] {\lbl};
+    \foreach \y/\lbl in {0.000/1.0, 0.800/1.5, 1.600/2.0, 2.400/2.5, 3.200/3.0}
+      \draw (0,\y) -- (-0.08,\y) node[left,font=\scriptsize] {\lbl};
+    \draw[gray!25,very thin] (0,0.800) -- (5.2,0.800) (0,1.600) -- (5.2,1.600) (0,2.400) -- (5.2,2.400) (0,3.200) -- (5.2,3.200);
+    % Universal floor LS_2 >= 1 (y=0) and Nf -> inf asymptote 11/9 (y=0.356)
+    \draw[teal!80!black,thick,densely dashed] (0,0.356) -- (5.15,0.356);
+    % Exact LS_2(0+) curve across Nf = 1..6
+    \draw[blue!75!black,thick]
+      (0.400,2.622) -- (1.300,1.410) -- (2.200,1.053) -- (3.100,0.878) -- (4.000,0.774) -- (4.900,0.705);
+    \foreach \x/\y in {0.400/2.622, 1.300/1.410, 2.200/1.053, 3.100/0.878, 4.000/0.774, 4.900/0.705}
+      \fill[blue!75!black] (\x,\y) circle (1.9pt);
+    % Annotations for Nf=1 and Nf=2
+    \node[font=\scriptsize,anchor=west] at (0.52,2.65) {$95/36$};
+    \node[font=\scriptsize,anchor=west] at (1.42,1.50) {$79/42$};
+    % Legend in spacious upper-right empty void
+    \draw[fill=white,draw=gray!50] (1.92,2.22) rectangle (5.60,3.14);
+    \draw[blue!75!black,thick] (2.02,2.89) -- (2.32,2.89) node[right,black,font=\scriptsize] {Exact $\LS_2(0^+; 6, N_f)$};
+    \draw[teal!80!black,thick,densely dashed] (2.02,2.49) -- (2.32,2.49) node[right,black,font=\scriptsize] {$N_f \to \infty$: $11/9 \approx 1.222$};
+    \node[font=\footnotesize] at (2.6,-0.78) {(b) Chiral Leutwyler--Smilga ratio ($N_\tau = 6$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Certified $1$D $\mathrm{SU}(2)$ Dirac spectral-moment phase separation (Tables~\ref{tab:t1}--\ref{tab:t2}). (a) Log-scale comparison of quenched $\zeta_2(N_f = 0) \sim 36/m$ divergence against dynamical chiral saturation for $N_f = 1$ ($\to \frac{304}{5}$) and $N_f = 2$ ($\to \frac{632}{21}$). (b) Exact rational chiral Leutwyler--Smilga ratio $\LS_2(0^+; 6, N_f)$ decreasing monotonically toward $\frac{11}{9}$ strictly above the universal floor $\LS_2 \ge 1$.}
+\label{fig:ls}
+\end{figure}
+
+\section{Scope and Limitations}
+\label{sec:scope}
+
+All theorems are cluster-expansion-free and non-perturbative, with transparent physical scope boundaries:
+(i) Theorem~\ref{thm:4d-id} holds at arbitrary gauge coupling $\beta \ge 0$ and bare mass $m > 0$ on finite even periodic/antiperiodic lattices, establishing exact algebraic recursions and the universal floor $\LS_2 \ge 1$, without proving a nonzero infinite-volume Banks--Casher chiral condensate $\lim_{m\to 0^+}\lim_{V\to\infty} m\zeta_1 > 0$ in $4$D weak-coupling QCD.
+(ii) Theorem~\ref{thm:1d-ls} is an exact $1$D $\mathrm{SU}(2)$ staggered QCD result without spatial plaquettes or topological zero modes; its finiteness threshold $p_{\max}(N_f) = 2 N_f + 1$ reflects the $1$D $\mathrm{SU}(2)$ Weyl measure $\sin^2\theta\,(1+\cos\theta)^{2N_f}$ rather than $4$D random-matrix microscopic scaling.
+(iii) Theorem~\ref{thm:4d-be} holds inside the strong-coupling heavy-quark Bakry--\'Emery window $\kappa_{\QCD} > 0$ ($\gamma < \frac{1}{48}$), well away from the $4$D continuum limit.
+(iv) The standalone Lean~4.36.0 file formally verifies all 22 scaled benchmark rows, the quenched-vs-dynamical separation, exact rational Table~\ref{tab:t2} identities, and Table~\ref{tab:t3} scaling, while the analytic operator, Beta-integral, and Bakry--\'Emery proofs appear in Sections~\ref{sec:id}--\ref{sec:4d}.
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}
