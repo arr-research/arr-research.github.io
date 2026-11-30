@@ -1,0 +1,290 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{placeins}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Spsd}{\mathbb{S}_+^d}
+\newcommand{\Spd}{\mathbb{S}_{++}^d}
+\newcommand{\Rcal}{\mathcal{R}}
+\newcommand{\Lcal}{\mathcal{L}}
+\newcommand{\Tcal}{\mathcal{T}}
+\newcommand{\Ccal}{\mathcal{C}}
+\newcommand{\Acl}{A_{\mathrm{cl}}}
+
+\title{\textbf{Non-Asymptotic Loewner Sensitivity of Discrete Lyapunov Equations, Concavity-Certified Riccati Contraction, Global Quadratic Kleinman--Hewer Policy Iteration, and Deadbeat Gramian DARE Ceilings}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{November 29, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish four explicit, non-asymptotic matrix-inequality theorems governing stability sensitivity, Riccati value iteration, policy iteration, and controllability bounds for discrete-time linear-quadratic systems $x_{k+1} = A x_k + B u_k$ with $Q \succ 0$ and $R \succ 0$.
+First, for any Schur-stable $A$ with Lyapunov solution $A^\top P A - P = -Q$ and contraction factor $\gamma := 1 - \lambda_{\min}(P^{-1/2} Q P^{-1/2}) \in [0, 1)$, we prove a sharp $P$-metric perturbation stability radius $\|P^{1/2}\Delta A\, P^{-1/2}\|_2 < 1 - \sqrt{\gamma}$ together with an explicit two-sided Loewner sensitivity sandwich $\frac{1}{1 + \eta_E} P \preceq \widetilde{P} \preceq \frac{1}{1 - \eta_E} P$ for the perturbed solution $\widetilde{P}$, where $\eta_E := (2\sqrt{\gamma}\|E\|_2 + \|E\|_2^2)/(1 - \gamma) < 1$.
+Second, exploiting an exact completing-the-square suboptimality deficit and Loewner concavity of the discrete Riccati operator $\Rcal$, we prove an a priori computable geometric contraction bound $0 \preceq P^* - P_t \preceq (1 - \alpha)^t P^* \preceq (1 - \underline{\alpha})^t P_{K_0}$ for zero-initialized Riccati iteration ($P_0 = 0$) alongside a computable two-sided Loewner bracket $P_t \preceq P^* \preceq \overline{P}_t$.
+Third, from an exact algebraic gain-error identity $K_{j+1} - K^* = (R + B^\top X_j B)^{-1} B^\top(X_j - P^*)\Acl^*$ and a uniform Lyapunov-operator domination $\Tcal_{j+1}(Q) \preceq X_j$, we prove an explicit, global, zero-local-neighborhood quadratic contraction inequality $0 \preceq X_{j+1} - P^* \preceq \frac{\|\Acl^*\|_2^2\|B R^{-1} B^\top\|_2}{\lambda_{\min}(Q)}\|X_j - P^*\|_2^2\, X_j$ valid from iteration $j = 0$ of discrete Kleinman--Hewer policy iteration.
+Fourth, pairing minimum-energy controllability-Gramian steering with a deadbeat finite-horizon certificate, we derive an explicit closed-form Loewner upper ceiling on $P^*$ requiring no prior stabilizing feedback gain and attaining sharpness at $N = 1$.
+All identities and Loewner bounds are verified across $99$ deterministic numerical checks.
+\end{abstract}
+
+\section{Introduction and Relation to Prior Work}
+
+Discrete-time Lyapunov equations and discrete algebraic Riccati equations (DAREs) form the analytical core of linear-quadratic optimal control, robust stability certification, and modern reinforcement learning for linear-quadratic regulators (LQR)~\cite{LancasterRodman1995,Bertsekas2017}. Classical control theory establishes existence, uniqueness, and asymptotic convergence of Riccati value iteration and Kleinman--Hewer policy iteration~\cite{Hewer1971,LancasterRodman1995}, while recent learning-based LQR analyses demand explicit, non-asymptotic perturbation bounds and quantitative convergence rates in the Loewner semidefinite order~\cite{FazelGeKakadeMesbahi2018,ManiaTuRecht2019}.
+
+Here we develop four completely self-contained, elementary, non-asymptotic matrix-inequality theorems requiring no complex-analytic Riccati subspace theory or local implicit-function neighborhoods:
+(i) exact two-sided Lyapunov energy envelopes, the $P$-metric Schur stability radius $\|E\|_2 < 1 - \sqrt{\gamma}$, and a two-sided Loewner sensitivity sandwich for perturbed Lyapunov solutions (Theorem~\ref{thm:lyapunov});
+(ii) exact completing-the-square LQR suboptimality, Loewner concavity of $\Rcal$, and an explicit three-line a priori geometric convergence rate for zero-initialized Riccati iteration paired with a computable two-sided bracket $P_t \preceq P^* \preceq \overline{P}_t$ (Theorem~\ref{thm:riccati});
+(iii) an exact algebraic gain-error identity for Kleinman--Hewer policy iteration yielding an explicit, global quadratic Loewner contraction bound valid from $j = 0$ (Theorem~\ref{thm:kleinman}); and
+(iv) exact minimum-energy controllability-Gramian steering yielding a gain-free, closed-form Loewner upper ceiling on $P^*$ (Theorem~\ref{thm:gramian}).
+
+Throughout, $\Spsd$ and $\Spd$ denote symmetric positive semidefinite and positive definite $d \times d$ real matrices, $\preceq$ denotes the Loewner order ($X \preceq Y \iff Y - X \in \Spsd$), $\|M\|_2$ is the spectral norm, and $\rho(A)$ is the spectral radius.
+
+\section{Discrete Lyapunov Energy Envelopes and Loewner Perturbation Sensitivity}
+
+\begin{theorem}[Lyapunov Contraction Sandwich, $P$-Metric Stability Radius, and Loewner Sensitivity]\label{thm:lyapunov}
+Let $A \in \R^{d \times d}$ ($d \ge 1$) and $Q \in \Spd$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Existence, Uniqueness, and Two-Sided Energy Envelope.)} The discrete Lyapunov equation $A^\top P A - P = -Q$ admits a solution $P \in \Spd$ if and only if $\rho(A) < 1$, in which case the solution is unique and given by the absolutely convergent series $P = \sum_{k=0}^\infty (A^\top)^k Q A^k \succeq Q$. Setting
+\begin{equation}\label{eq:lyap-gammas}
+\gamma := 1 - \lambda_{\min}(P^{-1/2} Q P^{-1/2}) \in [0, 1), \qquad \gamma_+ := 1 - \lambda_{\max}(P^{-1/2} Q P^{-1/2}) \in [0, \gamma],
+\end{equation}
+every trajectory $x_{k+1} = A x_k$ ($k \ge 0$) obeys $\rho(A)^2 \le \gamma$, $\sum_{k=N}^\infty x_k^\top Q x_k = x_N^\top P x_N$, and
+\begin{equation}\label{eq:lyap-energy}
+\gamma_+^k (x_0^\top P x_0) \le x_k^\top P x_k \le \gamma^k (x_0^\top P x_0) \qquad (\forall k \ge 0).
+\end{equation}
+\item \textup{(Explicit $P$-Metric Stability Radius and Two-Sided Loewner Sensitivity Sandwich.)} Suppose $\rho(A) < 1$, let $P \in \Spd$ solve $A^\top P A - P = -Q$, and for any $\Delta A \in \R^{d \times d}$ define $E := P^{1/2}\Delta A\, P^{-1/2}$. Whenever $\|E\|_2 < 1 - \sqrt{\gamma}$, the perturbed matrix $A + \Delta A$ is strictly Schur-stable with $\rho(A + \Delta A) \le \sqrt{\gamma} + \|E\|_2 < 1$. Moreover, setting
+\begin{equation}\label{eq:eta-E}
+\eta_E := \frac{2\sqrt{\gamma}\,\|E\|_2 + \|E\|_2^2}{1 - \gamma} \in [0, 1),
+\end{equation}
+the unique perturbed Lyapunov solution $\widetilde{P} \in \Spd$ of $(A + \Delta A)^\top \widetilde{P}(A + \Delta A) - \widetilde{P} = -Q$ satisfies the explicit two-sided Loewner sandwich
+\begin{equation}\label{eq:loewner-sensitivity}
+\frac{1}{1 + \eta_E}\, P \preceq \widetilde{P} \preceq \frac{1}{1 - \eta_E}\, P, \qquad \bigl\|P^{-1/2}(\widetilde{P} - P)P^{-1/2}\bigr\|_2 \le \frac{\eta_E}{1 - \eta_E}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} If $A^\top P A - P = -Q$ with $P, Q \succ 0$ and $A v = \lambda v$ ($v \in \mathbb{C}^d \setminus \{0\}$), then $(|\lambda|^2 - 1) v^* P v = -v^* Q v < 0$, forcing $|\lambda| < 1$ and $\rho(A) < 1$. Conversely, if $\rho(A) < 1$, Gelfand's formula gives $\|A^k\|_2 \le C r^k$ for some $r \in (\rho(A), 1)$, so $P := \sum_{k=0}^\infty (A^\top)^k Q A^k$ converges absolutely, satisfies $P \succeq Q \succ 0$, and telescopes to $A^\top P A - P = -Q$. If $P_1, P_2$ both solve the equation, $\Delta := P_1 - P_2$ obeys $\Delta = (A^\top)^k \Delta A^k \to 0$ as $k \to \infty$, proving uniqueness. Setting $M := P^{1/2} A P^{-1/2}$, conjugating $A^\top P A = P - Q$ yields $M^\top M = I - P^{-1/2} Q P^{-1/2}$. Because $0 \prec Q \preceq P$, the eigenvalues of $P^{-1/2} Q P^{-1/2}$ lie in $(0, 1]$, so $\gamma_+ I \preceq M^\top M \preceq \gamma I$ with $0 \le \gamma_+ \le \gamma < 1$, giving $\|M\|_2 = \sqrt{\gamma}$ and $\rho(A) = \rho(M) \le \sqrt{\gamma}$. For $x_{k+1} = A x_k$, writing $y_k := P^{1/2} x_k$ gives $\|y_{k+1}\|_2^2 = y_k^\top M^\top M y_k \in [\gamma_+ \|y_k\|_2^2, \gamma\|y_k\|_2^2]$, yielding~\eqref{eq:lyap-energy} by induction, while telescoping $x_k^\top Q x_k = x_k^\top P x_k - x_{k+1}^\top P x_{k+1}$ from $k = N$ to $\infty$ gives $\sum_{k=N}^\infty x_k^\top Q x_k = x_N^\top P x_N$.
+
+\emph{Part (b).} Using $M = P^{1/2} A P^{-1/2}$ and $E = P^{1/2}\Delta A\, P^{-1/2}$, similarity gives $\rho(A + \Delta A) = \rho(M + E) \le \|M + E\|_2 \le \|M\|_2 + \|E\|_2 = \sqrt{\gamma} + \|E\|_2 < 1$, so $\widetilde{P} \succ 0$ exists uniquely by Part~(a). Note that $\|E\|_2 < 1 - \sqrt{\gamma} \iff 2\sqrt{\gamma}\|E\|_2 + \|E\|_2^2 < 1 - \gamma \iff \eta_E \in [0, 1)$. Define $\Delta Q := (A + \Delta A)^\top P (A + \Delta A) - A^\top P A = P^{1/2}(M^\top E + E^\top M + E^\top E)P^{1/2}$. Then $\|P^{-1/2}\Delta Q\, P^{-1/2}\|_2 \le 2\|M\|_2\|E\|_2 + \|E\|_2^2 = \delta_E := \eta_E(1 - \gamma)$, so $-\delta_E P \preceq \Delta Q \preceq \delta_E P$. Because $P^{-1/2} Q P^{-1/2} \succeq (1 - \gamma)I$, we have $P \preceq (1 - \gamma)^{-1} Q$, hence $-\eta_E Q \preceq \Delta Q \preceq \eta_E Q$ and
+\[
+(1 - \eta_E) Q \preceq Q - \Delta Q \preceq (1 + \eta_E) Q.
+\]
+Observe that $(A + \Delta A)^\top P (A + \Delta A) - P = -(Q - \Delta Q)$, while $(A + \Delta A)^\top \widetilde{P}(A + \Delta A) - \widetilde{P} = -Q$. Applying the Loewner-monotone linear Lyapunov operator $\widetilde{\Tcal}(Y) := \sum_{k=0}^\infty ((A + \Delta A)^\top)^k Y (A + \Delta A)^k$ (which satisfies $\widetilde{\Tcal}(Q) = \widetilde{P}$ and $\widetilde{\Tcal}(Q - \Delta Q) = P$) yields $(1 - \eta_E)\widetilde{P} \preceq P \preceq (1 + \eta_E)\widetilde{P}$, proving the left sandwich in~\eqref{eq:loewner-sensitivity}. Subtracting $P$ and conjugating by $P^{-1/2}$ yields $-\frac{\eta_E}{1 + \eta_E} I \preceq P^{-1/2}(\widetilde{P} - P)P^{-1/2} \preceq \frac{\eta_E}{1 - \eta_E} I$, giving the spectral-norm bound.
+\end{proof}
+
+\section{LQR Suboptimality Deficit, Loewner Concavity, and Riccati Contraction}
+
+Consider $x_{k+1} = A x_k + B u_k$ ($A \in \R^{d \times d}$, $B \in \R^{d \times m}$, $d, m \ge 1$) with cost weights $Q \in \Spd$, $R \in \mathbb{S}_{++}^m$. For $P \in \Spsd$ and $K \in \R^{m \times d}$, define the affine Bellman operator, optimal gain, closed-loop matrix, and Riccati operator by
+\[
+\Lcal_K(P) := Q + K^\top R K + (A - BK)^\top P (A - BK), \qquad K(P) := (R + B^\top P B)^{-1} B^\top P A,
+\]
+\[
+\Acl(P) := A - B K(P), \qquad \Rcal(P) := Q + A^\top P A - A^\top P B(R + B^\top P B)^{-1} B^\top P A.
+\]
+
+\begin{theorem}[Completing-the-Square Deficit, Two-Sided DARE Bracket, and A Priori Concavity Rate]\label{thm:riccati}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Exact Suboptimality Deficit, Loewner Monotonicity, and Concavity.)} For every $P \in \Spsd$ and $K \in \R^{m \times d}$,
+\begin{equation}\label{eq:lqr-square}
+\Lcal_K(P) = \Rcal(P) + \bigl(K - K(P)\bigr)^\top (R + B^\top P B)\bigl(K - K(P)\bigr).
+\end{equation}
+Consequently, $\Rcal(P) = \Lcal_{K(P)}(P) = \min_{K} \Lcal_K(P)$ in the Loewner order, $\Rcal$ is both Loewner-monotone ($0 \preceq P_1 \preceq P_2 \implies \Rcal(P_1) \preceq \Rcal(P_2)$) and Loewner-concave on $\Spsd$, and for the finite-horizon cost $J_N(x_0; u) := \sum_{k=0}^{N-1}(x_k^\top Q x_k + u_k^\top R u_k)$ with $P_0 = 0$, $P_{t+1} = \Rcal(P_t)$,
+\begin{equation}\label{eq:bellman-exact}
+J_N(x_0; u) = x_0^\top P_N x_0 + \sum_{k=0}^{N-1}\bigl(u_k + K(P_{N-1-k}) x_k\bigr)^\top (R + B^\top P_{N-1-k} B)\bigl(u_k + K(P_{N-1-k}) x_k\bigr).
+\end{equation}
+\item \textup{(Two-Sided DARE Bracket and A Priori Concavity Contraction Rate.)} Suppose $(A, B)$ is stabilizable via $K_0 \in \R^{m \times d}$ ($\rho(A - B K_0) < 1$), and let $P_{K_0} \in \Spd$ solve $(A - B K_0)^\top P_{K_0}(A - B K_0) - P_{K_0} = -(Q + K_0^\top R K_0)$. Define the lower sequence $P_0 := 0$, $P_{t+1} := \Rcal(P_t)$ and upper sequence $\overline{P}_0 := P_{K_0}$, $\overline{P}_{t+1} := \Rcal(\overline{P}_t)$. Then $\Rcal$ admits a unique fixed point $P^* \in \Spsd$, satisfying $P^* \succeq Q \succ 0$ and $\rho(\Acl^*) < 1$ ($\Acl^* := A - B K^*$, $K^* := K(P^*)$), and for every integer $t \ge 0$:
+\begin{equation}\label{eq:riccati-bracket}
+0 \preceq P_t \preceq P_{t+1} \preceq P^* \preceq \overline{P}_{t+1} \preceq \overline{P}_t \preceq P_{K_0},
+\end{equation}
+\begin{equation}\label{eq:riccati-lower-rate}
+\bigl((\Acl^*)^t\bigr)^\top P^* (\Acl^*)^t \preceq P^* - P_t \preceq (1 - \alpha)^t P^* \preceq (1 - \underline{\alpha})^t P_{K_0},
+\end{equation}
+\begin{equation}\label{eq:riccati-upper-rate}
+0 \preceq \overline{P}_t - P^* \preceq \bigl((\Acl^*)^t\bigr)^\top (P_{K_0} - P^*)(\Acl^*)^t \preceq \gamma_*^t c_{\mathrm{hi}}\, P^*,
+\end{equation}
+where $\alpha := \lambda_{\min}((P^*)^{-1/2} Q (P^*)^{-1/2}) \ge \underline{\alpha} := \lambda_{\min}(P_{K_0}^{-1/2} Q P_{K_0}^{-1/2}) \in (0, 1]$, $\gamma_* := 1 - \lambda_{\min}((P^*)^{-1/2}(Q + (K^*)^\top R K^*)(P^*)^{-1/2}) \in [0, 1)$, and $c_{\mathrm{hi}} := \lambda_{\max}((P^*)^{-1/2}(P_{K_0} - P^*)(P^*)^{-1/2}) \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Set $S := R + B^\top P B \succ 0$ and $K_P := K(P) = S^{-1} B^\top P A$. Expanding $\Lcal_K(P) = Q + A^\top P A + K^\top S K - K^\top B^\top P A - A^\top P B K$ and substituting $B^\top P A = S K_P$ directly yields $\Lcal_K(P) = Q + A^\top P A - K_P^\top S K_P + (K - K_P)^\top S (K - K_P)$, which is~\eqref{eq:lqr-square}. For $0 \preceq P_1 \preceq P_2$,~\eqref{eq:lqr-square} gives $\Rcal(P_1) \preceq \Lcal_{K(P_2)}(P_1) \preceq \Lcal_{K(P_2)}(P_2) = \Rcal(P_2)$. For $\theta \in [0, 1]$ and $P_\theta := \theta P_1 + (1 - \theta)P_2$, affineness of $\Lcal_K$ in $P$ gives $\Rcal(P_\theta) = \Lcal_{K(P_\theta)}(P_\theta) = \theta\Lcal_{K(P_\theta)}(P_1) + (1 - \theta)\Lcal_{K(P_\theta)}(P_2) \succeq \theta\Rcal(P_1) + (1 - \theta)\Rcal(P_2)$, proving Loewner concavity. Completing the square on each stage $x_k^\top Q x_k + u_k^\top R u_k + (A x_k + B u_k)^\top P_{N-1-k}(A x_k + B u_k) = x_k^\top P_{N-k} x_k + (u_k + K(P_{N-1-k}) x_k)^\top (R + B^\top P_{N-1-k} B)(u_k + K(P_{N-1-k}) x_k)$ and telescoping $k = 0, \dots, N - 1$ yields~\eqref{eq:bellman-exact}.
+
+\emph{Part (b).} Because $P_0 = 0 \preceq P_1 = Q$ and $\Rcal(P_{K_0}) \preceq \Lcal_{K_0}(P_{K_0}) = P_{K_0}$, Loewner monotonicity of $\Rcal$ gives by induction $0 \preceq P_t \preceq P_{t+1} \preceq \overline{P}_{t+1} \preceq \overline{P}_t \preceq P_{K_0}$ for all $t \ge 0$. Every monotone bounded sequence in $\Spsd$ converges, so $P^* := \lim_{t \to \infty} P_t \in \Spd$ exists with $Q \preceq P^* \preceq P_{K_0}$ and satisfies $P^* = \Rcal(P^*)$ by continuity of $\Rcal$ on $\Spsd$~\cite{LancasterRodman1995}. By~\eqref{eq:lqr-square}, $(\Acl^*)^\top P^* \Acl^* - P^* = -(Q + (K^*)^\top R K^*) \preceq -Q \prec 0$, so Theorem~\ref{thm:lyapunov}(a) immediately implies $\rho(\Acl^*) < 1$. If $\widetilde{P} \in \Spsd$ is any fixed point of $\Rcal$, then $0 \preceq \widetilde{P} \implies P_t = \Rcal^t(0) \preceq \widetilde{P} \implies P^* \preceq \widetilde{P}$; conversely, $\widetilde{P} = \Rcal^t(\widetilde{P}) \preceq \Lcal_{K^*}^t(\widetilde{P}) \to P^*$ as $t \to \infty$ (since $\rho(\Acl^*) < 1$ makes the affine map $\Lcal_{K^*}$ converge to its unique fixed point $P^*$), forcing $\widetilde{P} = P^*$. Monotonicity from $P^* = \Rcal(P^*)$ gives~\eqref{eq:riccati-bracket}.
+
+For the left side of~\eqref{eq:riccati-lower-rate}, $P^* - P_0 = P^*$ and $P^* - P_{t+1} = \Lcal_{K^*}(P^*) - \Rcal(P_t) \succeq \Lcal_{K^*}(P^*) - \Lcal_{K^*}(P_t) = (\Acl^*)^\top (P^* - P_t)\Acl^*$, yielding $((\Acl^*)^t)^\top P^* (\Acl^*)^t \preceq P^* - P_t$ by induction. For the concavity upper bound in~\eqref{eq:riccati-lower-rate}, note $\Rcal(0) = Q \succeq \alpha P^*$ ($\alpha \in (0, 1]$). Induct on $t$ that $P_t \succeq (1 - (1 - \alpha)^t) P^*$: base $t = 0$ holds since $P_0 = 0$; for the step, letting $\beta_t := (1 - \alpha)^t \in [0, 1]$, monotonicity and Loewner concavity of $\Rcal$ give
+\[
+P_{t+1} = \Rcal(P_t) \succeq \Rcal\bigl((1 - \beta_t) P^* + \beta_t \cdot 0\bigr) \succeq (1 - \beta_t)\Rcal(P^*) + \beta_t \Rcal(0) = (1 - \beta_t) P^* + \beta_t Q \succeq \bigl(1 - (1 - \alpha)\beta_t\bigr) P^*.
+\]
+Rearranging gives $P^* - P_t \preceq (1 - \alpha)^t P^*$. Because $P^* \preceq P_{K_0}$, $Q^{-1/2} P^* Q^{-1/2} \preceq Q^{-1/2} P_{K_0} Q^{-1/2}$, so $\alpha^{-1} = \lambda_{\max}(Q^{-1/2} P^* Q^{-1/2}) \le \lambda_{\max}(Q^{-1/2} P_{K_0} Q^{-1/2}) = \underline{\alpha}^{-1}$, giving $\underline{\alpha} \le \alpha$ and $(1 - \alpha)^t P^* \preceq (1 - \underline{\alpha})^t P_{K_0}$. Finally, $\overline{P}_{t+1} - P^* = \Rcal(\overline{P}_t) - \Lcal_{K^*}(P^*) \preceq \Lcal_{K^*}(\overline{P}_t) - \Lcal_{K^*}(P^*) = (\Acl^*)^\top(\overline{P}_t - P^*)\Acl^*$; induction gives the middle inequality in~\eqref{eq:riccati-upper-rate}, and combining $P_{K_0} - P^* \preceq c_{\mathrm{hi}} P^*$ with $(\Acl^*)^\top P^* \Acl^* \preceq \gamma_* P^*$ (Theorem~\ref{thm:lyapunov}(a)) yields the rightmost bound.
+\end{proof}
+
+\section{Global Explicit-Constant Quadratic Kleinman--Hewer Policy Iteration}
+
+Starting from any stabilizing gain $K_0 \in \R^{m \times d}$ ($\rho(A - B K_0) < 1$), discrete Kleinman--Hewer policy iteration~\cite{Hewer1971} generates $(X_j, K_{j+1})_{j \ge 0}$ via:
+\begin{equation}\label{eq:kh-iter}
+A_j^\top X_j A_j - X_j = -(Q + K_j^\top R K_j), \qquad K_{j+1} := (R + B^\top X_j B)^{-1} B^\top X_j A,
+\end{equation}
+where $A_j := A - B K_j$.
+
+\begin{theorem}[Exact Algebraic Gain-Error Identity and Global Quadratic Contraction]\label{thm:kleinman}
+Under $Q \in \Spd$, $R \in \mathbb{S}_{++}^m$, and $\rho(A - B K_0) < 1$, set $S_j := R + B^\top X_j B$ and $\Delta K_j := K_j - K_{j+1}$. For every integer $j \ge 0$:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Stability Preservation, Monotonicity, and Exact Error Identities.)} The improved closed-loop matrix $A_{j+1} = A - B K_{j+1}$ is strictly Schur-stable ($\rho(A_{j+1}) < 1$), $P^* \preceq X_{j+1} \preceq X_j$, and the following three exact identities hold:
+\begin{equation}\label{eq:kh-drop}
+A_{j+1}^\top (X_j - X_{j+1}) A_{j+1} - (X_j - X_{j+1}) = -\Delta K_j^\top S_j \Delta K_j,
+\end{equation}
+\begin{equation}\label{eq:kh-gain-id}
+K_{j+1} - K^* = (R + B^\top X_j B)^{-1} B^\top (X_j - P^*) \Acl^*,
+\end{equation}
+\begin{equation}\label{eq:kh-err-lyap}
+A_{j+1}^\top (X_{j+1} - P^*) A_{j+1} - (X_{j+1} - P^*) = -(K_{j+1} - K^*)^\top (R + B^\top P^* B)(K_{j+1} - K^*).
+\end{equation}
+\item \textup{(Explicit Global Non-Asymptotic Quadratic Contraction from $j = 0$.)} For every $j \ge 0$ (without any local-neighborhood hypothesis),
+\begin{equation}\label{eq:kh-global-quad}
+0 \preceq X_{j+1} - P^* \preceq \frac{\|\Acl^*\|_2^2\,\|B R^{-1} B^\top\|_2}{\lambda_{\min}(Q)}\,\|X_j - P^*\|_2^2\, X_j,
+\end{equation}
+and in spectral norm, $\|X_{j+1} - P^*\|_2 \le \frac{\lambda_{\max}(X_0)\,\|\Acl^*\|_2^2\,\|B R^{-1} B^\top\|_2}{\lambda_{\min}(Q)}\,\|X_j - P^*\|_2^2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} We verify stability and $X_j \succ 0$ inductively. Given $\rho(A_j) < 1$, Theorem~\ref{thm:lyapunov}(a) yields a unique $X_j \succ 0$ satisfying $\Lcal_{K_j}(X_j) = X_j$. Because $K_{j+1} = K(X_j)$,~\eqref{eq:lqr-square} gives
+\[
+X_j = \Lcal_{K_j}(X_j) = \Lcal_{K_{j+1}}(X_j) + \Delta K_j^\top S_j \Delta K_j = Q + K_{j+1}^\top R K_{j+1} + A_{j+1}^\top X_j A_{j+1} + \Delta K_j^\top S_j \Delta K_j.
+\]
+Rearranging gives
+\begin{equation}\label{eq:kh-stab-cert}
+A_{j+1}^\top X_j A_{j+1} - X_j = -\bigl(Q + K_{j+1}^\top R K_{j+1} + \Delta K_j^\top S_j \Delta K_j\bigr) \preceq -Q \prec 0,
+\end{equation}
+so Theorem~\ref{thm:lyapunov}(a) proves $\rho(A_{j+1}) < 1$ and existence of $X_{j+1} \succ 0$ solving $A_{j+1}^\top X_{j+1} A_{j+1} - X_{j+1} = -(Q + K_{j+1}^\top R K_{j+1})$. Subtracting this from~\eqref{eq:kh-stab-cert} yields~\eqref{eq:kh-drop}, whose Lyapunov series immediately proves $X_j - X_{j+1} \succeq 0$. Next, applying~\eqref{eq:lqr-square} at $(P^*, K_{j+1})$ gives $Q + K_{j+1}^\top R K_{j+1} + A_{j+1}^\top P^* A_{j+1} = P^* + (K_{j+1} - K^*)^\top (R + B^\top P^* B)(K_{j+1} - K^*)$; subtracting the defining Lyapunov equation for $X_{j+1}$ proves~\eqref{eq:kh-err-lyap}, whose Lyapunov series immediately proves $X_{j+1} - P^* \succeq 0$ (and at $j = 0$, $X_0 = P_{K_0} \succeq P^*$ by Theorem~\ref{thm:riccati}(b)). For~\eqref{eq:kh-gain-id}, using $S_j K_{j+1} = B^\top X_j A$ and $(R + B^\top P^* B) K^* = B^\top P^* A$,
+\[
+S_j(K_{j+1} - K^*) = B^\top X_j A - (R + B^\top X_j B) K^* = B^\top(X_j - P^*)A - B^\top(X_j - P^*) B K^* = B^\top(X_j - P^*)\Acl^*,
+\]
+and multiplying by $S_j^{-1}$ establishes~\eqref{eq:kh-gain-id}.
+
+\emph{Part (b).} Let $\Tcal_{j+1}(Y) := \sum_{k=0}^\infty (A_{j+1}^\top)^k Y A_{j+1}^k$ be the Loewner-monotone Lyapunov operator of $A_{j+1}$. Applying $\Tcal_{j+1}$ to~\eqref{eq:kh-stab-cert} yields $\Tcal_{j+1}(Q) \preceq X_j$. Setting $Y_j := (K_{j+1} - K^*)^\top (R + B^\top P^* B)(K_{j+1} - K^*) \succeq 0$, since $P^* \preceq X_j$ implies $R + B^\top P^* B \preceq S_j$, substituting~\eqref{eq:kh-gain-id} gives
+\[
+Y_j \preceq (K_{j+1} - K^*)^\top S_j (K_{j+1} - K^*) = (\Acl^*)^\top (X_j - P^*) B S_j^{-1} B^\top (X_j - P^*) \Acl^*.
+\]
+Because $S_j = R + B^\top X_j B \succeq R \succ 0$ implies $S_j^{-1} \preceq R^{-1}$ and $B S_j^{-1} B^\top \preceq B R^{-1} B^\top$, we obtain $\|Y_j\|_2 \le \|\Acl^*\|_2^2 \|B R^{-1} B^\top\|_2 \|X_j - P^*\|_2^2$, whence $Y_j \preceq \frac{\|Y_j\|_2}{\lambda_{\min}(Q)} Q$. Applying $\Tcal_{j+1}$ to~\eqref{eq:kh-err-lyap} gives $0 \preceq X_{j+1} - P^* = \Tcal_{j+1}(Y_j) \preceq \frac{\|Y_j\|_2}{\lambda_{\min}(Q)} \Tcal_{j+1}(Q) \preceq \frac{\|Y_j\|_2}{\lambda_{\min}(Q)} X_j$, proving~\eqref{eq:kh-global-quad}. Since $X_j \preceq X_0$, taking spectral norms gives the scalar bound.
+\end{proof}
+
+\section{Controllability Gramian Steering and Gain-Free Deadbeat DARE Ceiling}
+
+For any integer $N \ge 1$, define the $N$-step controllability matrix $\Ccal_N := [A^{N-1} B, \dots, A B, B] \in \R^{d \times Nm}$ and controllability Gramian $W_N := \Ccal_N \Ccal_N^\top = \sum_{j=0}^{N-1} A^j B B^\top (A^\top)^j \in \Spsd$.
+
+\begin{theorem}[Minimum-Energy Gramian Steering and Gain-Free Closed-Form DARE Ceiling]\label{thm:gramian}
+Suppose $(A, B)$ is $N$-step controllable ($W_N \in \Spd$) for some integer $N \ge 1$, and let $Q \in \Spd$, $R \in \mathbb{S}_{++}^m$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Exact Minimum-Energy Steering Identity.)} For every $x_0, x_{\mathrm{f}} \in \R^d$, the unique control sequence $u^\star = (u_0^\star, \dots, u_{N-1}^\star)$ minimizing $\sum_{k=0}^{N-1} \|u_k\|_2^2$ subject to $x_N = x_{\mathrm{f}}$ is
+\begin{equation}\label{eq:min-energy}
+u_k^\star = B^\top (A^\top)^{N - 1 - k} W_N^{-1}(x_{\mathrm{f}} - A^N x_0) \quad (0 \le k \le N - 1), \qquad \sum_{k=0}^{N-1}\|u_k^\star\|_2^2 = (x_{\mathrm{f}} - A^N x_0)^\top W_N^{-1}(x_{\mathrm{f}} - A^N x_0).
+\end{equation}
+\item \textup{(Gain-Free Closed-Form Deadbeat Loewner Ceiling on $P^*$.)} Without requiring any prior stabilizing feedback gain $K_0$, the unique DARE solution $P^* \in \Spd$ satisfies
+\begin{equation}\label{eq:gramian-dare}
+P^* \preceq Q + 2\sum_{k=1}^{N-1} (A^k)^\top Q A^k + \left(\lambda_{\max}(R) + 2\lambda_{\max}(Q)\sum_{k=1}^{N-1}\lambda_{\max}(W_k)\right)(A^N)^\top W_N^{-1} A^N,
+\end{equation}
+where empty sums vanish at $N = 1$ (yielding $P^* \preceq Q + \lambda_{\max}(R) A^\top (B B^\top)^{-1} A$, attained when $B$ is square invertible, $R = r I$, and $A^\top P^* A \gg Q$ in the $r \to 0^+$ deadbeat limit, and exact at $A = 0$ where $P^* = Q$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Stacking $u = (u_0^\top, \dots, u_{N-1}^\top)^\top \in \R^{Nm}$, the terminal constraint $x_N = x_{\mathrm{f}}$ is $\Ccal_N u = \delta := x_{\mathrm{f}} - A^N x_0$. The vector $u^\star := \Ccal_N^\top W_N^{-1} \delta$ satisfies $\Ccal_N u^\star = W_N W_N^{-1}\delta = \delta$ and $\|u^\star\|_2^2 = \delta^\top W_N^{-1}\delta$. For any other feasible $u$, write $w := u - u^\star \in \ker(\Ccal_N)$; then $(u^\star)^\top w = \delta^\top W_N^{-1}\Ccal_N w = 0$, so $\|u\|_2^2 = \|u^\star\|_2^2 + \|w\|_2^2 \ge \|u^\star\|_2^2$, with equality iff $w = 0$.
+
+\emph{Part (b).} Fix any $x_0 \in \R^d$ and steer to $x_{\mathrm{f}} = 0$ in $N$ steps via~\eqref{eq:min-energy}, then set $u_k^\star := 0$ (hence $x_k = 0$) for all $k \ge N$. First bound $J_N(x_0; u^\star)$: the control cost obeys $\sum_{k=0}^{N-1} (u_k^\star)^\top R u_k^\star \le \lambda_{\max}(R)\|u^\star\|_2^2 = \lambda_{\max}(R)\, x_0^\top (A^N)^\top W_N^{-1} A^N x_0$. At $k = 0$, the state cost is $x_0^\top Q x_0$. For each $1 \le k \le N - 1$, $x_k = A^k x_0 + v_k$ where $v_k := \Ccal_k u_{0:k-1}^\star$ obeys $\|v_k\|_2^2 \le \|\Ccal_k\|_2^2 \|u_{0:k-1}^\star\|_2^2 \le \lambda_{\max}(W_k)\|u^\star\|_2^2$. Since $(a + b)^\top Q(a + b) \le 2 a^\top Q a + 2 b^\top Q b$ (their difference is $(a - b)^\top Q(a - b) \ge 0$),
+\[
+x_k^\top Q x_k \le 2 x_0^\top (A^k)^\top Q A^k x_0 + 2\lambda_{\max}(Q)\lambda_{\max}(W_k)\|u^\star\|_2^2.
+\]
+Summing $k = 0, \dots, N - 1$ and adding the control cost yields $J_N(x_0; u^\star) \le x_0^\top C_N x_0$, where $C_N \in \Spd$ denotes the right-hand side of~\eqref{eq:gramian-dare}. For every horizon $M \ge N$, Theorem~\ref{thm:riccati}(a) gives $x_0^\top P_M x_0 \le J_M(x_0; u^\star) = J_N(x_0; u^\star) \le x_0^\top C_N x_0$ for all $x_0 \in \R^d$, hence $0 \preceq P_M \preceq P_{M+1} \preceq C_N$. Therefore the monotone bounded sequence $\{P_M\}$ converges to a fixed point $P^* = \Rcal(P^*) \in \Spd$ satisfying $Q \preceq P^* \preceq C_N$; by~\eqref{eq:lqr-square} and Theorem~\ref{thm:lyapunov}(a), $\rho(\Acl^*) < 1$ (certifying stabilizability directly without any prior gain $K_0$), and uniqueness of $P^* \in \Spsd$ follows identically to Theorem~\ref{thm:riccati}(b).
+\end{proof}
+
+\section{Computational Verification and Numerical Illustrations}
+
+All four theorems were verified deterministically in IEEE-754 \texttt{float64} arithmetic via the MIT-licensed companion repository {\small\texttt{lluiseriksson/\allowbreak lqr-\allowbreak riccati-\allowbreak loewner-\allowbreak geometry}}. Across $99$ structured checks (plus $4$ randomized multi-dimension pytest suites across $d \in \{2, 3, 4, 5\}$, seeds \texttt{20261129}--\texttt{20261202})—covering $25$ perturbation magnitudes up to $85\%$ of the $P$-metric radius $1 - \sqrt{\gamma}$, $25$ iterations of lower/upper Riccati brackets on an open-loop unstable $3$-state system ($\rho(A) = 1.08$, $\|P^*\|_2 = 21.95$), $6$ Kleinman--Hewer policy iterations converging from $\|X_0 - P^*\|_2 = 11.83$ to $4.86 \times 10^{-14}$ in $4$ steps, and gain-free deadbeat Gramian ceilings across $N \in \{3, \dots, 8\}$—Table~\ref{tab:benchmarks} and Figures~\ref{fig:lyap-ric}--\ref{fig:kh-gram} confirm zero violations.
+
+\begin{table}[htbp]
+\centering
+\caption{Deterministic verification across $99$ benchmark checks (\texttt{pytest -q}: $4/4$ passed in $1.13\,\mathrm{s}$). All matrix identities hold to machine precision ($10^{-16}$--$10^{-14}$) and all Loewner inequalities hold with zero violations.}
+\label{tab:benchmarks}
+\scriptsize
+\begin{tabular}{@{}lc>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{5.5cm}@{}}
+\toprule
+Theorem & Checks & Max Identity / Exactness Error & Tightest Observed Metric / Convergence \\
+\midrule
+Thm.~\ref{thm:lyapunov} (Lyapunov Sensitivity) & $25$ & $0$ Loewner violations up to $0.85(1{-}\sqrt{\gamma})$ & $\max(\text{obs. err} / (\eta_E/(1{-}\eta_E))) = 0.0303 < 1$ \\
+Thm.~\ref{thm:riccati} (Riccati Concavity) & $50$ & $0$ violations in $P_t \preceq P^* \preceq \overline{P}_t$ & $\|P^*{-}P_{24}\|_2 = 1.06{\times}10^{-4}$, $\|\overline{P}_{24}{-}P^*\|_2 = 5.97{\times}10^{-5}$ \\
+Thm.~\ref{thm:kleinman} (Kleinman--Hewer) & $18$ & $5.18{\times}10^{-16}$ (gain id.), $3.93{\times}10^{-14}$ (Lyap.) & $\|X_0{-}P^*\|_2 = 11.83 \to \|X_4{-}P^*\|_2 = 4.86{\times}10^{-14}$ \\
+Thm.~\ref{thm:gramian} (Gramian Ceiling) & $6$ & $0$ Loewner violations ($3 \le N \le 8$) & $\min\lambda_{\min}(C_N - P^*) = 2.723 > 0$ ($\|P^*\|_2 = 21.95$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_lyapunov_riccati.pdf}
+\caption{\textbf{(a)} Non-asymptotic Lyapunov Loewner sensitivity bound $\eta_E/(1 - \eta_E)$~\eqref{eq:loewner-sensitivity} versus observed relative error across $\|E\|_2/(1 - \sqrt{\gamma}) \in [0.05, 0.85]$. \textbf{(b)} Lower and upper Riccati iterates bracketing $P^*$ alongside the concavity contraction rates $(1 - \alpha)^t\|P^*\|_2$ and a priori $(1 - \underline{\alpha})^t\|P_{K_0}\|_2$~\eqref{eq:riccati-lower-rate}.}
+\label{fig:lyap-ric}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_kleinman_gramian.pdf}
+\caption{\textbf{(a)} Global quadratic Kleinman--Hewer convergence~\eqref{eq:kh-global-quad} reaching $4.86 \times 10^{-14}$ in $4$ iterations versus upper Riccati value iteration. \textbf{(b)} Closed-form gain-free deadbeat Gramian ceilings~\eqref{eq:gramian-dare} across horizons $N \in \{3, \dots, 8\}$ strictly enclosing $\|P^*\|_2 = 21.95$.}
+\label{fig:kh-gram}
+\end{figure}
+
+\FloatBarrier
+\section{Scope and Limitations}
+
+Three structural boundaries merit explicit note:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \emph{Strict positive definiteness of $Q$.} Theorems~\ref{thm:lyapunov}--\ref{thm:gramian} assume $Q \succ 0$, which directly furnishes $\alpha > 0$ and $\lambda_{\min}(Q) > 0$; extending to detectable pairs $(A, Q^{1/2})$ with singular $Q \succeq 0$ requires replacing single-step $Q$ by an $N$-step observability Gramian $\sum_{k=0}^{N-1}(A^k)^\top Q A^k \succ 0$.
+\item \emph{Conservatism of worst-case operator norms.} The perturbation ceiling $\eta_E/(1 - \eta_E)$ in~\eqref{eq:loewner-sensitivity} and the deadbeat Gramian ceiling~\eqref{eq:gramian-dare} (which grows with $\|A^N\|_2^2$ on unstable modes) trade tightness for complete closed-form generality; structured perturbations or optimal finite-horizon steering achieve sharper constants.
+\item \emph{Exact system matrices and deterministic dynamics.} The bounds treat noiseless linear dynamics with exact $(A, B, Q, R)$; sample-complexity analyses for unknown systems combine Theorems~\ref{thm:lyapunov} and~\ref{thm:kleinman} with finite-sample system identification error bounds~\cite{ManiaTuRecht2019}.
+\end{enumerate}
+
+{\small
+\begin{thebibliography}{9}
+\setlength{\itemsep}{1pt}
+\bibitem{Bertsekas2017}
+D.~P.~Bertsekas, \emph{Dynamic Programming and Optimal Control}, Vol.~I, 4th ed., Athena Scientific, Belmont, MA, 2017.
+
+\bibitem{FazelGeKakadeMesbahi2018}
+M.~Fazel, R.~Ge, S.~M.~Kakade, and M.~Mesbahi, \emph{Global convergence of policy gradient methods for the linear quadratic regulator}, Proc.\ ICML \textbf{80} (2018), 1467--1476.
+
+\bibitem{Hewer1971}
+G.~A.~Hewer, \emph{An iterative technique for the computation of the steady state gains for the discrete optimal regulator}, IEEE Trans.\ Automat.\ Control \textbf{16} (1971), 382--384.
+
+\bibitem{LancasterRodman1995}
+P.~Lancaster and L.~Rodman, \emph{Algebraic Riccati Equations}, Oxford University Press, Oxford, 1995.
+
+\bibitem{ManiaTuRecht2019}
+H.~Mania, S.~Tu, and B.~Recht, \emph{Certainty equivalence is efficient for linear quadratic control}, Adv.\ Neural Inf.\ Process.\ Syst.\ \textbf{32} (2019), 10154--10164.
+\end{thebibliography}
+}
+
+\end{document}

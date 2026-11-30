@@ -704,6 +704,31 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
             with patch.object(build_site, "SHOW_HOME_FEATURED_SPOTLIGHT", False):
                 self.assertEqual(build_site.featured_home_section([self.paper], [{}], "/preview"), "")
 
+    def test_zenodo_working_paper_metadata_and_manifest_pinned_doi_routing(self):
+        wp = type(self.paper)(
+            path=self.paper.path,
+            metadata={**self.paper.metadata, "status": "working_paper"},
+        )
+        envelope = zenodo_deposit.build_zenodo_metadata(wp, {}, SITE)
+        self.assertEqual(envelope["metadata"]["publication_type"], "workingpaper")
+        self.assertIn("Working paper", envelope["metadata"]["description"])
+        self.assertEqual(envelope["metadata"]["related_identifiers"][0]["resource_type"], "publication-workingpaper")
+
+        manifest_path = self.paper.path / "MANIFEST.sha256"
+        manifest_path.write_text("deadbeef  metadata.json\n", encoding="utf-8")
+        sidecar_path = self.root / "registry" / "external-dois.json"
+        original_meta_bytes = (self.paper.path / "metadata.json").read_bytes()
+        written_target = zenodo_deposit.write_paper_doi(
+            self.paper,
+            "10.5281/zenodo.24662204",
+            repo_root=self.root,
+            ext_doi_path=sidecar_path,
+        )
+        self.assertEqual(written_target, sidecar_path)
+        self.assertEqual((self.paper.path / "metadata.json").read_bytes(), original_meta_bytes)
+        reg = json.loads(sidecar_path.read_text(encoding="utf-8"))
+        self.assertEqual(reg["records"][0]["doi"], "10.5281/zenodo.24662204")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,343 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\geometry{margin=2.25cm}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\EE}{\mathbb{E}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\osc}{\operatorname{osc}}
+\newcommand{\PoA}{\operatorname{PoA}}
+\newcommand{\SC}{\operatorname{SC}}
+\newcommand{\Expl}{\operatorname{Expl}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\supp}{\operatorname{supp}}
+
+\title{\textbf{Exact Three-Phase Offset-Affine Congestion Price of Anarchy, Shift-Invariant Quantal-Response Contraction, Entropic Zero-Sum Envelopes, and One-Sided Adaptive Hedge Regret}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{November 30, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish four self-contained, non-asymptotic theorems in finite game theory and online equilibrium dynamics, each strictly sharpening canonical literature baselines. First, for atomic affine congestion games with resource latencies $\ell_e(x) = a_e x + b_e$ ($a_e, b_e \ge 0$) satisfying the free-flow offset ratio $b_e \ge \tau a_e$ ($\tau \ge 0$), we determine the exact optimal $(\lambda,\mu)$-smoothness Price of Anarchy $\PoA_\infty(\tau)$ across all Pure Nash, Mixed Nash, Correlated, and Coarse Correlated Equilibria: it exhibits an exact three-phase transition from the atomic Christodoulou--Koutsoupias ceiling $5/2$ at $\tau = 0$ through $\frac{\tau^2+4\tau+5}{(1+\tau)(2+\tau)}$ on $[0, \tau_1]$ ($\tau_1 \approx 1.6494$ the unique positive root of $\tau^3+3\tau^2-\tau-11=0$) and $1 + \frac{2}{\tau+\sqrt{2\tau+3}}$ on $(\tau_1, 3)$, locking onto the exact nonatomic Roughgarden--Tardos Pigou floor $4/3$ for every $\tau \ge 3$---with explicit matching lower-bound atomic games throughout Phase~I and in the Phase~III limit. Second, introducing the shift-invariant row-difference oscillation seminorm $\omega(A) := \max_{i,k}\osc(A_{i,:}-A_{k,:})$, we prove the exact total-variation logit contraction $\TV(\sigma_\eta(Ay), \sigma_\eta(Ay')) \le \frac{\omega(A)}{4\eta}\TV(y,y')$ (invariant under arbitrary row and column payoff shifts $A \mapsto A + u\mathbf{1}^\top + \mathbf{1}v^\top$, attained asymptotically on matching pennies, with median $7.53\times$ tightening over $\|A\|_{\max}/\eta$ across 1,000 shifted random games) and establish a two-step product-simplex uniqueness criterion $L_{\mathrm{osc}}(A,\eta_1)L_{\mathrm{osc}}(B^\top,\eta_2) < 1$ for bimatrix Quantal Response Equilibria. Third, for entropic-regularized zero-sum games $v_{\eta_1,\eta_2}(A)$, we prove the exact two-sided saddle-entropy envelope $\eta_1 H(x^*) - \Psi_2(\eta_2;x^*) \le v_{\eta_1,\eta_2}(A) - v(A) \le \Psi_1(\eta_1;y^*) - \eta_2 H(y^*)$ (collapsing exponentially on strict pure equilibria by $2.14\times 10^5\times$ at $\eta = 0.10$) alongside the exact R\'enyi min-entropy exploitability identity $\Expl(x_\eta^*, y_\eta^*) = \eta_1(H(x_\eta^*)-H_\infty(x_\eta^*)) + \eta_2(H(y_\eta^*)-H_\infty(y_\eta^*))$. Fourth, we prove an exact one-sided Bernoulli-variance log-MGF modulus $\tilde{\kappa}_+(\mu)$ for cost-minimization Hedge that strictly improves both Hoeffding's $1/4$ (up to $250.3\times$ at $\mu=10^{-3}$) and symmetric Kearns--Saul/Berend--Kontorovich $\kappa_{\mathrm{KS}}(\mu)$ (up to $72.3\times$) on the entire low-cost concentration half $\mu \in (0, \tfrac{1}{2})$, and unite Theorems~2.1 and~5.1 into a finite-time social-cost convergence bound for Hedge in offset-affine congestion games.
+\end{abstract}
+
+\section{Introduction}
+Non-asymptotic quantitative guarantees govern equilibrium inefficiency, quantal-response uniqueness, entropic regularization accuracy, and no-regret learning rates in finite games \cite{christodoulou2005,roughgarden2009,mckelvey1995,cesabianchi2006}. Four canonical baselines anchor these areas:
+(i) Christodoulou and Koutsoupias's \cite{christodoulou2005} and Roughgarden's \cite{roughgarden2009} exact Price of Anarchy $\PoA = 5/2$ for atomic affine congestion games (versus Roughgarden and Tardos's \cite{roughgarden2002} nonatomic $4/3$ ceiling);
+(ii) norm-based Lipschitz bounds $\TV(\sigma_\eta(Ay),\sigma_\eta(Ay')) \le \eta^{-1}\|A\|_{\max}\TV(y,y')$ for logit quantal responses \cite{mckelvey1995,mertikopoulos2016}, which deteriorate arbitrarily under strategically irrelevant payoff offsets;
+(iii) the classical entropy box $[-\eta_2\ln n,\, \eta_1\ln m]$ for entropic zero-sum values $v_{\eta_1,\eta_2}(A) - v(A)$ and the ceiling $\Expl(x_\eta^*, y_\eta^*) \le \eta_1\ln m + \eta_2\ln n$; and
+(iv) Hoeffding's $\frac{\eta}{8}\Delta_t^2$ second-order regret penalty in Hedge/Exponential Weights \cite{freund1997,cesabianchi2006}, alongside the symmetric Bernoulli sub-Gaussian refinement $\kappa_{\mathrm{KS}}(\mu)$ of Kearns and Saul \cite{kearns1998} and Berend and Kontorovich \cite{berend2013}.
+
+In each setting, structural invariance or concentration information yields sharp, closed-form improvements. Free-flow latency offsets $b_e \ge \tau a_e$ continuously interpolate between the atomic $5/2$ and nonatomic $4/3$ regimes across an exact three-phase diagram ending at the integer threshold $\tau_2 = 3$. Strategic shift invariance replaces $\|A\|_{\max}$ by the row-difference oscillation seminorm $\omega(A)$ with exact constant $\frac{1}{4\eta}$. Saddle-point log-sum-exp duality and R\'enyi min-entropy collapse regularization gaps exponentially on strict equilibria and to exact zero on balanced mixed equilibria. Finally, exploiting the one-sided sign of cost-minimization Hedge replaces $\kappa_{\mathrm{KS}}(\mu)$ by exact Bernoulli variance $\mu(1-\mu)$ on $[0,\tfrac{1}{2}]$, directly tightening finite-time Coarse Correlated Equilibrium (CCE) social-cost guarantees.
+
+\paragraph{Notation.} For $m \in \ZZ_{\ge 1}$, $\Delta_m := \{p \in \RR_{\ge 0}^m : \sum_{i=1}^m p_i = 1\}$, $\TV(p,q) := \frac{1}{2}\|p-q\|_1$, $\osc(v) := \max_j v_j - \min_j v_j$, $H(p) := -\sum_{i:p_i>0} p_i \ln p_i$, $H_\infty(p) := -\ln(\max_i p_i)$, and $\sigma_\eta(v)_i := e^{v_i/\eta}/\sum_k e^{v_k/\eta}$ ($\eta > 0$). Verification code and deterministic benchmarks (\texttt{numpy.random.default\_rng}, seed \texttt{20261310}, release \texttt{v1.0.0}) are archived at:\\
+\noindent\url{https://github.com/lluiseriksson/game-equilibrium-offset-oscillation-geometry}.
+
+\section{Exact Three-Phase Smoothness Price of Anarchy for Offset-Affine Congestion Games}
+An $N$-player atomic congestion game $\Gamma = ([N], E, (\mathcal{S}_i)_{i=1}^N, (\ell_e)_{e\in E})$ specifies finite resource set $E$, nonempty action sets $\mathcal{S}_i \subseteq 2^E$, and resource latencies $\ell_e(x) = a_e x + b_e$ ($a_e, b_e \ge 0$). Given profile $s = (s_1,\dots,s_N)$, resource load is $n_e(s) := |\{i : e \in s_i\}|$, player $i$'s cost is $C_i(s) := \sum_{e \in s_i} \ell_e(n_e(s))$, and social cost is $\SC(s) := \sum_{i=1}^N C_i(s) = \sum_{e\in E} n_e(s)\,\ell_e(n_e(s))$. Following Roughgarden \cite{roughgarden2009}, $\Gamma$ is $(\lambda,\mu)$-smooth ($\lambda > 0, \mu < 1$) if for all strategy profiles $s, s^*$,
+\[
+\sum_{i=1}^N C_i(s_i^*, s_{-i}) \le \lambda\,\SC(s^*) + \mu\,\SC(s),
+\]
+which implies $\EE_{s \sim \sigma}[\SC(s)] \le \frac{\lambda}{1-\mu}\SC(s^*)$ for every Coarse Correlated Equilibrium (CCE) $\sigma$ (hence every Pure Nash, Mixed Nash, and Correlated Equilibrium). Suppose every resource satisfies $b_e \ge \tau a_e$ for a fixed free-flow offset ratio $\tau \ge 0$ (note that pure constant-latency resources $a_e = 0, b_e \ge 0$ satisfy $b_e \ge 0 = \tau a_e$ automatically).
+
+\begin{theorem}[Exact three-phase offset-affine smoothness Price of Anarchy]\label{thm:poa}
+Let $\tau \ge 0$, and let $\tau_1 \approx 1.6494359145$ be the unique positive real root of $\tau^3 + 3\tau^2 - \tau - 11 = 0$. Define the exact smoothness parameters $(\lambda_*(\tau), \mu_*(\tau))$ and $\PoA_\infty(\tau) := \lambda_*(\tau)/(1 - \mu_*(\tau))$ across three phases:
+\begin{equation}\label{eq:three_phase}
+(\lambda_*(\tau),\,\mu_*(\tau),\,\PoA_\infty(\tau)) :=
+\begin{cases}
+\displaystyle\left(\frac{\tau^2+4\tau+5}{(1+\tau)(3+\tau)},\;\frac{1}{3+\tau},\;\frac{\tau^2+4\tau+5}{(1+\tau)(2+\tau)}\right), & 0 \le \tau \le \tau_1,\\[10pt]
+\displaystyle\left(\frac{2+\tau+\sqrt{2\tau+3}}{2(1+\tau)},\;\frac{2+\tau-\sqrt{2\tau+3}}{2(1+\tau)},\;1+\frac{2}{\tau+\sqrt{2\tau+3}}\right), & \tau_1 < \tau < 3,\\[10pt]
+\displaystyle\left(1,\;\tfrac{1}{4},\;\tfrac{4}{3}\right), & \tau \ge 3,
+\end{cases}
+\end{equation}
+corresponding to Phases~I, II, and~III, respectively.
+Then:
+\begin{enumerate}
+\item[(a)] \textbf{Universal CCE upper bound and smoothness optimality:} Every atomic affine congestion game with $b_e \ge \tau a_e$ for all $e \in E$ is $(\lambda_*(\tau), \mu_*(\tau))$-smooth; consequently, every Pure Nash, Mixed Nash, Correlated, and Coarse Correlated Equilibrium obeys $\EE[\SC(s)] \le \PoA_\infty(\tau)\,\SC(s^*)$. Moreover, $\PoA_\infty(\tau)$ is the exact infimum of $\lambda/(1-\mu)$ over all $(\lambda,\mu)$ satisfying the population-independent resource smoothness inequality
+\begin{equation}\label{eq:res_smooth}
+Q(k, k^*) := \lambda\big((k^*)^2 + \tau k^*\big) + \mu\big(k^2 + \tau k\big) - k^*(k + 1 + \tau) \ge 0 \qquad \forall\, k, k^* \in \ZZ_{\ge 0}.
+\end{equation}
+\item[(b)] \textbf{Exact matching atomic lower-bound games:} Throughout Phase~I ($0 \le \tau \le \tau_1$), an explicit $3$-player, $6$-resource atomic congestion game with $b_e = \tau a_e$ attains Pure Nash $\SC(\mathrm{NE})/\SC(\mathrm{OPT}) = \PoA_\infty(\tau)$ identically. For every $\tau \ge 0$ (and in particular throughout Phase~III, $\tau \ge 3$), an explicit $N$-player, $2$-resource atomic congestion game with $b_e \ge \tau a_e$ attains Pure Nash ratio $\frac{N(N+\tau)}{\lfloor N/2\rfloor(\lfloor N/2\rfloor+\tau) + \lceil N/2\rceil(N+\tau)} \to \frac{4}{3}$ as $N \to \infty$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+\emph{Step 1 (Reduction to \eqref{eq:res_smooth}).} For any profiles $s, s^*$, summing over resources gives $\sum_i C_i(s_i^*, s_{-i}) \le \sum_{e\in E} n_e(s^*)\,\ell_e(n_e(s)+1)$. For any resource with $a_e = 0$, $k^* b_e \le \lambda k^* b_e + \mu k b_e$ holds immediately since $\lambda_*(\tau) \ge 1$ and $\mu_*(\tau) > 0$. For $a_e > 0$, write $b_e = \tau a_e + c_e$ with $c_e \ge 0$; separating $a_e(x + \tau)$ from the constant $c_e \ge 0$ reduces $(\lambda,\mu)$-smoothness to $Q(k, k^*) \ge 0$ for all $k, k^* \in \ZZ_{\ge 0}$.
+
+\emph{Step 2 (Proof of \eqref{eq:res_smooth} across all three phases).} Note first that $\lambda_*(\tau) \ge 1$, $\mu_*(\tau) \in (0, \tfrac{1}{3}]$, and $4\lambda_*(\tau)\mu_*(\tau) \ge 1$ in all three phases: in Phase~I,
+\[
+4\lambda_*(\tau)\mu_*(\tau) - 1 = \frac{4(\tau^2+4\tau+5) - (1+\tau)(3+\tau)^2}{(1+\tau)(3+\tau)^2} = \frac{11 + \tau - 3\tau^2 - \tau^3}{(1+\tau)(3+\tau)^2} \ge 0 \qquad (0 \le \tau \le \tau_1),
+\]
+since $p_1(\tau) := \tau^3 + 3\tau^2 - \tau - 11$ has $p_1(0) = -11 < 0$ and $p_1'(\tau) = 3\tau^2 + 6\tau - 1$ changes sign once at $\frac{\sqrt{12}-3}{3} \approx 0.155$ with $p_1(0.155) < 0$, so $p_1$ has a unique positive root $\tau_1 \approx 1.6494359$; in Phases~II and~III, direct multiplication gives $4\lambda_*(\tau)\mu_*(\tau) = 1$ identically.
+
+We now verify $Q(k, k^*) \ge 0$ by cases on $k^* \in \ZZ_{\ge 0}$:
+\begin{itemize}
+\item $k^* = 0$: $Q(k, 0) = \mu(k^2 + \tau k) \ge 0$.
+\item $k^* = 1$: $Q(k, 1) = \mu k^2 + (\mu\tau - 1)k + (\lambda - 1)(1+\tau)$.
+  In Phase~I, direct substitution gives $Q(1,1) = Q(2,1) = 0$, so the quadratic factors identically as $Q(k,1) = \mu(k-1)(k-2) \ge 0$ for every integer $k \in \ZZ$.
+  In Phase~II, $\lambda + \mu = \frac{2+\tau}{1+\tau}$ implies $Q(1,1) = 0$ and $Q(0,1) = (\lambda-1)(1+\tau) > 0$; for $k \ge 2$, $Q(k,1) = Q(k,1) - Q(1,1) = (k-1)[\mu(k+1+\tau) - 1] \ge (k-1)[\mu(3+\tau)-1] > 0$, because $\mu_*(\tau) > \frac{1}{3+\tau} \iff \tau^2+3\tau+4 > (3+\tau)\sqrt{2\tau+3} \iff (\tau+1)(\tau^3+3\tau^2-\tau-11) > 0$, which holds for all $\tau > \tau_1$.
+  In Phase~III ($\lambda = 1, \mu = \frac{1}{4}, \tau \ge 3$), $Q(k,1) = \frac{k}{4}(k + \tau - 4) \ge 0$ for every integer $k \ge 0$ (zero at $k=0$, and $k + \tau - 4 \ge 1 + 3 - 4 = 0$ for $k \ge 1$).
+\item $k^* \ge 2$: If $k^* < \mu\tau$, then $\partial_k Q(k, k^*) = 2\mu k + \mu\tau - k^* > 0$ for all $k \ge 0$, so $Q(k, k^*) \ge Q(0, k^*) = k^*(\lambda k^* + (\lambda-1)\tau - 1) \ge k^*(2 - 1) > 0$. If $k^* \ge \mu\tau$, completing the square in $k \in \RR$ yields
+\[
+Q(k, k^*) = \mu\left(k - \frac{k^* - \mu\tau}{2\mu}\right)^2 + R(k^*), \qquad R(k^*) := A(\tau)(k^*)^2 + B(\tau)k^* - \frac{\mu\tau^2}{4},
+\]
+where $A(\tau) := \lambda - \frac{1}{4\mu} \ge 0$ and $B(\tau) := (\lambda - \frac{1}{2})\tau - 1$.
+In Phase~I ($0 \le \tau \le \tau_1$), direct algebra gives $R(2) = \frac{20 - 5\tau^2 - \tau^3}{4(1+\tau)(3+\tau)} > 0$ (as $20 - 5(1.65)^2 - (1.65)^3 > 1.89 > 0$) and $R'(2) = 4A(\tau)+B(\tau) = \frac{(11+\tau-3\tau^2-\tau^3) + (5-\tau^2)}{2(1+\tau)(3+\tau)} > 0$ (as $5 - \tau_1^2 > 2.27 > 0$); since $A(\tau) \ge 0$, $R(k^*) \ge R(2) > 0$ for all $k^* \ge 2$.
+In Phase~II ($\tau_1 < \tau < 3$), $A(\tau) = 0$ and $B(\tau) = \frac{\tau\sqrt{2\tau+3}-\tau-2}{2(1+\tau)} > 0$ because $\tau^2(2\tau+3) - (\tau+2)^2 = 2(\tau^2-2)(\tau+1) > 0$ for all $\tau > \sqrt{2}$. Thus $R(k^*) \ge R(2) = \frac{(\tau^2+8\tau)\sqrt{2\tau+3} - (\tau^3+2\tau^2+8\tau+16)}{8(1+\tau)} > 0$ on $(\tau_1, 3)$, since squaring the two positive terms gives $P(\tau) := (\tau^2+8\tau)^2(2\tau+3) - (\tau^3+2\tau^2+8\tau+16)^2 = -\tau^6 - 2\tau^5 + 15\tau^4 + 112\tau^3 + 64\tau^2 - 256\tau - 256$, which satisfies $P(\tau_1) \approx 64.94 > 0$ and
+\[
+P'(\tau) = \tau^2\big(336 - 6\tau^3 - 10\tau^2\big) + \big(60\tau^3 + 128\tau - 256\big) > 0 \qquad \forall\,\tau \in [\tau_1, 3],
+\]
+because on $[\tau_1, 3]$ we have $336 - 6\tau^3 - 10\tau^2 \ge 336 - 6(27) - 10(9) = 84 > 0$ and $60\tau^3 + 128\tau - 256 \ge 60(1.64)^3 + 128(1.64) - 256 > 218 > 0$.
+In Phase~III ($\lambda=1, \mu=\frac{1}{4}, \tau \ge 3$), $R(k^*) = (\frac{\tau}{2}-1)k^* - \frac{\tau^2}{16}$ is increasing in $k^* \ge \max(2, \tau/4)$: for $3 \le \tau \le 4$, $R(2) = \tau - 2 - \frac{\tau^2}{16} = \frac{16\tau - 32 - \tau^2}{16} \ge \frac{7}{16} > 0$; for $\tau > 4$, $R(\tau/4) = \frac{\tau(\tau-4)}{16} > 0$.
+\end{itemize}
+
+\emph{Step 3 (Optimality of $(\lambda_*,\mu_*)$ among all smoothness pairs).} Any $(\lambda,\mu)$ with $\mu < 1$ satisfying \eqref{eq:res_smooth} must obey $\mu > 0$ (dividing $Q(k, 1) \ge 0$ by $k^2$ as $k \to \infty$ gives $\mu \ge 0$, and $\mu = 0$ would fail as $k \to \infty$ since $-k$ diverges) together with four necessary constraints: (i) $(k,k^*)=(0,1) \implies \lambda \ge 1$; (ii) $(1,1) \implies \lambda + \mu \ge \frac{2+\tau}{1+\tau}$; (iii) $(2,1) \implies \lambda(1+\tau) + \mu(4+2\tau) \ge 3+\tau$; and (iv) dividing $Q(k, k^*) \ge 0$ by $(k^*)^2$ along $k/k^* \to r > 0$ gives $\lambda + \mu r^2 \ge r$ for all $r > 0$, i.e., $4\lambda\mu \ge 1$. For fixed $\mu \in (0, 1)$, the smallest feasible $\lambda$ is the upper envelope $\lambda_{\min}(\mu) := \max\big(f_1(\mu),\, f_2(\mu),\, f_3(\mu),\, f_4(\mu)\big)$, where $f_1(\mu) := 1$, $f_2(\mu) := \frac{2+\tau}{1+\tau}-\mu$, $f_3(\mu) := \frac{3+\tau-\mu(4+2\tau)}{1+\tau}$, and $f_4(\mu) := \frac{1}{4\mu}$. Writing $g_j(\mu) := f_j(\mu)/(1-\mu)$ on $(0, 1)$:
+$g_1(\mu) = \frac{1}{1-\mu}$ and $g_2(\mu) = 1 + \frac{1}{(1+\tau)(1-\mu)}$ are strictly increasing on all of $(0, 1)$;
+$g_3(\mu) = \frac{3+\tau-\mu(4+2\tau)}{(1+\tau)(1-\mu)}$ has derivative $\frac{-1-\tau}{(1+\tau)(1-\mu)^2} = \frac{-1}{(1-\mu)^2} < 0$, so $g_3$ is strictly decreasing on all of $(0, 1)$;
+and $g_4(\mu) = \frac{1}{4\mu(1-\mu)}$ is strictly decreasing on $(0, \tfrac{1}{2})$ and strictly increasing on $[\tfrac{1}{2}, 1)$.
+Because $g_1, g_2, g_4$ are all strictly increasing on $[\tfrac{1}{2}, 1)$ (and $g_3(\mu) < g_2(\mu)$ for $\mu > \frac{1}{3+\tau}$, in particular on $[\tfrac{1}{2}, 1)$), the upper envelope $g(\mu) := \max_j g_j(\mu)$ is strictly increasing on $[\tfrac{1}{2}, 1)$ and quasiconvex on $(0, 1)$, attaining its unique global minimum in $(0, \tfrac{1}{2})$ where a decreasing branch meets an increasing branch: specifically, at $g_3(\mu) = g_2(\mu)$ ($\mu = \frac{1}{3+\tau}$) when $4\lambda\mu \ge 1$ (Phase~I, $0 \le \tau \le \tau_1$), at $g_4(\mu) = g_2(\mu)$ when $\lambda > 1$ (Phase~II, $\tau_1 < \tau < 3$, since $\frac{2+\tau+\sqrt{2\tau+3}}{2(1+\tau)} = 1 \iff \tau = 3$), and at $g_4(\mu) = g_1(\mu)$ ($\lambda=1, \mu=\frac{1}{4}$) for $\tau \ge 3$ (Phase~III).
+
+\emph{Step 4 (Exact matching atomic lower-bound games).} For Phase~I ($0 \le \tau \le \tau_1$), consider $N = 3$ players and $6$ resources $\{a_0, a_1, a_2, b_0, b_1, b_2\}$ with latencies $\ell_{a_j}(x) = \alpha(x+\tau)$ and $\ell_{b_j}(x) = \beta(x+\tau)$, where $\alpha := 1+\tau$ and $\beta := 1$. Player $i \in \ZZ/3\ZZ$ has two strategies: $\mathrm{OPT}_i = \{a_i, b_i\}$ and $\mathrm{NE}_i = \{a_{i+1}, b_{i-1}, b_{i+1}\}$. Under profile $\mathrm{NE}$, each $a_j$ has load $1$ and each $b_j$ has load $2$, so player $i$ pays $\alpha(1+\tau) + 2\beta(2+\tau) = \tau^2+4\tau+5$. Deviating unilaterally to $\mathrm{OPT}_i$ raises the loads on $a_i$ and $b_i$ to $2$ and $3$, costing $\alpha(2+\tau) + \beta(3+\tau) = \tau^2+4\tau+5$: an exact Pure Nash equilibrium! Under $\mathrm{OPT}$, every resource has load $1$, costing $(\alpha+\beta)(1+\tau) = (2+\tau)(1+\tau)$ per player, so $\SC(\mathrm{NE})/\SC(\mathrm{OPT}) = \frac{\tau^2+4\tau+5}{(1+\tau)(2+\tau)} = \PoA_\infty(\tau)$. For Phase~III (and any $\tau \ge 0$), take $N \ge 2$ players and two parallel resources $e_1, e_2$ with $\ell_{e_1}(x) = x + \tau$ ($b_1/a_1 = \tau$) and constant $\ell_{e_2}(x) = N + \tau$ ($a_2 = 0, b_2 = N+\tau \ge \tau a_2$). All $N$ players choosing $e_1$ is a Pure Nash equilibrium with $\SC(\mathrm{NE}) = N(N+\tau)$, while placing $\lfloor N/2\rfloor$ players on $e_1$ and $\lceil N/2\rceil$ on $e_2$ gives $\SC(\mathrm{OPT}) = \lfloor N/2\rfloor(\lfloor N/2\rfloor+\tau) + \lceil N/2\rceil(N+\tau) = \frac{3}{4}N^2 + O(N\tau)$, yielding $\SC(\mathrm{NE})/\SC(\mathrm{OPT}) \to \frac{4}{3}$.
+\end{proof}
+
+\section{Shift-Invariant Oscillation-Seminorm Quantal-Response Contraction}
+For a payoff matrix $A \in \RR^{m\times n}$ and logit temperature $\eta > 0$, define the \emph{row-difference oscillation seminorm}
+\begin{equation}\label{eq:omega_osc}
+\omega(A) := \max_{1 \le i, k \le m} \osc(A_{i,:} - A_{k,:}) = \max_{1 \le i, k \le m}\max_{1 \le j, r \le n} \big((A_{ij} - A_{kj}) - (A_{ir} - A_{kr})\big),
+\qquad L_{\mathrm{osc}}(A, \eta) := \frac{\omega(A)}{4\eta}.
+\end{equation}
+
+\begin{theorem}[Shift-invariant QRE TV contraction and product-simplex uniqueness]\label{thm:qre}
+Let $A \in \RR^{m\times n}$, $B \in \RR^{m\times n}$, and $\eta, \eta_1, \eta_2 > 0$.
+\begin{enumerate}
+\item[(a)] \textbf{Exact shift-invariant TV contraction:} $\omega(A + u\mathbf{1}_n^\top + \mathbf{1}_m v^\top) = \omega(A)$ for all $u \in \RR^m, v \in \RR^n$, and for all $y, y' \in \Delta_n$,
+\begin{equation}\label{eq:qre_lip}
+\TV\!\big(\sigma_\eta(Ay),\,\sigma_\eta(Ay')\big) \le L_{\mathrm{osc}}(A, \eta)\,\TV(y, y').
+\end{equation}
+The constant $\frac{1}{4}$ is sharp: on $2 \times 2$ matching pennies $M = \begin{psmallmatrix}1 & -1\\ -1 & 1\end{psmallmatrix}$ ($\omega(M) = 4$) with $y_{\pm\varepsilon} = (\tfrac{1}{2}\pm\varepsilon, \tfrac{1}{2}\mp\varepsilon)$,
+\[
+\lim_{\varepsilon\to 0^+} \frac{\TV\big(\sigma_\eta(M y_\varepsilon),\, \sigma_\eta(M y_{-\varepsilon})\big)}{L_{\mathrm{osc}}(M,\eta)\,\TV(y_\varepsilon, y_{-\varepsilon})} = 1.
+\]
+\item[(b)] \textbf{Two-step product-simplex QRE uniqueness:} Let $L_1 := L_{\mathrm{osc}}(A, \eta_1)$ and $L_2 := L_{\mathrm{osc}}(B^\top, \eta_2)$. Whenever the product satisfies $L_1 L_2 < 1$, the bimatrix game $(A, B)$ admits a unique Quantal Response Equilibrium $(x^*, y^*) \in \Delta_m \times \Delta_n$ solving $x^* = \sigma_{\eta_1}(A y^*)$ and $y^* = \sigma_{\eta_2}(B^\top x^*)$, and simultaneous logit best-response iteration $(x^{(t+1)}, y^{(t+1)}) = (\sigma_{\eta_1}(A y^{(t)}), \sigma_{\eta_2}(B^\top x^{(t)}))$ converges geometrically to $(x^*, y^*)$ at rate $\rho := \sqrt{L_1 L_2} < 1$ in the weighted TV metric $d_w((x,y),(x',y')) = \TV(x,x') + w\,\TV(y,y')$ (for $w = \sqrt{L_1/L_2}$ when $L_1 L_2 > 0$; in at most two steps when $L_1 L_2 = 0$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (a), shifting $A \mapsto A + u\mathbf{1}_n^\top + \mathbf{1}_m v^\top$ shifts $(A_{i,:} - A_{k,:})_j$ by the $j$-independent constant $u_i - u_k$, leaving $\osc(A_{i,:} - A_{k,:})$ unchanged. Fix $y, y' \in \Delta_n$, set $\delta := y - y'$ (so $\sum_j \delta_j = 0$ and $\|\delta\|_1 = 2\TV(y,y')$), and define $g(t) := \sigma_\eta(A((1-t)y' + ty))$ for $t \in [0,1]$. Writing $p := g(t) \in \Delta_m$, $v := A\delta$, and $\bar{v} := p^\top v$, the softmax Jacobian gives $g'(t)_i = \frac{p_i}{\eta}(v_i - \bar{v})$. Partition $[m]$ into $S_+ := \{i : v_i \ge \bar{v}\}$ and $S_- := \{i : v_i < \bar{v}\}$, with $P_+ := \sum_{i\in S_+} p_i \in [0,1]$ and $P_- := 1 - P_+$. Because $\sum_{i=1}^m g'(t)_i = 0$ and $\sum_{i\in S_+} p_i(v_i - \bar{v}) = \sum_{i\in S_+}\sum_{k\in S_-} p_i p_k (v_i - v_k)$,
+\[
+\frac{1}{2}\|g'(t)\|_1 = \frac{1}{\eta}\sum_{i\in S_+}\sum_{k\in S_-} p_i p_k (v_i - v_k) \le \frac{P_+ P_-}{\eta}\max_{i,k}(v_i - v_k) \le \frac{1}{4\eta}\max_{i,k}\big((A_{i,:} - A_{k,:})\cdot \delta\big),
+\]
+using $P_+ P_- \le \frac{1}{4}$. Decompose $\delta = \delta_+ - \delta_-$ with $\delta_\pm \ge 0$ and $\sum_j \delta_{+,j} = \sum_j \delta_{-,j} = \TV(y,y')$. For every vector $d \in \RR^n$,
+\[
+d \cdot \delta = \sum_{j=1}^n d_j \delta_{+,j} - \sum_{j=1}^n d_j \delta_{-,j} \le (\max_j d_j - \min_j d_j)\TV(y,y') = \osc(d)\,\TV(y,y').
+\]
+Applying this to $d = A_{i,:} - A_{k,:}$ yields $\frac{1}{2}\|g'(t)\|_1 \le \frac{\omega(A)}{4\eta}\TV(y,y')$, and integrating $\TV(g(1), g(0)) \le \int_0^1 \frac{1}{2}\|g'(t)\|_1\,dt$ establishes \eqref{eq:qre_lip}. On matching pennies $M$, $M y_{\pm\varepsilon} = (\pm 2\varepsilon, \mp 2\varepsilon)^\top$, so $\sigma_\eta(M y_{\pm\varepsilon}) = (\frac{1}{2} \pm \frac{\varepsilon}{\eta} + O(\varepsilon^3), \frac{1}{2} \mp \frac{\varepsilon}{\eta} + O(\varepsilon^3))$, giving $\TV = \frac{2\varepsilon}{\eta} + O(\varepsilon^3)$ while $L_{\mathrm{osc}}(M,\eta)\TV(y_\varepsilon, y_{-\varepsilon}) = \frac{4}{4\eta}(2\varepsilon) = \frac{2\varepsilon}{\eta}$.
+
+For (b), let $F(x,y) := (\sigma_{\eta_1}(Ay), \sigma_{\eta_2}(B^\top x))$. If $L_1 = 0$, then $\sigma_{\eta_1}(Ay) \equiv x^*$ is constant on $\Delta_n$, so $F^2(x,y) = (x^*, \sigma_{\eta_2}(B^\top x^*))$ for all $(x,y)$ (symmetrically if $L_2 = 0$). If $L_1, L_2 > 0$ with $L_1 L_2 < 1$, set $w := \sqrt{L_1/L_2} > 0$. By part~(a),
+\begin{align*}
+d_w\big(F(x,y), F(x',y')\big)
+&\le L_1\TV(y,y') + w L_2 \TV(x,x') \\
+&= \sqrt{L_1 L_2}\big(\TV(x,x') + w\TV(y,y')\big)
+= \rho\,d_w\big((x,y),(x',y')\big).
+\end{align*}
+Since $(\Delta_m \times \Delta_n, d_w)$ is a complete metric space, Banach's fixed-point theorem yields a unique QRE $(x^*, y^*)$ and geometric convergence at rate $\rho = \sqrt{L_1 L_2}$.
+\end{proof}
+
+\section{Entropic Zero-Sum Saddle-Entropy Envelope and R\'enyi Exploitability Identity}
+Consider a finite zero-sum game $A \in \RR^{m\times n}$ with minimax value $v(A) := \max_{x\in\Delta_m}\min_{y\in\Delta_n} x^\top A y$ and entropic-regularized minimax value ($\eta_1, \eta_2 > 0$)
+\[
+v_{\eta_1,\eta_2}(A) := \max_{x\in\Delta_m}\min_{y\in\Delta_n}\big(x^\top A y + \eta_1 H(x) - \eta_2 H(y)\big) = \min_{y\in\Delta_n}\max_{x\in\Delta_m}\big(x^\top A y + \eta_1 H(x) - \eta_2 H(y)\big),
+\]
+attained at a unique strictly interior saddle point $(x_\eta^*, y_\eta^*) \in \Delta_m^\circ \times \Delta_n^\circ$ (by strict concavity in $x$ and strict convexity in $y$, satisfying $x_\eta^* = \sigma_{\eta_1}(A y_\eta^*)$ and $y_\eta^* = \sigma_{\eta_2}(-A^\top x_\eta^*)$). For any Nash equilibrium $(x^*, y^*)$ of $A$, define the non-negative log-sum-exp excesses
+\begin{equation}\label{eq:psi_lse}
+\Psi_1(\eta_1; y^*) := \eta_1 \ln\sum_{i=1}^m \exp\!\left(\frac{(A y^*)_i - v(A)}{\eta_1}\right), \qquad
+\Psi_2(\eta_2; x^*) := \eta_2 \ln\sum_{j=1}^n \exp\!\left(\frac{v(A) - (A^\top x^*)_j}{\eta_2}\right).
+\end{equation}
+
+\begin{theorem}[Saddle-entropy envelope and exact R\'enyi min-entropy exploitability]\label{thm:zerosum}
+Let $A \in \RR^{m\times n}$, $\eta_1, \eta_2 > 0$, $(x^*, y^*)$ be any Nash equilibrium of $A$, and $(x_\eta^*, y_\eta^*)$ be the unique entropic saddle point.
+\begin{enumerate}
+\item[(a)] \textbf{Exact two-sided saddle-entropy sandwich:}
+\begin{equation}\label{eq:zs_sand}
+-\eta_2\ln n \le \eta_1 H(x^*) - \Psi_2(\eta_2; x^*) \le v_{\eta_1,\eta_2}(A) - v(A) \le \Psi_1(\eta_1; y^*) - \eta_2 H(y^*) \le \eta_1\ln m.
+\end{equation}
+In particular, if $(i^*, j^*)$ is a strict pure Nash equilibrium with gaps $\delta_{1,i} := A_{i^* j^*} - A_{i j^*} > 0$ ($i \neq i^*$) and $\delta_{2,j} := A_{i^* j} - A_{i^* j^*} > 0$ ($j \neq j^*$), then
+\[
+-\eta_2\ln\!\left(1 + \sum_{j \neq j^*} e^{-\delta_{2,j}/\eta_2}\right) \le v_{\eta_1,\eta_2}(A) - v(A) \le \eta_1\ln\!\left(1 + \sum_{i \neq i^*} e^{-\delta_{1,i}/\eta_1}\right),
+\]
+decaying exponentially as $\eta_1, \eta_2 \to 0^+$. Conversely, if $(x^*, y^*) = (\frac{1}{m}\mathbf{1}_m, \frac{1}{n}\mathbf{1}_n)$ is a uniform completely mixed equilibrium with $\eta_1 = \eta_2$ and $m = n$, both bounds collapse identically to $0 = v_{\eta_1,\eta_2}(A) - v(A)$.
+\item[(b)] \textbf{Exact R\'enyi min-entropy exploitability identity:} The Nash exploitability $\Expl(x_\eta^*, y_\eta^*) := \max_{x\in\Delta_m} x^\top A y_\eta^* - \min_{y\in\Delta_n} x_\eta^{*\top} A y$ satisfies the exact identity
+\begin{align}
+\Expl(x_\eta^*, y_\eta^*)
+&= \eta_1\big(H(x_\eta^*) - H_\infty(x_\eta^*)\big) + \eta_2\big(H(y_\eta^*) - H_\infty(y_\eta^*)\big) \nonumber\\
+&\le \eta_1 H(x_\eta^*) + \eta_2 H(y_\eta^*) \le \eta_1\ln m + \eta_2\ln n, \label{eq:expl_ident}
+\end{align}
+vanishing identically if and only if both $x_\eta^*$ and $y_\eta^*$ are uniform over their full supports ($x_\eta^* = \frac{1}{m}\mathbf{1}_m, y_\eta^* = \frac{1}{n}\mathbf{1}_n$).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (a), recall the Gibbs variational identity $\max_{x\in\Delta_m}(x^\top u + \eta H(x)) = \eta\ln\sum_{i=1}^m e^{u_i/\eta}$ (verified directly from $\eta\ln\sum e^{u_i/\eta} - (x^\top u + \eta H(x)) = \eta\KL(x\|\sigma_\eta(u)) \ge 0$ with equality at $x = \sigma_\eta(u)$). By minimax saddle optimality, evaluating the outer minimization at $y = y^*$ gives
+\[
+v_{\eta_1,\eta_2}(A) \le \max_{x\in\Delta_m}\big(x^\top A y^* + \eta_1 H(x)\big) - \eta_2 H(y^*) = v(A) + \Psi_1(\eta_1; y^*) - \eta_2 H(y^*).
+\]
+Symmetrically, evaluating the outer maximization at $x = x^*$ gives
+\[
+v_{\eta_1,\eta_2}(A) \ge \eta_1 H(x^*) - \max_{y\in\Delta_n}\big(-x^{*\top} A y + \eta_2 H(y)\big) = v(A) + \eta_1 H(x^*) - \Psi_2(\eta_2; x^*).
+\]
+Since $(A y^*)_i \le v(A)$ for all $i$ and $(A^\top x^*)_j \ge v(A)$ for all $j$, every exponential in \eqref{eq:psi_lse} lies in $(0, 1]$, so $\Psi_1(\eta_1; y^*) \le \eta_1\ln m$ and $\Psi_2(\eta_2; x^*) \le \eta_2\ln n$; combined with $H(x^*), H(y^*) \ge 0$, this yields \eqref{eq:zs_sand} and the strict-pure and balanced-mixed specializations immediately.
+
+For (b), because $x_\eta^* = \sigma_{\eta_1}(A y_\eta^*)$ has full support, setting $Z_1 := \sum_{k=1}^m \exp((A y_\eta^*)_k/\eta_1)$ gives $x_{\eta,i}^* = \exp((A y_\eta^*)_i/\eta_1)/Z_1$, hence $(A y_\eta^*)_i = \eta_1\ln x_{\eta,i}^* + \eta_1\ln Z_1$ for every $i \in [m]$. Therefore,
+\[
+\max_{1\le i\le m}(A y_\eta^*)_i - x_\eta^{*\top} A y_\eta^* = \eta_1\max_{1\le i\le m}\ln x_{\eta,i}^* - \eta_1\sum_{i=1}^m x_{\eta,i}^*\ln x_{\eta,i}^* = \eta_1\big(H(x_\eta^*) - H_\infty(x_\eta^*)\big).
+\]
+Analogously, $y_\eta^* = \sigma_{\eta_2}(-A^\top x_\eta^*)$ gives $x_\eta^{*\top} A y_\eta^* - \min_j (A^\top x_\eta^*)_j = \eta_2\big(H(y_\eta^*) - H_\infty(y_\eta^*)\big)$. Adding the two identities yields \eqref{eq:expl_ident}. Finally, since $H(p) - H_\infty(p) = \sum_{i=1}^m p_i \ln(\frac{\max_k p_k}{p_i}) \ge 0$ with $p_i > 0$ for all $i$, equality $H(p) = H_\infty(p)$ holds if and only if $p_i = \max_k p_k$ for all $i$, i.e., $p$ is uniform.
+\end{proof}
+
+\section{One-Sided Sharp Hedge Modulus and Finite-Time Offset-Affine CCE Convergence}
+For a player running Hedge (Exponential Weights) \cite{freund1997,cesabianchi2006} over $m \ge 2$ actions with step size $\eta > 0$ against cost sequence $c_1,\dots,c_T \in \RR^m$, starting from $x_1 = \frac{1}{m}\mathbf{1}_m$ and updating $x_{t+1,i} \propto x_{t,i} e^{-\eta c_{t,i}}$, define the per-round cost range $\Delta_t := \max_i c_{t,i} - \min_i c_{t,i}$ and normalized expected cost $\mu_t := \frac{\EE_{x_t}[c_t] - \min_i c_{t,i}}{\Delta_t} \in [0, 1]$ when $\Delta_t > 0$ (with convention $\mu_t := 0$ when $\Delta_t = 0$, where $\Delta_t^2 = 0$). Define the \emph{one-sided sharp Bernoulli-variance modulus} $\tilde{\kappa}_+ : [0,1] \to [0, \tfrac{1}{4}]$ by
+\begin{equation}\label{eq:kappa_onesided}
+\tilde{\kappa}_+(\mu) :=
+\begin{cases}
+\mu(1 - \mu), & 0 \le \mu \le \tfrac{1}{2},\\[4pt]
+\dfrac{2\mu - 1}{2\ln(\mu/(1-\mu))}, & \tfrac{1}{2} < \mu < 1,\\[6pt]
+0, & \mu = 1.
+\end{cases}
+\end{equation}
+
+\begin{theorem}[One-sided sharp Hedge regret and unified offset-affine CCE rate]\label{thm:hedge}
+\leavevmode
+\begin{enumerate}
+\item[(a)] \textbf{Exact one-sided log-MGF modulus:} For every $x \in \Delta_m$, cost vector $c \in \RR^m$ with range $\Delta := \osc(c) \ge 0$ and normalized mean $\mu \in [0,1]$, and every $\eta > 0$,
+\begin{equation}\label{eq:mgf_onesided}
+\ln \EE_{i\sim x}\!\Big[e^{-\eta(c_i - \EE_x[c])}\Big] \le \frac{1}{2}\,\tilde{\kappa}_+(\mu)\,(\eta\Delta)^2 \le \frac{1}{2}\,\kappa_{\mathrm{KS}}(\mu)\,(\eta\Delta)^2 \le \frac{1}{8}\,(\eta\Delta)^2,
+\end{equation}
+where $\kappa_{\mathrm{KS}}(\mu) := \frac{1-2\mu}{2\ln((1-\mu)/\mu)}$ ($\kappa_{\mathrm{KS}}(\tfrac{1}{2}) := \tfrac{1}{4}$, $\kappa_{\mathrm{KS}}(0)=\kappa_{\mathrm{KS}}(1):=0$) is the symmetric Kearns--Saul/Berend--Kontorovich modulus \cite{kearns1998,berend2013}. Moreover, $\tilde{\kappa}_+(\mu) < \kappa_{\mathrm{KS}}(\mu) < \frac{1}{4}$ strictly for every $\mu \in (0, \tfrac{1}{2})$, and $\tilde{\kappa}_+(\mu) = \sup_{u>0}\frac{2\ln((1-\mu)e^{u\mu}+\mu e^{-u(1-\mu)})}{u^2}$ is sharp for every $\mu \in [0,1]$.
+\item[(b)] \textbf{Shift-invariant Hedge regret and finite-time offset-affine CCE convergence:} Against any cost sequence $c_1,\dots,c_T \in \RR^m$, Hedge satisfies
+\begin{equation}\label{eq:hedge_regret}
+R_T := \sum_{t=1}^T \EE_{x_t}[c_t] - \min_{1\le i\le m}\sum_{t=1}^T c_{t,i} \le \frac{\ln m}{\eta} + \frac{\eta}{2}\sum_{t=1}^T \tilde{\kappa}_+(\mu_t)\,\Delta_t^2.
+\end{equation}
+Consequently, when all $N$ players in an offset-affine congestion game ($b_e \ge \tau a_e$) run Hedge with step sizes $\eta_i > 0$ over $T$ rounds (receiving expected costs $c_{i,t}(s_i) = \EE_{s_{-i}\sim x_{-i,t}}[C_i(s_i, s_{-i})]$ with range $\Delta_{i,t}$ and normalized mean $\mu_{i,t}$), the time-averaged expected social cost satisfies
+\begin{equation}\label{eq:cce_unified}
+\frac{1}{T}\sum_{t=1}^T \EE_{s\sim x_t}[\SC(s)] \le \PoA_\infty(\tau)\,\SC(s^*) + \frac{1}{1-\mu_*(\tau)}\sum_{i=1}^N \left(\frac{\ln|\mathcal{S}_i|}{\eta_i T} + \frac{\eta_i}{2T}\sum_{t=1}^T \tilde{\kappa}_+(\mu_{i,t})\,\Delta_{i,t}^2\right),
+\end{equation}
+where $(\lambda_*(\tau), \mu_*(\tau), \PoA_\infty(\tau))$ are the exact three-phase constants of Theorem~\ref{thm:poa}.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (a), if $\Delta = 0$ or $\mu \in \{0, 1\}$, then $c_i = \EE_x[c]$ on $\supp(x)$ and both sides vanish. Assume $\Delta > 0$, $\mu \in (0, 1)$, and set $u := \eta\Delta > 0$ and $Y_i := (c_i - \min_k c_k)/\Delta \in [0, 1]$, so $\EE_x[Y] = \mu$. By convexity of $y \mapsto e^{-u y}$ on $[0, 1]$, $e^{-u Y_i} \le (1 - Y_i) + Y_i e^{-u}$, whence taking expectations and multiplying by $e^{u\mu}$ yields
+\[
+\ln \EE_x\!\Big[e^{-\eta(c_i - \EE_x[c])}\Big] \le f_\mu(u) := \ln\!\Big((1-\mu)e^{u\mu} + \mu e^{-u(1-\mu)}\Big) = u\mu + \ln\!\big(1 - \mu + \mu e^{-u}\big).
+\]
+Differentiating twice gives $f_\mu(0) = f_\mu'(0) = 0$, $f_\mu'(u) = \mu - p(u)$, and $f_\mu''(u) = p(u)(1 - p(u))$, where
+\[
+p(u) := \frac{\mu e^{-u}}{1 - \mu + \mu e^{-u}} = \frac{\mu}{\mu + (1-\mu)e^u}
+\]
+is strictly decreasing on $[0,\infty)$ from $p(0) = \mu$ to $\lim_{u\to\infty} p(u) = 0$.
+\begin{itemize}
+\item \emph{Case $\mu \in (0, \tfrac{1}{2}]$:} For every $u \ge 0$, $0 < p(u) \le \mu \le \tfrac{1}{2}$, so the strictly increasing branch of $t \mapsto t(1-t)$ on $[0, \tfrac{1}{2}]$ gives $f_\mu''(u) = p(u)(1-p(u)) \le \mu(1-\mu)$ for all $u \ge 0$. Integrating twice from $0$ proves $f_\mu(u) \le \frac{1}{2}\mu(1-\mu)u^2$ (sharp as $u \to 0^+$ since $f_\mu''(0) = \mu(1-\mu)$). Strict dominance $\mu(1-\mu) < \kappa_{\mathrm{KS}}(\mu)$ on $(0, \tfrac{1}{2})$ follows from $\ln\frac{1-\mu}{\mu} < \frac{1-2\mu}{2\mu(1-\mu)}$: setting $z = \frac{1-\mu}{\mu} > 1$, this is the classical logarithmic-mean inequality $\ln z < \frac{1}{2}(z - z^{-1})$ (since $\frac{d}{dz}[\frac{1}{2}(z-z^{-1}) - \ln z] = \frac{(z-1)^2}{2z^2} > 0$ for $z > 1$).
+\item \emph{Case $\mu \in (\tfrac{1}{2}, 1)$:} Let $c := \tilde{\kappa}_+(\mu) = \frac{2\mu-1}{2\ln(\mu/(1-\mu))} \in (\mu(1-\mu), \tfrac{1}{4})$ and $h(u) := \frac{1}{2}c u^2 - f_\mu(u)$, with $u_* := 2\ln\frac{\mu}{1-\mu} > 0$. Direct substitution gives $e^{-u_*} = (\frac{1-\mu}{\mu})^2$, $p(u_*) = 1 - \mu$, $f_\mu'(u_*) = 2\mu - 1 = c u_*$, and $f_\mu(u_*) = \mu u_* + \ln\frac{1-\mu}{\mu} = (2\mu-1)\ln\frac{\mu}{1-\mu} = \frac{1}{2}c u_*^2$; hence $h(0) = h'(0) = h(u_*) = h'(u_*) = 0$. Moreover, $h''(u) = c - p(u)(1-p(u))$ starts positive at $u=0$ ($c > \mu(1-\mu)$), becomes negative on an open interval around $u_0 := \ln\frac{\mu}{1-\mu}$ (where $p(u_0) = \frac{1}{2}$ and $p(u_0)(1-p(u_0)) = \frac{1}{4} > c$), and becomes permanently positive once $p(u)$ drops below $1-\mu$ (for $u > u_*$, $p(u) < 1-\mu < \frac{1}{2}$ so $p(u)(1-p(u)) < \mu(1-\mu) < c$). Thus $h''$ has exactly two sign changes $(+,-,+)$ on $(0,\infty)$, so $h'$ has at most three zeros on $[0,\infty)$: $0$, a unique interior zero $u_1 \in (0, u_*)$, and $u_*$, with $h' > 0$ on $(0, u_1)$, $h' < 0$ on $(u_1, u_*)$, and $h' > 0$ on $(u_*, \infty)$. Since $h(0) = h(u_*) = 0$, $h(u) \ge 0$ for all $u \ge 0$ (with equality at $u = u_*$, establishing sharpness; cf.\ \cite{berend2013}).
+\end{itemize}
+
+For (b), standard telescoping of the Hedge potential $\Phi_t := \ln(\sum_{i=1}^m w_{t,i})$ ($w_{1,i} = 1$, $w_{t+1,i} = w_{t,i} e^{-\eta c_{t,i}}$) gives $-\eta\min_i \sum_{t=1}^T c_{t,i} \le \Phi_{T+1} = \ln m + \sum_{t=1}^T \ln\EE_{x_t}[e^{-\eta c_{t,i}}] = \ln m - \eta\sum_{t=1}^T \EE_{x_t}[c_t] + \sum_{t=1}^T \ln\EE_{x_t}[e^{-\eta(c_{t,i}-\EE_{x_t}[c_t])}]$. Applying \eqref{eq:mgf_onesided} and dividing by $\eta$ yields \eqref{eq:hedge_regret}. Finally, in any $(\lambda_*,\mu_*)$-smooth congestion game (Theorem~\ref{thm:poa}), denoting player $i$'s actual cumulative regret by $R_{i,T} := \sum_{t=1}^T \EE_{x_{i,t}}[c_{i,t}] - \min_{s_i\in\mathcal{S}_i}\sum_{t=1}^T c_{i,t}(s_i) \le \overline{R}_{i,T}$ (where $\overline{R}_{i,T}$ is the right-hand side of \eqref{eq:hedge_regret}), summing over $i = 1,\dots,N$ against fixed optimum $s^*$ gives
+\begin{align*}
+\sum_{t=1}^T \EE_{x_t}[\SC(s)]
+&= \sum_{i=1}^N \sum_{t=1}^T \EE_{x_{i,t}}[c_{i,t}]
+\le \sum_{t=1}^T \EE_{x_t}\!\left[\sum_{i=1}^N C_i(s_i^*, s_{-i})\right] + \sum_{i=1}^N R_{i,T} \\
+&\le \lambda_* T\,\SC(s^*) + \mu_*\sum_{t=1}^T \EE_{x_t}[\SC(s)] + \sum_{i=1}^N \overline{R}_{i,T}.
+\end{align*}
+Rearranging and dividing by $(1-\mu_*)T$ produces \eqref{eq:cce_unified}.
+\end{proof}
+
+\section{Deterministic Numerical Benchmarks}
+All four theorems were verified in Python~3.12 (NumPy/SciPy, \texttt{numpy.random.default\_rng}, deterministic seed \texttt{20261310}, 4/4 \texttt{pytest} checks passing in \texttt{0.38\,s}) in the open MIT repository (tag \texttt{v1.0.0}):\\
+\noindent\url{https://github.com/lluiseriksson/game-equilibrium-offset-oscillation-geometry}.\\
+For standalone reproducibility, the explicit benchmark families are:
+\begin{itemize}
+\item \textbf{Three-phase offset-affine congestion games (Thm.~\ref{thm:poa}):} Exact $3$-player weighted Christodoulou--Koutsoupias game ($\alpha = 1+\tau, \beta = 1$) at $\tau \in \{0, 0.25, 0.5, 1.0, 1.5, \tau_1\}$ and $N$-player Pigou game ($N = 10{,}000, \tau = 5$), plus smoothness grid check on $k, k^* \in \{0,\dots,200\}$;
+\item \textbf{Shifted random QRE ensemble and asymmetric bimatrix game (Thm.~\ref{thm:qre}):} $1{,}000$ independent trials drawing $m, n \sim \mathrm{Unif}\{2,\dots,6\}$, $A = G + u\mathbf{1}_n^\top + \mathbf{1}_m v^\top$ with $G_{ij} \sim \mathcal{N}(0,1)$ and $u_i, v_j \sim \mathrm{Unif}[-5, 5]$, $\eta \sim \mathrm{Unif}[0.3, 3.0]$, and $y, y' \sim \mathrm{Dirichlet}(\mathbf{1}_n)$ in that exact draw order under \texttt{default\_rng(20261310)}; plus deterministic asymmetric pair $A_{\mathrm{asym}} = 1.5 I_2 + 20\mathbf{1}\mathbf{1}^\top$, $B_{\mathrm{asym}} = 0.4 I_2 - 15\mathbf{1}\mathbf{1}^\top$ at $\eta_1 = \eta_2 = 0.5$ ($L_1 = 1.5 > 1$, $L_2 = 0.4$, product $L_1 L_2 = 0.60 < 1$);
+\item \textbf{Strict-pure $4\times 4$ zero-sum game (Thm.~\ref{thm:zerosum}):}
+\[
+A_{\mathrm{pure}} = \begin{pmatrix}2.0 & 3.2 & 3.5 & 4.0\\ 0.8 & 1.5 & 2.0 & 2.5\\ 0.5 & 2.2 & 1.0 & 1.8\\ 0.2 & 1.1 & 2.4 & 0.9\end{pmatrix}
+\]
+(unique strict Nash $(1,1)$ with $v = 2.0$, gaps $\delta_1 = (1.2, 1.5, 1.8)$ and $\delta_2 = (1.2, 1.5, 2.0)$) across $\eta \in \{0.5, 0.3, 0.2, 0.15, 0.1, 0.075, 0.05\}$;
+\item \textbf{Hedge play on the $3$-player offset-affine congestion game (Thm.~\ref{thm:hedge}):} $T = 300$ rounds at $\eta = 0.15$ for $\tau = 1$ and $\tau = 3$ (computed in log-space so $\ln((1-\mu_t)/\mu_t)$ remains exact without float64 underflow as $\mu_t \to 0^+$), tracking the sum over all $3$ players of time-averaged regrets $\frac{1}{T}\sum_{i=1}^3 R_{i,T}$ against our one-sided bound \eqref{eq:hedge_regret}, symmetric Kearns--Saul, and Hoeffding, and comparing unified social-cost ceiling \eqref{eq:cce_unified} against $(5/2 + \text{Hoeffding})$. On exponentially concentrating trajectories ($\mu_t \sim r^t$, $r < 1$), our $\mu_t(1-\mu_t)$ tail sums to $O(1)$ whereas symmetric $\kappa_{\mathrm{KS}}(\mu_t) \sim \frac{1}{2t\ln(1/r)}$ decays only harmonically ($O(\ln T)$). For $\tau = 1$, $\frac{1}{T}\sum R_{i,T} = 0.0575 \le 0.0590$ (ours) versus $0.1293$ (KS, $2.19\times$) and $2.055$ (Hoeffding, $34.8\times$).
+\end{itemize}
+Table~\ref{tab:ba_bench} and Figures~\ref{fig:poa_zs}--\ref{fig:hedge_qre} report the verified outcomes.
+
+\begin{table}[t]
+\centering
+\caption{Deterministic benchmark verification (\texttt{default\_rng(20261310)}) of Theorems~\ref{thm:poa}--\ref{thm:hedge}.}
+\label{tab:ba_bench}
+\scriptsize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Theorem / Benchmark & Exact & Ours & Literature baseline & Gain \\
+\midrule
+Thm.~\ref{thm:poa}: PoA ($\tau = 1$ / $\tau \ge 3$) & $1.667$ / $1.333$ & $1.667$ / $1.333$ & $2.500$ \cite{christodoulou2005,roughgarden2009} & $1.50\times$ / $1.875\times$ \\
+Thm.~\ref{thm:qre}(a): $10^3$ shifted (med./max) & $\max\text{rat.}=0.9997$ & $L_{\mathrm{osc}}(A,\eta)$ & $\|A\|_{\max}/\eta$ & $7.53\times$ / $256.0\times$ \\
+Thm.~\ref{thm:qre}(b): Asym.\ QRE ($L_1 L_2 < 1$) & unique QRE & $L_1 L_2 = 0.60$ & $L_1^{\mathrm{cl}} = 43.0$, $L_2^{\mathrm{cl}} = 30.0$ & certified \\
+Thm.~\ref{thm:zerosum}(a): $A_{\mathrm{pure}}$, $\eta = 0.10$ ($|v_\eta - v|$) & $1.30{\times}10^{-9}$ & $6.47{\times}10^{-7}$ & $0.1386$ ($\eta\ln 4$) & $2.14{\times}10^5\times$ \\
+Thm.~\ref{thm:zerosum}(b): $A_{\mathrm{pure}}$, $\eta = 0.10$ ($\Expl$) & $1.57{\times}10^{-5}$ & $1.57{\times}10^{-5}$ & $0.2773$ ($2\eta\ln 4$) & $1.77{\times}10^4\times$ \\
+Thm.~\ref{thm:hedge}(a): One-sided ($\mu = 10^{-3}$) & --- & $0.000999$ ($\tilde{\kappa}_+$) & $0.0722$ \cite{berend2013} / $0.25$ \cite{cesabianchi2006} & $72.3\times$ / $250.3\times$ \\
+Thm.~\ref{thm:hedge}(b): $3$-pl.\ $\sum R_{i,T}/T$ ($\tau=3$) & $0.0650$ & $0.0693$ & $0.1995$ (KS) / $5.640$ (H.) & $2.88\times$ / $81.4\times$ \\
+Thm.~\ref{thm:hedge}(b): Unified $\SC$ ($\tau=3$) & $\overline{\SC}=60.13$ & $80.09$ & $158.46$ ($5/2$ + Hoeff.) & $1.98\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig1_poa_zerosum.pdf}
+\caption{(a) Exact three-phase smoothness Price of Anarchy $\PoA_\infty(\tau)$ (Theorem~\ref{thm:poa}) interpolating from Christodoulou--Koutsoupias's $5/2$ through $\tau_1 \approx 1.6494$ to the exact nonatomic Pigou floor $4/3$ at $\tau_2 = 3$, overlaid with the exact $3$-player weighted CK lower-bound instances. (b) Exponential collapse of the saddle-entropy value envelope and exact R\'enyi min-entropy exploitability (Theorem~\ref{thm:zerosum}) versus the linear-in-$\eta$ entropy box on $A_{\mathrm{pure}}$.}
+\label{fig:poa_zs}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig2_hedge_qre.pdf}
+\caption{(a) Exact one-sided Bernoulli-variance Hedge modulus $\tilde{\kappa}_+(\mu)$ (Theorem~\ref{thm:hedge}(a)) strictly dominating both Hoeffding's $1/4$ and symmetric Kearns--Saul/Berend--Kontorovich $\kappa_{\mathrm{KS}}(\mu)$ on the entire optimal-concentration half $\mu \in (0, \tfrac{1}{2})$. (b) Distribution of Lipschitz tightening ratios $(\|A\|_{\max}/\eta)/L_{\mathrm{osc}}(A,\eta)$ across $1{,}000$ randomly shifted games (median $7.53\times$; values exceeding $30$, up to $256.0\times$, are clipped into the rightmost bin at $30$ for visibility).}
+\label{fig:hedge_qre}
+\end{figure}
+
+\section{Scope, Limitations, and Conclusion}
+The four theorems established here provide sharp, closed-form, non-asymptotic bounds spanning congestion-game efficiency, quantal-response stability, entropic zero-sum accuracy, and adaptive Hedge learning. Four natural boundaries delimit their scope:
+(i) while Theorem~\ref{thm:poa} gives the exact population-independent smoothness optimum $\PoA_\infty(\tau)$ across all $\tau \ge 0$ and matching atomic lower bounds throughout Phase~I ($0 \le \tau \le \tau_1$) and in the Phase~III limit ($\tau \ge 3$), constructing matching pure-Nash atomic lower-bound instances inside the intermediate Phase~II window $\tau_1 < \tau < 3$ (and characterizing finite-population $N$-player improvements below $4/3$ when $\tau \gg N$) remains open;
+(ii) Theorem~\ref{thm:qre}(b)'s product contraction $L_1 L_2 < 1$ is sufficient (not necessary) for QRE uniqueness, since strongly aligned zero-sum games can admit unique QREs even at arbitrarily small $\eta$;
+(iii) Theorem~\ref{thm:zerosum}(a)'s exponential decay requires a positive suboptimality gap outside the Nash support, reducing to linear-in-$\eta$ entropy differences on games with non-uniform completely mixed equilibria; and
+(iv) Theorem~\ref{thm:hedge}(a)'s strict advantage over symmetric Kearns--Saul applies specifically to cost-minimization Hedge (where $\mu_t \in (0, \tfrac{1}{2})$ as play concentrates on low-cost actions; symmetrically, reward-maximization Hedge benefits whenever normalized mean reward lies in $(\tfrac{1}{2}, 1)$).
+Within these boundaries, Theorems~\ref{thm:poa}--\ref{thm:hedge} deliver a unified, shift-invariant, and strictly sharper toolkit for finite game theory and equilibrium dynamics.
+
+\begin{thebibliography}{9}
+\bibitem{berend2013} D.~Berend and A.~Kontorovich, \emph{On the concentration of the missing mass}, Electron.\ Commun.\ Probab.\ \textbf{18} (2013), no.~3, 1--7.
+\bibitem{cesabianchi2006} N.~Cesa-Bianchi and G.~Lugosi, \emph{Prediction, Learning, and Games}, Cambridge University Press, Cambridge, 2006.
+\bibitem{christodoulou2005} G.~Christodoulou and E.~Koutsoupias, \emph{The price of anarchy of finite congestion games}, Proc.\ 37th ACM Symp.\ Theory Comput.\ (STOC), 2005, pp.~67--73.
+\bibitem{freund1997} Y.~Freund and R.~E.~Schapire, \emph{A decision-theoretic generalization of on-line learning and an application to boosting}, J. Comput.\ System Sci.\ \textbf{55} (1997), 119--139.
+\bibitem{kearns1998} M.~Kearns and L.~Saul, \emph{Large deviation methods for approximate probabilistic inference}, Proc.\ 14th Conf.\ Uncertainty in Artificial Intelligence (UAI), 1998, pp.~311--319.
+\bibitem{mckelvey1995} R.~D.~McKelvey and T.~R.~Palfrey, \emph{Quantal response equilibria for normal form games}, Games Econom.\ Behav.\ \textbf{10} (1995), 6--38.
+\bibitem{mertikopoulos2016} P.~Mertikopoulos and W.~H.~Sandholm, \emph{Learning in games via reinforcement and regularization}, Math.\ Oper.\ Res.\ \textbf{41} (2016), 1297--1324.
+\bibitem{roughgarden2002} T.~Roughgarden and \'E.~Tardos, \emph{How bad is selfish routing?}, J. ACM \textbf{49} (2002), 236--259.
+\bibitem{roughgarden2009} T.~Roughgarden, \emph{Intrinsic robustness of the price of anarchy}, J. ACM \textbf{62} (2015), no.~5, Art.~32 (preliminary version in STOC 2009).
+\end{thebibliography}
+
+\end{document}

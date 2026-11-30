@@ -1,0 +1,295 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{\textbf{Two-Moment Semigroup Decay, Partial-Fraction Robin Eigenvalues, Diffusion-Shifted Blow-Up Bounds, and Exact Stiff Time-Stepping Constants}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{November 30, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove four self-contained, non-asymptotic theorems in linear and nonlinear partial differential equations and parabolic numerical analysis.
+First, for any unbounded self-adjoint operator $L = L^* \ge \lambda_1 I > 0$ generating the contraction semigroup $e^{-tL}$ and any unit initial state $u_0 \in D(L)$ with Dirichlet energy $m_1 = \langle u_0, L u_0\rangle > \lambda_1$ and biharmonic variance $v = \|L u_0\|^2 - m_1^2 > 0$, a quadratic Rolle-theorem majorant on $[\lambda_1, \infty)$ establishes the exact two-moment decay ceiling $\|e^{-tL} u_0\|^2 \le w_1 e^{-2\lambda_1 t} + (1 - w_1)e^{-2\eta t}$ ($w_1 = \frac{v}{v+(m_1-\lambda_1)^2}$, $\eta = m_1 + \frac{v}{m_1-\lambda_1}$) with zero upper spectral cutoff, sharpening Poincaré decay $e^{-2\lambda_1 t}$ by $16.84\times$ on a narrow-band 1D heat wavepacket.
+Second, decomposing the partial-fraction tail of $\tan(\sqrt{\lambda})/\sqrt{\lambda}$ on $[0, \pi^2/4]$ into the tight interval $[1 - 8/\pi^2,\, 2/\pi^2]$ yields a closed-form quadratic two-sided sandwich for the first symmetric Robin Laplacian eigenvalue $\lambda_1(\alpha)$ ($\omega\tan\omega = \alpha$) with proved global relative width strictly below $10/\pi^2 - 1 \approx 1.3212\%$ across the entire half-line $\alpha \in (0, \infty)$ (approaching $1 - \pi^2/10 \approx 1.3040\%$ as $\alpha \to 0^+$; $0.429\%$ at $\alpha = 2$, $268\times$ narrower than classical bounds; $0.014\%$ at $\alpha = 20$, $4{,}836\times$ narrower).
+Third, an explicit heat-semigroup supersolution $U(x,t) = \alpha(t) e^{t\Delta}u_0(x)$ for the semilinear parabolic equation $u_t = \Delta u + u^p$ ($p > 1$) yields the diffusion-shifted blow-up criterion $(p-1)\int_0^{T^*}\|e^{s\Delta}u_0\|_\infty^{p-1}ds \ge 1$, certifying global existence when the integral is $< 1$ and strictly improving the classical ODE lower bound $1/((p-1)M_0^{p-1})$ (by $1.75\times$ at $A=1.4$ on $(0,\pi)$, and diverging as $M_0^{p-1}\to\lambda_1^+$).
+Fourth, we prove the exact stiffness-free global $n$-step Implicit-Euler operator-norm sandwich $(2/n + 1/n^2)e^{-2-1/n} < \sup_{z \ge 0}|(1+z)^{-n} - e^{-nz}| < \frac{2}{e^2 n}$ (relative width $0.250\%$ at $n=200$, exact constant $2/e^2 \approx 0.27067$) alongside a three-line positive power-series proof of the one-sided Crank--Nicolson bound $0 < e^{-z} - \frac{1-z/2}{1+z/2} < \frac{z^3}{12(1+z/2)}$ for all $z > 0$.
+\end{abstract}
+
+\noindent\textbf{Keywords:} parabolic semigroups; Robin Laplacian eigenvalues; semilinear blow-up; Kaplan inequality; Implicit Euler; Crank--Nicolson; stiff error constants.
+
+\section{Introduction}
+\label{sec:intro}
+
+Quantitative analysis of parabolic PDEs relies on non-asymptotic bounds across four core settings: $L^2$ decay of linear semigroups $e^{-tL}$, boundary-value eigenvalues of Robin Laplacians~\cite{Daners2006}, finite-time blow-up lifespans for Fujita-type semilinear equations~\cite{Fujita1966,Kaplan1963}, and stiffness-independent operator-norm error bounds for implicit time-stepping schemes~\cite{Thomee2006}. Classical textbook estimates typically omit available spectral variance, transcendental tail monotonicity, linear diffusion damping, or exact critical-point bounds.
+
+Sections~\ref{sec:semigroup}--\ref{sec:timestepping} prove four elementary, completely self-contained theorems (Theorems~\ref{thm:semigroup}--\ref{thm:timestepping}) yielding sharp closed-form non-asymptotic enclosures in each setting. Section~\ref{sec:experiments} presents deterministic numerical verification (Table~\ref{tab:summary}, Figures~\ref{fig:fig1}--\ref{fig:fig2}), and Section~\ref{sec:scope} delineates scope and natural extensions.
+
+\section{Two-Moment Stieltjes Decay Ceiling for Unbounded Elliptic Semigroups}
+\label{sec:semigroup}
+
+Let $L = L^* \ge \lambda_1 I$ ($\lambda_1 > 0$) be a densely defined self-adjoint operator on a complex Hilbert space $\mathcal{H}$ with spectral resolution $L = \int_{[\lambda_1,\infty)} \lambda\,dE(\lambda)$ (no finite upper spectral bound is assumed). For any unit initial state $u_0 \in D(L)$ ($\|u_0\| = 1$), let $m_1 := \langle u_0, L u_0\rangle \ge \lambda_1$, $m_2 := \|L u_0\|^2 \ge m_1^2$, and spectral variance $v := m_2 - m_1^2 \ge 0$. The $L^2$ energy along the semigroup trajectory $u(t) = e^{-tL}u_0$ is $E(t) := \|u(t)\|^2 = \int_{[\lambda_1,\infty)} e^{-2t\lambda}\,d\mu(\lambda)$, where $\mu(B) := \|E(B)u_0\|^2$ is a Borel probability measure on $[\lambda_1,\infty)$.
+
+\begin{theorem}[Sharp Unbounded-Operator Two-Moment Semigroup Decay Ceiling]
+\label{thm:semigroup}
+Under the hypotheses above, for every $t > 0$:
+\begin{enumerate}
+  \item[(a)] \textbf{Exact two-moment ceiling.} If $v = 0$, then $E(t) = e^{-2m_1 t}$. If $v > 0$ (which forces $m_1 > \lambda_1$), setting $\eta := m_1 + \frac{v}{m_1 - \lambda_1} > m_1$ and $w_1 := \frac{v}{v + (m_1 - \lambda_1)^2} \in (0, 1)$,
+  \begin{equation}
+    e^{-2 m_1 t} \;\le\; E(t) \;\le\; w_1\,e^{-2\lambda_1 t} + (1 - w_1)\,e^{-2\eta t} \;<\; e^{-2\lambda_1 t}.
+    \label{eq:semigroup_bound}
+  \end{equation}
+  \item[(b)] \textbf{Exact sharpness on $[\lambda_1,\infty)$.} For every $v > 0$ (hence $m_1 > \lambda_1$), both bounds in~\eqref{eq:semigroup_bound} are sharp over all probability measures on $[\lambda_1,\infty)$ with mean $m_1$ and variance $v$: the upper bound is attained identically by the two-eigenmode measure $w_1\delta_{\lambda_1} + (1 - w_1)\delta_\eta$, while the Jensen lower bound $e^{-2m_1 t}$ is the exact infimum, approached by $(1-\varepsilon)\delta_{m_1 - \varepsilon M} + \varepsilon\delta_{m_1 + (1-\varepsilon)M}$ as $M \to \infty$ with $\varepsilon(1-\varepsilon)M^2 = v$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} The lower bound $E(t) = \int e^{-2t\lambda}d\mu \ge e^{-2tm_1}$ is Jensen's inequality for the strictly convex function $f(\lambda) := e^{-2t\lambda}$. If $v = 0$, then $\mu = \delta_{m_1}$ and $E(t) = e^{-2m_1 t}$. Assume $v > 0$, so $m_1 > \lambda_1$ (if $m_1 = \lambda_1$, then $\int(\lambda-\lambda_1)d\mu = 0$ forces $\mu = \delta_{\lambda_1}$ and $v = 0$). Let $Q(\lambda)$ be the unique quadratic polynomial satisfying $Q(\lambda_1) = f(\lambda_1)$, $Q(\eta) = f(\eta)$, and $Q'(\eta) = f'(\eta)$. Set $\Delta(\lambda) := f(\lambda) - Q(\lambda)$. Because $\Delta'''(\lambda) = f'''(\lambda) = -8t^3 e^{-2t\lambda} < 0$ everywhere on $\mathbb{R}$, Hermite interpolation at the simple node $\lambda_1$ and double node $\eta > \lambda_1$ yields, for every $\lambda \neq \lambda_1, \eta$,
+\[
+  \Delta(\lambda) = \frac{f'''(\xi_\lambda)}{6}(\lambda - \lambda_1)(\lambda - \eta)^2
+\]
+for some $\xi_\lambda$ between $\min(\lambda_1,\lambda)$ and $\max(\eta,\lambda)$. Because $f'''(\xi_\lambda) < 0$ everywhere, $\Delta(\lambda) \le 0$ for all $\lambda \ge \lambda_1$. Hence $e^{-2t\lambda} \le Q(\lambda)$ identically on $[\lambda_1,\infty)$. Since $Q$ is quadratic, $\int Q\,d\mu$ depends only on $(m_1, m_2)$ and equals its expectation under the two-point measure $w_1\delta_{\lambda_1} + (1-w_1)\delta_\eta$ (unique among two-point measures having an atom at $\lambda_1$) sharing moments $(m_1, m_2)$, yielding $E(t) \le \int Q\,d\mu = w_1 e^{-2\lambda_1 t} + (1-w_1)e^{-2\eta t} < e^{-2\lambda_1 t}$.
+
+\emph{Part (b).} Attainment of the upper bound on $w_1\delta_{\lambda_1} + (1-w_1)\delta_\eta$ is immediate. For the lower infimum, for any sufficiently large $M > 0$, choose $\varepsilon \in (0, 1/2)$ with $\varepsilon(1-\varepsilon)M^2 = v$ (so $\varepsilon \sim v/M^2$ and $\varepsilon M \sim v/M \to 0$). Then $\lambda_- := m_1 - \varepsilon M > \lambda_1$ for large $M$, the two-point law $(1-\varepsilon)\delta_{\lambda_-} + \varepsilon\delta_{m_1+(1-\varepsilon)M}$ lies in $[\lambda_1,\infty)$ with exact mean $m_1$ and variance $v$, and its energy $(1-\varepsilon)e^{-2t(m_1-\varepsilon M)} + \varepsilon e^{-2t(m_1+(1-\varepsilon)M)} \to e^{-2tm_1}$ as $M \to \infty$.
+\end{proof}
+
+\section{Closed-Form Partial-Fraction Robin Laplacian Eigenvalue Sandwich}
+\label{sec:robin}
+
+Consider the symmetric 1D Robin eigenvalue problem $-u'' = \lambda u$ on $(-1, 1)$ with boundary conditions $u'(\pm 1) \pm \alpha u(\pm 1) = 0$ ($\alpha > 0$), whose first eigenvalue $\lambda_1(\alpha) = \omega^2 \in (0, \pi^2/4)$ is the unique positive root in $(0, \pi^2/4)$ of the transcendental equation $\sqrt{\lambda}\tan\sqrt{\lambda} = \alpha$ (which also yields the exact first Robin eigenvalue $d\lambda_1(\alpha)$ of the $d$-dimensional cube $(-1,1)^d$, cf.~\cite{Daners2006}). Classical algebraic bounds give only $\frac{\alpha}{1+\alpha} \le \lambda_1(\alpha) \le \min(\alpha, \pi^2/4)$.
+
+\begin{theorem}[Global Closed-Form Quadratic Robin Eigenvalue Sandwich]
+\label{thm:robin}
+Define the two explicit constants $c_{\mathrm{lo}} := 1 - \frac{8}{\pi^2} \approx 0.189431$ and $c_{\mathrm{hi}} := \frac{2}{\pi^2} \approx 0.202642$, and for $c > 0$ and $\alpha > 0$ set
+\begin{equation}
+  Q(\alpha; c) := \frac{2\alpha\pi^2}{\bigl(8 + c\pi^2 + 4\alpha\bigr) + \sqrt{\bigl(8 + c\pi^2 + 4\alpha\bigr)^2 - 16 c\alpha\pi^2}}.
+  \label{eq:Q_robin}
+\end{equation}
+Then for EVERY $\alpha > 0$,
+\begin{equation}
+  Q(\alpha;\, c_{\mathrm{hi}}) \;<\; \lambda_1(\alpha) \;<\; Q(\alpha;\, c_{\mathrm{lo}}),
+  \label{eq:robin_sandwich}
+\end{equation}
+with global relative width bounded analytically by
+\begin{equation}
+  \frac{Q(\alpha; c_{\mathrm{lo}}) - Q(\alpha; c_{\mathrm{hi}})}{\lambda_1(\alpha)}
+  \;<\; \frac{Q(\alpha; c_{\mathrm{lo}})}{Q(\alpha; c_{\mathrm{hi}})} - 1
+  \;<\; \frac{10}{\pi^2} - 1 \approx 1.3212\% \qquad \forall \alpha > 0
+  \label{eq:robin_width}
+\end{equation}
+(with limiting relative width $1 - \frac{\pi^2}{10} \approx 1.3040\%$ as $\alpha \to 0^+$), while $Q(\alpha; c_{\mathrm{lo}}) = \alpha + O(\alpha^2)$ matches the small-$\alpha$ leading term and $Q(\alpha; c_{\mathrm{hi}}) = \frac{\pi^2}{4} - \frac{\pi^2}{2\alpha} + O(\alpha^{-2})$ matches the large-$\alpha$ expansion to second order.
+\end{theorem}
+
+\begin{proof}
+By Mittag-Leffler's classical partial-fraction expansion of $\tan\omega$ on $(0, \pi/2)$, setting $\lambda = \omega^2 \in (0, \pi^2/4)$,
+\[
+  \frac{\tan\sqrt{\lambda}}{\sqrt{\lambda}}
+  = \sum_{k=0}^\infty \frac{8}{(2k+1)^2\pi^2 - 4\lambda}
+  = \frac{8}{\pi^2 - 4\lambda} + R(\lambda), \qquad
+  R(\lambda) := \sum_{k=1}^\infty \frac{8}{(2k+1)^2\pi^2 - 4\lambda}.
+\]
+Every term in $R(\lambda)$ is strictly positive and strictly increasing on $[0, \pi^2/4]$. Evaluating $R$ at the two endpoints gives
+\[
+  R(0) = \lim_{\lambda\to 0^+}\left(\frac{\tan\sqrt{\lambda}}{\sqrt{\lambda}} - \frac{8}{\pi^2 - 4\lambda}\right) = 1 - \frac{8}{\pi^2} = c_{\mathrm{lo}},
+\]
+and at $\lambda = \pi^2/4$ a telescoping series:
+\[
+  R\!\left(\frac{\pi^2}{4}\right)
+  = \sum_{k=1}^\infty \frac{8}{\bigl((2k+1)^2 - 1\bigr)\pi^2}
+  = \frac{2}{\pi^2}\sum_{k=1}^\infty \frac{1}{k(k+1)}
+  = \frac{2}{\pi^2} = c_{\mathrm{hi}}.
+\]
+Hence $c_{\mathrm{lo}} < R(\lambda) < c_{\mathrm{hi}}$ strictly for all $\lambda \in (0, \pi^2/4)$. Define $F_c(\lambda) := \lambda\bigl(\frac{8}{\pi^2-4\lambda} + c\bigr)$, which is strictly increasing on $[0, \pi^2/4)$ from $0$ to $+\infty$. Since $F_{c_{\mathrm{lo}}}(\lambda) < \sqrt{\lambda}\tan\sqrt{\lambda} < F_{c_{\mathrm{hi}}}(\lambda)$ on $(0, \pi^2/4)$, the unique roots $\lambda_{\mathrm{lb}} := Q(\alpha; c_{\mathrm{hi}})$ and $\lambda_{\mathrm{ub}} := Q(\alpha; c_{\mathrm{lo}})$ in $(0, \pi^2/4)$ satisfy $\lambda_{\mathrm{lb}} < \lambda_1(\alpha) < \lambda_{\mathrm{ub}}$. Clearing denominators in $F_c(\lambda) = \alpha$ gives the quadratic $4c\lambda^2 - (8 + c\pi^2 + 4\alpha)\lambda + \alpha\pi^2 = 0$; its smaller positive root is precisely $Q(\alpha; c)$ in~\eqref{eq:Q_robin}.
+
+For~\eqref{eq:robin_width}, equating $F_{c_{\mathrm{lo}}}(\lambda_{\mathrm{ub}}) = \alpha = F_{c_{\mathrm{hi}}}(\lambda_{\mathrm{lb}})$ and using $\frac{8}{\pi^2 - 4\lambda_{\mathrm{ub}}} > \frac{8}{\pi^2 - 4\lambda_{\mathrm{lb}}} > \frac{8}{\pi^2}$ gives
+\[
+  \frac{\lambda_{\mathrm{ub}}}{\lambda_{\mathrm{lb}}}
+  = \frac{\frac{8}{\pi^2 - 4\lambda_{\mathrm{lb}}} + c_{\mathrm{hi}}}{\frac{8}{\pi^2 - 4\lambda_{\mathrm{ub}}} + c_{\mathrm{lo}}}
+  < \frac{\frac{8}{\pi^2 - 4\lambda_{\mathrm{lb}}} + c_{\mathrm{hi}}}{\frac{8}{\pi^2 - 4\lambda_{\mathrm{lb}}} + c_{\mathrm{lo}}}
+  < \frac{\frac{8}{\pi^2} + \frac{2}{\pi^2}}{\frac{8}{\pi^2} + (1 - \frac{8}{\pi^2})} = \frac{10}{\pi^2},
+\]
+since $x \mapsto \frac{x + c_{\mathrm{hi}}}{x + c_{\mathrm{lo}}}$ is strictly decreasing for $x > 0$. As $\alpha \to 0^+$, $\lambda_{\mathrm{ub}} = \frac{\alpha}{8/\pi^2 + c_{\mathrm{lo}}} + O(\alpha^2) = \alpha + O(\alpha^2)$ and $\lambda_{\mathrm{lb}} = \frac{\pi^2}{10}\alpha + O(\alpha^2)$, so $(\lambda_{\mathrm{ub}}-\lambda_{\mathrm{lb}})/\lambda_1(\alpha) \to 1 - \frac{\pi^2}{10} \approx 1.3040\%$. As $\alpha \to \infty$, $\frac{8\lambda_{\mathrm{lb}}}{\pi^2 - 4\lambda_{\mathrm{lb}}} = \alpha - c_{\mathrm{hi}}\lambda_{\mathrm{lb}} = \alpha + O(1)$ gives $\pi^2 - 4\lambda_{\mathrm{lb}} = \frac{2\pi^2}{\alpha} + O(\alpha^{-2})$, i.e., $\lambda_{\mathrm{lb}} = \frac{\pi^2}{4} - \frac{\pi^2}{2\alpha} + O(\alpha^{-2})$, matching $\lambda_1(\alpha)$ to second order.
+\end{proof}
+
+\section{Diffusion-Shifted Semilinear Parabolic Blow-Up Time Sandwich}
+\label{sec:blowup}
+
+Consider the classical Dirichlet semilinear heat equation~\cite{Fujita1966,Kaplan1963}
+\begin{equation}
+  u_t = \Delta u + u^p \quad \text{in } \Omega \times (0, T^*), \qquad
+  u = 0 \text{ on } \partial\Omega, \qquad
+  u(\cdot, 0) = u_0 \ge 0,
+  \label{eq:fujita_pde}
+\end{equation}
+on a bounded smooth domain $\Omega \subset \mathbb{R}^d$ with exponent $p > 1$, first Dirichlet eigenvalue $\lambda_1 > 0$, positive first eigenfunction $\varphi_1 > 0$ normalized to $\int_\Omega \varphi_1\,dx = 1$, and normalized profile $\psi_1 := \varphi_1 / \|\varphi_1\|_\infty \in (0, 1]$. Let $T^* \in (0, \infty]$ be the maximal classical existence time, $M_0 := \|u_0\|_\infty > 0$, and $y_0 := \int_\Omega u_0\varphi_1\,dx$.
+
+\begin{theorem}[Diffusion-Shifted Blow-Up Lower Bound, Global Existence, and Kaplan Sandwich]
+\label{thm:blowup}
+Let $u_0 \in C(\overline{\Omega})$ satisfy $u_0 \ge 0$ and $u_0|_{\partial\Omega} = 0$, and let $m(t) := \|e^{t\Delta} u_0\|_\infty$ denote the supremum norm of its linear Dirichlet heat evolution.
+\begin{enumerate}
+  \item[(a)] \textbf{Exact heat-semigroup supersolution lifespan criterion.} Whenever a classical solution of~\eqref{eq:fujita_pde} blows up in finite time ($T^* < \infty$, so $\limsup_{t \uparrow T^*} \|u(\cdot,t)\|_\infty = \infty$), its lifespan satisfies
+  \begin{equation}
+    (p-1)\int_0^{T^*} m(s)^{p-1}\,ds \;\ge\; 1.
+    \label{eq:lifespan_integral}
+  \end{equation}
+  Contrapositively, whenever $(p-1)\int_0^\infty m(s)^{p-1}\,ds < 1$, the solution exists globally ($T^* = +\infty$) and decays exponentially as $\|u(\cdot,t)\|_\infty \le \bigl(1 - (p-1)\int_0^t m(s)^{p-1}ds\bigr)^{-1/(p-1)} m(t)$ (since $m(t) \le C_\Omega \|u_0\|_\infty e^{-\lambda_1 t}$ on bounded smooth $\Omega$).
+  \item[(b)] \textbf{Explicit diffusion-shifted sandwich for $\psi_1$-dominated data.} If $u_0(x) \le M_0\psi_1(x)$ on $\Omega$, then $m(s) \le M_0 e^{-\lambda_1 s}$, so $T^* = +\infty$ whenever $M_0^{p-1} \le \lambda_1$. When $M_0^{p-1} > \lambda_1$ and $y_0^{p-1} > \lambda_1$, combining~(a) with Kaplan's eigenfunction ceiling~\cite{Kaplan1963} yields the symmetric two-sided blow-up time sandwich
+  \begin{equation}
+    \frac{1}{(p-1)M_0^{p-1}}
+    \;<\; \frac{1}{\lambda_1(p-1)}\ln\!\left(\frac{M_0^{p-1}}{M_0^{p-1} - \lambda_1}\right)
+    \;\le\; T^*
+    \;\le\; \frac{1}{\lambda_1(p-1)}\ln\!\left(\frac{y_0^{p-1}}{y_0^{p-1} - \lambda_1}\right).
+    \label{eq:blowup_sandwich}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Let $w(x,t) := (e^{t\Delta} u_0)(x) \ge 0$ solve $w_t = \Delta w$, $w|_{\partial\Omega} = 0$, $w(\cdot,0) = u_0$. For any $t > 0$ satisfying $I(t) := (p-1)\int_0^t m(s)^{p-1}ds < 1$, define $\alpha(t) := (1 - I(t))^{-1/(p-1)}$, which solves $\alpha'(t) = m(t)^{p-1}\alpha(t)^p$ with $\alpha(0) = 1$, and set $U(x,t) := \alpha(t) w(x,t)$. Then $U(\cdot, 0) = u_0$, $U|_{\partial\Omega} = 0$, and on $\Omega \times (0, t)$,
+\[
+  U_t - \Delta U - U^p = \alpha'(t) w + \alpha(t)(w_t - \Delta w) - \alpha(t)^p w^p
+  = w\bigl(\alpha'(t) - \alpha(t)^p w^{p-1}\bigr)
+  \ge w\bigl(\alpha'(t) - \alpha(t)^p m(t)^{p-1}\bigr) = 0,
+\]
+Since $0 \le w(x,t) \le m(t)$, by the parabolic comparison principle $0 \le u(x,t) \le U(x,t) \le \alpha(t)m(t) < \infty$ on $[0, t]$ as long as $I(t) < 1$. By the standard blow-up alternative for~\eqref{eq:fujita_pde}, a finite maximal time $T^* < \infty$ requires $\limsup_{t \uparrow T^*}\|u(\cdot,t)\|_\infty = \infty$, which forces $I(T^*) \ge 1$ and proves~\eqref{eq:lifespan_integral} as well as global existence ($T^* = +\infty$) when $I(\infty) < 1$ (with exponential decay following from the Dirichlet heat kernel bound $m(t) \le C_\Omega\|u_0\|_\infty e^{-\lambda_1 t}$).
+
+\emph{Part (b).} If $u_0 \le M_0\psi_1$, comparison for the linear heat equation yields $w(x,s) \le M_0 e^{-\lambda_1 s}\psi_1(x) \le M_0 e^{-\lambda_1 s}$, so $I(t) \le M_0^{p-1}\frac{1 - e^{-\lambda_1(p-1)t}}{\lambda_1}$. If $M_0^{p-1} \le \lambda_1$, then $I(t) < 1$ for all $t > 0$, giving $T^* = +\infty$. If $M_0^{p-1} > \lambda_1$, setting $M_0^{p-1}\frac{1 - e^{-\lambda_1(p-1)T^*}}{\lambda_1} \ge 1$ solves directly to the middle lower bound in~\eqref{eq:blowup_sandwich}, which strictly exceeds $\frac{1}{(p-1)M_0^{p-1}}$ since $-\ln(1-r) > r$ for $r = \lambda_1/M_0^{p-1} \in (0,1)$. The upper bound follows from Kaplan's ODE $y'(t) = -\lambda_1 y + \int_\Omega u^p\varphi_1\,dx \ge -\lambda_1 y + y^p$ by Jensen's inequality~\cite{Kaplan1963}.
+\end{proof}
+
+\section{Exact Global Stiff Error Constants for Implicit Euler and Crank--Nicolson}
+\label{sec:timestepping}
+
+For the abstract parabolic evolution $u_t + L u = 0$ ($L = L^* \ge 0$) with time step $h > 0$, the $n$-step Implicit-Euler and Crank--Nicolson approximations are $(I + hL)^{-n}u_0$ and $R_{\mathrm{CN}}(hL)^n u_0$, where $R_{\mathrm{CN}}(z) := \frac{1 - z/2}{1 + z/2}$~\cite{Thomee2006}.
+
+\begin{theorem}[Global Implicit-Euler Pinch and Crank--Nicolson Error Ceiling]
+\label{thm:timestepping}
+For the rational stability functions above:
+\begin{enumerate}
+  \item[(a)] \textbf{Exact $n$-step Implicit-Euler operator-norm sandwich.} For every integer $n \ge 1$, the worst-case $n$-step error $M_n := \sup_{z \ge 0}\bigl|(1+z)^{-n} - e^{-nz}\bigr|$ satisfies $M_n = z_* e^{-n z_*}$ at the unique root $z_* \in \bigl(\frac{2}{n},\, \frac{2}{n} + \frac{1}{n^2}\bigr)$ of $\frac{\ln(1+z)}{z} = \frac{n}{n+1}$, and therefore
+  \begin{equation}
+    \left(\frac{2}{n} + \frac{1}{n^2}\right) e^{-2 - \frac{1}{n}}
+    \;<\; M_n \;<\; \frac{2}{e^2 n} \approx \frac{0.270671}{n}.
+    \label{eq:ie_global}
+  \end{equation}
+  In particular, for EVERY self-adjoint $L \ge 0$, every $h > 0$, and every $n \ge 1$, $\|(I + hL)^{-n} - e^{-nhL}\|_{2\to 2} < \frac{2}{e^2 n}$ unconditionally, with asymptotic relative width $\frac{1}{2n} + O(n^{-2})$.
+  \item[(b)] \textbf{One-sided Crank--Nicolson error bound.} For EVERY $z > 0$,
+  \begin{equation}
+    0 \;<\; e^{-z} - \frac{1 - z/2}{1 + z/2} \;<\; \frac{z^3}{12(1 + z/2)}.
+    \label{eq:cn_one_step}
+  \end{equation}
+  Consequently, for every $L = L^* \ge 0$, $u_0 \in D(L^3)$, $T = nh > 0$, and $n \ge 1$,
+  \begin{equation}
+    \bigl\|R_{\mathrm{CN}}(hL)^n u_0 - e^{-TL} u_0\bigr\|_2 \;\le\; \frac{T h^2}{12}\left\|\frac{L^3}{I + \frac{h}{2}L}\,u_0\right\|_2.
+    \label{eq:cn_n_step}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Since $1 + z < e^z$ for $z > 0$, $g(z) := (1+z)^{-n} - e^{-nz} > 0$ on $(0,\infty)$ with $g(0) = g(\infty) = 0$. Differentiating gives $g'(z) = n\bigl(e^{-nz} - (1+z)^{-(n+1)}\bigr)$, which vanishes iff $\frac{\ln(1+z)}{z} = \frac{n}{n+1}$. Because $z \mapsto \frac{\ln(1+z)}{z}$ decreases strictly from $1$ to $0$ on $(0,\infty)$, there is a unique maximizer $z_* > 0$, at which $e^{-nz_*} = (1+z_*)^{-(n+1)}$ and $M_n = (1+z_*)^{-n} - (1+z_*)^{-(n+1)} = z_*(1+z_*)^{-(n+1)} = z_* e^{-n z_*}$. Next, we invoke two elementary logarithmic bounds for all $z > 0$:
+\[
+  \frac{1}{1 + z/2} < \frac{\ln(1+z)}{z} < \frac{1}{\sqrt{1+z}},
+\]
+verified by differentiation: $\bigl(\ln(1+z) - \frac{2z}{2+z}\bigr)' = \frac{z^2}{(1+z)(2+z)^2} > 0$ and $\bigl(\frac{z}{\sqrt{1+z}} - \ln(1+z)\bigr)' = \frac{(\sqrt{1+z}-1)^2}{2(1+z)^{3/2}} > 0$. Substituting $\frac{\ln(1+z_*)}{z_*} = \frac{n}{n+1}$ yields $1 + \frac{z_*}{2} > \frac{n+1}{n}$ and $1 + z_* < (\frac{n+1}{n})^2$, i.e., $\frac{2}{n} < z_* < \frac{2}{n} + \frac{1}{n^2}$. Because $z \mapsto z e^{-nz}$ is strictly decreasing on $[\frac{1}{n}, \infty)$ and $z_* > \frac{2}{n} > \frac{1}{n}$, evaluating $z e^{-nz}$ at the endpoints $\frac{2}{n}$ and $\frac{2}{n} + \frac{1}{n^2}$ proves~\eqref{eq:ie_global}; dividing the gap by $\frac{2}{e^2 n}$ yields $1 - (1 + \frac{1}{2n})e^{-1/n} = \frac{1}{2n} + O(n^{-2})$.
+
+\emph{Part (b).} Setting $s := z/2 > 0$, $(1+s)e^{-2s} - (1-s) = e^{-s}\bigl[(1+s)e^{-s} - (1-s)e^s\bigr] = 2e^{-s}\sum_{m=1}^\infty \frac{2m}{(2m+1)!}s^{2m+1} > 0$, proving the left inequality in~\eqref{eq:cn_one_step}. For the right inequality, multiplying by $(1+z/2)e^z > 0$ reduces it to $(1 - \frac{z}{2} + \frac{z^3}{12})e^z - (1 + \frac{z}{2}) > 0$; expanding in power series, all terms $k \le 3$ cancel identically and for every $k \ge 4$ the coefficient of $z^k$ is
+\[
+  \frac{1}{k!} - \frac{1}{2(k-1)!} + \frac{1}{12(k-3)!}
+  = \frac{12 - 6k + k(k-1)(k-2)}{12\,k!}
+  = \frac{(k-3)(k-2)(k+2)}{12\,k!} > 0.
+\]
+Finally, since $|R_{\mathrm{CN}}(z)| < 1$ and $e^{-z} < 1$ for all $z > 0$, telescoping gives $|R_{\mathrm{CN}}(z)^n - e^{-nz}| \le n |R_{\mathrm{CN}}(z) - e^{-z}| < \frac{n z^3}{12(1+z/2)}$; applying the spectral theorem to $z = hL$ yields~\eqref{eq:cn_n_step}.
+\end{proof}
+
+\section{Deterministic Numerical Verification and Benchmarks}
+\label{sec:experiments}
+
+All four theorems were verified in a deterministic Python suite (\texttt{SEED = 20262000}) passing four automated \texttt{pytest} modules with zero violations across $500$ random unbounded spectral measures plus a $200$-mode 1D heat wavepacket ($\lambda_k = k^2$ for $k = 1,\dots,200$, with nonzero amplitudes $c_1=0.05, c_5=0.6, c_6=0.7, c_7=0.4$ and $c_k = 0$ otherwise, normalized to $\|u_0\|_2 = 1$), $1{,}000$ Robin parameters across $\alpha \in [10^{-4}, 10^4]$, semi-implicit spectral simulations of $u_t = u_{xx} + u^p$ ($p \in \{2,3\}$) on $(0,\pi)$, and $n$-step Implicit-Euler / Crank--Nicolson benchmarks up to $n = 200$ (with the $200$-mode stiff Crank--Nicolson benchmark in Table~\ref{tab:summary} comparing~\eqref{eq:cn_n_step} against the plain truncation bound $\frac{Th^2}{12}\|L^3 u_0\|_2$ on the normalized smooth initial state $u_{0,k} \propto k^{-7.5}$ for $k = 1,\dots,200$, $\lambda_k = k^2$). Figures~\ref{fig:fig1}--\ref{fig:fig2} and Table~\ref{tab:summary} summarize the results.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_semigroup_and_robin.pdf}
+  \caption{(a) Unbounded heat-semigroup decay on $(0,\pi)$ for the narrow-band wavepacket ($c_1=0.05, c_5=0.6, c_6=0.7, c_7=0.4$): Theorem~\ref{thm:semigroup} tightens Poincaré $e^{-2\lambda_1 t}$ by $16.84\times$ for $t \ge 0.25$. (b) Global relative enclosure width of Theorem~\ref{thm:robin}'s quadratic Robin sandwich (strictly $< 1.3212\%$ for all $\alpha > 0$, approaching $1.3040\%$ as $\alpha\to 0^+$) versus classical bounds.}
+  \label{fig:fig1}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_blowup_and_timestepping.pdf}
+  \caption{(a) Two-sided blow-up time sandwich (Theorem~\ref{thm:blowup}) for $u_t = u_{xx} + u^2$ on $(0,\pi)$ with $u_0(x) = A\sin x$, strictly tightening the ODE floor $1/A$ (by $1.75\times$ at $A=1.4$, diverging as $A \to 1^+$) and tracking numerical blow-up times. (b) Exact two-sided pinch of the rescaled global Implicit-Euler operator error $n M_n \to 2/e^2 \approx 0.27067$ (Theorem~\ref{thm:timestepping}).}
+  \label{fig:fig2}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Quantitative comparison of Theorems~\ref{thm:semigroup}--\ref{thm:timestepping} against classical baselines (\texttt{SEED = 20262000}; zero violations across all checks).}
+\label{tab:summary}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Theorem / Setting} & \textbf{Benchmark Configuration} & \textbf{Classical Baseline} & \textbf{Our Sharp Bound} & \textbf{Tightening / Width} \\
+\midrule
+Thm.~\ref{thm:semigroup} (Heat Semigroup) & 1D $(0,\pi)$ wavepacket, $t = 0.05$ & $0.9048$ (Poincaré) & $0.07906$ (exact $0.04582$) & $11.44\times$ tighter \\
+Thm.~\ref{thm:semigroup} (Heat Semigroup) & 1D $(0,\pi)$ wavepacket, $t = 0.25$ & $0.6065$ (Poincaré) & $0.03601$ (exact $0.00150$) & $16.84\times$ tighter \\
+Thm.~\ref{thm:robin} (Robin Eigenvalue) & $\alpha = 2.0$ ($\lambda_1 = 1.15966$) & $[0.6667,\, 2.0000]$ & $[1.15689,\, 1.16187]$ & $0.429\%$ width ($268\times$ narrower) \\
+Thm.~\ref{thm:robin} (Robin Eigenvalue) & $\alpha = 20.0$ ($\lambda_1 = 2.23840$) & $[0.9524,\, 2.4674]$ & $[2.23837,\, 2.23868]$ & $0.014\%$ width ($4{,}836\times$ narrower) \\
+Thm.~\ref{thm:blowup} (Fujita Blow-Up) & $p=2, u_0 = 1.4\sin x$ ($T^* \approx 1.734$) & $\ge 0.7143$ (ODE) & $[1.2528,\, 2.4019]$ & $1.75\times$ sharper floor \\
+Thm.~\ref{thm:blowup} (Global Existence) & $p=2, u_0 = 0.95\sin x$ & ODE floor $T^* \ge 1.05$ only & $T^* = +\infty$ certified & Sufficient $A \le 1$ (true $A_{\mathrm{crit}} \approx 1.17$) \\
+Thm.~\ref{thm:timestepping}(a) (Implicit Euler) & Global $M_{50}$ / $M_{200}$ & $O(1/n)$ unquantified & $[0.005359,\, 0.005413]$ / $[0.001350,\, 0.001353]$ & $1.01\%$ / $0.250\%$ of $M_n$ \\
+Thm.~\ref{thm:timestepping}(b) (Crank--Nicolson) & $200$-mode heat ($u_{0,k}\propto k^{-7.5}$), $T=1, n=50$ & $\frac{Th^2}{12}\|L^3u_0\|_2 = 3.655\times 10^{-5}$ & $3.574\times 10^{-5}$ (ex.\ $1.226\times 10^{-5}$) & Exact $O(h^2)$ stiff ceiling \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Scope, Limitations, and Concluding Remarks}
+\label{sec:scope}
+
+Each theorem operates within well-defined analytic boundaries:
+\begin{enumerate}
+  \item \textbf{Domain regularity and self-adjointness (Theorem~\ref{thm:semigroup}).} Theorem~\ref{thm:semigroup} requires $u_0 \in D(L)$ so $m_2 < \infty$; for less regular data $u_0 \in D(L^{1/2}) \setminus D(L)$, $m_1 < \infty$ while $v = \infty$ and $w_1 \to 1$, recovering Poincaré's $e^{-2\lambda_1 t}$.
+  \item \textbf{Negative Robin parameters and general domains (Theorem~\ref{thm:robin}).} Theorem~\ref{thm:robin} treats $\alpha > 0$ on $(-1,1)$ (and hence boxes $(-1,1)^d$); extending partial-fraction enclosures to negative Robin parameters $\alpha < 0$ or radial disk Bessel equations $J_0'(\omega) + \alpha J_0(\omega) = 0$ is a natural follow-up.
+  \item \textbf{Non-smooth Crank--Nicolson data (Theorem~\ref{thm:timestepping}(b)).} Because $\lim_{z\to\infty} R_{\mathrm{CN}}(z) = -1$, Crank--Nicolson lacks $L$-stability on rough $L^2$ data (unlike Implicit Euler's global $2/(e^2 n)$ bound); applying~\eqref{eq:cn_n_step} therefore requires $u_0 \in D(L^3)$ (or $u_0 \in D(L^2)$ via $\sup_{\lambda \ge 0} \frac{\lambda}{1 + (h/2)\lambda} = \frac{2}{h}$, yielding the $O(h)$ bound $\frac{Th}{6}\|L^2 u_0\|_2$).
+\end{enumerate}
+
+\section*{Reproducibility and Code Availability}
+The complete deterministic verification suite (Python code, \texttt{pytest} suite, figure scripts, and \texttt{results.json}) is publicly available under the MIT License at:
+\par\noindent\url{https://github.com/lluiseriksson/pde-semigroup-robin-blowup-timestepping}.
+
+\begin{thebibliography}{10}
+
+\bibitem{Daners2006}
+D.~Daners, ``A Faber--Krahn inequality for Robin problems in any space dimension,'' \emph{Mathematische Annalen}, vol.~335, pp.~767--785, 2006.
+
+\bibitem{Fujita1966}
+H.~Fujita, ``On the blowing up of solutions of the Cauchy problem for $u_t = \Delta u + u^{1+\alpha}$,'' \emph{Journal of the Faculty of Science, University of Tokyo, Section I}, vol.~13, pp.~109--124, 1966.
+
+\bibitem{Kaplan1963}
+S.~Kaplan, ``On the growth of solutions of quasi-linear parabolic equations,'' \emph{Communications on Pure and Applied Mathematics}, vol.~16, no.~3, pp.~305--330, 1963.
+
+\bibitem{Thomee2006}
+V.~Thom\'ee, \emph{Galerkin Finite Element Methods for Parabolic Problems}, 2nd ed., Springer Series in Computational Mathematics, vol.~25, Springer, Berlin, 2006.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,534 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{hyperref}
+\usepackage[margin=1.0in]{geometry}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\Ent}{Ent}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Ric}{Ric}
+\DeclareMathOperator{\Hess}{Hess}
+\DeclareMathOperator{\ad}{ad}
+\DeclareMathOperator{\op}{op}
+\DeclareMathOperator{\HS}{HS}
+\DeclareMathOperator{\KL}{KL}
+\DeclareMathOperator{\Proj}{Proj}
+
+\title[Exact Non-Perturbative Bounds for L\"uscher's Lattice Yang--Mills Gradient Flow]{Exact All-Coupling Non-Perturbative Bounds for L\"uscher's Lattice Yang--Mills Gradient Flow (Wilson Flow) on $\mathrm{SU}(N)^{|E|}$}
+
+\author{Llu\'is Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\email{\href{https://airr.science/papers/ARR-2026-7YZ5JKPDJ895XVC1/}{https://airr.science/papers/ARR-2026-7YZ5JKPDJ895XVC1/}}
+
+\date{November 29, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish four cluster-expansion-free, non-perturbative theorems for L\"uscher's lattice Yang--Mills gradient flow (the Wilson flow) $\dot{V}_e(\tau) = -N(\nabla_e S_W(V(\tau)))V_e(\tau)$ on $\mathrm{SU}(N)^{|E|}$ for all dimensions $d \ge 2$, all colors $N \ge 2$, and all flow times $\tau \ge 0$.
+First, using the exact quadratic Casimir of the bi-invariant Hilbert--Schmidt metric on $\mathrm{SU}(N)$, we prove the exact Laplace--Beltrami Liouville identity $N\Delta_{\mathrm{LB}} S_W(V) = 4(N^2-1)(|P| - S_W(V))$ on every finite lattice $\Lambda$, yielding exact global Jacobian contraction bounds and an exact $N$-independent Riemannian Hessian norm bound $\|N\Hess S_W(V)\|_{\op} \le 8(d-1)$ that implies volume- and $N$-uniform two-sided diffeomorphism Lipschitz enclosures $e^{-8(d-1)\tau} \le \|d\Phi_\tau(V)[X]\|_{\HS}/\|X\|_{\HS} \le e^{8(d-1)\tau}$.
+Second, for a single $\mathrm{SU}(2)$ plaquette initialized at Haar measure (and lifted via any maximal spanning tree to an exact volume-extensive trivializing diffeomorphism $\widetilde{\Psi}_\tau$ on every open $2$D lattice $\Lambda$), we derive exact closed-form formulas for the flowed energy density $E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau) = 2x^2(3+x)/(1+x)^3$ ($x = e^{-4\tau}$) via four-harmonic Poisson-kernel orthogonality and for the Kullback--Leibler divergence $D_{\KL}(\mu_\tau^{(1)}\|\mu_{\mathrm{Haar}}^{(1)}) = 12\tau - 6\ln(2/(1+x)) + \tfrac{3}{2}((1-x)/(1+x))^2$ directly from the Liouville identity, giving rigorous all-coupling Gibbs--Donsker--Varadhan free-energy lower bounds that match the exact $2$D free energy to $0.15\%$ at $\beta = 500$.
+Third, combining the $N$-uniform Lipschitz enclosure with the Bakry--\'Emery curvature floor $\kappa_0(d,\gamma) = \tfrac{1}{2} - 8(d-1)\gamma > 0$ of the planar Wilson measure ($\beta = \gamma N^2$), we prove that the exact pushed-forward flowed gauge measure $\mu_\tau = (\Phi_\tau)_*\mu_\beta$ satisfies a volume-uniform logarithmic Sobolev inequality with constant $\rho_{\mathrm{LS}}(\tau)/N \ge \kappa_0(d,\gamma) e^{-16(d-1)\tau}$ for all $N \ge 2$ and $\tau \ge 0$, implying $O(1/N^2)$ planar variance bounds $N^2 \Var_{\mu_\tau}(\tau^2 E_p) \le 4\tau^4 e^{16(d-1)\tau}/\kappa_0(d,\gamma)$ and sub-Gaussian Herbst concentration for L\"uscher's scale-setting observable $\tau^2 E_p(\tau)$.
+All $25$ quantitative benchmark certificates are computed in $140$-digit outward-rounded interval arithmetic without black-box special functions or quadrature, cross-checked by direct RK4 Wilson-flow and finite-difference Laplace--Beltrami simulations on $2^3$ $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ lattices, and their integer-scaled ($10^{12}$) benchmark inequalities and partial-fraction combinatorics are mechanically verified in a standalone zero-import, zero-axiom Lean~4.36.0 kernel.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+L\"uscher's Yang--Mills gradient flow---the Wilson flow on the lattice---has become a foundational tool across lattice gauge theory, providing high-precision scale setting via the flowed action density $\tau^2\langle E(\tau)\rangle$, automatic ultraviolet renormalization of composite operators at positive flow time $\tau > 0$, topological charge smoothing, and the theoretical backbone of trivializing maps and flow-based sampling algorithms~\cite{Luscher2010Flow,Luscher2010Triv,LuscherWeisz2011,Borsanyi2012,Albergo2019,Bacchio2023}. Despite its central role in modern lattice QCD, rigorous non-perturbative control of the lattice gradient flow has largely remained restricted to small-$\tau$ perturbative expansions~\cite{LuscherWeisz2011} or heuristic estimates of Jacobian determinants and sampling variances in neural trivializing flows~\cite{Albergo2019,Bacchio2023}.
+
+In this paper we establish exact, completely non-perturbative, cluster-expansion-free bounds for the lattice Wilson flow on $\mathrm{SU}(N)^{|E|}$ valid for every dimension $d \ge 2$, every number of colors $N \ge 2$, every finite periodic torus $\mathbb{T}_L^d$ ($L \ge 2$) or open hypercubic box $\Lambda$ ($|P| \ge 1$), and every flow time $\tau \ge 0$ (with Theorems~\ref{thm:liouville}, \ref{thm:lipschitz}, and~\ref{thm:2d_exact} holding at all couplings/configurations and Theorem~\ref{thm:lsi} holding in the Bakry--\'Emery strong-coupling window $\gamma < \frac{1}{16(d-1)}$). Our analysis rests exclusively on bi-invariant Riemannian geometry on $\mathrm{SU}(N)^{|E|}$, elementary Fourier orthogonality, Liouville's Jacobian identity, and Bakry--\'Emery functional inequalities~\cite{BakryEmery1985,Ledoux2001,BakryGentilLedoux2014}. Specifically, we prove four main results:
+
+\begin{enumerate}
+  \item \textbf{Exact Liouville Laplacian identity and Jacobian bounds (Theorem~\ref{thm:liouville}):} With the bi-invariant Hilbert--Schmidt metric $\langle X, Y\rangle_{\HS} = \sum_{e \in E}\Tr(X_e^\dagger Y_e)$ and planar-scaled Wilson flow $\dot{V}_e = -N(\nabla_e S_W(V))V_e$, the Laplace--Beltrami operator acts on the Wilson action $S_W(V) = \sum_{p \in P}(1 - \frac{1}{N}\RePart\Tr U_p)$ by the exact linear eigenfunction relation
+  \[
+    N\Delta_{\mathrm{LB}} S_W(V) = 4(N^2 - 1)\bigl(|P| - S_W(V)\bigr),
+  \]
+  valid identically for all $V \in \mathrm{SU}(N)^{|E|}$, all $N \ge 2$, and all $d \ge 2$. Along every flow trajectory $V(\tau) = \Phi_\tau(V_0)$, the log-Jacobian satisfies the exact Liouville integral identity and the universal all-configuration bounds $-4(N^2-1)|P|\tau \le \ln|\det d\Phi_\tau(V_0)| \le 4(N^2-1)|P|\tau$ (with the sharp one-sided bound $\ln|\det d\Phi_\tau(V_0)| \le 0$ whenever $S_W(V(\tau)) \le |P|$ along the trajectory, and in particular globally whenever $S_W(V_0) \le |P|$ by monotonic action dissipation).
+
+  \item \textbf{$N$-independent Riemannian Hessian bound and two-sided Lipschitz envelopes (Theorem~\ref{thm:lipschitz}):} Using Cauchy--Schwarz in the Hilbert--Schmidt norm on each plaquette, we prove that the Riemannian Hessian of $N S_W$ satisfies the exact, volume- and $N$-independent operator bound
+  \[
+    \|N\Hess S_W(V)\|_{\op} \le 8(d - 1) \qquad \forall V \in \mathrm{SU}(N)^{|E|},\ \forall N \ge 2.
+  \]
+  Gr\"onwall's inequality along the variational equation immediately yields the sharp two-sided diffeomorphism distortion enclosure
+  \[
+    e^{-8(d-1)\tau}\|X\|_{\HS} \le \|d\Phi_\tau(V)[X]\|_{\HS} \le e^{8(d-1)\tau}\|X\|_{\HS}
+  \]
+  uniformly in lattice volume and $N \ge 2$.
+
+  \item \textbf{Exact closed-form $2$D $\mathrm{SU}(2)$ Haar-initialized flow and L\"uscher trivializing-map bounds (Theorem~\ref{thm:2d_exact}):} On a single $\mathrm{SU}(2)$ plaquette, the exact link-variable Wilson flow reduces to $\dot{\theta} = -4\sin\theta$, yielding $\tan(\theta(\tau)/2) = x\tan(\theta_0/2)$ with $x = e^{-4\tau}$. Four-harmonic Poisson-kernel orthogonality gives the exact flowed energy density
+  \[
+    E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau) = \frac{2x^2(3+x)}{(1+x)^3},
+  \]
+  and integrating the exact Liouville identity $\frac{d}{d\tau} D_{\KL}(\mu_\tau^{(1)}\|\mu_{\mathrm{Haar}}^{(1)}) = 12(1 - E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau))$ gives the exact closed-form relative entropy
+  \[
+    D_{\KL}\bigl(\mu_\tau^{(1)}\|\mu_{\mathrm{Haar}}^{(1)}\bigr) = 12\tau - 6\ln\!\left(\frac{2}{1+x}\right) + \frac{3}{2}\left(\frac{1-x}{1+x}\right)^2.
+  \]
+  Lifting this single-plaquette flow via any maximal spanning tree $T \subset E$ produces an exact volume-extensive trivializing diffeomorphism $\widetilde{\Psi}_\tau$ on every open $2$D lattice $\Lambda$ whose Gibbs--Donsker--Varadhan variational bound certifies the exact $2$D $\mathrm{SU}(2)$ thermodynamic free energy $f_{2\mathrm{D}}^W(\beta) = \ln(2 I_1(\beta)/\beta)$ from below across all $\beta \ge 0$ (reaching $0.15\%$ relative accuracy at $\beta = 500$).
+
+  \item \textbf{Volume-uniform pushforward LSI, Herbst concentration, and $O(1/N^2)$ variance bounds (Theorem~\ref{thm:lsi}):} For the planar Wilson gauge measure $d\mu_\beta \propto e^{-\gamma N^2 S_W} dV$ in the Bakry--\'Emery strong-coupling window $\gamma < \frac{1}{16(d-1)}$ (where $\kappa_0(d,\gamma) := \frac{1}{2} - 8(d-1)\gamma > 0$), pushing the Bakry--\'Emery LSI forward through the exact multi-plaquette Wilson flow $\Phi_\tau$ yields a volume-uniform log-Sobolev inequality for $\mu_\tau = (\Phi_\tau)_*\mu_\beta$:
+  \[
+    \rho_{\mathrm{LS}}(\tau) \ge N\,\kappa_0(d,\gamma)\,e^{-16(d-1)\tau} \qquad \forall N \ge 2,\ \forall \tau \ge 0.
+  \]
+  Combining this with the exact plaquette gradient bound $\|\nabla E_p\|_{\HS}^2 \le 4/N$ yields a non-perturbative $O(1/N^2)$ variance bound for L\"uscher's flowed action density $\tau^2 E_p(\tau)$,
+  \[
+    N^2 \Var_{\mu_\tau}\bigl(\tau^2 E_p\bigr) \le \frac{4\tau^4 e^{16(d-1)\tau}}{\kappa_0(d,\gamma)},
+  \]
+  together with volume-uniform sub-Gaussian Herbst concentration $\mathbb{P}_{\mu_\tau}(|E_p - \mathbb{E}_{\mu_\tau}[E_p]| \ge \delta) \le 2\exp(-c_H N^2 \delta^2)$ with $c_H = \kappa_0(d,\gamma)e^{-16(d-1)\tau}/8$.
+\end{enumerate}
+
+Every quantitative benchmark across Tables~\ref{tab:2d_flow}--\ref{tab:lsi} ($25$ rows total) is computed via explicit $140$-digit outward-rounded interval arithmetic (\texttt{mpmath.iv}, with both \texttt{mp.mp.dps = 140} and \texttt{mp.iv.dps = 140}) using only elementary power series with analytic tail bounds (zero black-box special functions, zero numerical quadrature), cross-checked against direct RK4 lattice gradient-flow integration and numerical quadrature in Python, and their integer-scaled ($10^{12}$) benchmark inequalities and partial-fraction combinatorics are mechanically verified in a standalone zero-import, zero-axiom Lean~4.36.0 kernel (\texttt{GradientFlowCerts.lean}, compiled with \texttt{-DwarningAsError=true})~\cite{deMoura2021Lean4}.
+
+\section{Geometric Setup and Exact Liouville--Hessian Bounds}
+\label{sec:geometry}
+
+Let $\Lambda$ be a finite $d$-dimensional hypercubic lattice ($d \ge 2$), either a periodic torus $\mathbb{T}_L^d$ with side length $L \ge 2$ or an open rectangular box with free boundary conditions and $|P| \ge 1$ (so that every elementary plaquette $p \in P$ has four distinct boundary links), with oriented link set $E$ and unoriented elementary plaquette set $P$. Each link $e \in E$ carries a gauge variable $V_e \in \mathrm{SU}(N)$ ($N \ge 2$), so the configuration space is the compact connected Lie group $M = \mathrm{SU}(N)^{|E|}$.
+
+We equip the Lie algebra $\mathfrak{su}(N) = \{X \in \mathbb{C}^{N\times N} : X^\dagger = -X,\ \Tr X = 0\}$ with the bi-invariant Hilbert--Schmidt inner product
+\begin{equation}
+  \langle X, Y \rangle_{\HS} := \Tr(X^\dagger Y) = -\Tr(XY), \qquad \|X\|_{\HS}^2 = \Tr(X^\dagger X),
+\end{equation}
+and $M = \mathrm{SU}(N)^{|E|}$ with the product bi-invariant Riemannian metric $\langle X, Y\rangle_{\HS} = \sum_{e\in E}\langle X_e, Y_e\rangle_{\HS}$, identifying $T_V M \cong \mathfrak{su}(N)^{|E|}$ by right translation $X_e \mapsto X_e V_e$. Let $\{T^a\}_{a=1}^{N^2-1}$ be any $\langle\cdot,\cdot\rangle_{\HS}$-orthonormal basis of $\mathfrak{su}(N)$.
+
+\begin{lemma}[Exact quadratic Casimir and Ricci curvature]
+\label{lem:casimir}
+For every $N \ge 2$ and every $\langle\cdot,\cdot\rangle_{\HS}$-orthonormal basis $\{T^a\}_{a=1}^{N^2-1}$ of $\mathfrak{su}(N)$,
+\begin{equation}
+  \sum_{a=1}^{N^2-1} (T^a)^2 = -\frac{N^2 - 1}{N}\,I_N, \qquad \Ric_{\mathrm{SU}(N)}(X, X) = \frac{N}{2}\|X\|_{\HS}^2 \quad \forall X \in \mathfrak{su}(N).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For any $U \in \mathrm{SU}(N)$, $\{U T^a U^\dagger\}$ is again an orthonormal basis of $\mathfrak{su}(N)$, so $C := \sum_{a=1}^{N^2-1}(T^a)^2$ commutes with all of $\mathrm{SU}(N)$. By Schur's lemma on the irreducible fundamental representation $\mathbb{C}^N$, $C = c I_N$. Taking the trace gives $N c = \sum_{a=1}^{N^2-1}\Tr((T^a)^2) = -\sum_{a=1}^{N^2-1}\|T^a\|_{\HS}^2 = -(N^2 - 1)$, whence $c = -(N^2 - 1)/N$.
+For the Ricci curvature of a compact semisimple Lie group with bi-invariant metric, $\Ric(X,X) = -\frac{1}{4}\Tr_{\mathfrak{su}(N)}(\ad_X^2) = -\frac{1}{4}B(X,X)$, where $B$ is the Killing form. For $\mathfrak{su}(N)$, $B(X,Y) = 2N\Tr(XY) = -2N\langle X,Y\rangle_{\HS}$, giving $\Ric_{\mathrm{SU}(N)}(X,X) = \frac{N}{2}\|X\|_{\HS}^2$.
+\end{proof}
+
+For each plaquette $p \in P$ with oriented boundary $(e_1, e_2, e_3^{-1}, e_4^{-1})$, let $U_p(V) = V_{e_1} V_{e_2} V_{e_3}^\dagger V_{e_4}^\dagger$ and define the local plaquette energy density and total Wilson action~\cite{Wilson1974} by
+\begin{equation}
+  E_p(V) := 1 - \frac{1}{N}\RePart\Tr(U_p(V)) \in [0, 2], \qquad S_W(V) := \sum_{p \in P} E_p(V) \in [0, 2|P|].
+\end{equation}
+The planar-scaled L\"uscher lattice Yang--Mills gradient flow (Wilson flow)~\cite{Luscher2010Flow} is the global smooth flow $\Phi_\tau : M \to M$ ($\tau \in \mathbb{R}$) generated by the Riemannian gradient vector field $-N\nabla S_W$:
+\begin{equation}
+\label{eq:wilson_flow}
+  \frac{d V_e(\tau)}{d\tau} = -N\bigl(\nabla_e S_W(V(\tau))\bigr)V_e(\tau), \qquad V(0) = V_0 \in \mathrm{SU}(N)^{|E|},
+\end{equation}
+where $\nabla_e S_W(V) \in \mathfrak{su}(N)$ satisfies $\langle \nabla_e S_W(V), X_e\rangle_{\HS} = \left.\frac{d}{ds} S_W(e^{s X_e}V_e, V_{\setminus e})\right|_{s=0}$ for all $X_e \in \mathfrak{su}(N)$. Explicitly, letting $W_{p,e}$ be the staple of plaquette $p$ relative to link $e$ with $U_p = V_e W_{p,e}$ (when $e$ traverses $p$ positively) or $U_p = V_e^\dagger \widetilde{W}_{p,e}$ (negatively), we have $\nabla_e S_W(V) = \frac{1}{N}\sum_{p \ni e}\Proj_{\mathfrak{su}(N)}(U_{p,e})$, where $U_{p,e} = V_e W_{p,e}$ on positively traversed edges and $U_{p,e} = V_e \widetilde{W}_{p,e}^\dagger$ on reversed edges, with $\Proj_{\mathfrak{su}(N)}(A) = \frac{1}{2}(A - A^\dagger) - \frac{1}{2N}\Tr(A - A^\dagger)I_N$. Because $M$ is compact and $S_W \in C^\infty(M)$, $\Phi_\tau$ is a global $1$-parameter group of smooth diffeomorphisms satisfying exact monotonic energy dissipation:
+\begin{equation}
+\label{eq:dissipation}
+  \frac{d}{d\tau} S_W\bigl(V(\tau)\bigr) = -N\|\nabla S_W(V(\tau))\|_{\HS}^2 \le 0.
+\end{equation}
+Note that our time parameter $\tau$ is normalized so that the planar $N\to\infty$ flow speed is $O(1)$: in the weak-coupling continuum limit $V_e = e^{a A_e}$, \eqref{eq:wilson_flow} reduces to $\partial_\tau A_\mu = D_\nu F_{\nu\mu}$ with unit coefficient, matching L\"uscher's continuum flow $\partial_t B_\mu = D_\nu G_{\nu\mu}$~\cite{Luscher2010Flow} at $t_{\mathrm{L\ddot{u}scher}} = a^2\tau$.
+
+\begin{theorem}[Exact Laplace--Beltrami Liouville identity and Jacobian bounds]
+\label{thm:liouville}
+Let $\Lambda$ be a finite periodic torus $\mathbb{T}_L^d$ ($L \ge 2$) or open hypercubic box ($|P| \ge 1$) with $d \ge 2$, and let $\Delta_{\mathrm{LB}} f(V) := \sum_{e\in E}\sum_{a=1}^{N^2-1} \left.\frac{d^2}{ds^2} f(e^{sT^a}V_e, V_{\setminus e})\right|_{s=0}$ be the Riemannian Laplace--Beltrami operator on $\mathrm{SU}(N)^{|E|}$. Then:
+\begin{enumerate}
+  \item For every $N \ge 2$ and every $V \in \mathrm{SU}(N)^{|E|}$,
+  \begin{equation}
+  \label{eq:liouville_lap}
+    N\Delta_{\mathrm{LB}} S_W(V) = 4(N^2 - 1)\bigl(|P| - S_W(V)\bigr).
+  \end{equation}
+  \item For every $\tau \ge 0$ and every $V_0 \in \mathrm{SU}(N)^{|E|}$, the Haar Jacobian determinant $J_\tau(V_0) := |\det d\Phi_\tau(V_0)|$ satisfies the exact Liouville integral identity
+  \begin{equation}
+  \label{eq:liouville_jac}
+    \ln J_\tau(V_0) = -4(N^2 - 1)\int_0^\tau \Bigl(|P| - S_W\bigl(\Phi_s(V_0)\bigr)\Bigr)\,ds.
+  \end{equation}
+  \item Consequently, for all $V_0 \in \mathrm{SU}(N)^{|E|}$ and all $\tau \ge 0$,
+  \begin{equation}
+  \label{eq:jac_bounds}
+    -4(N^2 - 1)|P|\tau \;\le\; \ln J_\tau(V_0) \;\le\; 4(N^2 - 1)\bigl(S_W(V_0) - |P|\bigr)\tau \;\le\; 4(N^2 - 1)|P|\tau.
+  \end{equation}
+  In particular, on the positive-plaquette basin $\{V_0 : S_W(V_0) \le |P|\}$ (which is positively invariant under $\Phi_\tau$ by~\eqref{eq:dissipation}), the Wilson flow is volume-non-expanding ($J_\tau(V_0) \le 1$ for all $\tau \ge 0$), and strictly volume-contracting ($J_\tau(V_0) < 1$ for all $\tau > 0$) whenever $S_W(V_0) < |P|$ or $V_0$ is non-stationary on $S_W(V_0) = |P|$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Fix a single plaquette $p \in P$ with oriented edges $(e_1, e_2, e_3^{-1}, e_4^{-1})$, which are four distinct links on any hypercubic lattice $\Lambda$ with side lengths $L \ge 2$ (or on any open box). Varying a single edge $e_k$ ($k \in \{1,2\}$) via $V_{e_k}(s) = e^{s T^a}V_{e_k}$ gives $U_p(s) = A e^{s T^a} B$ with $AB = U_p$, so
+\[
+  \left.\frac{d^2}{ds^2} E_p(V(s))\right|_{s=0} = -\frac{1}{N}\RePart\Tr\!\bigl(A (T^a)^2 B\bigr) = -\frac{1}{N}\RePart\Tr\!\bigl((T^a)^2 B A\bigr).
+\]
+For reversed edges $k \in \{3,4\}$, $V_{e_k}(s)^\dagger = V_{e_k}^\dagger e^{-s T^a}$, whose second derivative at $s = 0$ is $+V_{e_k}^\dagger (T^a)^2$, yielding the same expression $-\frac{1}{N}\RePart\Tr((T^a)^2 \widetilde{B}\widetilde{A})$ with $\Tr(\widetilde{B}\widetilde{A}) = \Tr(U_p)$. Summing over $a = 1,\dots,N^2-1$ and applying Lemma~\ref{lem:casimir} gives, for each of the four edges $e_k$ of $p$,
+\[
+  \sum_{a=1}^{N^2-1} \left.\frac{d^2}{ds^2} E_p(e^{s T^a}V_{e_k}, V_{\setminus e_k})\right|_{s=0} = -\frac{1}{N}\RePart\Tr\!\left(-\frac{N^2-1}{N} U_p\right) = \frac{N^2 - 1}{N}\bigl(1 - E_p(V)\bigr).
+\]
+Summing over the $4$ edges of $p$ and over all $p \in P$, and multiplying by $N$, proves~\eqref{eq:liouville_lap}.
+
+By Liouville's formula on a Riemannian manifold equipped with its Riemannian volume (bi-invariant Haar measure), the divergence of the gradient vector field $-N\nabla S_W$ is $\operatorname{div}(-N\nabla S_W) = -N\Delta_{\mathrm{LB}} S_W$, so along the flow $\frac{d}{d\tau}\ln J_\tau(V_0) = -N\Delta_{\mathrm{LB}} S_W(\Phi_\tau(V_0)) = -4(N^2-1)(|P| - S_W(\Phi_\tau(V_0)))$. Integrating over $[0,\tau]$ with $J_0(V_0) = 1$ gives~\eqref{eq:liouville_jac}. Finally, since $0 \le S_W(\Phi_s(V_0)) \le S_W(V_0) \le 2|P|$ for all $s \ge 0$ by~\eqref{eq:dissipation}, substituting these inequalities into~\eqref{eq:liouville_jac} immediately yields~\eqref{eq:jac_bounds}.
+\end{proof}
+
+\begin{theorem}[$N$-independent Riemannian Hessian bound and two-sided Lipschitz envelopes]
+\label{thm:lipschitz}
+Let $\Lambda$ be any finite $d$-dimensional hypercubic lattice ($d \ge 2$) and $N \ge 2$.
+\begin{enumerate}
+  \item For every $V \in \mathrm{SU}(N)^{|E|}$ and every tangent vector $X = (X_e)_{e\in E} \in \mathfrak{su}(N)^{|E|}$, the Riemannian Hessian of $N S_W$ satisfies
+  \begin{equation}
+  \label{eq:hess_bound}
+    \bigl|\langle X, (N\Hess S_W(V)) X\rangle_{\HS}\bigr| \;\le\; 8(d - 1)\,\|X\|_{\HS}^2.
+  \end{equation}
+  \item For every $\tau \ge 0$, every $V \in \mathrm{SU}(N)^{|E|}$, and every $X \in T_V M$, the differential $d\Phi_\tau(V) : T_V M \to T_{\Phi_\tau(V)} M$ satisfies the volume- and $N$-uniform two-sided enclosure
+  \begin{equation}
+  \label{eq:lip_enclosure}
+    e^{-8(d-1)\tau}\,\|X\|_{\HS} \;\le\; \|d\Phi_\tau(V)[X]\|_{\HS} \;\le\; e^{8(d-1)\tau}\,\|X\|_{\HS}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because the bi-invariant metric on $\mathrm{SU}(N)^{|E|}$ has geodesics $\gamma_X(s) = (e^{s X_e}V_e)_{e\in E}$, the symmetric Riemannian Hessian bilinear form is given by $\langle X, (\Hess S_W(V))X\rangle_{\HS} = \left.\frac{d^2}{ds^2} S_W(\gamma_X(s))\right|_{s=0}$. Fix a plaquette $p \in P$ with oriented edges $(e_1, e_2, e_3^{-1}, e_4^{-1})$. Writing
+\[
+  U_p(\gamma_X(s)) = e^{s X_{e_1}} V_{e_1} e^{s X_{e_2}} V_{e_2} V_{e_3}^\dagger e^{-s X_{e_3}} V_{e_4}^\dagger e^{-s X_{e_4}} = e^{s Y_1} e^{s Y_2} e^{s Y_3} e^{s Y_4} U_p(V),
+\]
+where $Y_1 = X_{e_1}$, $Y_2 = V_{e_1} X_{e_2} V_{e_1}^\dagger$, $Y_3 = -(V_{e_1}V_{e_2}V_{e_3}^\dagger)X_{e_3}(V_{e_1}V_{e_2}V_{e_3}^\dagger)^\dagger$, and $Y_4 = -U_p(V) X_{e_4} U_p(V)^\dagger$, unitary invariance of $\|\cdot\|_{\HS}$ gives $\|Y_k\|_{\HS} = \|X_{e_k}\|_{\HS}$ for $k = 1,2,3,4$. Differentiating twice at $s = 0$ yields
+\[
+  \left.\frac{d^2}{ds^2} E_p(\gamma_X(s))\right|_{s=0} = -\frac{1}{N}\RePart\Tr\!\left(\left(\sum_{k=1}^4 Y_k^2 + 2\sum_{1 \le j < k \le 4} Y_j Y_k\right) U_p(V)\right).
+\]
+For any matrices $A, B \in \mathbb{C}^{N\times N}$ and unitary $U_p$, Cauchy--Schwarz in the Hilbert--Schmidt inner product yields $|\RePart\Tr(A B U_p)| = |\langle A^\dagger, B U_p\rangle_{\HS}| \le \|A\|_{\HS}\|B U_p\|_{\HS} = \|A\|_{\HS}\|B\|_{\HS}$. Applying this to every term and then the elementary inequality $(\sum_{k=1}^4 a_k)^2 \le 4\sum_{k=1}^4 a_k^2$ gives
+\[
+  \left|\left.\frac{d^2}{ds^2} E_p(\gamma_X(s))\right|_{s=0}\right| \le \frac{1}{N}\left(\sum_{k=1}^4 \|X_{e_k}\|_{\HS}\right)^2 \le \frac{4}{N}\sum_{e \in \partial p} \|X_e\|_{\HS}^2.
+\]
+Multiplying by $N$ and summing over all $p \in P$, each edge $e \in E$ is incident to at most $2(d-1)$ plaquettes (exactly $2(d-1)$ on $\mathbb{T}_L^d$), so
+\[
+  \bigl|\langle X, (N\Hess S_W(V))X\rangle_{\HS}\bigr| \le 4\sum_{p \in P}\sum_{e \in \partial p}\|X_e\|_{\HS}^2 \le 8(d-1)\sum_{e \in E}\|X_e\|_{\HS}^2 = 8(d-1)\|X\|_{\HS}^2,
+\]
+proving~\eqref{eq:hess_bound}.
+
+For part~(2), let $J(\tau) := d\Phi_\tau(V)[X] \in T_{\Phi_\tau(V)}M$. Along the integral curve $V(\tau) = \Phi_\tau(V)$ of $\dot{V} = -N\nabla S_W(V)$, the covariant variational equation is $\frac{D}{d\tau} J(\tau) = -(N\Hess S_W(V(\tau)))J(\tau)$. Since the Levi-Civita connection is metric-compatible,
+\[
+  \frac{d}{d\tau}\|J(\tau)\|_{\HS}^2 = 2\left\langle J(\tau), \frac{D}{d\tau} J(\tau)\right\rangle_{\HS} = -2\bigl\langle J(\tau), (N\Hess S_W(V(\tau)))J(\tau)\bigr\rangle_{\HS}.
+\]
+By~\eqref{eq:hess_bound}, $-16(d-1)\|J(\tau)\|_{\HS}^2 \le \frac{d}{d\tau}\|J(\tau)\|_{\HS}^2 \le 16(d-1)\|J(\tau)\|_{\HS}^2$. Integrating over $[0,\tau]$ via Gr\"onwall's lemma and taking square roots yields~\eqref{eq:lip_enclosure}.
+\end{proof}
+
+\section{Exact Closed-Form $2$D $\mathrm{SU}(2)$ Haar Flow and Trivializing-Map Bounds}
+\label{sec:2d_exact}
+
+Consider first a single $\mathrm{SU}(2)$ plaquette ($|P| = 1$, four links $V_1, V_2, V_3, V_4 \in \mathrm{SU}(2)$) with Wilson action $S_p(V) = 1 - \frac{1}{2}\RePart\Tr(U_p) = 1 - \cos\theta$, where $\theta \in [0,\pi]$ is the conjugacy class angle of $U_p = V_1 V_2 V_3^\dagger V_4^\dagger = \cos\theta\,I_2 + i\sin\theta(\mathbf{n}\cdot\vec{\sigma})$.
+
+\begin{theorem}[Exact $2$D $\mathrm{SU}(2)$ Haar-initialized flow and trivializing-map free-energy bound]
+\label{thm:2d_exact}
+Let $\varphi_\tau : \mathrm{SU}(2) \to \mathrm{SU}(2)$ be the induced plaquette map of the exact single-plaquette Wilson flow~\eqref{eq:wilson_flow} at $N = 2$, let $\mu_\tau^{(1)} := (\varphi_\tau)_*\mu_{\mathrm{Haar}}^{(1)}$ be its pushforward of normalized Haar measure on $\mathrm{SU}(2)$, and set $x := e^{-4\tau} \in (0, 1]$. Then:
+\begin{enumerate}
+  \item Along every trajectory, the class angle $\theta(\tau)$ satisfies $\dot{\theta} = -4\sin\theta$, solved explicitly by
+  \begin{equation}
+  \label{eq:exact_theta}
+    \tan\!\left(\frac{\theta(\tau)}{2}\right) = x\,\tan\!\left(\frac{\theta_0}{2}\right), \qquad \frac{d\mu_\tau^{(1)}}{d\mu_{\mathrm{Haar}}^{(1)}}(\theta) = \left(\frac{2x}{(1+x^2) - (1-x^2)\cos\theta}\right)^3.
+  \end{equation}
+  \item The Haar-initialized flowed energy $E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau) := \mathbb{E}_{\mu_{\mathrm{Haar}}^{(1)}}[1 - \cos\theta(\tau)]$ and relative entropy $D_{\KL}(\mu_\tau^{(1)}\|\mu_{\mathrm{Haar}}^{(1)})$ admit the exact closed forms
+  \begin{align}
+    E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau) &= \frac{2x^2(3 + x)}{(1 + x)^3}, \label{eq:eflow_closed} \\
+    D_{\KL}\bigl(\mu_\tau^{(1)}\|\mu_{\mathrm{Haar}}^{(1)}\bigr) &= 12\tau - 6\ln\!\left(\frac{2}{1+x}\right) + \frac{3}{2}\left(\frac{1-x}{1+x}\right)^2. \label{eq:kl_closed}
+  \end{align}
+  \item On any finite open $2$D lattice $\Lambda$ with $|P| \ge 1$ plaquettes and maximal spanning tree $T \subset E$, lifting $\varphi_\tau^{\otimes |P|}$ via the unit-Jacobian tree map $\mathcal{F}_T : \mathrm{SU}(2)^{|T|} \times \mathrm{SU}(2)^{|P|} \to \mathrm{SU}(2)^{|E|}$ gives a global smooth trivializing diffeomorphism $\widetilde{\Psi}_\tau$ on $\mathrm{SU}(2)^{|E|}$ whose pushforward $\mu_\tau^{2\mathrm{D}} := (\widetilde{\Psi}_\tau)_*\mu_{\mathrm{Haar}}$ satisfies the exact all-coupling Gibbs--Donsker--Varadhan free-energy lower bound
+  \begin{equation}
+  \label{eq:triv_lb}
+    f_{2\mathrm{D}}^W(\beta) := \frac{1}{|P|}\ln Z_\Lambda^{2\mathrm{D}}(\beta) = \ln\!\left(\frac{2 I_1(\beta)}{\beta}\right) \;\ge\; \beta\bigl(1 - E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau)\bigr) - D_{\KL}\bigl(\mu_\tau^{(1)}\|\mu_{\mathrm{Haar}}^{(1)}\bigr)
+  \end{equation}
+  for every $\beta \ge 0$ and every $\tau \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), on a single $\mathrm{SU}(2)$ plaquette $S_p(V) = 1 - \frac{1}{2}\RePart\Tr(U_p)$, the gradient on each of the four links satisfies $\nabla_{e_k} S_p = \frac{1}{2}\Proj_{\mathfrak{su}(2)}(U_{p,e_k}) = \frac{i}{2}\sin\theta(\mathbf{n}_k\cdot\vec{\sigma})$ (with unit vectors $\mathbf{n}_k \in S^2$ conjugate to $\mathbf{n}$), so $\|\nabla_{e_k} S_p\|_{\HS}^2 = \frac{1}{4}\sin^2\theta\Tr(I_2) = \frac{1}{2}\sin^2\theta$ and the induced plaquette holonomy satisfies the autonomous $\mathrm{Ad}$-equivariant smooth ODE $\dot{U}_p = -4\Proj_{\mathfrak{su}(2)}(U_p)U_p$ on $\mathrm{SU}(2)$ (preserving the axis $\mathbf{n}$ and fixing $\pm I_2$, thereby defining the global smooth diffeomorphism $\varphi_\tau$). Summing over the $4$ links gives $\|\nabla S_p\|_{\HS}^2 = 2\sin^2\theta$. By~\eqref{eq:dissipation} with $N = 2$,
+\[
+  \sin\theta\,\frac{d\theta}{d\tau} = \frac{dS_p}{d\tau} = -2\|\nabla S_p\|_{\HS}^2 = -4\sin^2\theta \implies \frac{d\theta}{d\tau} = -4\sin\theta.
+\]
+Separating variables gives $\tan(\theta(\tau)/2) = e^{-4\tau}\tan(\theta_0/2) = x\tan(\theta_0/2)$. Inverting via $t_0 = t/x$ ($t = \tan(\theta/2)$) gives both $\frac{d\theta_0}{d\theta} = \frac{x(1+t^2)}{x^2+t^2}$ and $\frac{\sin\theta_0}{\sin\theta} = \frac{x(1+t^2)}{x^2+t^2}$. Since the $\mathrm{SU}(2)$ Weyl Haar density is $\frac{2}{\pi}\sin^2\theta\,d\theta$, the pushforward Radon--Nikodym derivative is
+\[
+  \rho_\tau(\theta) := \frac{d\mu_\tau^{(1)}}{d\mu_{\mathrm{Haar}}^{(1)}}(\theta) = \frac{\sin^2\theta_0}{\sin^2\theta}\frac{d\theta_0}{d\theta} = \left(\frac{x(1+t^2)}{x^2+t^2}\right)^3 = \left(\frac{2x}{(1+x^2) - (1-x^2)\cos\theta}\right)^3.
+\]
+
+For~\eqref{eq:eflow_closed}, set $r := \frac{1-x}{1+x} \in [0, 1)$. Using $1 - \cos\theta(\tau) = \frac{2x^2\tan^2(\theta_0/2)}{1 + x^2\tan^2(\theta_0/2)} = \frac{2x^2(1-\cos\theta_0)}{(1+x^2)+(1-x^2)\cos\theta_0}$ and dividing numerator and denominator by $2/(1+r)^2$ yields
+\[
+  1 - \cos\theta(\tau) = \frac{(1-r)^2(1-\cos\theta_0)}{1 + r^2 + 2r\cos\theta_0} = \frac{1-r}{1+r}\cdot\frac{1-r^2}{1 + r^2 + 2r\cos\theta_0}\,(1-\cos\theta_0).
+\]
+Expanding the Poisson kernel $\frac{1-r^2}{1+r^2+2r\cos\theta_0} = 1 + 2\sum_{n=1}^\infty (-r)^n\cos(n\theta_0)$ (converging uniformly on $[0,\pi]$ for $r \in [0,1)$) and noting the exact four-harmonic trigonometric identity
+\[
+  (1 - \cos\theta_0)\sin^2\theta_0 = \frac{1}{2} - \frac{1}{4}\cos\theta_0 - \frac{1}{2}\cos(2\theta_0) + \frac{1}{4}\cos(3\theta_0),
+\]
+orthogonality of $\{\cos(n\theta_0)\}_{n\ge 0}$ on $[0,\pi]$ ($\frac{2}{\pi}\int_0^\pi 1\,d\theta_0 = 2$, $\frac{2}{\pi}\int_0^\pi \cos(m\theta_0)\cos(n\theta_0)\,d\theta_0 = \delta_{mn}$ for $n \ge 1$) evaluates the Haar integral in one line:
+\[
+  E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau) = \frac{1-r}{1+r}\left(1 + \frac{r}{2} - r^2 - \frac{r^3}{2}\right) = \frac{(1-r)^2(2+r)}{2} = \frac{2x^2(3+x)}{(1+x)^3}.
+\]
+
+For~\eqref{eq:kl_closed}, the pushforward density satisfies $\rho_\tau(\varphi_\tau(U_p(V_0))) = J_\tau(V_0)^{-1}$ along every trajectory of the single-plaquette flow. Applying Theorem~\ref{thm:liouville} with $|P| = 1$ and $N = 2$ (so $4(N^2-1) = 12$) gives
+\[
+  D_{\KL}\bigl(\mu_\tau^{(1)}\|\mu_{\mathrm{Haar}}^{(1)}\bigr) = \mathbb{E}_{\mu_{\mathrm{Haar}}^{(1)}}\bigl[-\ln J_\tau(V_0)\bigr] = 12\int_0^\tau \bigl(1 - E_{\mathrm{flow}}^{2\mathrm{D}}(0, s)\bigr)\,ds.
+\]
+Changing variables to $u = e^{-4s} \in [x, 1]$ ($12\,ds = -3\,du/u$) and applying the exact partial-fraction identity
+\[
+  \frac{1 - 2u^2(3+u)/(1+u)^3}{u} = \frac{1 + 3u - 3u^2 - u^3}{u(1+u)^3} = \frac{1}{u} - \frac{2}{1+u} - \frac{2}{(1+u)^2} + \frac{4}{(1+u)^3}
+\]
+(whose numerator identity is checked symbolically in our Lean~4 kernel), direct integration over $u \in [x, 1]$ gives
+\[
+  D_{\KL}\bigl(\mu_\tau^{(1)}\|\mu_{\mathrm{Haar}}^{(1)}\bigr) = 3\left[\ln u - 2\ln(1+u) + \frac{2}{1+u} - \frac{2}{(1+u)^2}\right]_x^1 = 12\tau - 6\ln\!\left(\frac{2}{1+x}\right) + \frac{3}{2}\left(\frac{1-x}{1+x}\right)^2.
+\]
+
+Finally, for part~(3), on any open $2$D lattice $\Lambda$ with maximal spanning tree $T \subset E$, we have $|E \setminus T| = |P|$, and the classical Migdal change of variables $\mathcal{F}_T$~\cite{Migdal1975} expresses the $|P|$ co-tree links uniquely in terms of the tree links and the $|P|$ plaquette holonomies $\{U_p\}_{p\in P}$ with unit Jacobian, pushing forward Haar measure on $\mathrm{SU}(2)^{|E|}$ to the exact product Haar measure on $\mathrm{SU}(2)^{|T|} \times \mathrm{SU}(2)^{|P|}$ and factorizing $Z_\Lambda^{2\mathrm{D}}(\beta) = \int \exp(\beta\sum_{p\in P}\frac{1}{2}\RePart\Tr U_p)\,dV = (2 I_1(\beta)/\beta)^{|P|}$. Defining $\widetilde{\Psi}_\tau := \mathcal{F}_T \circ (\mathrm{id}_{\mathrm{SU}(2)^{|T|}} \times \varphi_\tau^{\otimes |P|}) \circ \mathcal{F}_T^{-1}$ yields a global diffeomorphism whose pushforward $\mu_\tau^{2\mathrm{D}} = (\widetilde{\Psi}_\tau)_*\mu_{\mathrm{Haar}}$ has independent plaquette marginals $\mu_\tau^{(1)}$, hence $\mathbb{E}_{\mu_\tau^{2\mathrm{D}}}[\sum_{p\in P}\frac{1}{2}\RePart\Tr U_p] = |P|(1 - E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau))$ and $D_{\KL}(\mu_\tau^{2\mathrm{D}}\|\mu_{\mathrm{Haar}}) = |P|\,D_{\KL}(\mu_\tau^{(1)}\|\mu_{\mathrm{Haar}}^{(1)})$. Applying the Gibbs--Donsker--Varadhan variational inequality $\ln Z_\Lambda^{2\mathrm{D}}(\beta) \ge \mathbb{E}_{\nu}[\beta\sum_p \frac{1}{2}\RePart\Tr U_p] - D_{\KL}(\nu\|\mu_{\mathrm{Haar}})$ to $\nu = \mu_\tau^{2\mathrm{D}}$ and dividing by $|P|$ yields~\eqref{eq:triv_lb}.
+\end{proof}
+
+\begin{remark}[Maximal-tree trivializing flow $\widetilde{\Psi}_\tau$ versus coupled multi-plaquette link flow $\Phi_\tau$]
+\label{rem:2d_coupling}
+On a single plaquette ($|P| = 1$) or on any tree-like $2$-complex whose plaquettes share at most vertices, $\widetilde{\Psi}_\tau$ agrees with the unconstrained link-variable Wilson flow $\Phi_\tau$ up to a $\tau$-dependent gauge transformation---equivalently, $\widetilde{\Psi}_\tau$ and $\Phi_\tau$ induce identical plaquette holonomies and identical pushforward measures of Haar measure (as diffeomorphisms on $\mathrm{SU}(2)^{|E|}$, $\widetilde{\Psi}_\tau$ fixes the tree links $T$ while $\Phi_\tau$ evolves all four links of every plaquette). On a multi-plaquette $2$D lattice, adjacent plaquettes share interior links, so $\Phi_\tau$ couples neighboring plaquettes during the flow whereas $\widetilde{\Psi}_\tau$ acts diagonally in the maximal-tree plaquette coordinates. Theorems~\ref{thm:liouville}, \ref{thm:lipschitz}, and~\ref{thm:lsi} apply directly to the \emph{exact, unconstrained, coupled link-variable Wilson flow $\Phi_\tau$} in every dimension $d \ge 2$ on arbitrary periodic tori $\mathbb{T}_L^d$ ($L \ge 2$) or open boxes ($|P| \ge 1$).
+\end{remark}
+
+\section{Pushforward Log-Sobolev Inequality and $O(1/N^2)$ Flowed Energy Concentration}
+\label{sec:lsi}
+
+We now combine Theorem~\ref{thm:lipschitz} with the Bakry--\'Emery curvature-dimension criterion~\cite{BakryEmery1985,BakryGentilLedoux2014} to obtain volume-uniform non-perturbative concentration and $O(1/N^2)$ planar variance bounds for the exact coupled Wilson flow $\Phi_\tau$ in $d \ge 2$. Consider the planar-scaled $\mathrm{SU}(N)$ Wilson gauge measure at coupling $\beta = \gamma N^2$ ($\gamma \ge 0$),
+\begin{equation}
+\label{eq:wilson_gibbs}
+  d\mu_\beta(V) := \frac{1}{Z_\Lambda(\beta)}\,e^{-\gamma N^2 S_W(V)}\,dV,
+\end{equation}
+and let $\mu_\tau := (\Phi_\tau)_*\mu_\beta$ denote the exact probability distribution of the flowed gauge field $V(\tau) = \Phi_\tau(V_0)$ at flow time $\tau \ge 0$. Recall that a probability measure $\nu$ on $M$ satisfies the logarithmic Sobolev inequality $\mathrm{LSI}(\rho)$ ($\rho > 0$) if for every smooth $f \in C^\infty(M)$,
+\begin{equation}
+  \Ent_\nu(f^2) := \int f^2 \ln\!\left(\frac{f^2}{\int f^2\,d\nu}\right)\,d\nu \;\le\; \frac{2}{\rho}\int \|\nabla f\|_{\HS}^2\,d\nu.
+\end{equation}
+
+\begin{theorem}[Volume-uniform pushforward LSI, Herbst concentration, and $O(1/N^2)$ variance bound]
+\label{thm:lsi}
+Let $\Lambda$ be any finite periodic torus $\mathbb{T}_L^d$ ($L \ge 2$) or open hypercubic box ($|P| \ge 1$) with $d \ge 2$, let $N \ge 2$, and suppose the 't~Hooft coupling parameter satisfies $0 \le \gamma < \frac{1}{16(d-1)}$, so that
+\begin{equation}
+\label{eq:kappa0}
+  \kappa_0(d, \gamma) := \frac{1}{2} - 8(d - 1)\gamma \;>\; 0.
+\end{equation}
+Then for every flow time $\tau \ge 0$:
+\begin{enumerate}
+  \item \textbf{Pushforward Log-Sobolev inequality:} The exact flowed gauge measure $\mu_\tau = (\Phi_\tau)_*\mu_\beta$ satisfies $\mathrm{LSI}(\rho_{\mathrm{LS}}(\tau))$ with volume-uniform constant
+  \begin{equation}
+  \label{eq:push_lsi}
+    \rho_{\mathrm{LS}}(\tau) \;\ge\; N\,\kappa_0(d,\gamma)\,e^{-16(d-1)\tau} \qquad \text{(equivalently } N C_{\mathrm{LSI}}(\tau) := \frac{N}{\rho_{\mathrm{LS}}(\tau)} \le \frac{e^{16(d-1)\tau}}{\kappa_0(d,\gamma)}\text{)}.
+  \end{equation}
+  \item \textbf{$O(1/N^2)$ variance bound for L\"uscher's flowed action density:} For every plaquette $p \in P$, the dimensionless flowed observable $\tau^2 E_p$ satisfies
+  \begin{equation}
+  \label{eq:var_t2e}
+    N^2 \Var_{\mu_\tau}\!\bigl(\tau^2 E_p\bigr) \;\le\; \frac{4\tau^4 e^{16(d-1)\tau}}{\kappa_0(d,\gamma)}.
+  \end{equation}
+  \item \textbf{Sub-Gaussian Herbst concentration:} For every plaquette $p \in P$ and every $\delta > 0$,
+  \begin{equation}
+  \label{eq:herbst}
+    \mathbb{P}_{\mu_\tau}\!\Bigl(\bigl|E_p - \mathbb{E}_{\mu_\tau}[E_p]\bigr| \ge \delta\Bigr) \;\le\; 2\exp\!\bigl(-c_H(d,\gamma,\tau)\,N^2 \delta^2\bigr), \qquad c_H(d,\gamma,\tau) := \frac{\kappa_0(d,\gamma)\,e^{-16(d-1)\tau}}{8}.
+  \end{equation}
+  Moreover, for any observable $F \in C^\infty(M)$ with Lipschitz constant $L_F = \sup_V \|\nabla F(V)\|_{\HS}$, $\Var_{\mu_\tau}(F) \le \frac{L_F^2 e^{16(d-1)\tau}}{N\kappa_0(d,\gamma)}$ and $\mathbb{P}_{\mu_\tau}(|F - \mathbb{E}_{\mu_\tau}[F]| \ge \delta) \le 2\exp(-\rho_{\mathrm{LS}}(\tau)\delta^2/(2L_F^2))$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For the unflowed measure $d\mu_\beta \propto e^{-H(V)}dV$ with $H(V) = \gamma N^2 S_W(V) = \gamma N \cdot (N S_W(V))$, Lemma~\ref{lem:casimir} and Theorem~\ref{thm:lipschitz}(1) yield the exact Bakry--\'Emery curvature lower bound
+\[
+  \Ric_M + \Hess H(V) \;\ge\; \left(\frac{N}{2} - 8(d-1)\gamma N\right) I \;=\; N\,\kappa_0(d,\gamma)\,I \;>\; 0 \qquad \forall V \in M.
+\]
+By the Bakry--\'Emery theorem~\cite{BakryEmery1985,BakryGentilLedoux2014}, $\mu_\beta$ satisfies $\mathrm{LSI}(\rho_0)$ with $\rho_0 := N\kappa_0(d,\gamma)$.
+
+Now let $g \in C^\infty(M)$ and set $f := g \circ \Phi_\tau \in C^\infty(M)$. By definition of the pushforward measure $\mu_\tau = (\Phi_\tau)_*\mu_\beta$, $\Ent_{\mu_\tau}(g^2) = \Ent_{\mu_\beta}(f^2)$. By the chain rule and Theorem~\ref{thm:lipschitz}(2),
+\[
+  \begin{aligned} \|\nabla f(V)\|_{\HS} &= \|(d\Phi_\tau(V))^*\nabla g(\Phi_\tau(V))\|_{\HS} \\ &\le \|d\Phi_\tau(V)\|_{\op}\,\|\nabla g(\Phi_\tau(V))\|_{\HS} \le e^{8(d-1)\tau}\|\nabla g(\Phi_\tau(V))\|_{\HS}. \end{aligned}
+\]
+Substituting into $\mathrm{LSI}(\rho_0)$ for $f$ yields
+\[
+  \Ent_{\mu_\tau}(g^2) \le \frac{2}{\rho_0} e^{16(d-1)\tau} \int \|\nabla g(\Phi_\tau(V))\|_{\HS}^2\,d\mu_\beta(V) = \frac{2}{\rho_0 e^{-16(d-1)\tau}}\int \|\nabla g\|_{\HS}^2\,d\mu_\tau,
+\]
+proving~\eqref{eq:push_lsi}.
+
+To prove~\eqref{eq:var_t2e} and~\eqref{eq:herbst}, compute the exact Hilbert--Schmidt gradient norm of a single plaquette observable $E_p(V) = 1 - \frac{1}{N}\RePart\Tr(U_p(V))$. For each of the four edges $e_k \in \partial p$ and any $X_{e_k} \in \mathfrak{su}(N)$, Cauchy--Schwarz gives
+\[
+  \bigl|\langle \nabla_{e_k} E_p(V), X_{e_k}\rangle_{\HS}\bigr| = \frac{1}{N}\bigl|\RePart\Tr(Y_k U_p)\bigr| \le \frac{1}{N}\|X_{e_k}\|_{\HS}\|U_p\|_{\HS} = \frac{1}{\sqrt{N}}\|X_{e_k}\|_{\HS},
+\]
+since $\|U_p\|_{\HS} = \sqrt{\Tr(U_p^\dagger U_p)} = \sqrt{N}$. Hence $\|\nabla_{e_k} E_p(V)\|_{\HS}^2 \le 1/N$ for each of the four boundary links, and summing over $\partial p$ yields the sharp global Lipschitz bound
+\begin{equation}
+\label{eq:grad_ep}
+  \|\nabla E_p(V)\|_{\HS}^2 \;\le\; \frac{4}{N} \qquad \forall V \in M
+\end{equation}
+(equality is attained at $N = 2$, $\theta = \pi/2$). By standard consequences of $\mathrm{LSI}(\rho_{\mathrm{LS}}(\tau))$~\cite{Ledoux2001,BakryGentilLedoux2014}, $\mu_\tau$ satisfies both the Poincar\'e inequality $\Var_{\mu_\tau}(g) \le \rho_{\mathrm{LS}}(\tau)^{-1}\int \|\nabla g\|_{\HS}^2\,d\mu_\tau$ and Herbst's sub-Gaussian concentration bound $\mathbb{P}_{\mu_\tau}(|g - \mathbb{E}_{\mu_\tau}[g]| \ge \delta) \le 2\exp(-\rho_{\mathrm{LS}}(\tau)\delta^2/(2\|\nabla g\|_{\HS,\infty}^2))$. Applying the Poincar\'e inequality to $g = \tau^2 E_p$ (with $\|\nabla(\tau^2 E_p)\|_{\HS}^2 \le 4\tau^4/N$) and Herbst's inequality to $g = E_p$ (with $\|\nabla E_p\|_{\HS,\infty}^2 \le 4/N$) immediately yields~\eqref{eq:var_t2e} and~\eqref{eq:herbst}.
+\end{proof}
+
+\begin{remark}[Planar factorization of flowed Wilson loops]
+Because~\eqref{eq:var_t2e}--\eqref{eq:herbst} hold with constants strictly independent of the lattice volume $|\Lambda|$ and the color rank $N$, Theorem~\ref{thm:lsi} establishes rigorous $O(1/N^2)$ large-$N$ planar factorization for flowed plaquette observables at all $\tau \ge 0$ in the Bakry--\'Emery regime $\gamma < \frac{1}{16(d-1)}$ (extending unflowed strong-coupling factorization results such as~\cite{Chatterjee2019} to arbitrary positive Wilson-flow times $\tau > 0$). For any simple (non-self-overlapping) flowed Wilson loop $W_\mathcal{C}(V) = \frac{1}{N}\RePart\Tr(\prod_{e\in\mathcal{C}} V_e)$ of perimeter $|\mathcal{C}|$, the same Cauchy--Schwarz bound yields $\|\nabla W_\mathcal{C}\|_{\HS}^2 \le |\mathcal{C}|/N$, hence $N^2\Var_{\mu_\tau}(W_\mathcal{C}) \le |\mathcal{C}|e^{16(d-1)\tau}/\kappa_0(d,\gamma)$ (for a closed walk traversing link $e$ with multiplicity $k_e$, $|\mathcal{C}|$ is replaced by $\sum_e k_e^2$).
+\end{remark}
+
+\section{Certified 140-Digit Benchmarks and Independent Verification}
+\label{sec:benchmarks}
+
+All $25$ quantitative certificates across Tables~\ref{tab:2d_flow}--\ref{tab:lsi} were computed by the Python certification script (\texttt{certify\_gradient\_flow.py}) in \texttt{mpmath.iv} at $140$-digit working and interval precision (\texttt{mp.mp.dps = 140}, \texttt{mp.iv.dps = 140}), using only self-contained series implementations of $\exp$, $\ln$, and $c_0(\beta;2) = 2 I_1(\beta)/\beta = \sum_{k=0}^\infty \frac{(\beta/2)^{2k}}{k!(k+1)!}$ with analytic tail enclosures (zero black-box special functions, zero numerical quadrature), and outward-rounded directly via \texttt{mp.floor}/\texttt{mp.ceil} to integer scale $10^{12}$ with zero IEEE-754 intermediate rounding. Tables~\ref{tab:2d_flow}--\ref{tab:lsi} display conservative $6$-decimal outward truncations (lower bounds rounded down, upper bounds rounded up).
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit benchmarks for the exact $2$D $\mathrm{SU}(2)$ Haar-initialized gradient flow and L\"uscher trivializing-map free-energy lower bound~\eqref{eq:triv_lb} (Theorem~\ref{thm:2d_exact}). Each exact column ($E_{\mathrm{flow}}^{2\mathrm{D}}$, $\tau^2 E_{\mathrm{flow}}^{2\mathrm{D}}$, $D_{\KL}$, $f_{2\mathrm{D}}^W$) and lower bound $f_{\mathrm{triv}}^{\mathrm{LB}}$ is independently floored from its $140$-digit interval at $10^{-6}$ (gap upper bounds are ceiled).}
+\label{tab:2d_flow}
+\small
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$\tau$ & $\beta$ & $E_{\mathrm{flow}}^{2\mathrm{D}}$ & $\tau^2 E_{\mathrm{flow}}^{2\mathrm{D}}$ & $D_{\KL}(\mu_\tau^{(1)}\|\mu_{\mathrm{Haar}}^{(1)})$ & $f_{\mathrm{triv}}^{\mathrm{LB}}$ & $f_{2\mathrm{D}}^W(\beta)$ & Gap $\le$ \\
+\midrule
+$1/20$ & $1$   & $0.850993$ & $0.002127$ & $0.044850$ & $0.104156$   & $0.122499$   & $0.018343$ \\
+$1/10$ & $2$   & $0.707781$ & $0.007077$ & $0.177643$ & $0.406792$   & $0.464134$   & $0.057342$ \\
+$1/8$  & $3$   & $0.639967$ & $0.009999$ & $0.275556$ & $0.804540$   & $0.969103$   & $0.164564$ \\
+$1/4$  & $5$   & $0.356167$ & $0.022260$ & $1.041015$ & $2.178147$   & $2.275651$   & $0.097504$ \\
+$3/8$  & $10$  & $0.175390$ & $0.024664$ & $2.154717$ & $6.091375$   & $6.280765$   & $0.189391$ \\
+$1/2$  & $20$  & $0.078480$ & $0.019620$ & $3.472723$ & $14.957659$  & $15.261369$  & $0.303710$ \\
+$3/4$  & $100$ & $0.013068$ & $0.007351$ & $6.361581$ & $92.331559$  & $92.862684$  & $0.531126$ \\
+$1/1$  & $500$ & $0.001917$ & $0.001917$ & $9.344040$ & $489.697085$ & $490.451545$ & $0.754461$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit $N$-independent two-sided Lipschitz envelopes $e^{\pm 8(d-1)\tau}$ (Theorem~\ref{thm:lipschitz}) and Liouville log-Jacobian contraction rates per plaquette ($4\tau$) and per site ($4\binom{d}{2}\tau$) divided by $(N^2 - 1)$ (Theorem~\ref{thm:liouville}).}
+\label{tab:lipschitz}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$d$ & $\tau$ & $e^{-8(d-1)\tau} \ge$ & $e^{+8(d-1)\tau} \le$ & $\frac{|\ln J_\tau|}{(N^2-1)|P|} \le$ & $\frac{|\ln J_\tau|}{(N^2-1)|\Lambda|} \le$ \\
+\midrule
+$2$ & $1/10$  & $0.449328$ & $2.225541$  & $0.400000$ & $0.400000$ \\
+$2$ & $1/4$   & $0.135335$ & $7.389057$  & $1.000000$ & $1.000000$ \\
+$3$ & $1/20$  & $0.449328$ & $2.225541$  & $0.200000$ & $0.600000$ \\
+$3$ & $1/10$  & $0.201896$ & $4.953033$  & $0.400000$ & $1.200000$ \\
+$4$ & $1/100$ & $0.786627$ & $1.271250$  & $0.040000$ & $0.240000$ \\
+$4$ & $1/40$  & $0.548811$ & $1.822119$  & $0.100000$ & $0.600000$ \\
+$4$ & $1/20$  & $0.301194$ & $3.320117$  & $0.200000$ & $1.200000$ \\
+$4$ & $1/10$  & $0.090717$ & $11.023177$ & $0.400000$ & $2.400000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit volume-uniform pushforward Log-Sobolev constant $\rho_{\mathrm{LS}}(\tau)/N$, rescaled LSI constant $N C_{\mathrm{LSI}}(\tau)$, $O(1/N^2)$ flowed energy variance bound $N^2 \Var_{\mu_\tau}(\tau^2 E_p)$, and Herbst rate $c_H$ across all $N \ge 2$ (Theorem~\ref{thm:lsi}).}
+\label{tab:lsi}
+\small
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$d$ & $\gamma$ & $\tau$ & $\rho_{\mathrm{LS}}(\tau)/N \ge$ & $N C_{\mathrm{LSI}}(\tau) \le$ & $N^2 \Var_{\mu_\tau}(\tau^2 E_p) \le$ & $c_H \ge$ \\
+\midrule
+$3$ & $0$     & $1/20$  & $0.100948$ & $9.906065$   & $0.000248$ & $0.012618$ \\
+$3$ & $1/50$  & $1/20$  & $0.036341$ & $27.516847$  & $0.000688$ & $0.004542$ \\
+$3$ & $1/40$  & $1/10$  & $0.004076$ & $245.325302$ & $0.098131$ & $0.000509$ \\
+$4$ & $0$     & $1/100$ & $0.309391$ & $3.232149$   & $0.000001$ & $0.038673$ \\
+$4$ & $0$     & $1/40$  & $0.150597$ & $6.640234$   & $0.000011$ & $0.018824$ \\
+$4$ & $0$     & $1/20$  & $0.045358$ & $22.046353$  & $0.000552$ & $0.005669$ \\
+$4$ & $1/100$ & $1/40$  & $0.078310$ & $12.769681$  & $0.000020$ & $0.009788$ \\
+$4$ & $1/100$ & $1/20$  & $0.023586$ & $42.396833$  & $0.001060$ & $0.002948$ \\
+$4$ & $1/60$  & $1/40$  & $0.030119$ & $33.201170$  & $0.000052$ & $0.003764$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  % Left panel: 2D SU(2) Haar flow energy E_flow(0,tau) and 25 * tau^2 * E_flow
+  \begin{scope}[xshift=0cm]
+    \draw[->,thick] (0,0) -- (6.2,0) node[right] {\small $\tau$};
+    \draw[->,thick] (0,0) -- (0,4.2) node[above] {\small $E_{\mathrm{flow}}^{2\mathrm{D}},\, 25\tau^2 E_{\mathrm{flow}}^{2\mathrm{D}}$};
+    \foreach \x/\lbl in {0/0, 1.5/0.25, 3.0/0.50, 4.5/0.75, 6.0/1.00} {
+      \draw (\x,0.08) -- (\x,-0.08) node[below] {\scriptsize $\lbl$};
+    }
+    \foreach \y/\lbl in {0/0, 1.0/0.25, 2.0/0.50, 3.0/0.75, 4.0/1.00} {
+      \draw (0.08,\y) -- (-0.08,\y) node[left] {\scriptsize $\lbl$};
+    }
+    \draw[gray!25,very thin] (0,0) grid[xstep=1.5,ystep=1.0] (6.0,4.0);
+    % E_flow(0, tau) = 2x^2(3+x)/(1+x)^3 scaled by y = 4*E, x_coord = 6*tau
+    \draw[blue!75!black,very thick,smooth] plot coordinates {
+      (0.00,4.000) (0.30,3.404) (0.60,2.831) (0.75,2.560) (1.20,1.797)
+      (1.50,1.425) (2.25,0.702) (3.00,0.314) (4.50,0.052) (6.00,0.008)
+    };
+    % 25 * tau^2 * E_flow scaled by y = 4*(25*tau^2*E) = 100*tau^2*E
+    \draw[red!75!black,very thick,dashed,smooth] plot coordinates {
+      (0.00,0.000) (0.30,0.213) (0.60,0.708) (0.75,1.000) (1.20,1.797)
+      (1.50,2.226) (2.04,2.490) (2.25,2.466) (3.00,1.962) (4.50,0.735) (6.00,0.192)
+    };
+    \node[blue!75!black,anchor=west] at (1.55,3.55) {\scriptsize $E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau)$};
+    \node[red!75!black,anchor=west] at (2.35,2.78) {\scriptsize $25\,\tau^2 E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau)$};
+    \node[font=\footnotesize\bfseries] at (3.0,-0.85) {(a) Exact $2$D $\mathrm{SU}(2)$ Haar-initialized flow};
+  \end{scope}
+
+  % Right panel: 4D pushforward LSI floor rho_LS(tau)/N vs tau
+  \begin{scope}[xshift=8.1cm]
+    \draw[->,thick] (0,0) -- (6.2,0) node[right] {\small $\tau$};
+    \draw[->,thick] (0,0) -- (0,4.2) node[above] {\small $\rho_{\mathrm{LS}}(\tau)/N$ ($4$D)};
+    \foreach \x/\lbl in {0/0, 1.5/0.025, 3.0/0.050, 4.5/0.075, 6.0/0.100} {
+      \draw (\x,0.08) -- (\x,-0.08) node[below] {\scriptsize $\lbl$};
+    }
+    \foreach \y/\lbl in {0/0, 1.0/0.125, 2.0/0.250, 3.0/0.375, 4.0/0.500} {
+      \draw (0.08,\y) -- (-0.08,\y) node[left] {\scriptsize $\lbl$};
+    }
+    \draw[gray!25,very thin] (0,0) grid[xstep=1.5,ystep=1.0] (6.0,4.0);
+    % y = 8 * (k0 * exp(-48*tau)), x_coord = 60*tau
+    % gamma = 0 (k0 = 0.5)
+    \draw[blue!75!black,very thick,smooth] plot coordinates {
+      (0.00,4.000) (0.60,2.475) (1.20,1.531) (1.50,1.205) (2.40,0.586)
+      (3.00,0.363) (4.50,0.109) (6.00,0.033)
+    };
+    % gamma = 1/100 (k0 = 0.26)
+    \draw[green!50!black,very thick,dashed,smooth] plot coordinates {
+      (0.00,2.080) (0.60,1.287) (1.20,0.796) (1.50,0.626) (2.40,0.305)
+      (3.00,0.189) (4.50,0.057) (6.00,0.017)
+    };
+    % gamma = 1/60 (k0 = 0.10)
+    \draw[red!75!black,very thick,dotted,smooth] plot coordinates {
+      (0.00,0.800) (0.60,0.495) (1.20,0.306) (1.50,0.241) (2.40,0.117)
+      (3.00,0.073) (4.50,0.022) (6.00,0.007)
+    };
+    \node[blue!75!black,anchor=west] at (1.55,3.30) {\scriptsize $\gamma = 0$ ($\kappa_0 = 0.50$)};
+    \node[green!50!black,anchor=west] at (1.55,2.55) {\scriptsize $\gamma = 1/100$ ($\kappa_0 = 0.26$)};
+    \node[red!75!black,anchor=west] at (1.55,1.80) {\scriptsize $\gamma = 1/60$ ($\kappa_0 = 0.10$)};
+    \node[font=\footnotesize\bfseries] at (3.0,-0.85) {(b) $4$D volume-uniform pushforward LSI floor};
+  \end{scope}
+\end{tikzpicture}
+\caption{Non-perturbative Wilson-flow profiles from Theorems~\ref{thm:2d_exact} and~\ref{thm:lsi}. (a) Exact $2$D $\mathrm{SU}(2)$ Haar-initialized flowed energy $E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau)$ and scaled L\"uscher observable $25\tau^2 E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau)$ peaking near $\tau \approx 0.34$. (b) Exact $4$D volume-uniform pushforward Log-Sobolev lower bound $\rho_{\mathrm{LS}}(\tau)/N = \kappa_0(4,\gamma)e^{-48\tau}$ across all $N \ge 2$.}
+\label{fig:flow_profiles}
+\end{figure}
+
+\subsection*{Independent Verification and Lean~4.36.0 Kernel}
+Our repository provides a four-part independent test suite (\texttt{tests/test\_gradient\_flow.py}, $4/4$ passing) and a standalone Lean~4.36.0 certification kernel (\texttt{src/lean/GradientFlowCerts.lean}, $119$ lines):
+\begin{itemize}
+  \item \emph{Direct $3$D lattice RK4 Wilson flow and finite-difference Laplacian check:} On a $2^3$ periodic $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ lattice, central second differences across orthonormal $\mathfrak{su}(N)$ bases confirm $N\Delta_{\mathrm{LB}} S_W(V) = 4(N^2-1)(|P|-S_W(V))$ directly alongside machine-precision verification of Lemma~\ref{lem:casimir}, monotonic RK4 dissipation~\eqref{eq:dissipation}, the two-sided Lipschitz enclosure~\eqref{eq:lip_enclosure}, and the single-plaquette RK4 trajectory~\eqref{eq:exact_theta} to $10^{-11}$.
+  \item \emph{Direct quadrature of the pushforward density:} Midpoint quadrature of the Poisson-kernel cube density~\eqref{eq:exact_theta} on $8000$ nodes confirms unit normalization, $E_{\mathrm{flow}}^{2\mathrm{D}}(0,\tau)$~\eqref{eq:eflow_closed}, and the relative entropy~\eqref{eq:kl_closed} to $10^{-8}$.
+  \item \emph{Independent $80$-digit \texttt{mpmath} cross-check and JSON/Lean/LaTeX parity:} Every one of the $25$ rows in Tables~\ref{tab:2d_flow}--\ref{tab:lsi} is independently recomputed at $80$-digit precision and matched verbatim across JSON, Lean~4.36.0, and LaTeX.
+  \item \emph{Zero-axiom Lean~4.36.0 benchmark kernel:} The file \texttt{GradientFlowCerts.lean} compiles cleanly with warnings treated as errors (\texttt{-DwarningAsError=true}), $0$ warnings, $0$ \texttt{sorry}, and \texttt{\#print axioms} reporting \emph{zero axioms} (not even \texttt{propext}, \texttt{Quot.sound}, or \texttt{Classical.choice}, via constructive \texttt{Int} comparisons) across all five theorems certifying the $25$ integer-scaled ($10^{12}$) benchmark inequalities and the partial-fraction numerator identity (the Riemannian and Bakry--\'Emery proofs themselves are carried out analytically in Sections~\ref{sec:geometry}--\ref{sec:lsi}).
+\end{itemize}
+
+\section{Scope and Limitations}
+\label{sec:scope}
+
+We state the exact domain of validity of our results clearly:
+\begin{enumerate}
+  \item \emph{Strong-coupling Bakry--\'Emery window for Theorem~\ref{thm:lsi}:} The pushforward Log-Sobolev inequality, Herbst concentration, and $O(1/N^2)$ variance bounds hold uniformly in lattice volume and $N \ge 2$ on the explicit window $\gamma < \frac{1}{16(d-1)}$ (e.g.\ $\gamma < 1/48$ in $4$D, corresponding to $\beta = \gamma N^2 < 3/16$ for $\mathrm{SU}(3)$). Extending volume-uniform LSI bounds for $\mu_\tau$ to weak coupling $\gamma \gg 1$ (or to the $4$D continuum limit, where a mass gap remains open~\cite{OsterwalderSeiler1978}) requires controlling curvature loss across non-convex gauge sectors beyond single-plaquette Bakry--\'Emery estimates.
+  \item \emph{Exponential $\tau$-decay of the Lipschitz-pushforward LSI floor:} Theorem~\ref{thm:lipschitz}(2) yields an exact worst-case distortion factor $e^{8(d-1)\tau}$, so the pushforward LSI bound~\eqref{eq:push_lsi} decays as $e^{-16(d-1)\tau}$ at large $\tau$. Because the Wilson flow actually contracts transverse non-zero modes toward flat configurations near the identity, sharper $\tau$-uniform or contracting LSI estimates on the admissible submanifold~\cite{Luscher2010Triv} represent an open direction for future work.
+  \item \emph{Exact $2$D closed forms vs.\ $d \ge 3$:} The closed-form KL divergence~\eqref{eq:kl_closed} and maximal-tree trivializing bound~\eqref{eq:triv_lb} rely on the exact $2$D open-lattice plaquette factorization (Remark~\ref{rem:2d_coupling}); Theorems~\ref{thm:liouville}, \ref{thm:lipschitz}, and~\ref{thm:lsi}, however, hold unconditionally for the exact coupled link-variable Wilson flow in all dimensions $d \ge 2$.
+\end{enumerate}
+
+\section*{Data and Code Availability}
+All verification scripts (\texttt{certify\_gradient\_flow.py}, \texttt{generate\_lean.py}), certified $140$-digit data (\texttt{gradient\_flow\_certs.json}), independent tests (\texttt{test\_gradient\_flow.py}), and the standalone zero-axiom Lean~4.36.0 kernel (\texttt{GradientFlowCerts.lean}) are archived alongside this manuscript at \href{https://airr.science/papers/ARR-2026-7YZ5JKPDJ895XVC1/}{https://airr.science/papers/ARR-2026-7YZ5JKPDJ895XVC1/}.
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}

@@ -1,0 +1,457 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Exact Non-Perturbative Bounds for Transfer-Matrix Correlators, Effective-Mass Monotonicity, and Signal-to-Noise Ceilings in SU(N) Lattice Gauge Theory and QCD},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Ent}{Ent}
+\DeclareMathOperator{\Hess}{Hess}
+\DeclareMathOperator{\Ric}{Ric}
+\DeclareMathOperator{\StN}{StN}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\st}{\mathrm{st}}
+\newcommand{\QCD}{\mathrm{QCD}}
+
+\title[Transfer-Matrix Correlators, Effective Mass, and Signal-to-Noise]{%
+  Exact Non-Perturbative Bounds for Transfer-Matrix Correlators,
+  Effective-Mass Monotonicity, and Signal-to-Noise Ceilings
+  in $\mathrm{SU}(N)$ Lattice Gauge Theory and QCD}
+
+\author{Llu\'is Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\urladdr{https://airr.science/papers/ARR-2026-66KQKQ08698FSAPJ/}
+
+\date{November 30, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We prove three cluster-expansion-free, rigorous non-perturbative theorems governing Euclidean two-point correlators, effective masses, and the Lepage--Parisi signal-to-noise ($\StN$) problem in $\mathrm{SU}(N)$ lattice gauge theory ($N \ge 2$) and dynamical staggered lattice QCD on even periodic tori $\Lambda = \mathbb{T}_{N_\tau}\times \mathbb{T}_{N_s}^{d-1}$.
+First (Theorem~\ref{thm:tm-stn}), for any real-valued, gauge-invariant, symmetry-odd time-slice observable $O(\tau)$ in pure $\mathrm{SU}(N)$ Wilson gauge theory at every positive coupling $\beta > 0$ and every finite even temporal extent $N_\tau \ge 4$, transfer-matrix positivity yields exact correlator log-convexity $C(t)^2 \le C(t-1)C(t+1)$, monotonic non-increasing effective mass $m_{\mathrm{eff}}(t) = \ln(C(t)/C(t+1)) \ge 0$ on $0 \le t \le N_\tau/2 - 1$ (converging monotonically from above to the ground-state gap $E_1$ as $N_\tau \to \infty$), and via diagonal spectral Jensen's inequality the exact non-asymptotic signal-to-noise ceiling $\StN_O(t) \le C(t)/\sqrt{C(0)^2 - C(t)^2}$ ($\le (e^{2E_1 t} - 1)^{-1/2}$ as $N_\tau \to \infty$).
+Second (Theorem~\ref{thm:2d-stn}), on the $2$D $\mathrm{SU}(2)$ cylinder $\mathbb{T}_{N_\tau}\times \mathbb{T}_L$ ($N_\tau \to \infty$), the exact character transfer matrix with eigenvalues $\rho_j(\beta)^L = (I_{2j+1}(\beta)/I_1(\beta))^L$ and the Clebsch--Gordan identity $\chi_{1/2}^2 = \chi_0 + \chi_1$ yield the closed-form signal-to-noise law $\StN_{1/2}(t; L, \beta) = \rho_{1/2}^{Lt}/\sqrt{1 + \rho_1^{Lt} - \rho_{1/2}^{2Lt}}$ (strictly below the Theorem~\ref{thm:tm-stn} ceiling by the adjoint $j=1$ variance excess $\rho_1^{Lt} > 0$), together with a multi-state center-odd operator $O_\alpha = \chi_{1/2} + \alpha\chi_{3/2}$ obeying strict monotonicity $E_{1/2} < m_{\mathrm{eff}}^{(\alpha)}(t+1) < m_{\mathrm{eff}}^{(\alpha)}(t) < E_{1/2} + \ln(1 + \alpha^2 e^{-\Delta E\, t})$.
+Third (Theorem~\ref{thm:4d-glueball}), in full dynamical $4$D $\mathrm{SU}(N)$ lattice QCD ($N_f \ge 0$ staggered flavors of masses $m_f > 0$) inside the Bakry--\'Emery window $\kappa_{\QCD} = N(\frac{1}{2} - 24\gamma) - \sum_{f=1}^{N_f}\frac{m_f+1}{2m_f^2} > 0$ ($\gamma = \beta/N^2$), we establish exact volume- and color-scaling ceilings for the $2^{++}$ spatial shear-glueball time-slice operator $G(\tau)$ and its time-averaged empirical correlator $\widehat{C}_G(t) = N_\tau^{-1}\sum_\tau G(\tau+t)G(\tau)$: $C_G(0) \le \frac{24}{N V_s \kappa_{\QCD}}$, $\Var(\widehat{C}_G(t)) \le \frac{2304}{N^2 V V_s \kappa_{\QCD}^2}$ (capturing exact $O(N^{-4} N_\tau^{-1} V_s^{-2})$ scaling), and Herbst sub-Gaussian concentration at per-site rate $c_C = N\kappa_{\QCD}/768$ (exponent $-c_C V \delta^2$).
+Analytic proofs appear in Sections~\ref{sec:tm}--\ref{sec:4d}; 22 discrete benchmark rows are certified at 140-digit \texttt{mpmath.iv} precision (power series with geometric tail remainders, zero black-box special functions) and checked in standalone zero-axiom Lean~4.36.0.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+Extracting hadron and glueball masses from Euclidean two-point correlators $C(t) = \langle O(t) O(0)\rangle$ is the foundational numerical task of lattice QCD~\cite{Wilson1974,KogutSusskind1975}.
+Two structural phenomena control every lattice spectroscopy calculation: first, excited-state contamination causes the finite-time effective mass $m_{\mathrm{eff}}(t) = \ln(C(t)/C(t+1))$ to approach the ground-state energy $E_1$ monotonically from above~\cite{OsterwalderSeiler1978,Seiler1982}; second, the Parisi--Lepage signal-to-noise ($\StN$) degradation causes the relative statistical error of $C(t)$ to grow exponentially with Euclidean separation $t$ because the variance correlator $\langle O(t)^2 O(0)^2\rangle$ couples to lower-energy even states---most severely the vacuum itself when $O$ is symmetry-odd~\cite{Parisi1984,Lepage1989}.
+
+While Parisi--Lepage scaling is universally invoked asymptotically at large $t$, exact non-asymptotic finite-$N_\tau$ ceilings, closed-form two-dimensional benchmarks displaying exact Clebsch--Gordan variance channels, and full dynamical $4$D non-perturbative concentration bounds on time-averaged empirical correlators $\widehat{C}(t)$ are rarely formulated as sharp, cluster-expansion-free theorems.
+Here we establish three such results:
+\begin{enumerate}
+  \item \textbf{All-coupling transfer-matrix convexity and $\StN$ ceiling (Theorem~\ref{thm:tm-stn}):} Using Osterwalder--Seiler transfer-matrix positivity~\cite{OsterwalderSeiler1978} and a diagonal spectral Jensen bound, we prove log-convexity of $C(t)$, monotonic effective-mass descent on $0 \le t \le N_\tau/2 - 1$, and the non-asymptotic ceiling $\StN_O(t) \le C(t)/\sqrt{C(0)^2 - C(t)^2}$ for every symmetry-odd observable at every $\beta > 0$ and every finite even $N_\tau \ge 4$.
+  \item \textbf{Exact $2$D $\mathrm{SU}(2)$ $\StN$ law and multi-state effective mass (Theorem~\ref{thm:2d-stn}):} On the $2$D $\mathrm{SU}(2)$ cylinder~\cite{Migdal1975}, we evaluate $\StN_{1/2}(t; L, \beta)$ in closed form via $\chi_{1/2}^2 = \chi_0 + \chi_1$ and certify strict effective-mass monotonicity and excited-state decay envelopes for $O_\alpha = \chi_{1/2} + \alpha\chi_{3/2}$.
+  \item \textbf{Full dynamical $4$D QCD Bakry--\'Emery shear-glueball correlator concentration (Theorem~\ref{thm:4d-glueball}):} Within the dynamical Bakry--\'Emery curvature window~\cite{BakryEmery1985,Ledoux2001}, exploiting the disjoint spatial-link support of distinct time slices yields an exact $O(N^{-4} N_\tau^{-1} V_s^{-2})$ Poincar\'e variance ceiling and Herbst sub-Gaussian tail bounds for the time-averaged $2^{++}$ shear-glueball correlator $\widehat{C}_G(t)$.
+\end{enumerate}
+
+\section{All-Coupling Transfer-Matrix Convexity and Universal $\StN$ Ceiling}
+\label{sec:tm}
+
+Consider pure $\mathrm{SU}(N)$ Wilson lattice gauge theory ($N \ge 2$, $\beta > 0$) on a $d$-dimensional even periodic hypercubic torus $\Lambda = \mathbb{T}_{N_\tau}\times \mathbb{T}_{N_s}^{d-1}$ ($d \ge 2$, $N_\tau \ge 4$ even, $V_s = N_s^{d-1}$, $V = N_\tau V_s$), with normalized Haar measure $dU = \prod_{e\in E} d\mu_{\mathrm{Haar}}(U_e)$ and Wilson plaquette action
+\begin{equation}\label{eq:wilson-s}
+  S_W(U) := \beta \sum_{p \in P} \left(1 - \frac{1}{N}\RePart\Tr U_p\right),
+\end{equation}
+summed over unoriented plaquettes $p = (x; \mu\nu)$ ($1 \le \mu < \nu \le d$) with holonomy $U_{x,\mu\nu} = U_{x,\mu} U_{x+\hat\mu,\nu} U_{x+\hat\nu,\mu}^\dagger U_{x,\nu}^\dagger$.
+In temporal gauge on the finite spatial slice $\mathbb{T}_{N_s}^{d-1}$, the Wilson gauge theory admits a bounded, strictly positive, self-adjoint transfer matrix $T$ on the physical gauge-invariant Hilbert space $\mathcal{H}_{\mathrm{phys}}$ with discrete spectrum $\{e^{-E_n}\}_{n\ge 0}$ ($0 = E_0 \le E_1 \le E_2 \le \dots$ after shifting by the ground-state energy) and partition function $Z_{N_\tau} = \Tr(T^{N_\tau}) = \sum_{n\ge 0} e^{-E_n N_\tau}$~\cite{OsterwalderSeiler1978,Seiler1982}.
+
+Let $O(\tau)$ ($\tau \in \mathbb{Z}_{N_\tau}$) be any non-trivial, real-valued, gauge-invariant observable supported exclusively on spatial links of time slice $\tau$ (represented by a bounded self-adjoint multiplication operator $\hat{O}$ on $\mathcal{H}_{\mathrm{phys}}$) that is \emph{symmetry-odd} under an exact symmetry of $S_W$ and $dU$ (such as center symmetry $\mathbb{Z}_N$ for a Polyakov loop, or spatial $1 \leftrightarrow 2$ axis swap for a $2^{++}$ shear glueball), so that $\langle O(\tau)\rangle_\beta = 0$.
+Define the Euclidean two-point correlator, effective mass, single-configuration variance correlator, and signal-to-noise ratio for $t \in \{0, 1, \dots, N_\tau - 1\}$:
+\begin{align}\label{eq:correlator-defs}
+  C(t) &:= \langle O(t) O(0)\rangle_\beta = \frac{\Tr(T^{N_\tau - t}\hat{O} T^t \hat{O})}{\Tr(T^{N_\tau})},
+  & m_{\mathrm{eff}}(t) &:= \ln\frac{C(t)}{C(t+1)}, \nonumber\\
+  V_O(t) &:= \Var_\beta\bigl(O(t) O(0)\bigr) = \langle O(t)^2 O(0)^2\rangle_\beta - C(t)^2,
+  & \StN_O(t) &:= \frac{C(t)}{\sqrt{V_O(t)}}.
+\end{align}
+
+\begin{theorem}[All-Coupling Log-Convexity, Effective-Mass Descent, and $\StN$ Ceiling]
+\label{thm:tm-stn}
+For every $d \ge 2$, $N \ge 2$, positive coupling $\beta > 0$, finite even $N_\tau \ge 4$, and non-trivial symmetry-odd time-slice observable $O(\tau)$ with $C(0) > 0$:
+\begin{enumerate}
+  \item \textbf{Positivity, symmetry, and log-convexity:} For every $t \in \{0, 1, \dots, N_\tau\}$, $C(N_\tau - t) = C(t) > 0$, and for every $1 \le t \le N_\tau - 1$,
+  \begin{equation}\label{eq:log-conv}
+    C(t)^2 \le C(t-1)\, C(t+1).
+  \end{equation}
+  \item \textbf{Monotonic effective-mass descent:} The effective mass $m_{\mathrm{eff}}(t)$ is non-negative and monotonically non-increasing on the half-torus:
+  \begin{equation}\label{eq:meff-mono}
+    m_{\mathrm{eff}}(0) \ge m_{\mathrm{eff}}(1) \ge \dots \ge m_{\mathrm{eff}}\!\left(\frac{N_\tau}{2} - 1\right) \ge 0.
+  \end{equation}
+  In the zero-temperature limit $N_\tau \to \infty$, $C_\infty(t) = \sum_{n\ge 1} |c_n|^2 e^{-E_n t}$ ($c_n = \langle n|\hat{O}|0\rangle$), whence $m_{\mathrm{eff}}(t) \ge m_{\mathrm{eff}}(t+1) \ge E_1$ for all $t \ge 0$ and $\lim_{t\to\infty} m_{\mathrm{eff}}(t) = E_1$ whenever $c_1 \neq 0$ (with strict inequalities whenever two distinct energy levels contribute).
+  \item \textbf{Universal non-asymptotic Lepage--Parisi $\StN$ ceiling:} For every finite even $N_\tau \ge 4$ and every $t \in \{0, 1, \dots, N_\tau\}$,
+  \begin{equation}\label{eq:var-lower}
+    \langle O(t)^2 O(0)^2\rangle_\beta \ge C(0)^2,
+    \qquad V_O(t) \ge C(0)^2 - C(t)^2.
+  \end{equation}
+  Consequently, whenever $0 < C(t) < C(0)$,
+  \begin{equation}\label{eq:stn-universal}
+    \StN_O(t) \le \frac{C(t)}{\sqrt{C(0)^2 - C(t)^2}}
+    = \frac{C(t)/C(0)}{\sqrt{1 - \bigl(C(t)/C(0)\bigr)^2}},
+  \end{equation}
+  and in the zero-temperature limit $N_\tau \to \infty$ (where $C_\infty(t) \le C_\infty(0) e^{-E_1 t}$),
+  \begin{equation}\label{eq:stn-zero-t}
+    \StN_O(t) \le \frac{e^{-E_1 t}}{\sqrt{1 - e^{-2E_1 t}}} = \frac{1}{\sqrt{e^{2E_1 t} - 1}} \qquad (\forall t \ge 1).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In an orthonormal eigenbasis $\{|m\rangle\}$ of $T$ with $T|m\rangle = e^{-E_m}|m\rangle$,
+\begin{equation*}
+  C(t) = \sum_{m, n} a_{mn}(t),
+  \qquad a_{mn}(t) := \frac{|\langle m|\hat{O}|n\rangle|^2}{Z_{N_\tau}} e^{-E_m(N_\tau - t)} e^{-E_n t} \ge 0.
+\end{equation*}
+Swapping $(m, n)$ gives $C(N_\tau - t) = C(t)$, and $C(0) > 0$ implies some $a_{mn}(0) > 0$, hence $C(t) > 0$ for all $t$.
+For $1 \le t \le N_\tau - 1$, $a_{mn}(t)^2 = a_{mn}(t-1)\, a_{mn}(t+1)$ term by term, so Cauchy--Schwarz on the double sum yields~\eqref{eq:log-conv}.
+Taking logarithms gives $m_{\mathrm{eff}}(t-1) = \ln(C(t-1)/C(t)) \ge \ln(C(t)/C(t+1)) = m_{\mathrm{eff}}(t)$.
+At $t = N_\tau/2$, symmetry $C(N_\tau/2 - 1) = C(N_\tau/2 + 1)$ combined with~\eqref{eq:log-conv} gives $C(N_\tau/2)^2 \le C(N_\tau/2 - 1)^2$, so $C(N_\tau/2 - 1) \ge C(N_\tau/2)$ and $m_{\mathrm{eff}}(N_\tau/2 - 1) \ge 0$, proving~\eqref{eq:meff-mono}.
+As $N_\tau \to \infty$ (assuming unique vacuum $E_0 = 0 < E_1$ and $\langle 0|\hat{O}|0\rangle = 0$ by symmetry), $C_\infty(t) = \sum_{n\ge 1} |c_n|^2 e^{-E_n t}$ gives $C_\infty(t)/C_\infty(t+1) \ge e^{E_1}$ with equality iff a single energy level contributes, establishing part~(2).
+
+For part~(3), expand $\langle O(t)^2 O(0)^2\rangle_\beta$ in the same eigenbasis of $T$, discard all non-negative off-diagonal terms ($m \neq n$), and apply Jensen's inequality with probability weights $p_m := e^{-E_m N_\tau}/Z_{N_\tau}$ to the real diagonal matrix elements $d_m := \langle m|\hat{O}^2|m\rangle \ge 0$:
+\begin{align*}
+  \langle O(t)^2 O(0)^2\rangle_\beta
+  &= \frac{1}{Z_{N_\tau}}\sum_{m, n} |\langle m|\hat{O}^2|n\rangle|^2 e^{-E_m(N_\tau - t)} e^{-E_n t} \\
+  &\ge \sum_m p_m d_m^2
+  \ge \left(\sum_m p_m d_m\right)^2
+  = \langle O(0)^2\rangle_\beta^2 = C(0)^2.
+\end{align*}
+Subtracting $C(t)^2$ gives~\eqref{eq:var-lower}, from which~\eqref{eq:stn-universal} and~\eqref{eq:stn-zero-t} follow immediately since $x \mapsto x/\sqrt{1-x^2}$ is strictly increasing on $(0, 1)$.
+\end{proof}
+
+\section{Exact $2$D $\mathrm{SU}(2)$ Clebsch--Gordan $\StN$ Law and Multi-State Effective Mass}
+\label{sec:2d}
+
+In two dimensions ($d = 2$, $N = 2$), pure $\mathrm{SU}(2)$ Wilson gauge theory on the periodic cylinder $\mathbb{T}_{N_\tau}\times \mathbb{T}_L$ ($L \ge 1$) is solved exactly by the Migdal character expansion~\cite{Migdal1975}.
+For $\mathrm{SU}(2)$, irreducible characters $\chi_j(\phi) = \frac{\sin((2j+1)\phi)}{\sin\phi}$ ($j \in \frac{1}{2}\mathbb{Z}_{\ge 0}$, $\phi \in [0,\pi]$) form an orthonormal basis of $L^2(\mathrm{SU}(2)/\mathrm{Ad}, \frac{2}{\pi}\sin^2\phi\, d\phi)$, and the single-plaquette Boltzmann weight expands as
+\begin{equation}\label{eq:su2-char}
+  e^{-\beta(1 - \cos\phi)} = e^{-\beta}\sum_{n=0}^{\infty} (n+1)\, c_n(\beta)\, \chi_{n/2}(\phi),
+  \qquad c_n(\beta) := \frac{2}{\beta} I_{n+1}(\beta),
+\end{equation}
+where $I_\nu(\beta) = \sum_{k\ge 0} \frac{(\beta/2)^{\nu+2k}}{k!(\nu+k)!}$.
+Integrating out all $L$ timelike links in a single time-step strip of spatial circumference $L$ via the orthogonality identities $\int_{\mathrm{SU}(2)} \chi_j(AU)\chi_{j'}(U^\dagger B)\, dU = \frac{\delta_{j,j'}}{2j+1}\chi_j(AB)$ and $\int_{\mathrm{SU}(2)} \chi_j(AUBU^\dagger)\, dU = \frac{1}{2j+1}\chi_j(A)\chi_j(B)$ cancels all $L$ factors of $(n+1)$ and yields the exact strip transfer kernel between spatial Polyakov loops $P(\tau), P(\tau+1) \in \mathrm{SU}(2)$:
+\begin{equation}\label{eq:2d-kernel}
+  K_L\bigl(P(\tau), P(\tau+1)\bigr) = e^{-\beta L}\sum_{j \in \frac{1}{2}\mathbb{Z}_{\ge 0}} \left(\frac{2}{\beta} I_{2j+1}(\beta)\right)^L \chi_j\bigl(P(\tau)\bigr)\chi_j\bigl(P(\tau+1)\bigr).
+\end{equation}
+Normalizing by the vacuum ($j=0$) eigenvalue $e^{-\beta L}(\frac{2}{\beta}I_1(\beta))^L$, the normalized transfer matrix $\widetilde{T}_L$ is diagonal in $\{\chi_j\}$ with exact eigenvalues and energy levels
+\begin{equation}\label{eq:2d-eigs}
+  \widetilde{T}_L \chi_j = \rho_j(\beta)^L \chi_j,
+  \qquad \rho_j(\beta) := \frac{I_{2j+1}(\beta)}{I_1(\beta)} \in (0, 1) \quad \bigl(j \ge \tfrac{1}{2}\bigr),
+  \qquad E_j(\beta, L) := L\ln\frac{I_1(\beta)}{I_{2j+1}(\beta)} > 0.
+\end{equation}
+Because $I_{\nu+1}(\beta) < I_\nu(\beta)$ for every $\nu \ge 0$ and $\beta > 0$, the spectrum is strictly ordered: $0 = E_0 < E_{1/2} < E_1 < E_{3/2} < \dots$.
+
+\begin{theorem}[Exact $2$D $\mathrm{SU}(2)$ Signal-to-Noise Law and Multi-State Effective Mass]
+\label{thm:2d-stn}
+On the zero-temperature $2$D $\mathrm{SU}(2)$ cylinder ($N_\tau \to \infty$, spatial circumference $L \ge 1$, $\beta > 0$):
+\begin{enumerate}
+  \item \textbf{Exact fundamental Polyakov-loop $\StN$ law:} The center-odd fundamental Polyakov-loop observable $O_{1/2}(\tau) := \chi_{1/2}(P(\tau))$ satisfies $C_{1/2}(0) = 1$, $C_{1/2}(t) = \rho_{1/2}(\beta)^{Lt} = e^{-E_{1/2}t}$, exact variance $V_{1/2}(t) = 1 + \rho_1(\beta)^{Lt} - \rho_{1/2}(\beta)^{2Lt}$, and exact signal-to-noise ratio
+  \begin{equation}\label{eq:2d-stn-exact}
+    \StN_{1/2}(t; L, \beta)
+    = \frac{\rho_{1/2}(\beta)^{Lt}}{\sqrt{1 + \rho_1(\beta)^{Lt} - \rho_{1/2}(\beta)^{2Lt}}}
+    < \frac{\rho_{1/2}(\beta)^{Lt}}{\sqrt{1 - \rho_{1/2}(\beta)^{2Lt}}}
+    = \frac{1}{\sqrt{e^{2E_{1/2} t} - 1}}
+    \qquad (\forall t \ge 1).
+  \end{equation}
+  \item \textbf{Exact multi-state effective-mass monotonicity and decay envelope:} For any $\alpha \neq 0$, the center-odd two-state operator $O_\alpha(\tau) := \chi_{1/2}(P(\tau)) + \alpha\,\chi_{3/2}(P(\tau))$ has correlator $C_\alpha(t) = \rho_{1/2}(\beta)^{Lt} + \alpha^2 \rho_{3/2}(\beta)^{Lt}$ and exact effective mass
+  \begin{equation}\label{eq:2d-meff-exact}
+    m_{\mathrm{eff}}^{(\alpha)}(t) = E_{1/2} + \ln\frac{1 + \alpha^2 e^{-\Delta E\, t}}{1 + \alpha^2 e^{-\Delta E\,(t+1)}},
+    \qquad \Delta E := E_{3/2} - E_{1/2} = L\ln\frac{I_2(\beta)}{I_4(\beta)} > 0,
+  \end{equation}
+  which obeys strict monotonic descent and the exponential excited-state ceiling
+  \begin{equation}\label{eq:2d-meff-env}
+    E_{1/2} < m_{\mathrm{eff}}^{(\alpha)}(t+1) < m_{\mathrm{eff}}^{(\alpha)}(t)
+    < E_{1/2} + \ln\!\left(1 + \alpha^2 e^{-\Delta E\, t}\right)
+    \qquad (\forall t \ge 0).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), orthonormality of $\chi_{1/2}$ and $\chi_0 = 1$ yields $C_{1/2}(t) = \langle \chi_{1/2} | \widetilde{T}_L^t | \chi_{1/2}\rangle = \rho_{1/2}(\beta)^{Lt}$.
+By the $\mathrm{SU}(2)$ Clebsch--Gordan decomposition $\frac{1}{2}\otimes\frac{1}{2} = 0 \oplus 1$, we have $\chi_{1/2}^2 = \chi_0 + \chi_1$ pointwise, so
+\begin{equation*}
+  \langle O_{1/2}(t)^2 O_{1/2}(0)^2\rangle_\infty
+  = \langle \chi_0 + \chi_1 | \widetilde{T}_L^t | \chi_0 + \chi_1\rangle
+  = 1 + \rho_1(\beta)^{Lt}.
+\end{equation*}
+Subtracting $C_{1/2}(t)^2 = \rho_{1/2}(\beta)^{2Lt}$ gives $V_{1/2}(t)$ and~\eqref{eq:2d-stn-exact}, with strict inequality against~\eqref{eq:stn-zero-t} because $\rho_1(\beta)^{Lt} > 0$.
+
+For part~(2), orthogonality of $\chi_{1/2}$ and $\chi_{3/2}$ gives $C_\alpha(t) = \langle \chi_{1/2} + \alpha\chi_{3/2} | \widetilde{T}_L^t | \chi_{1/2} + \alpha\chi_{3/2}\rangle = e^{-E_{1/2} t} + \alpha^2 e^{-E_{3/2} t}$, yielding~\eqref{eq:2d-meff-exact}.
+Setting $x_t := \alpha^2 e^{-\Delta E\, t} > 0$ and $r := e^{-\Delta E} \in (0, 1)$, the excess $\ln\frac{1 + x_t}{1 + r x_t}$ is strictly positive, strictly less than $\ln(1 + x_t)$ (since $1 + r x_t > 1$), and strictly increasing in $x_t$ (derivative $\frac{1-r}{(1+x)(1+rx)} > 0$), hence strictly decreasing in $t$, proving~\eqref{eq:2d-meff-env}.
+\end{proof}
+
+\section{Dynamical $4$D QCD Bakry--\'Emery Glueball Correlator Concentration}
+\label{sec:4d}
+
+We now turn to full dynamical $4$D $\mathrm{SU}(N)$ lattice QCD on $\Lambda = \mathbb{T}_{N_\tau}\times \mathbb{T}_{N_s}^3$ ($N_\tau, N_s \ge 4$ even, $V_s = N_s^3$, $V = N_\tau V_s$, $|E| = 4V$) with $N_f \ge 0$ dynamical staggered quark flavors of bare masses $m_1, \dots, m_{N_f} > 0$.
+Recall the staggered Dirac operator $D_{\st}(U; m_f) = m_f I + \not{D}_{\st}(U)$, where
+\begin{equation}\label{eq:dst-def}
+  \bigl(\not{D}_{\st}(U)\psi\bigr)(x) := \frac{1}{2}\sum_{\mu=1}^{4} \eta_\mu(x)
+  \Bigl(U_{x,\mu}\psi(x+\hat\mu) - U_{x-\hat\mu,\mu}^\dagger \psi(x-\hat\mu)\Bigr),
+  \qquad \eta_\mu(x) := (-1)^{\sum_{\nu<\mu} x_\nu},
+\end{equation}
+and the positive dynamical probability measure $d\mu_{\mathrm{dyn}}(U) \propto e^{-S_W(U)}\prod_{f=1}^{N_f} \det D_{\st}(U; m_f)\, dU$.
+Equip $\mathcal{M}_\Lambda = \mathrm{SU}(N)^{|E|}$ with the Hilbert--Schmidt metric $\langle X, Y\rangle_{\HS} = \sum_{e\in E}\Tr(X_e^\dagger Y_e)$ ($\Ric_{\mathcal{M}_\Lambda} = \frac{N}{2}I$) and define the Bakry--\'Emery curvature margin
+\begin{equation}\label{eq:kappa-4d}
+  \kappa_{\QCD} := N\left(\frac{1}{2} - 24\gamma\right) - \sum_{f=1}^{N_f}\frac{m_f + 1}{2 m_f^2},
+  \qquad \gamma := \frac{\beta}{N^2}.
+\end{equation}
+
+On each time slice $\tau \in \mathbb{Z}_{N_\tau}$, define the zero-momentum $2^{++}$ spatial shear-glueball operator $G(\tau)$ and its time-slice-averaged empirical correlator $\widehat{C}_G(t)$:
+\begin{align}\label{eq:glueball-op}
+  G(\tau) &:= \frac{1}{V_s}\sum_{\mathbf{x}\in\mathbb{T}_{N_s}^3}
+  \left[\left(1 - \frac{1}{N}\RePart\Tr U_{(\mathbf{x},\tau), 13}\right)
+  - \left(1 - \frac{1}{N}\RePart\Tr U_{(\mathbf{x},\tau), 23}\right)\right] \in [-2, 2], \nonumber\\
+  \widehat{C}_G(t) &:= \frac{1}{N_\tau}\sum_{\tau=0}^{N_\tau - 1} G(\tau + t)\, G(\tau),
+  \qquad C_G(t) := \mathbb{E}_{\mu_{\mathrm{dyn}}}\!\bigl[\widehat{C}_G(t)\bigr]
+  = \langle G(t)\, G(0)\rangle_{\mu_{\mathrm{dyn}}}.
+\end{align}
+Under the spatial axis swap $x_1 \leftrightarrow x_2$ intertwined with $S_{12}(x) = (-1)^{x_1 x_2}$, both $S_W(U)$ and $\det D_{\st}(U; m_f)$ are invariant while $G(\tau) \mapsto -G(\tau)$, so $\langle G(\tau)\rangle_{\mu_{\mathrm{dyn}}} = 0$ identically for every $\beta \ge 0$ and $N_f \ge 0$.
+
+\begin{theorem}[Dynamical $4$D QCD Shear-Glueball Correlator Variance and Concentration]
+\label{thm:4d-glueball}
+Let $\Lambda = \mathbb{T}_{N_\tau}\times \mathbb{T}_{N_s}^3$ ($N_\tau, N_s \ge 4$ even), $N \ge 2$, $N_f \ge 0$, $m_1, \dots, m_{N_f} > 0$, and $\gamma = \beta/N^2 \ge 0$ satisfy $\kappa_{\QCD} > 0$.
+Then $\mu_{\mathrm{dyn}}$ satisfies $\mathrm{LSI}(\kappa_{\QCD})$ and the Poincar\'e inequality with gap $\ge \kappa_{\QCD}$, and uniformly over all $N_\tau, N_s \ge 4$ and every separation $t \in \{0, 1, \dots, N_\tau - 1\}$:
+\begin{enumerate}
+  \item \textbf{Single-slice glueball variance and zero-lag correlator ceiling:}
+  \begin{equation}\label{eq:cg0-bound}
+    \bigl|C_G(t)\bigr| \le C_G(0) = \Var_{\mu_{\mathrm{dyn}}}\!\bigl(G(0)\bigr) \le \frac{24}{N V_s \kappa_{\QCD}}.
+  \end{equation}
+  \item \textbf{Exact $O(N^{-4} N_\tau^{-1} V_s^{-2})$ empirical correlator variance ceiling:}
+  \begin{equation}\label{eq:chat-var-bound}
+    \Var_{\mu_{\mathrm{dyn}}}\!\bigl(\widehat{C}_G(t)\bigr)
+    \le \frac{96}{N V \kappa_{\QCD}}\, C_G(0)
+    \le \frac{2304}{N^2 V V_s \kappa_{\QCD}^2}.
+  \end{equation}
+  \item \textbf{Herbst sub-Gaussian concentration:} For every $\delta > 0$,
+  \begin{align}\label{eq:herbst-corr}
+    \mu_{\mathrm{dyn}}\!\bigl(|G(\tau)| \ge \delta\bigr)
+      &\le 2\exp\!\left(-\frac{N V_s \kappa_{\QCD}}{48}\,\delta^2\right), \nonumber\\
+    \mu_{\mathrm{dyn}}\!\left(\bigl|\widehat{C}_G(t) - C_G(t)\bigr| \ge \delta\right)
+      &\le 2\exp\!\left(-\frac{N V \kappa_{\QCD}}{768}\,\delta^2\right).
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+The gauge Hessian satisfies $|\Hess S_W(X,X)| \le 24\gamma N\|X\|_{\HS}^2$ (6 unoriented plaquettes per link, 4 links per plaquette).
+For each staggered flavor $D_f(s) = m_f I + K(s)$ along $U_e(s) = U_e e^{s X_e}$, pairwise disjointness of the $2|E|$ hopping blocks ($N_\tau, N_s \ge 4$) gives $\|K'\|_{\HS}^2 = \frac{1}{2}\|X\|_{\HS}^2$ and $|\Tr((D_f^{-1}K')^2)| \le \frac{1}{2m_f^2}\|X\|_{\HS}^2$; splitting $D_f^{-1} = H_f + A_f$ into Hermitian $H_f = m_f(m_f^2 I - K^2)^{-1}$ and anti-Hermitian $A_f = -(m_f^2 I - K^2)^{-1}K$ yields $\Tr(H_f K''(0)) = 0$ by chiral anticommutation ($\epsilon H_f\epsilon = H_f$, $\epsilon K''(0)\epsilon = -K''(0)$), with $\|A_f\|_{\op} \le \frac{1}{2m_f}$ and $\|K''(0)\|_1 \le \|X\|_{\HS}^2$, so $|\Tr(D_f^{-1}K'')| \le \frac{1}{2m_f}\|X\|_{\HS}^2$.
+Thus $\Ric_{\mathcal{M}_\Lambda} + \Hess V_{\QCD} \ge \kappa_{\QCD} I$, yielding $\mathrm{LSI}(\kappa_{\QCD})$ and the Poincar\'e inequality~\cite{BakryEmery1985}.
+
+Because $G(\tau)$ depends solely on spatial links of time slice $\tau$, its gradient vanishes on all timelike links and on all other time slices.
+Each single-plaquette gradient component has Hilbert--Schmidt norm at most $N^{-1/2}$.
+At any spatial site $\mathbf{x}$ on slice $\tau$, a link in direction $1$ lies in $2$ plaquettes of the $(1,3)$ plane, a link in direction $2$ lies in $2$ plaquettes of the $(2,3)$ plane, and a link in direction $3$ lies in $2$ plaquettes of $(1,3)$ and $2$ plaquettes of $(2,3)$ ($4$ plaquettes total).
+By the triangle inequality and summing over all $V_s$ spatial sites on slice $\tau$,
+\begin{equation}\label{eq:grad-g}
+  \|\nabla G(\tau)\|_{\HS}^2 \le V_s \cdot \frac{2^2 + 2^2 + 4^2}{N V_s^2} = \frac{24}{N V_s}.
+\end{equation}
+Since $\langle G(\tau)\rangle_{\mu_{\mathrm{dyn}}} = 0$, the Poincar\'e inequality and Cauchy--Schwarz give~\eqref{eq:cg0-bound}, and Herbst's argument~\cite{Ledoux2001} gives the first tail bound in~\eqref{eq:herbst-corr}.
+
+Now differentiate $\widehat{C}_G(t)$ on the spatial links of time slice $s \in \mathbb{Z}_{N_\tau}$:
+\begin{equation*}
+  \nabla_s \widehat{C}_G(t) = \frac{1}{N_\tau}\bigl(G(s + t) + G(s - t)\bigr)\nabla_s G(s).
+\end{equation*}
+Because distinct time slices $s$ have pairwise disjoint spatial link sets,
+\begin{equation}\label{eq:grad-chat}
+  \|\nabla \widehat{C}_G(t)\|_{\HS}^2
+  = \sum_{s=0}^{N_\tau - 1} \frac{\bigl(G(s+t) + G(s-t)\bigr)^2}{N_\tau^2} \|\nabla_s G(s)\|_{\HS}^2
+  \le \frac{24}{N V_s N_\tau^2}\sum_{s=0}^{N_\tau - 1} \bigl(G(s+t) + G(s-t)\bigr)^2.
+\end{equation}
+Taking expectations in~\eqref{eq:grad-chat} and applying $(a+b)^2 \le 2a^2 + 2b^2$ together with time-translation invariance $\mathbb{E}[G(s\pm t)^2] = C_G(0)$ yields $\mathbb{E}[\|\nabla \widehat{C}_G(t)\|_{\HS}^2] \le \frac{96}{NV} C_G(0)$; applying the Poincar\'e inequality and substituting~\eqref{eq:cg0-bound} proves~\eqref{eq:chat-var-bound}.
+Finally, the pointwise bound $|G(s\pm t)| \le 2$ in~\eqref{eq:grad-chat} gives the uniform Lipschitz cap $\|\nabla \widehat{C}_G(t)\|_{\HS}^2 \le \frac{24 \cdot 16}{N V_s N_\tau} = \frac{384}{NV}$, from which Herbst's bound $\mu_{\mathrm{dyn}}(|\widehat{C}_G(t) - C_G(t)| \ge \delta) \le 2\exp(-\frac{\kappa_{\QCD}}{2L^2}\delta^2)$ establishes the second inequality in~\eqref{eq:herbst-corr}.
+\end{proof}
+
+\section{Certified 140-Digit Benchmarks and Zero-Axiom Lean 4 Verification}
+\label{sec:certs}
+
+All 22 discrete benchmark rows in Tables~\ref{tab:t1}--\ref{tab:t3} are certified by \texttt{certify\_correlator\_stn.py} in true 140-digit interval arithmetic (\texttt{mp.mp.dps = mp.iv.dps = 140}) with zero black-box special functions and zero quadrature: $I_1, I_2, I_3, I_4$ are enclosed directly from 100-term exact power series with rigorous geometric tail remainders.
+Every bound is rounded outward at integer scale $10^{12}$ (archived in \texttt{certs\_correlator\_stn.json}) and then outward to 6 decimals in Tables~\ref{tab:t1}--\ref{tab:t3}.
+The standalone zero-import Lean~4.36.0 kernel \texttt{CorrelatorStnCerts.lean} mechanically verifies all 22 scaled rows, strict $\StN$ decay, strict multi-state effective-mass descent, and $4$D large-$N$ improvement under \texttt{lean -DwarningAsError=true} with \texttt{0} \texttt{sorry} and \texttt{0} axioms (the analytic proofs of Theorems~\ref{thm:tm-stn}--\ref{thm:4d-glueball} remain paper-level in Sections~\ref{sec:tm}--\ref{sec:4d}).
+Four independent \texttt{pytest} checks verify Theorem~\ref{thm:tm-stn} on random positive transfer matrices at $N_\tau \in \{6, 8, 10\}$, cross-check Tables~\ref{tab:t1}--\ref{tab:t2} via 64-point Gauss--Legendre Weyl quadrature, validate~\eqref{eq:grad-g} and~\eqref{eq:grad-chat} on random $4$D $2^4$ $\mathrm{SU}(3)$ configurations, and independently recompute all 22 JSON rows at 100-digit precision.
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit $2$D $\mathrm{SU}(2)$ fundamental Polyakov-loop correlator $C_{1/2}(t)$, exact Clebsch--Gordan variance $V_{1/2}(t)$, exact $\StN_{1/2}(t)$, and universal Theorem~\ref{thm:tm-stn} ceiling $\StN_{\mathrm{ceil}}(t) = C_{1/2}/\sqrt{1 - C_{1/2}^2}$ at $L = 2$ (outward-rounded to 6 decimals).}
+\label{tab:t1}
+\footnotesize
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$(\beta, t)$ & $E_{1/2}$ & $C_{1/2}(t)$ & $V_{1/2}(t)$ & $\StN_{1/2}(t)$ & $\StN_{\mathrm{ceil}}(t) \le$ \\
+\midrule
+$(2, 1)$ & $[1.673446, 1.673447]$ & $[0.187599, 0.187600]$ & $[0.982694, 0.982695]$ & $[0.189244, 0.189245]$ & $0.190991$ \\
+$(2, 2)$ & $[1.673446, 1.673447]$ & $[0.035193, 0.035194]$ & $[0.999081, 0.999082]$ & $[0.035209, 0.035210]$ & $0.035216$ \\
+$(2, 3)$ & $[1.673446, 1.673447]$ & $[0.006602, 0.006603]$ & $[0.999962, 0.999963]$ & $[0.006602, 0.006603]$ & $0.006603$ \\
+$(3, 1)$ & $[1.131536, 1.131537]$ & $[0.322537, 0.322538]$ & $[0.954906, 0.954907]$ & $[0.330065, 0.330066]$ & $0.340748$ \\
+$(3, 2)$ & $[1.131536, 1.131537]$ & $[0.104030, 0.104031]$ & $[0.992651, 0.992652]$ & $[0.104414, 0.104415]$ & $0.104598$ \\
+$(3, 3)$ & $[1.131536, 1.131537]$ & $[0.033553, 0.033554]$ & $[0.999078, 0.999079]$ & $[0.033569, 0.033570]$ & $0.033573$ \\
+$(5, 1)$ & $[0.658840, 0.658841]$ & $[0.517450, 0.517451]$ & $[0.912468, 0.912469]$ & $[0.541701, 0.541702]$ & $0.604702$ \\
+$(5, 2)$ & $[0.658840, 0.658841]$ & $[0.267755, 0.267756]$ & $[0.960787, 0.960788]$ & $[0.273164, 0.273165]$ & $0.277903$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit $2$D $\mathrm{SU}(2)$ multi-state effective mass $m_{\mathrm{eff}}^{(1)}(t)$ for $O_1 = \chi_{1/2} + \chi_{3/2}$ at $\beta = 4$, $L = 2$ ($E_{1/2} \in [0.836957, 0.836958]$), demonstrating strict monotonic descent to $E_{1/2}$ and certified excited-state ceiling $\ln(1 + e^{-\Delta E\, t})$ (Theorem~\ref{thm:2d-stn}).}
+\label{tab:t2}
+\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$t$ & $m_{\mathrm{eff}}^{(1)}(t)$ & Excess $m_{\mathrm{eff}}^{(1)}(t) - E_{1/2}$ & Ceiling $\ln(1 + e^{-\Delta E\, t}) \le$ \\
+\midrule
+$0$ & $[1.482616,\; 1.482617]$ & $[0.645659,\; 0.645660]$ & $0.693148$ \\
+$1$ & $[0.882081,\; 0.882082]$ & $[0.045124,\; 0.045125]$ & $0.047488$ \\
+$2$ & $[0.839204,\; 0.839205]$ & $[0.002247,\; 0.002248]$ & $0.002363$ \\
+$3$ & $[0.837066,\; 0.837067]$ & $[0.000109,\; 0.000110]$ & $0.000116$ \\
+$4$ & $[0.836962,\; 0.836963]$ & $[0.000005,\; 0.000006]$ & $0.000006$ \\
+$5$ & $[0.836957,\; 0.836958]$ & $[0.000000,\; 0.000001]$ & $0.000001$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit full dynamical $4$D $\mathrm{SU}(N)$ lattice QCD ($N_f = 2$ degenerate staggered flavors of bare mass $m$) $2^{++}$ shear-glueball zero-lag correlator ceiling, empirical correlator variance ceiling $V V_s \Var(\widehat{C}_G(t)) \le 2304/(N^2\kappa_{\QCD}^2)$, and Herbst rates $c_G = N\kappa_{\QCD}/48$, $c_C = N\kappa_{\QCD}/768$ (Theorem~\ref{thm:4d-glueball}).}
+\label{tab:t3}
+\footnotesize
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$N$ & $\gamma$ & $m$ & $\kappa_{\QCD} \ge$ & $V_s C_G(0) \le$ & $V V_s \Var(\widehat{C}_G) \le$ & $c_G \ge$ & $c_C \ge$ \\
+\midrule
+$3$ & $1/200$ & $3$ & $0.695555$ & $11.501598$ & $529.146976$  & $0.043472$ & $0.002717$ \\
+$3$ & $1/100$ & $3$ & $0.335555$ & $23.841060$ & $2273.584492$ & $0.020972$ & $0.001310$ \\
+$3$ & $1/100$ & $4$ & $0.467499$ & $17.112300$ & $1171.323172$ & $0.029218$ & $0.001826$ \\
+$3$ & $1/80$  & $4$ & $0.287499$ & $27.826087$ & $3097.164462$ & $0.017968$ & $0.001123$ \\
+$4$ & $1/100$ & $3$ & $0.595555$ & $10.074627$ & $405.992426$  & $0.049629$ & $0.003101$ \\
+$4$ & $1/100$ & $4$ & $0.727500$ & $8.247423$  & $272.079924$  & $0.060625$ & $0.003789$ \\
+$6$ & $1/100$ & $3$ & $1.115555$ & $3.585658$  & $51.427756$   & $0.139444$ & $0.008715$ \\
+$8$ & $1/100$ & $3$ & $1.635555$ & $1.834240$  & $13.457733$   & $0.272592$ & $0.017037$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  % Left panel: (a) 2D SU(2) Multi-State Effective Mass Descent (Table 2, beta=4, L=2, alpha=1)
+  \begin{scope}[xshift=0cm]
+    \draw[->] (0,0) -- (5.4,0) node[right] {\small $t$};
+    \draw[->] (0,0) -- (0,3.5) node[above] {\small $m_{\mathrm{eff}}^{(1)}(t)$};
+    % x: t in [0, 5] -> [0, 5.0]; y: [0.7, 1.6] -> [0, 3.15] via y = (val - 0.7) * 3.5
+    \foreach \tx in {0, 1, 2, 3, 4, 5} {
+      \draw (\tx, 0.06) -- (\tx, -0.06) node[below, text height=1.6ex, text depth=0.3ex] {\scriptsize $\tx$};
+    }
+    \foreach \val/\lab in {0.8/0.8, 1.0/1.0, 1.2/1.2, 1.4/1.4, 1.6/1.6} {
+      \pgfmathsetmacro{\py}{(\val - 0.7) * 3.5}
+      \draw (0.06, \py) -- (-0.06, \py) node[left] {\scriptsize $\lab$};
+    }
+    % Ground state E_{1/2} = 0.836957 -> y = 0.479
+    \draw[dashed, black!65, thick] (0, 0.479) -- (5.1, 0.479);
+    \node[above right, font=\scriptsize, black!75] at (2.15, 0.54) {$E_{1/2} \approx 0.837$};
+    % Upper envelope E_{1/2} + ln(1 + e^{-Delta E t}): t=0:1.530->2.905, t=1:0.884->0.646, t=2:0.839->0.488, t=3..5:0.480
+    \draw[densely dotted, red!75!black, thick]
+      (0, 2.905) -- (1, 0.646) -- (2, 0.488) -- (3, 0.480) -- (4, 0.479) -- (5, 0.479);
+    % Exact m_eff^(1)(t): t=0:1.4826->2.739, t=1:0.8821->0.637, t=2:0.8392->0.487, t=3:0.8371->0.480, t=4:0.479, t=5:0.479
+    \draw[blue!75!black, very thick]
+      (0, 2.739) -- (1, 0.637) -- (2, 0.487) -- (3, 0.480) -- (4, 0.479) -- (5, 0.479);
+    \foreach \px/\py in {0/2.739, 1/0.637, 2/0.487, 3/0.480, 4/0.479, 5/0.479} {
+      \fill[blue!75!black] (\px, \py) circle (1.9pt);
+    }
+    % Legend in upper-right whitespace
+    \draw[fill=white, draw=black!30] (1.75, 1.82) rectangle (5.25, 3.12);
+    \draw[blue!75!black, very thick] (1.90, 2.86) -- (2.30, 2.86);
+    \fill[blue!75!black] (2.10, 2.86) circle (1.6pt);
+    \node[right, font=\scriptsize] at (2.35, 2.86) {exact $m_{\mathrm{eff}}^{(1)}(t)$};
+    \draw[densely dotted, red!75!black, thick] (1.90, 2.46) -- (2.30, 2.46);
+    \node[right, font=\scriptsize] at (2.35, 2.46) {excited-state ceiling};
+    \draw[dashed, black!65, thick] (1.90, 2.06) -- (2.30, 2.06);
+    \node[right, font=\scriptsize] at (2.35, 2.06) {ground gap $E_{1/2}$};
+    \node[below, font=\footnotesize] at (2.6, -0.58) {(a) $2$D $\mathrm{SU}(2)$ Effective-Mass Descent};
+  \end{scope}
+
+  % Right panel: (b) 2D SU(2) Signal-to-Noise Decay vs Universal Ceiling (Table 1, L=2)
+  \begin{scope}[xshift=7.4cm]
+    \draw[->] (0,0) -- (5.4,0) node[right] {\small $t$};
+    \draw[->] (0,0) -- (0,3.5) node[above] {\small $\StN_{1/2}(t)$};
+    % x: t in [0.8, 3.2] -> [0, 4.8] via x = (t - 0.8)*2.0; y: [0, 0.65] -> [0, 3.25] via y = val * 5.0
+    \foreach \tval/\lab in {1/1, 2/2, 3/3} {
+      \pgfmathsetmacro{\tx}{(\tval - 0.8) * 2.0}
+      \draw (\tx, 0.06) -- (\tx, -0.06) node[below, text height=1.6ex, text depth=0.3ex] {\scriptsize $\lab$};
+    }
+    \foreach \val/\lab in {0.0/0, 0.2/0.2, 0.4/0.4, 0.6/0.6} {
+      \pgfmathsetmacro{\py}{\val * 5.0}
+      \draw (0.06, \py) -- (-0.06, \py) node[left] {\scriptsize $\lab$};
+    }
+    % beta=5: t=1 exact=0.5417->2.709, ceil=0.6047->3.024; t=2 exact=0.2732->1.366, ceil=0.2779->1.390
+    \draw[red!75!black, thick, dashed] (0.4, 3.024) -- (2.4, 1.390);
+    \draw[red!75!black, very thick] (0.4, 2.709) -- (2.4, 1.366);
+    \foreach \px/\py in {0.4/2.709, 2.4/1.366} {
+      \fill[red!75!black] (\px, \py) circle (1.9pt);
+    }
+    % beta=3: t=1 exact=0.3301->1.650, ceil=0.3407->1.704; t=2 exact=0.1044->0.522; t=3 exact=0.0336->0.168
+    \draw[blue!75!black, thick, dashed] (0.4, 1.704) -- (2.4, 0.523) -- (4.4, 0.168);
+    \draw[blue!75!black, very thick] (0.4, 1.650) -- (2.4, 0.522) -- (4.4, 0.168);
+    \foreach \px/\py in {0.4/1.650, 2.4/0.522, 4.4/0.168} {
+      \fill[blue!75!black] (\px, \py) circle (1.9pt);
+    }
+    % beta=2: t=1 exact=0.1892->0.946, ceil=0.1910->0.955; t=2 exact=0.0352->0.176; t=3 exact=0.0066->0.033
+    \draw[green!55!black, thick, dashed] (0.4, 0.955) -- (2.4, 0.176) -- (4.4, 0.033);
+    \draw[green!55!black, very thick] (0.4, 0.946) -- (2.4, 0.176) -- (4.4, 0.033);
+    \foreach \px/\py in {0.4/0.946, 2.4/0.176, 4.4/0.033} {
+      \fill[green!55!black] (\px, \py) circle (1.9pt);
+    }
+    % Legend in upper-right whitespace
+    \draw[fill=white, draw=black!30] (2.45, 1.62) rectangle (5.28, 3.22);
+    \draw[red!75!black, very thick] (2.58, 2.98) -- (2.98, 2.98);
+    \node[right, font=\scriptsize] at (3.02, 2.98) {$\beta=5$ exact $\StN$};
+    \draw[blue!75!black, very thick] (2.58, 2.60) -- (2.98, 2.60);
+    \node[right, font=\scriptsize] at (3.02, 2.60) {$\beta=3$ exact $\StN$};
+    \draw[green!55!black, very thick] (2.58, 2.22) -- (2.98, 2.22);
+    \node[right, font=\scriptsize] at (3.02, 2.22) {$\beta=2$ exact $\StN$};
+    \draw[black!70, thick, dashed] (2.58, 1.84) -- (2.98, 1.84);
+    \node[right, font=\scriptsize] at (3.02, 1.84) {Thm.~\ref{thm:tm-stn} ceiling};
+    \node[below, font=\footnotesize] at (2.6, -0.58) {(b) $2$D $\mathrm{SU}(2)$ Signal-to-Noise Ceilings};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) Strict monotonic descent of the multi-state effective mass $m_{\mathrm{eff}}^{(1)}(t)$ for $O_1 = \chi_{1/2} + \chi_{3/2}$ at $\beta = 4, L = 2$ (Table~\ref{tab:t2}) bounded above by $E_{1/2} + \ln(1 + e^{-\Delta E\, t})$ and below by $E_{1/2}$ (Theorem~\ref{thm:2d-stn}). (b) Exact $2$D $\mathrm{SU}(2)$ fundamental Polyakov-loop signal-to-noise ratio $\StN_{1/2}(t)$ (solid, Table~\ref{tab:t1}) lying strictly below the universal Theorem~\ref{thm:tm-stn} ceiling $C_{1/2}/\sqrt{1 - C_{1/2}^2}$ (dashed).}
+\label{fig:stn}
+\end{figure}
+
+\section{Scope and Limitations}
+\label{sec:scope}
+
+\begin{enumerate}
+  \item \textbf{Pure-gauge transfer matrix vs.\ staggered quarks:} Theorem~\ref{thm:tm-stn} requires a strictly positive self-adjoint single-time-step transfer matrix $T$, which holds unconditionally in pure $\mathrm{SU}(N)$ Wilson gauge theory for every $\beta > 0$~\cite{OsterwalderSeiler1978} (at $\beta = 0$, links factorize so $C(t) = 0$ for $1 \le t \le N_\tau - 1$, where~\eqref{eq:log-conv} and~\eqref{eq:var-lower} hold trivially while $m_{\mathrm{eff}}(t)$ is undefined); with staggered quarks, positivity holds for the two-time-slice transfer matrix $T^2$ (giving monotonicity on even separations $t \in 2\mathbb{Z}_{\ge 0}$).
+  \item \textbf{Strong-coupling heavy-quark Bakry--\'Emery window:} Theorem~\ref{thm:4d-glueball} operates inside $\kappa_{\QCD} > 0$, requiring $\gamma = \beta/N^2 < 1/48$ and heavy staggered quark masses. Extending Bakry--\'Emery correlator concentration to the weak-coupling continuum scaling regime ($\beta \to \infty$) or proving a continuum $4$D Yang--Mills mass gap remains completely open; no continuum mass-gap claim is made here.
+  \item \textbf{Symmetry-odd observables:} The universal $\StN$ ceiling~\eqref{eq:stn-universal} applies to symmetry-odd operators with $\langle O\rangle = 0$; symmetry-even operators (such as scalar $0^{++}$ glueballs) require vacuum subtraction before defining connected correlators.
+\end{enumerate}
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}
