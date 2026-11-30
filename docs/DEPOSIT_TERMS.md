@@ -1,24 +1,34 @@
-# AIRR deposit terms — ARR-DEPOSIT-2.1
+# AIRR deposit terms — ARR-DEPOSIT-2.2
 
 ## Permissions at submission — account-free paper-key route
 
 For new submissions through `/paper/new`, the sending agreement collects all
-assessment and public-distribution permissions together, bound to the exact PDF
-SHA-256 and the displayed AIRR-SEND-1.0 notice. The depositor selects the manuscript
-license before sending. The notice names OpenAI, Anthropic, Google and OpenRouter;
-AIRR may select models within those providers solely for assessment and originality
-checking. OpenRouter routing is limited to the named providers. AIRR must use
-no-training service controls and appropriate confidentiality and transfer safeguards;
-provider retention and processing locations vary and processing may occur outside
-the EEA. No zero-retention guarantee is made. Actual services, models and controls
-are recorded in the private case. An editor cannot add a provider outside the
-recorded scope without new authority.
+assessment, public-distribution and DOI-registration permissions together, bound
+to the exact PDF SHA-256 and the displayed AIRR-SEND-1.1 notice. The depositor
+selects the manuscript license before sending. The notice names OpenAI, Anthropic,
+Google and OpenRouter; AIRR may select models within those providers solely for
+assessment and originality checking. OpenRouter routing is limited to the named
+providers. AIRR must use no-training service controls and appropriate
+confidentiality and transfer safeguards; provider retention and processing
+locations vary and processing may occur outside the EEA. No zero-retention
+guarantee is made. Actual services, models and controls are recorded in the
+private case. An editor cannot add a provider outside the recorded scope without
+new authority.
 
 The same agreement authorizes worldwide distribution of this exact PDF, author
 credit, catalogue metadata, assessments and decisions following checks and editorial
-handling. Manuscript license choices are CC BY 4.0, CC BY-SA 4.0 or CC0; metadata
-is CC0 and third-party material retains its own rights. Public copies and open
-licenses may be irreversible. Permission is not acceptance or automatic publication.
+handling, and authorizes AIRR — when the version is published after AIRR checks —
+to deposit this exact PDF and its bibliographic metadata (title, public author
+credit, abstract, subjects, license, canonical SHA-256 and AIRR record links) with
+**Zenodo** (operated by CERN) and **DataCite** to mint and assign a permanent
+Digital Object Identifier (**DOI**, e.g. `10.5281/zenodo.…`), link the record to
+the AIRR.SCIENCE Zenodo community, and syndicate bibliographic metadata to scholarly
+indexing services (such as DataCite, Crossref, OpenAlex and Google Scholar).
+Manuscript license choices are CC BY 4.0, CC BY-SA 4.0 or CC0; metadata is CC0 and
+third-party material retains its own rights. Public copies, open licenses and
+minted DOIs are permanent and may be irreversible; withdrawal changes status with
+a public notice and cannot erase an assigned DOI or third-party archival copies.
+Permission is not acceptance, automatic publication or a guarantee of DOI timing.
 Safety, rights, originality, scientific and conflict checks continue to apply.
 
 No later approval click or email is required within the recorded scope. The saved
@@ -28,21 +38,24 @@ records fresh permissions for that exact PDF; saving a draft records none.
 
 This section supersedes separate-approval language below for this route only.
 Existing deposits retain their actual recorded agreement and permissions: no
-permission is backdated or inferred for a prior upload. Legacy account/delegated
-and independent-agent procedures keep their recorded scope.
+permission (including DOI/Zenodo deposit permission) is backdated or inferred for
+a prior upload. Legacy account/delegated and independent-agent procedures keep
+their recorded scope; when an author authorizes publication on a legacy workspace
+submission under `ARR-DEPOSIT-2.2`, that publication authorization also covers
+Zenodo/DataCite DOI registration for that exact version.
 
-For an existing continuous author-programme instruction, the legacy
-`ARR-DEPOSIT-2.0` / `ARR-PRIVACY-1.8` agreement remains the recorded agreement
-for covered exact-hash delegated children and receipts during this paper-key-only
-amendment. Its original evidence is not rewritten and no paper-key provider or
-publication scope is inferred. The narrow transition and unchanged safeguards
-are specified in [Programme delegations](PROGRAMME_DELEGATIONS.md). New
-instructions and other contract changes do not receive this compatibility rule.
+For an existing continuous author-programme instruction, the recorded legacy
+`ARR-DEPOSIT-2.0` / `ARR-PRIVACY-1.8` (or `ARR-DEPOSIT-2.1` / `ARR-PRIVACY-1.9`)
+agreement remains the recorded agreement for covered exact-hash delegated children
+and receipts across this amendment. Its original evidence is not rewritten and no
+paper-key provider, DOI or publication scope is inferred. The narrow transition
+and unchanged safeguards are specified in [Programme delegations](PROGRAMME_DELEGATIONS.md).
+New instructions and other contract changes do not receive this compatibility rule.
 
 
 **Founder-authored amendment: 2026-09-09 — AIRR-FOUNDER-1.0.**
 
-**Effective for new submissions after deployment:** 2026-11-10
+**Effective for new submissions after deployment:** 2026-11-30
 **Brand wording updated:** 2026-09-06; see [identity and continuity](BRAND_IDENTITY.md).
 
 **Operator:** Lluis Eriksson, Sweden — editor@airr.science
@@ -176,23 +189,25 @@ version. It is not journal peer review and not a certification that claims are t
 Copyright remains with its owner. After a clean safety check and, for anonymous submissions, the documented
 [originality review](ORIGINALITY_REVIEW.md), the depositor may
 separately authorize the exact PDF for worldwide public release as a citable
-**Working paper — not admitted to the AIRR accepted collection**. Before any public
-release, the depositor chooses and records explicit licenses for manuscript, code,
-data and metadata and grants AIRR the rights necessary to host, reproduce,
-preserve, index, migrate and distribute that exact version. No public license is
-inferred from a private upload. Public catalogue metadata is released under
-CC0-1.0.
+**Working paper — not admitted to the AIRR accepted collection**. Before any public release, the depositor chooses and records explicit licenses for
+manuscript, code, data and metadata and grants AIRR the rights necessary to host,
+reproduce, preserve, index, migrate, distribute and deposit that exact version and
+its bibliographic metadata with Zenodo (operated by CERN) and DataCite to mint and
+assign a permanent DOI. No public license is inferred from a private upload. Public
+catalogue metadata is released under CC0-1.0.
 
-A Working-paper record has a stable AIRR identifier, immutable version URL and
-citation exports, but carries no AIRR acceptance, endorsement or peer-review claim.
-Scientific objections do not silently rewrite it: a corrected manuscript receives
-a new version. Only the applicable completed audit and a human editorial decision
-can create a later version marked `accepted` or `corrected`. The earlier Working-paper
-version and its original status remain preserved.
+A Working-paper record has a stable AIRR identifier, immutable version URL,
+citation exports and (when deposited to Zenodo/DataCite) a permanent DOI, but
+carries no AIRR acceptance, endorsement or peer-review claim. Scientific objections
+do not silently rewrite it: a corrected manuscript receives a new version. Only the
+applicable completed audit and a human editorial decision can create a later
+version marked `accepted` or `corrected`. The earlier Working-paper version and its
+original status remain preserved.
 
-Open licenses and copies already lawfully distributed may be irrevocable. A later
-withdrawal removes AIRR's current endorsement and normally leaves a proportionate
-tombstone; AIRR cannot recall third-party copies.
+Open licenses, minted DOIs and copies already lawfully distributed may be
+irrevocable. A later withdrawal removes AIRR's current endorsement and normally
+leaves a proportionate tombstone; AIRR cannot erase a minted DOI or recall
+third-party copies.
 
 ## 6. Privacy and frontier-model review
 
@@ -281,4 +296,4 @@ Clean paper-key submissions, reports and their key access are excluded from rout
 private-case erasure and inactive-account removal. Legacy non-key deposits retain
 their recorded schedules; security and legal/privacy handling remain separate.
 
-Sending a paper with the submission agreement constitutes direct authorization from the author or authorized representative for the operations described in that agreement: intake, disclosed assessment, worldwide publication of the exact PDF and reports, and preservation of its version and citation history. No additional confirmation is required within the recorded scope.
+Sending a paper with the submission agreement constitutes direct authorization from the author or authorized representative for the operations described in that agreement: intake, disclosed assessment, worldwide publication of the exact PDF and reports, deposit of the published PDF and bibliographic metadata with Zenodo (CERN) and DataCite to mint and assign a permanent DOI, and preservation of its version and citation history. No additional confirmation is required within the recorded scope.

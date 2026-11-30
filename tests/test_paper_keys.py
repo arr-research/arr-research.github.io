@@ -245,9 +245,43 @@ class PaperKeyTests(unittest.TestCase):
             self.assertEqual(permission['manuscript_sha256'],row['sha256'])
             self.assertEqual(permission['actor_user_id'],row['user_id'])
             self.assertEqual(permission['license'],'CC-BY-4.0')
-            self.assertIn('OpenAI',permission['policy_json'])
+            saved_policy = json.loads(permission['policy_json'])
+            self.assertEqual(saved_policy['version'], 'AIRR-SEND-1.1')
+            self.assertTrue(saved_policy['doi_registration'])
+            self.assertIn('Zenodo (CERN)', saved_policy['doi_providers'])
+            self.assertIn('DataCite', saved_policy['doi_providers'])
+            self.assertIn('OpenAI', permission['policy_json'])
             self.assertEqual(db.execute('SELECT manuscript_sha256 FROM publication_permissions').fetchone()[0],row['sha256'])
         self.assertIn(b'no permission action is needed',self.client.get(response.location).data)
+        self.assertIn(b'DOI registration', self.client.get(response.location).data)
+
+    def test_paper_form_requires_doi_consent_and_handoff_distinguishes_legacy_policy(self):
+        page = self.client.get('/paper/new')
+        self.assertEqual(page.status_code, 200)
+        self.assertIn(b'Zenodo (CERN)', page.data)
+        self.assertIn(b'DataCite', page.data)
+        self.assertIn(b'permanent DOI', page.data)
+        _, draft = self.create()
+        case_id = self.send(draft, authors='Named Author').location.rsplit('/', 1)[-1]
+        editor = self.app.test_client()
+        with self.app.app_context():
+            operator = get_db().execute("SELECT id FROM users WHERE role='operator'").fetchone()[0]
+        with editor.session_transaction() as state:
+            state.update(user_id=operator, credential_version=1, csrf_token='editor-csrf')
+        handoff = editor.get(f'/admin/submission/{case_id}/release-package')
+        self.assertEqual(handoff.status_code, 200, handoff.data)
+        self.assertTrue(handoff.json['doi_registration_authorized'])
+        self.assertIn('Zenodo (CERN)', handoff.json['doi_providers'])
+        # Legacy AIRR-SEND-1.0 record without doi_registration must not be backfilled.
+        with self.app.app_context():
+            db = get_db()
+            legacy_policy = json.dumps({'version': 'AIRR-SEND-1.0', 'providers': ['OpenAI'], 'notice': 'Legacy notice'})
+            db.execute('UPDATE submission_permissions SET policy_json=? WHERE submission_id=?', (legacy_policy, case_id))
+            db.commit()
+        legacy_handoff = editor.get(f'/admin/submission/{case_id}/release-package')
+        self.assertEqual(legacy_handoff.status_code, 200, legacy_handoff.data)
+        self.assertFalse(legacy_handoff.json['doi_registration_authorized'])
+        self.assertEqual(legacy_handoff.json['doi_providers'], [])
 
     def test_upfront_plan_needs_no_reply_and_rejects_other_providers(self):
         _, draft = self.create()

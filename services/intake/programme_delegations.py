@@ -50,11 +50,17 @@ def recorded_contract_is_current_or_compatible(a, programme, evidence):
     deployed = (a.TERMS_VERSION, a.PRIVACY_VERSION)
     if recorded == deployed:
         return True
-    # The 10 November amendment changes the paper-key route only. Its public
-    # notice preserves legacy delegated scope. Recognize that single transition
-    # for an existing immutable instruction, never for a new CLI enrolment probe.
-    if (recorded, deployed) != (('ARR-DEPOSIT-2.0', 'ARR-PRIVACY-1.8'),
-                                ('ARR-DEPOSIT-2.1', 'ARR-PRIVACY-1.9')):
+    # The 10 November paper-key amendment (ARR-DEPOSIT-2.1 / ARR-PRIVACY-1.9) and
+    # the 30 November DOI/Zenodo deposit amendment (ARR-DEPOSIT-2.2 / ARR-PRIVACY-1.10)
+    # expressly preserve legacy continuous programme instructions. Recognize only
+    # these documented transitions for an existing immutable instruction, never for
+    # a new CLI enrolment probe or unknown contract versions.
+    compatible_transitions = {
+        (('ARR-DEPOSIT-2.0', 'ARR-PRIVACY-1.8'), ('ARR-DEPOSIT-2.1', 'ARR-PRIVACY-1.9')),
+        (('ARR-DEPOSIT-2.0', 'ARR-PRIVACY-1.8'), ('ARR-DEPOSIT-2.2', 'ARR-PRIVACY-1.10')),
+        (('ARR-DEPOSIT-2.1', 'ARR-PRIVACY-1.9'), ('ARR-DEPOSIT-2.2', 'ARR-PRIVACY-1.10')),
+    }
+    if (recorded, deployed) not in compatible_transitions:
         return False
     if 'id' not in programme.keys() or 'evidence_sha256' not in programme.keys():
         return False
