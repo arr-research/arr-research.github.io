@@ -1,0 +1,554 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Ric}{Ric}
+\DeclareMathOperator{\Hess}{Hess}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\adj}{adj}
+\DeclareMathOperator{\sgn}{sgn}
+
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\QCD}{\mathrm{QCD}}
+\newcommand{\Dslash}{\mathord{\not{\mkern-1.5mu D}}}
+
+\title[Exact Bounds for Lattice QCD Baryon Correlators]{Exact Non-Perturbative Bounds for Lattice QCD $N$-Quark Baryon Correlators: All-Coupling Weingarten--Combes--Thomas Floors, Exact All-$N$ $1$D $\mathrm{SU}(N)$ Schur-Orthogonality Solutions, and Exponentially Distance-Decaying $4$D Bakry--\'Emery Concentration}
+
+\author{Llu\'is Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\email{editor@airr.science}
+\urladdr{https://airr.science}
+\date{November 30, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We prove three cluster-expansion-free, rigorous non-perturbative theorems for the local color-singlet $N$-quark staggered baryon (nucleon for $N = 3$) correlator $\widehat{C}_B(t; U)$ in $\mathrm{SU}(N)$ lattice QCD ($N \ge 2$, bare quark mass $m > 0$).
+First, on any finite even $D$-dimensional torus ($D \ge 1$) at arbitrary gauge coupling $\beta \ge 0$, combining AM--GM / $\ell_{N/2} \le \ell_1$ monotonicity with Combes--Thomas exponential resolvent weighting along the temporal axis proves the pointwise fixed-source Weingarten inequality $|\widehat{C}_B^{(x)}(t; U)| \le \widehat{C}_{PP}^{(x)}(t; U)^{N/2}$ and the unconditional, Jensen-free dynamical-expectation hierarchy
+$|\langle \widehat{C}_B(t) \rangle| \le \Phi(d_{N_\tau}(t, 0), m)^{N-2}\langle \widehat{C}_{PP}(t) \rangle \le \Phi(d_{N_\tau}(t, 0), m)^N$,
+where $\Phi(d, m) = \Theta(d\,e^{-\operatorname{arcsinh}(m)\,d})$ has an exact closed-form algebraic optimizer $e^{\alpha_*(d, m)}$; this establishes both all-coupling mass floors $M_B \ge M_\pi + (N-2)\operatorname{arcsinh}(m)$ and $M_B \ge N\operatorname{arcsinh}(m)$ (in $\mathrm{SU}(3)$, $M_N \ge M_\pi + \operatorname{arcsinh}(m)$ and $M_N \ge 3\operatorname{arcsinh}(m)$).
+Second, in $1$D $\mathrm{SU}(N)$ staggered QCD with $N_f = 1$ dynamical flavor on any even antiperiodic ring of length $N_\tau \ge 2$, exact cancellation of the fermion determinant against the baryon denominator followed by Schur orthogonality on the fundamental exterior representations $\Lambda^k \mathbb{C}^N$ yields the closed form
+$C_B(t; m, N_\tau, N, N_f = 1) = \frac{2^N}{\cosh^N\mu}\frac{A_t^N + B_t^N}{\sinh((N+1)N_\tau\mu)/\sinh(N_\tau\mu) + 2}$
+for every $N \ge 2$, proving exact $N_\tau \to \infty$ saturation $M_B = N\operatorname{arcsinh}(m)$, exact fermionic-vs.-bosonic midpoint dichotomy ($C_B(N_\tau/2) \equiv 0$ for odd $N$ and $4 \mid N_\tau$ versus strict positivity for even $N$ or $N_\tau \equiv 2 \pmod 4$), and the exact rational chiral odd-$t$ plateau $2^{N+1}/(N+3)$.
+Third, in $4$D dynamical $\mathrm{SU}(N)$ lattice QCD ($\kappa_{\QCD} > 0$, even $N_\mu \ge 4$), combining Jacobi's determinant variation, a sharp cyclic adjugate Hilbert--Schmidt inequality $\|\adj(A)\|_{\HS}^2 \le \|A\|_{\op}^{2N-4}\|A\|_{\HS}^2$, and Combes--Thomas slice norms proves $\|\nabla\widehat{C}_B(t)\|_{\HS}^2 \le \frac{N\,\Phi(d, m)^{2N-2}}{2 V m^4}$, yielding exponentially distance-decaying variance ceilings $\Theta(d^{2N-2} e^{-2(N-1)\mu d}/V)$ and Herbst rates $\Theta(d^{-(2N-2)} e^{2(N-1)\mu d})$ ($\mu := \operatorname{arcsinh}(m)$, $> 2.46 \times 10^8\times$ tightening for $\mathrm{SU}(3)$ nucleons at $m = 3$, $d = 4$).
+All 22 discrete benchmark rows are certified at true 140-digit interval precision and formally verified in standalone zero-axiom Lean~4.36.0.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+Understanding the non-perturbative relation between baryon (nucleon) and meson (pion) correlators is a cornerstone of lattice QCD~\cite{Wilson1974,KogutSusskind1975,Weingarten1983,Witten1983,KlubergSternMorelNapolyPetersson1983}.
+In Weingarten's classic argument~\cite{Weingarten1983}, a configuration-wise H\"older/AM--GM bound dominates the three-quark nucleon propagator by the $3/2$-power of the pseudoscalar pion propagator; yet in dynamical gauge averages, the nonlinearity $u \mapsto u^{N/2}$ ($N \ge 3$) runs opposite to Jensen's inequality when passing expectations inside the power, so obtaining unconditional dynamical-expectation mass floors directly from configuration-wise bounds requires an additional uniform-in-$U$ operator bound.
+Likewise, exact analytical baryon benchmarks for general color number $N \ge 2$ and rigorous $4$D dynamical variance/concentration bounds that capture the exponential suppression of $N$-quark fluctuations with temporal separation $d = d_{N_\tau}(t, 0)$ have remained scarce without perturbative or cluster expansions.
+
+In this paper we establish three rigorous, cluster-expansion-free non-perturbative theorems for the local color-singlet $N$-quark staggered baryon correlator $\widehat{C}_B(t; U)$ in $\mathrm{SU}(N)$ lattice QCD ($N \ge 2$, $m > 0$):
+\begin{enumerate}
+  \item \textbf{All-coupling Weingarten and Combes--Thomas baryon--pion hierarchy (Theorem~\ref{thm:weingarten-ct}):} On any finite even $D$-dimensional torus ($D \ge 1$) at arbitrary coupling $\beta \ge 0$, AM--GM and $\ell_{N/2} \le \ell_1$ monotonicity give the exact fixed-source Weingarten bound $|\widehat{C}_B^{(x)}(t; U)| \le \widehat{C}_{PP}^{(x)}(t; U)^{N/2}$, while Combes--Thomas exponential temporal weighting~\cite{CombesThomas1973} replaces $(N-2)$ propagator factors by the deterministic ceiling $\Phi(d, m)^{N-2}$, yielding the Jensen-free dynamical-expectation hierarchy $|\langle\widehat{C}_B(t)\rangle| \le \Phi(d, m)^{N-2}\langle\widehat{C}_{PP}(t)\rangle \le \Phi(d, m)^N$ and hence $M_B \ge M_\pi + (N-2)\operatorname{arcsinh}(m)$ and $M_B \ge N\operatorname{arcsinh}(m)$ for all $N \ge 2$ (in $\mathrm{SU}(3)$: $M_N \ge M_\pi + \operatorname{arcsinh}(m)$ and $M_N \ge 3\operatorname{arcsinh}(m)$).
+  \item \textbf{Exact all-$N$ $1$D $\mathrm{SU}(N)$ $N_f = 1$ Schur-orthogonality baryon correlator (Theorem~\ref{thm:1d-baryon}):} On any even antiperiodic $1$D $\mathrm{SU}(N)$ staggered ring~\cite{BilicDemeterfi1988,RavagliVerbaarschot2007}, exact determinant cancellation and Schur orthogonality on the exterior powers $\Lambda^k \mathbb{C}^N$~\cite{FultonHarris1991} yield an explicit closed-form correlator for every $N \ge 2$, saturating $M_B = N\operatorname{arcsinh}(m)$ as $N_\tau \to \infty$, proving an exact fermionic-vs.-bosonic midpoint zero dichotomy at $t = N_\tau/2$ for $4 \mid N_\tau$ (odd $N$ vanishes identically, even $N$ stays strictly positive), and identifying the exact rational chiral odd-$t$ plateau $2^{N+1}/(N+3)$.
+  \item \textbf{Exponentially distance-decaying $4$D Jacobi-adjugate Bakry--\'Emery concentration (Theorem~\ref{thm:4d-be}):} Inside the $4$D dynamical Bakry--\'Emery logarithmic Sobolev window $\kappa_{\QCD} > 0$~\cite{BakryEmery1985,Ledoux2001} (even $N_\mu \ge 4$), Jacobi's determinant variation, a sharp cyclic adjugate Hilbert--Schmidt bound $\|\adj(A)\|_{\HS}^2 \le \|A\|_{\op}^{2N-4}\|A\|_{\HS}^2$, and Combes--Thomas slice norms prove $\|\nabla\widehat{C}_B(t)\|_{\HS}^2 \le \frac{N\,\Phi(d, m)^{2N-2}}{2 V m^4}$, yielding variance ceilings $\Theta(d^{2N-2} e^{-2(N-1)\mu d}/V)$ and Herbst rates $\Theta(d^{-(2N-2)} e^{2(N-1)\mu d})$ ($\mu := \operatorname{arcsinh}(m)$) that tighten over the separation-uniform bound by $> 2.46 \times 10^8\times$ for $\mathrm{SU}(3)$ nucleons at $m = 3$, $d = 4$.
+\end{enumerate}
+
+All 22 discrete benchmark rows (Tables~\ref{tab:t1}--\ref{tab:t3}) are certified at true 140-digit interval precision (\texttt{mp.mp.dps} $=$ \texttt{mp.iv.dps} $= 140$, no black-box special functions, no quadrature), cross-checked by four independent \texttt{pytest} tests, and formally verified in standalone zero-axiom Lean~4.36.0.
+
+\section{All-Coupling Weingarten and Combes--Thomas Baryon Bounds}
+\label{sec:weingarten-ct}
+
+Let $\Lambda = \prod_{\mu=1}^D \mathbb{T}_{N_\mu}$ ($D \ge 1$, all $N_\mu \ge 2$ even, $N_\tau := N_D$, $V = |\Lambda|$, $|E| = DV$) with periodic spatial boundary conditions ($\mu < D$) and antiperiodic (APBC: $\sigma_{x,D} = -1$ on $x_D = N_\tau - 1$, $+1$ otherwise) or periodic (PBC: $\sigma_{x,D} \equiv +1$) temporal boundary conditions along $x_D \in \mathbb{Z}_{N_\tau}$.
+For $U = \{U_{x,\mu}\} \in \mathrm{SU}(N)^{|E|}$ ($N \ge 2$) and bare mass $m > 0$, the Kogut--Susskind staggered Dirac operator $D(U) = m I + \Dslash(U)$ acts on $\mathbb{C}^{NV}$ by
+\begin{equation}\label{eq:dslash}
+  (\Dslash(U)\psi)_x := \frac{1}{2}\sum_{\mu=1}^D \eta_\mu(x)\Bigl(\sigma_{x,\mu} U_{x,\mu}\psi_{x+\hat{e}_\mu} - \sigma_{x-\hat{e}_\mu,\mu} U_{x-\hat{e}_\mu,\mu}^\dagger \psi_{x-\hat{e}_\mu}\Bigr),
+\end{equation}
+where $\eta_\mu(x) := (-1)^{\sum_{\nu < \mu} x_\nu}$ and $\varepsilon(x) := (-1)^{\sum_{\mu=1}^D x_\mu}$ satisfy $\Dslash^\dagger = -\Dslash$, $\varepsilon \Dslash \varepsilon = -\Dslash$, and $D(U)^\dagger D(U) = m^2 I - \Dslash(U)^2 \succeq m^2 I$, whence $G(U) := D(U)^{-1}$ obeys $\|G(U)\|_{\op} \le 1/m$.
+Denote by $G(y, x; U) \in \mathbb{C}^{N \times N}$ the color block connecting source $x \in \Lambda$ to sink $y \in \Lambda$, and by $P_s$ ($s \in \mathbb{Z}_{N_\tau}$) the orthogonal projector onto the time slice $\{x \in \Lambda : x_D = s\}$ (so $\operatorname{rank}(P_s) = NV/N_\tau$).
+
+For the local color-singlet $N$-quark staggered baryon operator (built from $N$ degenerate staggered flavors contracted with $\varepsilon_{a_1\cdots a_N}$), the point-to-point baryon and pseudoscalar (pion) correlators are
+\begin{equation}\label{eq:pt-corrs}
+\begin{aligned}
+  C_B(y, x; U) &:= \det_{N \times N} G(y, x; U), \\
+  C_{PP}(y, x; U) &:= \frac{1}{N}\|G(y, x; U)\|_{\HS}^2 = \frac{1}{N}\Tr\bigl(G(y, x; U)^\dagger G(y, x; U)\bigr) \ge 0.
+\end{aligned}
+\end{equation}
+Under an $\mathrm{SU}(N)$ gauge transformation $g : \Lambda \to \mathrm{SU}(N)$, $G(y, x; U^g) = g(y) G(y, x; U) g(x)^\dagger$, so $\det g(y) = \det g(x)^\dagger = 1$ renders $C_B(y, x; U)$ manifestly gauge-invariant.
+For any time separation $t \in \{0, 1, \dots, N_\tau - 1\}$ and source $x \in \Lambda$, define the fixed-source zero-spatial-momentum correlators and the spacetime-averaged correlators by
+\begin{equation}\label{eq:avg-corrs}
+\begin{aligned}
+  \widehat{C}_B^{(x)}(t; U) &:= \sum_{y : y_D - x_D \equiv t} \det G(y, x; U), &
+  \widehat{C}_{PP}^{(x)}(t; U) &:= \sum_{y : y_D - x_D \equiv t} C_{PP}(y, x; U), \\
+  \widehat{C}_B(t; U) &:= \frac{1}{V}\sum_{x \in \Lambda}\sigma_B(x_D, t)\,\RePart \widehat{C}_B^{(x)}(t; U), &
+  \widehat{C}_{PP}(t; U) &:= \frac{1}{NV}\sum_{s=0}^{N_\tau - 1}\|P_{s+t} G(U) P_s\|_{\HS}^2,
+\end{aligned}
+\end{equation}
+noting that $\widehat{C}_{PP}(t; U) = \frac{1}{V}\sum_{x \in \Lambda}\widehat{C}_{PP}^{(x)}(t; U)$ identically, and where $\sigma_B(x_D, t) := (-1)^{N\cdot \mathbf{1}_{x_D + t \ge N_\tau}}$ under temporal APBC (and $\sigma_B \equiv +1$ under temporal PBC) unwraps the boundary sign flip across $x_D = N_\tau - 1 \to 0$ so that temporal translation invariance holds site-by-site for odd $N$ as well as even $N$.
+
+Let $d_{N_\tau}(t, 0) := \min(t, N_\tau - t)$ be the geodesic distance on $\mathbb{T}_{N_\tau}$, and for $d \in \mathbb{Z}_{\ge 0}$ and $m > 0$ define the Combes--Thomas envelope
+\begin{equation}\label{eq:phi-def}
+  \Phi(d, m) := \begin{cases}
+    \dfrac{1}{m}, & d = 0 \text{ or } d m \le 1, \\[8pt]
+    \dfrac{e^{-\alpha_*(d, m)\, d}}{m - \sinh\alpha_*(d, m)}, & d m > 1,
+  \end{cases}
+  \qquad
+  e^{\alpha_*(d, m)} := \frac{d m + \sqrt{d^2(m^2 + 1) - 1}}{d + 1}.
+\end{equation}
+
+\begin{theorem}[All-Coupling Weingarten and Combes--Thomas Baryon--Pion Hierarchy]
+\label{thm:weingarten-ct}
+Let $D \ge 1$, $N \ge 2$, $m > 0$, and $N_\mu \ge 2$ even ($\mu = 1, \dots, D$).
+For every gauge configuration $U \in \mathrm{SU}(N)^{|E|}$, every $x \in \Lambda$, and every $t \in \{0, \dots, N_\tau - 1\}$ with $d := d_{N_\tau}(t, 0)$:
+\begin{enumerate}
+  \item \textbf{Pointwise and fixed-source Weingarten inequalities:}
+  \begin{equation}\label{eq:weingarten}
+    \bigl|\det G(y, x; U)\bigr| \le C_{PP}(y, x; U)^{N/2}, \qquad
+    \bigl|\widehat{C}_B^{(x)}(t; U)\bigr| \le \widehat{C}_{PP}^{(x)}(t; U)^{N/2}.
+  \end{equation}
+  \item \textbf{All-coupling Combes--Thomas slice ceiling:} For every $s \in \mathbb{Z}_{N_\tau}$,
+  \begin{equation}\label{eq:ct-slice}
+    \bigl\|P_{s+t} G(U) P_s\bigr\|_{\op} \le \Phi(d, m),
+  \end{equation}
+  where $\Phi(d, m) = \inf_{0 \le \alpha < \operatorname{arcsinh}(m)} \frac{e^{-\alpha d}}{m - \sinh\alpha}$ satisfies $\lim_{d \to \infty} \frac{1}{d}\ln\Phi(d, m) = -\operatorname{arcsinh}(m)$ and $\Phi(d, m) = \Theta(d\, e^{-\operatorname{arcsinh}(m)\,d})$ as $d \to \infty$ at fixed $m > 0$.
+  \item \textbf{Configuration-wise and Jensen-free dynamical-expectation baryon--pion hierarchy:}
+  \begin{equation}\label{eq:hierarchy}
+    \bigl|\widehat{C}_B(t; U)\bigr| \le \Phi(d, m)^{N-2}\,\widehat{C}_{PP}(t; U) \le \Phi(d, m)^N.
+  \end{equation}
+  Consequently, for any positive gauge probability measure $\langle \cdot \rangle$ (at arbitrary coupling $\beta \ge 0$ and flavor count $N_f \in \mathbb{Z}_{\ge 0}$),
+  \begin{equation}\label{eq:exp-hierarchy}
+    \bigl|\langle \widehat{C}_B(t) \rangle\bigr| \le \Phi(d, m)^{N-2}\,\langle \widehat{C}_{PP}(t) \rangle \le \Phi(d, m)^N,
+  \end{equation}
+  which implies both universal all-coupling mass floors (whenever the thermodynamic decay rates $M_B, M_\pi$ exist):
+  \begin{equation}\label{eq:mass-floors}
+    M_B \ge M_\pi + (N - 2)\operatorname{arcsinh}(m) \qquad \text{and} \qquad M_B \ge N\operatorname{arcsinh}(m).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), let $\sigma_1 \ge \sigma_2 \ge \dots \ge \sigma_N \ge 0$ be the singular values of $A := G(y, x; U) \in \mathbb{C}^{N \times N}$.
+By AM--GM on $\sigma_1^2, \dots, \sigma_N^2$,
+\begin{equation*}
+  |\det A| = \left(\prod_{j=1}^N \sigma_j^2\right)^{1/2} \le \left(\frac{1}{N}\sum_{j=1}^N \sigma_j^2\right)^{N/2} = C_{PP}(y, x; U)^{N/2}.
+\end{equation*}
+Since $N \ge 2$ gives $N/2 \ge 1$, the $\ell_{N/2} \le \ell_1$ monotonicity inequality $\sum_y a_y^{N/2} \le (\sum_y a_y)^{N/2}$ ($a_y \ge 0$) yields $|\widehat{C}_B^{(x)}(t; U)| \le \sum_{y : y_D - x_D \equiv t} C_{PP}(y, x; U)^{N/2} \le \widehat{C}_{PP}^{(x)}(t; U)^{N/2}$.
+
+For part~(2), fix $s \in \mathbb{Z}_{N_\tau}$ and $\alpha \in [0, \operatorname{arcsinh}(m))$, and define the positive diagonal Combes--Thomas weight $(W_{\alpha, s}\psi)_x := e^{\alpha d_{N_\tau}(x_D, s)}\psi_x$ on $\mathbb{C}^{NV}$ and tilted operator $D_{\alpha, s} := W_{\alpha, s} D(U) W_{\alpha, s}^{-1}$.
+Spatial hopping terms ($\mu < D$) commute with $W_{\alpha, s}$ and remain skew-Hermitian, while each temporal hop changes $d_{N_\tau}(x_D, s)$ by $\Delta \in \{-1, 0, +1\}$.
+Writing $e^{\pm \alpha \Delta} = \cosh(\alpha \Delta) \pm \sinh(\alpha \Delta)$, the $\cosh(\alpha \Delta)$ pieces remain skew-Hermitian whereas the $\sinh(\alpha \Delta)$ pieces form a Hermitian perturbation of operator norm at most $\sinh\alpha$ (since for each $x$ there are at most two temporal neighbors, each weighted by $\frac{1}{2}|\sinh(\alpha \Delta)| \le \frac{1}{2}\sinh\alpha$).
+Thus $\RePart(D_{\alpha, s}) = \frac{1}{2}(D_{\alpha, s} + D_{\alpha, s}^\dagger) \succeq (m - \sinh\alpha) I$, which implies $\|D_{\alpha, s}^{-1}\|_{\op} \le (m - \sinh\alpha)^{-1}$.
+Since $W_{\alpha, s} P_s = P_s$ and $P_{s+t} W_{\alpha, s}^{-1} = e^{-\alpha d} P_{s+t}$,
+\begin{equation*}
+  \bigl\|P_{s+t} G(U) P_s\bigr\|_{\op} = \bigl\|P_{s+t} W_{\alpha, s}^{-1} D_{\alpha, s}^{-1} W_{\alpha, s} P_s\bigr\|_{\op} \le \frac{e^{-\alpha d}}{m - \sinh\alpha}.
+\end{equation*}
+Maximizing $f(\alpha) := \alpha d + \ln(m - \sinh\alpha)$ (equivalently minimizing $e^{-f(\alpha)} = \frac{e^{-\alpha d}}{m - \sinh\alpha}$, since $f''(\alpha) = -\frac{m\sinh\alpha + 1}{(m - \sinh\alpha)^2} < 0$) over $\alpha \in [0, \operatorname{arcsinh}(m))$ gives $f'(\alpha) = d - \frac{\cosh\alpha}{m - \sinh\alpha} = 0$, i.e., $d m - d \sinh\alpha = \cosh\alpha$.
+When $d = 0$ or $dm \le 1$, $f'(0) = d - 1/m \le 0$ so the maximum of $f$ (minimum of $e^{-f}$) is attained at $\alpha_* = 0$ with $\Phi(d, m) = 1/m$.
+When $dm > 1$, writing $z := e^{\alpha} > 1$ turns $d m - \frac{d}{2}(z - z^{-1}) = \frac{1}{2}(z + z^{-1})$ into $(d+1) z^2 - 2 d m z - (d - 1) = 0$, whose unique root in $(1, m + \sqrt{m^2+1})$ is $e^{\alpha_*(d, m)}$ in~\eqref{eq:phi-def}.
+Expanding~\eqref{eq:phi-def} as $d \to \infty$ at fixed $m > 0$ gives $e^{\alpha_*} = \frac{d(m + \cosh\mu) + O(d^{-1})}{d + 1} = e^{\mu}\bigl(1 - \frac{1}{d} + O(d^{-2})\bigr)$ ($\mu := \operatorname{arcsinh}(m)$), whence $m - \sinh\alpha_* = \frac{\cosh\mu}{d} + O(d^{-2}) = \Theta(d^{-1})$ and $\Phi(d, m) = \Theta(d\, e^{-\mu d})$.
+
+For part~(3), for any $A = G(y, x; U)$ with $y_D - x_D \equiv t$, AM--GM and $\frac{1}{N}\sum_{j=1}^N \sigma_j^2 \le \sigma_1^2 = \|A\|_{\op}^2$ give
+\begin{equation}\label{eq:amgm-hybrid}
+  |\det A| \le \left(\frac{1}{N}\sum_{j=1}^N \sigma_j^2\right)^{\frac{N-2}{2}}\!\left(\frac{1}{N}\sum_{j=1}^N \sigma_j^2\right) \le \|A\|_{\op}^{N-2}\,C_{PP}(y, x; U).
+\end{equation}
+Because $G(y, x; U)$ is an $N \times N$ sub-block of $P_{x_D + t} G(U) P_{x_D}$, part~(2) gives $\|G(y, x; U)\|_{\op} \le \Phi(d, m)$.
+Averaging~\eqref{eq:amgm-hybrid} over all $x \in \Lambda$ and $y$ with $y_D - x_D \equiv t$ (using $|\sigma_B(x_D, t)| = 1$) proves $|\widehat{C}_B(t; U)| \le \Phi(d, m)^{N-2}\widehat{C}_{PP}(t; U)$.
+Moreover, $\widehat{C}_{PP}(t; U) = \frac{1}{NV}\sum_{s=0}^{N_\tau - 1}\Tr(P_s G^\dagger P_{s+t} G P_s) \le \frac{1}{NV}\sum_{s=0}^{N_\tau - 1}\|P_{s+t} G P_s\|_{\op}^2\Tr(P_s) \le \frac{1}{NV}\cdot N_\tau\cdot\Phi(d, m)^2\cdot \frac{NV}{N_\tau} = \Phi(d, m)^2$, proving~\eqref{eq:hierarchy}.
+Because $\Phi(d, m)$ is deterministic (independent of $U$), taking $\langle \cdot \rangle$ yields~\eqref{eq:exp-hierarchy} without any Jensen obstruction, and taking $-\lim_{t \to \infty}\frac{1}{t}\ln(\cdot)$ yields~\eqref{eq:mass-floors}.
+\end{proof}
+
+\begin{remark}[Avoiding the Jensen obstruction in dynamical QCD]
+For $N \ge 3$, applying expectation directly to~\eqref{eq:weingarten} gives $\langle |\widehat{C}_B^{(x)}(t)| \rangle \le \langle \widehat{C}_{PP}^{(x)}(t)^{N/2} \rangle$, which cannot be bounded above by $\langle \widehat{C}_{PP}^{(x)}(t) \rangle^{N/2}$ because $u \mapsto u^{N/2}$ is convex.
+By contrast, pulling out the deterministic Combes--Thomas factor $\Phi(d, m)^{N-2}$ in~\eqref{eq:amgm-hybrid} keeps the gauge expectation purely linear in $\widehat{C}_{PP}(t)$ and establishes $M_B \ge M_\pi + (N-2)\operatorname{arcsinh}(m)$ unconditionally for all $\beta \ge 0$ and all $N_f \ge 0$.
+\end{remark}
+
+\section{Exact All-$N$ $1$D $\mathrm{SU}(N)$ $N_f = 1$ Schur-Orthogonality Baryon Correlator}
+\label{sec:1d-baryon}
+
+We now specialize to $D = 1$ on an even antiperiodic temporal ring $\mathbb{T}_{N_\tau}$ ($N_\tau \ge 2$ even) with gauge group $\mathrm{SU}(N)$ ($N \ge 2$) and $N_f = 1$ dynamical staggered quark of mass $m > 0$.
+In temporal gauge $U_0 = \dots = U_{N_\tau - 2} = I_N$, $U_{N_\tau - 1} = W \in \mathrm{SU}(N)$ (with APBC twist $-W$ on the last link $N_\tau - 1 \to 0$), the dynamical expectation is
+\begin{equation*}
+  C_B(t; m, N_\tau, N, N_f = 1) := \frac{\int_{\mathrm{SU}(N)} \det G(t, 0; W)\,\det D(W)\,dU}{\int_{\mathrm{SU}(N)} \det D(W)\,dU} = \bigl\langle \widehat{C}_B(t) \bigr\rangle_{N_f = 1},
+\end{equation*}
+where the second equality holds identically because the APBC sign $\sigma_B(s, t) = (-1)^{N\cdot \mathbf{1}_{s+t \ge N_\tau}}$ in~\eqref{eq:avg-corrs} restores exact translation invariance across all $s \in \mathbb{Z}_{N_\tau}$ and charge-conjugation invariance $W \mapsto \overline{W}$ of the Haar measure and $\det D(W)$ makes $\langle \det G(t, 0; W)\rangle_{N_f = 1}$ real.
+Set $\mu := \operatorname{arcsinh}(m) > 0$, $c := \cosh(N_\tau \mu)$, and for $t \in \{0, 1, \dots, N_\tau - 1\}$ define
+\begin{equation}\label{eq:AtBt}
+  (A_t, B_t) := \begin{cases}
+    \bigl(\sinh(\mu(N_\tau - t)),\ -\sinh(\mu t)\bigr), & t \text{ even}, \\
+    \bigl(\cosh(\mu(N_\tau - t)),\ +\cosh(\mu t)\bigr), & t \text{ odd}.
+  \end{cases}
+\end{equation}
+
+\begin{theorem}[Exact All-$N$ $1$D $\mathrm{SU}(N)$ $N_f = 1$ Baryon Correlator, Saturation, and Parity Dichotomy]
+\label{thm:1d-baryon}
+For every $N \ge 2$, every even $N_\tau \ge 2$, every bare mass $m > 0$, and every $t \in \{0, 1, \dots, N_\tau - 1\}$:
+\begin{enumerate}
+  \item \textbf{Exact Schur-orthogonality closed form:}
+  \begin{equation}\label{eq:1d-exact}
+    C_B(t; m, N_\tau, N, N_f = 1)
+    = \frac{2^N}{\cosh^N\mu}\,\frac{A_t^N + B_t^N}{\dfrac{\sinh((N+1)N_\tau\mu)}{\sinh(N_\tau\mu)} + 2}.
+  \end{equation}
+  \item \textbf{Reflection parity and exact fermionic-vs.-bosonic midpoint dichotomy:}
+  For every $1 \le t \le N_\tau - 1$, $C_B(N_\tau - t; m, N_\tau, N, N_f = 1) = (-1)^{N(t+1)} C_B(t; m, N_\tau, N, N_f = 1)$.
+  At the temporal midpoint $t = N_\tau / 2$:
+  \begin{itemize}
+    \item If $4 \mid N_\tau$ (so $N_\tau / 2$ is even), then
+    \begin{equation}\label{eq:midpoint-dichotomy}
+      C_B\!\left(\tfrac{N_\tau}{2}; m, N_\tau, N, N_f = 1\right)
+      \begin{cases}
+        = 0 \quad \text{identically for all } m > 0, & \text{if } N \text{ is odd (fermionic baryons)}, \\[4pt]
+        > 0 \quad \text{strictly for all } m > 0, & \text{if } N \text{ is even (bosonic baryons)}.
+      \end{cases}
+    \end{equation}
+    \item If $N_\tau \equiv 2 \pmod 4$ (so $N_\tau / 2$ is odd), then $C_B(N_\tau / 2; m, N_\tau, N, N_f = 1) > 0$ strictly for every $N \ge 2$ and $m > 0$.
+  \end{itemize}
+  \item \textbf{Exact $N_\tau \to \infty$ saturation of the $N\operatorname{arcsinh}(m)$ floor:} For every fixed $t \ge 0$ and $m > 0$,
+  \begin{equation}\label{eq:exact-saturation}
+    \lim_{N_\tau \to \infty} C_B(t; m, N_\tau, N, N_f = 1) = \frac{e^{-N\operatorname{arcsinh}(m)\,t}}{(1 + m^2)^{N/2}},
+  \end{equation}
+  so $M_B(m, N) = N\operatorname{arcsinh}(m)$ saturates~\eqref{eq:mass-floors} identically for every $N \ge 2$.
+  \item \textbf{Exact rational chiral odd-$t$ plateau and even-$t$ vanishing ($m \to 0^+$):} For every $N \ge 2$ and even $N_\tau \ge 2$,
+  \begin{equation}\label{eq:chiral-plateau}
+  \begin{aligned}
+    \lim_{m \to 0^+} C_B(t; m, N_\tau, N, N_f = 1) &= \frac{2^{N+1}}{N + 3} & (t \text{ odd}), \\
+    C_B(t; m, N_\tau, N, N_f = 1) &= \frac{2^N}{N+3}\bigl((N_\tau - t)^N + (-t)^N\bigr) m^N + O(m^{N+2}) & (t \text{ even}).
+  \end{aligned}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Diagonalize $W = V\diag(z_1, \dots, z_N) V^\dagger$ with $z_a = e^{i\theta_a}$ and $\prod_{a=1}^N z_a = 1$.
+For a single $\mathrm{U}(1)$ eigenvalue $z = e^{i\theta}$, the $N_\tau \times N_\tau$ antiperiodic staggered Dirac matrix $D_1(z)$ from~\eqref{eq:dslash} has diagonal entries $(D_1)_{t,t} = m$ and skew-Hermitian hopping part with $(D_1)_{t, t+1} = +\frac{1}{2}$ ($0 \le t \le N_\tau - 2$) and $(D_1)_{N_\tau - 1, 0} = -\frac{1}{2} z$ for $N_\tau \ge 4$ (for $N_\tau = 2$, the forward and wrap-around hops add on the same off-diagonal pair, giving $(D_1)_{0,1} = \frac{1}{2}(1 + z^{-1})$ and $(D_1)_{1,0} = -\frac{1}{2}(1 + z)$).
+Its eigenvalues are $m + i\sin\frac{(2k+1)\pi + \theta}{N_\tau}$ ($k = 0, \dots, N_\tau - 1$), whose product equals~\cite{BilicDemeterfi1988,RavagliVerbaarschot2007}
+\begin{equation*}
+  \det D_1(z) = 2^{1 - N_\tau}\bigl(\cosh(N_\tau \mu) + \cos\theta\bigr) = 2^{1 - N_\tau}(c + \cos\theta),
+\end{equation*}
+so $\det D(W) = \prod_{a=1}^N \det D_1(z_a) = 2^{N(1-N_\tau)}\prod_{a=1}^N (c + \cos\theta_a) > 0$.
+
+To obtain the exact Green function entry $g(t; z) := (D_1(z)^{-1})_{t, 0}$ for $0 \le t \le N_\tau - 1$, check the linear recurrence $(D_1(z) g)_t = \delta_{t, 0}$ directly: setting
+\begin{equation*}
+  g(t; z) := \frac{A_t + B_t z}{\cosh\mu\,(c + \cos\theta)},
+\end{equation*}
+using $m = \sinh\mu$, the hyperbolic addition identities $\sinh\mu\sinh(\mu u) + \frac{1}{2}(\cosh(\mu(u-1)) - \cosh(\mu(u+1))) = 0$ (even $t \ge 2$) and $\sinh\mu\cosh(\mu u) + \frac{1}{2}(\sinh(\mu(u-1)) - \sinh(\mu(u+1))) = 0$ (odd $t \le N_\tau - 3$) verify $(D_1 g)_t = 0$ for all $1 \le t \le N_\tau - 2$; at $t = N_\tau - 1$ (odd), $A_{N_\tau - 1} = \cosh\mu$, $B_{N_\tau - 1} = \cosh(\mu(N_\tau - 1))$, $A_{N_\tau - 2} = \sinh(2\mu)$, $B_{N_\tau - 2} = -\sinh(\mu(N_\tau - 2))$, $A_0 = \sinh(N_\tau \mu)$, $B_0 = 0$, whence
+\begin{equation*}
+  m(A_{N_\tau-1} + B_{N_\tau-1} z) - \tfrac{1}{2} z(A_0 + B_0 z) - \tfrac{1}{2}(A_{N_\tau - 2} + B_{N_\tau - 2} z) = 0
+\end{equation*}
+identically; and at $t = 0$,
+\begin{equation*}
+  m A_0 + \tfrac{1}{2}(A_1 + B_1 z) + \tfrac{1}{2} z^{-1}(A_{N_\tau - 1} + B_{N_\tau - 1} z)
+  = \cosh\mu\bigl(\cosh(N_\tau \mu) + \tfrac{1}{2}(z + z^{-1})\bigr)
+  = \cosh\mu\,(c + \cos\theta),
+\end{equation*}
+confirming $(D_1 g)_0 = 1$.
+
+Taking the color determinant yields
+\begin{equation*}
+  \det G(t, 0; W) = \prod_{a=1}^N g(t; z_a) = \frac{\prod_{a=1}^N (A_t + B_t z_a)}{\cosh^N\mu\,\prod_{a=1}^N (c + \cos\theta_a)}.
+\end{equation*}
+Multiplying by $\det D(W)$ cancels $\prod_{a=1}^N (c + \cos\theta_a)$ identically!
+Expanding $\prod_{a=1}^N (A_t + B_t z_a) = \sum_{k=0}^N A_t^{N-k} B_t^k e_k(W)$, where $e_k(W) := \Tr(\Lambda^k W)$ is the character of the $k$-th fundamental exterior representation $\Lambda^k \mathbb{C}^N$ of $\mathrm{SU}(N)$~\cite{FultonHarris1991}, note that $\Lambda^1 \mathbb{C}^N, \dots, \Lambda^{N-1}\mathbb{C}^N$ are pairwise non-isomorphic nontrivial irreducible representations of $\mathrm{SU}(N)$ whereas $e_0(W) = 1$ and $e_N(W) = \det W = 1$ are both the trivial character.
+By Schur orthogonality, $\int_{\mathrm{SU}(N)} e_k(W)\,dU = \delta_{k,0} + \delta_{k,N}$, so the numerator Haar integral equals $\frac{A_t^N + B_t^N}{\cosh^N\mu}$.
+
+For the denominator $Z_1^{(N)}(c) := \int_{\mathrm{SU}(N)}\prod_{a=1}^N (c + \cos\theta_a)\,dU$, set $r := e^{-N_\tau \mu} \in (0, 1)$, so $c + \cos\theta_a = \frac{1}{2r}(1 + r z_a)(1 + r z_a^{-1})$ and
+\begin{equation*}
+  \prod_{a=1}^N (c + \cos\theta_a) = \frac{1}{(2r)^N}\left(\sum_{j=0}^N r^j e_j(W)\right)\left(\sum_{k=0}^N r^k \overline{e_k(W)}\right).
+\end{equation*}
+Applying Schur orthogonality again---remembering that $e_0 = e_N = 1$ yields $(1 + r^N)^2 = 1 + 2 r^N + r^{2N}$ while $1 \le j, k \le N-1$ contribute $\sum_{k=1}^{N-1} r^{2k}$---gives
+\begin{equation*}
+  Z_1^{(N)}(c)
+  = \frac{1}{(2r)^N}\left(\sum_{k=0}^N r^{2k} + 2 r^N\right)
+  = \frac{1}{2^N}\left(\sum_{k=0}^N e^{(N - 2k)N_\tau\mu} + 2\right)
+  = \frac{1}{2^N}\left(\frac{\sinh((N+1)N_\tau\mu)}{\sinh(N_\tau\mu)} + 2\right).
+\end{equation*}
+Dividing the numerator by $Z_1^{(N)}(c)$ proves~\eqref{eq:1d-exact}.
+
+Parts~(2)--(4) follow directly from~\eqref{eq:AtBt}--\eqref{eq:1d-exact}. For $1 \le t \le N_\tau - 1$, even $t$ gives $(A_{N_\tau-t}, B_{N_\tau-t}) = (-B_t, -A_t)$ and $C_B(N_\tau-t) = (-1)^N C_B(t)$, whereas odd $t$ gives $(A_{N_\tau-t}, B_{N_\tau-t}) = (B_t, A_t)$ and $C_B(N_\tau-t) = C_B(t)$; setting $t = N_\tau/2$ yields~\eqref{eq:midpoint-dichotomy}.
+For fixed $t \ge 0$ as $N_\tau \to \infty$, $A_t = \frac{1}{2}e^{\mu(N_\tau - t)}(1 + O(e^{-2\mu N_\tau}))$, $B_t = O(e^{\mu t})$, and the denominator equals $e^{N N_\tau \mu}(1 + O(e^{-2 N_\tau \mu}))$, yielding~\eqref{eq:exact-saturation}.
+Finally, as $m \to 0^+$, $\mu = m + O(m^3)$, $\cosh\mu = 1 + O(m^2)$, the denominator approaches $(N+3) + O(m^2)$, and $(A_t, B_t) \to (1, 1)$ for odd $t$ while $(A_t, B_t) = ((N_\tau - t) m, -t m) + O(m^3)$ for even $t$, proving~\eqref{eq:chiral-plateau}.
+\end{proof}
+
+\begin{remark}[Physical origin of the fermionic midpoint zero]
+Under temporal reflection $t \mapsto N_\tau - t$ on an antiperiodic ring with $4 \mid N_\tau$, the reflection factor is $(-1)^{N(t+1)} = ((-1)^N)^{t+1}$.
+At the even midpoint $t = N_\tau/2$ (so $t + 1$ is odd), an odd-$N$ baryon (fermion) has $(-1)^{N(t+1)} = (-1)^N = -1$, forcing $C_B(N_\tau/2) = -C_B(N_\tau/2) = 0$ identically, whereas an even-$N$ baryon (bosonic diquark for $\mathrm{SU}(2)$, tetraquark for $\mathrm{SU}(4)$, etc.) has $(-1)^{N(t+1)} = +1$ and remains strictly positive for all $m > 0$.
+\end{remark}
+
+\section{Exponentially Distance-Decaying $4$D Jacobi-Adjugate Bakry--\'Emery Concentration}
+\label{sec:4d-be}
+
+Let $\Lambda = \mathbb{T}_{N_x}\times \mathbb{T}_{N_y}\times \mathbb{T}_{N_z}\times \mathbb{T}_{N_\tau}$ ($N_x, N_y, N_z, N_\tau \ge 4$ even, $V = N_x N_y N_z N_\tau$, $|E| = 4V$), with Wilson plaquette action $S_W(U) := \frac{\beta}{N}\sum_{\Box}\RePart\Tr(I - U_\Box)$ ($\beta \ge 0$, $\gamma := \beta/N^2$) and $N_f \in \mathbb{Z}_{\ge 0}$ degenerate flavors of bare mass $m > 0$.
+Define the dynamical $4$D QCD measure $d\mu_{\mathrm{dyn}}(U) := Z^{-1} e^{-S_W(U)}(\det D(U))^{N_f}\,d\mu_H(U)$ on $\mathrm{SU}(N)^{|E|}$ equipped with the product bi-invariant Hilbert--Schmidt Riemannian metric $\|X\|_{\HS}^2 = \sum_{e \in E} \Tr(T_e^2)$ ($X_e = i U_e T_e$, $T_e \in i\mathfrak{su}(N)$), and the Bakry--\'Emery curvature lower bound
+\begin{equation*}
+  \kappa_{\QCD} := N\!\left(\frac{1}{2} - 24\gamma\right) - N_f\frac{m + 1}{2 m^2}.
+\end{equation*}
+Here $\mathrm{LSI}(\kappa)$ denotes the logarithmic Sobolev inequality $\operatorname{Ent}_{\mu_{\mathrm{dyn}}}(f^2) \le \frac{2}{\kappa}\mathbb{E}_{\mu_{\mathrm{dyn}}}\|\nabla f\|_{\HS}^2$ for all smooth $f : \mathrm{SU}(N)^{|E|} \to \mathbb{R}$.
+
+\begin{lemma}[Sharp Cyclic Adjugate Hilbert--Schmidt Inequality]
+\label{lem:adj-hs}
+For every $N \ge 2$ and every complex $N \times N$ matrix $A \in \mathbb{C}^{N \times N}$,
+\begin{equation}\label{eq:adj-hs}
+  \bigl\|\adj(A)\bigr\|_{\HS}^2 \le \|A\|_{\op}^{2N - 4}\,\|A\|_{\HS}^2,
+\end{equation}
+with equality whenever $A = c\, Q$ for a scalar $c \ge 0$ and unitary $Q \in \mathrm{U}(N)$.
+\end{lemma}
+
+\begin{proof}
+Let $\sigma_1 \ge \sigma_2 \ge \dots \ge \sigma_N \ge 0$ be the singular values of $A$.
+From the SVD $A = U_1 \Sigma U_2^\dagger$, the adjugate satisfies $\adj(A) = \det(U_1 U_2^\dagger)\, U_2 \adj(\Sigma) U_1^\dagger$, so the singular values of $\adj(A)$ are $\prod_{j \neq k} \sigma_j$ ($k = 1, \dots, N$).
+For each $k \in \{1, \dots, N\}$, let $k' := (k \bmod N) + 1 \neq k$; then $\sigma_{k'}^2$ is one of the $N - 1$ factors in $\prod_{j \neq k} \sigma_j^2$, while the remaining $N - 2$ factors are each at most $\sigma_1^2 = \|A\|_{\op}^2$.
+Summing over $k = 1, \dots, N$ gives
+\begin{equation*}
+  \bigl\|\adj(A)\bigr\|_{\HS}^2 = \sum_{k=1}^N \prod_{j \neq k} \sigma_j^2 \le \sigma_1^{2N-4}\sum_{k=1}^N \sigma_{k'}^2 = \|A\|_{\op}^{2N-4}\,\|A\|_{\HS}^2. \qedhere
+\end{equation*}
+\end{proof}
+
+\begin{theorem}[Exponentially Distance-Decaying $4$D QCD Concentration for $\widehat{C}_B(t)$]
+\label{thm:4d-be}
+Let $\Lambda = \mathbb{T}_{N_x}\times \mathbb{T}_{N_y}\times \mathbb{T}_{N_z}\times \mathbb{T}_{N_\tau}$ ($N_x, N_y, N_z, N_\tau \ge 4$ even), $N \ge 2$, $N_f \in \mathbb{Z}_{\ge 0}$, $m > 0$, and $\gamma = \beta/N^2 \ge 0$ satisfy $\kappa_{\QCD} > 0$.
+Then $\mu_{\mathrm{dyn}}$ satisfies $\mathrm{LSI}(\kappa_{\QCD})$, and for every $t \in \{0, \dots, N_\tau - 1\}$ with $d := d_{N_\tau}(t, 0)$ and $\Phi(d, m)$ given by~\eqref{eq:phi-def}:
+\begin{enumerate}
+  \item \textbf{Exponentially distance-decaying Riemannian gradient ceiling:} For every $U \in \mathrm{SU}(N)^{|E|}$,
+  \begin{equation}\label{eq:grad-baryon}
+    \bigl\|\nabla \widehat{C}_B(t)\bigr\|_{\HS}^2 \le \frac{N\,\Phi(d, m)^{2N - 2}}{2 V m^4}.
+  \end{equation}
+  \item \textbf{Exponentially tightening variance ceiling and Herbst concentration:} With $\mu := \operatorname{arcsinh}(m)$ and $c_B(t) := \frac{m^4 \kappa_{\QCD}}{N\,\Phi(d, m)^{2N - 2}}$, which scales as $\Theta\bigl(d^{-(2N-2)} e^{2(N-1)\mu d}\bigr)$ as $d \to \infty$ (with even $N_\tau \ge 2d \to \infty$ at fixed $N, m, \gamma, N_f$), for every $u > 0$,
+  \begin{equation}\label{eq:conc-baryon}
+  \begin{aligned}
+    V \Var_{\mu_{\mathrm{dyn}}}\!\bigl(\widehat{C}_B(t)\bigr) &\le \frac{N\,\Phi(d, m)^{2N - 2}}{2 m^4 \kappa_{\QCD}} = \Theta\!\left(d^{2N-2} e^{-2(N-1)\mu d}\right), \\
+    \mu_{\mathrm{dyn}}\!\left(\bigl|\widehat{C}_B(t) - \mathbb{E}\widehat{C}_B(t)\bigr| \ge u\right) &\le 2\,e^{-c_B(t)\, V u^2}.
+  \end{aligned}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+On the even $4$D torus with $N_\mu \ge 4$, $\Ric_{\mathrm{SU}(N)^{|E|}} = \frac{N}{2} I$, $|\Hess S_W[X, X]| \le 24\gamma N\|X\|_{\HS}^2$, and splitting $G = m H^{-1} - \Dslash H^{-1}$ ($H := D^\dagger D$, bare-mass chiral annihilation $\Tr(m H^{-1} D'') = 0$, $\|\Dslash H^{-1}\|_{\op} \le \frac{1}{2m}$, $\|D''\|_1 \le \|X\|_{\HS}^2$, and $\|D'\|_{\HS}^2 = \frac{1}{2}\|X\|_{\HS}^2$ by block disjointness) gives $|\Hess(-\ln\det D)[X, X]| \le \frac{m+1}{2m^2}\|X\|_{\HS}^2$, establishing $\mathrm{LSI}(\kappa_{\QCD})$ via Bakry--\'Emery~\cite{BakryEmery1985}.
+
+For part~(1), by Jacobi's formula $\delta(\det A) = \Tr(\adj(A)\,\delta A)$ and $\delta G = -G(\delta D) G$,
+\begin{equation*}
+  \delta \widehat{C}_B(t; U) = -\frac{1}{V}\RePart \Tr\bigl(M_B(t; U)\,\delta D(U)\bigr), \qquad M_B(t; U) := G(U)\, B(t; U)\, G(U),
+\end{equation*}
+where $B(t; U) \in \mathbb{C}^{NV \times NV}$ has $N \times N$ color blocks $B(t; U)_{x, y} := \sigma_B(x_D, t)\adj(G(y, x; U))$ when $y_D - x_D \equiv t \pmod{N_\tau}$ and $0$ otherwise.
+Along an orthonormal Hermitian basis $\{T_a\}$ of $i\mathfrak{su}(N)$ at link $e = (x, \mu)$ ($x' = x + \hat{e}_\mu$), $\partial_{e,a}\widehat{C}_B(t) = -\frac{\eta_\mu(x)\sigma_{x,\mu}}{2V}\Tr(K_e T_a)$ with $K_e := \frac{i}{2}(Z_e - Z_e^\dagger)$ and $Z_e := M_{x', x} U_e + U_e^\dagger M_{x, x'}$.
+Using $\|K_e\|_{\HS}^2 \le \|Z_e\|_{\HS}^2 \le 2(\|M_{x', x}\|_{\HS}^2 + \|M_{x, x'}\|_{\HS}^2)$ and summing over all $e \in E$---where $N_\mu \ge 4$ guarantees that all $2|E| = 8V$ ordered nearest-neighbor pairs $(x, x\pm\hat{e}_\mu)$ index pairwise disjoint $N \times N$ blocks of $M_B(t; U)$---yields
+\begin{equation*}
+  \bigl\|\nabla \widehat{C}_B(t)\bigr\|_{\HS}^2
+  \le \frac{1}{2 V^2}\bigl\|M_B(t; U)\bigr\|_{\HS}^2
+  \le \frac{1}{2 V^2}\|G(U)\|_{\op}^4\,\bigl\|B(t; U)\bigr\|_{\HS}^2
+  \le \frac{1}{2 V^2 m^4}\bigl\|B(t; U)\bigr\|_{\HS}^2.
+\end{equation*}
+Applying Lemma~\ref{lem:adj-hs} and Theorem~\ref{thm:weingarten-ct}(2) ($\|G(y, x; U)\|_{\op} \le \Phi(d, m)$ and $|\sigma_B| = 1$) to each nonzero block of $B(t; U)$ yields
+\begin{align*}
+  \bigl\|B(t; U)\bigr\|_{\HS}^2
+  &= \sum_{x \in \Lambda}\sum_{y : y_D - x_D \equiv t} \bigl\|\adj(G(y, x; U))\bigr\|_{\HS}^2
+  \le \Phi(d, m)^{2N-4} \sum_{s=0}^{N_\tau - 1}\bigl\|P_{s+t} G(U) P_s\bigr\|_{\HS}^2 \\
+  &\le \Phi(d, m)^{2N-4} \sum_{s=0}^{N_\tau - 1}\bigl\|P_{s+t} G(U) P_s\bigr\|_{\op}^2 \Tr(P_s)
+  \le \Phi(d, m)^{2N-4}\cdot N_\tau \cdot \Phi(d, m)^2 \cdot \frac{NV}{N_\tau} \\
+  &= NV\,\Phi(d, m)^{2N-2}.
+\end{align*}
+Substituting this into the gradient inequality proves~\eqref{eq:grad-baryon}.
+Poincar\'e's inequality and Herbst's sub-Gaussian concentration bound~\cite{Ledoux2001} under $\mathrm{LSI}(\kappa_{\QCD})$ then yield~\eqref{eq:conc-baryon}.
+\end{proof}
+
+\begin{remark}[Exponential $(N-1)$-quark amplification of concentration tightening]
+At $d = 0$, $\Phi(0, m) = 1/m$ gives the separation-uniform ceiling $N/(2 V m^{2N+2})$.
+For every $d \ge 1$ with $dm > 1$, the gain factor $\frac{1/m^{2N-2}}{\Phi(d, m)^{2N-2}}$ grows exponentially at rate $2(N-1)\mu$ as $\Theta(d^{-(2N-2)} e^{2(N-1)\mu d})$ ($\mu := \operatorname{arcsinh}(m)$)---squared for $\mathrm{SU}(3)$ nucleons ($2N-2 = 4$) and raised to the tenth power for $\mathrm{SU}(6)$ baryons ($2N-2 = 10$) relative to $\Phi(d, m)$---yielding $> 2.46 \times 10^8\times$ tightening at $N = 3, m = 3, d = 4$ and $> 6.11 \times 10^7\times$ already at $N = 6, m = 3, d = 2$ (Table~\ref{tab:t3}).
+\end{remark}
+
+\section{Certified 140-Digit Benchmarks and Zero-Axiom Lean 4 Verification}
+\label{sec:certs}
+
+All 22 discrete benchmark rows in Tables~\ref{tab:t1}--\ref{tab:t3} are certified by \texttt{certify\_\allowbreak baryon\_\allowbreak correlator.py} in true 140-digit interval arithmetic (\texttt{mp.mp.dps} $=$ \texttt{mp.iv.dps} $= 140$) with zero black-box special functions and zero quadrature: square roots use verified interval Newton iterations, $\operatorname{arcsinh}(1)$ uses argument-reduced interval Taylor logarithms with explicit remainder bounds, and the $1$D denominator $\frac{\sinh((N+1)N_\tau\mu)}{\sinh(N_\tau\mu)} + 2$ is summed directly as $\sum_{k=0}^N e^{(N-2k)N_\tau\mu} + 2$.
+Every benchmark is outward-rounded to integer scale $10^{12}$ (archived in \texttt{certs\_\allowbreak baryon\_\allowbreak correlator.json}) and formatted by exact integer arithmetic (avoiding floating-point rounding) to outward-rounded decimal/scientific intervals in Tables~\ref{tab:t1}--\ref{tab:t3}.
+
+The standalone zero-import Lean~4.36.0 file \texttt{Baryon\allowbreak Correlator\allowbreak Certs.lean} formally verifies all 22 scaled rows, domination of every $\mathrm{SU}(3)$ nucleon correlator by $\Phi(d, m)^3$ in Table~\ref{tab:t1}, exact midpoint zeros for odd $N \in \{3, 5\}$ versus strict positivity for even $N \in \{2, 4, 6, 8\}$ and exact rational chiral plateaus $2^{N+1}/(N+3)$ in Table~\ref{tab:t2}, and exact rational $\kappa_{\QCD}$ positivity plus $> 2.46 \times 10^8\times$ ($N = 3, d = 4$) and $> 6.11 \times 10^7\times$ ($N = 6, d = 2$) tightening in Table~\ref{tab:t3} across 7 theorems under \texttt{lean -Dwarning\allowbreak AsError=true} with \texttt{0} \texttt{sorry} and \texttt{0} axioms.
+Four independent \texttt{pytest} checks verify: (i) the pointwise/fixed-source Weingarten inequalities~\eqref{eq:weingarten} and Combes--Thomas hierarchy~\eqref{eq:hierarchy} on random $4$D $\mathrm{SU}(3)$; (ii) single-configuration $1$D $\mathrm{SU}(3)$ matrix inversion (agreement $< 10^{-12}$) and $60{,}000$-sample direct Haar Monte Carlo for $\mathrm{SU}(2)$, $\mathrm{SU}(3)$, $\mathrm{SU}(4)$ on $N_\tau = 8$; (iii) the exponentially decaying $4$D gradient ceiling~\eqref{eq:grad-baryon} on a $4^4$ torus and by central finite differences on $4$D $\mathrm{SU}(3)$; and (iv) independent 100-digit recomputation of all 22 JSON rows.
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit exact $1$D $\mathrm{SU}(N)$ $N_f = 1$ baryon correlators on $N_\tau = 8$ (Theorem~\ref{thm:1d-baryon}) vs.\ the all-coupling $\mathrm{SU}(3)$ Combes--Thomas ceiling $\Phi(d, m)^3$ (Theorem~\ref{thm:weingarten-ct}), outward-rounded to 6 decimals. Note the exact fermionic nucleon midpoint zero $C_B(4) \equiv 0$ for $\mathrm{SU}(3)$ versus strict positivity for bosonic $\mathrm{SU}(2)$ and $\mathrm{SU}(4)$ (at $m=1, t=4$, $C_B^{\mathrm{SU}(4)} \in [3.741 \times 10^{-7}, 3.742 \times 10^{-7}]$).}
+\label{tab:t1}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$m$ & $t$ & $C_B^{\mathrm{SU}(2)}(t)$ & $C_B^{\mathrm{SU}(3)}(t)$ & $C_B^{\mathrm{SU}(4)}(t)$ & $\Phi(d, m)^3$ \\
+\midrule
+$1/2$ & $0$ & $[0.798190, 0.798191]$ & $[0.714232, 0.714233]$ & $[0.638551, 0.638552]$ & $[8.000000, 8.000000]$ \\
+$1/2$ & $1$ & $[0.307692, 0.307693]$ & $[0.169515, 0.169516]$ & $[0.093779, 0.093780]$ & $[8.000000, 8.000000]$ \\
+$1/2$ & $2$ & $[0.117647, 0.117648]$ & $[0.039409, 0.039410]$ & $[0.013451, 0.013452]$ & $[8.000000, 8.000000]$ \\
+$1/2$ & $3$ & $[0.052488, 0.052489]$ & $[0.010257, 0.010258]$ & $[0.002104, 0.002105]$ & $[6.064365, 6.064366]$ \\
+$1/2$ & $4$ & $[0.032579, 0.032580]$ & $0$ (exact)            & $[0.000531, 0.000532]$ & $[3.280503, 3.280504]$ \\
+$1$   & $0$ & $[0.499998, 0.499999]$ & $[0.353552, 0.353553]$ & $[0.249999, 0.250000]$ & $[1.000000, 1.000000]$ \\
+$1$   & $2$ & $[0.014729, 0.014730]$ & $[0.001785, 0.001786]$ & $[0.000216, 0.000217]$ & $[0.439200, 0.439201]$ \\
+$1$   & $4$ & $[0.000865, 0.000866]$ & $0$ (exact)            & $[0.000000, 0.000001]$ & $[0.014691, 0.014692]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit all-$N$ $\mathrm{SU}(N)$ baryon invariants (Theorem~\ref{thm:1d-baryon}): exact saturated mass floor $M_B(m=1) = N\operatorname{arcsinh}(1)$, exact rational chiral odd-$t$ plateau $2^{N+1}/(N+3)$, and $N_\tau = 8$, $m = 1/2$ midpoint $C_B(4)$ showcasing the exact fermionic/bosonic dichotomy (at $N=8$, $C_B(4) \in [1.415 \times 10^{-7}, 1.416 \times 10^{-7}]$).}
+\label{tab:t2}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$N$ & Statistics & $M_B(1) = N\operatorname{arcsinh}(1)$ & Chiral odd-$t$ plateau & $C_B(4; \tfrac{1}{2}, 8, N, 1)$ \\
+\midrule
+$2$ & Bosonic   & $[1.762747, 1.762748]$ & $8/5 = 1.600000$                & $[0.032579, 0.032580]$ \\
+$3$ & Fermionic & $[2.644120, 2.644121]$ & $8/3 \in [2.666666, 2.666667]$  & $0$ (exact)            \\
+$4$ & Bosonic   & $[3.525494, 3.525495]$ & $32/7 \in [4.571428, 4.571429]$ & $[0.000531, 0.000532]$ \\
+$5$ & Fermionic & $[4.406867, 4.406868]$ & $8/1 = 8.000000$                & $0$ (exact)            \\
+$6$ & Bosonic   & $[5.288241, 5.288242]$ & $128/9 \in [14.222222, 14.222223]$ & $[0.000008, 0.000009]$ \\
+$8$ & Bosonic   & $[7.050988, 7.050989]$ & $512/11 \in [46.545454, 46.545455]$ & $[0.000000, 0.000001]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit exponentially distance-decaying $4$D dynamical $\mathrm{SU}(N)$ lattice QCD ($N_f = 2$, $\gamma = 1/100$) Bakry--\'Emery baryon concentration ceilings (Theorem~\ref{thm:4d-be}), outward-rounded (upper bounds rounded up, lower bounds rounded down).}
+\label{tab:t3}
+\small
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$N$ & $m$ & $d$ & $\kappa_{\QCD}$ (exact) & $V\Var(\widehat{C}_B(t)) \le$ & $c_B(t) \ge$ & Gain $\ge$ \\
+\midrule
+$3$ & $3$ & $0$ & $151/450 \ge 0.335555$ & $6.8133 \times 10^{-4}$  & $7.3385 \times 10^{2}$  & $1.0000 \times 10^{0}$ \\
+$3$ & $3$ & $1$ & $151/450 \ge 0.335555$ & $8.8301 \times 10^{-5}$  & $5.6624 \times 10^{3}$  & $7.7160 \times 10^{0}$ \\
+$3$ & $3$ & $2$ & $151/450 \ge 0.335555$ & $5.2333 \times 10^{-7}$  & $9.5543 \times 10^{5}$  & $1.3019 \times 10^{3}$ \\
+$3$ & $3$ & $3$ & $151/450 \ge 0.335555$ & $1.4374 \times 10^{-9}$  & $3.4785 \times 10^{8}$  & $4.7400 \times 10^{5}$ \\
+$3$ & $3$ & $4$ & $151/450 \ge 0.335555$ & $2.7623 \times 10^{-12}$ & $1.8100 \times 10^{11}$ & $2.4665 \times 10^{8}$ \\
+$3$ & $4$ & $2$ & $187/400 = 0.467500$   & $4.6092 \times 10^{-9}$  & $1.0848 \times 10^{8}$  & $1.0622 \times 10^{4}$ \\
+$4$ & $3$ & $2$ & $134/225 \ge 0.595555$ & $1.2107 \times 10^{-9}$  & $4.1300 \times 10^{8}$  & $4.6976 \times 10^{4}$ \\
+$6$ & $3$ & $2$ & $251/225 \ge 1.115555$ & $9.1932 \times 10^{-15}$ & $5.4388 \times 10^{13}$ & $6.1160 \times 10^{7}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.88]
+  % Panel (a): log10 C_B(t; 1/2, 8, N, Nf=1) vs t in {0..4} and Phi(d, 1/2)^3
+  % x-map: x = 1.25 * t in [0, 5.0]
+  % y-map: y_log in [-3.5, 1.5] -> y = 0.8 * (y_log + 3.5) in [0, 4.0]
+  \begin{scope}[shift={(0,0)}]
+    \draw[->] (0,0) -- (5.35,0) node[right,font=\footnotesize] {$t$};
+    \draw[->] (0,0) -- (0,4.3) node[above,font=\footnotesize] {$\log_{10} C_B(t)$};
+    \foreach \t/\x in {0/0.00, 1/1.25, 2/2.50, 3/3.75, 4/5.00} {
+      \draw (\x,0) -- (\x,-0.08) node[below,font=\scriptsize] {$\t$};
+    }
+    \foreach \yl/\y in {-3/0.40, -2/1.20, -1/2.00, 0/2.80, 1/3.60} {
+      \draw (0,\y) -- (-0.08,\y) node[left,font=\scriptsize] {$\yl$};
+      \draw[gray!20,thin] (0,\y) -- (5.05,\y);
+    }
+    % Phi(d, 1/2)^3: (0,0.903)->3.522, (1,0.903)->3.522, (2,0.903)->3.522, (3,0.783)->3.426, (4,0.516)->3.213
+    \draw[very thick, dashed, orange!80!black]
+      (0.00,3.522) -- (1.25,3.522) -- (2.50,3.522) -- (3.75,3.426) -- (5.00,3.213);
+    \foreach \pt in {(0.00,3.522),(1.25,3.522),(2.50,3.522),(3.75,3.426),(5.00,3.213)} {
+      \fill[orange!80!black] \pt circle (1.8pt);
+    }
+    % SU(2): (0,-0.098)->2.722, (1,-0.512)->2.390, (2,-0.929)->2.057, (3,-1.280)->1.776, (4,-1.487)->1.610
+    \draw[very thick, blue!75!black]
+      (0.00,2.722) -- (1.25,2.390) -- (2.50,2.057) -- (3.75,1.776) -- (5.00,1.610);
+    \foreach \pt in {(0.00,2.722),(1.25,2.390),(2.50,2.057),(3.75,1.776),(5.00,1.610)} {
+      \fill[blue!75!black] \pt circle (1.8pt);
+    }
+    % SU(3) nucleon: (0,-0.146)->2.683, (1,-0.771)->2.183, (2,-1.404)->1.677, (3,-1.989)->1.209, (4, exact zero)
+    \draw[very thick, red!75!black]
+      (0.00,2.683) -- (1.25,2.183) -- (2.50,1.677) -- (3.75,1.209);
+    \draw[thick, dotted, red!75!black, ->] (3.75,1.209) -- (4.92,0.34);
+    \foreach \pt in {(0.00,2.683),(1.25,2.183),(2.50,1.677),(3.75,1.209)} {
+      \fill[red!75!black] \pt circle (2.0pt);
+    }
+    \node[red!75!black, font=\tiny, anchor=east] at (4.98,1.35) {$C_B^{\mathrm{SU}(3)}(4)=0$};
+    % SU(4): (0,-0.195)->2.644, (1,-1.028)->1.978, (2,-1.871)->1.303, (3,-2.677)->0.658, (4,-3.274)->0.181
+    \draw[very thick, green!55!black]
+      (0.00,2.644) -- (1.25,1.978) -- (2.50,1.303) -- (3.75,0.658) -- (5.00,0.181);
+    \foreach \pt in {(0.00,2.644),(1.25,1.978),(2.50,1.303),(3.75,0.658),(5.00,0.181)} {
+      \fill[green!55!black] \pt circle (1.8pt);
+    }
+    % Auto-sized legend box cleanly inside bottom-left empty space (well below green curve)
+    \node[draw=gray!60, fill=white, rounded corners=2pt, inner sep=1.8pt, anchor=south west, font=\tiny] at (0.06,0.06) {%
+      \begin{tabular}{@{}l@{\,}l@{}}
+        \tikz[baseline=-0.5ex]\draw[very thick,dashed,orange!80!black](0,0)--(0.30,0); & $\Phi(d,\frac{1}{2})^3$ \\[-1.5pt]
+        \tikz[baseline=-0.5ex]\draw[very thick,blue!75!black](0,0)--(0.30,0); & $\mathrm{SU}(2)$ \\[-1.5pt]
+        \tikz[baseline=-0.5ex]\draw[very thick,red!75!black](0,0)--(0.30,0); & $\mathrm{SU}(3)$ \\[-1.5pt]
+        \tikz[baseline=-0.5ex]\draw[very thick,green!55!black](0,0)--(0.30,0); & $\mathrm{SU}(4)$
+      \end{tabular}};
+    \node[font=\footnotesize,anchor=north] at (2.5,-0.55) {(a) $1$D $N_\tau = 8$, $m = 1/2$, $N_f = 1$ vs.\ $\Phi(d,\tfrac{1}{2})^3$};
+  \end{scope}
+
+  % Panel (b): All-N mass floor M_B(1) = N*asinh(1) and log2(chiral plateau 2^{N+1}/(N+3)) for N=2..8
+  % x-map: x = 0.80 * (N - 2) in [0, 4.80]
+  % y-map: y_val in [0, 8.0] -> y = 0.50 * y_val in [0, 4.0]
+  \begin{scope}[shift={(7.55,0)}]
+    \draw[->] (0,0) -- (5.25,0) node[right,font=\footnotesize] {$N$};
+    \draw[->] (0,0) -- (0,4.3) node[above,font=\footnotesize] {$M_B(1),\ \log_2(\text{plateau})$};
+    \foreach \n/\x in {2/0.00, 3/0.80, 4/1.60, 5/2.40, 6/3.20, 7/4.00, 8/4.80} {
+      \draw (\x,0) -- (\x,-0.08) node[below,font=\scriptsize] {$\n$};
+    }
+    \foreach \yv/\y in {0/0.00, 2/1.00, 4/2.00, 6/3.00, 8/4.00} {
+      \draw (0,\y) -- (-0.08,\y) node[left,font=\scriptsize] {$\yv$};
+      \draw[gray!20,thin] (0,\y) -- (4.95,\y);
+    }
+    % M_B(1) = N*asinh(1): (2,1.763)->0.881, (3,2.644)->1.322, (4,3.525)->1.763, (5,4.407)->2.203, (6,5.288)->2.644, (7,6.170)->3.085, (8,7.051)->3.525
+    \draw[very thick, blue!75!black]
+      (0.00,0.881) -- (0.80,1.322) -- (1.60,1.763) -- (2.40,2.203) -- (3.20,2.644) -- (4.00,3.085) -- (4.80,3.525);
+    \foreach \pt in {(0.00,0.881),(0.80,1.322),(1.60,1.763),(2.40,2.203),(3.20,2.644),(4.00,3.085),(4.80,3.525)} {
+      \fill[blue!75!black] \pt circle (1.9pt);
+    }
+    % log2(2^{N+1}/(N+3)): N=2: 0.678->0.339, N=3: 1.415->0.708, N=4: 2.193->1.096, N=5: 3.000->1.500, N=6: 3.830->1.915, N=7: 4.678->2.339, N=8: 5.541->2.770
+    \draw[very thick, dashed, red!75!black]
+      (0.00,0.339) -- (0.80,0.708) -- (1.60,1.096) -- (2.40,1.500) -- (3.20,1.915) -- (4.00,2.339) -- (4.80,2.770);
+    \foreach \pt in {(0.00,0.339),(0.80,0.708),(1.60,1.096),(2.40,1.500),(3.20,1.915),(4.00,2.339),(4.80,2.770)} {
+      \fill[red!75!black] \pt circle (1.9pt);
+    }
+    % Auto-sized legend box cleanly inside top-left empty space
+    \node[draw=gray!60, fill=white, rounded corners=2pt, inner sep=2.5pt, anchor=north west, font=\scriptsize] at (0.12,4.02) {%
+      \begin{tabular}{@{}l@{\,}l@{}}
+        \tikz[baseline=-0.5ex]\draw[very thick,blue!75!black](0,0)--(0.36,0); & $M_B(1) = N\operatorname{arcsinh}(1)$ \\[-1pt]
+        \tikz[baseline=-0.5ex]\draw[very thick,dashed,red!75!black](0,0)--(0.36,0); & $\log_2(2^{N+1}/(N+3))$
+      \end{tabular}};
+    \node[font=\footnotesize,anchor=north] at (2.4,-0.55) {(b) All-$N$ mass floor \& chiral odd-$t$ plateau};
+  \end{scope}
+\end{tikzpicture}
+\caption{Exact $1$D $\mathrm{SU}(N)$ $N_f = 1$ baryon correlators and all-$N$ invariants (Theorem~\ref{thm:1d-baryon}).
+(a) Decay of $\log_{10} C_B(t; 1/2, 8, N, 1)$ across $t \in \{0, \dots, 4\}$ for $\mathrm{SU}(2)$, $\mathrm{SU}(3)$, and $\mathrm{SU}(4)$, strictly dominated by the all-coupling Combes--Thomas ceiling $\Phi(d, 1/2)^3$ (Theorem~\ref{thm:weingarten-ct}), with the exact fermionic midpoint zero $C_B^{\mathrm{SU}(3)}(4) = 0$.
+(b) Linear all-$N$ saturation $M_B(1) = N\operatorname{arcsinh}(1)$ alongside $\log_2(2^{N+1}/(N+3))$ for the exact rational chiral odd-$t$ plateau across $N \in \{2, \dots, 8\}$.}
+\label{fig:baryon}
+\end{figure}
+
+\section{Scope, Limitations, and Outlook}
+\label{sec:scope}
+
+We delineate the exact boundaries of our theorems:
+\begin{enumerate}
+  \item[(i)] \emph{Chiral and continuum limits:} The all-coupling Combes--Thomas floors $M_B \ge M_\pi + (N-2)\operatorname{arcsinh}(m)$ and $M_B \ge N\operatorname{arcsinh}(m)$ in Theorem~\ref{thm:weingarten-ct} hold at arbitrary coupling $\beta \ge 0$ and bare mass $m > 0$, but vanish linearly in $m$ as $m \to 0^+$; they do not establish a non-zero chiral-limit nucleon mass gap $M_N(0) > 0$ in $4$D continuum QCD.
+  \item[(ii)] \emph{Dimensionality and flavor count of the exact solution:} Theorem~\ref{thm:1d-baryon} solves $1$D $\mathrm{SU}(N)$ staggered QCD with $N_f = 1$ (no spatial plaquettes, where exact cancellation of $\prod_a (c + \cos\theta_a)$ reduces the numerator to a pure Haar polynomial); extending closed forms to $N_f \ge 2$ involves higher symmetric/antisymmetric $\mathrm{SU}(N)$ character overlaps.
+  \item[(iii)] \emph{Strong-coupling heavy-quark LSI window:} Theorem~\ref{thm:4d-be} requires $\kappa_{\QCD} > 0$ (hence $\gamma = \beta/N^2 < 1/48$ and $m$ large enough that $N_f \frac{m+1}{2m^2} < N(\frac{1}{2} - 24\gamma)$), well outside the weak-coupling $4$D continuum scaling regime.
+  \item[(iv)] \emph{Scope of formal Lean 4 verification:} The standalone Lean~4.36.0 file \texttt{Baryon\allowbreak Correlator\allowbreak Certs.lean} formally verifies the 22 discrete scaled benchmark rows, domination, exact midpoint zeros, rational plateaus, and exponential gains in Tables~\ref{tab:t1}--\ref{tab:t3}, while the analytic proofs of Theorems~\ref{thm:weingarten-ct}--\ref{thm:4d-be} are established mathematically in Sections~\ref{sec:weingarten-ct}--\ref{sec:4d-be}.
+\end{enumerate}
+
+Within these rigorous boundaries, Theorems~\ref{thm:weingarten-ct}--\ref{thm:4d-be} provide cluster-expansion-free all-coupling baryon--pion mass inequalities, an exact all-$N$ $\mathrm{SU}(N)$ fermionic-vs.-bosonic baryon benchmark, and exponentially distance-decaying $4$D Bakry--\'Emery concentration ceilings for lattice QCD.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
