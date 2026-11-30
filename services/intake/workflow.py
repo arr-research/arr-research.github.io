@@ -311,8 +311,10 @@ def install(app, a):
     def workflow_context():
         def details(case_id):
             db = a.get_db()
-            from .submission_permissions import get as get_permissions
-            return dict(upfront_permission=get_permissions(db, case(case_id)), plan=current_plan(case_id),
+            row = case(case_id)
+            from .submission_permissions import doi_authorized, get as get_permissions
+            upfront = get_permissions(db, row)
+            return dict(upfront_permission=upfront, doi_authorized=doi_authorized(db, row, upfront), plan=current_plan(case_id),
                         available_editors=db.execute("SELECT id,display_name FROM users WHERE role='independent_editor' AND active=1").fetchall() if g.user and g.user['role']=='operator' else [],
                         assigned_editors=db.execute('SELECT u.display_name FROM case_editors c JOIN users u ON u.id=c.user_id WHERE c.submission_id=?', (case_id,)).fetchall(),
                         reports=db.execute('SELECT * FROM model_reviews WHERE submission_id=? ORDER BY id', (case_id,)).fetchall(),
@@ -458,7 +460,7 @@ def install(app, a):
                     db.rollback()
                     abort(409, 'Publication permission is already recorded; contact AIRR for a correction.')
                 public_status = 'accepted' if row['status'] == 'accepted_for_publication' else 'working_paper'
-                a.audit('publication_permission_recorded', submission_id, license=license_id, sha256=row['sha256'], public_status=public_status)
+                a.audit('publication_permission_recorded', submission_id, license=license_id, sha256=row['sha256'], public_status=public_status, doi_registration=True)
             else:
                 abort(400)
             flash('Your response has been recorded.', 'success')
@@ -705,9 +707,14 @@ def install(app, a):
         provenance = json.loads(row['agent_provenance_json'])
         if row['publication_mode'] == 'anonymous':
             provenance = {'source': 'self-declared agent', 'identity_verified': False, 'human_sponsor': False} if row['submission_channel'] == 'independent_agent' else {}
+        from .submission_permissions import DOI_PROVIDERS, doi_authorized, get as get_upfront_permission
+        upfront_perm = get_upfront_permission(db, row)
+        doi_ok = doi_authorized(db, row, upfront_perm)
         manifest = {'submission_id': row['id'], 'revision': row['revision_number'], 'sha256': row['sha256'],
                      'title': row['title'], 'authors': row['authors'], 'abstract': row['abstract'],
                      'classification': json.loads(row['classification_json']), 'license': permission['license'],
+                     'doi_registration_authorized': doi_ok,
+                     'doi_providers': list(DOI_PROVIDERS) if doi_ok else [],
                      'public_status': 'accepted' if accepted else 'working_paper',
                      'collection_notice': None if accepted else 'Working paper — not admitted to the AIRR accepted collection',
                      'submission_channel': row['submission_channel'], 'agent_provenance': provenance,

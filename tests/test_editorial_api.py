@@ -265,3 +265,40 @@ class EditorialApiTests(unittest.TestCase):
             args=["create-editorial-agent", "--email", "author@example.org", "--name", "Invalid Bot"]
         )
         self.assertNotEqual(result.exit_code, 0)
+
+    def test_editorial_detail_reports_doi_registration_authorization(self) -> None:
+        from services.intake.submission_permissions import policy as send_policy
+        # Paper-key upfront submission under AIRR-SEND-1.1 authorizes DOI registration.
+        pk_client = self.app.test_client()
+        pk_client.get("/manage")
+        with pk_client.session_transaction() as state:
+            csrf = state["csrf_token"]
+        start = pk_client.post("/paper/new", headers={"X-Paper-Start": "1"}, data={"csrf_token": csrf})
+        self.assertEqual(start.status_code, 200, start.data)
+        draft_url = start.get_json()["draft_url"]
+        with patch("services.intake.app.scan_file", return_value=("clean", "fixture scanner")):
+            sent = pk_client.post(
+                draft_url,
+                data={
+                    "csrf_token": csrf,
+                    "action": "send",
+                    "title": "DOI Consent Test Paper",
+                    "authors": "External Researcher",
+                    "abstract": "A" * 120,
+                    "primary_subject": "airr-quantum-information",
+                    "agreement": "on",
+                    "key_saved": "on",
+                    "publication_license": "CC-BY-4.0",
+                    "permission_policy": send_policy()["hash"],
+                    "manuscript": (io.BytesIO(b"%PDF-1.7\ndoi consent test bytes"), "paper.pdf"),
+                },
+            )
+        self.assertEqual(sent.status_code, 302, sent.data)
+        case_id = sent.location.rsplit("/", 1)[-1]
+        minted = self._mint_token(scopes="read")
+        hdr = {"Authorization": f"Bearer {minted['bearer_token']}"}
+        detail = self.client.get(f"/api/v1/editorial/submissions/{case_id}", headers=hdr).get_json()
+        self.assertTrue(detail["doi_registration_authorized"])
+        self.assertEqual(detail["upfront_permissions"]["policy_version"], "AIRR-SEND-1.1")
+        self.assertTrue(detail["upfront_permissions"]["doi_registration"])
+        self.assertIn("Zenodo (CERN)", detail["upfront_permissions"]["doi_providers"])
