@@ -1,0 +1,394 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{hyperref}
+\usepackage[margin=1.0in]{geometry}
+\emergencystretch=1.5em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Ric}{Ric}
+\DeclareMathOperator{\Hess}{Hess}
+\DeclareMathOperator{\Ent}{Ent}
+\DeclareMathOperator{\op}{op}
+\DeclareMathOperator{\HS}{HS}
+\DeclareMathOperator{\HVP}{HVP}
+\DeclareMathOperator{\BM}{BM}
+\DeclareMathOperator{\QED}{QED}
+\DeclareMathOperator{\QCD}{QCD}
+\DeclareMathOperator{\YM}{YM}
+\DeclareMathOperator{\win}{win}
+\DeclareMathOperator{\cut}{cut}
+\DeclareMathOperator{\full}{full}
+
+\title[Exact Non-Perturbative Bounds for Lattice Muon $g - 2$ HVP]{Exact Non-Perturbative Bounds for the Lattice Hadronic Vacuum Polarization Contribution to Muon $g - 2$: All-Coupling Tail-Truncation Ceilings, Rationalized Bernecker--Meyer QED Pole Integrals, and $4$D Dynamical Wilson QCD Bakry--\'Emery Window Concentration}
+
+\author{Llu\'is Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\email{\href{https://airr.science/papers/ARR-2026-2B7EF7N0W48JK86T/}{https://airr.science/papers/ARR-2026-2B7EF7N0W48JK86T/}}
+
+\date{November 30, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish three cluster-expansion-free, rigorous non-perturbative theorems governing the time--momentum representation (TMR) of the hadronic vacuum polarization (HVP) contribution to the muon anomalous magnetic moment $a_\mu^{\HVP}$ in $4$D $\mathrm{SU}(N)$ Wilson lattice QCD ($N \ge 2$).
+First, on any $4$D periodic torus $\Lambda = \mathbb{T}_{N_\tau}\times\mathbb{T}_L^3$ ($N_\tau, L \ge 4$ even), at \emph{every} gauge coupling $\beta \ge 0$ and for every Wilson hopping parameter $\kappa \in (0, 1/8)$, we combine the pointwise Weingarten inequality $|C_V(t; U)| \le C_P(t; U)$, a volume-uniform periodic-torus Combes--Thomas bound $C_P(t; U) \le \frac{4N}{\delta_\alpha^2}e^{-2\alpha d_\tau(0, t)}$ ($0 < \alpha < \ln\frac{1 - 6\kappa}{2\kappa}$), and an elementary global kernel enclosure $\widehat{f}_{\BM}(u) \le \min(\frac{u^4}{36}, \frac{u^2}{2})$ on the Bernecker--Meyer TMR kernel to obtain rigorous, all-coupling upper bounds on both the total lattice HVP integral and the large-$t$ tail-truncation error $\Delta \mathcal{I}_{\HVP}(t_{\cut})$.
+Second, introducing the rationalizing substitution $r = z^2/(1 - z)$ ($z \in (0, 1)$), we prove that the Blum--Bernecker--Meyer Euclidean QED weight measure simplifies identically to $f_{\BM}(r)\,dr = z^2\,dz$ and $r^{-1}f_{\BM}(r)\,dr = (1 - z)\,dz$, yielding the exact closed-form single-pole HVP integral $\int_0^\infty e^{-Mt}\frac{\widehat{f}_{\BM}(m_\mu t)}{m_\mu^2}\,dt = \frac{2}{M^3}\mathcal{I}_{\QED}(s)$ ($s := M^2/m_\mu^2$) with $\mathcal{I}_{\QED}(s) = \frac{1}{2} - s + \frac{s(s-2)}{2}\ln s - \frac{s(s^2-4s+2)}{2\sqrt{s(s-4)}}\ln\frac{s+\sqrt{s(s-4)}}{s-\sqrt{s(s-4)}}$ for every hadronic threshold $s > 4$ (and $\mathcal{I}_{\QED}(4) = 8\ln 2 - \frac{11}{2}$), together with the elementary sandwich $\frac{1}{12s} \le \mathcal{I}_{\QED}(s) < \frac{1}{3s}$ for all $s \ge 1$.
+Third, for full dynamical $N_f = 2$ Wilson lattice QCD with Bakry--\'Emery curvature $\kappa_{\QCD}^W = N(\frac{1}{2} - 24\gamma) - (\frac{16\kappa}{1 - 8\kappa} + \frac{32\kappa^2}{(1 - 8\kappa)^2}) > 0$ ($\gamma := \beta/N^2$), we derive exponentially decaying volume-uniform gradients for the $4$D-averaged vector correlator $\bar{C}_V(t; U)$ and establish $O(1/(N^2 V))$ variance ceilings and $\Theta(N^2 V)$ Herbst sub-Gaussian concentration for HVP intermediate-window observables $\bar{a}_\mu^{\win}(t_0, t_1; U)/N$.
+All $22$ benchmark rows across Tables~\ref{tab:hvp_tail}--\ref{tab:be4d_hvp} are certified in $140$-digit outward-rounded interval arithmetic, independently tested ($4/4$ \texttt{pytest}), and verified in a standalone zero-import, zero-axiom Lean~4.36.0 kernel.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+The leading-order hadronic vacuum polarization (HVP) contribution to the anomalous magnetic moment of the muon $a_\mu^{\HVP}$ is a premier benchmark of non-perturbative lattice QCD~\cite{Blum2003,BerneckerMeyer2011,BlumEtAl2018Window,BorsanyiEtAl2021BMW}. In the Bernecker--Meyer time--momentum representation (TMR)~\cite{BerneckerMeyer2011}, $a_\mu^{\HVP}$ is expressed as an integral (or lattice sum) of the Euclidean vector-current correlator $G_V(t)$ against a non-negative QED kernel $\widetilde{K}(t; m_\mu) = m_\mu^{-2}\widehat{f}_{\BM}(m_\mu t)$. Two central mathematical challenges control the reliability of lattice HVP calculations: (i) bounding the noisy large-$t$ tail $t \ge t_{\cut}$ rigorously without relying on multi-exponential fit ans\"atze, and (ii) quantifying finite-volume statistical fluctuations of intermediate-window observables~\cite{BlumEtAl2018Window} in full dynamical QCD.
+
+In this paper we establish three self-contained, cluster-expansion-free non-perturbative theorems:
+\begin{enumerate}
+  \item \textbf{All-coupling Weingarten/Combes--Thomas HVP and large-$t$ tail-truncation ceilings (Theorem~\ref{thm:hvp_tail}):} Uniformly over every gauge coupling $\beta \ge 0$ and every configuration $U \in \mathrm{SU}(N)^{|E|}$, we prove $|C_V(t; U)| \le C_P(t; U) \le \frac{4N}{\delta_\alpha^2}e^{-2\alpha d_\tau(0, t)}$, prove the global kernel bound $\widehat{f}_{\BM}(u) \le \min(\frac{u^4}{36}, \frac{u^2}{2})$ for all $u \ge 0$, and derive explicit closed-form ceilings on the total HVP sum and tail truncation error $t \ge t_{\cut}$.
+  \item \textbf{Rationalized Bernecker--Meyer QED weight and exact closed-form pole integral $\mathcal{I}_{\QED}(s)$ (Theorem~\ref{thm:iqed_pole}):} Substituting $r = z^2/(1 - z)$ eliminates all square roots from the Blum--Bernecker--Meyer kernel, reducing the Euclidean Laplace transform of $\widehat{f}_{\BM}$ for any hadronic mass ratio $s = M^2/m_\mu^2 > 4$ to an elementary rational integral that recovers the exact Brodsky--de~Rafael / Lautrup--Peterman--de~Rafael kernel~\cite{LautrupPetermanDeRafael1972} in closed form, bracketed globally by $\frac{1}{12s} \le \mathcal{I}_{\QED}(s) < \frac{1}{3s}$.
+  \item \textbf{$4$D dynamical $N_f = 2$ Wilson QCD Bakry--\'Emery HVP window concentration (Theorem~\ref{thm:be4d_hvp}):} Combining $\mathrm{LSI}(\kappa_{\QCD}^W)$~\cite{BakryEmery1985,BakryGentilLedoux2014} with exact exponentially decaying gradients of the $4$D-averaged vector correlator $\bar{C}_V(t; U)$, we prove volume-uniform $O(1/(N^2 V))$ variance ceilings and $\Theta(N^2 V)$ Herbst sub-Gaussian concentration for intermediate-window HVP estimators.
+\end{enumerate}
+
+All $22$ benchmark rows across Tables~\ref{tab:hvp_tail}--\ref{tab:be4d_hvp} are certified in true $140$-digit outward-rounded interval arithmetic (\texttt{mpmath.iv} with \texttt{mp.mp.dps = 140} and \texttt{mp.iv.dps = 140}, zero black-box special functions, zero quadrature), independently cross-checked ($4/4$ \texttt{pytest}), and verified in a standalone zero-import, zero-axiom Lean~4.36.0 kernel (\texttt{MuonG2HvpCerts.lean})~\cite{deMoura2021Lean4}.
+
+\section{All-Coupling Lattice HVP and Large-$t$ Tail-Truncation Ceilings}
+\label{sec:hvp_tail}
+
+Let $\Lambda = \mathbb{T}_{N_\tau}\times\mathbb{T}_L^3$ ($N_\tau, L \ge 4$ even, $V = N_\tau L^3$, $|E| = 4V$) carry $\mathrm{SU}(N)$ gauge links $U_e$ ($N \ge 2$) with Wilson gauge action $S_W(U) = \frac{\beta}{N}\sum_p \RePart\Tr(I_N - U_p)$~\cite{Wilson1974}. With Euclidean Hermitian Dirac matrices $\{\gamma_\mu, \gamma_\nu\} = 2\delta_{\mu\nu}I_4$, $\gamma_5 := \gamma_0\gamma_1\gamma_2\gamma_3$, and hopping parameter $\kappa \in (0, 1/8)$ ($m_W := 1 - 8\kappa > 0$), the Wilson Dirac operator is
+\begin{equation}
+\label{eq:wilson_dirac}
+  D_W(U; \kappa) := I - \kappa\sum_{\mu=0}^3 \Bigl[(I_4 - \gamma_\mu) U_\mu T_\mu + (I_4 + \gamma_\mu) T_\mu^\dagger U_\mu^\dagger\Bigr],
+\end{equation}
+which obeys $\gamma_5$-Hermiticity $D_W^\dagger = \gamma_5 D_W \gamma_5$ and $\|D_W^{-1}\|_{\op} \le m_W^{-1}$. Writing $G_W(U) := D_W(U; \kappa)^{-1}$, define on every configuration $U \in \mathrm{SU}(N)^{|E|}$ the zero-momentum local pseudoscalar and vector-current correlators:
+\begin{align}
+\label{eq:cv_cp_def}
+  C_P(t; U) &:= \sum_{\mathbf{x} \in \mathbb{T}_L^3} \bigl\|G_W\bigl((0, \mathbf{0}), (t, \mathbf{x}); U\bigr)\bigr\|_{\HS}^2, \\
+  C_V(t; U) &:= -\frac{1}{3}\sum_{k=1}^3 \sum_{\mathbf{x} \in \mathbb{T}_L^3} \RePart\Tr\!\Bigl(\gamma_k G_W\bigl((0, \mathbf{0}), (t, \mathbf{x})\bigr)\gamma_k G_W\bigl((t, \mathbf{x}), (0, \mathbf{0})\bigr)\Bigr). \nonumber
+\end{align}
+In the Euclidean Bernecker--Meyer representation~\cite{BerneckerMeyer2011} (with rationalized variable $z \in (0, 1)$ proved in Section~\ref{sec:iqed_pole}), define the dimensionless TMR kernel for $u := m_\mu t \ge 0$:
+\begin{equation}
+\label{eq:fbm_def}
+  \widehat{f}_{\BM}(u) \;:=\; \int_0^1 \left[(1 - z)u^2 - \frac{4(1 - z)^2}{z^2}\sin^2\!\left(\frac{u z}{2\sqrt{1 - z}}\right)\right]dz.
+\end{equation}
+For muon mass $m_\mu > 0$ (in lattice units) and cutoff $t_{\cut} \ge 1$, define the color-normalized lattice HVP tail functional $\mathcal{I}_{\HVP}(t_{\cut}; U) := \sum_{t = t_{\cut}}^{\lfloor N_\tau/2\rfloor} \frac{\widehat{f}_{\BM}(m_\mu t)}{m_\mu^2}\frac{|C_V(t; U)|}{N}$ (with $\mathcal{I}_{\HVP}^{\full}(U) := \mathcal{I}_{\HVP}(1; U)$).
+
+\begin{theorem}[All-coupling Weingarten/Combes--Thomas HVP and tail-truncation ceilings]
+\label{thm:hvp_tail}
+Let $\Lambda = \mathbb{T}_{N_\tau}\times\mathbb{T}_L^3$ ($N_\tau, L \ge 4$ even), $N \ge 2$, $\kappa \in (0, 1/8)$, $m_\mu > 0$, and $d_\tau(0, t) := \min(t, N_\tau - t)$.
+\begin{enumerate}
+  \item \textbf{Pointwise Weingarten inequality and volume-uniform Combes--Thomas decay:} For every $0 < \alpha < \alpha_{\max}(\kappa) := \ln\bigl(\frac{1 - 6\kappa}{2\kappa}\bigr)$, set $\delta_\alpha := 1 - 6\kappa - 2\kappa e^\alpha > 0$. Uniformly over \textbf{every} $U \in \mathrm{SU}(N)^{|E|}$ and every $t \in \mathbb{T}_{N_\tau}$,
+  \begin{equation}
+  \label{eq:weingarten_ct}
+    \bigl|C_V(t; U)\bigr| \;\le\; C_P(t; U) \;\le\; \frac{4N}{\delta_\alpha^2}\,e^{-2\alpha\,d_\tau(0, t)}.
+  \end{equation}
+  \item \textbf{Global elementary Bernecker--Meyer kernel enclosure:} For every $u \ge 0$,
+  \begin{equation}
+  \label{eq:fbm_bound}
+    0 \;\le\; \widehat{f}_{\BM}(u) \;\le\; \min\!\left(\frac{u^4}{36},\; \frac{u^2}{2}\right).
+  \end{equation}
+  \item \textbf{All-coupling lattice HVP and large-$t$ tail-truncation ceilings:} Setting $r_\alpha := e^{-2\alpha} \in (0, 1)$ and $t_s := \lfloor \sqrt{18}/m_\mu\rfloor$, uniformly over every $U \in \mathrm{SU}(N)^{|E|}$ and every $\beta \ge 0$,
+  \begin{equation}
+  \label{eq:hvp_tail_ceil}
+    \mathcal{I}_{\HVP}(t_{\cut}; U) \;\le\; \frac{4}{\delta_\alpha^2}\!\left[\frac{m_\mu^2}{36}\sum_{t = t_{\cut}}^{t_s} t^4 r_\alpha^t \;+\; \frac{1}{2}\,\mathcal{S}_2\bigl(r_\alpha,\; \max(t_{\cut}, t_s + 1)\bigr)\right],
+  \end{equation}
+  where the first sum is empty when $t_{\cut} > t_s$ and
+  \[
+    \mathcal{S}_2(r, t_0) := \sum_{t = t_0}^\infty t^2 r^t = r^{t_0}\,\frac{t_0^2(1 - r)^2 + (2t_0 + 1)r(1 - r) + 2r^2}{(1 - r)^3}.
+  \]
+  In particular, choosing the midpoint tilt $e^\alpha = \sqrt{\frac{1 - 6\kappa}{2\kappa}}$ gives $r_\alpha = \frac{2\kappa}{1 - 6\kappa}$ and $\delta_\alpha = 1 - 6\kappa - \sqrt{2\kappa(1 - 6\kappa)} > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), $\gamma_5$-Hermiticity gives $G_W(y, x) = \gamma_5 G_W(x, y)^\dagger \gamma_5$, and $\gamma_k\gamma_5 = -\gamma_5\gamma_k$ gives $-\gamma_k G_W(x, y)\gamma_k \gamma_5 G_W(x, y)^\dagger \gamma_5 = \gamma_k G_W(x, y)\gamma_5\gamma_k G_W(x, y)^\dagger \gamma_5$. By cyclicity of trace and unitarity of $W_k := \gamma_5\gamma_k$ ($W_k^\dagger W_k = I_4$), Cauchy--Schwarz on Hilbert--Schmidt inner products gives
+\[
+  \bigl|\Tr\bigl(\gamma_5\gamma_k G_W(x, y)\gamma_5\gamma_k G_W(x, y)^\dagger\bigr)\bigr| \le \|W_k G_W(x, y)\|_{\HS}\,\|G_W(x, y) W_k^\dagger\|_{\HS} = \|G_W(x, y)\|_{\HS}^2,
+\]
+proving the pointwise Weingarten bound~\cite{Weingarten1983} $|C_V(t; U)| \le C_P(t; U)$. For Combes--Thomas decay, set $\phi(x_0) := d_\tau(0, x_0)$ on $\mathbb{T}_{N_\tau}$ ($|\phi(x_0 \pm 1) - \phi(x_0)| \le 1$) and $D_W^{(\alpha)} := e^{\alpha\phi} D_W e^{-\alpha\phi}$. Because $P_\pm^{(\mu)} := \frac{1}{2}(I_4 \pm \gamma_\mu)$ are orthogonal spinor projectors ($P_-^{(\mu)} P_+^{(\mu)} = 0$) commuting with color-space operators $U_\mu T_\mu$, for any positive diagonal operators $A, B$ one has $\|(I_4 - \gamma_\mu)A U_\mu T_\mu + (I_4 + \gamma_\mu)B T_\mu^\dagger U_\mu^\dagger\|_{\op} \le 2\max(\|A\|_{\op}, \|B\|_{\op})$. Hence $\|I - D_W^{(\alpha)}\|_{\op} \le \kappa(6 + 2 e^\alpha)$, giving $\|(D_W^{(\alpha)})^{-1}\|_{\op} \le \delta_\alpha^{-1}$. Let $\Pi_0$ project onto site $(0, \mathbf{0})$ (rank $4N$) and $\Pi_t$ onto time-slice $t$. Since $\phi(0) = 0$ and $\phi(t) = d_\tau(0, t)$,
+\[
+  C_P(t; U) = \Tr\bigl(\Pi_0 G_W^\dagger \Pi_t G_W \Pi_0\bigr) = e^{-2\alpha d_\tau(0, t)}\Tr\bigl(\Pi_0 (G_W^{(\alpha)})^\dagger \Pi_t G_W^{(\alpha)} \Pi_0\bigr) \le \frac{4N}{\delta_\alpha^2}\,e^{-2\alpha d_\tau(0, t)},
+\]
+proving~\eqref{eq:weingarten_ct}.
+
+For part~(2), setting $\theta(u, z) := u z / \sqrt{1 - z} \ge 0$, the integrand of~\eqref{eq:fbm_def} equals $\frac{(1 - z)^2}{z^2}[\theta^2 - 4\sin^2(\theta/2)]$. Since $0 \le \theta^2 - 4\sin^2(\theta/2) = \theta^2 - 2(1 - \cos\theta) \le \min(\theta^2, \frac{\theta^4}{12})$ for all $\theta \ge 0$:
+\begin{align*}
+  \widehat{f}_{\BM}(u) &\le \int_0^1 \frac{(1 - z)^2}{z^2}\,\frac{z^2}{1 - z} u^2\,dz = u^2\int_0^1 (1 - z)\,dz = \frac{u^2}{2}, \\
+  \widehat{f}_{\BM}(u) &\le \int_0^1 \frac{(1 - z)^2}{z^2}\,\frac{z^4}{12(1 - z)^2} u^4\,dz = \frac{u^4}{12}\int_0^1 z^2\,dz = \frac{u^4}{36},
+\end{align*}
+proving~\eqref{eq:fbm_bound}. For part~(3), $u^4/36 \le u^2/2 \iff u \le \sqrt{18} \iff t \le t_s$; substituting~\eqref{eq:weingarten_ct} and~\eqref{eq:fbm_bound} into $\mathcal{I}_{\HVP}(t_{\cut}; U)$ and extending the upper $t^2/2$ sum to $\infty$ yields~\eqref{eq:hvp_tail_ceil}.
+\end{proof}
+
+\section{Rationalized Bernecker--Meyer QED Weight and Exact Pole Integral}
+\label{sec:iqed_pole}
+
+Recall the Blum--Bernecker--Meyer Euclidean QED weight~\cite{Blum2003,BerneckerMeyer2011} in dimensionless virtuality $r := Q^2/m_\mu^2 > 0$:
+\begin{equation}
+\label{eq:fbm_r}
+  f_{\BM}(r) \;:=\; \frac{r^2 Z_{\BM}(r)^3\bigl(1 - r Z_{\BM}(r)\bigr)}{1 + r Z_{\BM}(r)^2}, \qquad Z_{\BM}(r) \;:=\; \frac{\sqrt{r^2 + 4r} - r}{2r} > 0.
+\end{equation}
+We show that the rationalizing map $r = z^2/(1 - z)$ eliminates every square root from~\eqref{eq:fbm_r} and yields the exact closed-form Euclidean Laplace transform of $\widehat{f}_{\BM}$ for every single-particle hadronic pole $e^{-Mt}$ ($M > 0$, $s := M^2/m_\mu^2$).
+
+\begin{theorem}[Rationalized QED measure, exact closed-form pole integral $\mathcal{I}_{\QED}(s)$, and global sandwich]
+\label{thm:iqed_pole}
+Under the bijection $r(z) := \frac{z^2}{1 - z}$ mapping $z \in (0, 1)$ onto $r \in (0, \infty)$:
+\begin{enumerate}
+  \item \textbf{Exact rationalized Blum--Bernecker--Meyer measure:} $r Z_{\BM}(r) = z$, $Z_{\BM}(r) = \frac{1 - z}{z}$, and
+  \begin{equation}
+  \label{eq:rational_measure}
+    f_{\BM}(r)\,dr \;=\; z^2\,dz, \qquad \frac{f_{\BM}(r)}{r}\,dr \;=\; (1 - z)\,dz, \qquad \frac{f_{\BM}(r)}{r^2}\,dr \;=\; \frac{(1 - z)^2}{z^2}\,dz.
+  \end{equation}
+  In particular, $\int_0^\infty \frac{f_{\BM}(r)}{r^2}[r u^2 - 4\sin^2(\frac{\sqrt{r}u}{2})]\,dr = \widehat{f}_{\BM}(u)$ in~\eqref{eq:fbm_def}.
+  \item \textbf{Exact closed-form Euclidean pole integral:} For every hadronic mass $M > 0$ with $s := M^2/m_\mu^2 > 0$,
+  \begin{equation}
+  \label{eq:pole_laplace}
+    \int_0^\infty dt\,e^{-Mt}\,\frac{\widehat{f}_{\BM}(m_\mu t)}{m_\mu^2} \;=\; \frac{2}{M^3}\,\mathcal{I}_{\QED}(s), \qquad \mathcal{I}_{\QED}(s) \;:=\; \int_0^1 \frac{z^2(1 - z)}{z^2 - s z + s}\,dz,
+  \end{equation}
+  coinciding identically with the Feynman-parameter QED kernel $\int_0^1 \frac{x^2(1 - x)}{x^2 + (1 - x)s}\,dx$~\cite{LautrupPetermanDeRafael1972}. For every hadronic threshold $s > 4$ (i.e.\ $M > 2 m_\mu$, covering all QCD hadrons including $2m_\pi, m_\rho, m_\phi, m_{J/\psi}$),
+  \begin{equation}
+  \label{eq:iqed_closed}
+    \mathcal{I}_{\QED}(s) \;=\; \frac{1}{2} - s + \frac{s(s - 2)}{2}\ln s - \frac{s(s^2 - 4s + 2)}{2\sqrt{s(s - 4)}}\ln\!\left(\frac{s + \sqrt{s(s - 4)}}{s - \sqrt{s(s - 4)}}\right),
+  \end{equation}
+  with exact threshold limit $\mathcal{I}_{\QED}(4) = 8\ln 2 - \frac{11}{2}$.
+  \item \textbf{Global elementary two-sided sandwich and large-$s$ limit:} For every $s \ge 1$,
+  \begin{equation}
+  \label{eq:iqed_sandwich}
+    \frac{1}{12 s} \;\le\; \mathcal{I}_{\QED}(s) \;<\; \frac{1}{3 s}, \qquad \lim_{s \to \infty} 3 s\,\mathcal{I}_{\QED}(s) = 1.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), $r = z^2/(1 - z)$ gives $r^2 + 4r = \frac{z^2(2 - z)^2}{(1 - z)^2}$, hence $\sqrt{r^2 + 4r} = \frac{z(2 - z)}{1 - z}$, $r Z_{\BM}(r) = \frac{1}{2}(\frac{z(2-z)}{1-z} - \frac{z^2}{1-z}) = z$, and $dr = \frac{z(2 - z)}{(1 - z)^2}\,dz$. Substituting $Z_{\BM} = z/r$ and $z^2/r = 1 - z$ into~\eqref{eq:fbm_r} yields $f_{\BM}(r) = \frac{z^3(1 - z)}{r(1 + 1 - z)} = \frac{z(1 - z)^2}{2 - z}$. Multiplying by $dr$ cancels $(2 - z)/(1 - z)^2$ identically, proving~\eqref{eq:rational_measure}.
+
+For part~(2), by Fubini's theorem (non-negative integrand) and the elementary Laplace transform $\int_0^\infty e^{-Mt}[t^2 - \frac{4}{Q^2}\sin^2(\frac{Qt}{2})]\,dt = \frac{2}{M^3} - \frac{2}{M(M^2 + Q^2)} = \frac{2 Q^2}{M^3(M^2 + Q^2)}$ ($Q = m_\mu\sqrt{r}$), integrating against~\eqref{eq:rational_measure} gives
+\[
+  \int_0^\infty dt\,e^{-Mt}\,\frac{\widehat{f}_{\BM}(m_\mu t)}{m_\mu^2} = \frac{2}{M^3}\int_0^1 (1 - z)\frac{r(z)}{s + r(z)}\,dz = \frac{2}{M^3}\int_0^1 \frac{z^2(1 - z)}{z^2 + s(1 - z)}\,dz,
+\]
+proving~\eqref{eq:pole_laplace}. Writing $z^2(1 - z) = (-z + 1 - s)(z^2 - sz + s) - \frac{s(s-2)}{2}(2z - s) - \frac{s(s^2-4s+2)}{2}$ and integrating on $[0, 1]$ gives $\int_0^1 (-z + 1 - s)\,dz = \frac{1}{2} - s$ and $\int_0^1 \frac{2z - s}{z^2 - sz + s}\,dz = \ln(1/s) = -\ln s$. For $s > 4$, the roots $z_\pm := \frac{s \pm \sqrt{s(s-4)}}{2} > 1$ obey $z_+ z_- = s$ and $z_+ + z_- = s$, so $(z_- - 1)z_+ = z_-$ and $(z_+ - 1)z_- = z_+$; hence $\int_0^1 \frac{dz}{z^2 - sz + s} = \frac{1}{\sqrt{s(s-4)}}\ln\bigl(\frac{(z_+-1)z_-}{(z_--1)z_+}\bigr) = \frac{1}{\sqrt{s(s-4)}}\ln\bigl(\frac{z_+}{z_-}\bigr)$, proving~\eqref{eq:iqed_closed}. Taking $s \to 4^+$ using $\lim_{s\to 4^+}\frac{1}{r}\ln\frac{s+r}{s-r} = \frac{1}{2}$ yields $\mathcal{I}_{\QED}(4) = 8\ln 2 - \frac{11}{2}$.
+
+For part~(3), on $z \in (0, 1)$ and $s \ge 1$, $s(1 - z) < z^2 + s(1 - z) \le s$, so $\frac{1}{s}\int_0^1 z^2(1 - z)\,dz = \frac{1}{12s} \le \mathcal{I}_{\QED}(s) < \frac{1}{s}\int_0^1 z^2\,dz = \frac{1}{3s}$, and Dominated Convergence on $s\mathcal{I}_{\QED}(s) = \int_0^1 \frac{z^2(1 - z)}{(1 - z) + z^2/s}\,dz \to \int_0^1 z^2\,dz = \frac{1}{3}$ proves~\eqref{eq:iqed_sandwich}.
+\end{proof}
+
+\section{$4$D Dynamical Wilson QCD Bakry--\'Emery HVP Window Concentration}
+\label{sec:be4d_hvp}
+
+Consider full dynamical $4$D $N_f = 2$ degenerate Wilson lattice QCD on $\Lambda = \mathbb{T}_{N_\tau}\times\mathbb{T}_L^3$ ($N_\tau, L \ge 4$ even, $V = N_\tau L^3$, $|E| = 4V$, $\gamma := \beta/N^2 \ge 0$, $\kappa \in (0, 1/8)$):
+\begin{equation}
+\label{eq:wilson_qcd_meas}
+  d\mu_{\QCD}^W(U) := \frac{1}{Z_{\QCD}^W}\,e^{-S_W(U) - S_{\mathrm{f}}^W(U)}\,dU, \qquad S_{\mathrm{f}}^W(U) := -\ln\det\!\bigl(D_W(U; \kappa)^\dagger D_W(U; \kappa)\bigr).
+\end{equation}
+Define the $4$D volume-averaged local vector correlator and color-normalized HVP intermediate-window observable~\cite{BlumEtAl2018Window} on any temporal window $[t_0, t_1] \subset \{1, \dots, \lfloor N_\tau/2\rfloor\}$ with kernel weights $w_t := \frac{\widehat{f}_{\BM}(m_\mu t)}{m_\mu^2} \ge 0$:
+\begin{align}
+\label{eq:win_obs}
+  \bar{C}_V(t; U) &:= -\frac{1}{3V}\sum_{k=1}^3 \sum_{\tau_0=0}^{N_\tau - 1} \RePart\Tr\!\bigl(\Pi_{\tau_0}\gamma_k G_W(U)\Pi_{\tau_0 + t}\gamma_k G_W(U)\bigr), \\
+  \bar{\mathcal{I}}_{\HVP}^{\win}(U) &:= \sum_{t = t_0}^{t_1} w_t\,\frac{\bar{C}_V(t; U)}{N}. \nonumber
+\end{align}
+
+\begin{theorem}[$4$D dynamical $N_f = 2$ Wilson QCD Bakry--\'Emery HVP window variance and Herbst concentration]
+\label{thm:be4d_hvp}
+Let $\Lambda = \mathbb{T}_{N_\tau}\times\mathbb{T}_L^3$ ($N_\tau, L \ge 4$ even), $N \ge 2$, $\gamma := \beta/N^2 \ge 0$, $\kappa \in (0, 1/8)$ ($m_W := 1 - 8\kappa > 0$), and $0 < \alpha < \ln(\frac{1 - 6\kappa}{2\kappa})$ ($\delta_\alpha := 1 - 6\kappa - 2\kappa e^\alpha > 0$). Define
+\begin{equation}
+\label{eq:k_qcd_w}
+  H_{\mathrm{f}}^W(\kappa) := \frac{16\kappa}{m_W} + \frac{32\kappa^2}{m_W^2}, \qquad \kappa_{\QCD}^W(N, \gamma, \kappa) := N\!\left(\frac{1}{2} - 24\gamma\right) - H_{\mathrm{f}}^W(\kappa).
+\end{equation}
+Whenever $\kappa_{\QCD}^W > 0$, uniformly in lattice volume $V$:
+\begin{enumerate}
+  \item \textbf{Bakry--\'Emery curvature and LSI:} Under $\langle X, Y\rangle_{\HS} = \sum_{e\in E}\Tr(X_e^\dagger Y_e)$ on $\mathrm{SU}(N)^{|E|}$, $\Ric + \Hess(S_W + S_{\mathrm{f}}^W) \ge \kappa_{\QCD}^W\,I$, so $\mu_{\QCD}^W$ obeys Poincar\'e spectral gap $\lambda_1 \ge \kappa_{\QCD}^W$ and logarithmic Sobolev inequality
+  \[
+    \Ent_{\mu_{\QCD}^W}(f^2) \;\le\; \frac{2}{\kappa_{\QCD}^W}\int \|\nabla f\|_{\HS}^2\,d\mu_{\QCD}^W.
+  \]
+  \item \textbf{Exponentially decaying volume-uniform correlator gradient:} For every $U \in \mathrm{SU}(N)^{|E|}$ and every $t \in \mathbb{T}_{N_\tau}$,
+  \begin{equation}
+  \label{eq:grad_cbar_v}
+    \bigl\|\nabla\bar{C}_V(t; U)\bigr\|_{\HS} \;\le\; \frac{16\kappa\sqrt{N}}{m_W^2\delta_\alpha\sqrt{V}}\,e^{-\alpha\,d_\tau(0, t)}.
+  \end{equation}
+  \item \textbf{HVP intermediate-window variance ceiling and Herbst sub-Gaussian concentration:} Defining
+  \[
+    \widetilde{L}_{\win} \;:=\; \frac{16\kappa}{\sqrt{N}\,m_W^2\delta_\alpha}\sum_{t = t_0}^{t_1} w_t\,e^{-\alpha t}, \qquad c_{\win} \;:=\; \frac{\kappa_{\QCD}^W}{2\widetilde{L}_{\win}^2} \;=\; \Theta(N^2)
+  \]
+  (at fixed $\gamma < 1/48, \kappa$), we have
+  \begin{align}
+  \label{eq:herbst_hvp}
+    V\Var_{\mu_{\QCD}^W}\!\bigl(\bar{\mathcal{I}}_{\HVP}^{\win}\bigr) &\;\le\; \frac{\widetilde{L}_{\win}^2}{\kappa_{\QCD}^W} \;=\; O(N^{-2}), \\
+    \mathbb{P}_{\mu_{\QCD}^W}\!\Bigl(\bigl|\bar{\mathcal{I}}_{\HVP}^{\win}(U) - \langle\bar{\mathcal{I}}_{\HVP}^{\win}\rangle\bigr| \ge \delta\Bigr) &\;\le\; 2\exp\!\bigl(-c_{\win}\,V\,\delta^2\bigr) \qquad (\forall\delta > 0). \nonumber
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), $\Ric_{\mathrm{SU}(N)^{|E|}} = \frac{N}{2}I$ and $|\Hess S_W| \le 24\gamma N\|X\|_{\HS}^2$. Along a unit-HS geodesic $U_e(s) = U_e e^{s X_e}$ ($\|X\|_{\HS} = 1$), $N_\tau, L \ge 4$ makes all $2|E|$ directed link blocks of $D_W'$ pairwise disjoint. Because $I_4 \pm \gamma_\mu = 2 P_\pm^{(\mu)}$ has rank $2$ with $\|I_4 \pm \gamma_\mu\|_{\HS}^2 = 8$ and $\|I_4 \pm \gamma_\mu\|_1 = 4$, each link $e$ contributes $2 \cdot 8\kappa^2\|X_e\|_{\HS}^2 = 16\kappa^2\|X_e\|_{\HS}^2$ to $\|D_W'\|_{\HS}^2$ and $2 \cdot 4\kappa\|X_e^2\|_1 = 8\kappa\|X_e\|_{\HS}^2$ to $\|D_W''\|_1$, giving $\|D_W'\|_{\HS}^2 = 16\kappa^2$ and $\|D_W''\|_1 \le 8\kappa$. Using $S_{\mathrm{f}}^W = -2\RePart\ln\det D_W$ and $\|D_W^{-1}\|_{\op} \le m_W^{-1}$ yields $|\Hess S_{\mathrm{f}}^W| = 2|\RePart\Tr(D_W^{-1} D_W'' - D_W^{-1} D_W' D_W^{-1} D_W')| \le H_{\mathrm{f}}^W(\kappa)$, proving $\mathrm{LSI}(\kappa_{\QCD}^W)$~\cite{BakryEmery1985,BakryGentilLedoux2014}.
+
+For part~(2), differentiating~\eqref{eq:win_obs} along $\|X\|_{\HS} = 1$ using $G_W' = -G_W D_W' G_W$ gives $\langle\nabla\bar{C}_V(t), X\rangle = \frac{1}{3V}\sum_{k=1}^3 \RePart\Tr(D_W' (M_{k,t} + \widetilde{M}_{k,t}))$, where $M_{k,t} := G_W S_{k,t}\gamma_k G_W$ and $S_{k,t} := \sum_{\tau_0=0}^{N_\tau - 1} \Pi_{\tau_0 + t}\gamma_k G_W\Pi_{\tau_0}$ (and $\widetilde{M}_{k,t}$ swaps $\tau_0 \leftrightarrow \tau_0 + t$). Because the projections $\{\Pi_{\tau_0}\}$ are pairwise orthogonal,
+\[
+  \|S_{k,t}\|_{\HS}^2 = \sum_{\tau_0=0}^{N_\tau - 1} \bigl\|\Pi_{\tau_0 + t}\gamma_k G_W\Pi_{\tau_0}\bigr\|_{\HS}^2 \le \sum_{\tau_0=0}^{N_\tau - 1} L^3\cdot\frac{4N}{\delta_\alpha^2}\,e^{-2\alpha d_\tau(0, t)} = \frac{4NV}{\delta_\alpha^2}\,e^{-2\alpha d_\tau(0, t)}
+\]
+by applying~\eqref{eq:weingarten_ct} at each source time-slice $\tau_0$ and spatial point $\mathbf{x} \in \mathbb{T}_L^3$ via translation invariance of the periodic-torus Combes--Thomas bound. Hence $\|M_{k,t}\|_{\HS} \le \|G_W\|_{\op}^2\|S_{k,t}\|_{\HS} \le \frac{2\sqrt{NV}}{m_W^2\delta_\alpha}e^{-\alpha d_\tau(0, t)}$ (same for $\widetilde{M}_{k,t}$). Applying $|\Tr(D_W'(M_{k,t} + \widetilde{M}_{k,t}))| \le \|D_W'\|_{\HS}\cdot 2\|M_{k,t}\|_{\HS}$ with $\|D_W'\|_{\HS} = 4\kappa$ and dividing by $V$ proves~\eqref{eq:grad_cbar_v}. Part~(3) follows immediately from $L_{\win} \le \widetilde{L}_{\win}/\sqrt{V}$, the Poincar\'e inequality $\Var \le (\kappa_{\QCD}^W)^{-1} L_{\win}^2$, and Herbst's bound $\mathbb{P}(|F - \langle F\rangle| \ge \delta) \le 2\exp(-\frac{\kappa_{\QCD}^W\delta^2}{2 L_{\win}^2})$~\cite{BakryGentilLedoux2014}.
+\end{proof}
+
+\section{Certified $140$-Digit Benchmarks and Independent Verification}
+\label{sec:benchmarks}
+
+All $22$ benchmark rows across Tables~\ref{tab:hvp_tail}--\ref{tab:be4d_hvp} were certified by \texttt{certify\_muon\_g2\_hvp.py} in \texttt{mpmath.iv} at $140$-digit precision (\texttt{mp.mp.dps = 140}, \texttt{mp.iv.dps = 140}, zero black-box special functions, zero quadrature), outward-rounded via \texttt{mp.floor}/\texttt{mp.ceil} at scale $10^{12}$.
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit all-coupling ($\forall\beta \ge 0$) Combes--Thomas midpoint decay rate $\alpha$, full lattice HVP ceiling $\mathcal{I}_{\HVP}^{\full}(U)$, and large-$t$ tail-truncation ceiling $\mathcal{I}_{\HVP}(t_{\cut}; U)$ (Theorem~\ref{thm:hvp_tail}).}
+\label{tab:hvp_tail}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$\kappa$ & $m_\mu$ & $t_{\cut}$ & $\alpha \ge$ & $\mathcal{I}_{\HVP}^{\full}(U) \le$ & $\mathcal{I}_{\HVP}(t_{\cut}; U) \le$ \\
+\midrule
+$1/20$ & $1/10$ & $2$  & $0.972955$ & $0.005065$  & $0.004228$ \\
+$1/20$ & $1/10$ & $4$  & $0.972955$ & $0.005065$  & $0.000930$ \\
+$1/20$ & $1/10$ & $6$  & $0.972955$ & $0.005065$  & $0.000088$ \\
+$1/16$ & $1/10$ & $4$  & $0.804718$ & $0.020727$  & $0.006875$ \\
+$1/16$ & $1/10$ & $8$  & $0.804718$ & $0.020727$  & $0.000143$ \\
+$1/12$ & $1/10$ & $6$  & $0.549306$ & $0.373206$  & $0.103413$ \\
+$1/12$ & $1/20$ & $6$  & $0.549306$ & $0.093302$  & $0.025854$ \\
+$1/10$ & $1/10$ & $10$ & $0.346573$ & $12.142557$ & $2.592152$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit exact rationalized Bernecker--Meyer QED pole integral $\mathcal{I}_{\QED}(s)$ and asymptotic ratio $3s\,\mathcal{I}_{\QED}(s) \in (\frac{1}{4}, 1)$ across physical hadronic mass ratios $s = M^2/m_\mu^2$ ($s = 4$: $2m_\mu$ threshold; $s = 7 \approx (2m_\pi/m_\mu)^2$; $s = 53 \approx (m_\rho/m_\mu)^2$; $s = 93 \approx (m_\phi/m_\mu)^2$; $s = 858 \approx (m_{J/\psi}/m_\mu)^2$; Theorem~\ref{thm:iqed_pole}).}
+\label{tab:iqed_poles}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}ccc@{}}
+\toprule
+$s = M^2/m_\mu^2$ & $\mathcal{I}_{\QED}(s) \in$ & $3s\,\mathcal{I}_{\QED}(s) \in$ \\
+\midrule
+$4$   & $[0.045177,\, 0.045178]$ & $[0.542129,\, 0.542130]$ \\
+$7$   & $[0.030185,\, 0.030186]$ & $[0.633903,\, 0.633904]$ \\
+$10$  & $[0.022943,\, 0.022944]$ & $[0.688316,\, 0.688317]$ \\
+$53$  & $[0.005513,\, 0.005514]$ & $[0.876581,\, 0.876582]$ \\
+$93$  & $[0.003278,\, 0.003279]$ & $[0.914589,\, 0.914590]$ \\
+$858$ & $[0.000382,\, 0.000383]$ & $[0.983540,\, 0.983541]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit $4$D dynamical $N_f = 2$ Wilson QCD Bakry--\'Emery curvature $\kappa_{\QCD}^W$, intermediate-window ($[t_0, t_1] = [2, 6]$, $m_\mu = 1/10$, midpoint tilt $e^\alpha = \sqrt{(1 - 6\kappa)/(2\kappa)}$ from Theorem~\ref{thm:hvp_tail}, upper weight $w_t \le m_\mu^2 t^4/36$) scaled variance ceiling $10^7 V\Var(\bar{\mathcal{I}}_{\HVP}^{\win})$, and Herbst sub-Gaussian rate constant $10^{-6} c_{\win}$ (Theorem~\ref{thm:be4d_hvp}).}
+\label{tab:be4d_hvp}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$N$ & $\gamma$ & $\kappa$ & $\kappa_{\QCD}^W \ge$ & $10^7 V\Var(\bar{\mathcal{I}}_{\HVP}^{\win}) \le$ & $10^{-6} c_{\win} \ge$ \\
+\midrule
+$2$ & $1/100$ & $1/64$ & $0.224081$ & $0.8266$ & $6.049066$  \\
+$3$ & $1/100$ & $1/64$ & $0.484081$ & $0.2551$ & $19.601619$ \\
+$3$ & $1/100$ & $1/48$ & $0.359999$ & $2.4394$ & $2.049747$  \\
+$3$ & $1/80$  & $1/64$ & $0.304081$ & $0.4061$ & $12.312990$ \\
+$4$ & $1/100$ & $1/48$ & $0.619999$ & $1.0623$ & $4.706827$  \\
+$4$ & $1/100$ & $1/40$ & $0.508749$ & $5.0807$ & $0.984125$  \\
+$6$ & $1/100$ & $1/40$ & $1.028749$ & $1.6751$ & $2.985019$  \\
+$6$ & $1/80$  & $1/40$ & $0.668749$ & $2.5768$ & $1.940443$  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.86]
+  % Left panel: 3s I_QED(s) vs log10(s) rising toward 1
+  \begin{scope}[xshift=0cm]
+    \draw[->] (0,0) -- (6.2,0) node[right] {\small $\log_{10} s$};
+    \draw[->] (0,0) -- (0,3.8) node[above] {\small $3s\,\mathcal{I}_{\QED}(s)$};
+    \foreach \x/\lbl in {0/0, 2/1, 4/2, 6/3}
+      \draw (\x,0.06) -- (\x,-0.06) node[below] {\scriptsize \lbl};
+    \foreach \y/\lbl in {0/0, 1.5/0.5, 3.0/1.0}
+      \draw (0.06,\y) -- (-0.06,\y) node[left] {\scriptsize \lbl};
+    \draw[dashed, gray] (0,3.0) -- (6.0,3.0);
+    % x = 2 * log10(s), y = 3 * ratio:
+    % s=4: x=1.204, y=1.626; s=7: x=1.690, y=1.902; s=10: x=2.000, y=2.065;
+    % s=53: x=3.449, y=2.630; s=93: x=3.937, y=2.744; s=858: x=5.867, y=2.951
+    \draw[thick, blue!75!black] plot[smooth] coordinates {
+      (1.204,1.626) (1.690,1.902) (2.000,2.065) (3.449,2.630) (3.937,2.744) (5.867,2.951)
+    };
+    \foreach \px/\py in {1.204/1.626, 1.690/1.902, 2.000/2.065, 3.449/2.630, 3.937/2.744, 5.867/2.951}
+      \fill[blue!75!black] (\px,\py) circle (1.8pt);
+    \node[gray, anchor=west] at (0.3,3.25) {\scriptsize Heavy-mass asymptote $3s\,\mathcal{I}_{\QED}(s) \to 1$};
+    \node[blue!75!black, anchor=west] at (2.2,1.15) {\scriptsize $2m_\mu, 2m_\pi, m_\rho, m_\phi, m_{J/\psi}$};
+    \node at (3.0,-0.85) {\small (a) Rationalized QED Pole Ratio};
+  \end{scope}
+
+  % Right panel: log10(I_HVP(t_cut)) vs t_cut at m_mu = 1/10 (kappa = 1/20, 1/16)
+  \begin{scope}[xshift=8.2cm]
+    \draw[->] (0,0) -- (6.2,0) node[right] {\small $t_{\cut}$};
+    \draw[->] (0,0) -- (0,3.8) node[above] {\small $\log_{10}\mathcal{I}_{\HVP}^{\mathrm{ceil}}$};
+    \foreach \x/\lbl in {1/2, 2/4, 3/6, 4/8, 5/10}
+      \draw (\x,0.06) -- (\x,-0.06) node[below] {\scriptsize \lbl};
+    \foreach \y/\lbl in {0.5/-4, 1.5/-3, 2.5/-2, 3.5/-1}
+      \draw (0.06,\y) -- (-0.06,\y) node[left] {\scriptsize \lbl};
+    % y = 4.5 + log10(val), x = t_cut / 2:
+    % kappa=1/20: t=2 -> 0.004228 (log=-2.374 -> y=2.126); t=4 -> 0.000930 (log=-3.032 -> y=1.468); t=6 -> 0.000088 (log=-4.056 -> y=0.444)
+    \draw[thick, blue!75!black] (1.0,2.126) -- (2.0,1.468) -- (3.0,0.444);
+    \foreach \px/\py in {1.0/2.126, 2.0/1.468, 3.0/0.444}
+      \fill[blue!75!black] (\px,\py) circle (1.8pt);
+    % kappa=1/16: t=4 -> 0.006875 (log=-2.163 -> y=2.337); t=8 -> 0.000143 (log=-3.845 -> y=0.655)
+    \draw[thick, red!75!black, densely dashed] (2.0,2.337) -- (4.0,0.655);
+    \foreach \px/\py in {2.0/2.337, 4.0/0.655}
+      \fill[red!75!black] (\px,\py) circle (1.8pt);
+    \node[blue!75!black, anchor=west] at (2.8,3.35) {\scriptsize \rule[0.5ex]{0.45cm}{0.9pt}\ $\kappa = 1/20$ ($\alpha \ge 0.972$)};
+    \node[red!75!black, anchor=west] at (2.8,2.85) {\scriptsize \rule[0.5ex]{0.18cm}{0.9pt}\ \rule[0.5ex]{0.18cm}{0.9pt}\ $\kappa = 1/16$ ($\alpha \ge 0.804$)};
+    \node at (3.0,-0.85) {\small (b) All-Coupling HVP Tail Decay};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a)~Exact rationalized Bernecker--Meyer QED pole ratio $3s\,\mathcal{I}_{\QED}(s)$ across physical hadronic mass thresholds from $2m_\mu$ ($s = 4$) to $J/\psi$ ($s = 858$) (Theorem~\ref{thm:iqed_pole}). (b)~All-coupling ($\forall\beta \ge 0$) exponential decay of the certified lattice HVP tail-truncation ceiling $\mathcal{I}_{\HVP}(t_{\cut}; U)$ versus $t_{\cut}$ at $m_\mu = 1/10$ (Theorem~\ref{thm:hvp_tail}).}
+\label{fig:hvp_curves}
+\end{figure}
+
+Independent verification passes $100\%$ across all components:
+\begin{itemize}
+  \item \textbf{Zero-axiom Lean~4.36.0 kernel:} \texttt{MuonG2HvpCerts.lean} compiles cleanly under \texttt{lean -DwarningAsError=true} with zero imports, zero \texttt{sorry}, and zero axioms, verifying all $22$ benchmark rows, strict tail decay, strict monotonicity of $3s\,\mathcal{I}_{\QED}(s)$, and large-$N$ HVP window concentration at scale $10^{12}$.
+  \item \textbf{Independent \texttt{pytest} suite ($4/4$ passing):} (i)~$256$-node Gauss--Legendre quadrature verifies~\eqref{eq:fbm_bound} and all $6$ rows of Table~\ref{tab:iqed_poles} (matching both~\eqref{eq:iqed_closed} and the Feynman-parameter integral to $< 10^{-11}$); (ii)~explicit $4\times 2^3$ $\mathrm{SU}(2)$ Wilson Dirac inversions verify~\eqref{eq:weingarten_ct} across all $t \in \mathbb{T}_4$; (iii)~explicit finite differences confirm $\|D_W'\|_{\HS}^2 = 16\kappa^2$, $\|D_W''\|_1 \le 8\kappa$, $|\Hess S_{\mathrm{f}}^W| \le H_{\mathrm{f}}^W(\kappa)$, and~\eqref{eq:grad_cbar_v}; (iv)~full JSON/Lean integer parity across all $22$ rows.
+\end{itemize}
+
+\section{Scope and Limitations}
+\label{sec:limitations}
+
+We record the exact boundaries of our results:
+\begin{enumerate}
+  \item \textbf{Heavy-quark and strong-coupling windows:} Theorem~\ref{thm:hvp_tail} requires subcritical Wilson hopping $\kappa < 1/8$ (sub-chiral bare mass $m_W = 1 - 8\kappa > 0$), and Theorem~\ref{thm:be4d_hvp} requires $\kappa_{\QCD}^W > 0$ ($\gamma < 1/48$ and heavy quarks $\kappa \ll 1/8$). Controlling physical-pion-mass light-quark HVP tails and quark-disconnected diagrams in the continuum scaling regime $\beta \to \infty$, $\kappa \to \kappa_c(\beta)$ lies outside single-step Combes--Thomas and Bakry--\'Emery bounds.
+  \item \textbf{Local vs.\ conserved vector current:} We analyze the local vector bilinear $\bar{\psi}\gamma_k\psi$ (renormalized multiplicatively by $Z_V(\beta)$ in continuum matching); analogous Combes--Thomas and Bakry--\'Emery bounds apply to the conserved point-split current with an $O(\kappa)$ prefactor adjustment.
+  \item \textbf{No Millennium claim:} Our theorems provide rigorous all-coupling HVP tail ceilings, exact rationalized QED pole integrals, and strong-coupling dynamical window concentration; they do not establish a $4$D continuum Yang--Mills mass gap or a phenomenological Standard Model prediction for $a_\mu^{\HVP}$.
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
