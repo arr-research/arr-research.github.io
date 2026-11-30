@@ -1,0 +1,8 @@
+# YM-93: Exact Non-Perturbative Bounds for Lattice QCD in External Magnetic Fields (`ARR-2026-5PAKWHSRQA8NDR57`)
+
+**Author:** Lluís Eriksson (Independent Researcher, Östersund, Sweden)
+
+## Verification Summary
+- **Exact rational & 140-digit purely algebraic certification:** `python code/certify_magnetic_polarizability.py` regenerates `data/certs_magnetic_polarizability.json` (all 24 benchmark rows across Tables 1–3; `mp.mp.dps = mp.iv.dps = 140`, zero black-box special functions, zero quadrature, exact integer outward rounding).
+- **Independent 4/4 numerical & 4D SU(3) x U(1)_B verification:** `pytest -q tests/test_magnetic_polarizability.py` passes all 4/4 tests: (i) direct 2D Harper–Hofstadter inversion & log-determinants for all 10 Table 1 rows; (ii) direct 3D finite-temperature inversion & log-determinants for all 6 Table 2 rows; (iii) random 4D SU(3) x U(1)_B verification of determinant positivity, charge conjugation, pointwise local and Schwinger-dressed charged-pion diamagnetic inequalities, uniform-in-B nearest-neighbor bound, and central finite-difference link gradients of Re C_{pi^+}^{loc}(t=2); and (iv) independent 100-digit recomputation.
+- **Standalone zero-axiom Lean 4.36.0 checking:** `python code/generate_lean.py && lean -DwarningAsError=true lean/MagneticPolarizabilityCerts.lean` passes with 0 warnings, 0 `sorry`, and 0 axioms across all 4 theorems (`#print axioms` reports `does not depend on any axioms` for every theorem). Formalization boundary: Lean mechanically checks the 24 exported discrete benchmark inequalities via `rfl`; analytic proofs of Theorems 2.1, 3.1, and 4.1 are proved in `paper/main.pdf`.
