@@ -1,0 +1,804 @@
+--- PAGE 1 ---
+Unconditional Linear-Edge Perfectly Pebblable
+Graphs, Razor-Sharp Cone Boundaries, and Inﬁnite
+Level-Wise Refutation of the Almost Stacked
+Hypothesis on Paths
+Lluis Eriksson∗
+November 29, 2026 · ARR-2026-59118F8JZ78EJRFV (v1)
+Abstract
+In the stacking and clearing theory of graph pebbling introduced by Csernák and Soukup
+(arXiv:2604.22341, arXiv:2610.09650), a connected graph G of order n is perfectly pebblable
+if clear(G) = stack(G) = n + 1. While Csernák and Soukup unconditionally determined
+clear(G) and stack(G) for dense complete multipartite families (including complete graphs Kn
+and complete split graphs Sa,b = K1,...,1,b), they obtained sparse perfectly pebblable graphs
+of vanishing edge density only conditionally upon the conjectural Almost Stacked Hypothesis
+(ASH).
+We eliminate this conditional dependence completely and establish two main unconditional
+theorems, supported by a standalone constructive Lean 4.36.0 formalization of our core clearing,
+potential, and structural primitives. First (Theorem 1.1), we prove a general Cone-Cluster
+Clearing Criterion: for any Hamiltonian graph H on m ≥ 5 vertices whose every nonempty
+induced subgraph has traceable connected components and satisﬁes |S| + 2r(S) ≤ m whenever
+H[S] has r(S) ≥ 2 components, the cone G = K1 ∨ H (n = m + 1) satisﬁes clear(G) =
+stack(G) = n + 1 unconditionally. Instantiating H = C 2 m yields an explicit inﬁnite family
+Gm = K1 ∨ C 2 m (m ≥ 4) of unconditionally perfectly pebblable graphs with exactly 3(n − 1)
+edges (for m ≥ 5), average degree strictly below 6, and vanishing edge density ρ(Gm) = 6/n =
+Θ(1/n) → 0—in sharp contrast to dense complete split benchmarks S2k,k (ρ → 8/9). This
+cyclic cone structure is essential: deleting the 3 cyclic wrap-around edges for m ≥ 5 (and the
+single non-path edge 14 for m = 4) to obtain the non-cyclic squared-path cone K1 ∨ P 2 m (3n − 6
+edges for all m ≥ 4) destroys both stackability and clearability at n + 1 for every m ≥ 4, and
+wheels Wn = K1 ∨ Cn−1 (n ≥ 5) likewise fail.
+Second (Theorem 1.2), we prove an exact inﬁnite level-wise breakdown of ASH and almost-
+stacked monotonicity on every path Pk (k ≥ 4) at pebble count t = 2k − 4 < stack(Pk) =
+2k − 1: every almost-stacked conﬁguration of size 2k − 4 on Pk is stackable (with the critical
+boundary (1, 0, . . . , 0, 2k − 5) stacking onto vertex k − 4 in 2k − 6 moves via the exact binary
+decomposition 2k−1 −4 = ∑k−2 j=2 2j , proved completely self-containedly via an internal inductive
+proof of stack(Pm) ≤ 2m − 1), whereas the 2-stack conﬁguration w(k) = (1, 0, . . . , 0, 2, 2k − 7)
+is unconditionally unstackable via a bipartite modulo-3 invariant coupled with a monotone
+preﬁx-potential barrier of constant deﬁcit 3 (while threshold-level almost-stacked witnesses
+fail again at t′ ∈ {2k − 3, 2k − 2}, illustrating strict non-monotonicity of almost-stacked level-
+t stackability and of pointwise conﬁguration stackability under pebble addition). Along the
+way (Section 4), we provide self-contained choice-free proofs (whose core lower-bound and
+1-2 path-extraction lemmas are formalized in Lean 4.36.0, with graph-parameter deductions
+completed in prose as documented in Table 1) of the structural obstructions of Csernák and
+Soukup (stack(G) ≥ 3α(G) + 1 from arXiv:2604.22341, Theorem 5.1, and Hamiltonian-start
+necessity from arXiv:2610.09650, Proposition 6.2, extended cleanly to stack(G) = n + 1 and
+∗AIRR.SCIENCE (editor@airr.science). Authoring policy: AIRR-FOUNDER-1.0. Developed with AI research
+assistance (Google Antigravity); all theorems, proofs, Lean 4.36.0 formalizations, and zero-ﬂoat exact Python veri-
+ﬁcations were audited independently by the author.
+1
+AIRR.SCIENCE
+
+--- PAGE 2 ---
+2-connectivity) together with a direct hub-collapse realization of their complete split-graph
+benchmark Sa,b (arXiv:2604.22341, Theorem 8.3).
+All core algebraic, potential, clearing, and structural modules are formally veriﬁed in
+standalone Mathlib-free Lean 4.36.0 (UnconditionalPebblingCore.lean, 1,662 lines, 42/42
+strictly constructive public theorems, zero Classical.choice, zero sorry, zero warnings un-
+der lean -DwarningAsError=true), complemented by deterministic zero-ﬂoat exact Python
+veriﬁcation covering exhaustive memoized-DFS DAG certiﬁcations (up to 74,613 conﬁgurations
+per graph) and constructive move-by-move clearing sequences up to n = 17 and k = 12.
+1 Introduction and Main Results
+Graph pebbling, introduced by Chung [1] to resolve Lemke and Kleitman’s zero-sum conjecture
+and surveyed extensively by Hurlbert [5], studies pebble redistribution along edges of a ﬁnite
+simple connected graph G = (V, E): a pebbling move along an edge uv ∈ E(G) removes 2 pebbles
+from u and places 1 pebble on v. Complementing classical reachability and Sjöstrand’s Cover
+Pebbling Theorem [6], Csernák and Soukup [4, 3, 2] recently initiated the theory of stacking
+and clearing: concentrating all remaining pebbles onto a single unspeciﬁed vertex (stacking), or
+reducing the entire conﬁguration to a single pebble anywhere on G (clearing).
+Deﬁnition 1.1 (Stacking, Clearing, and Perfect Pebblability). Let G = (V, E) be a ﬁnite simple
+connected graph of order n = |V | ≥ 2, and let c : V → N be a pebble conﬁguration of total size
+|c| := ∑ v∈V c(v) ≥ 1.
+1. c is stacked if | supp(c)| = 1 (where supp(c) := {v ∈ V : c(v) ≥ 1}), and cleared if |c| = 1.
+2. c is stackable (resp. clearable) if there exists a ﬁnite sequence of valid pebbling moves trans-
+forming c into a stacked (resp. cleared) conﬁguration.
+3. The stacking number stack(G) (resp. clearing number clear(G)) is the least integer t ≥ 1 such
+that every conﬁguration c on G with |c| ≥ t is stackable (resp. clearable), with the standard
+convention clear(G) = ∞ if no such ﬁnite t exists (as occurs on every connected bipartite
+graph G = (A ⊔ B, E): the 2-coloring weight IG(c) := ∑ u∈A c(u) + 2 ∑ v∈B c(v) changes by 0
+or −3 on every move, so any conﬁguration of arbitrarily large size with 3 | IG(c) can never
+reach |c| = 1; see Section 5 for the path specialization).
+4. G is perfectly pebblable if clear(G) = stack(G) = n + 1.
+Because the all-ones conﬁguration c ≡ 1 of size n admits no move and has support size
+n ≥ 2, every connected graph on n ≥ 2 vertices satisﬁes the trivial lower bound clear(G) ≥
+stack(G) ≥ n + 1; perfectly pebblable graphs attain this absolute minimum. In [4], Csernák and
+Soukup established fundamental exact results—including paths stack(Pk) = 2k − 1, the universal
+independence lower bound stack(G) ≥ 3α(G) + 1 for every connected G ̸= K2 [4, Theorem 5.1],
+complete bipartite graphs stack(Ka,b) = 3 max(a, b) + 1, and complete k-partite graphs (k ≥
+3) clear(G) = stack(G) = max(|V (G)| + 1, 3α(G) + 1) [4, Theorem 8.3]—while showing in [2,
+Proposition 6.2] that every perfectly pebblable graph admits a Hamiltonian path starting at
+every vertex. Seeking a stacking analogue of Sjöstrand’s Cover Pebbling Theorem [6], Csernák
+and Soukup [2, Hypothesis 3.2] formulated the Almost Stacked Hypothesis (ASH), positing that
+stack(G) (and similarly clear(G)) is determined solely by almost-stacked conﬁgurations—those
+having at most one vertex v∗ with c(v∗) ≥ 2 and c(u) ∈ {0, 1} for all u ̸= v∗. Speciﬁcally, one
+must distinguish between the single-level minimum (the least t ≥ 2 such that every almost-stacked
+conﬁguration of size t is stackable) and the upward-closed threshold (the least t ≥ 2 such that every
+almost-stacked conﬁguration of size s ≥ t is stackable). While Csernák and Soukup [2] used ASH
+to obtain sparse perfectly pebblable graphs of vanishing edge density, ASH remains unproved
+in general: as shown in Theorem 1.2 below, the single-level formulation fails on every path Pk
+(k ≥ 4) at t = 2k − 4 due to strict non-monotonicity of almost-stacked stackability, whereas the
+2
+
+--- PAGE 3 ---
+upward-closed threshold formulation remains unrefuted on Pk (via threshold-level almost-stacked
+witnesses at 2k −2). In particular, the unconditional existence of linear-edge (or vanishing-density)
+perfectly pebblable graphs remained open.
+In this paper we completely bypass ASH via direct hub-collapse, domino-sweep, and parity-
+potential techniques. Our two main theorems establish an unconditional linear-edge perfectly
+pebblable family with an explicit non-cyclic failure boundary, and prove an exact inﬁnite level-
+wise refutation of ASH and monotonicity on paths.
+Theorem 1.1 (Unconditional Cone-Cluster Clearing Criterion, Linear-Edge Perfectly Pebblable
+Graphs, and Razor-Sharp Boundary).
+(a) Cone-Cluster Clearing Criterion. Let H be a graph on m ≥ 5 vertices satisfying three
+properties:
+(i) H is Hamiltonian;
+(ii) every nonempty induced subgraph H[S] (S ⊆ V (H)) has traceable connected components
+(each component admits a Hamiltonian path);
+(iii) every subset S ⊆ V (H) whose induced subgraph H[S] has r(S) ≥ 2 connected components
+satisﬁes the 2-gap bound |S| + 2r(S) ≤ m.
+Then the cone G = K1 ∨ H on n = m + 1 vertices is unconditionally perfectly pebblable:
+clear(G) = stack(G) = n + 1.
+(b) Unconditional Linear-Edge Family. For every integer m ≥ 4, let C2 m denote the square
+of the m-cycle (i ∼ j whenever i − j ≡ ±1, ±2 (mod m)) and deﬁne Gm := K1 ∨ C2 m of order
+n = m + 1. Then Gm is unconditionally perfectly pebblable:
+clear(Gm) = stack(Gm) = n + 1.
+For every m ≥ 5, Gm has exactly |E(Gm)| = 3m = 3(n − 1) edges, average degree ¯d(Gm) =
+6(n − 1)/n < 6, and vanishing edge density
+ρ(Gm) := |E(Gm)|(n
+2
+) = 6 n = Θ ( 1 n ) −→ 0 (n → ∞).
+Moreover, for m = 3k (k ≥ 2, n = 3k + 1), G3k attains the universal independence ceiling
+α(G3k) = k = ⌊n/3⌋ implied by [4, Theorem 5.1].
+(c) Sharp Non-Cyclic Cone Boundary. Deleting the 3 cyclic wrap-around edges from Gm
+for m ≥ 5 (and the single non-path edge 14 from G4 = K5 for m = 4) yields the non-cyclic
+squared-path cone K1 ∨ P 2 m (3n − 6 edges for all m ≥ 4). For every m ≥ 4, the conﬁguration
+w(P ) m := (0 at hub h, 1 on 1, . . . , m − 3, 0 on m − 2, m − 1, 5 at m)
+of size n + 1 = m + 2 is neither stackable nor clearable on K1 ∨ P 2 m, so clear(K1 ∨ P 2 m) ≥
+stack(K1 ∨ P 2 m) ≥ n + 2. Likewise, every wheel Wn = K1 ∨ Cn−1 (n ≥ 5, 2(n − 1) edges)
+satisﬁes clear(Wn) ≥ stack(Wn) ≥ n + 2.
+Theorem 1.2 (Almost-Stacked Monotonicity Breakdown and Inﬁnite Level-Wise ASH Refutation
+on Paths). For every integer k ≥ 4, consider the path Pk on vertices {0, 1, . . . , k − 1} at pebble
+count t = 2k − 4 < stack(Pk) = 2k − 1:
+(a) Unstackable 2-Stack Witness. The conﬁguration
+w(k) := (1, 0, . . . , 0/bracehtipupleft /bracehtipdownright/bracehtipdownleft /bracehtipupright
+k−3
+, 2, 2k − 7)
+of size 2k − 4 (having exactly two vertices with ≥ 2 pebbles) is unconditionally unstackable on
+Pk.
+3
+
+--- PAGE 4 ---
+(b) Universal Almost-Stacked Stackability at Level 2k − 4. Every almost-stacked conﬁgu-
+ration c of size 2k − 4 on Pk is stackable. In particular, the critical boundary conﬁguration
+(1, 0, . . . , 0, 2k −5) stacks onto vertex k−4 in exactly 2k −6 moves via the binary decomposition
+2k−1 − 4 = ∑k−2 j=2 2j .
+Consequently, for every k ≥ 4, the level-wise Almost Stacked Hypothesis fails strictly at t = 2k − 4:
+all almost-stacked conﬁgurations of size t are stackable, yet general stackability fails at size t (via
+w(k)) and almost-stacked stackability fails again at the two higher levels t′ ∈ {2k − 3, 2k − 2}
+via a(k) 1 := (1, 0, . . . , 0, 1, 2k − 5) and a(k) 2 := (1, 0, . . . , 0, 2k − 3). In contrast to general level-t
+stackability—which is monotone for all t ≥ n + 1 by the pigeonhole principle [2, Lemma 4.7]—both
+almost-stacked level-t stackability and pointwise conﬁguration stackability under pebble addition
+(witnessed by (1, 0, . . . , 0, 2k − 5) ≤ a(k) 1 ) are strictly non-monotone in t, while threshold-level
+almost-stacked witnesses persist at stack(Pk) − 1 = 2k − 2.
+2 Preliminaries and Universal Clearing Primitives
+Throughout, let G = (V, E) be a ﬁnite simple graph on V = {0, 1, . . . , n − 1} and c : V → N a
+pebble conﬁguration with total size |c| = ∑ v∈V c(v). Writing c → c′ for a single valid pebbling
+move along uv ∈ E(G) (requiring c(u) ≥ 2, setting c′(u) = c(u) − 2, c′(v) = c(v) + 1, and
+c′(x) = c(x) for x /∈ {u, v}), we note immediately that |c′| = |c| − 1. Write c →∗ c′ for the
+reﬂexive-transitive closure.
+We begin with three elementary, universally reusable clearing primitives that drive Theorem 1.1
+and the hub-collapse benchmark in Section 4. All three are machine-veriﬁed constructively over
+arbitrary SimpleGraph n in Sections 2–3 of UnconditionalPebblingCore.lean.
+Lemma 2.1 (1-Edge Modulo-3 Clearing Lemma). Let uv ∈ E(G) be any edge in any graph G.
+For every integer m ≥ 1 with m ̸≡ 0 (mod 3), the single-vertex stack m · 1u (having m pebbles on
+u and 0 elsewhere) is clearable to 1 pebble using only moves along the edge uv.
+Proof. We induct strongly on m ≥ 1 (simultaneously for stacks on u and on v). For m = 1 the
+stack is already cleared; for m = 2, one move u → v clears it to 1v. Suppose m ≥ 4 with 3 ∤ m.
+• If m = 2q is even, then q ≥ 2 and 3 ∤ q. Pushing q pairs u → v transforms m · 1u into q · 1v,
+which clears by the induction hypothesis.
+• If m = 2q + 1 is odd, then since m ≥ 4 and 3 ∤ m we have m ≥ 5, so q ≥ 2 and 3 ∤ (q − 1) (as
+m = 2(q − 1) + 3 ≡ 2(q − 1) (mod 3)). Pushing q pairs u → v gives 1u + q · 1v; pushing v → u
+gives 2 · 1u + (q − 2) · 1v; pushing u → v gives (q − 1) · 1v, with 1 ≤ q − 1 < m and 3 ∤ (q − 1),
+which clears by induction.
+Lemma 2.2 (Universal Triangle Stack Clearing Lemma). Let u, v, w ∈ V (G) form a triangle in
+G. Then for every integer m ≥ 4, the single-vertex stack m · 1u clears to 1 pebble using only edges
+of the triangle {u, v, w}.
+Proof. If 3 ∤ m, Lemma 2.1 on edge uv clears m · 1u immediately. If 3 | m, then m ≥ 4 forces
+m ≥ 6. Execute the 5-move parity-breaking sequence:
+m · 1u
+u→v (×2)
+−−−−−−→ (m − 4)1u + 21v v→w−−−→ (m − 4)1u + 1w u→w−−−→ (m − 6)1u + 21w w→u−−−→ (m − 5)1u.
+Because m − 5 ≥ 1 and m − 5 ≡ 1 ̸≡ 0 (mod 3), Lemma 2.1 clears (m − 5)1u to 1 pebble.
+Lemma 2.3 (Domino Walk Chain). Let u, x1, x2, . . . , xs (s ≥ 0) be a simple path in G such that
+c(u) ≥ 2 and c(xj ) = 1 for all 1 ≤ j ≤ s. When s = 0 no move is required (c′ = c); when s ≥ 1,
+the s-step cascade u → x1 → x2 → · · · → xs is valid and transforms c into the conﬁguration c′
+obtained from c by decreasing c(u) by 2, setting c′(x1) = · · · = c′(xs−1) = 0, and setting c′(xs) = 2
+(leaving all vertices outside {u, x1, . . . , xs} untouched).
+4
+
+--- PAGE 5 ---
+Proof. By induction on s ≥ 0: the case s = 0 is vacuous; for s ≥ 1, moving u → x1 decreases c(u)
+by 2 and raises c(x1) from 1 to 2, after which each step xj → xj+1 empties xj from 2 to 0 and
+raises xj+1 from 1 to 2, terminating with 2 pebbles at xs.
+3 Proof of Theorem 1.1: Unconditional Linear-Edge Perfectly
+Pebblable Graphs
+We now prove all three parts of Theorem 1.1 completely unconditionally.
+3.1 Cone Single-Cluster Clearing and Proof of Theorem 1.1(a)
+First we establish the exact single-cluster clearing subroutine (machine-veriﬁed in full generality
+as theorem_1_1_cone_single_cluster_clear in UnconditionalPebblingCore.lean).
+Lemma 3.1 (Cone Single-Cluster Clearing). Let G have a universal hub h ∈ V (G) (adjacent to
+all v ∈ V \ {h}) such that every non-hub vertex v ̸= h has at least one neighbor w ̸= h in G − h.
+Suppose a conﬁguration c satisﬁes c(h) ≥ 2 and supp(c) \ {h} = {x1, . . . , xs} (s ≥ 1), where
+x1, . . . , xs is a simple path in G − h and c(xj ) = 1 for every 1 ≤ j ≤ s. Then c clears to 1 pebble.
+Proof. Since h is adjacent to x1, Lemma 2.3 sweeps the path h → x1 → · · · → xs to reach a
+conﬁguration c1 with c1(h) = c(h) − 2, c1(xs) = 2, and 0 everywhere else. Let w ̸= h be a non-hub
+neighbor of xs, so {h, xs, w} is a triangle in G.
+• If c(h) = 4, then c1 has 2 pebbles on h and 2 pebbles on xs. Rather than pushing xs → h
+(which would produce the stuck stack 3 · 1h), execute the 3-move triangle bypass
+21h + 21xs
+xs→w−−−−→ 21h + 1w h→w−−−→ 21w w→h−−−→ 1h,
+clearing c directly to 1 pebble.
+• If c(h) ̸= 4, push xs → h to reach the single-vertex stack (c(h) − 1)1h. When c(h) = 2 this is
+already 1h; when c(h) = 3 one further move h → xs clears 21h to 1xs ; when c(h) ≥ 5 we have
+c(h) − 1 ≥ 4, so Lemma 2.2 on the triangle {h, xs, w} clears (c(h) − 1)1h to 1 pebble.
+Proof of Theorem 1.1(a). Let H be a graph on m ≥ 5 vertices satisfying hypotheses (i)–(iii), let
+G = K1 ∨ H with universal hub h and order n = m + 1, and let c be any conﬁguration on G with
+|c| ≥ n + 1 = m + 2. Since H is Hamiltonian, every vertex of H has degree at least 2 in H (hence
+at least one non-hub neighbor).
+First consider the exceptional pre-collapse family of m conﬁgurations in which c(h) = 0,
+|c| = m + 2, and every vertex v ∈ V (H) has c(v) odd. Because ∑ v∈V (H) c(v) = m + 2 with
+every c(v) ≥ 1 odd, there is a unique vertex u∗ ∈ V (H) with c(u∗) = 3, while c(v) = 1 for all
+v ∈ V (H) \ {u∗}. Using hypothesis (i), let u∗ = v1, v2, . . . , vm, v1 be a Hamiltonian cycle of H.
+Before performing any hub collapse, apply Lemma 2.3 along the path v1 → v2 → · · · → vm: this
+reduces c(v1) from 3 to 1, empties v2, . . . , vm−1, and leaves 2 pebbles at vm. Because vmv1 ∈ E(H),
+pushing vm → v1 gives 21v1 , and pushing v1 → h clears the conﬁguration to 1h.
+In all remaining conﬁgurations, perform hub collapse: for every rim vertex v ∈ V (H), push
+⌊c(v)/2⌋ pairs from v directly to h. Let c′ be the resulting conﬁguration and let S′ := {v ∈ V (H) :
+c′(v) = 1} be the set of rim vertices of odd initial parity. Since 2⌊c(v)/2⌋ = c(v) − c′(v) for every
+v ∈ V (H), summing over V (H) yields the exact accounting identity
+2c′(h) = |c| + c(h) − |S′|. (1)
+Let r := r(S′) ≥ 0 be the number of connected components of H[S′]. We analyze all cases for r:
+• Case r = 0 (S′ = ∅). Equation (1) gives 2c′(h) = |c| + c(h) ≥ m + 2 ≥ 7, hence c′(h) ≥ 4.
+Picking any edge vw ∈ E(H), Lemma 2.2 on the triangle {h, v, w} clears c′(h)1h to 1 pebble.
+5
+
+--- PAGE 6 ---
+• Case r = 1. Note ﬁrst that if |S′| = m, then H[S′] = H is connected (being Hamiltonian
+by hypothesis (i)), so r = 1; since we already handled all m conﬁgurations with c(h) = 0,
+|c| = m + 2, and |S′| = m (one for each choice of u∗ ∈ V (H) with c(u∗) = 3), we have
+|c| + c(h) − |S′| ≥ 3 (as |S′| ≤ m and equality |c| + c(h) − |S′| = 2 occurs only when |c| = m + 2,
+c(h) = 0, and |S′| = m). Because 2c′(h) is even, equation (1) forces 2c′(h) ≥ 4, i.e., c′(h) ≥ 2.
+By hypothesis (ii), the unique connected component H[S′] is traceable, so Lemma 3.1 clears
+c′ to 1 pebble.
+• Case r ≥ 2. By hypothesis (iii), |S′| + 2r ≤ m. Substituting into (1) gives
+2c′(h) = |c| + c(h) − |S′| ≥ (m + 2) − (m − 2r) = 2r + 2 =⇒ c′(h) ≥ r + 1.
+(This exact arithmetic budget is formalized as theorem_1_1_hub_budget_arith.) Let C1, . . . , Cr
+be the connected components of H[S′]; by hypothesis (ii), each Cj admits a Hamiltonian path
+Pj . For each j = 1, . . . , r − 1 in turn, we currently have at least 2 pebbles on h: apply
+Lemma 2.3 from h along Pj (reducing h by 2 and leaving 2 pebbles at the end vertex zj of Pj ),
+then push zj → h (emptying Cj completely and restoring 1 pebble to h). Each such cluster
+sweep consumes a net 1 pebble at h. After clearing C1, . . . , Cr−1, only the single traceable
+cluster Cr remains on H, and h holds c′′(h) = c′(h) − (r − 1) ≥ 2 pebbles. Lemma 3.1 clears
+the resulting conﬁguration to 1 pebble.
+Thus every conﬁguration of size at least n + 1 clears (and hence stacks), proving clear(G) =
+stack(G) = n + 1.
+3.2 Proof of Theorem 1.1(b) and (c)
+Proof of Theorem 1.1(b). For m = 4, C2 4 = K4, so G4 = K1 ∨ K4 = K5 (n = 5). Given any
+conﬁguration c on K5 with |c| ≥ 6, choose a hub vertex h ∈ V (K5) maximizing c(v) over v ∈ V (K5);
+by the pigeonhole principle, |c| ≥ 6 across 5 vertices forces c(h) ≥ 2. Performing hub collapse onto
+h gives 2c′(h) = |c| + c(h) − |S′| ≥ 8 − |S′| with |S′| ≤ 4: if S′ = ∅, then c′(h) ≥ 4 and Lemma 2.2
+clears c′(h)1h to 1 pebble; if 1 ≤ |S′| ≤ 4, then c′(h) ≥ 2 and K4[S′] is a clique (hence traceable),
+so Lemma 3.1 clears c′ to 1 pebble. Thus clear(G4) = stack(G4) = 6 = n + 1.
+Now let m ≥ 5, and identify V (C2 m) = Zm = {0, 1, . . . , m−1} with edges between i and i±1, i±2
+(mod m). Since m ≥ 5, C2 m is 4-regular with 2m edges, so Gm = K1 ∨ C2 m has n = m + 1 vertices
+and |E(Gm)| = m + 2m = 3m = 3(n − 1) edges, giving ρ(Gm) = 3(n − 1)/
+(n
+2
+)
+= 6/n. We verify
+hypotheses (i)–(iii) of Theorem 1.1(a) for H = C2 m:
+(i) C2 m contains the spanning cycle 0 − 1 − · · · − (m − 1) − 0, so it is Hamiltonian.
+(ii) Let S ⊆ Zm be nonempty. Two cyclic neighbors in S are adjacent in C2 m if and only if their
+cyclic step along Zm is 1 or 2 (i.e., at most 1 empty vertex lies between them). Hence the
+connected components of C2 m[S] are separated precisely by maximal cyclic runs of at least 2
+consecutive vertices outside S (≥ 2-gaps). For any component C of C2 m[S], if S contains at
+least one ≥ 2-gap (whether r(S) = 1 or r(S) ≥ 2), starting cyclic traversal at the vertex of C
+immediately following its preceding ≥ 2-gap (and, if S has no ≥ 2-gap at all, starting at any
+vertex of S) moves by cyclic step 1 or 2 at every transition, yielding an explicit Hamiltonian
+path of C. Thus every nonempty induced subgraph has traceable components.
+(iii) Suppose C2 m[S] has r ≥ 2 connected components. (For m = 5, C2 5 = K5 so r ≥ 2 holds
+vacuously; assume m ≥ 6.) Then S is partitioned into r nonempty cyclic blocks separated
+by r pairwise disjoint cyclic runs of length at least 2 in Zm \ S. Marking the ﬁrst index
+gj of each such run gives r indices g1, . . . , gr ∈ Zm such that for every j, both gj /∈ S and
+(gj +1) mod m /∈ S, and moreover (gj +1) mod m /∈ {g1, . . . , gr} (since each maximal ≥ 2-gap
+is followed by at least one occupied vertex of S before the next gap begins). Therefore the
+sets S, {g1, . . . , gr}, and {(g1 + 1) mod m, . . . , (gr + 1) mod m} are pairwise disjoint subsets
+6
+
+--- PAGE 7 ---
+of Zm, yielding |S| + 2r ≤ m (the underlying abstract cyclic 2-gap Boolean mask inequality
+is formalized as theorem_1_1_cm2_two_gap_bound).
+By Theorem 1.1(a), clear(Gm) = stack(Gm) = n + 1 for every m ≥ 4. Finally, for m = 3k (k ≥ 2,
+n = 3k + 1), {0, 3, . . . , 3k − 3} ⊆ Z3k is an independent set of size k = ⌊n/3⌋, matching the upper
+bound α(G) ≤ ⌊n/3⌋ forced by [4, Theorem 5.1] (see Proposition 4.2(a)).
+Proof of Theorem 1.1(c). For m ≥ 4, label the vertices of K1 ∨ P 2 m as hub h and path vertices
+1, 2, . . . , m (with edges ij whenever 1 ≤ |i − j| ≤ 2, plus all hub edges hv). Consider the partition
+V = L ∪ B ∪ {m} where L := {1, . . . , m − 3} (nonempty since m ≥ 4) and B := {h, m − 2, m − 1} =
+NG(m), and observe that vertex m has no edge to L. Set
+w(P ) m (h) = 0, w(P ) m (x) = 1 (x ∈ L), w(P ) m (m − 2) = w(P ) m (m − 1) = 0, w(P ) m (m) = 5.
+Its total size is (m − 3) + 5 = m + 2 = n + 1. Initially, m is the unique vertex holding at least 2
+pebbles, so the ﬁrst move must push m → b1 for some b1 ∈ B, leaving 3 pebbles at m, 1 at b1, 1
+on L, and 0 elsewhere. Again m is the unique vertex with ≥ 2 pebbles, so the second move must
+push m → b2 for some b2 ∈ B.
+• If b1 ̸= b2, then every vertex holds at most 1 pebble while the support has size m ≥ 4 > 1, so
+the conﬁguration is immediately deadlocked and unstackable.
+• If b1 = b2 =: b ∈ B, then the conﬁguration c2 has c2(b) = 2, c2(v) = 1 for every v ∈ L ∪ {m},
+and c2(y) = 0 for every y ∈ B \ {b}. By Lemma 4.1 (Section 4, formalized as lemma_4_1_
+oneTwo_path_extraction), c2 is stackable only if G contains a simple path starting at b that
+visits every vertex of L ∪ {m} and avoids B \ {b}. However, inside the induced subgraph
+G[L ∪ {b, m}], the vertex m has unique neighbor b (since NG(m) = B is disjoint from L).
+Any simple path starting at b inside G[L ∪ {b, m}] either steps ﬁrst to m and terminates
+immediately (omitting all |L| = m − 3 ≥ 1 vertices of L), or steps ﬁrst into L and can never
+return to b to reach m. Hence no such path exists, so w(P ) m is neither stackable nor clearable.
+Finally, for any wheel Wn = K1 ∨ Cn−1 with n ≥ 5, if n ≥ 7 then α(Wn) = ⌊(n − 1)/2⌋ ≥ 3 gives
+stack(Wn) ≥ 3α(Wn) + 1 ≥ n + 2 by [4, Theorem 5.1] (Proposition 4.2(a)); for n = 5, α(W5) = 2
+gives stack(W5) ≥ 7 > 6 = n + 1; and for n = 6, the conﬁguration (0 at h; 5, 0, 1, 1, 0) of size
+7 = n + 1 fails by the exact same two-step cut-vertex trap on NW6 (1) = {h, 2, 5} isolating {3, 4}
+from 1. Thus every wheel Wn (n ≥ 5) fails at n + 1.
+Figure 1 illustrates both the vanishing density ρ(K1 ∨ C2 m) = 6/n → 0 relative to Kn and the
+dense complete split benchmark S2k,k (ρ → 8/9), and the cyclic-versus-non-cyclic failure boundary
+between K1 ∨ P 2 6 and K1 ∨ C2 6 on n = 7 vertices.
+4 Constructive Structural Toolkit and Dense Complete Split Bench-
+mark
+To make our paper and Lean 4.36.0 artifact completely self-contained—and to benchmark our
+linear-edge family K1 ∨C2 m against dense extremal graphs—we record here constructive, choice-free
+proofs (whose core lower-bound and path-extraction lemmas are formally veriﬁed in Lean 4.36.0,
+with graph-parameter deductions such as κ(G) ≥ 2 completed in prose as detailed in Table 1)
+of two foundational obstructions due to Csernák and Soukup [4, Theorem 5.1] and [2, Proposi-
+tion 6.2], together with a direct hub-collapse realization of their complete split-graph formula [4,
+Theorem 8.3].
+7
+
+--- PAGE 8 ---
+Figure 1: (a) Log-log edge density ρ(G) = |E(G)|/
+(n
+2
+)
+of three perfectly pebblable graph families:
+complete graphs Kn (ρ = 1), the dense complete split benchmark S2k,k (ρ → 8/9, [4, Theorem 8.3]),
+and our unconditional linear-edge cones K1 ∨ C2 m (ρ = 6/n → 0, dropping to 3/500 at n = 1000).
+(b) Sharp structural boundary at n = 7 (m = 6): the 15-edge graph K1 ∨ P 2 6 fails to stack
+w(P ) 6 = (0; 1, 1, 1, 0, 0, 5), whereas restoring only the 3 dashed cyclic wrap-around edges yields
+the perfectly pebblable graph K1 ∨ C2 6 (clear = stack = 8, exhaustively certiﬁed across all 3,003
+conﬁgurations of size 8).
+4.1 Constructive Lean-Veriﬁed Structural Obstructions
+Call a conﬁguration c on G a 1-2 state at cur ∈ V if c(cur) = 2 and c(i) ≤ 1 for all i ̸= cur.
+The following exact path-extraction lemma (formalized as lemma_4_1_oneTwo_path_extraction
+in UnconditionalPebblingCore.lean) drives both our proof of Theorem 1.1(c) and Proposi-
+tion 4.2(b).
+Lemma 4.1 (1-2 State Path Extraction). Let c be a 1-2 state at cur ∈ V (G) of total size t =
+|c| ≥ 2. If c is stackable on G, then there exists a simple path (cur, x1, . . . , xt−2) in G starting at
+cur whose vertex set {x1, . . . , xt−2} equals precisely {x ∈ V \ {cur} : c(x) = 1}.
+Proof. We induct on the length of a pebbling sequence c →∗ cf terminating in a stacked conﬁg-
+uration cf . If the sequence has length 0, then c = cf is already stacked at cur, so t = 2 and
+the empty suﬃx () witnesses the claim. Otherwise, let c → c′ be the ﬁrst step along uv ∈ E(G).
+Because cur is the unique vertex with c(cur) ≥ 2, we must have u = cur, and c′(u) = 0.
+• If c(v) = 1, then c′ is a 1-2 state at v with |c′| = t − 1, c′(cur) = 0, and {x ̸= v : c′(x) = 1} =
+{x ̸= cur : c(x) = 1} \ {v}. Applying the induction hypothesis to c′ →∗ cf produces a simple
+path (v, x2, . . . , xt−2) covering all remaining 1-pebbles and avoiding cur; prepending cur gives
+(cur, v, x2, . . . , xt−2).
+• If c(v) = 0, then c′(v) = 1 and c′(i) ≤ 1 for every i ∈ V , so no further pebbling moves are
+possible; hence c′ = cf is already stacked at v, forcing c(x) = 0 for all x ̸= cur, t = 2, and
+again the empty suﬃx suﬃces.
+Proposition 4.2 (Structural Obstructions, after Csernák–Soukup [4, 2]). Let G be any ﬁnite
+simple connected graph of order n ≥ 3 and independence number α(G).
+(a) (Csernák–Soukup [4, Theorem 5.1].) If α(G) ≥ 2, then clear(G) ≥ stack(G) ≥ 3α(G) + 1,
+witnessed by placing 2α + 1 pebbles on v0 ∈ I, 1 on I \ {v0}, and 0 outside I for any
+maximum independent set I. Consequently, every perfectly pebblable graph with α(G) ≥ 2
+obeys α(G) ≤ ⌊n/3⌋.
+8
+
+--- PAGE 9 ---
+(b) (Extending Csernák–Soukup [2, Proposition 6.2] from clear(G) = n + 1 to stack(G) = n + 1.)
+If stack(G) = n + 1, then G admits a Hamiltonian path starting at every vertex v ∈ V (G),
+and hence G is 2-connected (κ(G) ≥ 2).
+Proof. For (a), we give the choice-free parity-augmented proof formalized as prop_4_2_indep_
+lower_bound in UnconditionalPebblingCore.lean. For an independent set I of size α ≥ 2 and
+v0 ∈ I, let c0(v0) = 2α + 1, c0(u) = 1 (u ∈ I \ {v0}), and c0(x) = 0 (x /∈ I), so |c0| = 3α. Deﬁne
+WI (c) :=
+∑
+u∈I
+c(u)+2
+∑
+x∈V \I
+c(x), EI (c) :=
+⏐⏐{u ∈ I : c(u) ≡ 0 (mod 2)} ⏐⏐, ΨI (c) := WI (c)+3EI (c).
+Along any move u → v: if u ∈ I then v /∈ I, ∆EI = 0, ∆WI = 0; if u /∈ I, v ∈ I then
+∆EI ≤ +1, ∆WI = −3; if u, v /∈ I then ∆EI = 0, ∆WI = −2. Thus ΨI is monotone non-
+increasing (prop_4_2_monotone_invariant), with ΨI (c0) = 3α. If c0 →∗ cf stacked at z: when
+z /∈ I, EI (cf ) = α and WI (cf ) = 2cf (z) ≥ 2 give ΨI (cf ) ≥ 3α + 2 > 3α; when z ∈ I, the ﬁrst
+step c1 → c2 reaching a stack at z moves along u → z with u /∈ I, c1(u) ≥ 2, and c1(i) = 0 for all
+i /∈ {u, z}, yielding ΨI (c1) ≥ 4 + 3α (if c1(z) is even) or ΨI (c1) ≥ 5 + 3(α − 1) = 3α + 2 (if c1(z)
+is odd), contradicting ΨI (c1) ≤ 3α.
+For (b), for any v ∈ V (G) the 1-2 state placing 2 on v and 1 elsewhere has size n + 1 and is
+stackable, so Lemma 4.1 yields a Hamiltonian path starting at v. No cut vertex v can be the start
+of a Hamiltonian path, whence κ(G) ≥ 2.
+4.2 Dense Complete Split Graph Benchmark via Hub Collapse
+Every complete split graph Sa,b = Ka ∨ Kb (a, b ≥ 2, order n = a + b) is a complete (a + 1)-partite
+graph K1,...,1,b (k = a + 1 ≥ 3 parts) with α(Sa,b) = b. Thus Csernák and Soukup’s complete
+multipartite theorem [4, Theorem 8.3] already establishes unconditionally that
+clear(Sa,b) = stack(Sa,b) = max(a + b + 1, 3b + 1), (2)
+so Sa,b is perfectly pebblable if and only if a ≥ 2b (equivalently α(Sa,b) ≤ n/3). Remarkably,
+our Lemma 3.1 provides an immediate, constructive hub-collapse clearing algorithm realizing (2)
+directly:
+Proposition 4.3 (Constructive Hub-Collapse Realization of Sa,b, Benchmarking [4], Theorem 8.3).
+For all a, b ≥ 2, any conﬁguration c on Sa,b = Ka ∨ Kb with |c| ≥ max(a + b + 1, 3b + 1) clears to 1
+pebble by choosing h ∈ K with c(h) = maxu∈K c(u), performing hub collapse onto h, and applying
+Lemmas 2.2 and 3.1.
+Proof. Collapsing V \ {h} directly to h leaves odd-parity remainders SK ⊆ K \ {h} (sK := |SK | ≤
+a − 1) and SI ⊆ I (sI := |SI | ≤ b) with 2c′(h) = |c| + c(h) − sK − sI .
+1. If sK = sI = 0, then |c| ≥ 3b + 1 ≥ 7 forces c′(h) ≥ 4, cleared by Lemma 2.2 on any triangle
+{h, u, w} (u ∈ K \ {h}, w ∈ I).
+2. If sK < sI , then |c| ≥ 3b + 1 and sI ≤ b give 2(c′(h) − (sI − sK )) = |c| + c(h) + sK − 3sI ≥ 1, so
+c′(h) ≥ (sI − sK ) + 1 (prop_4_3_split_budget_lt). Clearing sI − sK − 1 individual vertices
+of SI via h → w → h leaves c′′(h) ≥ 2 together with an alternating path w′ 1 − u1 − · · · − usK −
+w′ sK +1 spanning the remaining 2sK + 1 vertices, cleared by Lemma 3.1.
+3. If sK ≥ sI and sK ≥ 1, then some u ∈ K \ {h} had c(u) ≥ 1, forcing c(h) ≥ 1; hence
+2c′(h) ≥ (a + b + 1) + 1 − (a − 1) − b = 3 =⇒ c′(h) ≥ 2 (prop_4_3_split_budget_ge), and
+u1 − w1 − · · · − usI − wsI − usI +1 − · · · − usK (reducing to the clique path u1 − · · · − usK when
+sI = 0) is a single simple path spanning SK ∪ SI , cleared by Lemma 3.1.
+Along the sharp boundary a = 2b (prop_4_3_split_perfect_iff), the dense benchmark
+S2k,k has edge density ρ(S2k,k) = (8k − 2)/(9k − 3) → 8/9 (Figure 2), underscoring the dramatic
+sparsity gain of our Theorem 1.1(b) family K1 ∨ C2 3k (ρ = 6/n → 0) at the exact same extremal
+independence ceiling α = k = ⌊n/3⌋.
+9
+
+--- PAGE 10 ---
+Figure 2: (a) Exact (a, b) phase diagram of the dense complete split benchmark Sa,b (clear =
+stack = max(a+b+1, 3b+1), [4, Theorem 8.3], realized constructively by Proposition 4.3), colored
+by excess above n+1, with dark circles marking the 10 exhaustively certiﬁed pairs (a+b ≤ 7, exact
+DAG reachability) and dashed boundary a = 2b (α = n/3). (b) Horizontal slices at b ∈ {2, 3, 4, 5}
+exhibiting the independence plateau 3b+1 for a ≤ 2b and linear perfect-pebblability regime a+b+1
+for a ≥ 2b.
+5 Proof of Theorem 1.2: Inﬁnite Level-Wise ASH Breakdown on
+Paths
+Let Pk be the path on vertices {0, 1, . . . , k − 1} with edges i ∼ (i + 1). To make our proof
+of Theorem 1.2(b) completely self-contained, we ﬁrst include a short direct proof of the path
+stacking upper bound stack(Pm) ≤ 2m − 1 (matching the exact value stack(Pm) = 2m − 1 of
+Csernák and Soukup [4]).
+Lemma 5.1 (Self-Contained Path Stacking Bound, cf. [4]). For every integer m ≥ 2, every pebble
+conﬁguration c on Pm = {0, . . . , m − 1} of total size |c| ≥ 2m − 1 is stackable on Pm (hence
+stack(Pm) ≤ 2m − 1).
+Proof. First note an elementary 1-pebble delivery claim on Pr = {0, . . . , r − 1} (r ≥ 1): any
+conﬁguration d on Pr with |d| ≥ 2r−1 can place a pebble on vertex r − 1 using at most 2r−1 − 1
+moves (leaving at least |d| − (2r−1 − 1) pebbles total). Indeed, for r = 1 we already have d(0) ≥ 1
+in 0 moves. Inductively on r → r + 1: if d(r) ≥ 1, 0 moves suﬃce; if d(r) = 0, then |d|Pr ≥ 2r, so
+applying the induction hypothesis twice on Pr (reserving the ﬁrst pebble placed on r − 1, leaving
+at least 2r − (2r−1 − 1) − 1 = 2r−1 unreserved pebbles on Pr for the second delivery) places 2
+pebbles on r − 1 in at most 2(2r−1 − 1) moves, and one ﬁnal move (r − 1) → r delivers a pebble
+to r in at most 2r − 1 moves.
+We now prove the lemma by induction on m ≥ 2. For m = 2, if |c| ≥ 3 and both vertices
+of P2 = {0, 1} are occupied, some u ∈ {0, 1} has c(u) ≥ 2; pushing ⌊c(u)/2⌋ pairs to the other
+vertex v either empties u (if c(u) is even) or leaves c′(u) = 1 and c′(v) ≥ 2, after which v → u → v
+empties u and stacks onto v.
+Now let m ≥ 3 and assume the bound for Pm−1. Let |c| ≥ 2m − 1 on Pm. If c(m − 1) = 0, then
+c lives on Pm−1 with |c| > 2m−1 − 1, done by induction; if c(m − 1) = |c|, c is already stacked at
+m − 1. Assume 1 ≤ c(m − 1) ≤ |c| − 1.
+• If c(m − 1) is even, push c(m − 1)/2 pairs (m − 1) → (m − 2), emptying m − 1 and leaving
+|c| − c(m − 1)/2 ≥ (|c| + 1)/2 ≥ 2m−1 > 2m−1 − 1 pebbles on Pm−1, stackable by induction.
+• If c(m − 1) = 1, then |c|Pm−1 = |c| − 1 ≥ 2m − 2. Applying the delivery claim twice on Pm−1
+(r = m − 1; reserving the ﬁrst pebble at m − 2 leaves at least (2m − 2) − (2m−2 − 1) − 1 =
+10
+
+--- PAGE 11 ---
+3 · 2m−2 − 2 ≥ 2m−2 unreserved pebbles for the second call) puts at least 2 pebbles on m − 2
+in at most 2(2m−2 − 1) moves; then (m − 2) → (m − 1) → (m − 2) (2 moves) empties m − 1
+using at most 2m−1 moves in total, leaving at least (2m − 1) − 2m−1 = 2m−1 − 1 pebbles on
+Pm−1, stackable by induction.
+• If c(m−1) = 3, push (m−1) → (m−2) (1 move), leaving 1 at m−1 and at least 1 at m−2 with
+at least 2m − 3 pebbles on Pm−1. Reserving 1 pebble at m − 2 leaves at least 2m − 4 ≥ 2m−2
+pebbles on Pm−1; one delivery call places a second pebble at m − 2 in at most 2m−2 − 1 moves,
+and (m−2) → (m−1) → (m−2) empties m−1 in at most 1+(2m−2 −1)+2 = 2m−2 +2 ≤ 2m−1
+moves (since m ≥ 3), leaving at least 2m−1 − 1 pebbles on Pm−1.
+• If c(m−1) = 2q +1 ≥ 5 (q ≥ 2), push q pairs (m−1) → (m−2) (putting at least q ≥ 2 pebbles
+at m−2), then (m−2) → (m−1) → (m−2) to empty m−1 in q+2 = (c(m−1)+3)/2 moves. If
+c(m−1) ≤ |c|−2, the remaining total on Pm−1 is |c|−(c(m−1)+3)/2 ≥ (|c|−1)/2 ≥ 2m−1 −1;
+if c(m − 1) = |c| − 1, then |c| is even so |c| ≥ 2m, leaving |c| − (|c| + 2)/2 = |c|/2 − 1 ≥ 2m−1 − 1
+pebbles on Pm−1.
+In every case c reduces to a conﬁguration of size at least 2m−1 − 1 on Pm−1, completing the
+induction.
+5.1 Proof of Theorem 1.2(a): Unstackability of w(k) for All k ≥ 4
+This proof is formally veriﬁed in full generality for all k ≥ 4 as theorem_1_2_wk_unstackable in
+UnconditionalPebblingCore.lean.
+Proof of Theorem 1.2(a). Fix k ≥ 4 and let w(k) := (1, 0, . . . , 0, 2, 2k − 7), whose total size is
+1 + 2 + (2k − 7) = 2k − 4. We combine two exact invariants on Pk:
+1. Bipartite modulo-3 invariant. Deﬁne I(c) := ∑k−1 i=0 ( 1 + (i mod 2) ) c(i). Under any peb-
+bling move along an edge u ∼ v of Pk, the parities of u and v diﬀer: if u is even and v is odd,
+∆I = −2(1)+1(2) = 0; if u is odd and v is even, ∆I = −2(2)+1(1) = −3. Hence I(c) mod 3 is
+strictly invariant under all pebbling sequences (theorem_1_2_path_mod3_invariant). Since
+2k ≡ 1 (mod 3) when k is even and 2k ≡ 2 (mod 3) when k is odd, direct substitution gives:
+• k even: I(w(k)) = 1 · 1 + 1 · 2 + 2 · (2k − 7) = 2k+1 − 11 ≡ 2 − 11 = −9 ≡ 0 (mod 3);
+• k odd: I(w(k)) = 1 · 1 + 2 · 2 + 1 · (2k − 7) = 2k − 2 ≡ 2 − 2 = 0 (mod 3).
+Thus I(w(k)) ≡ 0 (mod 3) for every k ≥ 4. Consequently, if w(k) →∗ cf where cf = m · 1z is
+stacked at some vertex z ∈ {0, . . . , k − 1} with m ≥ 1, then
+(
+1 + (z mod 2)
+)
+m = I(cf ) ≡ 0
+(mod 3), which forces 3 | m, hence m ≥ 3.
+2. Monotone preﬁx-potential barrier. Deﬁne the scaled left-potential
+Φ0(c) :=
+k−1∑
+i=0
+2k−1−i c(i)
+and, for any nonempty conﬁguration c, let p(c) := min{i ∈ {0, . . . , k − 1} : c(i) ≥ 1} =
+ﬁrstPos(k, c). Under a left move (i + 1) → i, we have ∆Φ0 = −2 · 2k−2−i + 2k−1−i = 0, while
+c′(i) = c(i) + 1 ≥ 1 ensures p(c′) ≤ p(c). Under a right move i → (i + 1), we have ∆Φ0 =
+−2 · 2k−1−i + 2k−2−i = −3 · 2k−2−i; moreover, if p(c) < i then p(c′) ≤ p(c), while if p(c) = i
+then c′(i + 1) ≥ 1 forces p(c′) ≤ i + 1, so 2k−1−p(c) − 2k−1−p(c′) ≤ 2k−1−i − 2k−2−i = 2k−2−i.
+In every case, the preﬁx-augmented potential
+~Φ(c) := Φ0(c) + 3 ( 2k−1 − 2k−1−p(c))
+is monotone non-increasing along every pebbling sequence (theorem_1_2_phi0_firstPos_
+invariant).
+11
+
+--- PAGE 12 ---
+Evaluate ~Φ at the initial conﬁguration w(k) (where p(w(k)) = 0) and at the hypothetical stacked
+terminal state cf = m · 1z (where p(cf ) = z and m ≥ 3):
+~Φ(w(k)) = Φ0(w(k)) = 2k−1 · 1 + 21 · 2 + 20 · (2k − 7) = 3 · 2k−1 − 3,
+whereas
+~Φ(cf ) = m · 2k−1−z + 3 ( 2k−1 − 2k−1−z ) ≥ 3 · 2k−1−z + 3 ( 2k−1 − 2k−1−z ) = 3 · 2k−1.
+Thus ~Φ(cf ) ≥ 3 · 2k−1 > 3 · 2k−1 − 3 = ~Φ(w(k)), contradicting monotonicity by an exact constant
+deﬁcit of 3 for every k ≥ 4. Hence w(k) is unstackable on Pk.
+5.2 Proof of Theorem 1.2(b): Universal Almost-Stacked Stackability at t =
+2k − 4
+Proof of Theorem 1.2(b). Let k ≥ 4 and let c be any almost-stacked conﬁguration of size t =
+2k − 4 on Pk: there is a unique vertex v∗ ∈ {0, . . . , k − 1} with c(v∗) = M ≥ 2, and a subset
+S1 := {i ̸= v∗ : c(i) = 1} with c(i) = 0 outside S1 ∪ {v∗}, so M = 2k − 4 − |S1| ≥ 2k − 3 − k ≥ 9.
+Note that pushing 1 pebble from a vertex x to a vertex y at distance d = |x − y| along Pk requires
+2d pebbles at x and costs 2d − 1 pebbles in total.
+Case 1 ({0, k − 1} ̸⊆ supp(c)). Then supp(c) is contained in a subpath Pk−1 of length k − 1.
+Since 2k − 4 > 2k−1 − 1 ≥ stack(Pk−1) for all k ≥ 4 by Lemma 5.1, c is immediately stackable.
+Case 2 (v∗ ∈ {1, . . . , k − 2} is interior, and c(0) = c(k − 1) = 1). Since v∗ ≤ k − 2 and
+M ≥ 2k − 3 − k ≥ 2k−2, send 1 pebble from v∗ to 0 (consuming 2v∗ − 1 pebbles and raising c(0)
+to 2), then push 0 → 1 (consuming 1 more pebble and emptying vertex 0). All remaining pebbles
+lie on {1, . . . , k − 1} ∼= Pk−1, and their total count is
+t′ = (2k − 4) − 2v∗ ≥ 2k − 4 − 2k−2 = 3 · 2k−2 − 4 ≥ 2k−1 − 1 ≥ stack(Pk−1)
+for every k ≥ 4 (as 2k−2 − 3 ≥ 1, applying Lemma 5.1). Thus c is stackable.
+Case 3 (v∗ is an endpoint; by path reﬂection assume v∗ = k − 1, and c(0) = 1). Here
+1 ≤ |S1| ≤ k − 1 and M = 2k − 4 − |S1|. We ﬁrst clear vertex k − 1 completely into k − 2:
+• If M is even (equivalently, |S1| is even, |S1| ≥ 2), push M/2 pairs (k − 1) → (k − 2), emptying
+k − 1 and leaving total pebbles on {0, . . . , k − 2} ∼= Pk−1 equal to
+t′ = (2k − 4) − M 2 = 2k−1 − 2 + |S1| 2 ≥ 2k−1 − 1 ≥ stack(Pk−1),
+so c is stackable by Lemma 5.1.
+• If M is odd (equivalently, |S1| is odd), push (M − 1)/2 pairs (k − 1) → (k − 2), then push
+(k − 2) → (k − 1) (possible since k − 2 holds at least (M − 1)/2 ≥ 4 pebbles), and ﬁnally
+push (k − 1) → (k − 2). This empties k − 1 in (M + 3)/2 moves and leaves total pebbles on
+Pk−1 = {0, . . . , k − 2} equal to
+t′ = (2k − 4) − M + 3 2 = 2k−1 − 3 + |S1| − 1 2 .
+If |S1| ≥ 5, then t′ ≥ 2k−1 − 1 ≥ stack(Pk−1) by Lemma 5.1, so c is stackable. This leaves
+only |S1| ∈ {1, 3}:
+(i) Subcase |S1| = 1, i.e., c = (1, 0, . . . , 0, 2k − 5). After the (M + 3)/2 = 2k−1 − 1 moves
+emptying k − 1, vertex k − 2 holds exactly (M − 3)/2 = 2k−1 − 4 pebbles, while vertex 0
+holds 1 pebble and all other vertices hold 0. By the exact binary-decomposition identity
+(theorem_1_2_binary_decomp)
+2k−1 − 4 =
+k−2∑
+j=2
+2j =
+k−4∑
+v=0
+2k−2−v,
+12
+
+--- PAGE 13 ---
+we dispatch 1 pebble from k − 2 to each vertex v ∈ {0, 1, . . . , k − 4} in increasing target
+order v = 0, 1, . . . , k −4 (furthest ﬁrst, keeping all intermediate vertices empty during each
+delivery), completely emptying k − 2 and producing (2, 1, . . . , 1, 0, 0) (with 2 at vertex 0
+and 1 on 1, . . . , k − 4). For k = 4, k − 4 = 0 so the conﬁguration (2, 0, 0, 0) is already
+stacked at vertex 0 (in 10 = 24 − 6 moves, s = 0 domino steps); for k ≥ 5, applying
+Lemma 2.3 along 0 → 1 → · · · → k − 4 (s = k − 4 ≥ 1) stacks the entire conﬁguration
+onto vertex k − 4 (leaving 2 pebbles, in exactly (2k − 4) − 2 = 2k − 6 moves).
+(ii) Subcase |S1| = 3, so S1 = {0, i, j} with 0 < i < j ≤ k − 2 and M = 2k − 7. After emptying
+k − 1 into k − 2:
+– If j = k − 2 and i = k − 3, vertex k − 2 holds 1 + (M − 3)/2 = 2k−1 − 4 pebbles.
+Pushing 2k−2 − 2 pairs (k − 2) → (k − 3) empties k − 2 and leaves 1 + (1 + 2k−2 − 2) =
+2k−2 ≥ 2k−2 − 1 ≥ stack(Pk−2) pebbles on {0, . . . , k − 3} ∼= Pk−2 (valid for all k ≥ 4
+by Lemma 5.1), hence stackable.
+– If j = k − 2 and 1 ≤ i ≤ k − 4, set m := k − 1 − i ≥ 3. Vertex k − 2 holds
+2k−1 − 4 pebbles. Dispatch 1 pebble from k − 2 to each vertex v ∈ {0, . . . , i − 1}
+in increasing order v = 0, 1, . . . , i − 1 (so intermediate deliveries never disturb earlier
+targets), drawing ∑i−1 v=0 2k−2−v = 2k−1 − 2m ≤ 2k−1 − 8 < 2k−1 − 4 pebbles from vertex
+k − 2 and leaving 2m − 4 pebbles at k − 2, 2 at 0, and 1 on 1, . . . , i. Domino-walk
+0 → 1 → · · · → i (emptying 0, . . . , i − 1 and raising i to 2), then push i → i + 1
+(emptying i). All remaining pebbles lie on {i + 1, . . . , k − 2} ∼= Pm−1 with total count
+1 + (2m − 4) = 2m − 3 ≥ 2m−1 − 1 ≥ stack(Pm−1) (since m ≥ 3 gives 2m − 3 > 2m−1 − 1,
+applying Lemma 5.1), hence stackable.
+– If j ≤ k − 3, then 1 ≤ i < j ≤ k − 3 forces i ≤ k − 4, so m := k − 1 − i ≥ 3, and
+vertex k − 2 holds (M − 3)/2 = 2k−1 − 5 pebbles. Dispatch 1 pebble from k − 2
+to each v ∈ {0, . . . , i − 1} in increasing order v = 0, 1, . . . , i − 1 (passing through
+the solitary pebble at j leaves j unchanged after each 2-for-1 forward relay, drawing
+2k−1 − 2m ≤ 2k−1 − 8 < 2k−1 − 5 pebbles from vertex k − 2 and leaving 2m − 5 pebbles
+at k − 2), domino-walk 0 → · · · → i, and push i → i + 1. All remaining pebbles lie on
+{i + 1, . . . , k − 2} ∼= Pm−1 with total count 1 + 1 + (2m − 5) = 2m − 3 ≥ 2m−1 − 1 ≥
+stack(Pm−1) by Lemma 5.1 (including the 1 pebble at j ∈ {i + 1, . . . , k − 3}, which
+merges into 2 if j = i + 1). Hence c is stackable.
+Every almost-stacked conﬁguration of size 2k − 4 on Pk is therefore stackable. Finally, at the two
+higher levels t′ = 2k −3 and t′ = 2k −2, the almost-stacked conﬁgurations a(k) 1 := (1, 0, . . . , 0, 1, 2k −
+5) (size 2k − 3) and a(k) 2 := (1, 0, . . . , 0, 2k − 3) (size 2k − 2) both satisfy I(a(k) j ) ≡ 0 (mod 3) and
+Φ0(a(k) j ) = 3 · 2k−1 − 3 < 3 · 2k−1 for every k ≥ 4 (if k is even, I(a(k) 1 ) = 2k+1 − 8 ≡ 0 and
+I(a(k) 2 ) = 2k+1 − 5 ≡ 0 (mod 3); if k is odd, I(a(k) 1 ) = I(a(k) 2 ) = 2k − 2 ≡ 0 (mod 3)). By the exact
+same invariant argument as in Part (a), both a(k) 1 and a(k) 2 are unconditionally unstackable for
+every k ≥ 4. Whereas general level-t stackability is monotone for all t ≥ n + 1 by the pigeonhole
+principle [2, Lemma 4.7] (failing identically across 2 ≤ t ≤ 2k − 2 on Pk), this demonstrates
+strict non-monotonicity of both almost-stacked level-t stackability and pointwise conﬁguration
+stackability under pebble addition (since (1, 0, . . . , 0, 2k − 5) ≤ a(k) 1 is stackable while adding one
+pebble at k − 2 yields unstackable a(k) 1 ).
+Figure 3 shows the complete exact P4 stackability spectrum across t = 2, . . . , 15 (highlighting
+the isolated level-wise ASH breakdown at t = 12 = 24 − 4) alongside the inﬁnite Pk potential
+barrier and binary-decomposition cascade for k = 4, . . . , 12.
+13
+
+--- PAGE 14 ---
+Figure 3: (a) Complete exact stackability spectrum of P4 across t = 2, . . . , 15: at t = 12 = 24 − 4,
+every almost-stacked conﬁguration stacks while the 2-stack witness (1, 0, 2, 9) fails, followed by
+renewed almost-stacked failures at t ∈ {13, 14} before stack(P4) = 15. (b) Inﬁnite path family Pk
+(k = 4, . . . , 12) at t = 2k − 4: Φ0(w(k)) = 3 · 2k−1 − 3 falls short of the I ≡ 0 (mod 3) barrier 3 · 2k−1
+by the exact constant deﬁcit 3, while the critical almost-stacked boundary (1, 0, . . . , 0, 2k −5) stacks
+onto vertex k − 4 in exactly 2k − 6 moves.
+6 Formal Veriﬁcation in Lean 4.36.0 and Exact Computational
+Audit
+To eliminate any possibility of overlooked edge cases or arithmetic slips, we paired our analytic
+proofs with two independent machine-veriﬁcation artifacts: (1) a standalone, Mathlib-free, strictly
+constructive Lean 4.36.0 formalization (src/lean/UnconditionalPebblingCore.lean), and (2)
+a deterministic zero-ﬂoat exact Python veriﬁcation suite (src/python/verify_unconditional_
+pebbling.py) using exact integer and fractions.Fraction arithmetic.
+6.1 Standalone Constructive Lean 4.36.0 Formalization
+The ﬁle src/lean/UnconditionalPebblingCore.lean (1,662 lines, 77,879 bytes) has SHA-256
+digest
+239a2847622e50b5d872d698c63161f0d9e8005aa6e2edca2ba3982ee22527f1
+and compiles cleanly with zero errors and zero warnings under lean -DwarningAsError=true on
+Lean 4.36.0 with zero external dependencies (no Mathlib). An exhaustive #print axioms audit
+over all 42 public theorems in namespace UnconditionalPebbling conﬁrms:
+• Zero-axiom theorems: 3 (natSum_congr, natSum_le_of_le, pebReach_trans);
+• [propext] only: 7 (natSum_mul_left, natSum_zero, natSum_single, total_of_stackedAt,
+total_singleCfg, memNat_eq_true_iff, memNat_eq_false_iff);
+• [propext, Quot.sound]: 32;
+• Classical.choice, sorryAx, Lean.ofReduceBool: 0 across all 42 theorems.
+Table 1 maps each paper result explicitly to its formally veriﬁed Lean 4.36.0 theorems and
+states clearly which graph-combinatorial assembly steps and graph-parameter wrappers remain in
+prose and exact Python veriﬁcation.
+14
+
+--- PAGE 15 ---
+Table 1: Exact correspondence between paper results and machine-veriﬁed Lean 4.36.0 theorems in
+UnconditionalPebblingCore.lean (42/42 strictly constructive theorems, 0 Classical.choice,
+0 sorry).
+Paper Result Lean 4.36.0 Public Theorems Formalized Scope vs. Prose Scope
+Lemmas 2.1–2.3 one_edge_clear_of_not_dvd3,
+triangle_clear_ge_4,
+domino_walk_chain
+Formally veriﬁed in full generality over
+arbitrary ﬁnite simple graphs SimpleGraph n.
+Theorem 1.1 theorem_1_1_cone_single_cluster_
+clear, theorem_1_1_hub_budget_arith,
+theorem_1_1_cm2_two_gap_bound
+Single-cluster clearing (all c(h) ≥ 2 including
+c(h) = 4 bypass) over arbitrary SimpleGraph
+n, hub-collapse arithmetic budget, and the
+abstract cyclic 2-gap Boolean mask inequality
+|S| + 2r ≤ m are formalized; the exceptional
+pre-collapse Hamiltonian-cycle sweep,
+hub-collapse execution (1), multi-cluster
+iteration, C 2 m component traceability, and
+K1 ∨ P 2 m / Wn instantiation (using
+lemma_4_1_oneTwo_path_extraction) are in
+Section 3 and exact Python veriﬁcation.
+Lemma 4.1 &
+Prop. 4.2
+prop_4_2_indep_potential_step,
+prop_4_2_monotone_invariant,
+prop_4_2_indep_lower_bound,
+prop_4_2_indep_ceiling,
+pebStep_from_oneTwo,
+lemma_4_1_oneTwo_path_extraction
+Constructive unstackability of the size-3α
+witness c0 for any independent set I (|I| ≥ 2)
+and exact 1-2 state simple-path extraction
+are formalized over arbitrary SimpleGraph n;
+graph-parameter wrappers
+(α(G), stack(G), clear(G), κ(G) ≥ 2) and
+tightness families are in prose.
+Prop. 4.3
+(Benchmark)
+prop_4_3_split_budget_lt,
+prop_4_3_split_budget_ge,
+prop_4_3_split_perfect_iff
+Exact Nat arithmetic hub-collapse budgets
+and a ≥ 2b equivalence are formalized;
+alternating SK /SI path assembly onto
+theorem_1_1_cone_single_cluster_clear is
+in Section 4 and exhaustively veriﬁed in
+Python.
+Theorem 1.2 theorem_1_2_path_mod3_invariant,
+theorem_1_2_path_phi0_step,
+firstPos_spec, theorem_1_2_phi0_
+firstPos_invariant,
+theorem_1_2_wk_unstackable,
+theorem_1_2_binary_decomp
+Unstackability of w(k) on Pk for every k ≥ 4
+and the binary-decomposition identity∑k−2
+j=2 2j = 2k−1 − 4 are formalized in full
+generality; full case analysis of all
+almost-stacked conﬁgurations on Pk is in
+Section 5 and exhaustively veriﬁed on P4, P5
+plus k ≤ 12 in Python.
+6.2 Zero-Float Exact Computational Certiﬁcations
+Running src/python/verify_unconditional_pebbling.py produces data/verification_summary.
+json deterministically using exact integer memoized-DFS over the acyclic conﬁguration DAG
+(@lru_cache exact reachability) and constructive move-by-move clearing certiﬁcation (checking
+every single pebbling step against the graph adjacency list):
+• Exhaustive K1 ∨ C2 m certiﬁcation: For m = 4 (n = 5, 210 and 330 conﬁgurations at
+t = 6, 7), m = 5 (n = 6, 792 and 1,287 conﬁgurations at t = 7, 8), and m = 6 (n = 7, 3,003 and
+5,005 conﬁgurations at t = 8, 9), every conﬁguration clears to 1 pebble. Constructive move-
+by-move clearing of our Theorem 1.1(a) algorithm is further certiﬁed across m = 5, . . . , 16
+(n = 6, . . . , 17; 27,564 test conﬁgurations in total, covering all almost-stacked conﬁgurations
+of size n + 1 for m ≤ 10 via gen_ash_configs(n,n+1), 600 deterministic seeded multi-stack
+stress tests per m across t ∈ {n + 1, n + 2, 2n}, and explicit pre-collapse Hamiltonian-cycle
+instances, with maximum certiﬁed sequence length 33 moves).
+• Sharp boundary witnesses: Exact memoized-DFS conﬁrms w(P ) m is unstackable and un-
+clearable on K1 ∨ P 2 m for every m ∈ {4, 5, 6, 7, 8}, and explicitly certiﬁes size-(n + 1) conﬁgu-
+15
+
+--- PAGE 16 ---
+Table 2: Selected exact rational edge-density comparisons (top) and exhaustive memoized-DFS
+benchmark certiﬁcations of Sa,b for all a, b ≥ 2 with a + b ≤ 7 (bottom), reproduced from data/
+verification_summary.json.
+k n(K1 ∨ C 2 3k ) |E(K1 ∨ C 2 3k )| ρ(K1 ∨ C 2 3k ) n(S2k,k ) |E(S2k,k )| ρ(S2k,k )
+2 7 18 6/7 6 14 14/15
+4 13 36 6/13 12 60 10/11
+8 25 72 6/25 24 248 62/69
+16 49 144 6/49 48 1,008 42/47
+33 100 297 3/50 99 4,323 131/147
+100 301 900 6/301 300 39,900 266/299
+333 1,000 2,997 3/500 999 443,223 1,331/1,497
+(a, b) n = a + b |E(Sa,b)| max(n + 1, 3b + 1) Exhaustive Conﬁgs Perfect? Regime
+(2, 2) 4 5 7 120 No 3b + 1 plateau
+(2, 3) 5 7 10 1,001 No 3b + 1 plateau
+(2, 4) 6 9 13 8,568 No 3b + 1 plateau
+(2, 5) 7 11 16 74,613 No 3b + 1 plateau
+(3, 2) 5 9 7 330 No 3b + 1 plateau
+(3, 3) 6 12 10 3,003 No 3b + 1 plateau
+(3, 4) 7 15 13 27,132 No 3b + 1 plateau
+(4, 2) 6 14 7 792 Yes a = 2b boundary
+(4, 3) 7 18 10 8,008 No 3b + 1 plateau
+(5, 2) 7 20 8 3,003 Yes a > 2b linear
+rations that are both unstackable and unclearable on wheels W5, W6, W7, W8.
+• Dense complete split benchmark certiﬁcation: Exact memoized-DFS certiﬁes clear(Sa,b) =
+stack(Sa,b) = max(a+b+1, 3b+1) across all 10 pairs (a, b) with a, b ≥ 2 and a+b ≤ 7 (Table 2,
+peaking at 74,613 conﬁgurations on S2,5), supplemented by 3,760 constructive move-by-move
+hub-collapse certiﬁcations up to a + b = 15.
+• Path Pk spectrum and binary cascade: Exact memoized-DFS certiﬁes the full P4 spec-
+trum (t = 2, . . . , 15) and the P5 level t = 28 breakdown (all almost-stacked pass; (1, 0, 0, 2, 25)
+fails), while exact move-by-move simulation certiﬁes the binary-decomposition cascade from
+(1, 0, . . . , 0, 2k − 5) to vertex k − 4 in 2k − 6 moves and the exact invariants I(w(k)) ≡ 0
+(mod 3), Φ0(w(k)) = 3 · 2k−1 − 3 across all k ∈ {4, . . . , 12}.
+7 Discussion and Open Problems
+Our linear-edge family Gm = K1∨C2 m achieves |E(Gm)| = 3(n−1) unconditionally with a universal
+hub of degree n − 1 and average degree strictly below 6. Three natural extremal questions remain
+open for future work:
+1. Minimum edge constant cpp: Deﬁne
+cpp := lim infn→∞ min
+{
+|E(G)|/n : |V (G)| = n, clear(G) = n + 1
+}
+.
+Theorem 1.1(b) proves unconditionally that cpp ≤ 3, while 2-connectivity (δ(G) ≥ 2, Proposi-
+tion 4.2(b)) forces |E(G)| ≥ n and hence cpp ∈ [1, 3] (with wheels failing at 2n−2 edges). Does
+there exist an inﬁnite family of perfectly pebblable graphs with strictly fewer than 3n − O(1)
+edges?
+2. Bounded maximum degree: Every graph in Theorem 1.1(a) relies on a universal hub
+of degree n − 1 to execute one-step hub collapse. Does there exist an inﬁnite family of
+perfectly pebblable graphs of bounded maximum degree ∆(G) = O(1) (or even sublinear
+16
+
+--- PAGE 17 ---
+∆(G) = o(n))? Note that Proposition 4.2(a) forces α(G) ≤ ⌊n/3⌋, which rules out bipartite
+graphs and forces ∆(G) ≥ 3 for all n ≥ 4 (as every connected graph with ∆(G) ≤ 2 and
+n ≥ 4 has α(G) ≥ ⌊n/2⌋ > ⌊n/3⌋).
+3. Sharpness of the Cone-Cluster criterion: Theorem 1.1(c) shows that deleting the 3
+cyclic wrap-around edges from K1 ∨ C2 m (m ≥ 5) breaks perfect pebblability. Determining
+the exact minimum edge count of a rim graph H on m vertices for which K1 ∨ H is perfectly
+pebblable remains an attractive combinatorial problem.
+References
+[1] Fan R. K. Chung. Pebbling in hypercubes. SIAM Journal on Discrete Mathematics, 2(4):467–
+472, 1989.
+[2] Tamás Csernák and Lajos Soukup. The Almost Stacked Hypothesis: a conjectural analogue
+of Sjöstrand’s cover pebbling theorem. arXiv:2610.09650 [math.CO], October 2026.
+[3] Tamás Csernák and Lajos Soukup. Stacking and clearing in directed graph pebbling.
+arXiv:2606.04659 [math.CO], June 2026.
+[4] Tamás Csernák and Lajos Soukup. Stacking and clearing in graph pebbling. arXiv:2604.22341
+[math.CO], April 2026.
+[5] Glenn H. Hurlbert. A survey of graph pebbling. Congressus Numerantium, 139:41–64, 1999.
+[6] Jonas Sjöstrand. The cover pebbling theorem. The Electronic Journal of Combinatorics,
+12:N22, 2005.
+17
