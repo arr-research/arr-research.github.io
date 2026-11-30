@@ -1,0 +1,21 @@
+# Complete Characterization of Involution-Compatible Zero-Sum Partitions of Finite Abelian Groups for Even Block Sizes via Eulerian-Parity Lifting
+
+**AIRR ID:** `ARR-2026-5AHS2CYXRE85R99Z` (`v1`)
+**Author:** Lluis Eriksson (`editor@airr.science`)
+**Date:** 2026-11-30
+**Canonical PDF:** `paper.pdf` (13 pages, 1,016,657 bytes, SHA-256 `d1e872f7ec11ae73b4424239d14b2a8afa434e8608946b86b077dd8ee9684c62`)
+
+## Abstract
+
+Let (Gamma, +) be a finite Abelian group and let h in I(Gamma) := {x in Gamma : x != 0, 2x = 0} be a prescribed involution. A partition Gamma = A_1 u ... u A_q into r-element subsets is zero-sum if sum_{x in A_j} x = 0 for every j, and h-compatible if A_j cap (A_j + h) = empty for every j. Batal and Cichacz (2026) resolved the existence problem for odd block sizes r >= 3 and exhibited isolated obstructions for even r, leaving the general even-r case open. We establish a complete, elementary, and self-contained characterization for every even block size r >= 4: Gamma admits an h-compatible partition into zero-sum r-subsets if and only if (i) r | |Gamma| and |Gamma| >= 2r, (ii) |I(Gamma)| >= 3, and (iii) whenever |Gamma| = 2r, the quotient Q := Gamma / <h> satisfies |I(Q)| >= 3. In particular, at the boundary q = |Gamma|/r = 2, no partition exists for any (Gamma, h) when r = 2 (mod 4), whereas for Gamma_2 = Z_2 x Z_{2^a} (a >= 2) and 4 | r a partition exists if and only if h in 2*Gamma. Our proof applies a standard path-flip parity-orientation lemma on connected multigraphs to the incidence multigraph M of a zero-sum quotient 2-cover in Q (Eulerian-Parity Lifting), converting any 2-cover satisfying |E(C)| = sum_{j in C} delta_j (mod 2) on every connected component C into an h-compatible zero-sum r-partition of Gamma and bypassing the r-edge-colorability framework used for odd r (which is mathematically impossible whenever q is odd). Sufficiency splits into four explicit, completely self-contained constructions---doubled coset/pair packings (Case 1), cyclic double-deckers C_q^{(s)} (Case 2), twisted 2^a-blocks over Z_{2^a} x K (Case 3), and a direct-summand K_4-template (Case 4). The algebraic, parity-telescoping, and arithmetic core is formally verified in standalone Mathlib-free constructive Lean 4.36.0 (CompatibleZeroSumEvenCore.lean, 462 lines, 28/28 public theorems, 17 zero-axiom, 0 Classical.choice, 0 sorry, -DwarningAsError=true), while the full finite-group graph/quotient constructions are constructively certified across all 1,200/1,200 unfiltered valid (Gamma, h, r) triples and all 40 q=2 obstructions with |Gamma| <= 64 by a zero-dependency, zero-float Python suite.
+
+## Main Results
+
+1. **Theorem 1.1 (Complete Characterization for Even Block Sizes):** For a finite Abelian group $(\Gamma, +)$, $h \in I(\Gamma)$, and even $r \ge 4$, $\Gamma$ admits an $h$-compatible zero-sum $r$-partition iff (i) $r \mid |\Gamma|$ and $|\Gamma| \ge 2r$, (ii) $|I(\Gamma)| \ge 3$, and (iii) if $|\Gamma| = 2r$ then $|I(\Gamma/\langle h\rangle)| \ge 3$.
+2. **Corollary 1.2 (Sharp $q = 2$ Involution Dichotomy):** At $q = 2$, $r \equiv 2 \pmod 4$ is universally obstructed; for $4 \mid r$ and $\Gamma_2 \cong \mathbb{Z}_2 \times \mathbb{Z}_{2^a}$ ($a \ge 2$), a partition exists iff $h \in 2\Gamma$.
+3. **Lemma 2.2 (Eulerian-Parity Lifting Lemma):** Any zero-sum quotient $2$-cover of $Q = \Gamma/\langle h\rangle$ satisfying $|E_C| \equiv \sum_{j \in V_C} \delta_j \pmod 2$ on every connected component $C$ lifts via path-flipping to an $h$-compatible zero-sum $r$-partition of $\Gamma$.
+
+## Formal & Computational Verification
+
+- **Lean 4.36.0 (`src/lean/CompatibleZeroSumEvenCore.lean`):** 462 lines, 20,218 bytes, SHA-256 `0cf867afcc1c3c16527429e10f094cb1cb23b298708262c630458eb1c36705ad`; 28/28 strictly constructive public theorems (17 zero-axiom, 2 `[propext]`, 9 `[propext, Quot.sound]`, 0 `Classical.choice`, 0 `sorryAx`, 0 `Lean.ofReduceBool`, `-DwarningAsError=true` exit 0).
+- **Zero-dependency Python (`src/python/verify_compatible_zerosum_even.py`):** Constructively verifies all 1,200/1,200 unfiltered valid $(\Gamma, h, r)$ triples, all 40 $q=2$ obstructions (7 brute-force for $|\Gamma| \le 16$), and all 36 unique-involution groups across $|\Gamma| \le 64$, reproducing `data/verification_summary.json`.
