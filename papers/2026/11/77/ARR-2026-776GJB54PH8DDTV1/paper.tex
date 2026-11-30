@@ -1,0 +1,426 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Exact Non-Perturbative Bounds for Axial U(1)_A Symmetry Breaking and Restoration in SU(N) Lattice QCD},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Ent}{Ent}
+\DeclareMathOperator{\Hess}{Hess}
+\DeclareMathOperator{\Ric}{Ric}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\st}{\mathrm{st}}
+\newcommand{\QCD}{\mathrm{QCD}}
+\newcommand{\UA}{\mathrm{U}(1)_A}
+
+\title[Axial $\mathrm{U}(1)_A$ Symmetry Breaking and Restoration Bounds]{%
+  Exact Non-Perturbative Bounds for Axial $\mathrm{U}(1)_A$ Symmetry Breaking
+  and Restoration in $\mathrm{SU}(N)$ Lattice QCD}
+
+\author{Llu\'is Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\urladdr{https://airr.science/papers/ARR-2026-776GJB54PH8DDTV1/}
+
+\date{November 30, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We prove three cluster-expansion-free, rigorous non-perturbative theorems for the axial $\UA$ susceptibility difference $\Delta_{\UA}(U; m) := \chi_\pi(U; m) - \chi_\delta(U; m)$ in $\mathrm{SU}(N)$ lattice QCD ($N \ge 2$) with staggered quarks on even periodic tori $\Lambda = \mathbb{T}_{N_\tau}\times \mathbb{T}_{N_s}^{d-1}$.
+First (Theorem~\ref{thm:u1a-spectral}), at every gauge coupling $\beta \ge 0$, bare quark mass $m > 0$, and configuration $U \in \mathrm{SU}(N)^{|E|}$, we establish the exact spectral and differential identity $\Delta_{\UA}(U; m) = \frac{2m^2}{NV}\Tr((D_{\st}^\dagger D_{\st})^{-2}) = -m\partial_m(\bar{\Sigma}(U; m)/m) > 0$, the universal pointwise envelope $\max(\frac{2m^2}{(m^2+d^2)^2},\, 2\bar{\Sigma}(U; m)^2) \le \Delta_{\UA}(U; m) \le \frac{2}{m^2}$, the unconditional ensemble inequality $\langle\Delta_{\UA}\rangle_\mu \ge 2\langle\bar{\Sigma}\rangle_\mu^2$ (proving that spontaneous chiral symmetry breaking forbids $\UA$ restoration while $\UA$ restoration forces $\langle\bar{\Sigma}\rangle \to 0$), and the spectral-gap restoration ceiling $\Delta_{\UA}(U; m) \le \frac{2m^2}{(m^2+\lambda_0^2)^2} = O(m^2)$ whenever $\lambda_{\min}(U) \ge \lambda_0 > 0$.
+Second (Theorem~\ref{thm:1d-u1a}), in dynamical $N_f = 1$ one-dimensional $\mathrm{SU}(2)$ staggered QCD ($N_\tau \ge 2$ even), Weyl integration evaluates $\langle\Delta_{\UA}\rangle_{\mathrm{dyn}}^{(1\mathrm{D})}(m, N_\tau)$ in exact rational Chebyshev form, proving that the two non-commuting limits obey $\langle\Delta_{\UA}\rangle_{\mathrm{dyn}}^{(1\mathrm{D})} = \frac{8}{15}N_\tau(N_\tau^2+2)m^2 + O(m^4) \to 0$ as $m \to 0^+$ at fixed $N_\tau$, whereas $\lim_{N_\tau\to\infty}\langle\Delta_{\UA}\rangle_{\mathrm{dyn}}^{(1\mathrm{D})} = \frac{1+2m^2}{m(1+m^2)^{3/2}} \sim \frac{1}{m} \to \infty$ as $m \to 0^+$.
+Third (Theorem~\ref{thm:4d-u1a}), in full dynamical $4$D $\mathrm{SU}(N)$ lattice QCD inside the Bakry--\'Emery window $\kappa_{\QCD} = N(\frac{1}{2}-24\gamma) - \sum_{f=1}^{N_f}\frac{m_f+1}{2m_f^2} > 0$ ($\gamma = \beta/N^2$), we prove the exact pointwise gradient bound $\|\nabla\Delta_{\UA}(U; m)\|_{\HS}^2 \le \frac{3125}{1458 NV m^6}$, volume-uniform variance and plaquette-covariance ceilings $V\Var(\Delta_{\UA}) \le \frac{3125}{1458 N m^6 \kappa_{\QCD}}$ and $V|\Cov(\Delta_{\UA}, \bar{P}_g)| \le \frac{25\sqrt{10}}{27 N m^3 \kappa_{\QCD}}$, and Herbst sub-Gaussian concentration at per-site rate $c_A = \frac{729 N m^6 \kappa_{\QCD}}{3125}$ (exponent $-c_A V t^2$).
+Analytic proofs appear in Sections~\ref{sec:spectral}--\ref{sec:4d}; 22 discrete benchmark rows are certified in 140-digit \texttt{mpmath.iv} interval arithmetic (exact Chebyshev recurrence, zero black-box special functions, zero quadrature) and verified in standalone zero-axiom Lean~4.36.0.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+The fate of the anomalous axial $\UA$ symmetry of QCD~\cite{tHooft1976,BanksCasher1980} across the finite-temperature chiral crossover controls the universality class of the two-flavor chiral phase transition~\cite{PisarskiWilczek1984} and remains a central focus of non-perturbative lattice QCD~\cite{Chandrasekharan1999,AokiFukayaTaniguchi2012}.
+The standard lattice probe of $\UA$ breaking is the susceptibility difference $\Delta_{\UA} := \chi_\pi - \chi_\delta$ between the isovector pseudoscalar ($\pi$) and connected isovector scalar ($\delta/a_0$) channels, which vanishes identically if $\UA$ symmetry is effectively restored.
+
+While spectral-density arguments connect $\Delta_{\UA}$ to near-zero Dirac eigenvalues~\cite{AokiFukayaTaniguchi2012}, exact finite-cutoff, cluster-expansion-free inequalities relating $\Delta_{\UA}$ directly to the chiral condensate, exact dynamical one-dimensional models exhibiting the non-commuting $m \to 0^+$ vs.\ $N_\tau \to \infty$ order of limits, and full dynamical $4$D non-perturbative concentration bounds on $\Delta_{\UA}$ have not been assembled in a unified theorem framework.
+In this paper we prove three such theorems:
+\begin{enumerate}
+  \item \textbf{All-coupling spectral identity, chiral lower bound, and gap restoration (Theorem~\ref{thm:u1a-spectral}):} For staggered quarks~\cite{KogutSusskind1975} at every $\beta \ge 0$, $N \ge 2$, and $m > 0$, $\Delta_{\UA}(U; m) = \frac{2m^2}{NV}\Tr((D_{\st}^\dagger D_{\st})^{-2}) = -m\partial_m(\bar{\Sigma}/m)$ obeys the unconditional bound $\langle\Delta_{\UA}\rangle_\mu \ge 2\langle\bar{\Sigma}\rangle_\mu^2$ and the $O(m^2)$ spectral-gap restoration ceiling $\Delta_{\UA} \le \frac{2m^2}{(m^2+\lambda_0^2)^2}$.
+  \item \textbf{Exact $1$D $\mathrm{SU}(2)$ dynamical $\UA$ susceptibility and order of limits (Theorem~\ref{thm:1d-u1a}):} Evaluating the $N_f = 1$ staggered $\mathrm{SU}(2)$ Haar integral in closed Chebyshev form reveals exact $O(m^2)$ finite-$N_\tau$ restoration contrasted with $1/m$ thermodynamic-limit divergence.
+  \item \textbf{Full dynamical $4$D QCD Bakry--\'Emery $\UA$ concentration (Theorem~\ref{thm:4d-u1a}):} Combining $\mathrm{LSI}(\kappa_{\QCD})$~\cite{BakryEmery1985,Ledoux2001} with the sharp spectral norm $\sup_{\lambda\ge 0}\frac{\lambda}{(m^2+\lambda^2)^3} = \frac{25\sqrt{5}}{216 m^5}$ yields exact $O(N^{-2} m^{-6})$ variance, $O(N^{-2} m^{-3})$ plaquette-covariance, and Herbst sub-Gaussian concentration bounds for $\Delta_{\UA}$.
+\end{enumerate}
+
+\section{All-Coupling Staggered $\UA$ Spectral Representation and Envelopes}
+\label{sec:spectral}
+
+Let $\Lambda = \mathbb{T}_{N_\tau}\times \mathbb{T}_{N_s}^{d-1}$ ($d \ge 1$, $N_\tau, N_s \ge 2$ even, $V = |\Lambda| = N_\tau N_s^{d-1}$, $|E| = dV$) carry gauge links $U = (U_e)_{e\in E} \in \mathrm{SU}(N)^{|E|}$ ($N \ge 2$) with product normalized Haar measure $dU$ and Wilson action~\cite{Wilson1974} $S_W(U) = \beta\sum_{p\in P}(1 - \frac{1}{N}\RePart\Tr U_p)$ over unoriented plaquettes $p = (x;\mu\nu)$ ($1 \le \mu < \nu \le d$).
+For bare quark mass $m > 0$, the staggered Dirac operator $D_{\st}(U; m) := m I + \not{D}_{\st}(U)$ on $\mathbb{C}^{NV}$ is given by
+\begin{equation}\label{eq:dst}
+  \bigl(\not{D}_{\st}(U)\psi\bigr)(x) := \frac{1}{2}\sum_{\mu=1}^{d} \eta_\mu(x)
+  \Bigl(U_{x,\mu}\psi(x+\hat\mu) - U_{x-\hat\mu,\mu}^\dagger\psi(x-\hat\mu)\Bigr),
+  \qquad \eta_\mu(x) := (-1)^{\sum_{\nu < \mu} x_\nu}.
+\end{equation}
+The Hermitian operator $H(U) := -i\not{D}_{\st}(U)$ anticommutes with the staggered chiral sign $\epsilon(x) := (-1)^{\sum_{\nu=1}^d x_\nu}$ ($\epsilon^2 = I$, $\Tr\epsilon = 0$ on even $\Lambda$), so its eigenvalues occur in exact $\pm \lambda_j(U)$ pairs ($j = 1, \dots, NV/2$, $\lambda_j(U) \ge 0$), whence $\det D_{\st}(U; m) = \prod_{j=1}^{NV/2}(m^2 + \lambda_j^2) \ge m^{NV} > 0$.
+By the triangle inequality on~\eqref{eq:dst}, $\|H(U)\|_{\op} \le \frac{1}{2}\sum_{\mu=1}^d (1 + 1) = d$, so $0 \le \lambda_j(U) \le d$ for every $j$ and every $U \in \mathrm{SU}(N)^{|E|}$.
+
+Define the configuration-level chiral condensate $\bar{\Sigma}$, connected isovector pseudoscalar ($\pi$) and scalar ($\delta$) susceptibilities, and axial $\UA$ susceptibility difference:
+\begin{align}\label{eq:u1a-defs}
+  \bar{\Sigma}(U; m) &:= \frac{1}{NV}\Tr\bigl(D_{\st}(U; m)^{-1}\bigr), &
+  \chi_\pi(U; m) &:= \frac{1}{NV}\Tr\Bigl(\bigl(D_{\st}(U; m)^\dagger D_{\st}(U; m)\bigr)^{-1}\Bigr), \nonumber\\
+  \chi_\delta(U; m) &:= -\frac{1}{NV}\Tr\bigl(D_{\st}(U; m)^{-2}\bigr), &
+  \Delta_{\UA}(U; m) &:= \chi_\pi(U; m) - \chi_\delta(U; m).
+\end{align}
+
+\begin{theorem}[All-Coupling $\UA$ Spectral Identity, Chiral Lower Bound, and Gap Restoration]
+\label{thm:u1a-spectral}
+For every $d \ge 1$, even periodic torus $\Lambda$, $N \ge 2$, $m > 0$, and $U \in \mathrm{SU}(N)^{|E|}$:
+\begin{enumerate}
+  \item \textbf{Exact spectral and differential representation:}
+  \begin{equation}\label{eq:u1a-spectral}
+    \Delta_{\UA}(U; m)
+    = \frac{2 m^2}{NV}\Tr\!\Bigl(\bigl(D_{\st}^\dagger D_{\st}\bigr)^{-2}\Bigr)
+    = \frac{4 m^2}{NV}\sum_{j=1}^{NV/2}\frac{1}{\bigl(m^2 + \lambda_j(U)^2\bigr)^2}
+    = -m\frac{\partial}{\partial m}\!\left(\frac{\bar{\Sigma}(U; m)}{m}\right) > 0.
+  \end{equation}
+  \item \textbf{Universal pointwise envelope and ensemble chiral no-go bound:}
+  \begin{equation}\label{eq:u1a-pointwise}
+    \max\!\left(\frac{2 m^2}{(m^2 + d^2)^2},\; 2\,\bar{\Sigma}(U; m)^2\right)
+    \le \Delta_{\UA}(U; m)
+    \le \frac{2}{m^2}.
+  \end{equation}
+  Consequently, for \emph{any} probability measure $\mu$ on $\mathrm{SU}(N)^{|E|}$ (including quenched and full dynamical $N_f$-flavor lattice QCD at every $\beta \ge 0$),
+  \begin{equation}\label{eq:u1a-nogo}
+    \langle \Delta_{\UA}(U; m)\rangle_\mu
+    \ge 2\langle \bar{\Sigma}(U; m)^2\rangle_\mu
+    \ge 2\langle \bar{\Sigma}(U; m)\rangle_\mu^2.
+  \end{equation}
+  \item \textbf{Spectral-gap $\UA$ restoration law:} If $\lambda_{\min}(U) := \min_j \lambda_j(U) \ge \lambda_0 > 0$, then
+  \begin{equation}\label{eq:u1a-gap}
+    \Delta_{\UA}(U; m) \le \frac{2 m^2}{(m^2 + \lambda_0^2)^2}
+    \le \frac{2}{\lambda_0^4}\, m^2.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $D_{\st} = mI + iH$ has conjugate eigenvalue pairs $m \pm i\lambda_j$ ($j = 1, \dots, NV/2$),
+\begin{align*}
+  \bar{\Sigma}(U; m) &= \frac{2m}{NV}\sum_{j=1}^{NV/2}\frac{1}{m^2 + \lambda_j^2} = m\,\chi_\pi(U; m), \\
+  \chi_\delta(U; m) &= -\frac{1}{NV}\sum_{j=1}^{NV/2}\left(\frac{1}{(m+i\lambda_j)^2} + \frac{1}{(m-i\lambda_j)^2}\right)
+  = \frac{2}{NV}\sum_{j=1}^{NV/2}\frac{\lambda_j^2 - m^2}{(m^2 + \lambda_j^2)^2}.
+\end{align*}
+Subtracting yields $\chi_\pi - \chi_\delta = \frac{2}{NV}\sum_j \frac{(m^2+\lambda_j^2) - (\lambda_j^2 - m^2)}{(m^2+\lambda_j^2)^2} = \frac{4m^2}{NV}\sum_j \frac{1}{(m^2+\lambda_j^2)^2} = \frac{2m^2}{NV}\Tr((D_{\st}^\dagger D_{\st})^{-2})$.
+Differentiating $\bar{\Sigma}/m = \frac{2}{NV}\sum_j (m^2 + \lambda_j^2)^{-1}$ with respect to $m$ gives $-m\partial_m(\bar{\Sigma}/m) = \Delta_{\UA}(U; m)$, proving~\eqref{eq:u1a-spectral}.
+
+For part~(2), $0 \le \lambda_j \le d$ directly implies $\frac{2m^2}{(m^2+d^2)^2} \le \Delta_{\UA} \le \frac{2}{m^2}$.
+Applying Cauchy--Schwarz to the $NV/2$ terms in $\bar{\Sigma}$ gives
+\begin{equation*}
+  \bar{\Sigma}(U; m)^2
+  = \left(\frac{2m}{NV}\sum_{j=1}^{NV/2}\frac{1}{m^2 + \lambda_j^2}\right)^2
+  \le \frac{4m^2}{(NV)^2}\cdot \frac{NV}{2}\sum_{j=1}^{NV/2}\frac{1}{(m^2 + \lambda_j^2)^2}
+  = \frac{1}{2}\,\Delta_{\UA}(U; m),
+\end{equation*}
+proving~\eqref{eq:u1a-pointwise}; taking $\mu$-expectations and applying Jensen's inequality $\langle \bar{\Sigma}^2\rangle_\mu \ge \langle \bar{\Sigma}\rangle_\mu^2$ gives~\eqref{eq:u1a-nogo}.
+Finally, replacing each $\lambda_j \ge \lambda_0$ in~\eqref{eq:u1a-spectral} yields~\eqref{eq:u1a-gap}.
+\end{proof}
+
+\section{Exact $1$D $\mathrm{SU}(2)$ Dynamical $\UA$ Susceptibility and Order of Limits}
+\label{sec:1d}
+
+In one dimension ($d = 1$, $N = 2$, $N_\tau \ge 2$ even, $V = N_\tau$), consider dynamical $N_f = 1$ staggered $\mathrm{SU}(2)$ QCD with measure $d\mu_{\mathrm{dyn}}^{(1\mathrm{D})}(U) = Z_{1\mathrm{D}}(m)^{-1} \det D_{\st}^{(1\mathrm{D})}(U; m)\, dU$.
+Rotating the temporal holonomy $W := \prod_{\tau=0}^{N_\tau - 1} U_\tau \in \mathrm{SU}(2)$ to $\mathrm{diag}(e^{i\phi}, e^{-i\phi})$ ($\phi \in [0,\pi]$) with Weyl Haar measure $\frac{2}{\pi}\sin^2\phi\, d\phi$ and gauge-fixing the remaining $N_\tau - 1$ links to $I_2$, Fourier diagonalization along the periodic $N_\tau$-site ring gives the exact determinant identity
+\begin{equation}\label{eq:1d-det}
+  \det D_{\st}^{(1\mathrm{D})}(U; m) = 2^{2 - 2N_\tau} \bigl(C_m - \cos\phi\bigr)^2,
+  \qquad C_m := \cosh\bigl(N_\tau \operatorname{arsinh} m\bigr),
+\end{equation}
+and we set $S_m := \sinh(N_\tau \operatorname{arsinh} m)$ and $U_m := S_m/\sqrt{1+m^2}$.
+Because $N_\tau \ge 2$ is even, $C_m$ and $U_m$ are exact integer-coefficient polynomials in $m$ satisfying the recurrence $C_2 = 1 + 2m^2$, $U_2 = 2m$, $C_{2k+2} = C_2 C_{2k} + U_2(1+m^2)U_{2k}$, $U_{2k+2} = U_2 C_{2k} + C_2 U_{2k}$.
+
+\begin{theorem}[Exact $1$D $\mathrm{SU}(2)$ Dynamical $\UA$ Susceptibility and Non-Commuting Limits]
+\label{thm:1d-u1a}
+For dynamical $N_f = 1$ one-dimensional $\mathrm{SU}(2)$ staggered QCD at every even $N_\tau \ge 2$ and every $m > 0$:
+\begin{enumerate}
+  \item \textbf{Exact rational closed forms:}
+  \begin{align}\label{eq:1d-exact}
+    \langle \bar{\Sigma}\rangle_{\mathrm{dyn}}^{(1\mathrm{D})}(m, N_\tau)
+      &= \frac{C_m U_m}{C_m^2 + \frac{1}{4}}, &
+    \langle \Delta_{\UA}\rangle_{\mathrm{dyn}}^{(1\mathrm{D})}(m, N_\tau)
+      &= \frac{\frac{1 + 2m^2}{m}\, C_m U_m - N_\tau}{(1 + m^2)\left(C_m^2 + \frac{1}{4}\right)}.
+  \end{align}
+  \item \textbf{Non-commuting chiral and thermodynamic limits:} At every fixed even $N_\tau \ge 2$,
+  \begin{equation}\label{eq:1d-chiral-lim}
+    \langle \Delta_{\UA}\rangle_{\mathrm{dyn}}^{(1\mathrm{D})}(m, N_\tau)
+    = \frac{8}{15}\, N_\tau\bigl(N_\tau^2 + 2\bigr)\, m^2 + O(m^4)
+    \xrightarrow{m \to 0^+} 0,
+  \end{equation}
+  whereas taking $N_\tau \to \infty$ at fixed $m > 0$ yields the strictly larger thermodynamic limit
+  \begin{equation}\label{eq:1d-thermo-lim}
+    \Delta_\infty^{(1\mathrm{D})}(m)
+    := \lim_{N_\tau\to\infty}\langle \Delta_{\UA}\rangle_{\mathrm{dyn}}^{(1\mathrm{D})}(m, N_\tau)
+    = \frac{1 + 2m^2}{m\,(1 + m^2)^{3/2}}
+    > \langle \Delta_{\UA}\rangle_{\mathrm{dyn}}^{(1\mathrm{D})}(m, N_\tau),
+  \end{equation}
+  which diverges as $\Delta_\infty^{(1\mathrm{D})}(m) = m^{-1} + O(m) \to +\infty$ while $\lim_{N_\tau\to\infty}\langle\bar{\Sigma}\rangle_{\mathrm{dyn}}^{(1\mathrm{D})} = (1+m^2)^{-1/2} \to 1$ as $m \to 0^+$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Differentiating $\frac{1}{2N_\tau}\ln\det D_{\st}^{(1\mathrm{D})}$ in~\eqref{eq:1d-det} with respect to $m$ via $\partial_m C_m = N_\tau U_m$ yields $\bar{\Sigma}(\phi; m) = U_m/(C_m - \cos\phi)$.
+Applying Theorem~\ref{thm:u1a-spectral}(1), $\Delta_{\UA}(\phi; m) = \bar{\Sigma}/m - \partial_m\bar{\Sigma}$, and using $\partial_m U_m = (N_\tau C_m - m U_m)/(1+m^2)$ together with $C_m^2 - (1+m^2)U_m^2 = C_m^2 - S_m^2 = 1$, we obtain
+\begin{equation*}
+  \Delta_{\UA}(\phi; m)
+  = \frac{\frac{1+2m^2}{m}\, U_m (C_m - \cos\phi) - N_\tau(1 - C_m\cos\phi)}{(1+m^2)(C_m - \cos\phi)^2}.
+\end{equation*}
+Under the $N_f = 1$ dynamical weight $(C_m - \cos\phi)^2 \frac{2}{\pi}\sin^2\phi\, d\phi$, the denominator $(C_m - \cos\phi)^2$ cancels completely!
+Using $\langle 1\rangle_{\mathrm{Haar}} = 1$, $\langle\cos\phi\rangle_{\mathrm{Haar}} = 0$, and $\langle\cos^2\phi\rangle_{\mathrm{Haar}} = \frac{1}{4}$ gives $Z_{1\mathrm{D}} \propto C_m^2 + \frac{1}{4}$ and~\eqref{eq:1d-exact} immediately.
+
+For part~(2), expanding $\operatorname{arsinh} m = m - \frac{1}{6}m^3 + O(m^5)$ gives $C_m S_m = \frac{1}{2}\sinh(2N_\tau \operatorname{arsinh} m) = N_\tau m + (\frac{2}{3}N_\tau^3 - \frac{1}{6}N_\tau)m^3 + O(m^5)$ and $\frac{1+2m^2}{m\sqrt{1+m^2}} = m^{-1}(1 + \frac{3}{2}m^2 + O(m^4))$.
+Multiplying, subtracting $N_\tau$, and dividing by $(1+m^2)(C_m^2 + \frac{1}{4}) = \frac{5}{4} + O(m^2)$ gives $\frac{4}{5}(\frac{2}{3}N_\tau^3 + \frac{4}{3}N_\tau)m^2 = \frac{8}{15}N_\tau(N_\tau^2+2)m^2 + O(m^4)$, proving~\eqref{eq:1d-chiral-lim}.
+For~\eqref{eq:1d-thermo-lim}, since $U_m/C_m = \tanh(N_\tau\operatorname{arsinh} m)/\sqrt{1+m^2} < (1+m^2)^{-1/2}$, $C_m^2/(C_m^2 + \frac{1}{4}) < 1$, and $N_\tau > 0$, every term in~\eqref{eq:1d-exact} is strictly smaller than $\frac{1+2m^2}{m(1+m^2)^{3/2}}$, while $U_m/C_m \to (1+m^2)^{-1/2}$ and $N_\tau/C_m^2 \to 0$ exponentially as $N_\tau \to \infty$.
+\end{proof}
+
+\section{Dynamical $4$D QCD Bakry--\'Emery $\UA$ Concentration}
+\label{sec:4d}
+
+On the $4$D even periodic torus $\Lambda = \mathbb{T}_{N_\tau}\times \mathbb{T}_{N_s}^3$ ($N_\tau, N_s \ge 4$ even, $V = N_\tau N_s^3$, $|E| = 4V$), consider full dynamical $\mathrm{SU}(N)$ lattice QCD with $N_f \ge 0$ staggered flavors of masses $m_1, \dots, m_{N_f} > 0$, measure $d\mu_{\mathrm{dyn}}(U) \propto e^{-S_W(U)}\prod_{f=1}^{N_f} \det D_{\st}(U; m_f)\, dU$, Hilbert--Schmidt metric $\langle X, Y\rangle_{\HS} = \sum_{e\in E}\Tr(X_e^\dagger Y_e)$ ($\Ric_{\mathrm{SU}(N)^{|E|}} = \frac{N}{2}I$), and Bakry--\'Emery curvature margin
+\begin{equation}\label{eq:kappa-u1a}
+  \kappa_{\QCD} := N\left(\frac{1}{2} - 24\gamma\right) - \sum_{f=1}^{N_f}\frac{m_f + 1}{2 m_f^2},
+  \qquad \gamma := \frac{\beta}{N^2}.
+\end{equation}
+Let $\bar{P}_g(U) := \frac{1}{6V}\sum_{p\in P}\frac{1}{N}\RePart\Tr U_p$ denote the average Wilson plaquette.
+
+\begin{theorem}[Dynamical $4$D QCD Bakry--\'Emery $\UA$ Variance, Covariance, and Concentration]
+\label{thm:4d-u1a}
+Let $\Lambda = \mathbb{T}_{N_\tau}\times \mathbb{T}_{N_s}^3$ ($N_\tau, N_s \ge 4$ even), $N \ge 2$, $N_f \ge 0$, $m_1, \dots, m_{N_f} > 0$, $\gamma = \beta/N^2 \ge 0$ satisfy $\kappa_{\QCD} > 0$, and let $m > 0$ be any valence probe quark mass.
+Then $\mu_{\mathrm{dyn}}$ satisfies $\mathrm{LSI}(\kappa_{\QCD})$ and the Poincar\'e inequality with gap $\ge \kappa_{\QCD}$, and uniformly in $V = N_\tau N_s^3$:
+\begin{enumerate}
+  \item \textbf{Pointwise gradient ceiling:} For every $U \in \mathrm{SU}(N)^{|E|}$,
+  \begin{equation}\label{eq:grad-u1a}
+    \bigl\|\nabla \Delta_{\UA}(U; m)\bigr\|_{\HS}^2 \le \frac{3125}{1458\, N V\, m^6}.
+  \end{equation}
+  \item \textbf{Volume-uniform variance and plaquette-covariance ceilings:}
+  \begin{align}\label{eq:var-cov-u1a}
+    V \Var_{\mu_{\mathrm{dyn}}}\!\bigl(\Delta_{\UA}(U; m)\bigr) &\le \frac{3125}{1458\, N\, m^6\, \kappa_{\QCD}}, \nonumber\\
+    V \bigl|\Cov_{\mu_{\mathrm{dyn}}}\!\bigl(\Delta_{\UA}(U; m),\, \bar{P}_g\bigr)\bigr| &\le \frac{25\sqrt{10}}{27\, N\, m^3\, \kappa_{\QCD}}.
+  \end{align}
+  \item \textbf{Herbst sub-Gaussian concentration:} For every $t > 0$,
+  \begin{equation}\label{eq:herbst-u1a}
+    \mu_{\mathrm{dyn}}\!\left(\bigl|\Delta_{\UA}(U; m) - \langle\Delta_{\UA}\rangle_{\mu_{\mathrm{dyn}}}\bigr| \ge t\right)
+    \le 2\exp\!\left(-\frac{729\, N V\, m^6\, \kappa_{\QCD}}{3125}\, t^2\right).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+As in the standard Bakry--\'Emery bound on $\mathrm{SU}(N)^{|E|}$, $|\Hess S_W(X, X)| \le 24\gamma N\|X\|_{\HS}^2$, while for each staggered flavor $D_f(s) = m_f I + K(s)$ along $U_e(s) = U_e e^{s X_e}$, pairwise disjointness of the $2|E|$ hopping blocks ($N_\tau, N_s \ge 4$) yields $\|K'\|_{\HS}^2 = \frac{1}{2}\|X\|_{\HS}^2$ and $|\Tr((D_f^{-1}K')^2)| \le \frac{1}{2m_f^2}\|X\|_{\HS}^2$; splitting $D_f^{-1} = S_f + A_f$ into Hermitian $S_f := m_f(m_f^2 I + H^2)^{-1}$ and anti-Hermitian $A_f := -(m_f^2 I + H^2)^{-1}K$ gives $\epsilon S_f\epsilon = S_f$ (since $\epsilon H\epsilon = -H$ implies $\epsilon H^2\epsilon = H^2$) and $\epsilon K''(0)\epsilon = -K''(0)$, whence $\Tr(S_f K''(0)) = 0$, leaving $\|A_f\|_{\op} \le \frac{1}{2m_f}$ and $\|K''(0)\|_1 \le \|X\|_{\HS}^2$, so $|\Hess(-\ln\det D_f)(X, X)| \le \frac{m_f+1}{2m_f^2}\|X\|_{\HS}^2$.
+Thus $\Ric + \Hess V_{\QCD} \ge \kappa_{\QCD} I$, yielding $\mathrm{LSI}(\kappa_{\QCD})$ and the Poincar\'e inequality~\cite{BakryEmery1985}.
+
+For part~(1), set $M(s) := D_{\st}(U(s); m)^\dagger D_{\st}(U(s); m) = m^2 I - K(s)^2$ along $U_e(s) = U_e e^{s X_e}$.
+Differentiating $\Delta_{\UA}(U(s); m) = \frac{2m^2}{NV}\Tr(M(s)^{-2})$ at $s = 0$ via $M'(0) = -(K'K + K K')$ and cyclicity of trace gives
+\begin{equation*}
+  \left.\frac{d}{ds}\right|_{s=0}\Delta_{\UA}(U(s); m)
+  = -\frac{4m^2}{NV}\Tr\bigl(M^{-3} M'\bigr)
+  = \frac{8m^2}{NV}\Tr\bigl(M^{-3} K K'\bigr).
+\end{equation*}
+Because $M = m^2 I + H^2$ and $K = iH$, the operator $M^{-3} K$ has singular values $\frac{\lambda_j}{(m^2 + \lambda_j^2)^3}$.
+Maximizing $g(\lambda) := \lambda(m^2 + \lambda^2)^{-3}$ on $\lambda \ge 0$ yields $g'(\lambda) = (m^2 - 5\lambda^2)(m^2 + \lambda^2)^{-4} = 0$ at $\lambda_* = m/\sqrt{5}$, giving
+\begin{equation*}
+  \|M^{-3} K\|_{\op} \le g\!\left(\frac{m}{\sqrt{5}}\right)
+  = \frac{m/\sqrt{5}}{(6m^2/5)^3}
+  = \frac{25\sqrt{5}}{216\, m^5},
+  \qquad \|M^{-3} K\|_{\HS} \le \sqrt{NV}\,\frac{25\sqrt{5}}{216\, m^5}.
+\end{equation*}
+Applying Cauchy--Schwarz with $\|K'\|_{\HS} = \frac{1}{\sqrt{2}}\|X\|_{\HS}$ gives
+\begin{equation*}
+  \left|\left.\frac{d}{ds}\right|_{s=0}\Delta_{\UA}(U(s); m)\right|
+  \le \frac{8m^2}{NV}\cdot \sqrt{NV}\frac{25\sqrt{5}}{216\, m^5}\cdot \frac{\|X\|_{\HS}}{\sqrt{2}}
+  = \frac{25\sqrt{10}}{54\sqrt{NV}\, m^3}\,\|X\|_{\HS},
+\end{equation*}
+whose square is $\frac{6250}{2916 NV m^6} = \frac{3125}{1458 NV m^6}$, proving~\eqref{eq:grad-u1a}.
+Since $\|\nabla \bar{P}_g\|_{\HS}^2 \le \frac{4}{NV}$ (each of the $4V$ links belongs to 6 plaquettes, giving link gradient norm $\le \frac{6\sqrt{N}}{6NV} = \frac{1}{\sqrt{N}V}$), the Poincar\'e inequality, Cauchy--Schwarz, and Herbst's Gaussian concentration bound~\cite{Ledoux2001} ($\mu_{\mathrm{dyn}}(|F - \langle F\rangle| \ge t) \le 2\exp(-\frac{\kappa_{\QCD}}{2L^2} t^2)$) directly yield~\eqref{eq:var-cov-u1a} and~\eqref{eq:herbst-u1a}.
+\end{proof}
+
+\section{Certified 140-Digit Benchmarks and Zero-Axiom Lean 4 Verification}
+\label{sec:certs}
+
+All 22 discrete benchmark rows in Tables~\ref{tab:t1}--\ref{tab:t3} are certified by \texttt{certify\_u1a\_axial.py} in true 140-digit interval arithmetic (\texttt{mp.mp.dps = mp.iv.dps = 140}) with zero black-box special functions and zero numerical quadrature: Table~\ref{tab:t1} uses the exact integer-polynomial Chebyshev recurrence for $C_m$ and $U_m$.
+All bounds are rounded outward first at integer scale $10^{12}$ (archived in \texttt{certs\_u1a\_axial.json}) and then outward to 6 decimals in Tables~\ref{tab:t1}--\ref{tab:t3}.
+The standalone zero-import Lean~4.36.0 kernel \texttt{U1aAxialCerts.lean} checks all 22 scaled rows, the universal bound $2\langle\bar{\Sigma}\rangle^2 < \langle\Delta_{\UA}\rangle < \Delta_\infty$, monotone $N_\tau$-growth, strict $4$D spectral-gap ordering, and $4$D large-$N$ tightening with \texttt{lean -DwarningAsError=true} (\texttt{0} \texttt{sorry}, \texttt{0} axioms; analytic proofs remain paper-level in Sections~\ref{sec:spectral}--\ref{sec:4d}).
+Four independent \texttt{pytest} checks confirm Theorem~\ref{thm:u1a-spectral} on random $2$D $4\times 4$ $\mathrm{SU}(3)$ configurations, cross-check Table~\ref{tab:t1} and~\eqref{eq:1d-chiral-lim} via 64-point Gauss--Legendre Weyl quadrature, validate~\eqref{eq:grad-u1a} by central finite differences, and independently recompute all 22 JSON rows at 100-digit precision.
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit $1$D $\mathrm{SU}(2)$ dynamical $N_f = 1$ chiral condensate $\langle\bar{\Sigma}\rangle_{\mathrm{dyn}}$, universal chiral floor $2\langle\bar{\Sigma}\rangle_{\mathrm{dyn}}^2$, exact $\UA$ susceptibility $\langle\Delta_{\UA}\rangle_{\mathrm{dyn}}$, and thermodynamic limit $\Delta_\infty^{(1\mathrm{D})}(m)$ (Theorem~\ref{thm:1d-u1a}, outward-rounded to 6 decimals).}
+\label{tab:t1}
+\footnotesize
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$(N_\tau, m)$ & $\langle\bar{\Sigma}\rangle_{\mathrm{dyn}}$ & $2\langle\bar{\Sigma}\rangle_{\mathrm{dyn}}^2 \ge$ & $\langle\Delta_{\UA}\rangle_{\mathrm{dyn}}$ & $\Delta_\infty^{(1\mathrm{D})}(m)$ \\
+\midrule
+$(2, 1/4)$ & $[0.371134, 0.371135]$ & $0.275480$ & $[0.329896, 0.329897]$ & $[4.108838, 4.108839]$ \\
+$(2, 1/2)$ & $[0.599999, 0.600000]$ & $0.719999$ & $[0.799999, 0.800000]$ & $[2.146625, 2.146626]$ \\
+$(2, 1)$   & $[0.648648, 0.648649]$ & $0.841490$ & $[0.864864, 0.864865]$ & $[1.060660, 1.060661]$ \\
+$(2, 2)$   & $[0.443076, 0.443077]$ & $0.392634$ & $[0.393846, 0.393847]$ & $[0.402492, 0.402493]$ \\
+$(4, 1/4)$ & $[0.663906, 0.663907]$ & $0.881544$ & $[1.360933, 1.360934]$ & $[4.108838, 4.108839]$ \\
+$(4, 1/2)$ & $[0.840000, 0.840001]$ & $1.411200$ & $[1.760000, 1.760001]$ & $[2.146625, 2.146626]$ \\
+$(6, 1/4)$ & $[0.836574, 0.836575]$ & $1.399713$ & $[2.540794, 2.540795]$ & $[4.108838, 4.108839]$ \\
+$(6, 1/2)$ & $[0.886153, 0.886154]$ & $1.570537$ & $[2.067692, 2.067693]$ & $[2.146625, 2.146626]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit all-coupling $4$D ($d=4$) pointwise $\UA$ lower bound $\frac{2m^2}{(m^2+16)^2}$, spectral-gap restoration ceiling $\frac{2m^2}{(m^2+\lambda_0^2)^2}$, and universal upper cap $\frac{2}{m^2}$ (Theorem~\ref{thm:u1a-spectral}).}
+\label{tab:t2}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$m$ & $\lambda_0$ & $4$D floor $\ge$ & Gap ceiling $\le$ & Universal cap $\frac{2}{m^2} \le$ \\
+\midrule
+$1/10$ & $1/2$ & $0.000078$ & $0.295858$ & $200.000001$ \\
+$1/10$ & $1$   & $0.000078$ & $0.019606$ & $200.000001$ \\
+$1/5$  & $1/2$ & $0.000310$ & $0.951249$ & $50.000001$  \\
+$1/5$  & $1$   & $0.000310$ & $0.073965$ & $50.000001$  \\
+$1/2$  & $1$   & $0.001893$ & $0.320000$ & $8.000000$   \\
+$1$    & $1$   & $0.006920$ & $0.500000$ & $2.000000$   \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Certified 140-digit full dynamical $4$D $\mathrm{SU}(N)$ lattice QCD ($N_f = 2$ staggered flavors of mass $m$) Bakry--\'Emery $\UA$ variance, plaquette-covariance, and Herbst concentration rate $c_A = \frac{729 N m^6 \kappa_{\QCD}}{3125}$ (Theorem~\ref{thm:4d-u1a}).}
+\label{tab:t3}
+\footnotesize
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$N$ & $\gamma$ & $m$ & $\kappa_{\QCD} \ge$ & $V\Var(\Delta_{\UA}) \le$ & $V|\Cov(\Delta_{\UA}, \bar{P}_g)| \le$ & $c_A \ge$ \\
+\midrule
+$3$ & $1/200$ & $3$ & $0.695555$ & $0.001410$ & $0.051971$ & $354.860870$  \\
+$3$ & $1/100$ & $3$ & $0.335555$ & $0.002921$ & $0.107728$ & $171.194860$  \\
+$3$ & $1/100$ & $4$ & $0.467499$ & $0.000374$ & $0.032621$ & $1340.109619$ \\
+$3$ & $1/80$  & $4$ & $0.287499$ & $0.000607$ & $0.053045$ & $824.131583$  \\
+$4$ & $1/100$ & $3$ & $0.595555$ & $0.001235$ & $0.045523$ & $405.123379$  \\
+$4$ & $1/100$ & $4$ & $0.727500$ & $0.000180$ & $0.015722$ & $2780.548300$ \\
+$6$ & $1/100$ & $3$ & $1.115555$ & $0.000440$ & $0.016203$ & $1138.275763$ \\
+$8$ & $1/100$ & $3$ & $1.635555$ & $0.000225$ & $0.008289$ & $2225.155276$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  % Left panel: (a) 1D SU(2) Dynamical U(1)_A Susceptibility vs m (N_tau = 2, 4, 6 and N_tau -> infty)
+  \begin{scope}[xshift=0cm]
+    \draw[->] (0,0) -- (5.4,0) node[right] {\small $m$};
+    \draw[->] (0,0) -- (0,3.5) node[above] {\small $\langle\Delta_{\UA}\rangle_{\mathrm{dyn}}^{(1\mathrm{D})}$};
+    % x: m in [0, 2.0] -> [0, 5.0] (scale 2.5); y: [0, 4.4] -> [0, 3.3] (scale 0.75)
+    \foreach \mx/\lab in {0/0, 1.25/0.5, 2.5/1.0, 3.75/1.5, 5.0/2.0} {
+      \draw (\mx, 0.06) -- (\mx, -0.06) node[below, text height=1.6ex, text depth=0.3ex] {\scriptsize $\lab$};
+    }
+    \foreach \val/\lab in {0/0, 1/1, 2/2, 3/3, 4/4} {
+      \pgfmathsetmacro{\py}{\val * 0.75}
+      \draw (0.06, \py) -- (-0.06, \py) node[left] {\scriptsize $\lab$};
+    }
+    % Thermodynamic limit Delta_inf(m): m=0.25:4.109->3.082, m=0.35:3.005->2.254, m=0.5:2.147->1.610, m=0.75:1.448->1.086, m=1.0:1.061->0.796, m=1.5:0.625->0.469, m=2.0:0.402->0.302
+    \draw[dashed, black!75, thick]
+      plot[smooth] coordinates {(0.625, 3.082) (0.875, 2.254) (1.25, 1.610) (1.875, 1.086) (2.5, 0.796) (3.75, 0.469) (5.0, 0.302)};
+    % N_tau = 6: m=0:0, m=0.1:0.659->0.494, m=0.25:2.541->1.906, m=0.5:2.068->1.551, m=1.0:1.060->0.795, m=2.0:0.402->0.302
+    \draw[red!75!black, very thick]
+      plot[smooth] coordinates {(0, 0) (0.25, 0.494) (0.625, 1.906) (1.25, 1.551) (2.5, 0.795) (5.0, 0.302)};
+    \foreach \px/\py in {0.625/1.906, 1.25/1.551} {\fill[red!75!black] (\px, \py) circle (1.8pt);}
+    % N_tau = 4: m=0:0, m=0.25:1.361->1.021, m=0.5:1.760->1.320, m=1.0:1.051->0.788, m=2.0:0.402->0.302
+    \draw[blue!75!black, very thick]
+      plot[smooth] coordinates {(0, 0) (0.625, 1.021) (1.25, 1.320) (2.5, 0.788) (5.0, 0.302)};
+    \foreach \px/\py in {0.625/1.021, 1.25/1.320} {\fill[blue!75!black] (\px, \py) circle (1.8pt);}
+    % N_tau = 2: m=0:0, m=0.25:0.330->0.247, m=0.5:0.800->0.600, m=1.0:0.865->0.649, m=2.0:0.394->0.295
+    \draw[green!55!black, very thick]
+      plot[smooth] coordinates {(0, 0) (0.625, 0.247) (1.25, 0.600) (2.5, 0.649) (5.0, 0.295)};
+    \foreach \px/\py in {0.625/0.247, 1.25/0.600, 2.5/0.649, 5.0/0.295} {\fill[green!55!black] (\px, \py) circle (1.8pt);}
+    % Legend in upper-right whitespace
+    \draw[fill=white, draw=black!30] (2.15, 1.68) rectangle (5.38, 3.24);
+    \draw[dashed, black!75, thick] (2.28, 3.00) -- (2.68, 3.00);
+    \node[right, font=\scriptsize] at (2.72, 3.00) {$N_\tau \to \infty$ ($\Delta_\infty^{(1\mathrm{D})}$)};
+    \draw[red!75!black, very thick] (2.28, 2.62) -- (2.68, 2.62);
+    \node[right, font=\scriptsize] at (2.72, 2.62) {$N_\tau = 6$};
+    \draw[blue!75!black, very thick] (2.28, 2.24) -- (2.68, 2.24);
+    \node[right, font=\scriptsize] at (2.72, 2.24) {$N_\tau = 4$};
+    \draw[green!55!black, very thick] (2.28, 1.86) -- (2.68, 1.86);
+    \node[right, font=\scriptsize] at (2.72, 1.86) {$N_\tau = 2$};
+    \node[below, font=\footnotesize] at (2.6, -0.58) {(a) $1$D $\mathrm{SU}(2)$ $\UA$ Order of Limits};
+  \end{scope}
+
+  % Right panel: (b) 4D QCD Bakry-Emery U(1)_A Variance & Covariance Ceilings vs N (gamma=1/100, m=3)
+  \begin{scope}[xshift=7.4cm]
+    \draw[->] (0,0) -- (5.4,0) node[right] {\small $N$};
+    \draw[->] (0,0) -- (0,3.5) node[above] {\small $4$D Ceiling};
+    % x: N in [2.5, 8.5] -> [0, 5.0] via x = (N - 2.5) * 5/6
+    % y: [0, 0.12] -> [0, 3.0] via y = val * 25.0
+    \foreach \N/\lab in {3/3, 4/4, 6/6, 8/8} {
+      \pgfmathsetmacro{\nx}{(\N - 2.5) * 5.0 / 6.0}
+      \draw (\nx, 0.06) -- (\nx, -0.06) node[below, text height=1.6ex, text depth=0.3ex] {\scriptsize $\lab$};
+    }
+    \foreach \val/\lab in {0.0/0, 0.04/0.04, 0.08/0.08, 0.12/0.12} {
+      \pgfmathsetmacro{\py}{\val * 25.0}
+      \draw (0.06, \py) -- (-0.06, \py) node[left] {\scriptsize $\lab$};
+    }
+    % V|Cov(Delta, P_g)| ceiling: N=3:0.1077->2.693, N=4:0.0455->1.138, N=6:0.0162->0.405, N=8:0.0083->0.207
+    \draw[blue!75!black, very thick]
+      (0.417, 2.693) -- (1.250, 1.138) -- (2.917, 0.405) -- (4.583, 0.207);
+    \foreach \px/\py in {0.417/2.693, 1.250/1.138, 2.917/0.405, 4.583/0.207} {
+      \fill[blue!75!black] (\px, \py) circle (1.9pt);
+    }
+    % 20 * V Var(Delta) ceiling (scaled x20 for visibility): N=3:0.0584->1.460, N=4:0.0247->0.618, N=6:0.0088->0.220, N=8:0.0045->0.113
+    \draw[red!75!black, very thick, dashed]
+      (0.417, 1.460) -- (1.250, 0.618) -- (2.917, 0.220) -- (4.583, 0.113);
+    \foreach \px/\py in {0.417/1.460, 1.250/0.618, 2.917/0.220, 4.583/0.113} {
+      \fill[red!75!black] (\px, \py) circle (1.8pt);
+    }
+    % Legend in upper-right whitespace
+    \draw[fill=white, draw=black!30] (1.65, 2.10) rectangle (5.40, 3.12);
+    \draw[blue!75!black, very thick] (1.78, 2.84) -- (2.18, 2.84);
+    \node[right, font=\scriptsize] at (2.22, 2.84) {$V|\Cov(\Delta_{\UA}, \bar{P}_g)|$};
+    \draw[red!75!black, very thick, dashed] (1.78, 2.40) -- (2.18, 2.40);
+    \node[right, font=\scriptsize] at (2.22, 2.40) {$20\, V\Var(\Delta_{\UA})$};
+    \node[below, font=\footnotesize] at (2.6, -0.58) {(b) $4$D QCD $\UA$ Ceilings ($\gamma=\frac{1}{100}, m=3$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) Exact $1$D $\mathrm{SU}(2)$ dynamical $N_f=1$ $\UA$ susceptibility $\langle\Delta_{\UA}\rangle_{\mathrm{dyn}}^{(1\mathrm{D})}$ (Table~\ref{tab:t1}) illustrating non-commuting limits: $O(m^2) \to 0$ restoration at fixed $N_\tau \in \{2,4,6\}$ versus $1/m$ divergence of the thermodynamic limit $\Delta_\infty^{(1\mathrm{D})}(m)$ (dashed, Theorem~\ref{thm:1d-u1a}). (b) Volume-uniform $4$D dynamical QCD ($N_f=2$, $\gamma=1/100$, $m=3$, Table~\ref{tab:t3}) Bakry--\'Emery ceilings on $V|\Cov(\Delta_{\UA}, \bar{P}_g)|$ and $20\,V\Var(\Delta_{\UA})$ decaying at $O(N^{-2})$ large-$N$ rate (Theorem~\ref{thm:4d-u1a}).}
+\label{fig:u1a}
+\end{figure}
+
+\section{Scope and Limitations}
+\label{sec:scope}
+
+\begin{enumerate}
+  \item \textbf{Connected vs.\ disconnected scalar susceptibility:} Our $\Delta_{\UA} = \chi_\pi - \chi_\delta$ compares the connected pseudoscalar and connected scalar channels (standard for the isovector $\pi$--$\delta$ difference~\cite{Chandrasekharan1999,AokiFukayaTaniguchi2012}); flavor-singlet $\eta'$--$\sigma$ channels additionally contain disconnected quark-line diagrams.
+  \item \textbf{Finite lattice spacing and strong-coupling window:} Theorem~\ref{thm:4d-u1a} requires $\kappa_{\QCD} > 0$ ($\gamma < 1/48$, heavy staggered quark masses), whereas Theorem~\ref{thm:u1a-spectral} holds at every $\beta \ge 0$ and $m > 0$ in lattice units; restoring physical lattice spacing $a > 0$ ($\bar{\Sigma}_{\mathrm{phys}} = a^{-3}\bar{\Sigma}$, $\Delta_{\mathrm{phys}} = a^{-2}\Delta$), Eq.~\eqref{eq:u1a-nogo} carries an explicit cutoff factor $\Delta_{\mathrm{phys}} \ge 2a^4 \langle\bar{\Sigma}_{\mathrm{phys}}\rangle_\mu^2$. Establishing whether $\UA$ symmetry is restored at the physical continuum $4$D chiral transition or proving a continuum $4$D Yang--Mills mass gap remains completely open; no continuum mass-gap claim is made here.
+  \item \textbf{Staggered taste symmetry:} At finite lattice spacing, staggered fermions preserve a single exact $\mathrm{U}(1)_\epsilon$ chiral symmetry rather than full continuum $\mathrm{SU}(N_f)_L \times \mathrm{SU}(N_f)_R$, so $\Delta_{\UA}$ probes the staggered pseudoscalar--scalar taste-Goldstone difference.
+\end{enumerate}
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}

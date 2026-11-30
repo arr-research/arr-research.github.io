@@ -1,0 +1,362 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{hyperref}
+\usepackage[margin=1.0in]{geometry}
+\emergencystretch=1.5em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Ric}{Ric}
+\DeclareMathOperator{\Hess}{Hess}
+\DeclareMathOperator{\op}{op}
+\DeclareMathOperator{\HS}{HS}
+\DeclareMathOperator{\st}{st}
+\DeclareMathOperator{\clov}{clov}
+\DeclareMathOperator{\QCD}{QCD}
+\DeclareMathOperator{\YM}{YM}
+\DeclareMathOperator{\arsinh}{arsinh}
+\DeclareMathOperator{\dist}{dist}
+
+\title[Exact Bounds for Static-Quark and Heavy--Light $\mathrm{SU}(N)$ Lattice QCD]{Exact Non-Perturbative Bounds for Static-Quark and Heavy--Light $\mathrm{SU}(N)$ Lattice QCD: Heavy-Quark Spin Symmetry, Murnaghan--Nakayama Finite-Temperature $B$-Meson Correlators, and $4$D Bakry--\'Emery Controls}
+
+\author{Llu\'is Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\email{\href{https://airr.science/papers/ARR-2026-5DY916N9X09TJANK/}{https://airr.science/papers/ARR-2026-5DY916N9X09TJANK/}}
+
+\date{November 30, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish three cluster-expansion-free, rigorous non-perturbative theorems for Eichten--Hill static-quark and heavy--light $\mathrm{SU}(N)$ lattice QCD ($N \ge 2$) on even periodic tori $\Lambda = \mathbb{T}_{N_\tau}\times\mathbb{T}_L^{d-1}$.
+First, at \emph{every} gauge coupling $\beta > 0$, we prove exact pointwise heavy-quark spin symmetry $C_{B^*, k}(t; U) = C_B(t; U)$ ($k \in \{1, 2, 3\}$) on every gauge configuration $U \in \mathrm{SU}(N)^{|E|}$, establish the all-field $3$D spatial clover chromomagnetic operator bound $\|\vec{\sigma}\cdot\vec{B}_{\clov}\|_{\op} \le 3$ controlling $O(1/M_Q)$ hyperfine perturbations by $3|c_B|/M_Q$, and derive zero-boundary-artifact periodic Combes--Thomas static-light $B$-meson and $\Lambda_b$-baryon binding-energy floors $E_B^{\st} \ge \arsinh(m_q)$, $E_{\Lambda_b}^{\st} \ge (N - 1)\arsinh(m_q)$ (staggered) and $E_B^{\mathrm{W}} \ge \ln(1 + m_q)$, $E_{\Lambda_b}^{\mathrm{W}} \ge (N - 1)\ln(1 + m_q)$ (Wilson).
+Second, on a finite periodic $1$D circle $\mathbb{T}_{N_\tau}$ with $\mathrm{SU}(N)$ Polyakov holonomy $W$, we prove that the static-light Wilson $B$-meson correlator admits the exact winding expansion $\sum_{\ell=0}^\infty (1 + m_q)^{-(t + 1 + \ell N_\tau)}\Tr(W^\ell)$. Applying the Murnaghan--Nakayama rule to the $\mathrm{SU}(N)$ Haar integral $\int_{\mathrm{SU}(N)} \Tr(W^\ell)\,dW = N\delta_{\ell, 0} + (-1)^{N-1}\delta_{\ell, N}$ yields the exact two-term closed-form finite-temperature correlator $\langle C_B^{(1\mathrm{D}, N_\tau),\mathrm{W}}(t; m_q)\rangle_{\mathrm{Haar}} = N(1 + m_q)^{-(t + 1)} + (-1)^{N-1}(1 + m_q)^{-(t + 1 + N N_\tau)}$, demonstrating that all higher windings $\ell \notin \{0, N\}$ cancel identically while the unique thermal wrap-around is a signed baryonic $N$-winding mode with sign $(-1)^{N-1}$.
+Third, for full dynamical $4$D $\mathrm{SU}(N)$ staggered QCD on $\mathbb{T}_{N_\tau}\times\mathbb{T}_L^3$ ($N_\tau, L \ge 4$ even), Bakry--\'Emery curvature $\kappa_{\QCD} = N(\frac{1}{2} - 24\gamma) - N_f(\frac{1}{m_q} + \frac{1}{2m_q^2}) > 0$ proves $O(N^{-2})$ variance suppression for both the normalized static-light $B$-meson correlator $\mathcal{B}_t$ and the local Polyakov loop $\mathcal{P}_{\mathbf{x}}$, alongside $O(N^{-2})$ heavy-light--Polyakov covariance control $|\Cov(\mathcal{B}_t, \mathcal{P}_{\mathbf{x}})|$.
+All $22$ benchmark entries across Tables~\ref{tab:hl_floors}--\ref{tab:be4d_hl} are certified in $140$-digit outward-rounded interval arithmetic, independently tested ($4/4$ \texttt{pytest}), and verified in a standalone zero-import, zero-axiom Lean~4.36.0 arithmetic kernel.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+Heavy Quark Effective Theory (HQET) on the lattice---formulated in the static limit by Eichten and Hill~\cite{EichtenHill1990,EichtenHill1990mag}---replaces a heavy quark ($b$-quark) propagator by a temporal Wilson line, exposing heavy-quark spin symmetry (HQSS) ($M_{B^*} = M_B$ as $M_Q \to \infty$)~\cite{IsgurWise1989} and systematically organizing $1/M_Q$ chromomagnetic hyperfine splittings~\cite{Sommer2015HQET}. Despite the central role of static-light $B$ mesons and $\Lambda_b$ baryons in precision flavor physics, rigorous cluster-expansion-free bounds on static-light binding energies, exact finite-temperature $\mathrm{SU}(N)$ Haar winding cancellations, and dynamical $4$D Bakry--\'Emery fluctuation controls~\cite{BakryEmery1985,BakryGentilLedoux2014} have remained largely unformalized.
+
+In this paper we establish three self-contained non-perturbative theorems for static-quark and heavy--light $\mathrm{SU}(N)$ lattice QCD ($N \ge 2$):
+\begin{enumerate}
+  \item \textbf{Pointwise HQSS, $3$D clover chromomagnetic bound, and all-coupling $B$/$\Lambda_b$ binding-energy floors (Theorem~\ref{thm:hl_floors}):} At \emph{every} coupling $\beta > 0$, we prove $C_{B^*, k}(t; U) = C_B(t; U)$ pointwise on every gauge configuration $U$, establish $\|\vec{\sigma}\cdot\vec{B}_{\clov}\|_{\op} \le 3$ (bounding the $O(1/M_Q)$ chromomagnetic insertion norm by $3|c_B|/M_Q$), and prove sharp all-coupling Combes--Thomas~\cite{CombesThomas1973} binding-energy floors $E_B^{\st} \ge \arsinh(m_q)$, $E_{\Lambda_b}^{\st} \ge (N - 1)\arsinh(m_q)$ and $E_B^{\mathrm{W}} \ge \ln(1 + m_q)$, $E_{\Lambda_b}^{\mathrm{W}} \ge (N - 1)\ln(1 + m_q)$.
+  \item \textbf{Exact $1$D Murnaghan--Nakayama finite-temperature $\mathrm{SU}(N)$ $B$-meson correlator (Theorem~\ref{thm:mn_1d}):} On $\mathbb{T}_{N_\tau}$ at $\beta = 0$, the exact Haar-averaged static-light Wilson correlator collapses via the Murnaghan--Nakayama rule~\cite{Macdonald1995} to two exact terms: $\langle C_B^{(1\mathrm{D}, N_\tau),\mathrm{W}}(t; m_q)\rangle_{\mathrm{Haar}} = N(1 + m_q)^{-(t+1)} + (-1)^{N-1}(1 + m_q)^{-(t+1+N N_\tau)}$, exposing exact baryonic $N$-winding thermal shifts with fermionic sign $(-1)^{N-1}$.
+  \item \textbf{$4$D dynamical Bakry--\'Emery heavy-light fluctuation and Polyakov covariance controls (Theorem~\ref{thm:be4d_hl}):} Self-contained derivations of $\Ric_{\mathrm{SU}(N)} = \frac{N}{2}I$, $|\Hess S_W| \le 24\gamma N\|X\|_{\HS}^2$, and staggered fermion Hessians establish $\kappa_{\QCD} > 0$, proving $O(N^{-2})$ variance ceilings for $\mathcal{B}_t$ and $\mathcal{P}_{\mathbf{x}}$ and $O(N^{-2})$ static-light--Polyakov covariance control $|\Cov(\mathcal{B}_t, \mathcal{P}_{\mathbf{x}})|$.
+\end{enumerate}
+
+All $22$ benchmark entries across Tables~\ref{tab:hl_floors}--\ref{tab:be4d_hl} are certified in $140$-digit outward-rounded interval arithmetic (\texttt{mpmath.iv} with \texttt{mp.mp.dps = 140} and \texttt{mp.iv.dps = 140}, zero black-box special functions, zero quadrature), cross-checked via independent tests ($4/4$ \texttt{pytest} passing), and their $10^{12}$-scaled integer inequalities are mechanically verified in a standalone zero-import, zero-axiom Lean~4.36.0 arithmetic kernel (\texttt{StaticLightHqetCerts.lean})~\cite{deMoura2021Lean4}.
+
+\section{Pointwise HQSS, Chromomagnetic Bound, and All-Coupling Mass Floors}
+\label{sec:hl_floors}
+
+Let $\Lambda = \mathbb{T}_{N_\tau}\times\mathbb{T}_L^{d-1}$ ($d \ge 1$, $N_\tau, L \ge 2$ even, $V = |\Lambda|$, $|E| = dV$ coordinate link variables $(x, \mu)$, one per undirected lattice edge) carry $\mathrm{SU}(N)$ gauge links $U_e$ with normalized product Haar probability measure $dU$ and Wilson gauge action $S_W(U) := \frac{\beta}{N}\sum_p \RePart\Tr(I_N - U_p)$~\cite{Wilson1974}. Define the forward temporal Wilson line $W_0(t; \mathbf{x}; U) := \prod_{\tau=0}^{t-1} U_{((\tau, \mathbf{x}), 0)} \in \mathrm{SU}(N)$ (ordered left-to-right from $\tau = 0$ to $\tau = t - 1$), so that under gauge transformations $U_{(x, \mu)} \mapsto g(x) U_{(x, \mu)} g(x + \hat{\mu})^\dagger$, its adjoint $W_0(t; \mathbf{x}; U)^\dagger = U_{((t-1, \mathbf{x}), 0)}^\dagger \cdots U_{((0, \mathbf{x}), 0)}^\dagger$ transforms covariantly as $g(t, \mathbf{x}) W_0(t; \mathbf{x}; U)^\dagger g(0, \mathbf{x})^\dagger$. The Eichten--Hill static quark propagator~\cite{EichtenHill1990} for $t \in \{1, \dots, N_\tau - 1\}$ is
+\begin{equation}
+\label{eq:eh_prop}
+  G_Q\bigl((t, \mathbf{x}), (0, \mathbf{0}); U\bigr) := \delta_{\mathbf{x}, \mathbf{0}}\,\bigl(P_0^+ \otimes W_0(t; \mathbf{0}; U)^\dagger\bigr), \qquad P_0^+ := \frac{1}{2}\bigl(I_{n_s} + \gamma_0\bigr).
+\end{equation}
+Couple $G_Q$ to light quarks of bare mass $m_q > 0$, either staggered ($n_s = 1$, $D_{\st}(U; m_q) := m_q I + \frac{1}{2}\sum_{\mu=0}^{d-1}\eta_\mu(U_\mu T_\mu - T_\mu^\dagger U_\mu^\dagger)$ with $\eta_\mu(x) = (-1)^{\sum_{\nu < \mu} x_\nu}$~\cite{KogutSusskind1975}) or $r = 1$ Wilson ($D_W(U; m_q) := (m_q + d)I - \sum_{\mu=0}^{d-1}(P_\mu^- U_\mu T_\mu + P_\mu^+ T_\mu^\dagger U_\mu^\dagger)$, $P_\mu^\pm = \frac{1}{2}(I_{n_s} \pm \gamma_\mu)$, with $n_s = 2^{\lceil d/2\rceil}$ Euclidean spinor components: $n_s = 4$ in $d = 4$ with Hermitian $\{\gamma_\mu, \gamma_\nu\} = 2\delta_{\mu\nu}I_4$, $\gamma_5 = \gamma_0\gamma_1\gamma_2\gamma_3$, and $n_s = 2$ in $d = 1$ with $\gamma_0 = \sigma_1$, $\gamma_5^{(1\mathrm{D})} = \sigma_3$). Writing $x_t := (t, \mathbf{0})$ and $x_0 := (0, \mathbf{0})$, define the gauge-invariant static-light pseudoscalar $B$ and spatial vector $B^*_k$ ($k \in \{1, 2, 3\}$ in $d = 4$) Wilson correlators
+\begin{align}
+\label{eq:B_Bstar_def}
+  C_B^{\mathrm{W}}(t; U) &:= \Tr\!\bigl[\gamma_5\, G_Q(x_t, x_0; U)\, \gamma_5\, G_q^{\mathrm{W}}(x_0, x_t; U)\bigr], \\
+  C_{B^*, k}^{\mathrm{W}}(t; U) &:= \Tr\!\bigl[\gamma_k\, G_Q(x_t, x_0; U)\, \gamma_k\, G_q^{\mathrm{W}}(x_0, x_t; U)\bigr], \nonumber
+\end{align}
+the staggered static-light $B$-meson correlator $C_B^{\st}(t; U) := \Tr_{\mathrm{col}}\bigl[W_0(t; \mathbf{0}; U)^\dagger\, G_q^{\st}(x_t, x_0; U)^\dagger\bigr]$, and the color-singlet heavy--light baryon ($\Lambda_b = Q q^{N-1}$) correlators formed by contracting one static line $W_0(t; \mathbf{0}; U)^\dagger$ with $N - 1$ light propagators (explicitly, in the staggered sector, $C_{\Lambda_b}^{\st}(t; U) := \frac{1}{(N-1)!}\epsilon_{a_1\cdots a_N}\epsilon_{b_1\cdots b_N} (W_0^\dagger)_{a_1 b_1}\prod_{j=2}^N (G_q^{\st}(x_t, x_0))_{a_j b_j}$, and identically for a fixed unit spinor projection $(v^\dagger \otimes I_N) G_q^{\mathrm{W}}(x_t, x_0)(v \otimes I_N)$ in the Wilson sector). In $d = 4$, define the $3$D spatial clover chromomagnetic operator $\mathcal{O}_{\mathrm{mag}}(x; U) := \frac{c_B}{2 M_Q}\sum_{k=1}^3 \sigma_k \otimes B_k^{\clov}(x; U)$ where $B_k^{\clov} := \frac{1}{2}\epsilon_{kij} F_{ij}^{\clov}$ and $F_{ij}^{\clov} := \frac{1}{8i}(Q_{ij} - Q_{ij}^\dagger)$ is the Hermitian four-plaquette clover average in the spatial $(i, j)$ plane~\cite{EichtenHill1990mag}. Effective static-light binding energies are defined by $E_{\mathcal{O}} := \liminf_{t \to \infty}\liminf_{N_\tau \to \infty}\bigl(-\frac{1}{t}\ln|\langle C_{\mathcal{O}}(t)\rangle|\bigr)$.
+
+\begin{theorem}[Pointwise HQSS, $3$D chromomagnetic bound, and all-coupling $B$/$\Lambda_b$ mass floors]
+\label{thm:hl_floors}
+Let $d \ge 1$, $N \ge 2$, $N_\tau, L \ge 2$ even, $\beta > 0$, $m_q > 0$, and let $\langle\cdot\rangle$ denote expectation under any positive gauge--fermion measure $d\mu(U) \propto e^{-S_W(U)} w_{\mathrm{f}}(U)\,dU$ ($w_{\mathrm{f}}(U) > 0$).
+\begin{enumerate}
+  \item \textbf{Exact pointwise heavy-quark spin symmetry ($d = 4$):} For \textbf{every} gauge configuration $U \in \mathrm{SU}(N)^{|E|}$, every $t \in \{1, \dots, N_\tau - 1\}$, and every spatial polarization $k \in \{1, 2, 3\}$,
+  \begin{equation}
+  \label{eq:hqss_exact}
+    C_{B^*, k}^{\mathrm{W}}(t; U) \;=\; C_B^{\mathrm{W}}(t; U) \;=\; \Tr\!\Bigl[\bigl(P_0^+ \otimes W_0(t; \mathbf{0}; U)^\dagger\bigr)\,G_q^{\mathrm{W}}(x_t, x_0; U)^\dagger\Bigr],
+  \end{equation}
+  implying exact all-coupling degeneracy $E_{B^*}^{\mathrm{W}} = E_B^{\mathrm{W}}$ in the static limit $M_Q \to \infty$.
+  \item \textbf{All-field $3$D spatial clover chromomagnetic operator bound ($d = 4$):} Uniformly over every $U \in \mathrm{SU}(N)^{|E|}$ and site $x \in \Lambda$,
+  \begin{equation}
+  \label{eq:mag_norm}
+    \Bigl\|\sum_{k=1}^3 \sigma_k \otimes B_k^{\clov}(x; U)\Bigr\|_{\op} \;\le\; 3, \qquad \bigl\|\mathcal{O}_{\mathrm{mag}}(x; U)\bigr\|_{\op} \;\le\; \frac{3|c_B|}{2 M_Q},
+  \end{equation}
+  so the spin-triplet vs.\ spin-singlet $O(1/M_Q)$ chromomagnetic hyperfine Hamiltonian splitting obeys $|\Delta E_{\mathrm{hyp}}^{(1)}| \le 3|c_B|/M_Q$ at every coupling $\beta > 0$.
+  \item \textbf{Sharp all-coupling $B$-meson and $\Lambda_b$-baryon Combes--Thomas mass floors:} Writing $t_p := \dist_{\mathbb{T}_{N_\tau}}(t, 0)$, uniformly over every $U \in \mathrm{SU}(N)^{|E|}$ and every $\beta > 0$,
+  \begin{align}
+  \label{eq:hl_floors_val}
+    E_B^{\st} &\ge \arsinh(m_q), \qquad E_{\Lambda_b}^{\st} \ge (N - 1)\arsinh(m_q), \\
+    E_B^{\mathrm{W}} &\ge \ln(1 + m_q), \qquad E_{\Lambda_b}^{\mathrm{W}} \ge (N - 1)\ln(1 + m_q), \nonumber
+  \end{align}
+  with the staggered Combes--Thomas lower bounds strictly exceeding the Wilson lower bounds ($E_B^{\st,\mathrm{lb}} := \arsinh(m_q) > \ln(1 + m_q) =: E_B^{\mathrm{W},\mathrm{lb}}$ and $E_{\Lambda_b}^{\st,\mathrm{lb}} > E_{\Lambda_b}^{\mathrm{W},\mathrm{lb}}$) for all $m_q > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), Wilson $\gamma_5$-Hermiticity gives $G_q^{\mathrm{W}}(x_0, x_t; U) = \gamma_5 G_q^{\mathrm{W}}(x_t, x_0; U)^\dagger \gamma_5$. Substituting into~\eqref{eq:B_Bstar_def} and using $\gamma_5^2 = I_4$ yields $C_B^{\mathrm{W}}(t; U) = \Tr[\gamma_5 G_Q \gamma_5^2 G_q^\dagger \gamma_5] = \Tr[G_Q G_q^\dagger]$. For $k \in \{1, 2, 3\}$, $\{\gamma_k, \gamma_0\} = 0$ and $\{\gamma_0, \gamma_5\} = 0$ give $\gamma_5\gamma_k P_0^+ \gamma_k \gamma_5 = \gamma_5 P_0^- \gamma_5 = P_0^+$, so $C_{B^*, k}^{\mathrm{W}}(t; U) = \Tr[\gamma_5 \gamma_k (P_0^+ \otimes W_0^\dagger) \gamma_k \gamma_5 G_q^\dagger] = \Tr[(P_0^+ \otimes W_0^\dagger) G_q^\dagger] = C_B^{\mathrm{W}}(t; U)$, proving~\eqref{eq:hqss_exact}.
+
+For part~(2), each spatial clover sum $Q_{ij}$ averages $4$ unitary plaquettes, so $\|F_{ij}^{\clov}\|_{\op} = \frac{1}{8}\|Q_{ij} - Q_{ij}^\dagger\|_{\op} \le 1$. Since $\|\sigma_k\|_{\op} = 1$, the triangle inequality over $k = 1, 2, 3$ proves $\|\sum_{k=1}^3 \sigma_k \otimes B_k^{\clov}\|_{\op} \le 3$ and~\eqref{eq:mag_norm}; consequently the difference between spin-triplet and spin-singlet first-order expectation values obeys $|\langle B^*|\mathcal{O}_{\mathrm{mag}}|B^*\rangle - \langle B|\mathcal{O}_{\mathrm{mag}}|B\rangle| \le 2\|\mathcal{O}_{\mathrm{mag}}\|_{\op} \le 3|c_B|/M_Q$.
+
+For part~(3), writing $x = (\tau, \mathbf{x})$ and conjugating $D_{\st}$ and $D_W$ by the periodic triangle weight $(\Omega_\alpha\psi)(\tau, \mathbf{x}) := e^{\alpha\dist_{\mathbb{T}_{N_\tau}}(\tau, 0)}\psi(\tau, \mathbf{x})$ (as in~\cite{CombesThomas1973}) yields the zero-boundary-artifact all-field propagator bounds $\|G_q^{\st}(x_t, x_0; U)\|_{\op} \le e^{-\alpha t_p}/(m_q - \sinh\alpha)$ ($\forall\alpha \in (0, \arsinh m_q)$) and $\|G_q^{\mathrm{W}}(x_t, x_0; U)\|_{\op} \le e^{-\alpha t_p}/(m_q + 1 - e^\alpha)$ ($\forall\alpha \in (0, \ln(1 + m_q))$). Since $W_0(t; \mathbf{0}; U)^\dagger$ is unitary, $|C_B^{\st}(t; U)| \le N\|G_q^{\st}(x_t, x_0)\|_{\op}$ and $|C_B^{\mathrm{W}}(t; U)| \le \frac{n_s N}{2}\|G_q^{\mathrm{W}}(x_t, x_0)\|_{\op}$. For $\Lambda_b$, Laplace expansion along row $a_1$ expresses $C_{\Lambda_b}(t; U) = \sum_{a_1=1}^N \det M^{(a_1)}$, where the $N\times N$ matrix $M^{(a_1)}$ has row $a_1$ taken from $W_0^\dagger$ (unit $\ell_2$-norm) and the remaining $N - 1$ rows from $G_q(x_t, x_0)$ (each of $\ell_2$-norm $\le \|G_q(x_t, x_0)\|_{\op}$); applying Hadamard's determinant inequality to each of the $N$ terms yields $|C_{\Lambda_b}(t; U)| \le N\|G_q(x_t, x_0)\|_{\op}^{N-1}$ pointwise for every $U$. Averaging over $d\mu(U) > 0$, taking $N_\tau \to \infty$, $t \to \infty$, and $\alpha \uparrow \arsinh(m_q)$ or $\ln(1 + m_q)$ proves~\eqref{eq:hl_floors_val}.
+\end{proof}
+
+\section{Exact $1$D Murnaghan--Nakayama Finite-Temperature $B$-Meson Correlator}
+\label{sec:mn_1d}
+
+Consider the $1$D finite-temperature periodic circle $\mathbb{T}_{N_\tau}$ ($N_\tau \ge 2$ even) carrying $\mathrm{SU}(N)$ temporal links $U_0(0), \dots, U_0(N_\tau - 1)$ with Polyakov holonomy $W := \prod_{\tau=0}^{N_\tau-1} U_0(\tau) \in \mathrm{SU}(N)$, coupled to an Eichten--Hill static quark~\eqref{eq:eh_prop} and a $1$D $r = 1$ Wilson light quark ($n_s = 2$, $\gamma_0 = \sigma_1$, $D_W(U; m_q) = (m_q + 1)I - P_0^- U_0 T_0 - P_0^+ T_0^\dagger U_0^\dagger$).
+
+\begin{theorem}[Exact finite-temperature $1$D $\mathrm{SU}(N)$ static-light correlator via Murnaghan--Nakayama]
+\label{thm:mn_1d}
+Let $N \ge 2$, $N_\tau \ge 2$, $m_q > 0$, and $t \in \{1, \dots, N_\tau - 1\}$.
+\begin{enumerate}
+  \item \textbf{Exact single-configuration winding expansion:} For every gauge configuration $U \in \mathrm{SU}(N)^{N_\tau}$ with Polyakov loop $W = \prod_{\tau=0}^{N_\tau-1} U_0(\tau)$ (eigenvalues $e^{i\phi_1}, \dots, e^{i\phi_N}$),
+  \begin{equation}
+  \label{eq:cb_winding}
+    C_B^{(1\mathrm{D}, N_\tau),\mathrm{W}}(t; U, m_q) \;=\; \sum_{j=1}^N \frac{(1 + m_q)^{-(t + 1)}}{1 - (1 + m_q)^{-N_\tau} e^{i\phi_j}} \;=\; \sum_{\ell=0}^\infty \frac{\Tr(W^\ell)}{(1 + m_q)^{t + 1 + \ell N_\tau}}.
+  \end{equation}
+  \item \textbf{Exact two-term $\mathrm{SU}(N)$ Haar average:} Integrating~\eqref{eq:cb_winding} over normalized Haar measure on $\mathrm{SU}(N)^{N_\tau}$ ($\beta = 0$) cancels every winding $\ell \notin \{0, N\}$ identically, yielding the exact two-term closed-form identity
+  \begin{equation}
+  \label{eq:cb_mn_exact}
+    \bigl\langle C_B^{(1\mathrm{D}, N_\tau),\mathrm{W}}(t; m_q)\bigr\rangle_{\mathrm{SU}(N),\,\mathrm{Haar}} \;=\; \frac{N}{(1 + m_q)^{t + 1}} \;+\; \frac{(-1)^{N - 1}}{(1 + m_q)^{t + 1 + N N_\tau}}.
+  \end{equation}
+  In particular, as $N_\tau \to \infty$ the correlator approaches $N(1 + m_q)^{-(t + 1)} = \frac{N}{1 + m_q} e^{-t\ln(1 + m_q)}$, saturating the Wilson binding-energy floor $E_B^{\mathrm{W}} \ge \ln(1 + m_q)$ of Theorem~\ref{thm:hl_floors} identically, while the finite-temperature correction is an exact baryonic $N$-winding mode with alternating fermionic sign $(-1)^{N - 1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), by gauge invariance of $C_B^{(1\mathrm{D}, N_\tau),\mathrm{W}}(t; U, m_q)$ we may gauge-fix to uniform diagonal links $U_0(\tau) = \operatorname{diag}(e^{i\phi_1/N_\tau}, \dots, e^{i\phi_N/N_\tau})$. In the $P_0^+$ spinor sector ($\Tr_{\mathrm{spin}}(P_0^+) = 1$), discrete Fourier transform over $k_n = \frac{2\pi n}{N_\tau}$ gives, with $a := 1 + m_q > 1$,
+\begin{align*}
+  G_q^{\mathrm{W}}(t, 0; U)_{jj}\big|_{P_0^+} &= \frac{1}{N_\tau}\sum_{n=0}^{N_\tau - 1} \frac{e^{i k_n t}}{a - e^{-i(k_n + \phi_j/N_\tau)}} = \sum_{\ell=0}^\infty a^{-(t + 1 + \ell N_\tau)} e^{-i(t + \ell N_\tau)\phi_j/N_\tau} \\
+  &= e^{-i t \phi_j/N_\tau}\frac{a^{-(t + 1)}}{1 - a^{-N_\tau} e^{-i\phi_j}}.
+\end{align*}
+Taking the adjoint flips the phase to $e^{+i t \phi_j/N_\tau}/(1 - a^{-N_\tau} e^{+i\phi_j})$, and multiplying by $W_0(t; U)^\dagger_{jj} = e^{-i t \phi_j/N_\tau}$ cancels the $t$-dependent phase identically, proving~\eqref{eq:cb_winding}.
+
+For part~(2), the Haar pushforward of $W = \prod_{\tau=0}^{N_\tau-1} U_0(\tau)$ is the normalized Haar measure $dW$ on $\mathrm{SU}(N)$. Because the series~\eqref{eq:cb_winding} converges uniformly ($a^{-N_\tau} < 1$), we integrate term-by-term. Each power sum $p_\ell(W) := \Tr(W^\ell)$ ($\ell \ge 1$) expands in Schur polynomials $s_\lambda(W)$ via the Murnaghan--Nakayama rule~\cite{Macdonald1995} over all hooks of size $\ell$:
+\[
+  p_\ell(W) \;=\; \sum_{r=0}^{\min(\ell - 1,\, N - 1)} (-1)^r\, s_{(\ell - r,\, 1^r)}(W).
+\]
+On $\mathrm{SU}(N)$, an irreducible representation indexed by a partition $\lambda$ with $\le N$ rows is trivial if and only if $\lambda$ is a rectangle of height $N$ (since $s_{(1^N)}(W) = \det W = 1$). A hook $(\ell - r, 1^r)$ has height $r + 1 \le N$ and at most one column of height $> 1$, so it is a height-$N$ rectangle if and only if $\ell = N$ and $r = N - 1$, where it equals $(-1)^{N - 1} s_{(1^N)}(W) = (-1)^{N - 1}$. By Schur orthogonality, $\int_{\mathrm{SU}(N)} \Tr(W^\ell)\,dW = N\delta_{\ell, 0} + (-1)^{N - 1}\delta_{\ell, N}$, proving~\eqref{eq:cb_mn_exact}.
+\end{proof}
+
+\section{$4$D Dynamical Bakry--\'Emery Heavy-Light Fluctuation Controls}
+\label{sec:be4d_hl}
+
+We now control the full dynamical $4$D $\mathrm{SU}(N)$ staggered lattice QCD probability measure $d\mu_{\QCD}(U) \propto e^{-S_W(U) - S_{\mathrm{f}}(U)}\,dU$ on $\Lambda = \mathbb{T}_{N_\tau}\times\mathbb{T}_L^3$ ($N_\tau, L \ge 4$ even), where $S_{\mathrm{f}}(U) := -N_f\ln\det D_{\st}(U; m_q)$ ($N_f \ge 1$, $m_q > 0$). Define the normalized static-light $B$-meson correlator $\mathcal{B}_t(U) := \frac{1}{N}\RePart\Tr_{\mathrm{col}}\bigl(W_0(t; \mathbf{0}; U)^\dagger G_q^{\st}(x_t, x_0; U)^\dagger\bigr)$ ($t \in \{1, \dots, N_\tau - 1\}$) and the normalized local Polyakov loop $\mathcal{P}_{\mathbf{x}}(U) := \frac{1}{N}\RePart\Tr W_0(N_\tau; \mathbf{x}; U)$.
+
+\begin{theorem}[$4$D dynamical Bakry--\'Emery heavy-light variance and Polyakov covariance controls]
+\label{thm:be4d_hl}
+Let $\Lambda = \mathbb{T}_{N_\tau}\times\mathbb{T}_L^3$ ($N_\tau, L \ge 4$ even), $N \ge 2$, $\gamma := \beta/N^2 > 0$, $m_q > 0$, $N_f \ge 1$, and $t \in \{1, \dots, N_\tau - 1\}$ with $t_p := \dist_{\mathbb{T}_{N_\tau}}(t, 0)$. Define
+\begin{equation}
+\label{eq:k_qcd_hl}
+  \kappa_{\YM}(N, \gamma) := N\!\left(\frac{1}{2} - 24\gamma\right), \qquad \kappa_{\QCD}(N, \gamma, m_q, N_f) := \kappa_{\YM}(N, \gamma) - N_f\!\left(\frac{1}{m_q} + \frac{1}{2m_q^2}\right),
+\end{equation}
+and the periodic Combes--Thomas propagator envelope $G_{\mathrm{env}}(t_p, m_q) := \min\!\bigl(m_q^{-1},\, e^{-\alpha_* t_p}/(m_q - \sinh\alpha_*)\bigr)$ at $\alpha_* := \frac{1}{2}\arsinh(m_q)$, together with $\Lambda_t(m_q) := \sqrt{t}\,G_{\mathrm{env}}(t_p, m_q) + (\sqrt{2}\,m_q^2)^{-1}$. Whenever $\kappa_{\QCD} > 0$, uniformly in spatial volume $L^3$:
+\begin{enumerate}
+  \item Under the bi-invariant Hilbert--Schmidt metric $\langle X, Y\rangle_{\HS} = \sum_{e\in E}\Tr(X_e^\dagger Y_e)$ on $\mathrm{SU}(N)^{|E|}$, $\Ric + \Hess(S_W + S_{\mathrm{f}}) \ge \kappa_{\QCD}\,I$, so $\mu_{\QCD}$ satisfies $\mathrm{LSI}(\kappa_{\QCD})$ and Poincar\'e spectral gap $\lambda_1 \ge \kappa_{\QCD}$.
+  \item The static-light $B$-meson variance, local Polyakov-loop variance, and heavy-light--Polyakov covariance obey
+  \begin{align}
+  \label{eq:be4d_hl_bounds}
+    \Var_{\mu_{\QCD}}\bigl(\mathcal{B}_t\bigr) &\;\le\; \frac{\Lambda_t(m_q)^2}{N\,\kappa_{\QCD}} \;=\; O(N^{-2}), \qquad \Var_{\mu_{\QCD}}\bigl(\mathcal{P}_{\mathbf{x}}\bigr) \;\le\; \frac{N_\tau}{N\,\kappa_{\QCD}} \;=\; O(N^{-2}), \\
+    \bigl|\Cov_{\mu_{\QCD}}\bigl(\mathcal{B}_t, \mathcal{P}_{\mathbf{x}}\bigr)\bigr| &\;\le\; \frac{\Lambda_t(m_q)\sqrt{N_\tau}}{N\,\kappa_{\QCD}} \;=\; O(N^{-2}). \nonumber
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), under $\langle X, Y\rangle_{\HS} = \Tr(X^\dagger Y) = -\Tr(XY)$ on each $\mathfrak{su}(N)$ link factor, the Killing form is $B(X, Y) = 2N\Tr(XY) = -2N\langle X, Y\rangle_{\HS}$, giving $\Ric_{\mathrm{SU}(N)}(X, X) = -\frac{1}{4}B(X, X) = \frac{N}{2}\|X\|_{\HS}^2$. Along bi-invariant geodesics $U_e(s) = U_e e^{s X_e}$ ($\|X\|_{\HS} = 1$, $X_e^\dagger = -X_e$), each plaquette gives $|\Hess_p S_W| \le \frac{\beta}{N}(\sum_{j=1}^4 \|X_{e_j}\|_{\HS})^2 \le 4\gamma N\sum_{e\in\partial p}\|X_e\|_{\HS}^2$; summing over $6$ plaquettes per link in $d = 4$ yields $|\Hess S_W| \le 24\gamma N\|X\|_{\HS}^2$. For each staggered flavor, $N_\tau, L \ge 4$ makes all directed edge blocks disjoint, giving $\|D_{\st}'\|_{\HS}^2 = \frac{1}{2}\|X\|_{\HS}^2$ and $\|D_{\st}''\|_1 \le \|X\|_{\HS}^2$, so $|\Hess S_{\mathrm{f}}| \le N_f(\frac{1}{m_q} + \frac{1}{2m_q^2})\|X\|_{\HS}^2$ and $\Ric + \Hess(S_W + S_{\mathrm{f}}) \ge \kappa_{\QCD}\,I > 0$, establishing $\mathrm{LSI}(\kappa_{\QCD})$~\cite{BakryEmery1985,BakryGentilLedoux2014}.
+
+For part~(2), differentiating $\mathcal{B}_t(U) = \frac{1}{N}\RePart\Tr_{\mathrm{col}}(W_0(t)^\dagger G_q^{\st}(x_t, x_0)^\dagger)$ along $\|X\|_{\HS} = 1$ gives two terms. First, differentiating the $t$ temporal links in $W_0(t)^\dagger$ produces $t$ products of unitary factors times $G_q^{\st}(x_t, x_0)^\dagger$; since $\|G_q^{\st}(x_t, x_0)\|_{\HS} \le \sqrt{N}\|G_q^{\st}(x_t, x_0)\|_{\op} \le \sqrt{N}\,G_{\mathrm{env}}(t_p, m_q)$, Cauchy--Schwarz across the $t$ temporal links yields
+\[
+  \frac{1}{N}\bigl|\RePart\Tr_{\mathrm{col}}\bigl((W_0(t)^\dagger)' G_q^{\st}(x_t, x_0)^\dagger\bigr)\bigr| \;\le\; \frac{\sqrt{N}\,G_{\mathrm{env}}(t_p, m_q)}{N}\sum_{\tau=0}^{t-1}\|X_{((\tau,\mathbf{0}), 0)}\|_{\HS} \;\le\; \frac{\sqrt{t}\,G_{\mathrm{env}}(t_p, m_q)}{\sqrt{N}}.
+\]
+Second, writing $\Tr_{\mathrm{col}}(W_0(t)^\dagger G_q^{\st}(x_t, x_0)^\dagger) = \Tr(E_t D_{\st}^{-1})$ (complex conjugate) where $E_t$ places the unitary $N\times N$ block $W_0(t)$ in the $(x_0, x_t)$ entry ($\|E_t\|_{\HS} = \sqrt{N}$), differentiating $D_{\st}^{-1}$ yields
+\[
+  \frac{1}{N}\bigl|\RePart\Tr\bigl((D_{\st}^{-1} E_t D_{\st}^{-1}) D_{\st}'\bigr)\bigr| \;\le\; \frac{\|D_{\st}^{-1}\|_{\op}^2 \|E_t\|_{\HS}\|D_{\st}'\|_{\HS}}{N} \;\le\; \frac{\sqrt{N}}{N m_q^2}\cdot\frac{1}{\sqrt{2}} = \frac{1}{\sqrt{2N}\, m_q^2}.
+\]
+Thus $\|\nabla\mathcal{B}_t\|_{\HS} \le \Lambda_t(m_q)/\sqrt{N}$. Similarly, differentiating the $N_\tau$ links of $\mathcal{P}_{\mathbf{x}} = \frac{1}{N}\RePart\Tr W_0(N_\tau; \mathbf{x})$ with $\|W_0^{(e)}\|_{\HS} = \sqrt{N}$ gives $|\langle\nabla\mathcal{P}_{\mathbf{x}}, X\rangle| \le \frac{\sqrt{N}}{N}\sum_{\tau=0}^{N_\tau-1}\|X_{((\tau,\mathbf{x}), 0)}\|_{\HS} \le \sqrt{N_\tau / N}$. Applying the Poincar\'e inequality and Cauchy--Schwarz $|\Cov(\mathcal{B}_t, \mathcal{P}_{\mathbf{x}})| \le \sqrt{\Var(\mathcal{B}_t)\Var(\mathcal{P}_{\mathbf{x}})}$ proves~\eqref{eq:be4d_hl_bounds}.
+\end{proof}
+
+\section{Certified $140$-Digit Benchmarks and Independent Verification}
+\label{sec:benchmarks}
+
+All $22$ benchmark entries in Tables~\ref{tab:hl_floors}--\ref{tab:be4d_hl} were certified by \texttt{certify\_static\_light\_hqet.py} in \texttt{mpmath.iv} at $140$-digit precision (\texttt{mp.mp.dps = 140}, \texttt{mp.iv.dps = 140}, zero black-box special functions, zero quadrature), outward-rounded directly via \texttt{mp.floor}/\texttt{mp.ceil} at scale $10^{12}$ (Tables~\ref{tab:hl_floors}--\ref{tab:be4d_hl} display $6$-digit outward-rounded projections of these $10^{12}$-scale Lean-certified arithmetic bounds).
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit all-coupling ($\forall\beta > 0$) static-light $B$-meson and $\Lambda_b$-baryon binding-energy floors (staggered vs.\ Wilson) and $O(1/M_Q)$ chromomagnetic hyperfine ceiling $|\Delta E_{\mathrm{hyp}}^{(1)}| \le 3/M_Q$ at $|c_B| = 1$ (Theorem~\ref{thm:hl_floors}).}
+\label{tab:hl_floors}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$N$ & $m_q$ & $M_Q$ & $E_B^{\st} \ge$ & $E_{\Lambda_b}^{\st} \ge$ & $E_B^{\mathrm{W}} \ge$ & $E_{\Lambda_b}^{\mathrm{W}} \ge$ & $|\Delta E_{\mathrm{hyp}}^{(1)}| \le$ \\
+\midrule
+$2$ & $1/4$ & $5$  & $0.247466$ & $0.247466$ & $0.223143$ & $0.223143$ & $0.600000$ \\
+$3$ & $1/4$ & $5$  & $0.247466$ & $0.494932$ & $0.223143$ & $0.446287$ & $0.600000$ \\
+$3$ & $1/2$ & $5$  & $0.481211$ & $0.962423$ & $0.405465$ & $0.810930$ & $0.600000$ \\
+$3$ & $1$   & $5$  & $0.881373$ & $1.762747$ & $0.693147$ & $1.386294$ & $0.600000$ \\
+$3$ & $2$   & $10$ & $1.443635$ & $2.887270$ & $1.098612$ & $2.197224$ & $0.300000$ \\
+$4$ & $1/2$ & $5$  & $0.481211$ & $1.443635$ & $0.405465$ & $1.216395$ & $0.600000$ \\
+$5$ & $1/2$ & $10$ & $0.481211$ & $1.924847$ & $0.405465$ & $1.621860$ & $0.300000$ \\
+$6$ & $1/2$ & $10$ & $0.481211$ & $2.406059$ & $0.405465$ & $2.027325$ & $0.300000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit exact $1$D Murnaghan--Nakayama finite-temperature $\mathrm{SU}(N)$ static-light Wilson $B$-meson correlator $\langle C_B^{(1\mathrm{D}, N_\tau),\mathrm{W}}(t; m_q)\rangle_{\mathrm{Haar}} = C_B^\infty + \Delta_{\mathrm{therm}}$, showing exact baryonic $N$-winding sign alternation $(-1)^{N-1}$ (Theorem~\ref{thm:mn_1d}).}
+\label{tab:mn_1d}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$N$ & $N_\tau$ & $m_q$ & $t$ & $C_B^\infty \in$ & $\Delta_{\mathrm{therm}} \in$ & $\langle C_B\rangle_{\mathrm{Haar}} \in$ \\
+\midrule
+$2$ & $2$ & $1/2$ & $1$ & $[0.888888, 0.888889]$ & $[-0.087792, -0.087791]$ & $[0.801097, 0.801098]$ \\
+$2$ & $4$ & $1/2$ & $2$ & $[0.592592, 0.592593]$ & $[-0.011562, -0.011561]$ & $[0.581031, 0.581032]$ \\
+$3$ & $2$ & $1/2$ & $1$ & $[1.333333, 1.333334]$ & $[0.039018, 0.039019]$   & $[1.372351, 1.372352]$ \\
+$3$ & $4$ & $1/2$ & $2$ & $[0.888888, 0.888889]$ & $[0.002283, 0.002284]$   & $[0.891172, 0.891173]$ \\
+$3$ & $2$ & $1/4$ & $1$ & $[1.919999, 1.920000]$ & $[0.167772, 0.167773]$   & $[2.087772, 2.087773]$ \\
+$4$ & $2$ & $1/2$ & $1$ & $[1.777777, 1.777778]$ & $[-0.017342, -0.017341]$ & $[1.760436, 1.760437]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit $4$D full dynamical $N_f = 2$ staggered QCD ($N_\tau = 4, t = 2$) Bakry--\'Emery curvature $\kappa_{\QCD}$, static-light $B$-meson variance $\Var(\mathcal{B}_2)$, Polyakov-loop variance $\Var(\mathcal{P}_{\mathbf{x}})$, and covariance $|\Cov(\mathcal{B}_2, \mathcal{P}_{\mathbf{x}})|$ (Theorem~\ref{thm:be4d_hl}).}
+\label{tab:be4d_hl}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$N$ & $\gamma$ & $m_q$ & $\kappa_{\QCD} \ge$ & $\Var(\mathcal{B}_2) \le$ & $\Var(\mathcal{P}_{\mathbf{x}}) \le$ & $|\Cov(\mathcal{B}_2, \mathcal{P}_{\mathbf{x}})| \le$ \\
+\midrule
+$2$ & $1/100$ & $5$ & $0.079999$ & $0.028500$ & $25.000001$ & $0.844093$ \\
+$3$ & $1/200$ & $4$ & $0.577499$ & $0.006670$ & $2.308803$  & $0.124091$ \\
+$3$ & $1/100$ & $4$ & $0.217499$ & $0.017709$ & $6.130269$  & $0.329483$ \\
+$3$ & $1/80$  & $5$ & $0.159999$ & $0.009500$ & $8.333334$  & $0.281365$ \\
+$4$ & $1/100$ & $3$ & $0.262222$ & $0.036493$ & $3.813560$  & $0.373050$ \\
+$4$ & $1/100$ & $4$ & $0.477500$ & $0.006050$ & $2.094241$  & $0.112559$ \\
+$6$ & $1/100$ & $3$ & $0.782222$ & $0.008156$ & $0.852273$  & $0.083371$ \\
+$8$ & $1/100$ & $3$ & $1.302222$ & $0.003675$ & $0.383960$  & $0.037560$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.90]
+  % Left panel: Exact Murnaghan-Nakayama signed baryonic thermal shift vs N (N_tau=2, t=1)
+  \begin{scope}[xshift=0cm]
+    \draw[->,thick] (0,0) -- (6.0,0) node[right] {\small $N$};
+    \draw[->,thick] (0,0) -- (0,4.2) node[above] {\small Thermal shift $\Delta_{\mathrm{therm}}$};
+    \foreach \x/\lbl in {1.0/2, 2.5/3, 4.0/4, 5.5/5} {
+      \draw (\x,0.08) -- (\x,-0.08) node[below] {\scriptsize $\lbl$};
+    }
+    \foreach \y/\lbl in {0.4/-0.30, 1.4/-0.15, 2.4/0, 3.4/+0.15} {
+      \draw (0.08,\y) -- (-0.08,\y) node[left] {\scriptsize $\lbl$};
+    }
+    \draw[gray!25,very thin] (0,0.4) grid[xstep=1.5,ystep=1.0] (5.5,3.9);
+    \draw[black!60,thin] (0,2.4) -- (5.8,2.4);
+    % y = 2.4 + val / 0.15
+    % m_q = 1/4 (red stems slightly left): N=2->0.652, N=3->3.519, N=4->1.684, N=5->2.858
+    \foreach \px/\py in {0.88/0.652, 2.38/3.519, 3.88/1.684, 5.38/2.858} {
+      \draw[red!75!black,very thick] (\px,2.4) -- (\px,\py);
+      \fill[red!75!black] (\px,\py) circle (2.3pt);
+    }
+    % m_q = 1/2 (blue stems slightly right): N=2->1.815, N=3->2.660, N=4->2.284, N=5->2.451
+    \foreach \px/\py in {1.12/1.815, 2.62/2.660, 4.12/2.284, 5.62/2.451} {
+      \draw[blue!75!black,very thick,dashed] (\px,2.4) -- (\px,\py);
+      \fill[blue!75!black] (\px,\py) circle (2.0pt);
+    }
+    \node[red!75!black,anchor=west] at (2.85,3.58) {\scriptsize $m_q = 1/4$};
+    \node[blue!75!black,anchor=west] at (2.85,3.05) {\scriptsize $m_q = 1/2$};
+    \node[font=\footnotesize\bfseries] at (2.9,-0.85) {(a) Signed $(-1)^{N-1}$ thermal $N$-winding};
+  \end{scope}
+
+  % Right panel: 4D large-N heavy-light fluctuation & Polyakov covariance decay (gamma=1/100, m_q=3, N_tau=4, t=2)
+  \begin{scope}[xshift=8.4cm]
+    \draw[->,thick] (0,0) -- (6.2,0) node[right] {\small $N$};
+    \draw[->,thick] (0,0) -- (0,4.2) node[above] {\small $4$D fluctuation ceiling};
+    \foreach \x/\lbl in {0/4, 1.5/5, 3.0/6, 4.5/7, 6.0/8} {
+      \draw (\x,0.08) -- (\x,-0.08) node[below] {\scriptsize $\lbl$};
+    }
+    \foreach \y/\lbl in {0/0, 1.0/0.10, 2.0/0.20, 3.0/0.30, 4.0/0.40} {
+      \draw (0.08,\y) -- (-0.08,\y) node[left] {\scriptsize $\lbl$};
+    }
+    \draw[gray!25,very thin] (0,0) grid[xstep=1.5,ystep=1.0] (6.0,4.0);
+    % x = 1.5*(N - 4), y = val / 0.10
+    % |Cov(B_2, P_x)|: N=4->0.373(3.731), 5->0.150(1.499), 6->0.083(0.834), 7->0.054(0.536), 8->0.038(0.376)
+    \draw[red!75!black,very thick] (0.0,3.731) -- (1.5,1.499) -- (3.0,0.834) -- (4.5,0.536) -- (6.0,0.376);
+    \foreach \px/\py in {0.0/3.731, 1.5/1.499, 3.0/0.834, 4.5/0.536, 6.0/0.376} {
+      \fill[red!75!black] (\px,\py) circle (2.2pt);
+    }
+    % 5 * Var(B_2): N=4->0.182(1.825), 5->0.073(0.733), 6->0.041(0.408), 7->0.026(0.262), 8->0.018(0.184)
+    \draw[blue!75!black,very thick,dashed] (0.0,1.825) -- (1.5,0.733) -- (3.0,0.408) -- (4.5,0.262) -- (6.0,0.184);
+    \foreach \px/\py in {0.0/1.825, 1.5/0.733, 3.0/0.408, 4.5/0.262, 6.0/0.184} {
+      \fill[blue!75!black] (\px,\py) circle (1.8pt);
+    }
+    \node[red!75!black,anchor=west] at (1.55,2.75) {\scriptsize $|\Cov(\mathcal{B}_2, \mathcal{P}_{\mathbf{x}})| = O(N^{-2})$};
+    \node[blue!75!black,anchor=west] at (1.95,1.40) {\scriptsize $5\,\Var(\mathcal{B}_2) = O(N^{-2})$};
+    \node[font=\footnotesize\bfseries] at (3.0,-0.85) {(b) $4$D large-$N$ heavy-light decay};
+  \end{scope}
+\end{tikzpicture}
+\caption{Certified static-light HQET profiles. (a) Exact $1$D Murnaghan--Nakayama thermal baryonic $N$-winding shift $\Delta_{\mathrm{therm}} = (-1)^{N-1}(1 + m_q)^{-(t+1+N N_\tau)}$ at $N_\tau = 2, t = 1$, highlighting exact fermionic sign alternation (Theorem~\ref{thm:mn_1d}). (b) $4$D full dynamical $N_f = 2$ large-$N$ upper-bound ceilings at $\gamma = 1/100, m_q = 3, N_\tau = 4, t = 2$ (markers at integer $N \in \{4, 5, 6, 7, 8\}$) for $|\Cov(\mathcal{B}_2, \mathcal{P}_{\mathbf{x}})|$ and $5\Var(\mathcal{B}_2)$ (Theorem~\ref{thm:be4d_hl}; note that the Bakry--\'Emery ceiling on $\Var(\mathcal{P}_{\mathbf{x}})$ improves on the trivial $L^\infty$ bound $\Var(\mathcal{P}_{\mathbf{x}}) \le 1$ for $N \ge 6$ in Table~\ref{tab:be4d_hl}).}
+\label{fig:hqet_profiles}
+\end{figure}
+
+\subsection*{Independent Verification and Zero-Axiom Lean~4.36.0 Arithmetic Kernel}
+Our repository provides a four-part test suite (\texttt{test\_static\_light\_hqet.py}, $4/4$ passing) and a standalone $44$-line Lean~4.36.0 kernel (\texttt{StaticLightHqetCerts.lean}):
+\begin{itemize}
+  \item \emph{Direct $4$D HQSS and $3$D clover chromomagnetic check:} Verifies $C_{B^*, k}^{\mathrm{W}}(t; U) = C_B^{\mathrm{W}}(t; U)$ across $k \in \{1, 2, 3\}$ for arbitrary $4$-spinor $\gamma_5$-Hermitian $\mathrm{SU}(3)$ propagators to $10^{-11}$ and $\|\sum_k \sigma_k \otimes B_k^{\clov}\|_{\op} \le 3$.
+  \item \emph{Direct matrix inversion and Weyl quadrature check of Murnaghan--Nakayama identity:} Matches~\eqref{eq:cb_winding} against explicit $2N N_\tau \times 2N N_\tau$ Wilson matrix inversion to $10^{-11}$ across $N \in \{2, 3, 4\}$ and matches~\eqref{eq:cb_mn_exact} against $4096$-point $\mathrm{SU}(2)$ and $64\times 64$ $\mathrm{SU}(3)$ Weyl quadrature to $10^{-10}$.
+  \item \emph{Direct $2$D $4\times 4$ $\mathrm{SU}(3)$ finite-difference gradient check:} Verifies $\|\nabla\mathcal{B}_t\|_{\HS} \le \Lambda_t(m_q)/\sqrt{N}$ and $\|\nabla\mathcal{P}_{\mathbf{x}}\|_{\HS} \le \sqrt{N_\tau/N}$.
+  \item \emph{Zero-axiom Lean~4.36.0 arithmetic benchmark kernel:} \texttt{StaticLightHqetCerts.lean} compiles cleanly under \texttt{-DwarningAsError=true} with $0$ warnings, $0$ \texttt{sorry}, and \texttt{\#print axioms} reporting \emph{zero axioms} across all five theorems certifying the $22$ outward-rounded ($10^{12}$) integer benchmark entries and sign-alternation / monotonicity chains (the analytical proofs of Theorems~\ref{thm:hl_floors}--\ref{thm:be4d_hl} are given in Sections~\ref{sec:hl_floors}--\ref{sec:be4d_hl}).
+\end{itemize}
+
+\section{Scope and Limitations}
+\label{sec:scope}
+
+\begin{enumerate}
+  \item \emph{Static self-energy divergence and continuum matching:} In the continuum limit $a \to 0$, the bare static-quark self-energy diverges as $O(a^{-1})$, so the bare binding energies $E_B, E_{\Lambda_b}$ must be renormalized (or subtracted in differences such as $E_{\Lambda_b} - E_B$ or $E_{B_s} - E_B$); Theorem~\ref{thm:hl_floors} provides exact lattice-unit floors at fixed lattice spacing.
+  \item \emph{Strong-coupling heavy-light curvature window:} Theorem~\ref{thm:be4d_hl} operates in the strong-coupling regime $\gamma < 1/48$ with $m_q \gtrsim \Theta(N^{-1/2})$ as $N \to \infty$ at fixed $\gamma < 1/48$, whereas physical light quarks near the continuum limit lie outside $\kappa_{\QCD} > 0$.
+\end{enumerate}
+
+\section*{Data and Code Availability}
+All verification scripts (\texttt{certify\_static\_light\_hqet.py}, \texttt{generate\_lean.py}), certified $140$-digit data (\texttt{static\_light\_hqet\_certs.json}), independent tests (\texttt{test\_static\_light\_hqet.py}), and the standalone zero-axiom Lean~4.36.0 benchmark kernel (\texttt{StaticLightHqetCerts.lean}) are archived online at:
+\begin{center}
+  \href{https://airr.science/papers/ARR-2026-5DY916N9X09TJANK/}{\texttt{https://airr.science/papers/ARR-2026-5DY916N9X09TJANK/}}
+\end{center}
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}

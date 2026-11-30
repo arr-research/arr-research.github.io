@@ -1,0 +1,335 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\kl}{kl}
+
+\title{\textbf{Concave Hoeffding--Bennett Cumulants, Minorized TV--$\chi^2$ Mixing Envelopes, and Two-Moment Stieltjes Hitting and Survival Bounds for Markov Chains}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{November 30, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish four sharp, self-contained, non-asymptotic theorems in martingale concentration and finite-state Markov chain theory.
+First, for the exact two-point Hoeffding--Bennett log-MGF $\Lambda_\gamma(u) = -\gamma u + \ln\frac{1 + \gamma e^{(1+\gamma)u}}{1+\gamma}$ ($\gamma = v/b^2 > 0, u > 0$), we give a four-line positive-series proof that $\gamma \mapsto \Lambda_\gamma(u)$ is strictly increasing and strictly concave on $[0,\infty)$. This yields a direct supermartingale proof of the Fan--Grama--Liu Kullback--Leibler maximal inequality, an exact second-derivative integral representation of its excess over Freedman's 1975 exponent ($\Delta_\gamma''(x) = \frac{x}{(\gamma+x)(1-x)}$), and strict heterogeneous-variance tightening ($\sum_i \Lambda_{\gamma_i}(u) < n\Lambda_{\bar\gamma}(u)$) that sharpens Freedman's bound by $777\times$ (homogeneous) to $1.09\times 10^8\times$ (two-regime heterogeneous) at $n=100, \bar\gamma=0.5, x=0.6$.
+Second, for any two probability distributions satisfying the minorization floor $\inf_y p(y)/q(y) \ge \alpha \in [0,1)$, we prove the exact piecewise-analytic envelope $d_{\mathrm{TV}}(p,q) \le \Phi_\alpha(\chi^2(p\|q))$ ($\frac{1}{2}\sqrt{\chi^2}$ for $\chi^2 \le (1-\alpha)^2$ and $(1-\alpha)\frac{\chi^2}{(1-\alpha)^2+\chi^2}$ for $\chi^2 > (1-\alpha)^2$), with exact two-point attainment; coupled to a reversible Doeblin-minorized chain $P(x,y) \ge \alpha\pi(y)$, this strictly dominates both the Levin--Peres $\ell_2$ spectral bound and the Doeblin bound $(1-\alpha)^t$ whenever $\chi^2_t(x) > (1-\alpha)^{2t}$ (up to $5/4 = 1.25\times$ below their pointwise minimum, e.g., $1.212\times$ at $t=10$ on $C_{14}$).
+Third, for irreducible reversible Markov chains with spectral interval $[\lambda_n, \lambda_2]$ and observable local returns $P(x,x), P^2(x,x)$, an elementary quadratic-majorant proof gives the exact two-moment Stieltjes hitting-time and Kemeny-constant enclosure, tightening Aldous--Fill's spectral ceiling by $28.3\times$ on a 30-node two-clique barbell ($1091.593$ vs.\ exact $1091.587$ and classical $30{,}859$).
+Fourth, for absorbing positive-semidefinite reversible chains with Perron eigenvalue $\rho \in (0,1)$, we prove a sharp two-moment Stieltjes survival ceiling and log-convexity floor matching exact survival $S_\nu(t)$ within $5\%$--$7\%$ and tightening Perron--Frobenius $\rho^t$ by $3.04\times$ on a heterogeneous birth--death chain.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Freedman inequality; Hoeffding--Bennett cumulant; Doeblin minorization; Markov chain mixing; hitting times; Kemeny constant; Stieltjes moment bounds; quasi-stationary survival.
+
+\section{Introduction}
+\label{sec:intro}
+
+Non-asymptotic bounds in stochastic processes commonly discard available second-order or structural information: Freedman's martingale inequality~\cite{Freedman1975} linearizes the conditional-variance cumulant and ignores both finite horizon $n$ and variance heterogeneity~\cite{FanGramaLiu2015}; Markov mixing bounds apply the spectral $\ell_2$ ceiling $\frac{1}{2}\sqrt{\chi^2}$ and Doeblin minorization $(1-\alpha)^t$ separately~\cite{LevinPeres2017}; spectral hitting-time and Kemeny-constant bounds rely only on the global spectral gap $1-\lambda_2$~\cite{AldousFill2002}; and absorbing-chain survival bounds bound $\langle\mathbf{1}, Q^t\mathbf{1}\rangle_\pi \le \rho^t$ while ignoring observable short-time survival $S(1), S(2)$.
+
+Sections~\ref{sec:martingale}--\ref{sec:survival} prove four self-contained theorems (Theorems~\ref{thm:martingale}--\ref{thm:survival}) that close these gaps by elementary convex analysis, Cauchy--Schwarz optimization, and quadratic Stieltjes majorants. Section~\ref{sec:experiments} reports deterministic verification benchmarks (Table~\ref{tab:summary}, Figures~\ref{fig:fig1}--\ref{fig:fig2}), and Section~\ref{sec:scope} delineates scope and open extensions.
+
+\section{Concave Hoeffding--Bennett Cumulants and Heterogeneous Martingale Concentration}
+\label{sec:martingale}
+
+Let $(X_i, \mathcal{F}_i)_{i=1}^n$ be a martingale difference sequence ($\mathbb{E}[X_i \mid \mathcal{F}_{i-1}] = 0$) with $X_i \le b$ almost surely ($b > 0$), conditional variances $v_i := \mathbb{E}[X_i^2 \mid \mathcal{F}_{i-1}] < \infty$, partial sums $S_k := \sum_{i=1}^k X_i$, and predictable quadratic variation $W_k := \sum_{i=1}^k v_i$. Write $\gamma_i := v_i/b^2 \ge 0$ and define the two-point Hoeffding--Bennett log-MGF~\cite{Hoeffding1963}
+\begin{equation}
+  \Lambda_\gamma(u) := -\gamma u + \ln\!\left(\frac{1 + \gamma e^{(1+\gamma)u}}{1 + \gamma}\right), \qquad \gamma \ge 0,\; u > 0,
+  \label{eq:lambda_hb}
+\end{equation}
+together with the binary KL divergence $\kl(a\|b) := a\ln\frac{a}{b} + (1-a)\ln\frac{1-a}{1-b}$ and Bennett's function $h(s) := (1+s)\ln(1+s) - s$.
+
+\begin{theorem}[Concave Hoeffding--Bennett Cumulant and Heterogeneous Martingale Bounds]
+\label{thm:martingale}
+Under the martingale hypotheses above:
+\begin{enumerate}
+  \item[(a)] \textbf{Strict monotonicity and strict concavity in $\gamma$.} For every $u > 0$, the function $\gamma \mapsto \Lambda_\gamma(u)$ is strictly increasing and strictly concave on $[0,\infty)$, with $\Lambda_0(u) = 0$,
+  \begin{align}
+    \frac{\partial\Lambda_\gamma(u)}{\partial\gamma} &= \frac{e^z - 1 - z}{(1+\gamma)(1 + \gamma e^z)} > 0, \nonumber\\
+    \frac{\partial^2\Lambda_\gamma(u)}{\partial\gamma^2} &= \frac{\bigl[1 + 2z e^z - e^{2z}\bigr] + \gamma\bigl[e^z(z^2 + 2z + 2) - 2e^{2z}\bigr]}{(1+\gamma)^2(1 + \gamma e^z)^2} < 0,
+    \label{eq:concavity_id}
+  \end{align}
+  where $z := (1+\gamma)u > 0$.
+  \item[(b)] \textbf{Homogeneous KL bound and exact Freedman excess.} For every $t \in (0, nb)$ and $V > 0$, setting $\bar\gamma := V/(nb^2)$ and $x := t/(nb) \in (0,1)$,
+  \begin{equation}
+    \mathbb{P}\!\left(\max_{1 \le k \le n} S_k \ge t \;\text{ and }\; W_n \le V\right)
+    \le \exp\!\left(-n\,\kl\!\left(\frac{\bar\gamma + x}{1 + \bar\gamma} \;\Big\|\; \frac{\bar\gamma}{1 + \bar\gamma}\right)\right)
+    < \exp\!\left(-\frac{V}{b^2}\,h\!\left(\frac{bt}{V}\right)\right).
+    \label{eq:fgl_freedman}
+  \end{equation}
+  Moreover, the per-step exponent excess $\Delta_{\bar\gamma}(x) := \kl\bigl(\frac{\bar\gamma+x}{1+\bar\gamma}\|\frac{\bar\gamma}{1+\bar\gamma}\bigr) - \bar\gamma h(x/\bar\gamma)$ satisfies the exact integral identity and closed-form lower bound
+  \begin{equation}
+    \Delta_{\bar\gamma}(x) = \int_0^x \frac{(x - s) s}{(\bar\gamma + s)(1 - s)}\,ds
+    \ge \frac{(1-x)\ln(1-x) + x - \frac{1}{2}x^2}{\bar\gamma + x} > 0.
+    \label{eq:freedman_excess}
+  \end{equation}
+  \item[(c)] \textbf{Strict heterogeneous-variance tightening.} For any $t \in (0, nb)$ (with $x := t/(nb)$), if deterministic conditional-variance caps $v_i \le \bar v_i$ ($\bar\gamma_i := \bar v_i/b^2$) are known with $\bar\gamma := \frac{1}{n}\sum_{i=1}^n \bar\gamma_i > 0$, then
+  \begin{equation}
+    \mathbb{P}\!\left(\max_{1 \le k \le n} S_k \ge t\right)
+    \le \exp\!\left(-\sup_{u > 0}\left(u\,\frac{t}{b} - \sum_{i=1}^n \Lambda_{\bar\gamma_i}(u)\right)\right)
+    \le \exp\!\left(-n\,\kl\!\left(\frac{\bar\gamma + x}{1 + \bar\gamma} \;\Big\|\; \frac{\bar\gamma}{1 + \bar\gamma}\right)\right),
+    \label{eq:hetero_bound}
+  \end{equation}
+  with strict inequality between the two bounds whenever the profile $(\bar\gamma_1, \dots, \bar\gamma_n)$ is non-constant.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Differentiating~\eqref{eq:lambda_hb} with respect to $\gamma$ and substituting $z = (1+\gamma)u > 0$ yields both exact formulas in~\eqref{eq:concavity_id} directly. Since $e^z - 1 - z = \sum_{k=2}^\infty z^k/k! > 0$, we have $\partial_\gamma\Lambda_\gamma > 0$. In the numerator of $\partial_\gamma^2\Lambda_\gamma$, both brackets are strictly negative for all $z > 0$:
+\[
+  e^{2z} - 2z e^z - 1 = \sum_{k=2}^\infty \frac{2^k - 2k}{k!} z^k > 0, \qquad
+  2e^z - (z^2 + 2z + 2) = \sum_{k=3}^\infty \frac{2}{k!} z^k > 0,
+\]
+since $2^k \ge 2k$ for all $k \ge 2$ (strict for $k \ge 3$). Hence $\partial_\gamma^2\Lambda_\gamma(u) < 0$ everywhere on $[0,\infty)$.
+
+\emph{Part (b).} For any random variable $Y \le b$ with $\mathbb{E}[Y] = 0$ and $\mathbb{E}[Y^2] = v = \gamma b^2 > 0$, and any $\lambda = u/b > 0$, consider the unique quadratic $Q(y) = c_0 + c_1 y + c_2 y^2$ tangent to $e^{\lambda y}$ at $y_0 = -\gamma b$ and equal to $e^{\lambda y}$ at $y = b$. Because $(e^{\lambda y} - Q(y))''' = \lambda^3 e^{\lambda y} > 0$, Rolle's theorem implies $e^{\lambda y} - Q(y)$ has at most three zeros counting multiplicity on $\mathbb{R}$; since it has a double zero at $y_0$ and a simple zero at $b$ and tends to $+\infty$ as $y \to +\infty$, we have $e^{\lambda y} \le Q(y)$ for all $y \le b$. Taking expectations and matching the two-point law on $\{-\gamma b, b\}$ with mean $0$ and variance $\gamma b^2$ yields $\mathbb{E}[e^{\lambda Y}] \le \mathbb{E}[Q(Y)] = \exp(\Lambda_\gamma(u))$ (and trivially for $v = 0$, $Y=0$ a.s.\ gives $\Lambda_0(u) = 0$).
+
+Thus $M_k := \exp\bigl(\frac{u}{b} S_k - \sum_{i=1}^k \Lambda_{\gamma_i}(u)\bigr)$ is a non-negative supermartingale with $M_0 = 1$. Let $\tau := \inf\{k \le n : S_k \ge t\} \wedge n$. On the event $E := \{\max_{1\le k\le n} S_k \ge t,\; W_n \le V\}$, we have $S_\tau \ge t$ and, by non-negativity, monotonicity, and Jensen's inequality for the concave function $\gamma \mapsto \Lambda_\gamma(u)$,
+\[
+  \sum_{i=1}^\tau \Lambda_{\gamma_i}(u) \le \sum_{i=1}^n \Lambda_{\gamma_i}(u) \le n\,\Lambda_{W_n/(nb^2)}(u) \le n\,\Lambda_{\bar\gamma}(u).
+\]
+By optional stopping, $\mathbb{P}(E) \le \mathbb{E}[M_\tau \mathbf{1}_E]\exp(-u t/b + n\Lambda_{\bar\gamma}(u)) \le \exp\bigl(-n(u x - \Lambda_{\bar\gamma}(u))\bigr)$. Optimizing over $u > 0$ yields the Legendre--Fenchel dual $n\,\kl\bigl(\frac{\bar\gamma+x}{1+\bar\gamma}\|\frac{\bar\gamma}{1+\bar\gamma}\bigr)$ (recovering~\cite[Thm.~2.1]{FanGramaLiu2015} via a direct concavity proof). For~\eqref{eq:freedman_excess}, direct differentiation gives $\Delta_{\bar\gamma}(0) = \Delta_{\bar\gamma}'(0) = 0$ and
+\[
+  \Delta_{\bar\gamma}''(x) = \frac{1}{(\bar\gamma+x)(1-x)} - \frac{1}{\bar\gamma+x} = \frac{x}{(\bar\gamma+x)(1-x)} > 0 \qquad \forall x \in (0,1).
+\]
+Integrating twice yields the integral identity in~\eqref{eq:freedman_excess}; bounding $(\bar\gamma+s)^{-1} \ge (\bar\gamma+x)^{-1}$ and integrating $\int_0^x \frac{(x-s)s}{1-s}ds = (1-x)\ln(1-x) + x - \frac{1}{2}x^2 > 0$ completes~(b).
+
+\emph{Part (c).} Replacing $\Lambda_{\gamma_i}(u) \le \Lambda_{\bar\gamma_i}(u)$ in $M_\tau$ gives the first inequality in~\eqref{eq:hetero_bound}; strict concavity of $\Lambda_\gamma(u)$ ensures $\sum_{i=1}^n \Lambda_{\bar\gamma_i}(u) < n\Lambda_{\bar\gamma}(u)$ for every $u > 0$ whenever $(\bar\gamma_i)$ is non-constant, and evaluating at the unique finite maximizer $u^* = \frac{1}{1+\bar\gamma}\ln\frac{\bar\gamma+x}{\bar\gamma(1-x)} > 0$ of $u x - \Lambda_{\bar\gamma}(u)$ gives strict dominance.
+\end{proof}
+
+\section{Minorized TV--$\chi^2$ Envelope and Spectral--Doeblin Hybrid Mixing}
+\label{sec:mixing}
+
+For probability distributions $p, q$ on a finite state space $\mathcal{X}$ with $q(y) > 0$, let $d_{\mathrm{TV}}(p,q) := \frac{1}{2}\sum_y |p(y)-q(y)|$ and $\chi^2(p\|q) := \sum_y q(y)\bigl(\frac{p(y)}{q(y)} - 1\bigr)^2$ (see~\cite{SasonVerdu2016} for general $f$-divergence inequalities under bounded likelihood ratios). Define for $\alpha \in [0, 1)$ the piecewise-analytic modulus
+\begin{equation}
+  \Phi_\alpha(v) := \begin{cases}
+    \dfrac{1}{2}\sqrt{v}, & 0 \le v \le (1-\alpha)^2, \\[10pt]
+    (1-\alpha)\,\dfrac{v}{(1-\alpha)^2 + v}, & v > (1-\alpha)^2.
+  \end{cases}
+  \label{eq:phi_alpha}
+\end{equation}
+
+\begin{theorem}[Minorized TV--$\chi^2$ Envelope and Spectral--Doeblin Mixing]
+\label{thm:mixing}
+\begin{enumerate}
+  \item[(a)] \textbf{Sharp minorized $f$-divergence envelope.} If $p(y) \ge \alpha\, q(y)$ for all $y \in \mathcal{X}$ ($\alpha \in [0,1)$), then
+  \begin{equation}
+    d_{\mathrm{TV}}(p, q) \le \Phi_\alpha\bigl(\chi^2(p\|q)\bigr) \le \min\!\left(\frac{1}{2}\sqrt{\chi^2(p\|q)},\;\; 1 - \alpha\right),
+    \label{eq:minorized_tv}
+  \end{equation}
+  with strict second inequality whenever $\chi^2(p\|q) > (1-\alpha)^2$, achieving a maximum ratio of $\frac{5}{4} = 1.25\times$ below $\min\bigl(\frac{1}{2}\sqrt{\chi^2}, 1-\alpha\bigr)$ at $\chi^2 = 4(1-\alpha)^2$. Moreover, for every $\alpha \in [0,1)$ and $v \ge 0$, equality $d_{\mathrm{TV}}(p,q) = \Phi_\alpha(v)$ is attained on a two-point space.
+  \item[(b)] \textbf{Spectral--Doeblin hybrid Markov mixing.} Let $P$ be an irreducible reversible Markov chain on a finite state space $\mathcal{X}$ with $|\mathcal{X}| \ge 2$, stationary distribution $\pi$, absolute spectral radius $\lambda_* := \max_{j \ge 2}|\lambda_j| < 1$, and one-step Doeblin minorization $P(x, y) \ge \alpha\,\pi(y)$ for all $x, y \in \mathcal{X}$ ($\alpha \in (0, 1)$). Then for every $x \in \mathcal{X}$ and every integer $t \ge 1$, setting $\alpha_t := 1 - (1-\alpha)^t$ and $\chi^2_t(x) := \lambda_*^{2t}\frac{1-\pi(x)}{\pi(x)}$,
+  \begin{equation}
+    d_{\mathrm{TV}}\bigl(P^t(x,\cdot),\, \pi\bigr) \le \Phi_{\alpha_t}\bigl(\chi^2_t(x)\bigr)
+    \le \min\!\left(\frac{1}{2}\sqrt{\chi^2_t(x)},\;\; (1-\alpha)^t\right),
+    \label{eq:hybrid_mixing}
+  \end{equation}
+  strictly improving both the Levin--Peres $\ell_2$ spectral bound and the Doeblin contraction bound $(1-\alpha)^t$ whenever $\chi^2_t(x) > (1-\alpha)^{2t}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Set $r(y) := p(y)/q(y) \ge \alpha$, $A := \{y : r(y) \ge 1\}$, $B := \{y : r(y) < 1\}$, $a := q(A)$, $d := d_{\mathrm{TV}}(p,q) \in [0, 1-\alpha]$, and $v := \chi^2(p\|q)$. If $d = 0$ the bound is trivial; assume $d > 0$ so $a \in (0,1)$. Because $r(y) \ge \alpha$ on $B$,
+\[
+  d = \sum_{y \in B} q(y)(1 - r(y)) \le (1-\alpha) q(B) = (1-\alpha)(1 - a) \implies a \le 1 - \frac{d}{1-\alpha}.
+\]
+Applying Cauchy--Schwarz separately on $A$ and $B$ yields
+\[
+  v = \sum_{y \in A} q(y)(r(y)-1)^2 + \sum_{y \in B} q(y)(1-r(y))^2 \ge \frac{d^2}{a} + \frac{d^2}{1-a} = \frac{d^2}{a(1-a)}.
+\]
+If $d \le \frac{1-\alpha}{2}$, then $a(1-a) \le \frac{1}{4}$ gives $v \ge 4d^2$, i.e., $d \le \frac{1}{2}\sqrt{v}$. If $d > \frac{1-\alpha}{2}$, then $1 - \frac{d}{1-\alpha} < \frac{1}{2}$, so $a \mapsto a(1-a)$ is strictly increasing on $\bigl(0, 1 - \frac{d}{1-\alpha}\bigr]$ and maximized at the right endpoint, yielding
+\[
+  v \ge \frac{d^2}{\bigl(1 - \frac{d}{1-\alpha}\bigr)\frac{d}{1-\alpha}} = \frac{(1-\alpha)^2 d}{1-\alpha-d}
+  \iff d \le (1-\alpha)\frac{v}{(1-\alpha)^2 + v},
+\]
+and necessarily $v > (1-\alpha)^2$. Thus $d \le \Phi_\alpha(v)$ in all cases. Writing $u := v/(1-\alpha)^2 > 1$, the ratio $\frac{\min(\frac{1}{2}\sqrt{u}, 1)}{u/(1+u)}$ is maximized at $u = 4$, where it equals $\frac{1}{4/5} = \frac{5}{4}$. Exact attainment holds for $v \le (1-\alpha)^2$ at $q = (\frac{1}{2}, \frac{1}{2})$, $r = (1-\sqrt{v}, 1+\sqrt{v})$ (since $1-\sqrt{v} \ge \alpha$), and for $v > (1-\alpha)^2$ at $q = \bigl(\frac{v}{(1-\alpha)^2+v}, \frac{(1-\alpha)^2}{(1-\alpha)^2+v}\bigr)$, $r = \bigl(\alpha, 1 + \frac{v}{1-\alpha}\bigr)$.
+
+\emph{Part (b).} Write $P = \alpha\Pi + (1-\alpha)Q$, where $\Pi(x,y) = \pi(y)$ and $Q$ is stochastic with $\pi Q = \pi$. Since $\Pi Q = Q\Pi = \Pi$, induction gives $P^t = \bigl(1-(1-\alpha)^t\bigr)\Pi + (1-\alpha)^t Q^t$, so $P^t(x,y) \ge \alpha_t\pi(y)$ for all $x, y$. By reversibility, $\chi^2(P^t(x,\cdot)\|\pi) = \sum_{j=2}^n f_j(x)^2\lambda_j^{2t} \le \lambda_*^{2t}\frac{1-\pi(x)}{\pi(x)} = \chi^2_t(x)$~\cite[Lemma~12.18]{LevinPeres2017}. Since $\Phi_{\alpha_t}(v)$ is strictly increasing in $v \ge 0$, applying~(a) to $(P^t(x,\cdot), \pi)$ yields~\eqref{eq:hybrid_mixing}.
+\end{proof}
+
+\section{Two-Moment Stieltjes Hitting-Time and Kemeny-Constant Enclosures}
+\label{sec:hitting}
+
+Let $P$ be an irreducible reversible Markov chain on $\mathcal{X}$ ($|\mathcal{X}| = n \ge 2$) with stationary distribution $\pi$ and eigenvalues $1 = \lambda_1 > \lambda_2 \ge \dots \ge \lambda_n \ge -1$. For each state $x \in \mathcal{X}$, let $\tau_x := \inf\{t \ge 0 : X_t = x\}$ be the hitting time of $x$, so $\mathbb{E}_\pi[\tau_x] = \frac{1}{\pi(x)}\sum_{j=2}^n \frac{\pi(x) f_j(x)^2}{1-\lambda_j}$ and Kemeny's constant is $K(P) := \sum_{x\in\mathcal{X}} \pi(x)\mathbb{E}_\pi[\tau_x] = \sum_{j=2}^n \frac{1}{1-\lambda_j}$~\cite{AldousFill2002}. Notice that the normalized spectral weights $p_j(x) := \frac{\pi(x) f_j(x)^2}{1-\pi(x)}$ ($j = 2,\dots,n$) form a probability measure on $[\lambda_n, \lambda_2]$ whose first two moments are directly observable from 1-step and 2-step local return probabilities:
+\begin{equation}
+  m_x := \frac{P(x,x) - \pi(x)}{1 - \pi(x)}, \qquad
+  q_{2,x} := \frac{P^2(x,x) - \pi(x)}{1 - \pi(x)}, \qquad
+  v_x := q_{2,x} - m_x^2 \ge 0.
+\end{equation}
+Define the two-moment Stieltjes rational functional
+\begin{equation}
+  R(c; m, v) := \frac{(1-c)(c-m) + v}{(1-c)\bigl[(1-m)(c-m) + v\bigr]}.
+  \label{eq:stieltjes_R}
+\end{equation}
+
+\begin{theorem}[Sharp Two-Moment Stieltjes Hitting-Time and Kemeny-Constant Enclosure]
+\label{thm:hitting}
+Let $P$ be an irreducible reversible Markov chain on $\mathcal{X}$ with non-trivial eigenvalues in $[a, b] := [\lambda_n, \lambda_2] \subset [-1, 1)$. For every state $x \in \mathcal{X}$ (interpreting $R(c; m_x, 0) = \frac{1}{1-m_x}$ if $v_x = 0$),
+\begin{equation}
+  \frac{1-\pi(x)}{\pi(x)(1-a)} \le \frac{1-\pi(x)}{\pi(x)}\,R(a; m_x, v_x)
+  \le \mathbb{E}_\pi[\tau_x]
+  \le \frac{1-\pi(x)}{\pi(x)}\,R(b; m_x, v_x)
+  \le \frac{1-\pi(x)}{\pi(x)(1-b)},
+  \label{eq:hit_sandwich}
+\end{equation}
+and summing over $x \in \mathcal{X}$ weighted by $\pi(x)$ yields the two-sided Kemeny-constant enclosure
+\begin{equation}
+  \sum_{x\in\mathcal{X}} \bigl(1-\pi(x)\bigr) R(a; m_x, v_x)
+  \le K(P)
+  \le \sum_{x\in\mathcal{X}} \bigl(1-\pi(x)\bigr) R(b; m_x, v_x).
+  \label{eq:kemeny_sandwich}
+\end{equation}
+Both middle inequalities in~\eqref{eq:hit_sandwich} are exact over all probability measures on $[a,b]$ with mean $m_x$ and variance $v_x$, attained by two-point spectral distributions supported on $\{a, \eta_x\}$ and $\{\xi_x, b\}$, respectively.
+\end{theorem}
+
+\begin{proof}
+Fix a state $x$ and let $\Lambda \in [a, b]$ have law $(p_j(x))_{j=2}^n$, with mean $m = m_x \in [a, b]$ and variance $v = v_x \in [0, (b-m)(m-a)]$. We need to bound $\mathbb{E}\bigl[\frac{1}{1-\Lambda}\bigr]$. If $v = 0$, then $\Lambda = m$ almost surely and $\mathbb{E}[(1-\Lambda)^{-1}] = (1-m)^{-1} = R(a; m, 0) = R(b; m, 0)$. Assume henceforth $v > 0$, which forces $a < m < b$.
+
+For the upper bound, set $\xi := m - \frac{v}{b-m}$; since $v \le (b-m)(m-a)$, we have $a \le \xi < m < b < 1$. Define the quadratic polynomial
+\[
+  Q_{\mathrm{ub}}(\lambda) := \frac{1}{1-\lambda} + \frac{(b-\lambda)(\lambda-\xi)^2}{(1-\lambda)(1-b)(1-\xi)^2}.
+\]
+Note that $Q_{\mathrm{ub}}(\lambda)$ is indeed a polynomial of degree $2$ in $\lambda$: the numerator $(1-b)(1-\xi)^2 + (b-\lambda)(\lambda-\xi)^2$ vanishes at $\lambda = 1$, so $(1-\lambda)$ divides it cleanly. For every $\lambda \in [a, b]$, we have $b - \lambda \ge 0$, $(\lambda-\xi)^2 \ge 0$, and $1-\lambda > 0$, hence $\frac{1}{1-\lambda} \le Q_{\mathrm{ub}}(\lambda)$ identically on $[a,b]$, with equality at $\lambda \in \{\xi, b\}$. Because $Q_{\mathrm{ub}}$ is quadratic, $\mathbb{E}[Q_{\mathrm{ub}}(\Lambda)]$ depends only on $(m, v)$ and therefore equals the expectation of $Q_{\mathrm{ub}}$---and hence of $(1-\lambda)^{-1}$---under the unique two-point measure supported on $\{\xi, b\}$ with mean $m$ and variance $v$, which places weight $w_b = \frac{v}{v+(b-m)^2}$ at $b$ and $1-w_b$ at $\xi$:
+\[
+  \mathbb{E}\!\left[\frac{1}{1-\Lambda}\right] \le \mathbb{E}[Q_{\mathrm{ub}}(\Lambda)] = \frac{w_b}{1-b} + \frac{1-w_b}{1-\xi} = \frac{(1-b)(b-m) + v}{(1-b)\bigl[(1-m)(b-m) + v\bigr]} = R(b; m, v).
+\]
+For the lower bound, set $\eta := m + \frac{v}{m-a} \in (m, b]$ and define the quadratic polynomial $Q_{\mathrm{lb}}(\lambda) := \frac{1}{1-\lambda} - \frac{(\lambda-a)(\lambda-\eta)^2}{(1-\lambda)(1-a)(1-\eta)^2} \le \frac{1}{1-\lambda}$ on $[a,b]$ (equality at $\{a, \eta\}$). Its expectation equals the two-point expectation on $\{a, \eta\}$ with weight $w_a = \frac{v}{v+(m-a)^2}$ at $a$, simplifying to $\frac{(1-a)(m-a) - v}{(1-a)[(1-m)(m-a) - v]} = R(a; m, v)$ (after multiplying numerator and denominator by $-1$). Monotonicity relative to $(1-a)^{-1}$ and $(1-b)^{-1}$ is immediate since $\frac{1}{1-a} \le \frac{1}{1-\lambda} \le \frac{1}{1-b}$ on $[a,b]$. Multiplying by $\frac{1-\pi(x)}{\pi(x)}$ gives~\eqref{eq:hit_sandwich}, and summing $\pi(x)\mathbb{E}_\pi[\tau_x]$ over $x$ yields~\eqref{eq:kemeny_sandwich}.
+\end{proof}
+
+\section{Two-Moment Stieltjes Survival and Log-Convexity Sandwich for Absorbing Chains}
+\label{sec:survival}
+
+Let $Q \in \mathbb{R}_{\ge 0}^{N \times N}$ be a substochastic transition matrix on transient states $\mathcal{T}$ ($|\mathcal{T}| = N$) that is reversible and positive semidefinite with respect to a positive measure $\pi$ ($\pi(x)Q(x,y) = \pi(y)Q(y,x)$, $Q \succeq 0$ in $\ell^2(\pi)$), with Perron--Frobenius spectral radius $\rho \in (0, 1)$, and let $\tau_\partial := \inf\{t \ge 0 : X_t \notin \mathcal{T}\}$ denote the absorption time upon exiting $\mathcal{T}$. For the $\pi$-normalized initial distribution $\nu(x) = \pi(x)/\sum_{y\in\mathcal{T}}\pi(y)$, the survival probability beyond step $t$ is $S_\nu(t) := \mathbb{P}_\nu(\tau_\partial > t) = \langle\mathbf{1}, Q^t\mathbf{1}\rangle_\nu = \sum_{j=1}^N c_j \lambda_j^t$, where $\lambda_j \in [0,\rho]$, $c_j \ge 0$, and $\sum_{j=1}^N c_j = 1$.
+
+\begin{theorem}[Sharp Two-Moment Survival Ceiling and Log-Convexity Floor]
+\label{thm:survival}
+Under the hypotheses above, let $m_1 := S_\nu(1) > 0$, $m_2 := S_\nu(2)$, and $v := m_2 - m_1^2 \ge 0$. For every integer $t \ge 3$:
+\begin{enumerate}
+  \item[(a)] \textbf{Log-convexity lower bound.} The survival probability satisfies
+  \begin{equation}
+    S_\nu(t) \ge m_1\left(\frac{m_2}{m_1}\right)^{t-1} \ge m_1^t.
+    \label{eq:surv_lb}
+  \end{equation}
+  \item[(b)] \textbf{Exact two-moment Stieltjes upper bound.} If $m_1 = \rho$, then $S_\nu(t) = \rho^t$; otherwise ($m_1 < \rho$), setting $\xi := \frac{\rho m_1 - m_2}{\rho - m_1} \in [0, m_1]$ and $w_\rho := \frac{v}{v + (\rho - m_1)^2} \in [0, 1)$,
+  \begin{equation}
+    S_\nu(t) \le w_\rho\,\rho^t + (1 - w_\rho)\,\xi^t \le \frac{m_1}{\rho}\,\rho^t \le \rho^t,
+    \label{eq:surv_ub}
+  \end{equation}
+  with exact attainment by the two-point spectral measure placing mass $w_\rho$ at $\rho$ and $1 - w_\rho$ at $\xi$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $X \in [0,\rho]$ be a random variable with $\mathbb{P}(X = \lambda_j) = c_j$, so $S_\nu(t) = \mathbb{E}[X^t]$ with $\mathbb{E}[X] = m_1$ and $\mathbb{E}[X^2] = m_2$.
+
+\emph{Part (a).} By H\"older's inequality, $t \mapsto \ln\mathbb{E}[X^t]$ is convex on $[0,\infty)$. Hence for $t \ge 3$, the secant slope from $1$ to $t$ is at least the secant slope from $1$ to $2$: $\frac{\ln S_\nu(t) - \ln S_\nu(1)}{t - 1} \ge \ln S_\nu(2) - \ln S_\nu(1)$, yielding $S_\nu(t) \ge m_1(m_2/m_1)^{t-1}$. Since $m_2 \ge m_1^2$, this improves $m_1^t$.
+
+\emph{Part (b).} If $m_1 = \rho$, then $X = \rho$ a.s.\ and $S_\nu(t) = \rho^t$. Otherwise $m_1 < \rho$, and $X \le \rho$ gives $m_2 = \mathbb{E}[X^2] \le \rho\mathbb{E}[X] = \rho m_1$, so $0 \le \xi = m_1 - \frac{v}{\rho - m_1} \le m_1 < \rho$. Let $Q_t(x)$ be the unique quadratic polynomial tangent to $x^t$ at $x = \xi$ and equal to $x^t$ at $x = \rho$. Since $t \ge 3$, $(x^t - Q_t(x))''' = t(t-1)(t-2)x^{t-3} > 0$ on $(0,\infty)$. By Rolle's theorem, $x^t - Q_t(x)$ has at most three zeros counting multiplicity on $[0,\infty)$---namely a double zero at $\xi$ and a simple zero at $\rho$---and grows positively for $x > \rho$. Therefore $x^t \le Q_t(x)$ identically on $[0,\rho]$. Taking expectations and matching the two-point measure on $\{\xi, \rho\}$ (which has mean $m_1$, variance $v$, and weight $w_\rho$ at $\rho$) gives
+\[
+  S_\nu(t) = \mathbb{E}[X^t] \le \mathbb{E}[Q_t(X)] = w_\rho\,\rho^t + (1 - w_\rho)\,\xi^t.
+\]
+Finally, since $0 \le \xi < \rho$ and $t \ge 3$, $w_\rho\rho^t + (1-w_\rho)\xi^t \le (w_\rho\rho + (1-w_\rho)\xi)\rho^{t-1} = m_1\rho^{t-1} = \frac{m_1}{\rho}\rho^t \le \rho^t$.
+\end{proof}
+
+\section{Deterministic Numerical Verification and Benchmarks}
+\label{sec:experiments}
+
+All four theorems were verified in a deterministic Python suite (\texttt{SEED = 20261700}) passing four automated \texttt{pytest} modules with zero violations across $1{,}000$ heterogeneous variance profiles, $2{,}000$ minorized distribution pairs, $300$ random reversible Markov chains, and $500$ random absorbing PSD chains. Specifically, the two Markov benchmarks in Figure~\ref{fig:fig2} and Table~\ref{tab:summary} are: (i)~a $30$-node weighted barbell without self-loops consisting of two complete cliques $K_{15}$ of unit edge weights connected by a single bridge of weight $0.1$; and (ii)~a $30$-state symmetric absorbing birth--death matrix $Q = D^{1/2} P_{\mathrm{Dir}} D^{1/2}$ ($\nu = \mathrm{Unif}\{0,\dots,29\}$), where $P_{\mathrm{Dir}}$ is the lazy Dirichlet-boundary walk ($P_{\mathrm{Dir}}(i,i) = 1/2$, $P_{\mathrm{Dir}}(i,i\pm 1) = 1/4$ for $i\pm 1 \in \{0,\dots,29\}$) and $D = \mathrm{diag}(1-k_i)$ has killing rates $k_i = 0.02$ on $i < 10$ and $k_i = 0.45$ on $i \ge 10$. Figures~\ref{fig:fig1}--\ref{fig:fig2} and Table~\ref{tab:summary} present the benchmark results.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_martingale_and_mixing.pdf}
+  \caption{(a) Comparison of Freedman's 1975 martingale bound, the homogeneous KL bound (Theorem~\ref{thm:martingale}(b)), and Theorem~\ref{thm:martingale}(c)'s heterogeneous concave-sum bound ($50$ steps at $0.1\bar\gamma$, $50$ at $1.9\bar\gamma$) for $n=100, \bar\gamma = 0.5$. (b) Spectral $\ell_2$, Doeblin $(1-\alpha)^t$, and Theorem~\ref{thm:mixing}(b) hybrid mixing bounds on the Doeblin-perturbed lazy 14-cycle ($\alpha = 0.08$, $\lambda_* = 0.8744$), showing $1.212\times$ tightening below $\min(\text{spectral}, \text{Doeblin})$ at $t=10$.}
+  \label{fig:fig1}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_hitting_and_survival.pdf}
+  \caption{(a) Two-clique barbell graph ($N=30$, two $K_{15}$ cliques linked by a weight-$0.1$ bridge; $\lambda_2 = 0.99906, \lambda_n = -0.07758$): Theorem~\ref{thm:hitting}'s two-moment Stieltjes ceiling matches exact $\mathbb{E}_\pi[\tau_1] = 1091.587$ to $1091.593$ ($28.27\times$ tighter than Aldous--Fill's $30{,}859$) and $K(P) = 1089.706$ to $1089.788$ ($28.30\times$ tighter). (b) Absorbing symmetric birth--death chain ($N=30$, heterogeneous killing $0.02$ vs.\ $0.45$, $\rho = 0.96105$): Theorem~\ref{thm:survival}'s two-moment Stieltjes ceiling tracks exact survival within $5\%$--$7\%$ and tightens $\rho^t$ by $3.04\times$.}
+  \label{fig:fig2}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Quantitative comparison of Theorems~\ref{thm:martingale}--\ref{thm:survival} against classical baselines (\texttt{SEED = 20261700}; zero violations across all verification checks).}
+\label{tab:summary}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Theorem / Setting} & \textbf{Benchmark Configuration} & \textbf{Classical Baseline} & \textbf{Our Sharp Bound} & \textbf{Tightening Gain} \\
+\midrule
+Thm.~\ref{thm:martingale}(b) (Hom.\ KL) & $n=100, \bar\gamma=0.5, x=0.6$ & $2.46\times 10^{-12}$ (Freedman) & $3.17\times 10^{-15}$ (KL) & $777.0\times$ \\
+Thm.~\ref{thm:martingale}(c) (Het.\ Concave) & $n=100, \bar\gamma=0.5, x=0.6$ ($0.1/1.9\bar\gamma$) & $2.46\times 10^{-12}$ (Freedman) & $2.26\times 10^{-20}$ (Het.) & $1.09\times 10^8\times$ ($1.40\times 10^5\times$ vs.\ KL) \\
+Thm.~\ref{thm:martingale}(c) (Het.\ Concave) & $n=100, \bar\gamma=0.5, x=0.4$ ($0.1/1.9\bar\gamma$) & $2.50\times 10^{-6}$ (Freedman) & $3.15\times 10^{-8}$ (Het.) & $79.25\times$ ($11.46\times$ vs.\ KL) \\
+Thm.~\ref{thm:mixing}(b) (Hybrid Mixing) & Lazy $C_{14}$ ($\alpha=0.08$), $t=10$ & $0.4344$ ($\min$ Doeb./Spec.) & $0.3583$ (exact $0.1671$) & $1.212\times$ ($\max 1.25\times$) \\
+Thm.~\ref{thm:hitting} (Hitting $\mathbb{E}_\pi[\tau_1]$) & $30$-node barbell ($\lambda_2=0.99906$) & $30{,}859$ (Aldous--Fill) & $1091.593$ (exact $1091.587$) & $28.27\times$ ($0.0005\%$ gap!) \\
+Thm.~\ref{thm:hitting} (Kemeny $K(P)$) & $30$-node barbell ($\lambda_2=0.99906$) & $30{,}844$ (Aldous--Fill) & $1089.788$ (exact $1089.706$) & $28.30\times$ ($0.0075\%$ gap!) \\
+Thm.~\ref{thm:survival} (Survival $S_\nu(10)$) & Killing birth--death ($N=30, \rho=0.961$) & $0.6721$ ($\rho^{10}$) / $0.4756$ ($1$-mom.) & $0.2228$ (exact $0.2128$) & $3.02\times$ / $2.13\times$ \\
+Thm.~\ref{thm:survival} (Survival $S_\nu(20)$) & Killing birth--death ($N=30, \rho=0.961$) & $0.4517$ ($\rho^{20}$) / $0.3197$ ($1$-mom.) & $0.1487$ (exact $0.1392$) & $3.04\times$ / $2.15\times$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Scope, Limitations, and Concluding Remarks}
+\label{sec:scope}
+
+Each result has explicit boundaries pointing toward natural extensions:
+\begin{enumerate}
+  \item \textbf{Predictable vs.\ deterministic variance profiles (Theorem~\ref{thm:martingale}).} Theorem~\ref{thm:martingale}(c) requires known deterministic step caps $\bar v_i$ to tighten beyond the homogeneous KL rate of~\cite{FanGramaLiu2015}; when only the aggregate sum $W_n \le V$ is controlled across random conditional variances, the homogeneous KL bound~\eqref{eq:fgl_freedman} is sharp over worst-case constant-variance allocations.
+  \item \textbf{Multi-step Doeblin minorization (Theorem~\ref{thm:mixing}).} Theorem~\ref{thm:mixing}(b) treats one-step minorization $P(x,y) \ge \alpha\pi(y)$; for $m$-step minorization $P^m \ge \alpha\Pi$, applying the same argument to the blocked chain $P^m$ gives $\alpha_t = 1 - (1-\alpha)^{\lfloor t/m\rfloor}$.
+  \item \textbf{Reversibility and higher moments (Theorems~\ref{thm:hitting}--\ref{thm:survival}).} Theorems~\ref{thm:hitting} and~\ref{thm:survival} rely on real spectral decompositions of reversible chains (and $Q \succeq 0$ for odd $t$ in Theorem~\ref{thm:survival}; for even $t \ge 6$, $Q \succeq 0$ can be relaxed by applying Theorem~\ref{thm:survival} to $Q^2 \succeq 0$ using moments $S_\nu(2), S_\nu(4)$). Incorporating $k$-step return moments $P^k(x,x)$ ($k \ge 3$) via classical Chebyshev--Markov--Stieltjes / Gauss--Radau quadrature~\cite{GolubMeurant2010,KreinNudelman1977} yields a convergent hierarchy of spectral enclosures.
+\end{enumerate}
+
+\section*{Reproducibility and Code Availability}
+The complete verification suite (\texttt{stochastic\_mixing\_suite.py}, \texttt{tests/test\_stochastic\_mixing.py}, \texttt{generate\_figures.py}, \texttt{results.json}) is available under the MIT License at \url{https://github.com/lluiseriksson/stochastic-martingale-markov-geometry}.
+
+\begin{thebibliography}{10}
+
+\bibitem{AldousFill2002}
+D.~Aldous and J.~A.~Fill, \emph{Reversible Markov Chains and Random Walks on Graphs}, unfinished monograph, 2002 (recompiled 2014).
+
+\bibitem{FanGramaLiu2015}
+X.~Fan, I.~Grama, and Q.~Liu, ``Exponential inequalities for martingales with applications,'' \emph{Electronic Journal of Probability}, vol.~20, no.~1, pp.~1--22, 2015.
+
+\bibitem{Freedman1975}
+D.~A.~Freedman, ``On tail probabilities for martingales,'' \emph{The Annals of Probability}, vol.~3, no.~1, pp.~100--118, 1975.
+
+\bibitem{GolubMeurant2010}
+G.~H.~Golub and G.~Meurant, \emph{Matrices, Moments and Quadrature with Applications}, Princeton University Press, Princeton, NJ, 2010.
+
+\bibitem{Hoeffding1963}
+W.~Hoeffding, ``Probability inequalities for sums of bounded random variables,'' \emph{Journal of the American Statistical Association}, vol.~58, no.~301, pp.~13--30, 1963.
+
+\bibitem{KreinNudelman1977}
+M.~G.~Krein and A.~A.~Nudelman, \emph{The Markov Moment Problem and Extremal Problems}, Translations of Mathematical Monographs, vol.~50, American Mathematical Society, Providence, RI, 1977.
+
+\bibitem{LevinPeres2017}
+D.~A.~Levin and Y.~Peres, \emph{Markov Chains and Mixing Times}, 2nd ed., American Mathematical Society, Providence, RI, 2017.
+
+\bibitem{SasonVerdu2016}
+I.~Sason and S.~Verd\'u, ``$f$-Divergence inequalities,'' \emph{IEEE Transactions on Information Theory}, vol.~62, no.~11, pp.~5973--6006, 2016.
+
+\end{thebibliography}
+
+\end{document}
