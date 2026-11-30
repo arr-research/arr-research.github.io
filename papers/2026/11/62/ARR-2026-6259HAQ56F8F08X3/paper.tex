@@ -1,0 +1,510 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\usepackage[margin=1in]{geometry}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Ric}{Ric}
+\DeclareMathOperator{\Hess}{Hess}
+\DeclareMathOperator{\op}{op}
+
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\YM}{\mathrm{YM}}
+\newcommand{\QCD}{\mathrm{QCD}}
+\newcommand{\slab}{\mathrm{slab}}
+\newcommand{\sym}{\mathrm{sym}}
+\newcommand{\cont}{\mathrm{cont}}
+\newcommand{\slice}{\mathrm{slice}}
+
+\begin{document}
+
+\title[Exact Bounds for Lattice Topological Charge Density Correlators]{Exact Non-Perturbative Bounds for Lattice Yang--Mills Topological Charge Density Correlators: All-Coupling Reflection-Positivity Negativity, Exact $2$D $\mathrm{U}(1)$ $\theta$-Vacuum Susceptibility, and $4$D Bakry--\'Emery Concentration}
+
+\author{Llu\'is Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\urladdr{https://airr.science/papers/ARR-2026-6259HAQ56F8F08X3/}
+
+\date{November 30, 2026}
+
+\begin{abstract}
+We prove three cluster-expansion-free, non-perturbative theorems for Euclidean topological charge density correlators and topological susceptibility in lattice gauge theory.
+First, on any even $4$D torus $\mathbb{T}_{N_s}^3 \times \mathbb{T}_{N_\tau}$ ($N \ge 2$, $\beta \ge 0$) in pure-gauge Wilson Yang--Mills theory, we construct a gauge-invariant, single-slab ($[s, s+1]$) lattice topological charge density slice average $\widehat{q}_{\slab}(s; U) \in [-1, 1]$ that is strictly odd under half-integer time reflection $\Theta_{1/2}$.
+Its insertion in the Osterwalder--Seiler transfer matrix defines a real skew-adjoint operator $\mathcal{T}_q^\dagger = -\mathcal{T}_q$, which immediately proves contact positivity $C_{qq}(0) > 0$ versus all-$t$ reflection-positivity negativity $C_{qq}(t) \le 0$ for every $t \in \{1, \dots, N_\tau - 1\}$, non-increasing monotonicity of $|C_{qq}(t)|$ on $1 \le t \le N_\tau/2$, log-convexity on $2 \le t \le N_\tau - 2$, exact Witten--Veneziano contact domination $0 \le \chi_t^{\slab} = C_{qq}(0) - \sum_{t=1}^{N_\tau - 1}|C_{qq}(t)| \le C_{qq}(0)$, the midpoint ceiling $|C_{qq}(N_\tau/2)| \le (C_{qq}(0) - \chi_t^{\slab})/(N_\tau - 1)$, and $\lim_{N_\tau\to\infty} C_{qq}(N_\tau/2) = 0$.
+Second, on the periodic $2$D $\mathrm{U}(1)$ torus of $V_2 = N_s N_\tau \ge 2$ plaquettes with field-strength topological density $q_p = \frac{1}{2\pi}\sin\theta_p$, exact character expansion proves $C_{qq}^{2\mathrm{D}}(0) > 0$, strictly negative off-contact correlator $C_{qq}^{2\mathrm{D}}(\neq) = -\frac{1}{4\pi^2\beta^2 Z_{2\mathrm{D}}}\sum_{n\in\mathbb{Z}} n^2 I_n(\beta)^{V_2} < 0$, strict contact domination $0 < \chi_t^{2\mathrm{D}} < C_{qq}^{2\mathrm{D}}(0)$ for all $V_2 \ge 3$ (with $\chi_t^{2\mathrm{D}}(\beta, 2) = 0$), and exact continuum scaling $\lim_{\beta\to\infty,\,V_2/\beta=A}\beta\,\chi_t^{2\mathrm{D}}(\beta, V_2) = \chi_t^{\cont}(A) = \frac{1}{4\pi^2}(1 - A\langle n^2\rangle_A) = \frac{1}{A}\langle k^2\rangle_A$ via Jacobi $\vartheta_3$ Poisson duality.
+Third, in $4$D Yang--Mills and dynamical staggered QCD ($\kappa_{\QCD} > 0$, even $N_s, N_\tau \ge 4$), exact Hilbert--Schmidt gradient ceilings $\|\nabla_{\HS}\widehat{q}_{\slab}(s)\|_{\HS}^2 \le \frac{15}{N N_s^3}$ and $\|\nabla_{\HS}\overline{q}\|_{\HS}^2 \le \frac{21}{N V}$ yield $N_s^3|C_{qq}(t)| \le \frac{15}{N\kappa_{\QCD}}$, $N_s^3\chi_t^{\slab} \le \frac{21}{N\kappa_{\QCD}}$, and $\Theta(N^2 V)$ sub-Gaussian Herbst concentration for the mean topological charge density $\overline{q}$.
+All 28 benchmark rows (Tables~\ref{tab:t1}--\ref{tab:t3}) are certified at true 140-digit interval precision (zero black-box special functions, zero quadrature), cross-checked by four independent \texttt{pytest} tests, and formally verified in standalone zero-axiom Lean~4.36.0.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+The Euclidean topological charge density two-point function $C_{qq}(t) = \langle q(t)\,q(0) \rangle$ and its zero-momentum integral, the topological susceptibility $\chi_t$, govern the $\mathrm{U}(1)_A$ anomaly and the $\eta'$ mass via the Witten--Veneziano mechanism~\cite{Witten1979,Veneziano1979,VicariPanagopoulos2009}.
+A hallmark non-perturbative signature of reflection positivity in Euclidean gauge theory is that $q(x)$ is odd under Euclidean time reflection, forcing $C_{qq}(x - y) \le 0$ at non-zero separation while the integrated susceptibility $\chi_t = \int C_{qq}(x)\,d^4x \ge 0$ remains strictly non-negative through a positive contact singularity~\cite{SeilerStamatescu1987,Seiler2002,VicariPanagopoulos2009}.
+On the lattice, standard multi-plaquette clover discretizations span multiple temporal slices and satisfy reflection negativity only beyond their support radius ($t \ge 2$).
+
+In this paper we establish three rigorous, cluster-expansion-free non-perturbative theorems for lattice topological charge density correlators:
+\begin{enumerate}
+  \item \textbf{All-coupling $4$D reflection-positivity negativity down to $t = 1$ and contact domination (Theorem~\ref{thm:4d-neg}):} Constructing a strictly single-slab ($[s, s+1]$), gauge-invariant, time-reflection-odd lattice topological charge density slice average $\widehat{q}_{\slab}(s; U) \in [-1, 1]$ yields a real skew-adjoint transfer-matrix insertion $\mathcal{T}_q^\dagger = -\mathcal{T}_q$ in pure-gauge Wilson Yang--Mills theory ($\beta \ge 0$), proving $C_{qq}(t) \le 0$ for every $t \in \{1, \dots, N_\tau - 1\}$, monotonicity and log-convexity of $|C_{qq}(t)|$, exact contact domination $0 \le \chi_t^{\slab} \le C_{qq}(0)$, an explicit midpoint ceiling $|C_{qq}(N_\tau/2)| \le (C_{qq}(0) - \chi_t^{\slab})/(N_\tau - 1)$, and $\lim_{N_\tau \to \infty} C_{qq}(N_\tau/2) = 0$.
+  \item \textbf{Exact all-coupling $2$D periodic $\mathrm{U}(1)$ topological correlator and continuum Jacobi $\vartheta_3$ scaling (Theorem~\ref{thm:2d-u1}):} Exact character expansion~\cite{Migdal1975} solves the field-strength topological density $q_p = \frac{1}{2\pi}\sin\theta_p$ on a periodic $2$D torus of $V_2 \ge 2$ plaquettes, proving $C_{qq}^{2\mathrm{D}}(0) > 0$, strictly negative off-contact $C_{qq}^{2\mathrm{D}}(\neq) < 0$, $0 < \chi_t^{2\mathrm{D}} < C_{qq}^{2\mathrm{D}}(0)$ for all $V_2 \ge 3$ (with $\chi_t^{2\mathrm{D}}(\beta, 2) = 0$), and exact continuum scaling $\beta\,\chi_t^{2\mathrm{D}}(\beta, A\beta) \to \chi_t^{\cont}(A)$ via Jacobi $\vartheta_3$ Poisson duality.
+  \item \textbf{$4$D Bakry--\'Emery topological susceptibility ceilings and Herbst concentration (Theorem~\ref{thm:4d-be}):} Inside the $4$D Bakry--\'Emery logarithmic Sobolev window $\kappa_{\QCD} > 0$~\cite{BakryEmery1985,Ledoux2001} (pure Yang--Mills $N_f = 0$ and staggered QCD $N_f \ge 1$), exact link-gradient ceilings $\|\nabla_{\HS}\widehat{q}_{\slab}(s)\|_{\HS}^2 \le \frac{15}{N N_s^3}$ and $\|\nabla_{\HS}\overline{q}\|_{\HS}^2 \le \frac{21}{N V}$ yield explicit all-$t$ correlator and susceptibility ceilings and $\Theta(N^2 V)$ sub-Gaussian Herbst concentration for $\overline{q}$.
+\end{enumerate}
+
+All 28 benchmark rows (Tables~\ref{tab:t1}--\ref{tab:t3}) are certified at true 140-digit interval precision (\texttt{mp.mp.dps} $=$ \texttt{mp.iv.dps} $= 140$, zero black-box special functions, zero quadrature), cross-checked by four independent \texttt{pytest} tests, and formally verified in standalone zero-axiom Lean~4.36.0.
+
+\section{All-Coupling $4$D Reflection-Positivity Negativity and Contact Domination}
+\label{sec:4d-neg}
+
+Let $\Lambda = \mathbb{T}_{N_s}^3 \times \mathbb{T}_{N_\tau}$ ($N_s, N_\tau \ge 2$ even, $V = N_s^3 N_\tau$, $|E| = 4V$) with pure-gauge $\mathrm{SU}(N)$ Wilson plaquette action $S_W(U) := \frac{\beta}{N}\sum_{\Box}\RePart\Tr(I - U_\Box)$ ($N \ge 2$, $\beta \ge 0$) and Gibbs measure $d\mu_{\YM}(U) := Z^{-1} e^{-S_W(U)}\,d\mu_H(U)$~\cite{Wilson1974}.
+For each oriented plaquette $P_{\mu\nu}(x) := U_\mu(x) U_\nu(x + \hat{\mu}) U_\mu(x + \hat{\nu})^\dagger U_\nu(x)^\dagger \in \mathrm{SU}(N)$, define the Hermitian field-strength matrix $F_{\mu\nu}(x) := \frac{1}{2i}(P_{\mu\nu}(x) - P_{\mu\nu}(x)^\dagger)$ (which satisfies $\|F_{\mu\nu}(x)\|_{\op} \le 1$ and $\|F_{\mu\nu}(x)\|_{\HS} \le \sqrt{N}$).
+
+\begin{definition}[Single-Slab Time-Reflection-Odd Lattice Topological Charge Density]
+\label{def:qslab}
+For each time slab $s \in \mathbb{Z}_{N_\tau}$ (between time slices $x_4 = s$ and $x_4 = s + 1$), each spatial site $\vec{x} \in \mathbb{T}_{N_s}^3$, and each cyclic triple $(i, j, k) \in \{(1, 2, 3), (2, 3, 1), (3, 1, 2)\}$, define the electric and slab-symmetrized magnetic fields at basepoint $x = (\vec{x}, s)$ by
+\begin{align}
+  E_i(\vec{x}, s) &:= F_{i 4}(\vec{x}, s), \label{eq:ei-def} \\
+  B_i^{\sym}(\vec{x}, s) &:= \frac{1}{2}\Bigl(F_{j k}(\vec{x}, s) + U_4(\vec{x}, s)\,F_{j k}(\vec{x}, s + 1)\,U_4(\vec{x}, s)^\dagger\Bigr). \label{eq:bi-def}
+\end{align}
+Define the normalized single-slab topological charge density slice average, total lattice topological charge, time-separated correlator, and normalized topological susceptibility by
+\begin{align}
+  \widehat{q}_{\slab}(s; U) &:= \frac{1}{3 N N_s^3}\sum_{\vec{x} \in \mathbb{T}_{N_s}^3}\sum_{i=1}^3 \Tr\!\bigl(E_i(\vec{x}, s)\,B_i^{\sym}(\vec{x}, s)\bigr) \in [-1, 1], \label{eq:qslab-def} \\
+  Q_{\slab}(U) &:= \sum_{s=0}^{N_\tau - 1} \widehat{q}_{\slab}(s; U), \qquad
+  \overline{q}(U) := \frac{1}{N_\tau} Q_{\slab}(U) \in [-1, 1], \label{eq:qtot-def} \\
+  C_{qq}(t) &:= \bigl\langle \widehat{q}_{\slab}(t)\,\widehat{q}_{\slab}(0) \bigr\rangle_{\mu_{\YM}}, \qquad
+  \chi_t^{\slab} := \frac{1}{N_\tau}\bigl\langle Q_{\slab}^2 \bigr\rangle_{\mu_{\YM}} = \sum_{t=0}^{N_\tau - 1} C_{qq}(t). \label{eq:cqq-def}
+\end{align}
+\end{definition}
+
+Note that both $E_i(\vec{x}, s)$ and $B_i^{\sym}(\vec{x}, s)$ transform adjointly at $(\vec{x}, s)$ under gauge transformations, so $\widehat{q}_{\slab}(s; U)$ is strictly gauge-invariant and supported exclusively on the links of the single temporal slab $[s, s+1]$ (spatial links on slices $s, s+1$ and temporal links connecting $s \to s+1$).
+In the naive continuum limit ($a \to 0$), $\sum_{i=1}^3 \Tr(E_i B_i^{\sym}) = \frac{a^4}{8}\epsilon_{\mu\nu\rho\sigma}\Tr(F_{\mu\nu} F_{\rho\sigma}) + O(a^5)$.
+
+\begin{theorem}[All-Coupling Reflection-Positivity Negativity, Log-Convexity, and Contact Domination]
+\label{thm:4d-neg}
+For every $N \ge 2$, every even $N_s, N_\tau \ge 2$, and every $\beta \ge 0$ in pure-gauge Wilson Yang--Mills theory:
+\begin{enumerate}
+  \item \textbf{Exact slab reflection oddness and skew-adjoint transfer-matrix insertion:}
+  Under global half-integer time reflection $\Theta_{1/2}$ about $x_4 = s + \frac{1}{2}$ on $\mathbb{T}_{N_\tau}$, defined by $U_i(\vec{x}, t) \mapsto U_i(\vec{x}, 2s + 1 - t)$ ($i = 1, 2, 3$) and $U_4(\vec{x}, t) \mapsto U_4(\vec{x}, 2s - t)^\dagger$ (time indices $\bmod\, N_\tau$, swapping slices $s \leftrightarrow s + 1$ and inverting $U_4(\vec{x}, s) \mapsto U_4(\vec{x}, s)^\dagger$),
+  \begin{equation}\label{eq:slab-odd}
+    \widehat{q}_{\slab}(s; \Theta_{1/2} U) = -\widehat{q}_{\slab}(s; U) \qquad \forall\, U \in \mathrm{SU}(N)^{|E|}.
+  \end{equation}
+  In particular $\langle \widehat{q}_{\slab}(s) \rangle_{\mu_{\YM}} = 0$, and inserting $\widehat{q}_{\slab}(0)$ into one step of the Osterwalder--Seiler transfer matrix $\mathcal{T} \succeq 0$ defines a bounded real skew-adjoint operator $\mathcal{T}_q^\dagger = -\mathcal{T}_q$ on $\mathcal{H}_{\slice}$.
+  \item \textbf{Strict contact positivity vs.\ all-$t \ge 1$ negativity, monotonicity, and log-convexity:}
+  Rescaling both $\mathcal{T} \succeq 0$ and $\mathcal{T}_q$ by the spectral radius $\rho(\mathcal{T}) > 0$ (which leaves the trace ratio invariant; by Jentzsch/Perron--Frobenius on the strictly positive continuous kernel on compact $\mathrm{SU}(N)^{3 N_s^3}$, the leading eigenvalue is simple: $1 = \lambda_0 > \lambda_1 \ge \dots \ge 0$, $Z := \Tr(\mathcal{T}^{N_\tau})$),
+  \begin{equation}\label{eq:cqq-spec}
+    C_{qq}(0) > 0, \qquad
+    C_{qq}(t) = -\frac{1}{Z}\sum_{m, n} \bigl|\langle m | \mathcal{T}_q | n \rangle\bigr|^2 \lambda_m^{N_\tau - 1 - t}\lambda_n^{t - 1} \le 0
+    \quad \forall\, t \in \{1, \dots, N_\tau - 1\}.
+  \end{equation}
+  Consequently, $C_{qq}(N_\tau - t) = C_{qq}(t)$, the magnitude $|C_{qq}(t)| = -C_{qq}(t) \ge 0$ is non-increasing on $1 \le t \le N_\tau/2$ ($|C_{qq}(1)| \ge |C_{qq}(2)| \ge \dots \ge |C_{qq}(N_\tau/2)| \ge 0$) and log-convex on $2 \le t \le N_\tau - 2$ ($|C_{qq}(t)|^2 \le |C_{qq}(t - 1)|\,|C_{qq}(t + 1)|$).
+  Moreover, $\langle m | \mathcal{T}_q | m \rangle = 0$ for every real eigenstate $|m\rangle$ of $\mathcal{T}$, whence $\lim_{N_\tau \to \infty} C_{qq}(N_\tau / 2) = 0$.
+  \item \textbf{Exact Witten--Veneziano contact domination and midpoint ceiling:}
+  \begin{equation}\label{eq:wv-dom}
+    0 \le \chi_t^{\slab} = C_{qq}(0) - \sum_{t=1}^{N_\tau - 1}\bigl|C_{qq}(t)\bigr| \le C_{qq}(0),
+    \qquad
+    \bigl|C_{qq}(N_\tau/2)\bigr| \le \frac{C_{qq}(0) - \chi_t^{\slab}}{N_\tau - 1} \le \frac{C_{qq}(0)}{N_\tau - 1}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), under $\Theta_{1/2}$ on slab $[s, s+1]$, $U_i(\vec{x}, s) \leftrightarrow U_i(\vec{x}, s+1)$ and $U_4(\vec{x}, s) \mapsto U_4(\vec{x}, s)^\dagger$.
+Direct substitution gives
+\begin{align*}
+  P_{i4}(\vec{x}, s) &\longmapsto U_i(\vec{x}, s+1) U_4(\vec{x}+\hat{i}, s)^\dagger U_i(\vec{x}, s)^\dagger U_4(\vec{x}, s)
+  = U_4(\vec{x}, s)^\dagger P_{i4}(\vec{x}, s)^\dagger U_4(\vec{x}, s), \\
+  F_{jk}(\vec{x}, s) &\longmapsto F_{jk}(\vec{x}, s+1) \\
+  &= U_4(\vec{x}, s)^\dagger\bigl(U_4(\vec{x}, s) F_{jk}(\vec{x}, s+1) U_4(\vec{x}, s)^\dagger\bigr) U_4(\vec{x}, s), \\
+  U_4(\vec{x}, s) F_{jk}(\vec{x}, s+1) U_4(\vec{x}, s)^\dagger &\longmapsto U_4(\vec{x}, s)^\dagger F_{jk}(\vec{x}, s) U_4(\vec{x}, s).
+\end{align*}
+Thus $E_i(\vec{x}, s) \mapsto -U_4(\vec{x}, s)^\dagger E_i(\vec{x}, s) U_4(\vec{x}, s)$ (strictly odd up to conjugation) while $B_i^{\sym}(\vec{x}, s) \mapsto +U_4(\vec{x}, s)^\dagger B_i^{\sym}(\vec{x}, s) U_4(\vec{x}, s)$ (strictly even up to the same conjugation).
+Taking the trace cancels $U_4(\vec{x}, s)$, proving~\eqref{eq:slab-odd}.
+Since $S_W$ and $d\mu_H$ are invariant under $\Theta_{1/2}$, $\langle\widehat{q}_{\slab}(s)\rangle_{\mu_{\YM}} = 0$.
+In the Osterwalder--Seiler link-reflection transfer-matrix representation~\cite{OsterwalderSeiler1978}, $\mathcal{T} \succeq 0$ is compact and real self-adjoint on $\mathcal{H}_{\slice} = L^2(\mathrm{SU}(N)^{3 N_s^3})$ with integral kernel
+\begin{equation*}
+  \mathcal{T}\bigl(U^{(0)}, U^{(1)}\bigr)
+  := e^{-\frac{1}{2}V(U^{(0)}) - \frac{1}{2}V(U^{(1)})}
+  \int e^{-S_{\mathrm{el}}(U^{(0)}, U_4, U^{(1)})}\,dU_4,
+\end{equation*}
+and $\mathcal{T}_q$ has the real kernel
+\begin{equation*}
+  \mathcal{T}_q\bigl(U^{(0)}, U^{(1)}\bigr)
+  := e^{-\frac{1}{2}V(U^{(0)}) - \frac{1}{2}V(U^{(1)})}
+  \int \widehat{q}_{\slab}\bigl(U^{(0)}, U_4, U^{(1)}\bigr)\,e^{-S_{\mathrm{el}}(U^{(0)}, U_4, U^{(1)})}\,dU_4.
+\end{equation*}
+Changing Haar integration variable $U_4 \mapsto U_4^\dagger$ in $\mathcal{T}_q^\dagger(U^{(0)}, U^{(1)}) = \mathcal{T}_q(U^{(1)}, U^{(0)})$ leaves $S_{\mathrm{el}}$ invariant and negates $\widehat{q}_{\slab}$ by~\eqref{eq:slab-odd}, proving $\mathcal{T}_q^\dagger = -\mathcal{T}_q$.
+
+For part~(2), $\widehat{q}_{\slab}(0)$ is continuous and not identically zero on $\mathrm{SU}(N)^{|E|}$, and $d\mu_{\YM}$ has strictly positive density everywhere, so $C_{qq}(0) = \langle\widehat{q}_{\slab}(0)^2\rangle_{\mu_{\YM}} > 0$.
+For any $t \in \{1, \dots, N_\tau - 1\}$, slabs $[0, 1]$ and $[t, t+1]$ share no temporal links, so the transfer-matrix trace gives $C_{qq}(t) = Z^{-1}\Tr(\mathcal{T}_q \mathcal{T}^{t-1} \mathcal{T}_q \mathcal{T}^{N_\tau - 1 - t})$.
+In an orthonormal real eigenbasis $\{|m\rangle\}$ of $\mathcal{T}$ ($\mathcal{T}|m\rangle = \lambda_m|m\rangle$, $\lambda_m \ge 0$), skew-adjointness $\mathcal{T}_q^\dagger = -\mathcal{T}_q$ gives $\langle n | \mathcal{T}_q | m \rangle = -\overline{\langle m | \mathcal{T}_q | n \rangle} = -\langle m | \mathcal{T}_q | n \rangle$, so $\langle m | \mathcal{T}_q | n \rangle \langle n | \mathcal{T}_q | m \rangle = -|\langle m | \mathcal{T}_q | n \rangle|^2 \le 0$ and $\langle m | \mathcal{T}_q | m \rangle = 0$.
+Substituting into the trace proves~\eqref{eq:cqq-spec}.
+Symmetry $C_{qq}(N_\tau - t) = C_{qq}(t)$ follows by swapping $m \leftrightarrow n$; rewriting $|C_{qq}(t)|$ over unordered pairs $\{m, n\}$ gives positive combinations of $\lambda_m^{N_\tau - 1 - t}\lambda_n^{t-1} + \lambda_n^{N_\tau - 1 - t}\lambda_m^{t-1}$, each decreasing on $1 \le t \le N_\tau/2$; log-convexity on $2 \le t \le N_\tau - 2$ follows by Cauchy--Schwarz on $p_{mn} := Z^{-1}|\langle m | \mathcal{T}_q | n \rangle|^2 \ge 0$:
+\begin{equation*}
+  |C_{qq}(t)|^2
+  = \left(\sum_{m, n}\sqrt{p_{mn}}\,\lambda_m^{\frac{N_\tau - t}{2}}\lambda_n^{\frac{t - 2}{2}}
+         \cdot \sqrt{p_{mn}}\,\lambda_m^{\frac{N_\tau - t - 2}{2}}\lambda_n^{\frac{t}{2}}\right)^2
+  \le |C_{qq}(t - 1)|\,|C_{qq}(t + 1)|.
+\end{equation*}
+At $t = N_\tau/2$, every term has $(\lambda_m \lambda_n)^{(N_\tau - 2)/2}$ with $m \neq n$ (since $\langle m | \mathcal{T}_q | m \rangle = 0$); by Perron--Frobenius simplicity of $\lambda_0 = 1 > \lambda_1$, every active pair has $\lambda_m \lambda_n \le \lambda_1 < 1$, yielding $|C_{qq}(N_\tau/2)| \le \lambda_1^{(N_\tau - 2)/2} \|\mathcal{T}_q\|_{\HS}^2 \to 0$ as $N_\tau \to \infty$ (since $\mathcal{T}_q$ is Hilbert--Schmidt on compact $\mathrm{SU}(N)^{3 N_s^3}$).
+
+For part~(3), $0 \le \chi_t^{\slab} = \sum_{t=0}^{N_\tau - 1} C_{qq}(t) = C_{qq}(0) - \sum_{t=1}^{N_\tau - 1}|C_{qq}(t)| \le C_{qq}(0)$ follows immediately from~\eqref{eq:cqq-spec}, and monotonicity $|C_{qq}(N_\tau/2)| \le |C_{qq}(t)|$ for all $1 \le t \le N_\tau - 1$ gives $(N_\tau - 1)|C_{qq}(N_\tau/2)| \le \sum_{t=1}^{N_\tau - 1}|C_{qq}(t)| = C_{qq}(0) - \chi_t^{\slab}$, proving~\eqref{eq:wv-dom}.
+\end{proof}
+
+\section{Exact All-Coupling $2$D Periodic $\mathrm{U}(1)$ Topological Correlator and Continuum Jacobi $\vartheta_3$ Scaling}
+\label{sec:2d-u1}
+
+To obtain an exact all-coupling, finite-volume lattice model exhibiting strict off-contact negativity, contact domination, and an exact continuum scaling limit of $\chi_t$, consider $2$D periodic $\mathrm{U}(1)$ Wilson gauge theory on $\mathbb{T}_{N_s} \times \mathbb{T}_{N_\tau}$ with $V_2 := N_s N_\tau \ge 2$ plaquettes and coupling $\beta > 0$~\cite{Migdal1975}.
+In plaquette variables $\theta_p \in (-\pi, \pi]$ ($p = 1, \dots, V_2$), periodicity enforces the exact global Bianchi/holonomy constraint $\prod_{p=1}^{V_2} e^{i\theta_p} = 1$, i.e.\ $\sum_{p=1}^{V_2}\theta_p \in 2\pi\mathbb{Z}$, with Gibbs weight proportional to $\exp(\beta\sum_{p=1}^{V_2}\cos\theta_p)\,\delta_{\mathrm{U}(1)}(\prod_{p=1}^{V_2} e^{i\theta_p})$.
+Define the smooth lattice field-strength topological charge density per plaquette $q_p := \frac{1}{2\pi}\sin\theta_p$, two-point correlators $C_{qq}^{2\mathrm{D}}(0) := \langle q_p^2 \rangle_{\beta, V_2}$ and $C_{qq}^{2\mathrm{D}}(\neq) := \langle q_p q_{p'} \rangle_{\beta, V_2}$ ($p \neq p'$, independent of the pair by plaquette-permutation symmetry), and topological susceptibility
+\begin{equation}\label{eq:2d-chi-def}
+  \chi_t^{2\mathrm{D}}(\beta, V_2) := \frac{1}{V_2}\left\langle\left(\sum_{p=1}^{V_2} q_p\right)^2\right\rangle_{\beta, V_2}
+  = C_{qq}^{2\mathrm{D}}(0) + (V_2 - 1)\,C_{qq}^{2\mathrm{D}}(\neq).
+\end{equation}
+
+\begin{theorem}[Exact $2$D $\mathrm{U}(1)$ Off-Contact Negativity, Susceptibility, and Continuum $\vartheta_3$ Scaling]
+\label{thm:2d-u1}
+For every $\beta > 0$ and every integer $V_2 \ge 2$, let $I_n(\beta) := \sum_{m=0}^\infty \frac{(\beta/2)^{|n|+2m}}{m!(|n|+m)!}$ and $Z_{2\mathrm{D}}(\beta, V_2) := \sum_{n \in \mathbb{Z}} I_n(\beta)^{V_2}$:
+\begin{enumerate}
+  \item \textbf{Exact closed character series and strict off-contact negativity:}
+  \begin{align}
+    C_{qq}^{2\mathrm{D}}(\neq) &= -\frac{1}{4\pi^2 \beta^2 Z_{2\mathrm{D}}}\sum_{n \in \mathbb{Z}} n^2 I_n(\beta)^{V_2} < 0, \label{eq:2d-cneq} \\
+    C_{qq}^{2\mathrm{D}}(0) &= \frac{1}{4\pi^2 \beta Z_{2\mathrm{D}}}\sum_{n \in \mathbb{Z}} \left(I_n'(\beta) - \frac{n^2}{\beta}I_n(\beta)\right) I_n(\beta)^{V_2 - 1} > 0, \label{eq:2d-c0} \\
+    \chi_t^{2\mathrm{D}}(\beta, V_2) &= \frac{1}{4\pi^2 \beta Z_{2\mathrm{D}}}\sum_{n \in \mathbb{Z}} \left(I_n'(\beta) - \frac{V_2 n^2}{\beta}I_n(\beta)\right) I_n(\beta)^{V_2 - 1} \in \bigl[0,\, C_{qq}^{2\mathrm{D}}(0)\bigr), \label{eq:2d-chi}
+  \end{align}
+  where $I_n'(\beta) = \frac{1}{2}(I_{n-1}(\beta) + I_{n+1}(\beta))$, with $\chi_t^{2\mathrm{D}}(\beta, 2) \equiv 0$ identically and strict positivity $0 < \chi_t^{2\mathrm{D}}(\beta, V_2) < C_{qq}^{2\mathrm{D}}(0)$ for every $V_2 \ge 3$ (in particular on every $2$D torus with $N_s, N_\tau \ge 2$).
+  \item \textbf{Exact continuum scaling limit and Jacobi $\vartheta_3$ Poisson duality:}
+  For every fixed physical $2$D area $A > 0$, taking $\beta \to \infty$ with $V_2 = \lfloor A \beta \rfloor$ ($V_2/\beta \to A$) yields
+  \begin{equation}\label{eq:2d-cont}
+    \lim_{\substack{\beta \to \infty \\ V_2/\beta \to A}} \beta\,\chi_t^{2\mathrm{D}}(\beta, V_2)
+    = \chi_t^{\cont}(A)
+    := \frac{1}{4\pi^2}\left(1 - A\,\frac{\sum_{n\in\mathbb{Z}} n^2 e^{-\frac{A}{2}n^2}}{\sum_{n\in\mathbb{Z}} e^{-\frac{A}{2}n^2}}\right)
+    = \frac{1}{A}\,\frac{\sum_{k\in\mathbb{Z}} k^2 e^{-\frac{2\pi^2}{A}k^2}}{\sum_{k\in\mathbb{Z}} e^{-\frac{2\pi^2}{A}k^2}},
+  \end{equation}
+  where the right-hand side is the exact continuum $2$D $\mathrm{U}(1)$ winding-number susceptibility, obeying $0 < \chi_t^{\cont}(A) < \frac{1}{4\pi^2}$ for all $A > 0$, $\lim_{A \to 0^+}\chi_t^{\cont}(A) = 0$, and $\lim_{A \to \infty}\chi_t^{\cont}(A) = \frac{1}{4\pi^2}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), expand the periodic constraint $\delta_{\mathrm{U}(1)}(\prod_{p=1}^{V_2} e^{i\theta_p}) = \sum_{n \in \mathbb{Z}} \prod_{p=1}^{V_2} e^{i n \theta_p}$ in $\mathrm{U}(1)$ characters~\cite{Migdal1975}.
+Using $\frac{1}{2\pi}\int_{-\pi}^\pi e^{i n \theta} e^{\beta\cos\theta}\,d\theta = I_n(\beta)$ gives $Z_{2\mathrm{D}} = \sum_{n\in\mathbb{Z}} I_n(\beta)^{V_2}$.
+Integrating by parts twice yields the exact character moments:
+\begin{align*}
+  \frac{1}{2\pi}\int_{-\pi}^\pi (\sin\theta)\,e^{i n \theta} e^{\beta\cos\theta}\,d\theta
+  &= \frac{1}{2\pi\beta}\int_{-\pi}^\pi \left(-\frac{d}{d\theta} e^{\beta\cos\theta}\right) e^{i n \theta}\,d\theta
+   = \frac{i n}{\beta}\,I_n(\beta), \\
+  \frac{1}{2\pi}\int_{-\pi}^\pi (\sin^2\theta)\,e^{i n \theta} e^{\beta\cos\theta}\,d\theta
+  &= \frac{1}{2\pi\beta}\int_{-\pi}^\pi e^{\beta\cos\theta}\frac{d}{d\theta}\bigl(\sin\theta\,e^{i n \theta}\bigr)\,d\theta
+   = \frac{1}{\beta}\left(I_n'(\beta) - \frac{n^2}{\beta}I_n(\beta)\right).
+\end{align*}
+Inserting these into $q_p = \frac{1}{2\pi}\sin\theta_p$ for $p \neq p'$ gives
+\begin{equation*}
+  C_{qq}^{2\mathrm{D}}(\neq)
+  = \frac{1}{4\pi^2 Z_{2\mathrm{D}}}\sum_{n \in \mathbb{Z}}\left(\frac{i n}{\beta}I_n\right)^2 I_n^{V_2 - 2}
+  = -\frac{1}{4\pi^2\beta^2 Z_{2\mathrm{D}}}\sum_{n \in \mathbb{Z}} n^2 I_n^{V_2} < 0
+\end{equation*}
+(strictly negative since $I_1(\beta) > 0$), and for $p = p'$ gives~\eqref{eq:2d-c0}.
+Combining~\eqref{eq:2d-chi-def}--\eqref{eq:2d-c0} yields~\eqref{eq:2d-chi}, and $C_{qq}^{2\mathrm{D}}(\neq) < 0$ forces $\chi_t^{2\mathrm{D}}(\beta, V_2) < C_{qq}^{2\mathrm{D}}(0)$.
+When $V_2 = 2$, the holonomy constraint $\theta_1 + \theta_2 \in 2\pi\mathbb{Z}$ forces $\sin\theta_1 + \sin\theta_2 \equiv 0$, so $\chi_t^{2\mathrm{D}}(\beta, 2) \equiv 0$.
+For every $V_2 \ge 3$, the configuration $\theta_1 = \theta_2 = \frac{\pi}{2}$, $\theta_3 = \pi$, $\theta_4 = \dots = \theta_{V_2} = 0$ obeys $\sum_{p=1}^{V_2}\theta_p = 2\pi$ with $\sum_{p=1}^{V_2}\sin\theta_p = 2 \neq 0$, so continuity and strict positivity of the Gibbs weight yield $\chi_t^{2\mathrm{D}}(\beta, V_2) > 0$.
+
+For part~(2), as $\beta \to \infty$ with $V_2/\beta \to A$, fixed-$n$ Bessel asymptotics give $\ln(I_n(\beta)/I_0(\beta)) = -\frac{n^2}{2\beta} + O(\beta^{-2})$ and $I_n'(\beta)/I_n(\beta) = 1 + O(\beta^{-1})$.
+To justify dominated convergence in~\eqref{eq:2d-chi}, note that $I_{k-1}(\beta) - I_{k+1}(\beta) = \frac{2k}{\beta}I_k(\beta)$ and Soni's monotonicity $I_k(\beta) \ge I_{k+1}(\beta) > 0$~\cite{Soni1965} yield $I_{k-1}(\beta) \ge (1 + \frac{2k}{\beta}) I_{k+1}(\beta)$ for all $k \ge 1$.
+Telescoping over $m = \lfloor |n|/2 \rfloor \ge 1$ and using $\ln(1+x) \ge \frac{x}{1+x}$ gives
+\begin{equation*}
+  \left(\frac{I_n(\beta)}{I_0(\beta)}\right)^{V_2}
+  \le \prod_{j=1}^m \left(1 + \frac{4j - 2}{\beta}\right)^{-V_2}
+  \le \exp\!\left(-V_2\sum_{j=1}^m \frac{4j - 2}{\beta + 4j - 2}\right),
+\end{equation*}
+which is bounded by $\exp(-c'\min(m^2, m\beta))$ (with $c' := c/6 > 0$) whenever $V_2/\beta \ge c > 0$.
+Since $0 \le I_n'(\beta)/I_0(\beta) \le 1$ (by Soni monotonicity) and $V_2 - 1 \ge V_2 / 2$ for $V_2 \ge 2$, both $I_n'(\beta) I_n(\beta)^{V_2-1}/I_0(\beta)^{V_2}$ and $\frac{V_2 n^2}{\beta}(I_n(\beta)/I_0(\beta))^{V_2}$ are uniformly summable over $n \in \mathbb{Z}$ for $\beta \ge 1$, proving the first equality of~\eqref{eq:2d-cont}.
+Finally, Poisson summation gives the Jacobi $\vartheta_3$ identity $\vartheta_3(A) := \sum_{n\in\mathbb{Z}} e^{-\frac{A}{2}n^2} = \sqrt{\frac{2\pi}{A}}\sum_{k\in\mathbb{Z}} e^{-\frac{2\pi^2}{A}k^2}$; differentiating $\ln\vartheta_3(A)$ with respect to $A$ yields $-\frac{1}{2}\langle n^2 \rangle_A = -\frac{1}{2A} + \frac{2\pi^2}{A^2}\langle k^2 \rangle_A$, which rearranges identically to $\frac{1}{A}\langle k^2 \rangle_A = \frac{1}{4\pi^2}(1 - A\langle n^2 \rangle_A)$, proving the second equality of~\eqref{eq:2d-cont}.
+Positivity of $\langle k^2 \rangle_A$ and $\langle n^2 \rangle_A$ gives $0 < \chi_t^{\cont}(A) < \frac{1}{4\pi^2}$ for all $A > 0$, with $\chi_t^{\cont}(A) \sim \frac{2}{A}e^{-2\pi^2/A} \to 0$ as $A \to 0^+$ and $\chi_t^{\cont}(A) = \frac{1}{4\pi^2}(1 - 2 A e^{-A/2} + \dots) \to \frac{1}{4\pi^2}$ as $A \to \infty$.
+\end{proof}
+
+\section{$4$D Bakry--\'Emery Topological Susceptibility Ceilings and Concentration}
+\label{sec:4d-be}
+
+On the even $4$D torus $\Lambda = \mathbb{T}_{N_s}^3 \times \mathbb{T}_{N_\tau}$ ($N_s, N_\tau \ge 4$ even, $V = N_s^3 N_\tau$, $|E| = 4V$), define the standard $4$D staggered Dirac operator $D(U) := m I + D_{\mathrm{hop}}(U)$ ($m > 0$) on $\mathbb{C}^{N V}$, where $(D_{\mathrm{hop}}(U)\psi)(x) := \frac{1}{2}\sum_{\mu=1}^4 \eta_\mu(x)(U_\mu(x)\psi(x+\hat{\mu}) - U_\mu(x-\hat{\mu})^\dagger\psi(x-\hat{\mu}))$ with Kogut--Susskind signs $\eta_\mu(x) := (-1)^{\sum_{\nu < \mu} x_\nu} \in \{\pm 1\}$ ($\eta_\mu(x-\hat{\mu}) = \eta_\mu(x)$) and even-site parity $\epsilon(x) := (-1)^{x_1+x_2+x_3+x_4}$ ensuring $\epsilon D_{\mathrm{hop}} \epsilon = -D_{\mathrm{hop}}$ and $\det D(U) > 0$.
+Equip $\mathrm{SU}(N)^{|E|}$ with the Hilbert--Schmidt metric $\langle X, Y \rangle_{\HS} = \Tr(X^\dagger Y)$ (right-invariant tangents $X_e V_e$, $X_e \in \mathfrak{su}(N)$), consider the dynamical measure $d\mu_{\mathrm{dyn}}(U) := Z^{-1} e^{-S_W(U)}(\det D(U))^{N_f}\,d\mu_H(U)$ ($\gamma := \beta/N^2 \ge 0$, $N_f \in \mathbb{Z}_{\ge 0}$ staggered flavors, reducing to $\mu_{\YM}$ when $N_f = 0$), and set
+\begin{equation}\label{eq:kappa-qcd}
+  \kappa_{\QCD} := N\!\left(\frac{1}{2} - 24\gamma\right) - N_f\,\frac{m + 1}{2 m^2}.
+\end{equation}
+
+\begin{theorem}[$4$D Bakry--\'Emery Correlator, Susceptibility, and Charge Concentration Bounds]
+\label{thm:4d-be}
+Assume $\kappa_{\QCD} > 0$ on $\Lambda = \mathbb{T}_{N_s}^3 \times \mathbb{T}_{N_\tau}$ ($N_s, N_\tau \ge 4$ even, $N \ge 2$, $N_f \ge 0$).
+Then $\mu_{\mathrm{dyn}}$ satisfies $\mathrm{LSI}(\kappa_{\QCD})$, and for every $U \in \mathrm{SU}(N)^{|E|}$, every $s, t \in \mathbb{Z}_{N_\tau}$, and every $u > 0$:
+\begin{enumerate}
+  \item \textbf{Exact link-gradient ceilings:}
+  \begin{equation}\label{eq:q-grads}
+    \bigl\|\nabla_{\HS}\widehat{q}_{\slab}(s; U)\bigr\|_{\HS}^2 \le \frac{15}{N N_s^3},
+    \qquad
+    \bigl\|\nabla_{\HS} Q_{\slab}(U)\bigr\|_{\HS}^2 \le \frac{21 N_\tau}{N N_s^3},
+    \qquad
+    \bigl\|\nabla_{\HS}\overline{q}(U)\bigr\|_{\HS}^2 \le \frac{21}{N V}.
+  \end{equation}
+  \item \textbf{All-$t$ correlator ceiling, susceptibility ceiling, and Herbst concentration:}
+  With $C_{qq}(t) := \langle\widehat{q}_{\slab}(t)\widehat{q}_{\slab}(0)\rangle_{\mu_{\mathrm{dyn}}}$ and $\chi_t^{\slab} := \frac{1}{N_\tau}\langle Q_{\slab}^2 \rangle_{\mu_{\mathrm{dyn}}}$ (noting $\langle\widehat{q}_{\slab}(s)\rangle_{\mu_{\mathrm{dyn}}} = 0$ by half-integer time reflection $\Theta_{1/2}$),
+  \begin{align}
+    N_s^3\bigl|C_{qq}(t)\bigr| &\le N_s^3\,C_{qq}(0) \le \frac{15}{N \kappa_{\QCD}}, \label{eq:cqq-ceil} \\
+    N_s^3\,\chi_t^{\slab} &\le \frac{21}{N \kappa_{\QCD}}, \label{eq:chi-ceil} \\
+    \mu_{\mathrm{dyn}}\!\left(\bigl|\overline{q}(U)\bigr| \ge u\right) &\le 2\,\exp\!\left(-c_q\,V u^2\right),
+    \qquad c_q := \frac{N \kappa_{\QCD}}{42}. \label{eq:qbar-herbst}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+On the even $4$D torus ($N_s, N_\tau \ge 4$, so no plaquette repeats a link), $\Ric_{\HS} = \frac{N}{2} I$, $|\Hess_{\HS} S_W(\eta, \eta)| \le 24\gamma N\|\eta\|_{\HS}^2$, and for $N_f \ge 1$ setting $H := D^\dagger D = m^2 I - D_{\mathrm{hop}}^2 \succeq m^2 I$ and $G_- := D_{\mathrm{hop}} H^{-1}$ gives $\frac{d^2}{ds^2}(-N_f\ln\det D) = N_f\Tr(G_- D'') + N_f\Tr((D^{-1} D')^2)$ (via $\epsilon$-chiral annihilation $\Tr(m H^{-1} D'') = 0$), whence $\|D'\|_{\HS}^2 = \frac{1}{2}\|\eta\|_{\HS}^2$, $\|D''\|_1 \le \|\eta\|_{\HS}^2$, $\|G_-\|_{\op} \le \frac{1}{2m}$, and $\|H^{-1}\|_{\op} \le m^{-2}$ establish $\mathrm{LSI}(\kappa_{\QCD})$ via Bakry--\'Emery~\cite{BakryEmery1985}.
+To verify $\langle\widehat{q}_{\slab}(s)\rangle_{\mu_{\mathrm{dyn}}} = 0$ for all $N_f \ge 0$, apply global half-integer time reflection $\Theta_{1/2}$ about $x_4 = s + \frac{1}{2}$: by Theorem~\ref{thm:4d-neg}(1), $\Theta_{1/2}$ negates $\widehat{q}_{\slab}(s; U)$ pointwise and leaves $S_W$ and $d\mu_H$ invariant; furthermore, since the Kogut--Susskind signs $\eta_\mu(\vec{x})$ are independent of $x_4$ and $N_\tau$ is even, the unitary involution $(R\psi)(\vec{x}, x_4) := (-1)^{x_4}\psi(\vec{x}, (2s + 1 - x_4) \bmod N_\tau)$ satisfies $R D(\Theta_{1/2} U) R^{-1} = D(U)$, whence $\det D(\Theta_{1/2} U) = \det D(U)$ identically and $\langle\widehat{q}_{\slab}(s)\rangle_{\mu_{\mathrm{dyn}}} = 0$ (and hence $\langle\overline{q}\rangle_{\mu_{\mathrm{dyn}}} = 0$).
+
+For part~(1), differentiate $f(U) := \Tr(F_1(U) B)$ with respect to a link $U_e \mapsto e^{s X} U_e$ ($X \in \mathfrak{su}(N)$, $\|X\|_{\HS} = 1$) appearing once in a plaquette $P$ of $F_1 = \frac{1}{2i}(P - P^\dagger)$, where $B$ is Hermitian with $\|B\|_{\op} \le 1$ (hence $\|B\|_{\HS} \le \sqrt{N}$).
+Since $P$ is unitary, cyclic invariance gives
+\begin{equation*}
+  \left|\left.\frac{d}{ds}\right|_{s=0}\Tr\bigl(\tfrac{1}{2i}(e^{s X} P - P^\dagger e^{-s X}) B\bigr)\right|
+  = \left|\frac{1}{2i}\Tr\bigl(X (P B + B P^\dagger)\bigr)\right|
+  \le \frac{1}{2}\bigl(\|P B\|_{\HS} + \|B P^\dagger\|_{\HS}\bigr)
+  \le \sqrt{N}.
+\end{equation*}
+Similarly, differentiating $U_4 B' U_4^\dagger$ ($U_4 \mapsto e^{s X} U_4$) inside $\frac{1}{2}\Tr(E_i U_4 B' U_4^\dagger)$ gives
+\begin{equation*}
+  \frac{1}{2}\bigl|\Tr(E_i [X, U_4 B' U_4^\dagger])\bigr|
+  = \frac{1}{2}\bigl|\Tr(X [U_4 B' U_4^\dagger, E_i])\bigr|
+  \le \|U_4 B' U_4^\dagger E_i\|_{\HS} \le \sqrt{N},
+\end{equation*}
+since $\|E_i\|_{\op} \le 1$ and $\|B'\|_{\HS} \le \sqrt{N}$.
+Because $N_s, N_\tau \ge 4$, no plaquette repeats a link.
+In $\sum_{\vec{x}}\sum_{i=1}^3 \Tr(E_i(\vec{x}, s) B_i^{\sym}(\vec{x}, s))$ for a fixed slab $s$:
+\begin{itemize}
+  \item each of the $3 N_s^3$ spatial links on slice $s$ appears once in $E_i$ (weight $1$) and in $4$ spatial plaquettes of $B_i^{\sym}$ (each weighted by $\frac{1}{2}$), giving link gradient norm at most $(1 + 4\cdot\frac{1}{2})\sqrt{N} = 3\sqrt{N}$;
+  \item symmetrically, each of the $3 N_s^3$ spatial links on slice $s + 1$ has gradient norm at most $3\sqrt{N}$;
+  \item each of the $N_s^3$ temporal links in slab $s$ appears in $6$ electric plaquettes $E_i$ (weight $1$) and in $3$ parallel-transport conjugations $U_4 F_{jk} U_4^\dagger$ (each contributing at most $\sqrt{N}$), giving gradient norm at most $(6 + 3)\sqrt{N} = 9\sqrt{N}$.
+\end{itemize}
+Summing squares and dividing by $(3 N N_s^3)^2 = 9 N^2 N_s^6$ yields
+\begin{equation*}
+  \bigl\|\nabla_{\HS}\widehat{q}_{\slab}(s; U)\bigr\|_{\HS}^2
+  \le \frac{3 N_s^3 (9 N) + 3 N_s^3 (9 N) + N_s^3 (81 N)}{9 N^2 N_s^6}
+  = \frac{135 N N_s^3}{9 N^2 N_s^6}
+  = \frac{15}{N N_s^3}.
+\end{equation*}
+In $Q_{\slab} = \sum_{s=0}^{N_\tau - 1} \widehat{q}_{\slab}(s)$, each of the $3V$ spatial links belongs to two adjacent slabs (contributing at most $6\sqrt{N}$), while each of the $V$ temporal links belongs to a single slab (contributing at most $9\sqrt{N}$), giving
+\begin{equation*}
+  \bigl\|\nabla_{\HS} Q_{\slab}(U)\bigr\|_{\HS}^2
+  \le \frac{3V (36 N) + V (81 N)}{9 N^2 N_s^6}
+  = \frac{189 N V}{9 N^2 N_s^6}
+  = \frac{21 N_\tau}{N N_s^3},
+\end{equation*}
+and dividing by $N_\tau^2$ gives $\|\nabla_{\HS}\overline{q}\|_{\HS}^2 \le \frac{21}{N V}$, proving~\eqref{eq:q-grads}.
+
+For part~(2), Cauchy--Schwarz, translation invariance, and Poincar\'e's inequality under $\mathrm{LSI}(\kappa_{\QCD})$ give
+\begin{align*}
+  \bigl|C_{qq}(t)\bigr| &\le C_{qq}(0) = \Var\bigl(\widehat{q}_{\slab}(0)\bigr)
+  \le \frac{1}{\kappa_{\QCD}}\mathbb{E}\bigl\|\nabla_{\HS}\widehat{q}_{\slab}(0)\bigr\|_{\HS}^2
+  \le \frac{15}{N N_s^3 \kappa_{\QCD}}, \\
+  \chi_t^{\slab} &= \frac{1}{N_\tau}\Var(Q_{\slab}) \le \frac{21}{N N_s^3 \kappa_{\QCD}}.
+\end{align*}
+Herbst's sub-Gaussian concentration bound~\cite{Ledoux2001} applied to $\overline{q}$ completes~\eqref{eq:qbar-herbst}.
+\end{proof}
+
+\section{Certified 140-Digit Benchmarks, Lean~4 Verification, and Cross-Checks}
+\label{sec:benchmarks}
+
+All 28 benchmark rows across Tables~\ref{tab:t1}--\ref{tab:t3} are certified by \texttt{certify\_\allowbreak topo\_\allowbreak correlator.py} in true 140-digit interval arithmetic (\texttt{mp.mp.dps} $=$ \texttt{mp.iv.dps} $= 140$, zero black-box special functions, zero quadrature), constructing every $I_n(\beta)$ from its exact power series with explicit geometric tail bounds, computing $\pi$ via Machin's formula in interval arithmetic, and truncating the $2$D character and $\vartheta_3$ series with explicit tail enclosures.
+Every displayed 6-decimal bound is outward-rounded strictly via exact integer \texttt{divmod} arithmetic from scale-$10^{12}$ enclosures in \texttt{certs\_\allowbreak topo\_\allowbreak correlator.json}.
+The standalone zero-import, zero-axiom Lean~4.36.0 file \texttt{TopoCorrelatorCerts.lean} passes \texttt{lean} with \texttt{-DwarningAsError=true}, zero warnings, and zero axioms across 6 theorems proved strictly by \texttt{rfl}.
+Four independent \texttt{pytest} tests pass: (1) $4$D $\mathrm{SU}(3)$ exact verification of gauge invariance, $|\widehat{q}_{\slab}| \le 1$, and $\widehat{q}_{\slab}(\Theta_{1/2} U) = -\widehat{q}_{\slab}(U)$ to $< 10^{-13}$; (2) $2$D periodic $\mathrm{U}(1)$ Metropolis Monte Carlo ($V_2 = 8$, $\beta = 2$, $30{,}000$ sweeps) matching $C_{qq}^{2\mathrm{D}}(0) > 0$, $C_{qq}^{2\mathrm{D}}(\neq) < 0$, and $\chi_t^{2\mathrm{D}}$; (3) $4$D $\mathrm{SU}(3)$ ($4^4$ torus) full 8-generator Gell-Mann finite-difference verification of both gradient ceilings $\frac{15}{N N_s^3}$ and $\frac{21}{N V}$; and (4) independent 100-digit recomputation of all 28 JSON rows plus Jacobi $\vartheta_3$ Poisson duality to $< 10^{-80}$.
+All verification artifacts are archived at the paper's AIRR record \url{https://airr.science/papers/ARR-2026-6259HAQ56F8F08X3/}.
+
+\begin{table}[ht]
+\centering
+\caption{Certified 140-digit exact $2$D periodic $\mathrm{U}(1)$ topological charge density correlators (Theorem~\ref{thm:2d-u1}), exhibiting contact positivity $C_{qq}^{2\mathrm{D}}(0) > 0$, strictly negative off-contact correlator $C_{qq}^{2\mathrm{D}}(\neq) < 0$ (reported as $|C_{qq}^{2\mathrm{D}}(\neq)|$ rounded upward $\uparrow$ to 4 significant digits), and strict contact domination $0 < \chi_t^{2\mathrm{D}} < C_{qq}^{2\mathrm{D}}(0)$ (remaining columns outward-rounded to 6 decimals).}
+\label{tab:t1}
+\scriptsize
+\begin{tabular}{@{}rrcccc@{}}
+\toprule
+$\beta$ & $V_2$ & $C_{qq}^{2\mathrm{D}}(0)$ interval & $|C_{qq}^{2\mathrm{D}}(\neq)|$ ($\uparrow$) & $\chi_t^{2\mathrm{D}}(\beta, V_2)$ interval & $\beta\,\chi_t^{2\mathrm{D}}(\beta, V_2)$ interval \\
+\midrule
+$1$ & $4$  & $[0.010908,\,0.010909]$ & $1.888\text{e-}03$ & $[0.005245,\,0.005246]$ & $[0.005245,\,0.005246]$ \\
+$1$ & $8$  & $[0.011290,\,0.011291]$ & $7.963\text{e-}05$ & $[0.010733,\,0.010734]$ & $[0.010733,\,0.010734]$ \\
+$1$ & $16$ & $[0.011307,\,0.011308]$ & $1.260\text{e-}07$ & $[0.011305,\,0.011306]$ & $[0.011305,\,0.011306]$ \\
+\midrule
+$2$ & $4$  & $[0.007570,\,0.007571]$ & $2.304\text{e-}03$ & $[0.000661,\,0.000662]$ & $[0.001322,\,0.001323]$ \\
+$2$ & $8$  & $[0.008496,\,0.008497]$ & $6.430\text{e-}04$ & $[0.003996,\,0.003997]$ & $[0.007992,\,0.007993]$ \\
+$2$ & $16$ & $[0.008816,\,0.008817]$ & $3.975\text{e-}05$ & $[0.008220,\,0.008221]$ & $[0.016440,\,0.016441]$ \\
+\midrule
+$4$ & $8$  & $[0.004906,\,0.004907]$ & $6.818\text{e-}04$ & $[0.000133,\,0.000134]$ & $[0.000534,\,0.000535]$ \\
+$4$ & $16$ & $[0.005258,\,0.005259]$ & $2.553\text{e-}04$ & $[0.001429,\,0.001430]$ & $[0.005717,\,0.005718]$ \\
+$4$ & $32$ & $[0.005444,\,0.005445]$ & $2.841\text{e-}05$ & $[0.004564,\,0.004565]$ & $[0.018257,\,0.018258]$ \\
+\midrule
+$8$ & $16$ & $[0.002789,\,0.002790]$ & $1.847\text{e-}04$ & $[0.000020,\,0.000021]$ & $[0.000163,\,0.000164]$ \\
+$8$ & $32$ & $[0.002890,\,0.002891]$ & $7.572\text{e-}05$ & $[0.000543,\,0.000544]$ & $[0.004349,\,0.004350]$ \\
+$8$ & $64$ & $[0.002951,\,0.002952]$ & $1.061\text{e-}05$ & $[0.002283,\,0.002284]$ & $[0.018264,\,0.018265]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Certified 140-digit continuum scaling convergence $\beta\,\chi_t^{2\mathrm{D}}(\beta, A\beta) \to \chi_t^{\cont}(A)$ (Theorem~\ref{thm:2d-u1}(2)) at fixed physical $2$D area $A = 4$ and $A = 8$ (infinite-area limit $\chi_t^{\cont}(\infty) = \frac{1}{4\pi^2} \in [0.025330, 0.025331]$).}
+\label{tab:t2}
+\scriptsize
+\begin{tabular}{@{}rrrccc@{}}
+\toprule
+$A$ & $\beta$ & $V_2 = A\beta$ & $\beta\,\chi_t^{2\mathrm{D}}(\beta, V_2)$ interval & $\chi_t^{\cont}(A)$ interval & $|\beta\chi_t^{2\mathrm{D}} - \chi_t^{\cont}(A)|$ ($\uparrow$) \\
+\midrule
+$4$ & $2$  & $8$   & $[0.007992,\,0.007993]$ & $[0.003544,\,0.003545]$ & $0.004448$ \\
+$4$ & $4$  & $16$  & $[0.005717,\,0.005718]$ & $[0.003544,\,0.003545]$ & $0.002173$ \\
+$4$ & $8$  & $32$  & $[0.004349,\,0.004350]$ & $[0.003544,\,0.003545]$ & $0.000805$ \\
+$4$ & $16$ & $64$  & $[0.003900,\,0.003901]$ & $[0.003544,\,0.003545]$ & $0.000356$ \\
+\midrule
+$8$ & $2$  & $16$  & $[0.016440,\,0.016441]$ & $[0.018169,\,0.018170]$ & $0.001730$ \\
+$8$ & $4$  & $32$  & $[0.018257,\,0.018258]$ & $[0.018169,\,0.018170]$ & $0.000088$ \\
+$8$ & $8$  & $64$  & $[0.018264,\,0.018265]$ & $[0.018169,\,0.018170]$ & $0.000096$ \\
+$8$ & $16$ & $128$ & $[0.018229,\,0.018230]$ & $[0.018169,\,0.018170]$ & $0.000061$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\caption{Certified 140-digit $4$D $\mathrm{SU}(N)$ pure Yang--Mills ($N_f = 0$) and dynamical staggered QCD ($N_f = 2$) Bakry--\'Emery topological correlator, susceptibility, and Herbst concentration ceilings (Theorem~\ref{thm:4d-be}, outward-rounded to 6 decimals: upward for upper ceilings $N_s^3|C_{qq}(t)|, N_s^3\chi_t^{\slab}$ and downward for lower bounds $\kappa_{\QCD}, c_q$).}
+\label{tab:t3}
+\scriptsize
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$N$ & $N_f$ & $\gamma$ & $m$ & $\kappa_{\QCD}$ (exact) & $N_s^3 |C_{qq}(t)| \le$ & $N_s^3 \chi_t^{\slab} \le$ & $c_q = \frac{N\kappa_{\QCD}}{42} \ge$ \\
+\midrule
+$2$ & $0$ & $1/100$ & --- & $13/25 = 0.520000$     & $14.423077$ & $20.192308$ & $0.024761$ \\
+$3$ & $0$ & $1/100$ & --- & $39/50 = 0.780000$     & $6.410257$  & $8.974359$  & $0.055714$ \\
+$3$ & $0$ & $1/60$  & --- & $3/10 = 0.300000$      & $16.666667$ & $23.333334$ & $0.021428$ \\
+$3$ & $2$ & $1/100$ & $3$ & $151/450 \ge 0.335555$ & $14.900663$ & $20.860928$ & $0.023968$ \\
+$3$ & $2$ & $1/100$ & $4$ & $187/400 = 0.467500$   & $10.695188$ & $14.973263$ & $0.033392$ \\
+$4$ & $0$ & $1/100$ & --- & $26/25 = 1.040000$     & $3.605770$  & $5.048077$  & $0.099047$ \\
+$4$ & $2$ & $1/100$ & $3$ & $134/225 \ge 0.595555$ & $6.296642$  & $8.815299$  & $0.056719$ \\
+$6$ & $2$ & $1/100$ & $3$ & $251/225 \ge 1.115555$ & $2.241036$  & $3.137451$  & $0.159365$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  % Panel (a): log10(|C_qq(neq)|) vs V2 in [2, 32]
+  \begin{scope}[shift={(0,0)}]
+    \draw[gray!25, very thin] (0,0) grid[xstep=1.04, ystep=0.72] (5.2,3.6);
+    \draw[->, thick] (0,0) -- (5.45,0) node[right, font=\scriptsize] {$V_2$};
+    \draw[->, thick] (0,0) -- (0,3.85) node[above, font=\scriptsize] {$\log_{10}|C_{qq}^{2\mathrm{D}}(\neq)|$};
+    \foreach \x/\lab in {0.00/2, 1.04/8, 2.08/14, 3.12/20, 4.16/26, 5.20/32} {
+      \draw (\x,0) -- (\x,-0.08) node[below, font=\tiny] {$\lab$};
+    }
+    \foreach \y/\lab in {0.00/-7, 0.72/-6, 1.44/-5, 2.16/-4, 2.88/-3, 3.60/-2} {
+      \draw (0,\y) -- (-0.08,\y) node[left, font=\tiny] {$\lab$};
+    }
+    \draw[blue!75!black, thick] plot coordinates {
+      (0.000,3.411) (0.347,3.141) (0.693,2.942) (1.040,2.742) (1.387,2.532) (1.733,2.315)
+      (2.080,2.095) (2.427,1.872) (2.773,1.647) (3.120,1.423) (3.467,1.198) (3.813,0.973)
+      (4.160,0.748) (4.507,0.523) (4.853,0.298) (5.200,0.073)
+    };
+    \draw[red!75!black, thick] plot coordinates {
+      (0.000,3.219) (0.347,2.989) (0.693,2.856) (1.040,2.760) (1.387,2.680) (1.733,2.605)
+      (2.080,2.530) (2.427,2.453) (2.773,2.373) (3.120,2.291) (3.467,2.207) (3.813,2.121)
+      (4.160,2.034) (4.507,1.946) (4.853,1.856) (5.200,1.766)
+    };
+    \draw[teal!70!black, thick] plot coordinates {
+      (0.000,3.014) (0.347,2.791) (0.693,2.662) (1.040,2.571) (1.387,2.501) (1.733,2.443)
+      (2.080,2.395) (2.427,2.352) (2.773,2.313) (3.120,2.277) (3.467,2.242) (3.813,2.209)
+      (4.160,2.175) (4.507,2.141) (4.853,2.107) (5.200,2.073)
+    };
+    \node[draw=gray!60, fill=white, rounded corners=2pt, inner sep=2pt, anchor=south west, font=\tiny] at (0.14,0.16) {
+      \begin{tabular}{@{}l@{\,}l@{}}
+        \tikz{\draw[teal!70!black,thick] (0,0)--(0.30,0);} & $\beta = 8$ \\
+        \tikz{\draw[red!75!black,thick] (0,0)--(0.30,0);} & $\beta = 4$ \\
+        \tikz{\draw[blue!75!black,thick] (0,0)--(0.30,0);} & $\beta = 2$
+      \end{tabular}
+    };
+    \node[font=\scriptsize] at (2.6,-0.58) {(a) Strictly negative tail $|C_{qq}^{2\mathrm{D}}(\neq)|$ vs.\ $V_2$};
+  \end{scope}
+
+  % Panel (b): Continuum Jacobi theta_3 scaling vs lattice beta * chi_t(beta, A*beta)
+  \begin{scope}[shift={(7.5,0)}]
+    \draw[gray!25, very thin] (0,0) grid[xstep=1.04, ystep=0.72] (5.2,3.6);
+    \draw[->, thick] (0,0) -- (5.45,0) node[right, font=\scriptsize] {$A = V_2/\beta$};
+    \draw[->, thick] (0,0) -- (0,3.85) node[above, font=\scriptsize] {$\beta\,\chi_t^{2\mathrm{D}}$};
+    \foreach \x/\lab in {0.00/1, 1.04/4, 2.08/7, 3.12/10, 4.16/13, 5.20/16} {
+      \draw (\x,0) -- (\x,-0.08) node[below, font=\tiny] {$\lab$};
+    }
+    \foreach \y/\lab in {0.00/0.000, 0.692/0.005, 1.385/0.010, 2.077/0.015, 2.769/0.020, 3.462/0.025} {
+      \draw (0,\y) -- (-0.08,\y) node[left, font=\tiny] {$\lab$};
+    }
+    % Asymptotic 1/(4 pi^2) = 0.025330 -> y = 3.507
+    \draw[gray!75!black, densely dotted, thick] (0,3.507) -- (5.2,3.507);
+    \draw[black, very thick] plot coordinates {
+      (0.000,0.000) (0.173,0.000) (0.347,0.007) (0.520,0.041) (0.693,0.128) (0.867,0.279)
+      (1.040,0.491) (1.213,0.747) (1.387,1.029) (1.560,1.318) (1.733,1.601) (1.907,1.866)
+      (2.080,2.109) (2.253,2.326) (2.427,2.516) (2.600,2.680) (2.773,2.821) (2.947,2.941)
+      (3.120,3.041) (3.293,3.125) (3.467,3.194) (3.640,3.252) (3.813,3.300) (3.987,3.339)
+      (4.160,3.371) (4.333,3.397) (4.507,3.418) (4.680,3.435) (4.853,3.449) (5.027,3.460)
+      (5.200,3.470)
+    };
+    \draw[blue!75!black, dashed, semithick] plot coordinates {
+      (0.000,0.000) (0.347,0.183) (0.693,0.581) (1.040,1.107) (1.387,1.579) (1.733,1.922)
+      (2.080,2.143) (2.427,2.276) (2.773,2.353) (3.120,2.396) (3.467,2.420) (3.813,2.433)
+      (4.160,2.440) (4.507,2.443) (4.853,2.445) (5.200,2.446)
+    };
+    \draw[red!75!black, dashed, semithick] plot coordinates {
+      (0.000,0.020) (0.347,0.074) (0.693,0.311) (1.040,0.792) (1.387,1.357) (1.733,1.863)
+      (2.080,2.252) (2.427,2.528) (2.773,2.713) (3.120,2.832) (3.467,2.908) (3.813,2.956)
+      (4.160,2.985) (4.507,3.002) (4.853,3.013) (5.200,3.019)
+    };
+    \draw[teal!70!black, dashed, semithick] plot coordinates {
+      (0.000,0.008) (0.347,0.023) (0.693,0.185) (1.040,0.602) (1.387,1.163) (1.733,1.716)
+      (2.080,2.178) (2.427,2.529) (2.773,2.780) (3.120,2.953) (3.467,3.068) (3.813,3.145)
+      (4.160,3.194) (4.507,3.226) (4.853,3.246) (5.200,3.259)
+    };
+    \node[draw=gray!60, fill=white, rounded corners=2pt, inner sep=2pt, anchor=south east, font=\tiny] at (5.12,0.16) {
+      \begin{tabular}{@{}l@{\,}l@{}}
+        \tikz{\draw[black,very thick] (0,0)--(0.30,0);} & $\chi_t^{\cont}(A)$ ($\vartheta_3$) \\
+        \tikz{\draw[teal!70!black,dashed,semithick] (0,0)--(0.30,0);} & $\beta = 8$ lattice \\
+        \tikz{\draw[red!75!black,dashed,semithick] (0,0)--(0.30,0);} & $\beta = 4$ lattice \\
+        \tikz{\draw[blue!75!black,dashed,semithick] (0,0)--(0.30,0);} & $\beta = 2$ lattice \\
+        \tikz{\draw[gray!75!black,densely dotted,thick] (0,0)--(0.30,0);} & $1/(4\pi^2)$
+      \end{tabular}
+    };
+    \node[font=\scriptsize] at (2.6,-0.58) {(b) Continuum Jacobi $\vartheta_3$ scaling limit};
+  \end{scope}
+\end{tikzpicture}
+\caption{Exact $2$D periodic $\mathrm{U}(1)$ topological charge density correlators and continuum scaling (Theorem~\ref{thm:2d-u1}). (a) Magnitude $\log_{10}|C_{qq}^{2\mathrm{D}}(\neq)|$ of the strictly negative off-contact correlator as a function of torus volume $V_2$ for $\beta \in \{2, 4, 8\}$. (b) Convergence of $\beta\,\chi_t^{2\mathrm{D}}(\beta, A\beta)$ toward the exact continuum Jacobi $\vartheta_3$ winding-number susceptibility $\chi_t^{\cont}(A)$ (solid black) and infinite-area limit $\frac{1}{4\pi^2}$ (dotted).}
+\label{fig:topo}
+\end{figure}
+
+\section{Limitations and Scope}
+\label{sec:limitations}
+
+We delineate the exact boundaries of our theorems candidly:
+\begin{enumerate}
+  \item[(i)] \emph{Field-theoretic vs.\ integer lattice topological charge:} Theorem~\ref{thm:4d-neg} proves all-coupling reflection negativity down to $t = 1$ and exact contact domination for the gauge-invariant field-strength single-slab discretization $\widehat{q}_{\slab}(s; U)$ in pure-gauge Wilson Yang--Mills theory (which carries finite multiplicative renormalization $Z_q(\beta)$ and additive short-distance contact terms in the continuum limit, unlike Ginsparg--Wilson/overlap integer topological charge).
+  \item[(ii)] \emph{$2$D Abelian vs.\ $4$D non-Abelian continuum scaling:} Theorem~\ref{thm:2d-u1} establishes exact off-contact negativity and continuum Jacobi $\vartheta_3$ scaling in $2$D periodic $\mathrm{U}(1)$ gauge theory, which has no propagating gluons; it does not establish continuum scaling of $\chi_t$ in $4$D non-Abelian Yang--Mills theory.
+  \item[(iii)] \emph{Strong-coupling LSI window:} Theorem~\ref{thm:4d-be} requires $\kappa_{\QCD} > 0$ (hence $\gamma = \beta/N^2 < 1/48$, plus heavy staggered quarks when $N_f \ge 1$), outside the weak-coupling $4$D continuum scaling regime.
+  \item[(iv)] \emph{Scope of Lean~4 verification:} The standalone file \texttt{TopoCorrelatorCerts.lean} formally verifies the 28 discrete scaled benchmark rows, contact-domination identities, continuum monotonicity, rational $\kappa_{\QCD}$ ceilings, and slab gradient constants in Tables~\ref{tab:t1}--\ref{tab:t3}, whereas the analytic proofs of Theorems~\ref{thm:4d-neg}--\ref{thm:4d-be} are established mathematically in Sections~\ref{sec:4d-neg}--\ref{sec:4d-be}.
+\end{enumerate}
+
+Within these rigorous boundaries, Theorems~\ref{thm:4d-neg}--\ref{thm:4d-be} establish all-coupling $4$D reflection-positivity negativity down to $t = 1$ with exact Witten--Veneziano contact domination, an exact $2$D $\mathrm{U}(1)$ continuum $\vartheta_3$ topological susceptibility benchmark, and explicit $4$D Bakry--\'Emery susceptibility and charge-concentration ceilings.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
