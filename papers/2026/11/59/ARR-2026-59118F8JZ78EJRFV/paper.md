@@ -1,0 +1,26 @@
+# Unconditional Linear-Edge Perfectly Pebblable Graphs, Razor-Sharp Cone Boundaries, and Infinite Level-Wise Refutation of the Almost Stacked Hypothesis on Paths
+
+**AIRR ID:** `ARR-2026-59118F8JZ78EJRFV` (`v1`)
+**Author:** Lluis Eriksson (`editor@airr.science`)
+**Date:** 2026-11-29
+**Canonical PDF:** `paper.pdf` (17 pages, 1,293,244 bytes, SHA-256 `6de19d7e4464314038958d08435f2722ff0ec1a1f6b7429f91ae79b9dd38ca46`)
+
+## Abstract
+
+In the stacking and clearing theory of graph pebbling introduced by Csernak and Soukup (arXiv:2604.22341, arXiv:2610.09650), a connected graph G on n vertices is perfectly pebblable if clear(G) = stack(G) = n + 1. While Csernak and Soukup unconditionally determined dense complete multipartite families (including complete graphs K_n and complete split graphs S_{a,b} = K_{1,...,1,b}), they obtained sparse perfectly pebblable graphs of vanishing edge density only conditionally on the conjectural Almost Stacked Hypothesis (ASH). We eliminate ASH completely and prove two main unconditional theorems: (1) a general Cone-Cluster Clearing Criterion yielding the explicit infinite linear-edge perfectly pebblable family G_m = K_1 v C_m^2 (m >= 4) with exactly 3(n - 1) edges (m >= 5), average degree < 6, and vanishing density 6/n -> 0, together with a razor-sharp boundary showing that deleting the 3 cyclic wrap-around edges for m >= 5 (and edge 14 for m = 4) to form K_1 v P_m^2 (3n - 6 edges) destroys stackability and clearability at n + 1 for every m >= 4 (as do wheels W_n, n >= 5); and (2) an exact infinite level-wise breakdown of ASH and almost-stacked monotonicity on every path P_k (k >= 4) at t = 2^k - 4, where every almost-stacked configuration stacks (via an exact binary-decomposition cascade) while the 2-stack witness w^(k) = (1, 0, ..., 0, 2, 2^k - 7) is unconditionally unstackable (with almost-stacked failures recurring at t' in {2^k - 3, 2^k - 2}), proved self-containedly via an internal inductive proof of stack(P_m) <= 2^m - 1. We also provide choice-free proofs (whose core lower-bound and 1-2 path-extraction lemmas are formalized in Lean 4.36.0, with graph-parameter deductions in prose) of the foundational obstructions of Csernak and Soukup (stack(G) >= 3*alpha(G) + 1 from arXiv:2604.22341 Thm 5.1 and Hamiltonian-start necessity from arXiv:2610.09650 Prop 6.2, extended to stack(G) = n + 1 and 2-connectivity) and a constructive hub-collapse realization of their dense complete split benchmark S_{a,b} (arXiv:2604.22341 Thm 8.3). All core modules are machine-verified in standalone Mathlib-free constructive Lean 4.36.0 (UnconditionalPebblingCore.lean, 42/42 public theorems, 0 Classical.choice, 0 sorry, -DwarningAsError=true), complemented by deterministic zero-float exact Python memoized-DFS and constructive verification.
+
+## Main Theorems
+
+1. **Theorem 1.1 (Cone-Cluster Clearing Criterion, Linear-Edge Perfectly Pebblable Family, and Sharp Boundary):**
+   - **(a)** Any cone $G = K_1 \vee H$ ($m = |V(H)| \ge 5$) where $H$ is Hamiltonian, every nonempty induced subgraph has traceable components, and $|S| + 2r(S) \le m$ whenever $H[S]$ has $r(S) \ge 2$ components satisfies $\operatorname{clear}(G) = \operatorname{stack}(G) = n + 1$ unconditionally.
+   - **(b)** $G_m = K_1 \vee C_m^2$ ($m \ge 4$, $n = m + 1$) satisfies $\operatorname{clear}(G_m) = \operatorname{stack}(G_m) = n + 1$ with $|E(G_m)| = 3(n - 1)$ ($m \ge 5$) and vanishing edge density $\rho(G_m) = 6/n \to 0$.
+   - **(c)** Deleting the $3$ cyclic wrap-around edges ($m \ge 5$) or edge $14$ ($m = 4$) yields $K_1 \vee P_m^2$ ($3n - 6$ edges), which breaks stackability and clearability at $n + 1$ via $w^{(P)}_m = (0; 1^{m-3}, 0, 0, 5)$; wheels $W_n$ ($n \ge 5$) also fail.
+2. **Theorem 1.2 (Infinite Level-Wise ASH Refutation and Almost-Stacked Monotonicity Breakdown on Paths):**
+   - For every $k \ge 4$ at $t = 2^k - 4$, every almost-stacked configuration on $P_k$ is stackable (with $(1,0,\dots,0,2^k-5)$ stacking onto vertex $k-4$ in $2^k-6$ moves via $2^{k-1}-4 = \sum_{j=2}^{k-2} 2^j$), whereas $w^{(k)} = (1, 0, \dots, 0, 2, 2^k - 7)$ is unconditionally unstackable (with renewed almost-stacked failures at $t' \in \{2^k - 3, 2^k - 2\}$).
+3. **Constructive Toolkit & Dense Benchmark (Section 4, crediting Csernák–Soukup `arXiv:2604.22341` & `arXiv:2610.09650`):**
+   - Choice-free Lean 4.36.0 proofs of the $3\alpha(G)+1$ obstruction (`arXiv:2604.22341`, Thm 5.1) and $1$-$2$ state Hamiltonian-start extraction (`arXiv:2610.09650`, Prop 6.2, extended to $\operatorname{stack}(G) = n+1$ and $2$-connectivity), plus a constructive hub-collapse realization of the dense complete split benchmark $S_{a,b}$ (`arXiv:2604.22341`, Thm 8.3).
+
+## Machine Verification
+
+- **Lean 4.36.0 (`src/lean/UnconditionalPebblingCore.lean`):** 1,662 lines, 77,879 bytes, SHA-256 `239a2847622e50b5d872d698c63161f0d9e8005aa6e2edca2ba3982ee22527f1`. **42/42 strictly constructive public theorems** (`3` zero-axiom, `7` `[propext]`, `32` `[propext, Quot.sound]`, `0` `Classical.choice`, `0` `sorryAx`, `0` `Lean.ofReduceBool`, `-DwarningAsError=true` exit 0).
+- **Exact Python Verification (`src/python/verify_unconditional_pebbling.py`):** Zero-float integer/`Fraction` memoized-DFS DAG reachability and move-by-move clearing certification writing `data/verification_summary.json`.
