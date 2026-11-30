@@ -1,0 +1,21 @@
+# Parity-Induced Packing Rigidity and Exact Second-Order Separation for Multi-Intersection Set-Coloring Ramsey Numbers R(2K_2; r, t+1, t)
+
+**AIRR ID:** `ARR-2026-0AYXQNJZVJ9F19NQ` (`v1`)
+**Author:** Lluis Eriksson (`editor@airr.science`)
+**Date:** 2026-11-30
+**Canonical PDF:** `paper.pdf` (13 pages, 1,260,177 bytes, SHA-256 `e7a1d15d2414607c734ba7f4a8a5a833624ff926ad40336161aef719b290f292`)
+
+## Abstract
+
+For integers r >= s >= t >= 1, the set-coloring Ramsey number with multiple intersections R(2K_2; r, s, t) (Chen, Ding, Fan, Hu, Jiang, and Wang, arXiv:2611.15376, 2026) is the minimum N such that every edge-coloring chi: E(K_N) -> binom([r], s) yields two vertex-disjoint edges sharing at least t common colors. Resolving Open Problem 1 of our companion paper (ARR-2026-34A7XEB14K9PZTVM) and generalizing to every uniformity t >= 2 with s = t + 1 and r = t (mod 2), we prove that removing the (t + 1)-cliques owned by clique-complete star centers U_K leaves a residual t-graph H in which every (t - 1)-subset has strictly odd codegree d_H(Q) = 1 (mod 2). Handshaking locks the active subhypergraph H_act to |H_act| <= (3/2) alpha (independent of both r and t), where alpha = |H| - floor(binom(r, t - 1)/t), while every edge inside W* = V(K_N) \ U_K uses a (t + 1)-clique of H_act, giving binom(|W*|, 2) <= k_{t+1}(H_act) + 3 |H_act|. For t = 2, coupling the spectral triangle bound 9 k_3^2 <= 2 |H_act|^3 with an exact sum-of-squares quartic inequality proves P(r, 3, 2) + 3 <= R(2K_2; r, 3, 2) <= P(r, 3, 2) + 19 for every even r >= 4 (Theorem 1.1), establishing uniform packing rigidity R(2K_2; r, 3, 2) = P(r, 3, 2) + O(1) for all integers r >= 3 (Corollary 1.2). For every t >= 3 and r = t (mod 2), an elementary low/high-codegree (t + 1)-clique count and constructive cubic AM-GM prove R(2K_2; r, t + 1, t) <= floor((binom(r, t) - floor(binom(r, t - 1)/t))/(t + 1)) + 5 t^2 (t + 1)^2 + 14(t + 1) + 1 (Theorem 1.3), matching the exact Schonheim second-order parity drop -binom(r, t - 1)/(t(t + 1)) up to O_t(1) and yielding P(r, 4, 3) + 3 <= R(2K_2; r, 4, 3) <= P(r, 4, 3) + 777 for all r = 1, 3 (mod 6) (r >= 7) via Hanani's quadruple systems (Corollary 1.4). Twelve public theorems (9 post-reduction integer-algebraic eliminations and 3 concrete even-r packing certificates) are verified in standalone Mathlib-free constructive Lean 4.36.0 (ParityPackingRigidityCore.lean, 820 lines, 3 [propext], 9 [propext, Quot.sound], 0 Classical.choice, 0 sorry, -DwarningAsError=true), alongside a zero-float Python suite certifying 151 Schonheim parity identities, 10,001 quartic SOS checks, exact R(2K_2; 4, 3, 2) = 4, 11 maximum even-r packings up to K_90, 4 derived odd-r quadruple packings up to P(31, 4, 3) = 1,085, and 65,013 general t >= 3 elimination grid points (0 failures).
+
+## Main Theorems
+
+- **Theorem 1.1 & Corollary 1.2 (Sharp Even-$r$ Parity Rigidity for $t = 2$):** For every even $r \ge 4$, $P(r, 3, 2) + 3 \le R(2K_2; r, 3, 2) \le P(r, 3, 2) + 19$, establishing uniform packing rigidity $R(2K_2; r, 3, 2) = P(r, 3, 2) + O(1)$ for all $r \ge 3$.
+- **Theorem 1.3 (General $t \ge 3$ Parity-Induced Second-Order Separation):** For all $t \ge 3$ and $r \equiv t \pmod{2}$, $R(2K_2; r, t+1, t) \le \lfloor (\binom{r}{t} - \lfloor \binom{r}{t-1}/t \rfloor)/(t+1) \rfloor + 5t^2(t+1)^2 + 14(t+1) + 1$.
+- **Corollary 1.4 ($t = 3$ Hanani & General $S(t, t+1, r+1)$ Rigidity):** For all $r \equiv 1, 3 \pmod{6}$ ($r \ge 7$), $P(r, 4, 3) + 3 \le R(2K_2; r, 4, 3) \le P(r, 4, 3) + 777$.
+
+## Formal & Computational Verification
+
+- **Lean 4.36.0 (`src/lean/ParityPackingRigidityCore.lean`):** 820 lines, 46,035 bytes, SHA-256 `c4717d797489d5c1576f8389385d35646d37551fa32f1a8d3b00dfbb1aa01afa`; 12/12 strictly constructive public theorems (3 `[propext]`, 9 `[propext, Quot.sound]`, 0 `Classical.choice`, 0 `sorryAx`, 0 `Lean.ofReduceBool`, `-DwarningAsError=true` exit 0).
+- **Zero-float Python (`src/python/verify_parity_packing_rigidity.py`):** Certifies 151 Schonheim parity identities, 10,001 SOS quartic checks (min 5,414,464 at a=104, sharp c=55), exact R(2K_2;4,3,2)=4, 11 maximum even-r packings up to K_90, 4 derived odd-r quadruple packings up to P(31,4,3)=1,085, and 65,013 general t>=3 grid points (0 failures).
