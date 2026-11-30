@@ -412,6 +412,21 @@ process.stdout.write(JSON.stringify(log));
                 self.assertNotIn("without cookies or personal data", text)
                 self.assertNotIn("sin cookies ni datos personales", text)
 
+    def test_terms_privacy_and_submit_include_zenodo_datacite_doi_consent(self):
+        terms = build_site.build_terms("", "https://airr.science")
+        privacy = build_site.build_privacy("", "https://airr.science")
+        submit = build_site.build_submit("", "https://airr.science", "https://submit.airr.science")
+        self.assertIn("ARR-DEPOSIT-2.2", terms)
+        self.assertIn("Zenodo (operated by CERN)", terms)
+        self.assertIn("DataCite", terms)
+        self.assertIn("permanent DOI", terms)
+        self.assertIn("ARR-PRIVACY-1.10", privacy)
+        self.assertIn("Zenodo", privacy)
+        self.assertIn("DataCite", privacy)
+        self.assertIn("Will my published paper receive a DOI?", submit)
+        self.assertIn("Zenodo (operated by CERN)", submit)
+        self.assertIn("DataCite", submit)
+
     def test_classic_theme_and_logo_are_independent_of_system_preference(self):
         text = build_site.page_shell(title="t", description="d", content="", base="")
         self.assertIn('<meta name="theme-color" content="#0b0f17">', text)

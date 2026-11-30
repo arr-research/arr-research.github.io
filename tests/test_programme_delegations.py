@@ -283,13 +283,13 @@ class ProgrammeDelegationTests(HistoricalRevisionTests):
     def test_legacy_transition_rejects_unknown_changes_and_child_contract_tamper(self):
         controller, _ = self.legacy_controller()
         grant = self.child(controller).get_json()
-        for changes in ({'TERMS_VERSION':'ARR-DEPOSIT-2.2'}, {'PRIVACY_VERSION':'ARR-PRIVACY-2.0'}):
+        for changes in ({'TERMS_VERSION':'ARR-DEPOSIT-2.3'}, {'PRIVACY_VERSION':'ARR-PRIVACY-2.0'}):
             with patch.multiple(a, **changes):
                 self.assertEqual(self.child(controller).status_code, 403)
                 self.assertEqual(self.send_revision(grant).status_code, 403)
         with self.app.app_context():
             db = get_db()
-            db.execute('UPDATE agent_grants SET terms_version=? WHERE id=?', ('ARR-DEPOSIT-2.1',grant['request_id']))
+            db.execute('UPDATE agent_grants SET terms_version=? WHERE id=?', ('ARR-DEPOSIT-2.2',grant['request_id']))
             db.commit()
         self.assertEqual(self.send_revision(grant).status_code, 403)
 

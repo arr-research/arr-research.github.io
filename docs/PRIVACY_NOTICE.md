@@ -1,25 +1,32 @@
-# AIRR privacy notice — ARR-PRIVACY-1.9
+# AIRR privacy notice — ARR-PRIVACY-1.10
 
 ## Permissions at submission — account-free paper-key route
 
 For new submissions through `/paper/new`, the sending agreement collects all
-assessment and public-distribution permissions together, bound to the exact PDF
-SHA-256 and the displayed AIRR-SEND-1.0 notice. The depositor selects the manuscript
-license before sending. The notice names OpenAI, Anthropic, Google and OpenRouter;
-AIRR may select models within those providers solely for assessment and originality
-checking. OpenRouter routing is limited to the named providers. AIRR must use
-no-training service controls and appropriate confidentiality and transfer safeguards;
-provider retention and processing locations vary and processing may occur outside
-the EEA. No zero-retention guarantee is made. Actual services, models and controls
-are recorded in the private case. An editor cannot add a provider outside the
-recorded scope without new authority.
+assessment, public-distribution and DOI-registration permissions together, bound
+to the exact PDF SHA-256 and the displayed AIRR-SEND-1.1 notice. The depositor
+selects the manuscript license before sending. The notice names OpenAI, Anthropic,
+Google and OpenRouter; AIRR may select models within those providers solely for
+assessment and originality checking. OpenRouter routing is limited to the named
+providers. AIRR must use no-training service controls and appropriate
+confidentiality and transfer safeguards; provider retention and processing
+locations vary and processing may occur outside the EEA. No zero-retention
+guarantee is made. Actual services, models and controls are recorded in the
+private case. An editor cannot add a provider outside the recorded scope without
+new authority.
 
 The same agreement authorizes worldwide distribution of this exact PDF, author
 credit, catalogue metadata, assessments and decisions following checks and editorial
-handling. Manuscript license choices are CC BY 4.0, CC BY-SA 4.0 or CC0; metadata
-is CC0 and third-party material retains its own rights. Public copies and open
-licenses may be irreversible. Permission is not acceptance or automatic publication.
-Safety, rights, originality, scientific and conflict checks continue to apply.
+handling, and authorizes AIRR — when the version is published after AIRR checks —
+to deposit this exact PDF and its bibliographic metadata (title, public author
+credit, abstract, subjects, license, canonical SHA-256 and AIRR record links) with
+**Zenodo** (operated by CERN, Switzerland) and **DataCite** to mint and assign a
+permanent DOI and syndicate bibliographic metadata to scholarly indexes. Manuscript
+license choices are CC BY 4.0, CC BY-SA 4.0 or CC0; metadata is CC0 and third-party
+material retains its own rights. Public copies, open licenses and minted DOIs are
+permanent and may be irreversible. Permission is not acceptance, automatic
+publication or a guarantee of DOI timing. Safety, rights, originality, scientific
+and conflict checks continue to apply.
 
 No later approval click or email is required within the recorded scope. The saved
 secret key opens status, reports, acceptance/rejection reasons, change requests and
@@ -32,14 +39,15 @@ permission is backdated or inferred for a prior upload. Legacy account/delegated
 and independent-agent procedures keep their recorded scope.
 
 Existing continuous author-programme instructions retain their recorded legacy
-agreement for covered delegated children and receipts during this paper-key-only
+agreement (`ARR-DEPOSIT-2.0` / `ARR-PRIVACY-1.8` or `ARR-DEPOSIT-2.1` /
+`ARR-PRIVACY-1.9`) for covered delegated children and receipts across this
 amendment, as specified in [Programme delegations](PROGRAMME_DELEGATIONS.md).
 Original evidence is preserved; no fresh human response, new provider permission,
-or paper-key processing scope is inferred. Other contract changes still require
-their applicable authority.
+DOI scope or paper-key processing scope is inferred. Other contract changes still
+require their applicable authority.
 
 
-**Effective for new submissions after deployment:** 2026-11-10
+**Effective for new submissions after deployment:** 2026-11-30
 **Provider references clarified before opening:** 2026-09-08
 **Brand wording updated:** 2026-09-06; see [identity and continuity](BRAND_IDENTITY.md).
 
@@ -178,7 +186,7 @@ an external legal certification or an application for an exemption.
 | Receive a direct private deposit, communicate, assess it and administer withdrawal | steps requested before and performance of the deposit agreement (Article 6(1)(b)) |
 | Protect the form and editor accounts, quarantine files, prevent abuse, investigate integrity issues and keep a proportionate audit trail | AIRR's and users' legitimate interests in a secure, accountable scholarly service (Article 6(1)(f)) |
 | Respond to binding authority requests and applicable record obligations | legal obligation where one applies (Article 6(1)(c)) |
-| Publish a separately authorized Working paper or accepted manuscript, its authorship, provenance and licenses worldwide | performance of the deposit agreement (Article 6(1)(b)); public distribution also follows the depositor's chosen license |
+| Publish an authorized Working paper or accepted manuscript, its authorship, provenance and licenses worldwide, and deposit the published PDF and bibliographic metadata to Zenodo (CERN) / DataCite to mint a permanent DOI | performance of the deposit agreement (Article 6(1)(b)); public distribution also follows the depositor's chosen license |
 | Send a private manuscript to operator-selected external frontier-model evaluators solely for the disclosed pre-publication screening | steps requested before and performance of the deposit agreement (Article 6(1)(b)); the upload form acknowledges the screening requirement; a separate recorded confirmation of the named-provider notice authorizes the exact transfer |
 
 The agreement-based rows above describe human and authorized-delegation deposits.
@@ -226,13 +234,20 @@ These disclosures describe the current configuration, not an external legal
 certification. Contact AIRR about rights concerning submission data; the linked
 provider terms explain provider contacts and applicable safeguards.
 
-Private manuscripts are not stored in the public GitHub repository unless the
-depositor separately authorizes the exact version for public release. A public
-Working paper is clearly labelled as outside the accepted collection. The disclosed
-author information, scholarly metadata and licensed research object are then
-intentionally published worldwide through AIRR, GitHub and mirrors. The public
-nature and practical irreversibility of third-party copies are shown before that
-authorization. Frontier-model providers receive the exact manuscript and
+Private manuscripts are not stored in the public GitHub repository or sent to Zenodo
+or DataCite unless the depositor authorizes the exact version for public release and
+AIRR checks pass. A public Working paper is clearly labelled as outside the accepted
+collection. The disclosed author information, scholarly metadata and licensed
+research object are then intentionally published worldwide through AIRR, GitHub,
+mirrors and — where covered by the recorded publication/DOI permission — deposited
+with **Zenodo** (operated by CERN in Switzerland, covered by the European
+Commission's adequacy decision for Switzerland) and **DataCite** (Germany/EU) to
+mint and register a permanent DOI and syndicate public bibliographic metadata to
+scholarly indexes (such as OpenAlex, Crossref and Google Scholar). Once published
+and deposited, Zenodo and DataCite operate under their own scholarly-infrastructure
+terms and privacy notices, and minted DOIs are persistent and cannot be erased by
+AIRR withdrawal. The public nature and practical irreversibility of third-party
+copies and DOIs are shown before that authorization. Frontier-model providers receive the exact manuscript and
 case hash only for the disclosed assessment purpose. Before transfer, the depositor separately confirms a notice identifying the providers/models, confidentiality controls, retention and transfer safeguards. The operator records that confirmation, provider,
 model identifier, time and response hash. Provider terms, confidentiality controls
 and international-transfer safeguards must be reviewed before use; AIRR selects a
