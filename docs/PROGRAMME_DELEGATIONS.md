@@ -1,15 +1,17 @@
 # Continuous author programme delegation
 
-## Recorded legacy contract compatibility — 2026-11-10
+## Recorded legacy contract compatibility — 2026-11-10, extended 2026-11-30
 
-The `ARR-DEPOSIT-2.1` / `ARR-PRIVACY-1.9` amendment changes the paper-key
-submission route and expressly preserves legacy delegated scope. An already
-stored continuous programme instruction under `ARR-DEPOSIT-2.0` /
-`ARR-PRIVACY-1.8` therefore continues to govern its exact-hash legacy children
-and their receipts during this one documented version transition. The original
-instruction bytes, source, timestamp and hash remain unchanged. Child grants and
-new submissions record that actual older agreement; they do not claim a new
-human answer, acceptance of paper-key permissions or authority to use extra models.
+The `ARR-DEPOSIT-2.1` / `ARR-PRIVACY-1.9` paper-key amendment and the
+`ARR-DEPOSIT-2.2` / `ARR-PRIVACY-1.10` DOI/Zenodo deposit amendment expressly
+preserve legacy delegated scope. An already stored continuous programme
+instruction under `ARR-DEPOSIT-2.0` / `ARR-PRIVACY-1.8` (or `ARR-DEPOSIT-2.1` /
+`ARR-PRIVACY-1.9`) therefore continues to govern its exact-hash legacy children
+and their receipts across these documented transitions. The original instruction
+bytes, source, timestamp and hash remain unchanged. Child grants and new
+submissions record that actual older agreement; they do not claim a new human
+answer, acceptance of paper-key or DOI permissions, or authority to use extra
+models.
 
 This is a narrow, published compatibility rule, not a terms-version wildcard.
 New enrolments cannot present the older agreement; the stored instruction must

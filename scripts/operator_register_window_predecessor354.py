@@ -81,9 +81,9 @@ PINNED_V1 = {
                   'version': 'v1', 'authors': ['Lluis Eriksson']},
     },
 }
-APP_CONFIG_SHA256 = '7db0f6910059aa77eb6adceef0760d3d5a2128a571828af2b6bcb2df7f3977ce'
+APP_CONFIG_SHA256 = '0f78a78e76b30244c27158d0a29e9486da8acdfa4e19878c981b101c27b963fd'
 ISSUER_SOURCE_SHA256 = {
-    'services/intake/programme_delegations.py': '459a854d2a19745ac5a9783c3ea023d3383727e49d7b797d45b4afb833d8d815',
+    'services/intake/programme_delegations.py': '5eecf8697983778ce081beaa235c9a4bd000577bb5f7709e3f80db3aa504b2cf',
     'services/intake/historical_revisions.py': '26c3ddf0abe9ad847ac8667917e809c4e573a86181b71e0e2d601b0b880d780b',
 }
 

@@ -226,6 +226,8 @@ class WorkflowTests(fixtures.IntakeTests):
         working = self.client.get(path)
         self.assertEqual(working.status_code, 200)
         self.assertEqual(working.json['public_status'], 'working_paper')
+        self.assertTrue(working.json['doi_registration_authorized'])
+        self.assertIn('Zenodo (CERN)', working.json['doi_providers'])
         self.assertIn('not admitted', working.json['collection_notice'])
         self.assertNotIn(b'direct-author@example.org', working.data)
         self.assertNotIn(b'/case/access/', working.data)

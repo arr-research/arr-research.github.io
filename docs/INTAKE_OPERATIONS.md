@@ -303,15 +303,17 @@ preserve accounts, MFA, grants, receipts and existing case decisions. Verify the
 authenticated panel and CSV, unauthenticated redirect, readiness and worker
 resumption before recording completion.
 
-## One agreement at paper-key submission — AIRR-SEND-1.0
+## One agreement at paper-key submission — AIRR-SEND-1.1
 
-New paper-key uploads atomically store the displayed policy snapshot, actor, PDF
-hash, license and time in submission_permissions and publication_permissions.
+New paper-key uploads atomically store the displayed policy snapshot (including
+Zenodo/DataCite DOI registration authorization under `AIRR-SEND-1.1`), actor, PDF
+hash, license and time in `submission_permissions` and `publication_permissions`.
 Draft saves and failed uploads grant nothing. Each revision has its own record.
 A later editorial assessment plan is authorized from that immutable record when
 all named providers are covered; no author message or extra permission click is
 queued. Exact models and actual service safeguards must still be documented.
-Providers outside the recorded scope are rejected. No legacy grants are backfilled.
+Providers outside the recorded scope are rejected. No legacy grants (including
+DOI deposit permissions on pre-`AIRR-SEND-1.1` uploads) are backfilled.
 Decisions, reasons and requests remain available to the saved-key holder without
 email. Deploy the receiver before publishing the updated terms on the public site.
 
@@ -320,15 +322,24 @@ email. Deploy the receiver before publishing the updated terms on the public sit
 Paper-key holders can request a public withdrawal or stop private review, but
 cannot erase a submitted PDF, report, metadata or version history through that
 action. A private withdrawal sets no erasure deadline and preserves the submitted
-record; a public withdrawal retains the version files, assessments and stable
-citation links with a withdrawal notice. The current paper page identifies the
-latest published version; pending drafts do not replace it. Ordinary security,
-legal/privacy remedies and other documented retention rules remain separate.
-Unsubmitted drafts may still be deleted. This replaces the earlier seven-day
-self-withdrawal erasure language for the paper-key route.
+record; a public withdrawal retains the version files, assessments, stable
+citation links and any minted DataCite/Zenodo DOI with a withdrawal notice. The
+current paper page identifies the latest published version; pending drafts do not
+replace it. Ordinary security, legal/privacy remedies and other documented
+retention rules remain separate. Unsubmitted drafts may still be deleted. This
+replaces the earlier seven-day self-withdrawal erasure language for the paper-key
+route.
 
 Clean paper-key submissions, reports and their key access are excluded from routine
 private-case erasure and inactive-account removal. Legacy non-key deposits retain
 their recorded schedules; security and legal/privacy handling remain separate.
 
-For new paper-key submissions, sending with the agreement constitutes direct authorization from the author or authorized depositor for intake, disclosed AI assessment, publication of the exact PDF and reports, and preservation of versions/citations. Treat the recorded upfront grant as direct authority; do not request it again for covered operations.
+For new paper-key submissions under `AIRR-SEND-1.1`, sending with the agreement
+constitutes direct authorization from the author or authorized depositor for
+intake, disclosed AI assessment, worldwide publication of the exact PDF and
+reports, deposit of the published PDF and bibliographic metadata with Zenodo
+(CERN) and DataCite to mint and assign a permanent DOI, and preservation of
+versions/citations. Treat the recorded upfront grant as direct authority; do not
+request it again for covered operations. For legacy submissions without recorded
+DOI permission (`doi_registration_authorized: false` in the release handoff and
+editorial API), obtain explicit author confirmation before depositing to Zenodo.
