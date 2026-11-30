@@ -1,0 +1,131 @@
+--- Page 1 ---
+ERDŐS 170   /   RESEARCH NOTE
+1
+RESEARCH NOTE / ADDITIVE COMBINATORICS
+A Lean-checked squared upper bound
+of 2.918 for Erdős Problem 170
+Arnav Salkade
+30 November 2026
+Abstract. Let F(N) be the least cardinality of a set of marks in {0,…,N} that realizes every positive
+difference at most N. We prove that for every cutoff L there are an integer N > L and a complete
+restricted sparse ruler A with 500 |A|2 ≤ 1459 N. The resulting squared upper bound 1459/500 =
+2.918 improves the fixed 73/25 = 2.920 statement in Eriksson’s formalization [2]. We keep the same
+parabolic geometry, replace the finite weight certificate, and adapt the concentration and final
+rounding constants. The entire new statement is checked in Lean 4.31.0 with Mathlib. The
+underlying exact LP coefficient 2.917738219251… is an input to the proof, not the claimed upper
+bound.
+1. Statement and comparison
+A complete restricted sparse ruler of span N is a finite set A contained in {0,…,N} such that, for all
+integers 1 ≤ d ≤ N, there is x in A with x + d in A. The restriction is literal: folding must yield marks
+inside the final interval, not just particular differences in a cyclic group.
+Theorem. For each natural number L there exist N > L and a complete restricted sparse ruler A of
+span N such that 500 |A|2 ≤ 1459 N.
+Consequently, liminfN→∞ F(N)2/N ≤ 1459/500.
+The method follows the parabolic baseline, weighted sampling, hyperplane cover, carry folding and
+patching construction in [1, 2]. Eriksson’s release uses 420 bins (M = 120), with a tagged theorem at
+2.920 and a tighter exact LP input near 2.919568. His paper also reports an unformalized M = 240
+value near 2.918163. Our contribution is a 1,680-bin certificate and an end-to-end port to 2.918. We
+do not claim to determine the constant, to establish optimality of the weights, or to improve any
+lower bound.
+Artifact: pinned source, exact weights, independent rebuild and replay · theorem declaration
+
+--- Page 2 ---
+ERDŐS 170   /   RESEARCH NOTE
+2
+2. Exact finite certificate
+Let M = 480, I = 600, and B = 1680. The aspect ratio and baseline start are B/M = 7/2 and I/M = 5/4,
+so B = 2I + M. Write b(j) for the indicator of I ≤ j < B, including when j is outside the bin domain.
+The certificate consists of a nonnegative integer vector w = (w0,…,w1679) and a nonnegative integer
+c, all scaled by S = 107.
+For every i in {0,…,B−1} and e in {0,1}, evaluate the following integer expression:
+L(e,i) = M(wi + c b(i)) + Σ0≤j<B wj [ b(j+i+e) + b(j−i−e) ].
+Parameter
+Exact value
+c
+5,441,093
+Sum of w
+3,480,965,834
+Maximum w
+4,558,908
+K = Mc + Σ w
+6,092,690,474
+Minimum L(e,i)
+4,800,000,172
+Required MS
+4,800,000,000
+A linear-program search supplied a candidate. Upward rounding produced the published integer
+weights; no floating-point value is trusted by the verification. An independent Python checker
+directly sums all 3,360 constraints. Lean checks the prefix recurrence and the minimum inequality
+with kernel reduction, and proves the equivalence between the prefix evaluator and the finite-sum
+expression.
+[1 + (B−I)/M + K/(MS)]2 / (2B/M) = 16806172142884655167 / 5760000000000000000.
+This rational equals 2.917738219251… and is strictly below (1.70814)2. A small but positive
+minimum surplus, 172 in units of L, is essential for the sampling step; achieving the target just on
+the boundary would not justify the same concentration argument.
+
+--- Page 3 ---
+ERDŐS 170   /   RESEARCH NOTE
+3
+3. From the certificate to the ruler
+Baseline and expected hits. In the pinned Lean proof choose primes q ≥ 1040 and p ≥ 1040q2, let ℓ
+= q2, put m = S(1 + floor(p/(MS))), and set n = Bm. In [0,n) × Z/pZ the baseline is the complete fiber
+at zero plus (j,j2) for Im ≤ j < n. For an interior distance with d not divisible by p, the interval of
+possible parabola positions contains a complete residue system when d < Im; for d ≥ Im the fiber
+supplies the match. This forms the even-parity coverage. The odd-parity side draws weighted partner
+tickets. The transcribed finite-sum inequality in H_D_lower_bound has an overlap loss of at most
+8 maximum ticket multiplicities. The resulting expectation μ for an interior target is at least (1 +
+10−8)q: the relative LP surplus 172/(MS) exceeds 10−8 after that overlap loss.
+Concentration and labeling. Put ξ = μ/109. Since q + 2ξ ≤ μ, if fewer than q+1 distinct baseline
+partners survive, then either the hit count is at least ξ below its mean or the collision count is at least
+ξ. The proof bounds these by a variance term at most 1018/q and a collision term at most 4·109/q.
+Averaging supplies a single realization that, including the omitted boundary targets, keeps the
+exceptional fraction below 10−20. The surviving matchings with q+1 edges are converted to labels
+by the upstream simultaneous hyperplane-cover lemma. After division by the square root of the
+labeled ambient size, the mark count has ratio at most 1.70814, including the finite rounding of m.
+Folding and patching. The source folds the finite-field coordinates, parity, and the p coordinate by
+the upstream carry-free folding lemmas. The proof retains a normalized mark ratio of at most
+1.70815 and bounds the exceptional fraction by 10−18. An Erdős–Gál patch gives a complete
+restricted ruler with |A|/√(N+1) ≤ 1.70816. The patching statement guarantees N > L and supplies
+large enough N to absorb the factor (N+1)/N. In particular, 500·(1.70816)2 < 1459 by a strict
+margin. The Lean conclusion performs the remaining integer comparison.
+Where the proof lives. Weights and ParabolaSampling verify the certificate and witness
+estimate; SamplingMain constructs the labeled set with its quantitative bounds; Main invokes the
+folding and patching modules and proves
+SparseRulers.restricted_rulers_1459_500. The result asserts unbounded existence:
+the prime-size thresholds are deliberately conservative and do not produce a practical finite record.
+
+--- Page 4 ---
+ERDŐS 170   /   RESEARCH NOTE
+4
+4. Verification, attribution and limitations
+Reproduce the kernel check. From the artifact’s formal/ directory run lake exe cache
+get, lake build, and lake env lean CheckAxioms.lean. The toolchain is Lean 4.31.0
+and the Mathlib commit is pinned by the manifest. The reference rebuild from copied source
+completed and printed exactly the axiom dependencies [propext, Classical.choice,
+Quot.sound] for the top-level theorem. The Lean definition proves both literal containment and
+every positive difference; there is no axiom assuming the optimization output is feasible. The
+independently rebuilt upstream tag proves 73/25, which is not a premise of the new theorem.
+Evidence links. Fresh build and axiom output; machine-readable weight vector; standalone
+constraint check; exact patch against the cited upstream repository. The pinned GitHub artifact
+records the complete statements, including the formal upper bound and the distinct smaller LP value.
+Attribution. The formalization adapts Lluis Eriksson’s MIT-licensed v1.0.0 repository. The
+unchanged finite-field, folding, and patching framework is credited to that work and the earlier sub-3
+construction it cites. The new finite certificate, constants and adapted proof are identified by the
+patch. The upstream MIT license is included with the source.
+AI disclosure. OpenAI models assisted with the LP search, proof port, audits and manuscript
+preparation. Exact finite verification and the Lean kernel build are reproducible technical checks, not
+independent editorial acceptance or peer review. No academic or institutional endorsement is
+claimed.
+Limitations. The rational LP value 2.917738219251… is not the value of the theorem. No claim is
+made about the sharp unrestricted constant, the optimal parabolic geometry or priority among all
+public and unpublished work. The repository contains a separate Wichmann edit analysis that is not
+used in this proof.
+References
+[1] Anonymous. A strict upper bound for restricted sparse rulers. AIRR.SCIENCE, 2026. DOI
+10.5281/zenodo.24646267.
+[2] L. Eriksson. A Sharp Improvement and First Public Lean 4 Formalization for Erdős Problem #170: 25|A|² ≤
+73N. AIRR.SCIENCE, v1, 2026. Preprint and source links. Tagged Lean source at commit
+52f50fbbce0503d5d1af4abc076ee1d17593d467.
+[3] T. F. Bloom, ed. Erdős Problem 170: The Sparse Ruler Problem. Erdős Problems.
+[4] B. A. Wichmann. A note on restricted difference bases. Journal of the London Mathematical Society, 38 (1963),
+465–466.
