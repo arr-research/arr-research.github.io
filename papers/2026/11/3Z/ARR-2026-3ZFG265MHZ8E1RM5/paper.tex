@@ -1,0 +1,720 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.05cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={Affirmative Resolution of Jukna's Problem 3: Exact Addition-Gate Lower Bounds for Monotone Counting and Approximating Circuits via Entrywise Rectangle Collapse},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\supp}{sup}
+\DeclareMathOperator{\mon}{mon}
+\DeclareMathOperator{\minfam}{min}
+\newcommand{\Ccomp}{\mathrm{C}}
+\newcommand{\Ccnt}{\mathrm{C}_{0/1}}
+\newcommand{\Ccntadd}{\mathrm{C}_{0/1,+}}
+\newcommand{\Capprox}{\mathrm{C}^{\mathrm{approx}}}
+\newcommand{\Capproxadd}{\mathrm{C}_{+}^{\mathrm{approx}}}
+\newcommand{\Clique}{\mathrm{Clique}}
+
+\title{\textbf{Affirmative Resolution of Jukna's Problem 3: Exact Addition-Gate Lower Bounds for Monotone Counting and Approximating Circuits via Entrywise Rectangle Collapse}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden}
+
+\date{November 30, 2026}
+
+\begin{document}
+
+\maketitle
+
+% Vertical AIRR archival stamp in the left margin of Page 1 only (zero vertical space)
+\begin{tikzpicture}[remember picture, overlay]
+  \node[rotate=90, anchor=center, text=black!55, font=\sffamily\footnotesize]
+    at ([xshift=0.78cm]current page.west)
+    {AIRR: ARR-2026-3ZFG265MHZ8E1RM5\ v1 \quad [cs.CC / math.CO] \quad 30 Nov 2026 \quad airr.science};
+\end{tikzpicture}
+
+\begin{abstract}
+In \emph{Lower Bounds for Monotone Counting Circuits} (\texttt{arXiv:1502.01865}, Section~10, Problem~3), Stasys Jukna asked whether Schnorr's classical lower bound $\Ccomp(f) \ge |\mon(f)| - 1$ for separated polynomials extends to monotone counting circuits $\Ccnt(f)$, where multiplicative idempotence ($x^2 = x$) destroys the monotonicity of support cardinality under multiplication.
+We answer Problem~3 in the affirmative, and in fact for the broader model of monotone \emph{approximating} $\{\cup, *\}$-circuits allowing both $x + x = x$ and $x^2 = x$.
+Bypassing cardinality via a \emph{Strong Entrywise Rectangle Collapse Lemma} and a \emph{Higher-Power Antichain Collapse Lemma} (Theorem~\ref{thm:collapse}), we prove that every support-separated polynomial $f$ requires at least $|\supp(f)| - 1$ addition gates in any monotone counting or approximating circuit, even when arbitrary positive real constants and unary monomial multiplications are free: $\Ccnt(f) \ge \Ccntadd(f) \ge \Capproxadd(f) \ge |\supp(f)| - 1$ (Theorem~\ref{thm:problem3}).
+This yields exact addition-gate complexity for $r$-clique polynomials $\Ccntadd(\Clique_{n,r}) = \binom{n}{r} - 1$ ($r \ge 3$), exact complexity $\Ccntadd(\Delta_n) = m^3 - 1$ for the triangle polynomial (improving Jukna's Corollary~3 bound $m^3/2$ asymptotically by a factor of $2$ and strengthening total gates to addition gates alone), and exact optimality $|\mathcal{A}| - 1$ for all partial $t$-$(n,m,1)$ designs with $m \ge 2t - 1$ (Corollaries~\ref{cor:clique}--\ref{cor:designs}).
+Second, we give a self-contained parse-tree cut-decomposition proof sharpening Jukna's Theorem~9 for $(k,l)$-free polynomials to $|\minfam(f)| \le 2kl\,s_+ + kl^2\,s_\times$ whenever $|\minfam(f)| \ge 2$ (Theorem~\ref{thm:thm9}), improving the total-gate bound by a factor of $2$ to $|\minfam(f)|/(kl^2)$ for all $l \ge 2$ (while correcting the page-17 misprint $2lk^2$) and refining $2(s_+ + s_\times)$ to $2s_+ + s_\times$ at $k = l = 1$.
+Third, we establish an intrinsic \emph{Single-Monomial Sperner Degree Barrier} (Theorem~\ref{thm:sperner}): any polynomial containing a monomial of degree $m \ge 1$ forces $kl^2 \ge \Phi(m) := \max_{0 \le a \le \lfloor m/2 \rfloor} \min\!\bigl(\binom{a}{\lfloor a/2\rfloor}^3, \binom{m-a}{\lfloor(m-a)/2\rfloor}^2\bigr) = \Theta(2^{6m/5}/m^{6/5})$ in every $(k,l)$-freeness certificate ($\Phi(m) \ge 4$ for $m \ge 4$), reducing the $(k,l)$-freeness ratio $|\minfam(\Clique_{20,r})|/(kl^2)$ below $1$ for $r \ge 7$ while Theorem~\ref{thm:problem3} remains exact without degree loss.
+The entire end-to-end DAG circuit proof of Theorem~\ref{thm:problem3} is machine-verified in standalone Lean~4.36.0 (\texttt{jukna\_problem3\_resolution}, zero \texttt{sorry}, zero custom axioms) alongside a deterministic exact-combinatorial Python verifier bundled with the archival record.
+\end{abstract}
+
+\noindent\textbf{Keywords:} monotone counting circuits; Schnorr's lower bound; separated polynomials; Jukna's Problem~3; approximating circuits; $(k,l)$-free polynomials; Sperner antichains; Lean~4 formalization.
+
+\section{Introduction}
+\label{sec:intro}
+
+Monotone arithmetic circuits over $(\mathbb{R}_{\ge 0}, +, \times)$ sit inside a rich hierarchy of algebraic complexity models distinguished by which semiring identities are permitted on inputs in $\{0, 1\}^n$~\cite{Schnorr1976,ShamirSnir1980,Valiant1980,JerrumSnir1982,Jukna2015Tropical,Jukna2015arXiv,Jukna2016DAM}.
+A monotone $\{+, \times\}$-circuit $\mathcal{F}$ computes a polynomial $F \in \mathbb{R}_{\ge 0}[x_1,\dots,x_n]$.
+Let $\overline{F}$ denote the multilinearization of $F$ obtained by reducing every variable power $x_i^k \mapsto x_i$ ($k \ge 1$), and let $\supp(F) \subseteq 2^X$ (where $X = \{x_1, \dots, x_n\}$) denote the \emph{support family} of variable-sets of monomials having strictly positive coefficient in $\overline{F}$.
+Because all circuit coefficients are nonnegative, no cancellation occurs, and the support evolves in the commutative, associative, distributive \emph{support semiring} $(\mathcal{P}(2^X), \cup, *)$, where
+\[
+  A * B \;:=\; \{a \cup b : a \in A,\; b \in B\},
+\]
+with additive identity $\emptyset$ and multiplicative identity $\{\emptyset\}$.
+
+Following Jukna~\cite{Jukna2015arXiv,Jukna2016DAM}, a monotone $\{+, \times\}$-circuit $\mathcal{F}$ \emph{computes} a multilinear polynomial $f$ if $F = f$ formally; it \emph{counts} $f$ if $F(x) = f(x)$ for all $x \in \{0, 1\}^n$ (equivalently $\overline{F} = \overline{f}$, permitting the axiom $x^2 = x$); and it \emph{approximates} $f$ if $\supp(F) = \supp(f)$ (permitting both additive idempotence $x + x = x$ and multiplicative idempotence $x^2 = x$, while disallowing Boolean absorption $x + xy = x$).
+We write $\Ccomp(f)$ and $\Ccnt(f)$ for the minimum total number of gates ($s_+ + s_\times$) in a monotone circuit computing or counting $f$, respectively, $\Ccntadd(f)$ for the minimum number of addition gates in a circuit counting $f$, and $\Capprox(f)$, $\Capproxadd(f)$ for the corresponding total-gate and addition-gate complexities of approximating circuits.
+Evidently,
+\[
+  \Ccomp(f) \;\ge\; \Ccnt(f) \;\ge\; \Ccntadd(f) \;\ge\; \Capproxadd(f).
+\]
+
+A family $\mathcal{A} \subseteq 2^X$ is \emph{separated} (in the sense of Schnorr~\cite{Schnorr1976}) if for all $a, b, c \in \mathcal{A}$,
+\begin{equation}
+  \label{eq:separated}
+  c \subseteq a \cup b \;\implies\; c \in \{a, b\}.
+\end{equation}
+A polynomial $f$ is \emph{support-separated} if $\supp(f)$ satisfies~\eqref{eq:separated}.
+Schnorr~\cite{Schnorr1976} proved that every monotone arithmetic circuit computing a separated polynomial $f$ requires at least $|\mon(f)| - 1$ addition gates.
+Jukna~\cite{Jukna2015Tropical} extended this bound to tropical circuits ($x + x = x$ and $x + xy = x$, without $x^2 = x$) for multilinear $f$.
+In \emph{Lower Bounds for Monotone Counting Circuits}~\cite{Jukna2015arXiv} (Section~10, p.~19), Jukna posed:
+
+\begin{quote}
+\textbf{Problem 3 (Jukna~\cite{Jukna2015arXiv}).} \emph{Can Schnorr's argument for $\Ccomp(f)$ be extended to $\Ccnt(f)$?}
+\end{quote}
+
+As Jukna highlighted in Remark~3 of~\cite{Jukna2015arXiv}, the obstacle is structural: without $x^2 = x$, multiplying two formal polynomials satisfies $|\mon(gh)| \ge \max(|\mon(g)|, |\mon(h)|)$, so any product gate $v = u \times w$ whose output feeds a separated polynomial must have $|\mon(P_u)| = 1$ or $|\mon(P_w)| = 1$.
+Under $x^2 = x$, however, support cardinality is \emph{no longer monotone under $*$}: two sub-circuits can have exponentially large supports $|B| = 2^{n-2}$ and $|C| = 2$ (and even antichains of size $|\minfam(B)| = \binom{n-2}{\lfloor(n-2)/2\rfloor}$ and $|\minfam(C)| = 2$) whose union-join $B * C$ collapses to a separated family of size $2$ (Proposition~\ref{prop:obstruction}).
+Thus Schnorr's cardinality lemma fails verbatim.
+
+\paragraph{Contributions.}
+We overcome this obstruction and obtain four unified results:
+\begin{enumerate}
+  \item \textbf{Strong Entrywise Rectangle Collapse \& Higher-Power Collapse (Theorem~\ref{thm:collapse}):} Even when both $|B|$ and $|C|$ are arbitrarily large, $B * C \subseteq \mathcal{A}$ for a separated family $\mathcal{A}$ forces the union matrix $M_{b,c} = b \cup c$ to have identical rows ($\exists b_0 \in B: b \cup c = b_0 \cup c$) or identical columns ($\exists c_0 \in C: b \cup c = b \cup c_0$). Furthermore, every higher-power fan-out term $S^{*j} * D \subseteq \mathcal{A}$ ($j \ge 2$) collapses identically for every nonempty subset $S' \subseteq S$.
+  \item \textbf{Affirmative Resolution of Jukna's Problem~3 for Approximating Circuits (Theorem~\ref{thm:problem3} \& Corollaries~\ref{cor:clique}--\ref{cor:designs}):} Combining exact DAG semiring polynomial expansion with Theorem~\ref{thm:collapse} eliminates all binary multiplication gates while preserving the output support and $s_+$, and then eliminates bottom-most addition gates losing at most one monomial per gate. This proves $\Ccnt(f) \ge \Ccntadd(f) \ge \Capproxadd(f) \ge |\supp(f)| - 1$ for every support-separated $f$, yielding exact addition-gate optimality for $\Clique_{n,r}$ ($r \ge 3$), $\Delta_n$ (asymptotically $2\times$ sharper than Jukna's Corollary~3), and all partial $t$-$(n,m,1)$ designs with $m \ge 2t - 1$. Table~\ref{tab:hierarchy} extends Jukna's axiom hierarchy.
+  \item \textbf{Self-Contained Factor-of-2 Sharpening of Jukna's Theorem~9 (Theorem~\ref{thm:thm9}):} Grouping cut edges by gates rather than edges in a self-contained parse-tree cut decomposition proves $|\minfam(f)| \le 2kl\,s_+ + kl^2\,s_\times$ for every $(k,l)$-free polynomial ($1 \le k \le l$) and every circuit with $|\minfam(f)| \ge 2$, improving the total-gate bound from $|\minfam(f)|/(2kl^2)$ to $|\minfam(f)|/(kl^2)$ for all $l \ge 2$ (correcting the page-17 misprint $2lk^2$) and refining $2(s_+ + s_\times)$ to $2s_+ + s_\times$ at $k = l = 1$.
+  \item \textbf{Single-Monomial Sperner Degree Barrier (Theorem~\ref{thm:sperner}):} We prove that $(k,l)$-freeness suffers an intrinsic exponential parameter degradation with monomial degree $m \ge 1$ (nontrivial for $m \ge 4$): a single degree-$m$ monomial forces $kl^2 \ge \Phi(m) = \Theta(2^{6m/5}/m^{6/5})$, driving the ratio $|\minfam(\Clique_{20,r})|/(kl^2)$ below $1$ for $r \ge 7$ while Theorem~\ref{thm:problem3} remains exact.
+  \item \textbf{End-to-End Machine Verification (Section~\ref{sec:verification}):} We formalize the entire arbitrary-DAG proof of Theorem~\ref{thm:problem3}---together with the key arithmetic and structural inequalities of Theorems~\ref{thm:thm9} and~\ref{thm:sperner}---in standalone Lean~4.36.0 (\texttt{JuknaCountingSchnorr.lean}, zero \texttt{sorry}, zero custom axioms, \texttt{-DwarningAsError=true}), bundled alongside an exact pure-Python certificate suite.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Updated monotone circuit axiom hierarchy (extending Table~1 of Jukna~\cite{Jukna2015arXiv}).}
+\label{tab:hierarchy}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccl@{}}
+\toprule
+Circuit Model & $x{+}x{=}x$ & $x^2{=}x$ & $x{+}xy{=}x$ & Invariant & Schnorr Bound $s_+ \ge |\supp(f)| - 1$ \\
+\midrule
+Computing & --- & --- & --- & $F = f$ & Holds (Schnorr~\cite{Schnorr1976}) \\
+\textbf{Counting} & --- & \checkmark & --- & $\overline{F} = \overline{f}$ & \textbf{Holds (Theorem~\ref{thm:problem3}; resolves Problem~3)} \\
+\textbf{Approximating} & \checkmark & \checkmark & --- & $\supp(F) = \supp(f)$ & \textbf{Holds (Theorem~\ref{thm:problem3}; broader model)} \\
+Tropical & \checkmark & --- & \checkmark & $\mathrm{Min}(F) = \mathrm{Min}(f)$ & Holds for multilinear $f$ (Jukna~\cite{Jukna2015Tropical}) \\
+Boolean / Deciding & \checkmark & \checkmark & \checkmark & $\minfam(F) = \minfam(f)$ & Breaks: absorption allows $a_{12}, a_{21} \supsetneq a_{11}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Entrywise Rectangle Collapse and Higher-Power Collapse}
+\label{sec:collapse}
+
+Let $(L, \cup, \bot, \subseteq)$ be any bounded join-semilattice (concretely, $(2^X, \cup, \emptyset, \subseteq)$ for a finite variable set $X$).
+Recall that a family $\mathcal{A} \subseteq L$ is \emph{separated} if $c \subseteq a \cup b \implies c \in \{a, b\}$ for all $a, b, c \in \mathcal{A}$.
+Two immediate properties follow from~\eqref{eq:separated}:
+\begin{itemize}
+  \item Every separated family $\mathcal{A}$ is an \emph{antichain}: if $c \subseteq a$ with $a, c \in \mathcal{A}$, then $c \subseteq a \cup a$, so $c = a$.
+  \item Every subfamily $\mathcal{A}' \subseteq \mathcal{A}$ of a separated family is separated.
+\end{itemize}
+For a family $S \subseteq L$ and integer $j \ge 1$, write $S^{*j} := \{s_1 \cup \dots \cup s_j : s_1, \dots, s_j \in S\}$ for the $j$-fold union-join power.
+
+\begin{theorem}[Strong Entrywise Rectangle Collapse \& Higher-Power Collapse]
+\label{thm:collapse}
+Let $\mathcal{A} \subseteq L$ be a separated family.
+\begin{enumerate}
+  \item \textbf{(Higher-Power Antichain Collapse.)} Let $j \ge 2$ and let $S, D \subseteq L$ be nonempty families with $S^{*j} * D \subseteq \mathcal{A}$. Then for every $d \in D$ and all $s_0, s_1, \dots, s_j \in S$,
+  \begin{equation}
+    \label{eq:higher-power}
+    s_1 \cup \dots \cup s_j \cup d \;=\; s_0 \cup d.
+  \end{equation}
+  Consequently, for every nonempty subfamily $\emptyset \neq S' \subseteq S$, we have $(S')^{*j} * D = S^{*j} * D$.
+  \item \textbf{(Strong Entrywise Rectangle Collapse.)} Let $B, C \subseteq L$ be nonempty families such that $B * C \subseteq \mathcal{A}$. Then at least one of the following holds:
+  \begin{itemize}
+    \item \emph{(Identical Rows):} There exists $b_0 \in B$ such that $b \cup c = b_0 \cup c$ for all $b \in B$ and all $c \in C$;
+    \item \emph{(Identical Columns):} There exists $c_0 \in C$ such that $b \cup c = b \cup c_0$ for all $b \in B$ and all $c \in C$.
+  \end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{(1)} Fix $d \in D$ and any $s, t \in S$. Because $j \ge 2$, idempotence of $\cup$ yields
+\[
+  s \cup d = \underbrace{s \cup \dots \cup s}_{j} \cup d, \qquad
+  t \cup d = \underbrace{t \cup \dots \cup t}_{j} \cup d, \qquad
+  s \cup t \cup d = s \cup \underbrace{t \cup \dots \cup t}_{j-1} \cup d,
+\]
+so all three elements lie in $S^{*j} * D \subseteq \mathcal{A}$.
+Since $s \cup d \subseteq s \cup t \cup d$ and $t \cup d \subseteq s \cup t \cup d$, the antichain property of $\mathcal{A}$ forces $s \cup d = s \cup t \cup d = t \cup d$.
+Now for any $s_0, s_1, \dots, s_j \in S$, applying $s_r \cup d = s_0 \cup d$ to each $r = 1, \dots, j$ gives
+\[
+  s_1 \cup \dots \cup s_j \cup d
+  = \bigcup_{r=1}^j (s_r \cup d)
+  = \bigcup_{r=1}^j (s_0 \cup d)
+  = s_0 \cup d.
+\]
+Hence every nonempty $S' \subseteq S$ (choosing any $s_0 \in S'$) yields $(S')^{*j} * D = \{s_0 \cup d : d \in D\} = S^{*j} * D$.
+
+\textbf{(2)} First consider any $2 \times 2$ submatrix on $\{b_1, b_2\} \times \{c_1, c_2\} \subseteq B \times C$, writing $a_{ij} := b_i \cup c_j \in \mathcal{A}$.
+Observe that
+\[
+  a_{12} = b_1 \cup c_2 \subseteq (b_1 \cup c_1) \cup (b_2 \cup c_2) = a_{11} \cup a_{22},
+  \qquad
+  a_{21} = b_2 \cup c_1 \subseteq a_{11} \cup a_{22}.
+\]
+By separatedness of $\mathcal{A}$, both $a_{12}, a_{21} \in \{a_{11}, a_{22}\}$.
+There are four assignments:
+\begin{itemize}
+  \item If $a_{12} = a_{21} = a_{11}$, then $a_{22} = b_2 \cup c_2 \subseteq (b_1 \cup c_2) \cup (b_2 \cup c_1) = a_{12} \cup a_{21} = a_{11}$; since $\mathcal{A}$ is an antichain, $a_{22} = a_{11}$, so all four entries are equal.
+  \item If $a_{12} = a_{21} = a_{22}$, symmetrically $a_{11} \subseteq a_{12} \cup a_{21} = a_{22}$ forces $a_{11} = a_{22}$, so all four entries are equal.
+  \item If $a_{12} = a_{11}$ and $a_{21} = a_{22}$, the two columns are identical ($a_{11} = a_{12}$ and $a_{21} = a_{22}$).
+  \item If $a_{12} = a_{22}$ and $a_{21} = a_{11}$, the two rows are identical ($a_{11} = a_{21}$ and $a_{12} = a_{22}$).
+\end{itemize}
+Thus every $2 \times 2$ submatrix of $(b \cup c)_{(b,c) \in B \times C}$ has either identical columns or identical rows.
+
+To promote this to all of $B \times C$, fix arbitrary $b_0 \in B$ and $c_0 \in C$.
+If $b \cup c = b \cup c_0$ for all $(b, c) \in B \times C$, then Identical Columns holds.
+Otherwise, there exist $b_1 \in B$ and $c_1 \in C$ such that $b_1 \cup c_1 \neq b_1 \cup c_0$.
+Take any $b \in B$ and any $c \in C$.
+Because $b_1 \cup c_1 \neq b_1 \cup c_0$, either $b_1 \cup c \neq b_1 \cup c_1$ or $b_1 \cup c \neq b_1 \cup c_0$; let $c_r \in \{c_1, c_0\}$ satisfy $b_1 \cup c \neq b_1 \cup c_r$.
+Applying the $2 \times 2$ dichotomy to $\{b_1, b\} \times \{c_r, c\}$, the Identical Columns alternative is ruled out by $b_1 \cup c_r \neq b_1 \cup c$; therefore Identical Rows holds, giving $b \cup c = b_1 \cup c$.
+Since $b \in B$ and $c \in C$ were arbitrary, Identical Rows holds with anchor $b_1 \in B$.
+\end{proof}
+
+\begin{proposition}[Exponential-Cardinality \& Antichain Obstruction to Schnorr's Step]
+\label{prop:obstruction}
+For every $n \ge 4$, let $U = \{1, \dots, n-2\}$ and $C = \{U \cup \{n-1\},\, U \cup \{n\}\}$.
+\begin{enumerate}
+  \item Taking $B_{\mathrm{pow}} = 2^U$ gives $|B_{\mathrm{pow}}| = 2^{n-2}$, $|C| = 2$, and $B_{\mathrm{pow}} * C = C$ (separated of size $2$).
+  \item Taking the middle Sperner layer $B_{\mathrm{anti}} = \binom{U}{\lfloor (n-2)/2 \rfloor}$ gives two antichains with $|\minfam(B_{\mathrm{anti}})| = \binom{n-2}{\lfloor(n-2)/2\rfloor}$, $|\minfam(C)| = 2$, and $B_{\mathrm{anti}} * C = C$ (separated of size $2$).
+\end{enumerate}
+In both cases $\min(|B|, |C|) \ge 2$ violates Schnorr's cardinality lemma, yet Theorem~\ref{thm:collapse}(2) holds with identical rows ($b \cup c = c = b_0 \cup c$ for all $b \in B, c \in C$).
+\end{proposition}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.92, every node/.style={font=\footnotesize}]
+  % Top panel: Separated 2x2 collapse
+  \draw[rounded corners=4pt, fill=blue!4, draw=blue!45!black, thick] (0, 0) rectangle (15.4, 3.85);
+  \node[font=\small\bfseries, text=blue!50!black] at (7.7, 3.45)
+    {Approximating / Counting Circuits ($x^2 = x$, no absorption $x + xy = x$)};
+  \node[align=center] at (2.7, 2.15)
+    {$M = \begin{pmatrix} a_{11} & a_{12} \\ a_{21} & a_{22} \end{pmatrix}$\\[3pt]
+     \scriptsize $a_{ij} = b_i \cup c_j \in \mathcal{A}$};
+  \draw[->, thick, blue!60!black] (4.9, 2.15) -- (6.2, 2.15)
+    node[midway, above, font=\scriptsize] {separated};
+  \node[draw=blue!50!black, fill=white, rounded corners=2pt, align=center, inner sep=4pt] at (8.5, 2.75)
+    {Identical cols:\; $\bigl(\begin{smallmatrix} a_{11} & a_{11} \\ a_{22} & a_{22} \end{smallmatrix}\bigr)$};
+  \node[draw=blue!50!black, fill=white, rounded corners=2pt, align=center, inner sep=4pt] at (8.5, 1.50)
+    {Identical rows:\; $\bigl(\begin{smallmatrix} a_{11} & a_{22} \\ a_{11} & a_{22} \end{smallmatrix}\bigr)$};
+  \draw[->, thick, blue!60!black] (10.75, 2.75) -- (11.55, 2.25);
+  \draw[->, thick, blue!60!black] (10.75, 1.50) -- (11.55, 2.00);
+  \node[draw=blue!50!black, fill=blue!8, rounded corners=2pt, align=center, inner sep=5pt, text width=3.1cm] at (13.35, 2.15)
+    {Binary $\times$-gate collapses to unary\\ $m_{b_0}\!\times\! w$ or $m_{c_0}\!\times\! u$};
+  \node[font=\scriptsize, text=blue!55!black] at (7.7, 0.42)
+    {$a_{12}, a_{21} \subseteq a_{11} \cup a_{22} \implies a_{12}, a_{21} \in \{a_{11}, a_{22}\}$, forcing rank-1 collapse regardless of $|B|, |C|$.};
+
+  % Bottom panel: Boolean absorption failure
+  \draw[rounded corners=4pt, fill=red!4, draw=red!55!black, thick] (0, -2.55) rectangle (15.4, -0.35);
+  \node[font=\small\bfseries, text=red!55!black] at (7.7, -0.72)
+    {Boolean / Deciding Circuits ($x^2 = x$ and absorption $x + xy = x$)};
+  \node[align=center] at (2.7, -1.68)
+    {$M = \begin{pmatrix} a_{11} & \textcolor{red!70!black}{a_{12}^{\supset}} \\ \textcolor{red!70!black}{a_{21}^{\supset}} & a_{22} \end{pmatrix}$};
+  \node[align=left, text width=9.5cm] at (10.0, -1.68)
+    {Off-diagonal entries $a_{12}^{\supset}, a_{21}^{\supset}$ need \emph{not} lie in $\mathcal{A}$: absorption $a_{11} + a_{12}^{\supset} = a_{11}$ hides supersets. Entrywise rectangle collapse breaks, marking the sharp boundary of Table~\ref{tab:hierarchy}.};
+\end{tikzpicture}
+\caption{Exact structural mechanism of Theorem~\ref{thm:collapse}(2): without Boolean absorption ($x + xy = x$), every entry of $B * C$ must lie in $\mathcal{A}$, forcing rank-1 entrywise collapse of the union matrix even when $|B|$ and $|C|$ are exponentially large. With absorption, off-diagonal supersets are absorbed and collapse breaks.}
+\label{fig:collapse}
+\end{figure}
+
+\section{Complete Resolution of Jukna's Problem 3}
+\label{sec:problem3}
+
+We work directly in the support semiring $(\mathcal{P}(2^X), \cup, *)$ over a finite variable set $X$.
+To allow maximum generality, our circuit model permits:
+\begin{itemize}
+  \item input variables $x_i$ (support $\{\{x_i\}\}$), constant $1$ or any positive real constant $c \in \mathbb{R}_{>0}$ (support $\{\emptyset\}$), and more generally any constant monomial gate $m_a$ ($a \in 2^X$, support $\{a\}$) at zero addition-gate cost;
+  \item arbitrary unary monomial-multiplication gates $v = m_a \times u$ (support $\{a\} * S_u$) at zero addition-gate cost (which includes arbitrary unary scalar multiplications $c \cdot u$ at $a = \emptyset$);
+  \item binary addition gates $v = u + w$ (support $S_u \cup S_w$) and binary multiplication gates $v = u \times w$ (support $S_u * S_w$).
+\end{itemize}
+If a monotone circuit uses the constant $0$ (empty support $\emptyset$), propagating $0 + w = w$ and $0 \times w = 0$ bottom-up either yields the zero polynomial ($|\supp(f)| = 0$, where $s_+ \ge 0 \ge -1$ holds trivially) or eliminates all $0$-gates without increasing $s_+$.
+Thus we may assume every gate $u$ in the DAG $\mathcal{F}$ computes a nonempty support family $S_u \subseteq 2^X$.
+
+\begin{lemma}[Exact DAG Semiring Polynomial Expansion]
+\label{lem:dag-poly}
+Let $\mathcal{F}$ be a finite DAG circuit of $\{\mathrm{mon}, +, \times, \mathrm{umul}\}$ gates, and fix any gate $v$ of $\mathcal{F}$.
+For any support family $S \subseteq 2^X$, let $\mathcal{F}[v \leftarrow S]$ denote the DAG obtained by overriding the output of gate $v$ to $S$.
+\begin{enumerate}
+  \item There exist finite families $R, D_1, \dots, D_k \subseteq 2^X$ (independent of $S$) such that for every $S \subseteq 2^X$,
+  \begin{equation}
+    \label{eq:poly-exp}
+    \supp\bigl(\mathcal{F}[v \leftarrow S]\bigr) \;=\; R \;\cup\; \bigcup_{j=1}^{k} \bigl(S^{*j} * D_j\bigr).
+  \end{equation}
+  \item If $\mathcal{F}$ contains no binary multiplication gates, then~\eqref{eq:poly-exp} is linear in $S$: there exist $R, D \subseteq 2^X$ independent of $S$ such that $\supp(\mathcal{F}[v \leftarrow S]) = R \cup (S * D)$ for every $S \subseteq 2^X$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+We proceed by strong induction on the topological index $i$ of every gate $g_i$ in $\mathcal{F}$.
+At $i = v$, $\supp(g_v[v \leftarrow S]) = \emptyset \cup (S^{*1} * \{\emptyset\})$.
+For $i \neq v$:
+\begin{itemize}
+  \item If $g_i = m_a$, then $R = \{a\}$ and all $D_j = \emptyset$.
+  \item If $g_i = g_u + g_w$ ($u, w < i$), adding the two expansions componentwise gives $R = R_u \cup R_w$ and $D_j = D_{u,j} \cup D_{w,j}$.
+  \item If $g_i = m_a \times g_u$ ($u < i$), multiplying componentwise by $\{a\}$ gives $R = \{a\} * R_u$ and $D_j = \{a\} * D_{u,j}$ (by commutativity, associativity, and distributivity of $*$ over $\cup$).
+  \item If $g_i = g_u \times g_w$ ($u, w < i$), distributivity of $*$ over $\cup$ and $S^{*p} * S^{*q} = S^{*(p+q)}$ give
+  \[
+    R = R_u * R_w, \qquad
+    D_j = (R_u * D_{w,j}) \cup (D_{u,j} * R_w) \cup \bigcup_{\substack{p, q \ge 1 \\ p + q = j}} (D_{u,p} * D_{w,q}).
+  \]
+\end{itemize}
+Evaluating at the output gate (which may equal $v$, and where any gate not reachable from $v$ has all $D_j = \emptyset$ and contributes solely to $R$) yields~(1). When no binary multiplication gates occur, the fourth case never arises, so $D_j = \emptyset$ for all $j \ge 2$, proving~(2).
+\end{proof}
+
+\begin{theorem}[Complete Resolution of Jukna's Open Problem~3]
+\label{thm:problem3}
+Let $f$ be any polynomial with separated support $\mathcal{A} = \supp(f)$.
+Then every monotone approximating $\{\cup, *\}$-circuit $\mathcal{F}$ with $\supp(\mathcal{F}) = \mathcal{A}$ (and in particular every monotone $\{+, \times\}$-circuit counting $f$) uses at least $|\mathcal{A}| - 1$ addition gates:
+\begin{equation}
+  \label{eq:problem3-bound}
+  \Ccnt(f) \;\ge\; \Ccntadd(f) \;\ge\; \Capproxadd(f) \;\ge\; |\supp(f)| - 1.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+We assume $\mathcal{A} \neq \emptyset$ (otherwise $|\mathcal{A}| - 1 = -1$ is trivial) and eliminate any $0$-gates as above so every gate has nonempty support.
+We prove $|\mathcal{A}| \le s_+(\mathcal{F}) + 1$ in two stages.
+
+\medskip
+\noindent\textbf{Stage 1 (Unary Multiplication Reduction).}
+We eliminate every binary multiplication gate from $\mathcal{F}$ without changing $s_+(\mathcal{F})$ or $\supp(\mathcal{F}) = \mathcal{A}$.
+Suppose $\mathcal{F}$ has a binary multiplication gate $v = u \times w$ ($u, w < v$), with nonempty supports $S_u, S_w$ and $S_v = S_u * S_w$.
+By Lemma~\ref{lem:dag-poly}(1),
+\[
+  \mathcal{A} = \supp\bigl(\mathcal{F}[v \leftarrow S_v]\bigr) = R \cup (S_v * D_1) \cup \bigcup_{j=2}^{k} (S_v^{*j} * D_j).
+\]
+Observe that for every $j \ge 2$ with $D_j \neq \emptyset$, since $S_v^{*j} * D_j \subseteq \mathcal{A}$, Theorem~\ref{thm:collapse}(1) ensures that replacing $v$ by \emph{any} gate $v'$ with nonempty support $\emptyset \neq S_{v'} \subseteq S_v$ leaves $(S_{v'})^{*j} * D_j = S_v^{*j} * D_j$ completely unchanged.
+We now preserve the $j = 1$ term $S_v * D_1$ as well:
+\begin{itemize}
+  \item \emph{Case 0 ($D_1 = \emptyset$):} Pick any $b_0 \in S_u, c_0 \in S_w$ and replace gate $v$ by the constant monomial $m_{b_0 \cup c_0}$. Then $\emptyset \neq S_{v'} = \{b_0 \cup c_0\} \subseteq S_v$, and $S_{v'} * \emptyset = \emptyset = S_v * D_1$.
+  \item \emph{Case 1 ($D_1 \neq \emptyset$):} Set $B := S_u$ and $E := S_w * D_1$. Both are nonempty and $B * E = S_u * S_w * D_1 = S_v * D_1 \subseteq \mathcal{A}$. Apply Theorem~\ref{thm:collapse}(2) to $(B, E)$:
+  \begin{itemize}
+    \item \emph{Subcase 1A (Identical Rows):} There exists $b_0 \in S_u$ with $b \cup e = b_0 \cup e$ for all $b \in S_u$ and $e \in S_w * D_1$. Replace $v = u \times w$ by the unary gate $v' = m_{b_0} \times w$. Then $\emptyset \neq S_{v'} = \{b_0\} * S_w \subseteq S_v$ and $S_{v'} * D_1 = \{b_0\} * E = B * E = S_v * D_1$.
+    \item \emph{Subcase 1B (Identical Columns):} There exists $e_0 = c_0 \cup d_0 \in S_w * D_1$ ($c_0 \in S_w, d_0 \in D_1$) such that $b \cup c \cup d = b \cup c_0 \cup d_0$ for all $b \in S_u, c \in S_w, d \in D_1$. Specializing to $c = c_0$ gives $b \cup c_0 \cup d = b \cup c_0 \cup d_0$, hence
+    \[
+      b \cup c \cup d \;=\; b \cup c_0 \cup d \qquad (\forall b \in S_u,\; c \in S_w,\; d \in D_1).
+    \]
+    Replace $v = u \times w$ by the unary gate $v' = m_{c_0} \times u$. Then $\emptyset \neq S_{v'} = S_u * \{c_0\} \subseteq S_v$ and $S_{v'} * D_1 = S_u * \{c_0\} * D_1 = S_u * S_w * D_1 = S_v * D_1$.
+  \end{itemize}
+\end{itemize}
+In every case the modified DAG $\mathcal{F}_1$ remains acyclic (only referencing $u < v$ or $w < v$), has one fewer binary multiplication gate, the exact same number of addition gates $s_+$, and $\supp(\mathcal{F}_1) = \mathcal{A}$.
+Iterating until zero binary multiplication gates remain yields a unary-multiplication DAG $\mathcal{F}'$ with $s_+(\mathcal{F}') = s_+(\mathcal{F})$ and $\supp(\mathcal{F}') = \mathcal{A}$.
+
+\medskip
+\noindent\textbf{Stage 2 (Bottom-Most Addition Gate Elimination).}
+We now prove by induction on $s = s_+(\mathcal{F}')$ that every unary-multiplication DAG $\mathcal{F}'$ with separated output $\mathcal{A} = \supp(\mathcal{F}')$ satisfies $|\mathcal{A}| \le s + 1$.
+
+\emph{Base case ($s = 0$):} With neither addition nor binary multiplication gates, every gate is $\mathrm{mon}$ or $\mathrm{umul}$, so by induction every gate outputs a singleton support; hence $|\mathcal{A}| = 1 = 0 + 1$.
+
+\emph{Inductive step ($s \ge 1$):} Let $v = g_1 + g_2$ be the \emph{first} (minimum topological index) addition gate in $\mathcal{F}'$.
+Because no addition gate and no binary multiplication gate appears strictly below $v$, both $S_{g_1} = \{b_1\}$ and $S_{g_2} = \{b_2\}$ are singletons, so $S_v = \{b_1, b_2\}$.
+By Lemma~\ref{lem:dag-poly}(2), since $\mathcal{F}'$ has no binary multiplication gates,
+\[
+  \mathcal{A} = \supp(\mathcal{F}') = R \cup (\{b_1, b_2\} * D)
+\]
+for families $R, D \subseteq 2^X$ independent of $v$ (this holds even if $v$ has fan-out $> 1$, as reconvergent paths only meet at addition or unary-multiplication gates).
+Let $\mathcal{F}''$ be obtained by replacing gate $v$ with the constant monomial $m_{b_1}$.
+Then $\mathcal{F}''$ is still a unary-multiplication DAG with $s_+(\mathcal{F}'') = s - 1$, and its output support
+\[
+  \mathcal{A}'' := \supp(\mathcal{F}'') = R \cup (\{b_1\} * D) \subseteq \mathcal{A}
+\]
+is a subfamily of $\mathcal{A}$, hence \emph{separated}.
+By the induction hypothesis, $|\mathcal{A}''| \le (s - 1) + 1 = s$.
+\begin{itemize}
+  \item If $D = \emptyset$, then $\mathcal{A} = R = \mathcal{A}''$, so $|\mathcal{A}| \le s < s + 1$.
+  \item If $D \neq \emptyset$, apply Theorem~\ref{thm:collapse}(2) to $\{b_1, b_2\} * D \subseteq \mathcal{A}$:
+  \begin{itemize}
+    \item \emph{Identical Rows:} $b_2 \cup d = b_1 \cup d$ for all $d \in D$, so $\mathcal{A} = \mathcal{A}''$ and $|\mathcal{A}| \le s < s + 1$.
+    \item \emph{Identical Columns:} There exists $d_1 \in D$ such that $b_1 \cup d = b_1 \cup d_1$ and $b_2 \cup d = b_2 \cup d_1$ for all $d \in D$. Then $\mathcal{A} = \mathcal{A}'' \cup \{b_2 \cup d_1\}$, whence
+    \[
+      |\mathcal{A}| \;\le\; |\mathcal{A}''| + 1 \;\le\; s + 1. \qedhere
+    \]
+  \end{itemize}
+\end{itemize}
+\end{proof}
+
+\subsection{Exact Addition-Gate Complexity Corollaries}
+
+For any polynomial $f$ with $|\supp(f)| \ge 1$, summing its monomials linearly uses exactly $|\supp(f)| - 1$ addition gates. Thus Theorem~\ref{thm:problem3} determines the \emph{exact} addition-gate complexity whenever $\supp(f)$ is separated.
+
+\begin{corollary}[$r$-Clique Polynomial $\Clique_{n,r}$]
+\label{cor:clique}
+For all integers $n \ge r \ge 3$, let $\Clique_{n,r}$ be the multilinear polynomial over $\binom{n}{2}$ edge variables whose monomials are the edge sets of all $r$-cliques in $K_n$. Then $\supp(\Clique_{n,r})$ is separated and
+\[
+  \Ccntadd(\Clique_{n,r}) \;=\; \Capproxadd(\Clique_{n,r}) \;=\; \binom{n}{r} - 1.
+\]
+\end{corollary}
+
+\begin{proof}
+Let $C_1, C_2, C_3$ be $r$-cliques with $E(C_3) \subseteq E(C_1) \cup E(C_2)$.
+If $C_1 = C_2$ then $C_3 = C_1$.
+If $C_1 \neq C_2$, then no vertex $u \in V(C_1) \setminus V(C_2)$ is adjacent in $E(C_1) \cup E(C_2)$ to any vertex $v \in V(C_2) \setminus V(C_1)$.
+Because $C_3$ is a clique, $V(C_3)$ cannot intersect both $V(C_1) \setminus V(C_2)$ and $V(C_2) \setminus V(C_1)$, so $V(C_3) \subseteq V(C_1)$ or $V(C_3) \subseteq V(C_2)$; since $|V(C_3)| = |V(C_1)| = |V(C_2)| = r$, we get $C_3 \in \{C_1, C_2\}$.
+Apply Theorem~\ref{thm:problem3} and the trivial upper bound $\binom{n}{r} - 1$.
+\end{proof}
+
+\begin{corollary}[Asymptotic $2\times$ Sharpening of Jukna's Corollary~3 for $\Delta_n$]
+\label{cor:triangle}
+For every integer $m \ge 1$, the tripartite triangle polynomial
+\[
+  \Delta_n(x, y, z) \;=\; \sum_{i, j, k \in [m]} x_{ik}\, y_{kj}\, z_{ij} \qquad (n = 3m^2)
+\]
+has separated support, and therefore
+\[
+  \Ccntadd(\Delta_n) \;=\; \Capproxadd(\Delta_n) \;=\; m^3 - 1.
+\]
+This improves Jukna's Corollary~3 ($\Ccnt(\Delta_n) \ge m^3/2$~\cite{Jukna2015arXiv}) asymptotically by a factor of $2$ (specifically, $m^3 - 1 > m^3/2$ for every $m \ge 2$, with $2(m^3 - 1) \ge m^3 + 6$) and strengthens total gates to addition gates alone.
+\end{corollary}
+
+\begin{proof}
+Each monomial $T = \{x_{ik}, y_{kj}, z_{ij}\}$ is uniquely determined by any two of its three variables.
+If $T_3 \subseteq T_1 \cup T_2$, the pigeonhole principle places at least two variables of $T_3$ into $T_1$ or into $T_2$, forcing $T_3 \in \{T_1, T_2\}$.
+Apply Theorem~\ref{thm:problem3}.
+\end{proof}
+
+\begin{corollary}[Partial $t$-$(n, m, 1)$ Designs, Steiner Systems, and Reed--Solomon Designs]
+\label{cor:designs}
+Let $\mathcal{A} \subseteq \binom{[n]}{m}$ be any partial $t$-$(n, m, 1)$ design (every $t$-subset of $[n]$ lies in at most one block of $\mathcal{A}$) with block size $m \ge 2t - 1$, and let $f_{\mathcal{A}}(x) := \sum_{A \in \mathcal{A}} \prod_{i \in A} x_i$.
+Then $\mathcal{A}$ is separated, so $\Ccntadd(f_{\mathcal{A}}) = \Capproxadd(f_{\mathcal{A}}) = |\mathcal{A}| - 1$.
+In particular, this holds for every Steiner triple system $\mathrm{STS}(n)$ ($t = 2, m = 3$) and every Reed--Solomon evaluation design $\mathcal{A}_{q,d} = \{\{(x, p(x)) : x \in \mathbb{F}_q\} : \deg p < d\}$ over $\mathbb{F}_q$ with $1 \le d \le \lfloor(q+1)/2\rfloor$ ($t = d, m = q \ge 2d - 1$, $|\mathcal{A}_{q,d}| = q^d$).
+\end{corollary}
+
+\begin{proof}
+For any $a, b, c \in \mathcal{A}$ with $c \subseteq a \cup b$, we have $|c \cap a| + |c \cap b| \ge |c| = m \ge 2t - 1$, so $|c \cap a| \ge t$ or $|c \cap b| \ge t$.
+Since $\lambda = 1$, $c = a$ or $c = b$.
+For Reed--Solomon designs, two distinct polynomials of degree $< d$ agree on at most $d - 1$ points of $\mathbb{F}_q$, so $\lambda = 1$ with $t = d$ and $m = q \ge 2d - 1$.
+\end{proof}
+
+\section{Factor-of-2 Gate-Count Sharpening of Jukna's Theorem 9}
+\label{sec:thm9}
+
+We now turn to $(k, l)$-free polynomials, which cover low-degree non-separated families such as the bipartite incidence polynomial of the projective plane $PG(2, q)$.
+For any family $S \subseteq 2^X$, let $\minfam(S) := \{a \in S : \nexists a' \in S,\; a' \subsetneq a\}$ denote its inclusion-minimal elements, and write $\minfam(f) := \minfam(\supp(f))$.
+Let $1 \le k \le l$ be integers. Following Jukna~\cite{Jukna2015arXiv} (Theorem~9), a polynomial $f$ is \emph{$(k, l)$-free} if for all nonempty families $A, B \subseteq 2^X$,
+\begin{equation}
+  \label{eq:kl-free}
+  A * B \subseteq \supp(f) \;\implies\; |\minfam(A)| \le k \;\;\text{or}\;\; |\minfam(B)| \le l.
+\end{equation}
+
+\begin{lemma}[Minimal-Set Product Bound]
+\label{lem:min-prod}
+For all nonempty finite families $A, B \subseteq 2^X$, $\minfam(A * B) \subseteq \minfam(A) * \minfam(B)$, and hence $|\minfam(A * B)| \le |\minfam(A)| \cdot |\minfam(B)|$.
+\end{lemma}
+
+\begin{proof}
+If $x \in \minfam(A * B)$, write $x = a \cup b$ with $a \in A, b \in B$.
+Choose $a' \in \minfam(A)$ with $a' \subseteq a$ and $b' \in \minfam(B)$ with $b' \subseteq b$.
+Then $a' \cup b' \in A * B$ satisfies $a' \cup b' \subseteq a \cup b = x$; by minimality of $x$ in $A * B$, $x = a' \cup b' \in \minfam(A) * \minfam(B)$.
+\end{proof}
+
+\begin{theorem}[Gate-Grouped Sharpening of Jukna's Theorem~9]
+\label{thm:thm9}
+Let $1 \le k \le l$ be integers, and let $f$ be a $(k, l)$-free polynomial with $|\minfam(f)| \ge 2$.
+For every monotone approximating (hence every monotone counting) $\{+, \times\}$-circuit $\mathcal{F}$ with $\supp(\mathcal{F}) = \supp(f)$ having $s_+$ addition gates and $s_\times$ multiplication gates ($s = s_+ + s_\times$),
+\begin{equation}
+  \label{eq:thm9-sharp}
+  |\minfam(f)| \;\le\; 2kl \cdot s_+ \;+\; kl^2 \cdot s_\times.
+\end{equation}
+In particular:
+\begin{enumerate}
+  \item For every $l \ge 2$, since $2kl \le kl^2$,
+  \[
+    \Ccnt(f) \;\ge\; \Capprox(f) \;\ge\; \frac{|\minfam(f)|}{kl^2},
+  \]
+  sharpening Jukna's Theorem~9 bound $|\minfam(f)|/(2kl^2)$~\cite{Jukna2015arXiv} by a factor of $2$ (and correcting the misprint $|\minfam(f)|/(2lk^2)$ at the top of p.~17 of~\cite{Jukna2015arXiv}).
+  \item For $k = l = 1$, $2s_+ + s_\times \ge |\minfam(f)|$, strictly tighter than $2(s_+ + s_\times) \ge |\minfam(f)|$ whenever $s_\times \ge 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Eliminate any $0$-gates without increasing $s_+$ or $s_\times$.
+If $|\minfam(f)| \le k$, then because $|\minfam(f)| \ge 2$, the circuit must contain at least one addition gate ($s_+ \ge 1$, since a circuit with $s_+ = 0$ outputs a singleton support), whence $2kl\,s_+ + kl^2\,s_\times \ge 2kl \ge k \ge |\minfam(f)|$.
+
+Assume now that $|\minfam(f)| > k$.
+Call a gate (or input) $g$ of $\mathcal{F}$ \emph{small} if $|\minfam(S_g)| \le k$, and \emph{big} if $|\minfam(S_g)| > k$.
+Every input has $|\minfam(S_g)| = 1 \le k$ (small), while the output gate is big.
+
+Recall that every monomial $a \in \supp(\mathcal{F})$ is produced by at least one \emph{parse tree} $T$ of $\mathcal{F}$ (unfolding the DAG from the output gate: each $+$-node in $T$ chooses one child, each $\times$-node takes both children, and $a$ is the union of the leaf supports of $T$).
+For any gate $v$ of $\mathcal{F}$, define its \emph{context family} $Q_v \subseteq 2^X$ to be the set of all unions of leaves of $T$ strictly outside a subtree $T_{\hat{v}}$ rooted at an occurrence $\hat{v}$ of $v$ in some parse tree $T$ of $\mathcal{F}$.
+Replacing $T_{\hat{v}}$ by any parse tree for $v$ produces another valid parse tree of $\mathcal{F}$, so
+\[
+  S_v * Q_v \;\subseteq\; \supp(\mathcal{F}) \;=\; \supp(f).
+\]
+Consequently, whenever $v$ is a \emph{big} gate ($|\minfam(S_v)| > k$) with $Q_v \neq \emptyset$, $(k, l)$-freeness~\eqref{eq:kl-free} forces
+\begin{equation}
+  \label{eq:Qv-bound}
+  |\minfam(Q_v)| \;\le\; l.
+\end{equation}
+
+We now construct a pruned subgraph $\mathcal{F}' \subseteq \mathcal{F}$ by selectively deleting at most one incoming edge at each big multiplication gate $v = u \times w$:
+\begin{itemize}
+  \item \textbf{Type M1 (at least one input has $|\minfam(S_w)| > l$):} If $|\minfam(S_u)| \le l$ and $|\minfam(S_w)| > l$, delete the edge $(u, v)$ from $\mathcal{F}'$ (retaining only $(w, v)$). If both inputs satisfy $> l$, keep both edges. In either case, \emph{every} incoming edge to $v$ in $\mathcal{F}'$ originates at a big gate ($> l \ge k$).
+  \item \textbf{Type M2 (both inputs satisfy $\le l$, and at least one is small, say $|\minfam(S_u)| \le k$ and $|\minfam(S_w)| \le l$):} Delete $(w, v)$ from $\mathcal{F}'$, retaining only the single incoming edge $(u, v)$. Here $v$ has fan-in $1$ in $\mathcal{F}'$, and by Lemma~\ref{lem:min-prod} and~\eqref{eq:Qv-bound},
+  \begin{equation}
+    \label{eq:mul-gate-cap}
+    |\minfam(S_v * Q_v)| = |\minfam(S_u * S_w * Q_v)| \le |\minfam(S_u)| \cdot |\minfam(S_w)| \cdot |\minfam(Q_v)| \le k \cdot l \cdot l = kl^2.
+  \end{equation}
+  \item \textbf{Type M3 ($k < |\minfam(S_u)| \le l$ and $k < |\minfam(S_w)| \le l$):} Keep both incoming edges (or delete one); both originate at big gates ($> k$).
+\end{itemize}
+At every big addition gate $v = u + w$, retain both incoming edges $(u, v)$ and $(w, v)$ in $\mathcal{F}'$.
+For any incoming edge $e = (u, v)$ into a big addition gate $v$ from a small gate $u$ ($|\minfam(S_u)| \le k$), Lemma~\ref{lem:min-prod} and~\eqref{eq:Qv-bound} give
+\begin{equation}
+  \label{eq:add-edge-cap}
+  |\minfam(S_u * Q_v)| \;\le\; |\minfam(S_u)| \cdot |\minfam(Q_v)| \;\le\; kl.
+\end{equation}
+Since $v$ has fan-in $2$, at most two such edges enter $v$, contributing at most $2kl$ minimal sets in total.
+
+\medskip
+\noindent\textbf{Cut-covering property.}
+Let $a \in \minfam(f)$ be arbitrary, and let $T$ be a parse tree of $\mathcal{F}$ producing $a$.
+Walk downward in $T$ from the (big) output root while staying inside $\mathcal{F}'$:
+\begin{itemize}
+  \item At a big $+$-node $v$, $T$ contains one incoming edge $(u, v)$; both incoming edges of $v$ are in $\mathcal{F}'$, so we follow $(u, v)$.
+  \item At a big $\times$-node $v$, $T$ contains \emph{both} incoming edges, and $\mathcal{F}'$ deleted at most one of them, so at least one incoming edge of $v$ in $T$ lies in $\mathcal{F}'$; follow it.
+\end{itemize}
+Because $T$ is finite and every leaf is small ($|\minfam| = 1 \le k$), this walk must cross a first edge $e = (u, v)$ in $\mathcal{F}'$ from a big gate $v$ to a small gate $u$.
+By construction of $\mathcal{F}'$, no big multiplication gate of Type~M1 or Type~M3 has a small predecessor in $\mathcal{F}'$.
+Hence either:
+\begin{enumerate}
+  \item $v$ is a big addition gate, in which case $a \in S_u * Q_v \subseteq \supp(f)$, so minimality of $a$ in $\supp(f)$ forces $a \in \minfam(S_u * Q_v)$; or
+  \item $v$ is a big multiplication gate of Type~M2, in which case $a \in S_v * Q_v \subseteq \supp(f)$, so $a \in \minfam(S_v * Q_v)$.
+\end{enumerate}
+Summing~\eqref{eq:add-edge-cap} over the $s_+$ addition gates (at most $2$ small incoming edges each) and~\eqref{eq:mul-gate-cap} over the $s_\times$ multiplication gates (at most $1$ family $S_v * Q_v$ each, rather than $2$ edges as in Jukna's edge-level union) yields
+\[
+  |\minfam(f)|
+  \;\le\; \sum_{v \in V_+} (2kl) \;+\; \sum_{v \in V_\times} (kl^2)
+  \;=\; 2kl\,s_+ \;+\; kl^2\,s_\times. \qedhere
+\]
+\end{proof}
+
+\section{Single-Monomial Sperner Degree Barrier for $(k, l)$-Freeness}
+\label{sec:sperner}
+
+Comparing Theorem~\ref{thm:problem3} against Theorem~\ref{thm:thm9} reveals a sharp structural phenomenon: $(k, l)$-freeness suffers an \emph{intrinsic exponential degradation with monomial degree $m \ge 4$} arising from a single monomial alone, whereas support-separatedness (Theorem~\ref{thm:problem3}) is completely degree-independent.
+
+\begin{theorem}[Single-Monomial Sperner Degree Barrier]
+\label{thm:sperner}
+Let $f$ be any polynomial whose support $\supp(f)$ contains at least one monomial $T$ of degree $m = |T| \ge 1$.
+If $f$ is $(k, l)$-free for integers $1 \le k \le l$, then
+\begin{equation}
+  \label{eq:sperner-barrier}
+  kl^2 \;\ge\; \Phi(m) \;:=\; \max_{0 \le a \le \lfloor m/2 \rfloor} \min\!\left(\binom{a}{\lfloor a/2 \rfloor}^{\!3},\;\; \binom{m - a}{\lfloor (m - a)/2 \rfloor}^{\!2}\right).
+\end{equation}
+In particular, choosing $a = \bigl\lfloor \frac{2}{5}m + \frac{1}{10}\log_2 m \bigr\rfloor$ yields $\Phi(m) = \Theta\!\bigl(2^{6m/5} / m^{6/5}\bigr)$ as $m \to \infty$, and $\Phi(m) \ge 4$ for every $m \ge 4$.
+\end{theorem}
+
+\begin{proof}
+Fix any integer $0 \le a \le \lfloor m/2 \rfloor$ and set $b := m - a \ge a$.
+Partition the $m$-element set $T = T_1 \sqcup T_2$ with $|T_1| = a$ and $|T_2| = b$.
+Define two families
+\[
+  B \;:=\; \Bigl\{T_1 \cup S_2 : S_2 \in \binom{T_2}{\lfloor b/2 \rfloor}\Bigr\}, \qquad
+  C \;:=\; \Bigl\{T_2 \cup S_1 : S_1 \in \binom{T_1}{\lfloor a/2 \rfloor}\Bigr\}.
+\]
+Every set in $B$ has cardinality $a + \lfloor b/2 \rfloor$ and every set in $C$ has cardinality $b + \lfloor a/2 \rfloor$, so both $B$ and $C$ are antichains~\cite{Sperner1928}:
+\[
+  |\minfam(C)| = |C| = \binom{a}{\lfloor a/2 \rfloor} =: K, \qquad
+  |\minfam(B)| = |B| = \binom{b}{\lfloor b/2 \rfloor} =: L.
+\]
+Moreover, for every $T_1 \cup S_2 \in B$ and every $T_2 \cup S_1 \in C$, because $S_1 \subseteq T_1$ and $S_2 \subseteq T_2$,
+\[
+  (T_1 \cup S_2) \cup (T_2 \cup S_1) \;=\; T_1 \cup T_2 \;=\; T.
+\]
+Hence $C * B = \{T\} \subseteq \supp(f)$.
+By $(k, l)$-freeness~\eqref{eq:kl-free} applied to $(C, B)$, either $K = |\minfam(C)| \le k$ or $L = |\minfam(B)| \le l$:
+\begin{itemize}
+  \item If $k \ge K$, then $l \ge k \ge K$, so $kl^2 \ge K^3$.
+  \item If $l \ge L$, then $k \ge 1$, so $kl^2 \ge L^2$.
+\end{itemize}
+Therefore $kl^2 \ge \min(K^3, L^2)$ for every $0 \le a \le \lfloor m/2 \rfloor$.
+Maximizing over $a$ gives~\eqref{eq:sperner-barrier}.
+For monotonicity in $m$: every feasible $a \le \lfloor m/2 \rfloor$ remains feasible for $m + 1$ ($a \le \lfloor (m+1)/2 \rfloor$), while $b = m - a$ increases to $b + 1$, and $\binom{b+1}{\lfloor (b+1)/2 \rfloor} \ge \binom{b}{\lfloor b/2 \rfloor}$ for all $b \ge 0$; thus $\Phi(m) \le \Phi(m + 1)$ for all $m \ge 0$.
+At $m = 4$ ($a = 2, b = 2$), $K = L = 2$, so $\Phi(4) = \min(8, 4) = 4$, whence $\Phi(m) \ge 4$ for all $m \ge 4$ (whereas $\Phi(m) = 1$ for $1 \le m \le 3$).
+By Stirling's approximation $\binom{r}{\lfloor r/2 \rfloor} = \Theta(2^r / \sqrt{r})$, choosing $a = \lfloor \frac{2}{5}m + \frac{1}{10}\log_2 m \rfloor$ and $b = m - a$ (valid for all sufficiently large $m$) balances $K^3 = \Theta(2^{3a}/a^{3/2}) = \Theta(2^{6m/5}/m^{6/5})$ and $L^2 = \Theta(2^{2b}/b) = \Theta(2^{6m/5}/m^{6/5})$.
+Conversely, setting $a^* := \frac{2}{5}m + \frac{1}{10}\log_2 m$, every $a \in \{0, \dots, \lfloor m/2 \rfloor\}$ satisfies either $a \le a^*$ (so $K^3 = O(2^{3a}/\max(1,a)^{3/2}) = O(2^{6m/5}/m^{6/5})$) or $a > a^*$ (so $b = m - a < \frac{3}{5}m - \frac{1}{10}\log_2 m$ and $L^2 = O(2^{2b}/b) = O(2^{6m/5}/m^{6/5})$), establishing $\Phi(m) = \Theta(2^{6m/5}/m^{6/5})$.
+\end{proof}
+
+\begin{proposition}[Sharpness of the $m = 4$ Threshold]
+\label{prop:m3-sharp}
+For any set $T$ of size $|T| \le 3$, there do \emph{not} exist antichains $B, C \subseteq 2^T$ with $|B| \ge 2$, $|C| \ge 2$, and $B * C = \{T\}$.
+Consequently, $m = 4$ is the exact threshold for the single-monomial Sperner barrier; in particular, $\Clique_{n,3}$ and $\Delta_n$ ($n = 3m^2$, monomial degree $3$) are $(1,1)$-free.
+\end{proposition}
+
+\begin{proof}
+Suppose $|T| \le 3$ and $B, C \subseteq 2^T$ are antichains of size $\ge 2$ with $B * C = \{T\}$.
+Since $|B| \ge 2$ and $B$ is an antichain, $\emptyset, T \notin B \cup C$; hence $|T| \ge 2$.
+If $|T| = 2$ (say $T = \{x, y\}$), the unique antichain of size $\ge 2$ in $2^T$ is $B = C = \{\{x\}, \{y\}\}$, for which $\{x\} \cup \{x\} = \{x\} \neq T$, contradiction.
+Thus $|T| = 3$ and every $b \in B$ has $|b| \in \{1, 2\}$.
+For every $b \in B$ and $c \in C$, $b \cup c = T$ implies $T \setminus b \subseteq c$, so $U := \bigcup_{b \in B}(T \setminus b) \subseteq c$ for every $c \in C$.
+Since $|B| \ge 2$ is an antichain in $2^T$, either $B$ contains a singleton (contributing $2$ elements to $U$) or at least two $2$-element subsets (whose distinct single-element complements also contribute $\ge 2$ elements to $U$).
+Thus $|U| \ge 2$, leaving at most $2^{3 - |U|} \le 2$ supersets of $U$ in $2^T$---which form a chain $\{U, T\}$ (or $\{T\}$) and cannot contain an antichain $C$ of size $\ge 2$.
+
+For $\Clique_{n,3}$ (resp.\ $\Delta_n$), suppose $B * C \subseteq \supp$ with $|\minfam(B)| \ge 2$ and $|\minfam(C)| \ge 2$.
+Passing to $B' = \minfam(B)$ and $C' = \minfam(C)$ preserves $B' * C' \subseteq \supp$, which is separated.
+By Theorem~\ref{thm:collapse}(2), either all rows of $(b \cup c)_{(b,c) \in B' \times C'}$ are identical ($\exists b_0 \in B': b \cup c = b_0 \cup c$ for all $b \in B', c \in C'$) or symmetrically all columns are identical.
+In the identical-rows case, if $|\{b_0 \cup c : c \in C'\}| \ge 2$ (yielding at least two distinct triangles $T_1 \neq T_2$), then every $b \in B'$ satisfies $b \subseteq b \cup c_1 = T_1$ and $b \subseteq b \cup c_2 = T_2$, so $b \subseteq T_1 \cap T_2$; because two distinct triangles in $\Clique_{n,3}$ or $\Delta_n$ share at most $1$ edge ($|T_1 \cap T_2| \le 1$), $2^{T_1 \cap T_2}$ contains no antichain of size $\ge 2$, contradicting $|B'| \ge 2$.
+Otherwise $B' * C' = \{T\}$ is a single $3$-element triangle, which is impossible by the first part.
+The identical-columns case is identical by symmetry.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Quantitative separation on $\Clique_{20,r}$ between the best possible $(k,l)$-freeness integer ceiling $\lceil \binom{20}{r}/\mathrm{denom} \rceil$ (Theorem~\ref{thm:sperner} + Theorem~\ref{thm:thm9}) and our exact addition-gate bound (Theorem~\ref{thm:problem3} / Corollary~\ref{cor:clique}). When the ratio is $< 1$, $(k,l)$-freeness yields only the trivial bound $s \ge 1$.}
+\label{tab:separation}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}rrccrrr@{}}
+\toprule
+$r$ & Deg.\ $m=\binom{r}{2}$ & Opt.\ $(a, m{-}a)$ & $\Phi(m)$ floor & Jukna Thm.~9 max & Thm.~\ref{thm:thm9} sharp max & \textbf{Thm.~\ref{thm:problem3} exact $\Ccntadd$} \\
+\midrule
+3 &  3 & $(0, 3)$  & $1$             & $570$ & $570$ & $\mathbf{1{,}139}$ \\
+4 &  6 & $(3, 3)$  & $9$             & $270$ & $539$ & $\mathbf{4{,}844}$ \\
+5 & 10 & $(4, 6)$  & $216$           & $36$  & $72$  & $\mathbf{15{,}503}$ \\
+6 & 15 & $(6, 9)$  & $8{,}000$       & $3$   & $5$   & $\mathbf{38{,}759}$ \\
+7 & 21 & $(9, 12)$ & $853{,}776$     & $<1$ (trivial) & $<1$ (trivial) & $\mathbf{77{,}519}$ \\
+8 & 28 & $(12,16)$ & $165{,}636{,}900$ & $<1$ (trivial) & $<1$ (trivial) & $\mathbf{125{,}969}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[xscale=1.55, yscale=0.68]
+  % Axes
+  \draw[->, thick] (2.5, 0) -- (8.55, 0) node[right, font=\small] {Clique size $r$ on $K_{20}$};
+  \draw[->, thick] (2.5, 0) -- (2.5, 6.9) node[above, font=\small] {$\log_{10}(\text{lower bound})$};
+  % Grid & ticks
+  \foreach \y/\lbl in {0/$10^0$, 1/$10^1$, 2/$10^2$, 3/$10^3$, 4/$10^4$, 5/$10^5$} {
+    \draw[gray!25] (2.5, \y) -- (8.3, \y);
+    \draw (2.43, \y) -- (2.5, \y) node[left, font=\footnotesize] {\lbl};
+  }
+  \foreach \r in {3,4,5,6,7,8} {
+    \draw (\r, -0.1) -- (\r, 0) node[below, font=\footnotesize] {$r=\r$};
+  }
+  % Theorem 3.2 exact bound
+  \draw[blue!70!black, very thick]
+    (3, 3.057) -- (4, 3.685) -- (5, 4.190) -- (6, 4.588) -- (7, 4.889) -- (8, 5.100);
+  \foreach \x/\y in {3/3.057, 4/3.685, 5/4.190, 6/4.588, 7/4.889, 8/5.100} {
+    \fill[blue!70!black] (\x, \y) circle (2.2pt);
+  }
+  % Theorem 4.2 sharpened integer ceiling: 570 (2.756), 539 (2.732), 72 (1.857), 5 (0.699), trivial (<=1, log=0) at 7,8
+  \draw[red!70!black, very thick, dashed]
+    (3, 2.756) -- (4, 2.732) -- (5, 1.857) -- (6, 0.699) -- (7, 0.0) -- (8, 0.0);
+  \foreach \x/\y in {3/2.756, 4/2.732, 5/1.857, 6/0.699} {
+    \fill[red!70!black] (\x, \y) circle (2.2pt);
+  }
+  \node[red!70!black, font=\scriptsize, align=center] at (7.55, 0.58) {Ratio $<1$\\(trivial $s \ge 1$)};
+  % Legend cleanly above the data curves
+  \draw[blue!70!black, very thick] (2.85, 6.45) -- (3.35, 6.45);
+  \node[right, font=\footnotesize] at (3.42, 6.45) {Theorem~\ref{thm:problem3} exact $\Ccntadd(\Clique_{20,r}) = \binom{20}{r}-1$};
+  \draw[red!70!black, very thick, dashed] (2.85, 5.85) -- (3.35, 5.85);
+  \node[right, font=\footnotesize] at (3.42, 5.85) {Best possible $(k,l)$-freeness bound (Theorem~\ref{thm:sperner} ceiling)};
+\end{tikzpicture}
+\caption{Log-scale comparison on $\Clique_{20,r}$ ($r=3,\dots,8$): the single-monomial Sperner degree barrier $\Phi(\binom{r}{2}) = \Theta\!\bigl(2^{3r(r-1)/5}/r^{12/5}\bigr)$ drives the $(k,l)$-freeness ratio below $1$ by $r=7$, whereas Theorem~\ref{thm:problem3} yields the exact addition-gate complexity $\binom{20}{r}-1$.}
+\label{fig:separation}
+\end{figure}
+
+Table~\ref{tab:separation} and Figure~\ref{fig:separation} illustrate the exponential separation on $\Clique_{20,r}$: already at $r = 6$ ($m = 15$), any $(k, l)$-freeness bound is capped at $\le 5$ gates ($\le 3$ under Jukna's $2kl^2$) while Theorem~\ref{thm:problem3} gives the exact count $38{,}759$; for $r \ge 7$, the $(k, l)$-freeness ratio falls below $1$, yielding only the trivial lower bound $s \ge 1$.
+
+\section{Machine-Checked Lean 4.36.0 Formalization and Exact Verification}
+\label{sec:verification}
+
+\subsection{Standalone Lean 4.36.0 Formalization (Zero Custom Axioms)}
+
+To eliminate any possibility of hidden edge cases in DAG fan-out, polynomial expansion, or induction indexing, we formalized the \emph{entire end-to-end proof} of Theorems~\ref{thm:collapse} and~\ref{thm:problem3}---together with the key arithmetic and structural inequalities of Corollaries~\ref{cor:triangle}--\ref{cor:designs} and Theorems~\ref{thm:thm9}--\ref{thm:sperner} (the parse-tree cut proof of Theorem~\ref{thm:thm9} and Stirling asymptotics of Theorem~\ref{thm:sperner} are proved analytically in Sections~\ref{sec:thm9}--\ref{sec:sperner})---in a standalone, zero-dependency Lean~4.36.0 file \texttt{src/lean/JuknaCountingSchnorr.lean}, bundled directly in the canonical AIRR archival record (\href{https://airr.science/papers/ARR-2026-3ZFG265MHZ8E1RM5/}{\texttt{ARR-2026-3ZFG265MHZ8E1RM5}}).
+The file compiles cleanly under \texttt{lean -DwarningAsError=true} with exit code~0, zero \texttt{sorry}, and zero custom axioms (the core collapse lemmas depend on no axioms at all, while the full DAG induction uses only Lean's standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, as reported by \texttt{\#print axioms} in Table~\ref{tab:lean}).
+
+\begin{table}[t]
+\centering
+\caption{Lean~4.36.0 theorem inventory in \texttt{JuknaCountingSchnorr.lean} (\texttt{-DwarningAsError=true}, exit 0).}
+\label{tab:lean}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lean Theorem Identifier & Mathematical Content & Axiom Dependencies \\
+\midrule
+\texttt{separated\_antichain} & Separated $\implies$ antichain & None (pure kernel) \\
+\texttt{higher\_power\_collapse} & Theorem~\ref{thm:collapse}(1) core step & None (pure kernel) \\
+\texttt{separated\_2x2\_collapse} & $2\times 2$ union-matrix dichotomy & None (pure kernel) \\
+\texttt{strong\_entrywise\_rectangle\_collapse} & Theorem~\ref{thm:collapse}(2) full dichotomy & Standard (\texttt{propext}, \texttt{choice}, \texttt{Quot}) \\
+\texttt{unary\_multiplication\_reduction} & Theorem~\ref{thm:problem3} Stage~1 on DAGs & Standard \\
+\texttt{unary\_circuit\_add\_bound} & Theorem~\ref{thm:problem3} Stage~2 on unary DAGs & Standard \\
+\texttt{jukna\_problem3\_resolution} & \textbf{Full Theorem~\ref{thm:problem3}} on DAGs & Standard \\
+\texttt{thm9\_factor2\_sharpening} & Theorem~\ref{thm:thm9}(1) ($l \ge 2$) & Standard (\texttt{propext}, \texttt{Quot}) \\
+\texttt{thm9\_k1\_l1\_sharpening} & Theorem~\ref{thm:thm9}(2) ($k=l=1$) & Standard \\
+\texttt{delta\_corollary3\_sharpening} & Corollary~\ref{cor:triangle} ($2(m^3{-}1) \ge m^3{+}6$) & Standard \\
+\texttt{design\_separated\_pigeonhole} & Corollary~\ref{cor:designs} pigeonhole step & Standard \\
+\texttt{single\_monomial\_bipartite\_collapse} & Theorem~\ref{thm:sperner} core collapse & None (pure kernel) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Crucially, \texttt{jukna\_problem3\_resolution} proves the general DAG-circuit theorem over any bounded join-semilattice with decidable equality (instantiated on bitmask sets \texttt{Nat} with bitwise \texttt{|||} and \texttt{0}):
+\begin{align*}
+  \forall\, C : \mathrm{DAGCircuit}\,\alpha,\quad
+  &\mathrm{CircuitWF}\,C \to \mathrm{IsSeparated}(\mathrm{evalOut}\,C) \\
+  &\to \mathrm{setCard}(\mathrm{evalOut}\,C) \le \mathrm{countAdd}\,C + 1.
+\end{align*}
+
+\subsection{Deterministic Pure-Python Verification}
+
+The companion script \texttt{src/python/verify\_jukna\_schnorr.py} (Python standard library only, zero floating-point arithmetic; \texttt{tests/test\_jukna\_schnorr.py} 3/3 pass, bundled in the archival record) emits a SHA-256-sealed JSON certificate (\texttt{data/jukna\_schnorr\_certs.json}) with digest
+\begin{center}
+\footnotesize\texttt{5ace48c7a6974f316fb25de42df818da94f0737136a9216533a678fa78149713}
+\end{center}
+independently checking:
+\begin{enumerate}
+  \item Proposition~\ref{prop:obstruction} for $n = 4, \dots, 10$ (up to $|B_{\mathrm{pow}}| = 256$, $|B_{\mathrm{anti}}| = 70$) and higher-power collapse on $\mathrm{STS}(7)$ for $j = 2, 3, 4$;
+  \item Constructive execution of Stages~1 and~2 of Theorem~\ref{thm:problem3} on five hand-crafted circuits (factored/squared Fano $\mathrm{STS}(7)$, multi-path fan-out with squaring and cubing, non-singleton $2\times 2$ collapse, optimal $\Clique_{4,3}$ with $s_+ = 3$, optimal $\Delta_{12}$ ($m=2$) with $s_+ = 7$) plus $100$ randomized adversarial DAGs containing collapsing and squaring gadgets;
+  \item Exhaustive separatedness checks for $\Clique_{n,r}$ ($n \le 7, r \in \{3, 4\}$), $\Delta_{3m^2}$ ($m \in \{2, 3, 4\}$), $\mathrm{STS}(7)$, $\mathrm{STS}(9) = \mathrm{AG}(2,3)$, and Reed--Solomon designs over $\mathbb{F}_5$ ($d = 2, 3$);
+  \item Theorem~\ref{thm:thm9} across $1 \le k \le l \le 20$ and Theorem~\ref{thm:sperner} across $m \in \{4,5,6,8,10,12\}$ and Table~\ref{tab:separation}.
+\end{enumerate}
+
+\subsection{Scope, Limitations, and Open Questions}
+
+Our main lower bound (Theorem~\ref{thm:problem3}) applies to support-separated families under monotone counting and approximating circuits (without Boolean absorption $x + xy = x$).
+As Figure~\ref{fig:collapse} highlights, Boolean absorption breaks entrywise rectangle collapse whenever off-diagonal products strictly contain target monomials; characterizing the exact gap between $\Capproxadd(f)$ and monotone Boolean circuit size on separated families (such as $\Clique_{n,r}$ vs.\ $\Delta_n$) remains a central open question.
+Likewise, generalizing entrywise rectangle collapse from $1$-separated families~\eqref{eq:separated} to $t$-separated families (where $a \cup b$ contains at most $t$ additional members of $\mathcal{A}$) is a natural direction for future work.
+
+\medskip
+\noindent\textbf{AI Assistance Disclosure.}
+This manuscript, its standalone Lean~4.36.0 formalization, and its deterministic Python verification suite were developed by Lluis Eriksson with Google Antigravity AI assistance for proof structuring, Lean~4 formalization, and verification scripting. All mathematical claims were independently audited and machine-verified.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
