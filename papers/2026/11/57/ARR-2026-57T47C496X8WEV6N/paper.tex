@@ -1,0 +1,291 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.1cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xcolor}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\vol}{vol}
+
+\title{\textbf{Curvature-Tight Submodular Dual Certificates, Degree-Centered Spectral Max-Cut Pencils, Row AM/GM Sinkhorn Bounds, and Cumulative Haemers Enclosures}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{November 30, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove four self-contained, non-asymptotic theorems in combinatorial optimization, spectral graph partitioning, and matrix scaling.
+First, for cardinality-constrained maximization of a normalized monotone submodular set function $f: 2^V \to \mathbb{R}_{\ge 0}$ with total curvature $c \in [0, 1]$, we derive the closed-form online dual certificate $f(S^*) \le \min_{0 \le t \le k}\bigl[c f(S_t) + k\delta_t + \sum_{j=1}^t ((1-c)\delta_{j-1} - \delta_t)_+\bigr]$ from the observed greedy marginals $\delta_0 \ge \dots \ge \delta_k$; it collapses to zero gap at $c = 0$, recovers Nemhauser--Wolsey at $c = 1$, and narrows certified optimality gaps by $4.61\times$--$9.13\times$ over online Nemhauser--Wolsey and $4.54\times$--$9.86\times$ over offline Conforti--Cornu\'ejols on facility-location mixtures.
+Second, introducing the one-parameter zero-trace degree-centering diagonal shift $u(\theta) = -\theta(d - \bar{d}\mathbf{1})$ in Delorme--Poljak's spectral Max-Cut relaxation yields the convex pencil ceiling $\mathrm{MC}(G) \le \min_{\theta \in \mathbb{R}} \frac{n}{4}\lambda_{\max}((1-\theta)D - A + \theta\bar{d}I)$, unifying Mohar--Poljak ($\theta=0$), adjacency ($\theta=1$), and the signless-Laplacian ceiling $W - \frac{n}{4}\lambda_{\min}(Q)$ ($\theta=2$); the latter is exact on every bipartite graph regardless of degree heterogeneity ($25.25\times$ tighter than Mohar--Poljak on $K_{1,99}$), while interior $\theta^* \approx 1.153$ strictly beats all three endpoints on irregular non-bipartite wheels ($2.75\times$ tighter on $W_{15}$).
+Third, via Pythagorean KL projection onto the scaled Birkhoff polytope, we prove that the Sinkhorn KL potential satisfies $D_{\mathrm{KL}}(P^* \| P^{(0)}) \le \frac{1}{n}\sum_{i=1}^n \ln(\mathrm{AM}(A_{i,:})/\mathrm{GM}(A_{i,:})) \le \ln(M/m)$, yielding a non-asymptotic $L^1$ marginal convergence bound that tightens $\ln(M/m)$ by $16.57\times$--$6{,}696\times$ on outlier-notch, Gibbs, and row-scaled matrices.
+Fourth, combining a two-moment degree-variance Hermite bound on Caro--Wei's sum with a cumulative-degree Haemers--Hoffman volume cap yields a closed-form independence-number sandwich exact on two-degree graphs on the lower side and tightening naive Haemers by $5.83\times$--$8.70\times$ on pendant-clique graphs.
+\end{abstract}
+
+\noindent\textbf{Keywords:} submodular maximization; total curvature; Max-Cut; signless Laplacian; Sinkhorn scaling; KL projection; Tur\'an bound; Haemers--Hoffman ratio bound.
+
+\section{Introduction}
+\label{sec:intro}
+
+Core problems in combinatorial optimization---certifying greedy submodular maximization~\cite{ConfortiCornuejols1984,NemhauserWolsey1978}, upper-bounding Max-Cut via graph spectra~\cite{DelormePoljak1993}, quantifying non-asymptotic Sinkhorn matrix scaling~\cite{Sinkhorn1964}, and bracketing graph independence numbers $\alpha(G)$~\cite{Haemers1995}---rely on classical bounds that discard observable instance structure (marginal decay, degree heterogeneity, row-wise dynamic range, or degree variance).
+
+Sections~\ref{sec:submodular}--\ref{sec:independence} establish four elementary, completely self-contained theorems (Theorems~\ref{thm:submodular}--\ref{thm:independence}) incorporating that structure in closed form. Section~\ref{sec:experiments} reports deterministic verification benchmarks (Table~\ref{tab:summary}, Figures~\ref{fig:fig1}--\ref{fig:fig2}), and Section~\ref{sec:scope} delineates scope and extensions.
+
+\section{Online Curvature-Tight Submodular Greedy Dual Certificate}
+\label{sec:submodular}
+
+Let $V$ be a finite ground set of size $n \ge 2$ and let $f: 2^V \to \mathbb{R}_{\ge 0}$ be a normalized ($f(\emptyset) = 0$), monotone ($f(A) \le f(B)$ for $A \subseteq B$) submodular set function ($f(e \mid A) := f(A \cup \{e\}) - f(A) \ge f(e \mid B)$ for $A \subseteq B$, $e \notin B$). Following Conforti and Cornu\'ejols~\cite{ConfortiCornuejols1984}, its total curvature is
+\[
+  c := 1 - \min_{\substack{e \in V \\ f(\{e\}) > 0}} \frac{f(e \mid V \setminus \{e\})}{f(\{e\})} \;\in\; [0, 1]
+\]
+(taking $c := 0$ if $f \equiv 0$). Given $1 \le k \le n$, let $S^* \in \arg\max_{|S| \le k} f(S)$ be an optimal subset of cardinality $k$, and let $\emptyset = S_0 \subset S_1 \subset \dots \subset S_k$ be the greedy sequence with chosen elements $g_j \in \arg\max_{e \notin S_{j-1}} f(e \mid S_{j-1})$, marginal gains $\delta_{j-1} := f(g_j \mid S_{j-1})$ for $j = 1, \dots, k$, and residual maximum marginal $\delta_k := \max_{e \notin S_k} f(e \mid S_k)$ (with $\delta_k := 0$ if $k = n$).
+
+\begin{theorem}[Online Curvature-Tight Greedy Dual Certificate]
+\label{thm:submodular}
+Under the hypotheses above, the greedy marginals are non-increasing ($\delta_0 \ge \delta_1 \ge \dots \ge \delta_k \ge 0$), and the optimal value $f(S^*)$ satisfies
+\begin{equation}
+  f(S_k) \;\le\; f(S^*)
+  \;\le\; U_k^{\mathrm{curv}}
+  := \min_{0 \le t \le k} \left[ c\,f(S_t) + k\,\delta_t + \sum_{j=1}^{t} \bigl((1 - c)\,\delta_{j-1} - \delta_t\bigr)_+ \right]
+  \;\le\; \min_{0 \le t \le k} \bigl[f(S_t) + k\,\delta_t\bigr],
+  \label{eq:submod_cert}
+\end{equation}
+where $(x)_+ := \max(x, 0)$. In particular, $U_k^{\mathrm{curv}}$ collapses to exact zero gap $U_k^{\mathrm{curv}} = f(S_k)$ whenever $c = 0$ (modular functions) and recovers Nemhauser--Wolsey's online dual bound~\cite{NemhauserWolsey1978} at $c = 1$.
+\end{theorem}
+
+\begin{proof}
+Monotonicity $\delta_j \le \delta_{j-1}$ holds for every $1 \le j \le k$ because for any $e \notin S_j$ (so $e \notin S_{j-1}$), submodularity and greedy optimality at step $j$ give $f(e \mid S_j) \le f(e \mid S_{j-1}) \le \delta_{j-1}$.
+
+Fix any $t \in \{0, \dots, k\}$ and partition the greedy prefix indices into $J := \{j \in \{1,\dots,t\} : g_j \in S^*\}$ (with $r := |J| \le \min(t, k) = t$) and $J^c := \{1,\dots,t\} \setminus J$. By submodularity and greedy maximality at step $t$,
+\[
+  f(S^* \cup S_t) - f(S_t) \;\le\; \sum_{e \in S^* \setminus S_t} f(e \mid S_t) \;\le\; |S^* \setminus S_t|\,\delta_t = (k - r)\,\delta_t.
+\]
+On the other hand, ordering $S_t \setminus S^* = \{g_{j_1}, \dots, g_{j_m}\}$ with $j_1 < \dots < j_m$, telescoping and the definition of total curvature $c$ give
+\begin{align*}
+  f(S^* \cup S_t) - f(S^*)
+  &= \sum_{\ell=1}^{m} f\bigl(g_{j_\ell} \mid S^* \cup \{g_{j_1},\dots,g_{j_{\ell-1}}\}\bigr)
+  \;\ge\; \sum_{\ell=1}^{m} f\bigl(g_{j_\ell} \mid V \setminus \{g_{j_\ell}\}\bigr) \\
+  &\ge (1 - c)\sum_{\ell=1}^{m} f(\{g_{j_\ell}\})
+  \;\ge\; (1 - c)\sum_{\ell=1}^{m} f(g_{j_\ell} \mid S_{j_\ell - 1})
+  = (1 - c)\sum_{j \in J^c} \delta_{j-1}.
+\end{align*}
+Using $f(S^*) = f(S_t) + [f(S^* \cup S_t) - f(S_t)] - [f(S^* \cup S_t) - f(S^*)]$ and $f(S_t) = \sum_{j \in J}\delta_{j-1} + \sum_{j \in J^c}\delta_{j-1}$, we obtain
+\[
+  f(S^*) \;\le\; c\,f(S_t) + (1 - c)\sum_{j \in J} \delta_{j-1} + (k - r)\,\delta_t
+  \;=\; c\,f(S_t) + k\,\delta_t + \sum_{j \in J} \bigl((1 - c)\,\delta_{j-1} - \delta_t\bigr).
+\]
+Bounding each summand above by $((1-c)\delta_{j-1} - \delta_t)_+ \ge 0$ and extending the sum from $J$ to all $j \in \{1, \dots, t\}$ yields the middle inequality in~\eqref{eq:submod_cert} after minimizing over $t \in \{0, \dots, k\}$. Finally, since $((1-c)\delta_{j-1} - \delta_t)_+ \le (1-c)\delta_{j-1}$ (as $\delta_t \ge 0$), summing over $j = 1, \dots, t$ yields $c f(S_t) + \sum_{j=1}^t (1-c)\delta_{j-1} = f(S_t)$, proving the rightmost dominance over Nemhauser--Wolsey's $f(S_t) + k\delta_t$. At $c = 0$ and $t = k$, $\delta_{j-1} \ge \delta_k$ gives $0 + k\delta_k + \sum_{j=1}^k (\delta_{j-1} - \delta_k) = f(S_k)$.
+\end{proof}
+
+\section{Degree-Centered Spectral Pencil and Signless-Laplacian Max-Cut Bounds}
+\label{sec:maxcut}
+
+Let $G = (V, E, w)$ be a weighted undirected simple graph on $n \ge 2$ vertices with symmetric nonnegative adjacency matrix $A = (w_{ij})$, degree vector $d = A\mathbf{1}$ ($D = \mathrm{diag}(d)$), total edge weight $W := \frac{1}{2}\sum_{i=1}^n d_i > 0$, average degree $\bar{d} := \frac{2W}{n}$, combinatorial Laplacian $L := D - A$, signless Laplacian $Q := D + A$, and (when $d_i > 0$ for all $i$) normalized Laplacian $\mathcal{L} := I - D^{-1/2} A D^{-1/2}$. The Max-Cut value is $\mathrm{MC}(G) := \max_{x \in \{\pm 1\}^n} \frac{1}{4} x^\top L x$.
+
+\begin{theorem}[Degree-Centered Spectral Pencil and Signless-Laplacian Max-Cut Ceiling]
+\label{thm:maxcut}
+For every weighted undirected graph $G = (V, E, w)$ on $n \ge 2$ vertices, define the convex one-parameter spectral pencil $L_\theta := (1 - \theta)D - A + \theta\bar{d}I$ ($\theta \in \mathbb{R}$). Then
+\begin{equation}
+  \mathrm{MC}(G)
+  \;\le\; \min_{\theta \in \mathbb{R}} \frac{n}{4}\,\lambda_{\max}(L_\theta)
+  \;\le\; \min\!\left(\frac{n}{4}\lambda_{\max}(L),\;\; \frac{W}{2} - \frac{n}{4}\lambda_{\min}(A),\;\; W - \frac{n}{4}\lambda_{\min}(Q)\right),
+  \label{eq:maxcut_pencil}
+\end{equation}
+and if $d_i > 0$ for all $i$, additionally $\mathrm{MC}(G) \le \frac{W}{2}\lambda_{\max}(\mathcal{L}) = W - \frac{W}{2}\lambda_{\min}(2I - \mathcal{L})$. Moreover:
+\begin{enumerate}
+  \item[(a)] $\theta \mapsto \frac{n}{4}\lambda_{\max}(L_\theta)$ is convex on $\mathbb{R}$ and equals the Mohar--Poljak bound $\frac{n}{4}\lambda_{\max}(L)$ at $\theta = 0$, the adjacency bound $\frac{W}{2} - \frac{n}{4}\lambda_{\min}(A)$ at $\theta = 1$, and the signless-Laplacian bipartiteness ceiling $W - \frac{n}{4}\lambda_{\min}(Q)$ at $\theta = 2$.
+  \item[(b)] Whenever $G$ is bipartite, $\lambda_{\min}(Q) = 0$ and the $\theta = 2$ ceiling is exact ($\mathrm{MC}(G) = W$), whereas Mohar--Poljak ($\theta = 0$) incurs an $\Theta(n)$ factor loss on stars $K_{1,n-1}$ ($\frac{n^2}{4}$ versus $n-1$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Set $u(\theta) := -\theta(d - \bar{d}\mathbf{1}) \in \mathbb{R}^n$. Then $\sum_{i=1}^n u_i(\theta) = -\theta(\sum_i d_i - n\bar{d}) = 0$, and $L + \mathrm{diag}(u(\theta)) = D - A - \theta D + \theta\bar{d}I = L_\theta$. Following Delorme and Poljak~\cite{DelormePoljak1993}, for every cut vector $x \in \{\pm 1\}^n$ we have $x_i^2 = 1$ for all $i$, so $x^\top \mathrm{diag}(u(\theta)) x = \sum_{i=1}^n u_i(\theta) = 0$ and $\|x\|_2^2 = n$. Hence
+\[
+  \frac{1}{4} x^\top L x
+  = \frac{1}{4} x^\top L_\theta x
+  \le \frac{\|x\|_2^2}{4}\,\lambda_{\max}(L_\theta)
+  = \frac{n}{4}\,\lambda_{\max}(L_\theta) \qquad \forall \theta \in \mathbb{R}.
+\]
+Convexity of $\theta \mapsto \lambda_{\max}(L_\theta)$ follows because $\lambda_{\max}(L_\theta) = \max_{\|v\|_2=1} v^\top L_\theta v$ is a pointwise maximum of affine functions of $\theta$. Evaluating at $\theta = 0, 1, 2$ yields $L_0 = L$, $L_1 = \bar{d}I - A$ (so $\frac{n}{4}\lambda_{\max}(L_1) = \frac{n\bar{d}}{4} - \frac{n}{4}\lambda_{\min}(A) = \frac{W}{2} - \frac{n}{4}\lambda_{\min}(A)$), and $L_2 = 2\bar{d}I - (D + A) = 2\bar{d}I - Q$ (so $\frac{n}{4}\lambda_{\max}(L_2) = \frac{n\bar{d}}{2} - \frac{n}{4}\lambda_{\min}(Q) = W - \frac{n}{4}\lambda_{\min}(Q)$), proving~\eqref{eq:maxcut_pencil} and~(a). If $d_i > 0$ for all $i$, then for every $x \in \{\pm 1\}^n$ setting $y := D^{1/2}x$ gives $\|y\|_2^2 = \sum_i d_i = 2W$ and $\frac{1}{4}x^\top L x = \frac{1}{4}y^\top \mathcal{L} y \le \frac{W}{2}\lambda_{\max}(\mathcal{L})$. For~(b), if $G$ is bipartite with bipartition $x^* \in \{\pm 1\}^n$, then $x^{*\top} Q x^* = \sum_{e=(i,j)} w_e (x^*_i + x^*_j)^2 = 0$; since $Q \succeq 0$, $\lambda_{\min}(Q) = 0$ and $W - \frac{n}{4}\lambda_{\min}(Q) = W = \mathrm{MC}(G)$, while on $K_{1,n-1}$, $\lambda_{\max}(L) = n$ gives Mohar--Poljak $\frac{n^2}{4}$.
+\end{proof}
+
+\section{Exact Row AM/GM Log-Ratio KL Bound for Sinkhorn Matrix Scaling}
+\label{sec:sinkhorn}
+
+Let $A \in \mathbb{R}_{>0}^{n \times n}$ ($n \ge 2$) be a strictly positive matrix with row sums $r_i := \sum_{j=1}^n A_{ij}$, row arithmetic means $\mathrm{AM}(A_{i,:}) := \frac{r_i}{n}$, row geometric means $\mathrm{GM}(A_{i,:}) := (\prod_{j=1}^n A_{ij})^{1/n}$, and entrywise dynamic range $M/m := (\max_{i,j} A_{ij})/(\min_{i,j} A_{ij})$. Initialize the scaled probability matrix $P^{(0)}_{ij} := \frac{A_{ij}}{n r_i}$ (so $\sum_j P^{(0)}_{ij} = \frac{1}{n}$ for all $i$) and run alternating Sinkhorn projections~\cite{Sinkhorn1964} onto the column-uniform set $\mathcal{C} := \{P > 0 : \mathbf{1}^\top P = \frac{1}{n}\mathbf{1}^\top\}$ (for even $t$) and row-uniform set $\mathcal{R} := \{P > 0 : P\mathbf{1} = \frac{1}{n}\mathbf{1}\}$ (for odd $t$), letting $m^{(t)} \in \Delta_n$ denote the non-normalized marginal vector of $P^{(t)}$ before step $t$ and $P^* \in \mathcal{R} \cap \mathcal{C}$ the unique doubly stochastic limit ($\sum_{i,j} P^*_{ij} = 1$).
+
+\begin{theorem}[Row AM/GM Sinkhorn KL Potential and Non-Asymptotic Marginal Bound]
+\label{thm:sinkhorn}
+For every $A \in \mathbb{R}_{>0}^{n \times n}$ and every integer $T \ge 1$:
+\begin{enumerate}
+  \item[(a)] \textbf{Exact row AM/GM KL ceiling.} The initial KL potential to the Sinkhorn limit $P^*$ satisfies
+  \begin{equation}
+    \sum_{t=0}^{T-1} D_{\mathrm{KL}}\!\left(\tfrac{1}{n}\mathbf{1} \,\big\|\, m^{(t)}\right)
+    \;\le\; D_{\mathrm{KL}}\bigl(P^* \,\big\|\, P^{(0)}\bigr)
+    \;\le\; \frac{1}{n}\sum_{i=1}^n \ln\!\left(\frac{\mathrm{AM}(A_{i,:})}{\mathrm{GM}(A_{i,:})}\right)
+    \;\le\; \ln\!\left(\frac{M}{m}\right),
+    \label{eq:sinkhorn_kl}
+  \end{equation}
+  with zero potential whenever every row of $A$ is constant, and invariance under arbitrary positive row rescalings $A \mapsto \mathrm{diag}(s) A$.
+  \item[(b)] \textbf{Non-asymptotic $L^1$ marginal convergence.} At least one of the first $T$ Sinkhorn iterates satisfies
+  \begin{equation}
+    \min_{0 \le t < T} \bigl\|m^{(t)} - \tfrac{1}{n}\mathbf{1}\bigr\|_1
+    \;\le\; \sqrt{\frac{2}{T}\cdot \frac{1}{n}\sum_{i=1}^n \ln\!\left(\frac{\mathrm{AM}(A_{i,:})}{\mathrm{GM}(A_{i,:})}\right)}.
+    \label{eq:sinkhorn_l1}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} By Sinkhorn's theorem~\cite{Sinkhorn1964}, $P^*_{ij} = \alpha_i \beta_j P^{(0)}_{ij}$ for positive scaling vectors $\alpha, \beta \in \mathbb{R}_{>0}^n$. For any $P \in \mathcal{R} \cap \mathcal{C}$,
+\[
+  D_{\mathrm{KL}}(P \| P^{(0)}) - D_{\mathrm{KL}}(P^* \| P^{(0)}) - D_{\mathrm{KL}}(P \| P^*)
+  = \sum_{i,j} (P_{ij} - P^*_{ij})\ln\frac{P^*_{ij}}{P^{(0)}_{ij}}
+  = \sum_{i,j} (P_{ij} - P^*_{ij})(\ln\alpha_i + \ln\beta_j) = 0,
+\]
+because $P$ and $P^*$ share identical row and column sums $\frac{1}{n}$. Choosing the uniform matrix $U_{ij} := \frac{1}{n^2} \in \mathcal{R} \cap \mathcal{C}$ gives $D_{\mathrm{KL}}(P^* \| P^{(0)}) \le D_{\mathrm{KL}}(U \| P^{(0)}) = \frac{1}{n^2}\sum_{i,j}\ln\frac{r_i}{n A_{ij}} = \frac{1}{n}\sum_{i=1}^n \ln\frac{\mathrm{AM}(A_{i,:})}{\mathrm{GM}(A_{i,:})} \le \ln\frac{M}{m}$ (since $\mathrm{AM}(A_{i,:}) \le M$ and $\mathrm{GM}(A_{i,:}) \ge m$). Similarly, each Sinkhorn step $P^{(t+1)}$ scales rows or columns of $P^{(t)}$ by $\frac{1}{n m^{(t)}_k}$, so the exact Pythagorean identity gives $D_{\mathrm{KL}}(P^* \| P^{(t)}) - D_{\mathrm{KL}}(P^* \| P^{(t+1)}) = D_{\mathrm{KL}}(P^{(t+1)} \| P^{(t)}) = D_{\mathrm{KL}}(\frac{1}{n}\mathbf{1} \| m^{(t)})$. Summing over $t = 0, \dots, T-1$ and using $D_{\mathrm{KL}}(P^* \| P^{(T)}) \ge 0$ proves~\eqref{eq:sinkhorn_kl}.
+
+\emph{Part (b).} By Pinsker's inequality, $\frac{1}{2}\|m^{(t)} - \frac{1}{n}\mathbf{1}\|_1^2 \le D_{\mathrm{KL}}(\frac{1}{n}\mathbf{1} \| m^{(t)})$. Averaging over $0 \le t < T$ and substituting~\eqref{eq:sinkhorn_kl} immediately yields~\eqref{eq:sinkhorn_l1}.
+\end{proof}
+
+\section{Degree-Variance Tur\'an Floor and Cumulative Haemers Ceiling}
+\label{sec:independence}
+
+Let $G = (V, E)$ be a simple graph on $n \ge 2$ vertices with no isolated vertices ($d_i \ge 1$ for all $i$), $m = |E|$ edges, sorted degrees $1 \le d_{(1)} \le d_{(2)} \le \dots \le d_{(n)}$, average degree $\bar{d} := \frac{2m}{n}$, degree variance $\sigma_d^2 := \frac{1}{n}\sum_{i=1}^n (d_i - \bar{d})^2$, maximum degree $d_{\max} := d_{(n)}$, and normalized adjacency matrix $\mathcal{A} := D^{-1/2} A D^{-1/2}$ with minimum eigenvalue $\nu_n := \lambda_{\min}(\mathcal{A}) \in [-1, 0)$.
+
+\begin{theorem}[Two-Moment Variance Tur\'an Floor and Cumulative-Degree Haemers Ceiling]
+\label{thm:independence}
+For every simple graph $G = (V, E)$ with $d_i \ge 1$ for all $i$, the independence number $\alpha(G)$ satisfies:
+\begin{enumerate}
+  \item[(a)] \textbf{Variance-sharpened Tur\'an lower bound.} Whenever $\sigma_d^2 > 0$ (forcing $d_{\max} > \bar{d}$), setting $\xi := \bar{d} - \frac{\sigma_d^2}{d_{\max} - \bar{d}} \ge d_{(1)} \ge 1$,
+  \begin{equation}
+    \frac{n}{\bar{d} + 1}
+    \;<\; \frac{n}{\bar{d} + 1} + \frac{n\,\sigma_d^2}{(\bar{d} + 1)(d_{\max} + 1)(\xi + 1)}
+    \;\le\; \sum_{i=1}^n \frac{1}{d_i + 1}
+    \;\le\; \alpha(G),
+    \label{eq:turan_var}
+  \end{equation}
+  with exact equality between the two-moment floor and Caro--Wei's sum $\sum_i (d_i+1)^{-1}$ whenever $G$ has exactly two distinct degrees $\{d_{(1)}, d_{\max}\}$.
+  \item[(b)] \textbf{Cumulative-degree Haemers--Hoffman upper bound.} Every independent set $S \subseteq V$ obeys $\vol(S) \le V_{\max} := \frac{-\nu_n}{1 - \nu_n}\cdot 2m$, and consequently
+  \begin{equation}
+    \alpha(G)
+    \;\le\; \max\!\left\{k \in \{1,\dots,n\} : \sum_{j=1}^k d_{(j)} \le \frac{-\nu_n}{1 - \nu_n}\cdot 2m\right\}
+    \;\le\; \left\lfloor \frac{-\nu_n}{1 - \nu_n}\cdot \frac{2m}{d_{(1)}} \right\rfloor.
+    \label{eq:haemers_cum}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} The inequality $\sum_{i=1}^n (d_i+1)^{-1} \le \alpha(G)$ is the classical Caro--Wei theorem~\cite{AlonSpencer2016}. For $g(x) := (x+1)^{-1}$ on $[d_{(1)}, d_{\max}]$, we have $g'''(x) = -6(x+1)^{-4} < 0$. By Bhatia--Davis, $\sigma_d^2 \le (d_{\max} - \bar{d})(\bar{d} - d_{(1)})$, so $\xi \in [d_{(1)}, \bar{d})$. Let $Q(x)$ be the quadratic tangent to $g$ at $\xi$ and equal to $g$ at $d_{\max}$; Hermite interpolation gives $g(x) - Q(x) = \frac{g'''(c_x)}{6}(x-\xi)^2(x - d_{\max}) \ge 0$ on $[d_{(1)}, d_{\max}]$. Averaging over $\{d_i\}$ matches the two-point law $w_{\max}\delta_{d_{\max}} + (1-w_{\max})\delta_\xi$ with $w_{\max} := \frac{\sigma_d^2}{\sigma_d^2 + \Delta^2}$ ($\Delta := d_{\max} - \bar{d}$). Writing $s := \bar{d} + 1$, direct algebraic simplification yields
+\[
+  \frac{w_{\max}}{s + \Delta} + \frac{1 - w_{\max}}{\xi + 1} - \frac{1}{s}
+  = \frac{\sigma_d^2 \Delta}{s(\sigma_d^2 + \Delta^2)}\left(\frac{\Delta}{s\Delta - \sigma_d^2} - \frac{1}{s + \Delta}\right)
+  = \frac{\sigma_d^2}{s(s + \Delta)(\xi + 1)},
+\]
+proving~\eqref{eq:turan_var} and its exact equality when all degrees lie in $\{\xi, d_{\max}\}$ (in particular, two-degree graphs with $\{d_{(1)}, d_{\max}\}$).
+
+\emph{Part (b).} Let $S \subseteq V$ be any independent set and set $x := D^{1/2}\mathbf{1}_S \in \mathbb{R}^n$, so $\|x\|_2^2 = \vol(S)$ and $x^\top \mathcal{A} x = \mathbf{1}_S^\top A \mathbf{1}_S = 0$. The unit vector $v_1 := \frac{D^{1/2}\mathbf{1}}{\sqrt{2m}}$ satisfies $\mathcal{A} v_1 = v_1$ and $\langle x, v_1 \rangle = \frac{\vol(S)}{\sqrt{2m}}$. Decomposing $x = \langle x, v_1\rangle v_1 + x_\perp$ ($x_\perp \perp v_1$, $\|x_\perp\|_2^2 = \vol(S) - \frac{\vol(S)^2}{2m}$) and bounding $x_\perp^\top \mathcal{A} x_\perp \ge \nu_n \|x_\perp\|_2^2$ gives
+\[
+  0 = x^\top \mathcal{A} x \;\ge\; \frac{\vol(S)^2}{2m} + \nu_n\!\left(\vol(S) - \frac{\vol(S)^2}{2m}\right)
+  \;\Longrightarrow\; \vol(S) \;\le\; \frac{-\nu_n}{1 - \nu_n}\cdot 2m
+\]
+(cf.~\cite{Haemers1995}). Since $\sum_{j=1}^{|S|} d_{(j)} \le \sum_{v \in S} d_v = \vol(S) \le V_{\max}$, maximizing $k$ over $\sum_{j=1}^k d_{(j)} \le V_{\max}$ proves~\eqref{eq:haemers_cum}, and $d_{(j)} \ge d_{(1)}$ implies dominance over $\lfloor V_{\max}/d_{(1)} \rfloor$.
+\end{proof}
+
+\section{Deterministic Numerical Verification and Benchmarks}
+\label{sec:experiments}
+
+All four theorems were verified in a deterministic Python suite (\texttt{SEED = 20262200}) passing four automated \texttt{pytest} modules with zero violations across $60$ exact brute-force random facility-location instances ($n=10, k=4$) plus three $n=14, k=5$ curvature benchmarks, $100$ exact brute-force random weighted graphs ($n=10$) plus star/wheel/chorded-bipartite benchmarks, $200$ random positive matrices ($n \in [6, 12]$) plus three $n=20$ Sinkhorn benchmarks, and $200$ exact brute-force connected graphs ($n \in [12, 16]$) plus three irregular clique-leaf benchmarks. Figures~\ref{fig:fig1}--\ref{fig:fig2} and Table~\ref{tab:summary} summarize the results.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_submodular_and_maxcut.pdf}
+  \caption{(a) Certified submodular optimality gap $U - f(S_k)$ (Theorem~\ref{thm:submodular}) versus Nemhauser--Wolsey online and Conforti--Cornu\'ejols offline gaps ($4.5\times$--$9.9\times$ tighter). (b) Convex Max-Cut pencil $\frac{n}{4}\lambda_{\max}(L_\theta)$ on Wheel $W_{15}$ (Theorem~\ref{thm:maxcut}): optimal $\theta^* = 1.153$ yields $23.28$ ($2.75\times$ tighter than Mohar--Poljak $64.0$ and beating $\theta=2$).}
+  \label{fig:fig1}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_sinkhorn_and_independence.pdf}
+  \caption{(a) Sinkhorn KL potential ceiling (Theorem~\ref{thm:sinkhorn}): row AM/GM log-ratio versus classical $\ln(M/m)$ and exact $D_{\mathrm{KL}}(P^*\|P^{(0)})$ ($16.6\times$--$6{,}696\times$ tighter). (b) Cumulative-degree Haemers ceiling (Theorem~\ref{thm:independence}(b)) versus naive $\mathrm{vol}_{\max}/d_{\min}$ ($5.83\times$--$8.70\times$ tighter on pendant-clique graphs).}
+  \label{fig:fig2}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Quantitative comparison of Theorems~\ref{thm:submodular}--\ref{thm:independence} against classical baselines (\texttt{SEED = 20262200}; zero violations across all checks).}
+\label{tab:summary}
+\vspace{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Theorem / Setting} & \textbf{Benchmark Configuration} & \textbf{Classical Baseline} & \textbf{Our Sharp Bound} & \textbf{Tightening Factor} \\
+\midrule
+Thm.~\ref{thm:submodular} (Submodular) & Facility-loc.\ $n=14, k=5$, $c = 0.400$ ($\mathrm{OPT}=113.16$) & $152.58$ (NW) / $132.78$ (CC) & $117.48$ ($U_k^{\mathrm{curv}}$) & $9.13\times$ / $4.54\times$ gap \\
+Thm.~\ref{thm:submodular} (Submodular) & Facility-loc.\ $n=14, k=5$, $c = 0.667$ ($\mathrm{OPT}=54.60$) & $68.65$ (NW) / $71.22$ (CC) & $57.64$ ($U_k^{\mathrm{curv}}$) & $4.61\times$ / $5.46\times$ gap \\
+Thm.~\ref{thm:maxcut} (Max-Cut) & Star $K_{1,99}$ ($n=100$, $\mathrm{MC}=99$) & $2{,}500.0$ (Mohar--Poljak) & $99.0$ ($\theta=2$, exact) & $25.25\times$ tighter \\
+Thm.~\ref{thm:maxcut} (Max-Cut) & Wheel $W_{15}$ ($n=16$, $\mathrm{MC}=22$) & $64.0$ (MP) / $25.83$ ($\theta=2$) & $23.28$ ($\theta^* = 1.153$) & $2.75\times$ tighter vs MP \\
+Thm.~\ref{thm:maxcut} (Max-Cut) & $K_{4,10} + 2$ chords ($n=14$, $\mathrm{MC}=40$) & $49.0$ (Mohar--Poljak) & $40.51$ ($\lfloor 40.51\rfloor = 40$ exact) & Certifies exact $\mathrm{MC}$ \\
+Thm.~\ref{thm:sinkhorn} (Sinkhorn KL) & Diagonal-notch ($n=20$, $\min=10^{-4}$) & $9.3055$ ($\ln(M/m)$) & $0.4119$ (row AM/GM) & $22.59\times$ tighter \\
+Thm.~\ref{thm:sinkhorn} (Sinkhorn KL) & Row-scaled ($n=20$, $M/m \approx 10^6$) & $14.0321$ ($\ln(M/m)$) & $0.00210$ (row AM/GM) & $6{,}696\times$ tighter \\
+Thm.~\ref{thm:sinkhorn} (Sinkhorn KL) & OT Gibbs kernel ($n=20$, $\varepsilon=0.25$) & $4.0000$ ($\ln(M/m)$) & $0.2414$ (row AM/GM) & $16.57\times$ tighter \\
+Thm.~\ref{thm:independence} ($\alpha(G)$) & $K_{12} + 4$ pendant leaves ($n=16$, $\alpha=5$) & $[1.641,\, 35.0]$ (Tur\'an/Haem.) & $[2.361,\, 6]$ & $5.83\times$ tighter ub \\
+Thm.~\ref{thm:independence} ($\alpha(G)$) & $K_{14} + 2$ tails ($n=16$, $\alpha=3$) & $[1.267,\, 43.51]$ (Tur\'an/Haem.) & $[1.504,\, 5]$ & $8.70\times$ tighter ub \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Scope, Limitations, and Concluding Remarks}
+\label{sec:scope}
+
+Each bound carries transparent structural boundaries:
+\begin{enumerate}
+  \item \textbf{Curvature access (Theorem~\ref{thm:submodular}).} Evaluating $U_k^{\mathrm{curv}}$ requires either exact $c$ ($O(n)$ oracle calls) or any valid upper bound $\bar{c} \in [c, 1]$ (since $U_k^{\mathrm{curv}}$ is non-decreasing in $c$, replacing $c$ by $\bar{c}$ remains valid).
+  \item \textbf{One-parameter versus full SDP dual (Theorem~\ref{thm:maxcut}).} The convex pencil $\min_{\theta}\frac{n}{4}\lambda_{\max}(L_\theta)$ optimizes along the 1D degree-centering subspace of Delorme--Poljak's $n$-dimensional SDP dual~\cite{DelormePoljak1993}, trading full SDP cost for a few symmetric eigensolves while capturing all degree-heterogeneity distortion.
+  \item \textbf{Regular graphs (Theorems~\ref{thm:maxcut} and~\ref{thm:independence}).} On $d$-regular graphs, $d = \bar{d}\mathbf{1}$ so $L_\theta \equiv L$ is independent of $\theta$, $\sigma_d^2 = 0$, and cumulative Haemers coincides with Hoffman's ratio bound $\lfloor \frac{-\nu_n}{1-\nu_n}n\rfloor$; the gains arise specifically on irregular graphs.
+\end{enumerate}
+
+\section*{Reproducibility and Code Availability}
+The complete deterministic verification suite (Python code, \texttt{pytest} suite, figure scripts, and \texttt{results.json}) is publicly available under the MIT License at:
+\par\noindent\url{https://github.com/lluiseriksson/combinatorial-submodular-maxcut-sinkhorn}.
+
+\begin{thebibliography}{10}
+
+\bibitem{AlonSpencer2016}
+N.~Alon and J.~H.~Spencer, \emph{The Probabilistic Method}, 4th ed., Wiley, Hoboken, NJ, 2016.
+
+\bibitem{ConfortiCornuejols1984}
+M.~Conforti and G.~Cornu\'ejols, ``Submodular set functions, matroids and the greedy algorithm: tight worst-case bounds and some generalizations of the Rado--Edmonds theorem,'' \emph{Discrete Applied Mathematics}, vol.~7, no.~3, pp.~251--274, 1984.
+
+\bibitem{DelormePoljak1993}
+C.~Delorme and S.~Poljak, ``Laplacian eigenvalues and the maximum cut problem,'' \emph{Mathematical Programming}, vol.~62, pp.~557--574, 1993.
+
+\bibitem{Haemers1995}
+W.~H.~Haemers, ``Interlacing eigenvalues and graphs,'' \emph{Linear Algebra and its Applications}, vol.~226--228, pp.~593--616, 1995.
+
+\bibitem{NemhauserWolsey1978}
+G.~L.~Nemhauser, L.~A.~Wolsey, and M.~L.~Fisher, ``An analysis of approximations for maximizing submodular set functions---I,'' \emph{Mathematical Programming}, vol.~14, pp.~265--294, 1978.
+
+\bibitem{Sinkhorn1964}
+R.~Sinkhorn, ``A relationship between arbitrary positive matrices and doubly stochastic matrices,'' \emph{Annals of Mathematical Statistics}, vol.~35, no.~2, pp.~876--879, 1964.
+
+\end{thebibliography}
+
+\end{document}
