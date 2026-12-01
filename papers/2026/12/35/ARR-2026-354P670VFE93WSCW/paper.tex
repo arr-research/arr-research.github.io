@@ -1,0 +1,409 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\RePart}{\operatorname{Re}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Ric}{\operatorname{Ric}}
+\newcommand{\Hess}{\operatorname{Hess}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\E}{\mathbb{E}}
+
+\title[Exact Plaquette Asymmetry, Free-Gluon Benchmarks, and 4D Concentration]{Exact Non-Perturbative Bounds for Spatial--Temporal Plaquette Asymmetry, Free-Gluon Benchmarks, and 4D Anisotropic Concentration in $\mathrm{SU}(N)$ Lattice Yang--Mills Theory}
+
+\author{Lluis Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\urladdr{https://airr.science/papers/ARR-2026-354P670VFE93WSCW/}
+
+\date{December 1, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish three cluster-expansion-free non-perturbative theorems governing spatial--temporal plaquette asymmetry $\Delta_P := P_\tau - P_s$, free-gluon thermodynamic benchmarks, and anisotropic plaquette fluctuations in $\mathrm{SU}(N)$ lattice Yang--Mills theory ($N \ge 2$).
+First, on any finite periodic 4D lattice $L_s^3 \times N_\tau$ ($L_s, N_\tau \ge 2$) with anisotropic Wilson couplings $(\beta_s, \beta_\tau) \in \mathbb{R}^2$, exact free-energy convexity proves positive definiteness of the plaquette susceptibility matrix, Maxwell reciprocity $\partial_{\beta_\tau} P_s = \partial_{\beta_s} P_\tau$, and the strict symmetric-box ($L_s = N_\tau$) anisotropy sign law $P_\tau(\beta_s, \beta_\tau) > P_s(\beta_s, \beta_\tau)$ whenever $\beta_\tau > \beta_s$, paired with exact all-$N$ continuum Stefan--Boltzmann free-gluon benchmarks ($p_{\mathrm{SB}}/T^4 = \frac{\pi^2(N^2 - 1)}{45}$, $\varepsilon_{\mathrm{SB}} = 3 p_{\mathrm{SB}}$, $s_{\mathrm{SB}}/T^3 = 4 p_{\mathrm{SB}}/T^4$, in natural units $\hbar = c = k_B = 1$).
+Second, in exact 2D $\mathrm{SU}(2)$ Wilson Yang--Mills theory ($P_{\mathrm{SU}(2)}(\beta) = I_2(\beta)/I_1(\beta)$), combining the Riccati variance identity $P'(\beta) = 1 - P^2 - \frac{3}{\beta} P > 0$ with Watson's positive-series Tur\'an inequality $I_2(\beta)^2 > I_1(\beta) I_3(\beta)$ proves the global two-sided algebraic envelope $\frac{\beta}{2 + \sqrt{\beta^2 + 4}} < P_{\mathrm{SU}(2)}(\beta) < \frac{2\beta}{3 + \sqrt{4\beta^2 + 9}}$ for every $\beta > 0$ (matching leading asymptotics at both $\beta \to 0^+$ and $\beta \to \infty$), alongside the planar Gross--Witten--Wadia third-order susceptibility jump $\Delta\chi_P'(\frac{1}{2}) = -4$.
+Third, in 4D anisotropic pure Wilson $\mathrm{SU}(N)$ Yang--Mills theory, linkwise single-plaquette triangle decomposition yields the Bakry--\'Emery curvature floor $\kappa_{\mathrm{aniso}} := \frac{N}{2} - \max(32\gamma_s + 16\gamma_\tau, 48\gamma_\tau) > 0$, proving $O(1/(VN))$ variance ceilings $\Var(\widehat{\Delta}_P) \le \frac{16}{V N \kappa_{\mathrm{aniso}}}$, $\Var(\widehat{P}_{\mathrm{tot}}) \le \frac{4}{V N \kappa_{\mathrm{aniso}}}$, and Herbst sub-Gaussian tails $\mathbb{P}(|\widehat{\Delta}_P - \Delta_P| \ge t) \le 2\exp(-\frac{V N \kappa_{\mathrm{aniso}}}{32} t^2)$ for both $\gamma_\tau \ge \gamma_s$ and $\gamma_s > \gamma_\tau$.
+All $24$ rows in Tables~\ref{tab:allN-sb}--\ref{tab:4d-aniso} are certified in zero-float exact rational and $140$-digit arithmetic, $4/4$ \texttt{pytest} suites, and four zero-axiom Lean~$4.36.0$ theorems.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+In anisotropic $\mathrm{SU}(N)$ lattice Yang--Mills theory, the spatial and temporal average plaquettes $P_s, P_\tau$ and their anisotropic coupling derivatives provide the fundamental lattice observables entering finite-temperature gluon equations of state~\cite{Wilson1974,Karsch1982,EngelsKarschMontvaySatz1982,Boyd1996}.
+In Karsch's anisotropic thermodynamic framework, the plaquette asymmetry $\Delta_P := P_\tau - P_s$ and the total plaquette density $P_{\mathrm{tot}} := \frac{1}{2}(P_\tau + P_s)$ (combined with bare anisotropy derivatives and zero-temperature subtraction) control the gluon energy density $\varepsilon$ and trace anomaly $\varepsilon - 3p$.
+
+In this paper we establish three self-contained, cluster-expansion-free non-perturbative theorems providing exact analytical inequalities and certified numerical benchmarks for anisotropic plaquette observables, free-gluon limits, and 2D/4D plaquette fluctuations:
+\begin{itemize}
+  \item \textbf{Theorem~\ref{thm:aniso-convex}:} Exact all-coupling anisotropic free-energy convexity, Maxwell reciprocity, strict symmetric-box ($L_s = N_\tau$) anisotropy sign law $P_\tau(\beta_s, \beta_\tau) > P_s(\beta_s, \beta_\tau)$ ($\beta_\tau > \beta_s$), and exact all-$N$ continuum Stefan--Boltzmann free-gluon benchmarks (Table~\ref{tab:allN-sb}).
+  \item \textbf{Theorem~\ref{thm:2d-su2-gww}:} Global algebraic envelope $\frac{\beta}{2+\sqrt{\beta^2+4}} < P_{\mathrm{SU}(2)}(\beta) < \frac{2\beta}{3+\sqrt{4\beta^2+9}}$ for the exact 2D $\mathrm{SU}(2)$ Wilson plaquette (matching exact asymptotics at both $\beta \to 0^+$ and $\beta \to \infty$) together with the planar Gross--Witten--Wadia third-order susceptibility jump $\Delta\chi_P'(\frac{1}{2}) = -4$~\cite{GrossWitten1980,Wadia1980} (Table~\ref{tab:2d-su2}).
+  \item \textbf{Theorem~\ref{thm:4d-aniso-be}:} 4D anisotropic Bakry--\'Emery curvature floor $\kappa_{\mathrm{aniso}} = \frac{N}{2} - \max(32\gamma_s + 16\gamma_\tau, 48\gamma_\tau) > 0$~\cite{BakryEmery1985} (sharp within the linkwise single-plaquette triangle decomposition) yielding $O(1/(VN))$ variance ceilings and Herbst sub-Gaussian tails for $\widehat{\Delta}_P$ and $\widehat{P}_{\mathrm{tot}}$ (Table~\ref{tab:4d-aniso}).
+\end{itemize}
+
+
+\section{All-Coupling Anisotropic Convexity and Free-Gluon Benchmarks}
+\label{sec:aniso-convex}
+
+On a finite periodic 4D hypercubic lattice $\Lambda = L_s^3 \times N_\tau$ ($L_s, N_\tau \ge 2$, $V := L_s^3 N_\tau$, $|E| = 4V$ links), let $\mathcal{P}_s$ and $\mathcal{P}_\tau$ denote the sets of $3V$ spatial and $3V$ temporal elementary plaquettes ($|\mathcal{P}_s| = |\mathcal{P}_\tau| = 3V$).
+For each elementary plaquette $p$ with boundary links $(e_1, e_2, e_3, e_4)$ traversed in cyclic order, let $U_p := U_{e_1} U_{e_2} U_{e_3}^{-1} U_{e_4}^{-1} \in \mathrm{SU}(N)$ denote its ordered plaquette holonomy (since $U_p \in \mathrm{SU}(N)$, $\RePart\Tr U_p = \RePart\Tr(U_p^{-1})$ is independent of basepoint and loop orientation).
+Because $L_s, N_\tau \ge 2$, every elementary plaquette consists of four distinct links.
+Define the extensive plaquette observables $X_\alpha(U) := \frac{1}{N}\sum_{p \in \mathcal{P}_\alpha} \RePart\Tr U_p$ ($\alpha \in \{s, \tau\}$), the anisotropic Wilson partition function and free-energy density
+\begin{equation}\label{eq:Z-aniso}
+  Z(\beta_s, \beta_\tau) := \int_{\mathrm{SU}(N)^{|E|}} \exp\bigl(\beta_s X_s(U) + \beta_\tau X_\tau(U)\bigr)\,d\mathrm{Haar}(U),
+  \qquad
+  f(\beta_s, \beta_\tau) := \frac{1}{3V}\ln Z(\beta_s, \beta_\tau),
+\end{equation}
+and the mean spatial, temporal, total, and asymmetric plaquette observables
+\begin{equation}\label{eq:Ps-Pt}
+\begin{aligned}
+  P_\alpha(\beta_s, \beta_\tau) &:= \frac{1}{3V}\E[X_\alpha] \in [-1, 1],
+  &
+  \widehat{\Delta}_P &:= \frac{X_\tau - X_s}{3V}, \\
+  \widehat{P}_{\mathrm{tot}} &:= \frac{X_\tau + X_s}{6V},
+  &
+  \Delta_P &:= \E[\widehat{\Delta}_P] = P_\tau - P_s.
+\end{aligned}
+\end{equation}
+
+\begin{theorem}[Anisotropic convexity, symmetric-box asymmetry sign law, and all-$N$ SB gluons]
+\label{thm:aniso-convex}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Exact anisotropic convexity and Maxwell reciprocity.)} For every $N \ge 2$, every finite periodic lattice $L_s^3 \times N_\tau$ ($L_s, N_\tau \ge 2$), and all $(\beta_s, \beta_\tau) \in \mathbb{R}^2$, $\nabla f = (P_s, P_\tau)$ and the susceptibility matrix obeys
+  \begin{equation}\label{eq:hess-f}
+    \Hess f(\beta_s, \beta_\tau)
+    = \begin{pmatrix} \partial_{\beta_s} P_s & \partial_{\beta_\tau} P_s \\ \partial_{\beta_s} P_\tau & \partial_{\beta_\tau} P_\tau \end{pmatrix}
+    = \frac{1}{3V}
+    \begin{pmatrix} \Var(X_s) & \Cov(X_s, X_\tau) \\ \Cov(X_s, X_\tau) & \Var(X_\tau) \end{pmatrix}
+    \succ 0,
+  \end{equation}
+  so $\partial_{\beta_s} P_s > 0$, $\partial_{\beta_\tau} P_\tau > 0$, $\partial_{\beta_\tau} P_s = \partial_{\beta_s} P_\tau$, and $(\partial_{\beta_s} P_s)(\partial_{\beta_\tau} P_\tau) > (\partial_{\beta_\tau} P_s)^2$.
+  \item \emph{(Strict symmetric-box anisotropy sign law.)} On any symmetric 4D torus ($L_s = N_\tau \ge 2$), whenever $\beta_\tau > \beta_s$,
+  \begin{equation}\label{eq:sign-law}
+    P_\tau(\beta_s, \beta_\tau) > P_s(\beta_s, \beta_\tau),
+    \qquad
+    \text{i.e.}\quad \Delta_P(\beta_s, \beta_\tau) > 0,
+  \end{equation}
+  with $\Delta_P(\beta, \beta) = 0$ on the isotropic diagonal and $\Delta_P(\beta_s, \beta_\tau) < 0$ whenever $\beta_\tau < \beta_s$.
+  \item \emph{(Exact all-$N$ continuum Stefan--Boltzmann free-gluon benchmarks.)} In natural units $\hbar = c = k_B = 1$, a free ideal gas of $2(N^2 - 1)$ massless $\mathrm{SU}(N)$ gluon polarization--color modes at temperature $T > 0$ obeys
+  \begin{equation}\label{eq:sb-gluon}
+    \frac{p_{\mathrm{SB}}}{T^4} = \frac{\pi^2(N^2 - 1)}{45},
+    \qquad
+    \frac{\varepsilon_{\mathrm{SB}}}{T^4} = \frac{\pi^2(N^2 - 1)}{15},
+    \qquad
+    \frac{s_{\mathrm{SB}}}{T^3} = \frac{4\pi^2(N^2 - 1)}{45},
+    \qquad
+    (\varepsilon - 3p)_{\mathrm{SB}} \equiv 0,
+  \end{equation}
+  yielding the exact universal ratios $\varepsilon_{\mathrm{SB}}/p_{\mathrm{SB}} = 3$ and $(s_{\mathrm{SB}}/T^3)/(p_{\mathrm{SB}}/T^4) = 4$ for every $N \ge 2$ (Table~\ref{tab:allN-sb}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Differentiating~\eqref{eq:Z-aniso} twice under the compact Haar integral yields $\partial_{\beta_\alpha} f = \frac{1}{3V}\E[X_\alpha] = P_\alpha$ and~\eqref{eq:hess-f}.
+For any $(u, v) \in \mathbb{R}^2$,
+\[
+  (u, v)\,\Hess f\,(u, v)^\top = \frac{1}{3V}\Var(u X_s + v X_\tau) \ge 0.
+\]
+Since the Boltzmann density $\exp(\beta_s X_s + \beta_\tau X_\tau) > 0$ everywhere on $\mathrm{SU}(N)^{|E|}$, equality holds if and only if $u X_s + v X_\tau$ is constant on $\mathrm{SU}(N)^{|E|}$.
+Suppose $u X_s + v X_\tau$ is constant on $\mathrm{SU}(N)^{|E|}$.
+Setting all links except one temporal link $U_0(x)$ to $I$ leaves $X_s$ invariant while shifting $X_\tau$ by $\frac{6}{N}\RePart\Tr(U_0(x) - I)$, which is nonconstant on $\mathrm{SU}(N)$ for every $N \ge 2$; hence $v = 0$.
+Setting all links except one spatial link $U_1(x)$ to $I$ then shifts $X_s$ by $\frac{4}{N}\RePart\Tr(U_1(x) - I)$, forcing $u = 0$.
+Thus $\Hess f(\beta_s, \beta_\tau) \succ 0$ on $\mathbb{R}^2$.
+
+(2) Fix any $(\beta_s, \beta_\tau) \in \mathbb{R}^2$, set $\bar\beta := \frac{\beta_s + \beta_\tau}{2}$, and define the one-parameter slice $g(t) := f(\bar\beta - t, \bar\beta + t)$ for $t \in \mathbb{R}$.
+At the isotropic point $t = 0$ ($\beta_s = \beta_\tau = \bar\beta$) on a symmetric 4D torus $L_s = N_\tau$, coordinate permutations in $S_4$ preserve Haar measure and act transitively on the six plaquette orientations, so $P_\tau(\bar\beta, \bar\beta) = P_s(\bar\beta, \bar\beta)$ and hence $g'(0) = P_\tau(\bar\beta, \bar\beta) - P_s(\bar\beta, \bar\beta) = 0$.
+By part~(1), $g''(t) = (-1, 1)\Hess f(\bar\beta - t, \bar\beta + t)(-1, 1)^\top = \frac{1}{3V}\Var_{(\bar\beta-t,\bar\beta+t)}(X_\tau - X_s) > 0$ for every $t \in \mathbb{R}$.
+Hence $g'(t) = \int_0^t g''(s)\,ds$ has the strict sign of $t$; evaluating at $t = \frac{\beta_\tau - \beta_s}{2}$ gives $g'(t) = P_\tau(\beta_s, \beta_\tau) - P_s(\beta_s, \beta_\tau) > 0$ whenever $\beta_\tau > \beta_s$ (and $< 0$ whenever $\beta_\tau < \beta_s$).
+
+(3) Integrating the Bose--Einstein pressure ($\hbar = c = k_B = 1$)
+\[
+  p_{\mathrm{SB}} = -2(N^2 - 1) T \int_{\mathbb{R}^3} \ln\bigl(1 - e^{-|\vec{k}|/T}\bigr)\frac{d^3 k}{(2\pi)^3}
+  = \frac{N^2 - 1}{3\pi^2}\, T^4 \int_0^\infty \frac{x^3\,dx}{e^x - 1}
+\]
+with $\int_0^\infty \frac{x^3\,dx}{e^x - 1} = \Gamma(4)\zeta(4) = \frac{\pi^4}{15}$ yields $p_{\mathrm{SB}}/T^4 = \frac{\pi^2(N^2 - 1)}{45}$; standard thermodynamic identities $s = \partial_T p$ and $\varepsilon = T s - p$ immediately give~\eqref{eq:sb-gluon}.
+\end{proof}
+
+
+\section{Exact 2D $\mathrm{SU}(2)$ Algebraic Plaquette Envelope and Planar GWW Jump}
+\label{sec:2d-su2-gww}
+
+In exact 2D $\mathrm{SU}(2)$ Wilson lattice Yang--Mills theory on an open or infinite-volume lattice, single-plaquette factorization gives the partition function $Z_p(\beta) = \frac{2}{\pi}\int_0^\pi e^{\beta\cos\theta}\sin^2\theta\,d\theta = \frac{2}{\beta} I_1(\beta)$, mean plaquette
+\begin{equation}\label{eq:su2-plaq}
+  P_{\mathrm{SU}(2)}(\beta) := \frac{d\ln Z_p}{d\beta} = \frac{I_2(\beta)}{I_1(\beta)} \in (0, 1),
+  \qquad
+  \chi_P^{\mathrm{SU}(2)}(\beta) := \frac{d P_{\mathrm{SU}(2)}}{d\beta} = \Var(\cos\theta) > 0.
+\end{equation}
+For planar 2D $\mathrm{U}(N)$ / $\mathrm{SU}(N)$ Yang--Mills theory at $N \to \infty$ with 't~Hooft parameter $x := \beta/(2N^2) = 1/(g^2 N) > 0$, the exact Gross--Witten--Wadia (GWW) plaquette expectation value is~\cite{GrossWitten1980,Wadia1980}
+\begin{equation}\label{eq:gww}
+  P_{\mathrm{GWW}}(x) = \begin{cases} x, & 0 \le x \le \frac{1}{2}, \\ 1 - \frac{1}{4x}, & x \ge \frac{1}{2}. \end{cases}
+\end{equation}
+
+\begin{theorem}[Global 2D $\mathrm{SU}(2)$ algebraic plaquette envelope and planar GWW third-order jump]
+\label{thm:2d-su2-gww}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(Global two-sided algebraic plaquette envelope.)} For every coupling $\beta > 0$, the exact 2D $\mathrm{SU}(2)$ Wilson plaquette $P(\beta) = I_2(\beta)/I_1(\beta)$ satisfies the exact Riccati variance identity $\chi_P^{\mathrm{SU}(2)}(\beta) = 1 - P(\beta)^2 - \frac{3}{\beta} P(\beta) > 0$ and the global two-sided algebraic sandwich
+  \begin{equation}\label{eq:su2-sandwich}
+    \frac{\beta}{2 + \sqrt{\beta^2 + 4}} < P_{\mathrm{SU}(2)}(\beta) < \frac{2\beta}{3 + \sqrt{4\beta^2 + 9}},
+  \end{equation}
+  matching exact strong-coupling asymptotics $P_{\mathrm{SU}(2)}(\beta) = \frac{\beta}{4} + O(\beta^3)$ on the left and exact weak-coupling asymptotics $P_{\mathrm{SU}(2)}(\beta) = 1 - \frac{3}{2\beta} + O(\beta^{-2})$ on the right (certified to $140$ digits across $8$ couplings in Table~\ref{tab:2d-su2}).
+  \item \emph{(Planar GWW third-order susceptibility jump.)} For~\eqref{eq:gww}, the susceptibility $\chi_P^{\mathrm{GWW}}(x) := P'_{\mathrm{GWW}}(x)$ equals $1$ on $(0, \frac{1}{2})$ and $\frac{1}{4x^2}$ on $(\frac{1}{2}, \infty)$, so $P_{\mathrm{GWW}}$ is $C^1$ at $x_c = \frac{1}{2}$ with $P_{\mathrm{GWW}}(\frac{1}{2}) = \frac{1}{2}$, $\chi_P^{\mathrm{GWW}}(\frac{1}{2}) = 1$, and exact jump
+  \begin{equation}\label{eq:gww-jump}
+    \Delta\chi_P'\!\left(\tfrac{1}{2}\right) := \lim_{x \to \frac{1}{2}^+} \frac{d\chi_P^{\mathrm{GWW}}}{dx} - \lim_{x \to \frac{1}{2}^-} \frac{d\chi_P^{\mathrm{GWW}}}{dx} = -4.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) From the Bessel differentiation identities $I'_2(\beta) = I_1(\beta) - \frac{2}{\beta} I_2(\beta)$ and $I'_1(\beta) = I_2(\beta) + \frac{1}{\beta} I_1(\beta)$, differentiating $P(\beta) = I_2(\beta)/I_1(\beta)$ gives
+\[
+  P'(\beta) = \frac{I'_2 I_1 - I_2 I'_1}{I_1^2} = 1 - P(\beta)^2 - \frac{3}{\beta} P(\beta).
+\]
+Since $P'(\beta) = \Var(\cos\theta) > 0$ for every $\beta > 0$, we have $P(\beta)^2 + \frac{3}{\beta} P(\beta) - 1 < 0$.
+Because $P(\beta) > 0$, solving this quadratic yields $P(\beta) < \frac{\sqrt{4\beta^2 + 9} - 3}{2\beta} = \frac{2\beta}{3 + \sqrt{4\beta^2 + 9}}$, establishing the upper bound in~\eqref{eq:su2-sandwich}.
+
+For the lower bound, Watson's exact product identity~\cite[§5.41]{Watson1944},
+\[
+  I_\mu(\beta) I_\nu(\beta) = \sum_{m=0}^\infty \frac{(\mu + \nu + 2m)!}{m!\,(\mu + \nu + m)!\,(\mu + m)!\,(\nu + m)!}\left(\frac{\beta}{2}\right)^{\mu + \nu + 2m},
+\]
+applied to $(\mu, \nu) = (2, 2)$ minus $(\mu, \nu) = (1, 3)$ uses $\frac{1}{(m+2)!^2} - \frac{1}{(m+1)!(m+3)!} = \frac{(m+3) - (m+2)}{(m+2)!(m+3)!} = \frac{1}{(m+2)!(m+3)!}$ to yield
+\[
+  I_2(\beta)^2 - I_1(\beta) I_3(\beta) = \sum_{m=0}^\infty \frac{(2m + 4)!}{m!\,(m + 4)!\,(m + 2)!\,(m + 3)!}\left(\frac{\beta}{2}\right)^{2m + 4} > 0
+  \qquad (\forall \beta > 0),
+\]
+so $I_3(\beta)/I_2(\beta) < I_2(\beta)/I_1(\beta) = P(\beta)$.
+Combining this with the exact Bessel recurrence $I_1(\beta) - I_3(\beta) = \frac{4}{\beta} I_2(\beta)$ (divided by $I_2(\beta)$) gives $\frac{1}{P(\beta)} - P(\beta) < \frac{1}{P(\beta)} - \frac{I_3(\beta)}{I_2(\beta)} = \frac{4}{\beta}$, i.e.\ $P(\beta)^2 + \frac{4}{\beta} P(\beta) - 1 > 0$.
+Solving for $P(\beta) > 0$ yields $P(\beta) > \frac{\sqrt{\beta^2 + 4} - 2}{\beta} = \frac{\beta}{2 + \sqrt{\beta^2 + 4}}$, proving~\eqref{eq:su2-sandwich}.
+Expanding at $\beta \to 0^+$ gives $\frac{\beta}{2 + \sqrt{\beta^2 + 4}} = \frac{\beta}{4} + O(\beta^3)$, and at $\beta \to \infty$ gives $\frac{2\beta}{3 + \sqrt{4\beta^2 + 9}} = 1 - \frac{3}{2\beta} + O(\beta^{-2})$.
+
+(2) Differentiating~\eqref{eq:gww} gives $\chi_P^{\mathrm{GWW}}(x) = 1$ for $x < \frac{1}{2}$ and $\frac{1}{4x^2}$ for $x > \frac{1}{2}$ (both approaching $1$ at $x = \frac{1}{2}$), while $\frac{d}{dx}(\frac{1}{4x^2}) = -\frac{1}{2x^3}$ approaches $-4$ as $x \to \frac{1}{2}^+$ versus $0$ as $x \to \frac{1}{2}^-$, proving~\eqref{eq:gww-jump}.
+\end{proof}
+
+
+\section{4D Anisotropic Pure Wilson Bakry--\'Emery Concentration Bounds}
+\label{sec:4d-aniso-be}
+
+Equip $\mathrm{SU}(N)^{|E|}$ with the product Hilbert--Schmidt metric $\langle X, Y\rangle_{\HS} = \sum_{e \in E}\Tr(X_e^\dagger Y_e)$.
+On $\mathrm{SU}(N)$ ($N \ge 2$), the Killing form is $B(X, Y) = 2N\Tr(XY) = -2N\Tr(X^\dagger Y)$, so Milnor's formula yields $\Ric_{\HS}(X, X) = -\frac{1}{4} B(X, X) = \frac{N}{2}\|X\|_{\HS}^2$, i.e.\ $\Ric_{\HS} = \frac{N}{2} g_{\HS}$.
+On $\Lambda = L_s^3 \times N_\tau$ ($L_s, N_\tau \ge 2$), with $\gamma_\alpha := \beta_\alpha/(2N) > 0$, write the 4D anisotropic Wilson action as
+\[
+  S_W(U) = 2\gamma_s \sum_{p \in \mathcal{P}_s} (N - \RePart\Tr U_p) + 2\gamma_\tau \sum_{p \in \mathcal{P}_\tau} (N - \RePart\Tr U_p).
+\]
+
+\begin{theorem}[4D anisotropic Bakry--\'Emery curvature floor and plaquette concentration]
+\label{thm:4d-aniso-be}
+On any finite periodic 4D lattice $\Lambda = L_s^3 \times N_\tau$ ($L_s, N_\tau \ge 2$, $V = L_s^3 N_\tau$) and for every $N \ge 2$, whenever the anisotropic bare couplings $(\gamma_s, \gamma_\tau)$ satisfy
+\begin{equation}\label{eq:kap-aniso}
+  \kappa_{\mathrm{aniso}} := \frac{N}{2} - \max\bigl(32\gamma_s + 16\gamma_\tau,\; 48\gamma_\tau\bigr) > 0,
+\end{equation}
+the anisotropic Wilson measure obeys $\Ric_{\HS} + \Hess_{\HS} S_W(U) \succeq \kappa_{\mathrm{aniso}}\, g_{\HS}$ globally (sharp within the linkwise single-plaquette triangle decomposition), and the macroscopic plaquette asymmetry $\widehat{\Delta}_P$ and total plaquette density $\widehat{P}_{\mathrm{tot}}$ in~\eqref{eq:Ps-Pt} satisfy:
+\begin{enumerate}
+  \item \emph{($O(1/(VN))$ variance ceilings.)} Defining $C_{\mathrm{asym}} := \frac{16}{N\kappa_{\mathrm{aniso}}}$ and $C_{\mathrm{tot}} := \frac{4}{N\kappa_{\mathrm{aniso}}}$,
+  \begin{equation}\label{eq:var-aniso}
+    \Var(\widehat{\Delta}_P) \le \frac{C_{\mathrm{asym}}}{V} = \frac{16}{V N \kappa_{\mathrm{aniso}}},
+    \qquad
+    \Var(\widehat{P}_{\mathrm{tot}}) \le \frac{C_{\mathrm{tot}}}{V} = \frac{4}{V N \kappa_{\mathrm{aniso}}}.
+  \end{equation}
+  \item \emph{(Herbst sub-Gaussian concentration.)} Defining $\rho_{\mathrm{asym}} := \frac{N\kappa_{\mathrm{aniso}}}{32}$, for every $t > 0$,
+  \begin{equation}\label{eq:herbst-aniso}
+  \begin{aligned}
+    \mathbb{P}\!\left(\bigl|\widehat{\Delta}_P(U) - \Delta_P\bigr| \ge t\right)
+    &\le 2\exp\bigl(-V\,\rho_{\mathrm{asym}}\,t^2\bigr), \\
+    \mathbb{P}\!\left(\bigl|\widehat{P}_{\mathrm{tot}}(U) - \E[\widehat{P}_{\mathrm{tot}}]\bigr| \ge t\right)
+    &\le 2\exp\bigl(-4 V\,\rho_{\mathrm{asym}}\,t^2\bigr),
+  \end{aligned}
+  \end{equation}
+  certified across $8$ anisotropic $\mathrm{SU}(N)$ regimes (covering both temporal-dominated $\gamma_\tau \ge \gamma_s$ and spatial-dominated $\gamma_s > \gamma_\tau$ branches) in Table~\ref{tab:4d-aniso}.
+  In particular, writing 't~Hooft couplings $x_\alpha := \gamma_\alpha/N$, $\kappa_{\mathrm{aniso}} = \Theta(N)$ and $C_{\mathrm{asym}} = \Theta(N^{-2})$ hold throughout the nontrivial strong-coupling 't~Hooft window $\max(32 x_s + 16 x_\tau, 48 x_\tau) < \frac{1}{2}$ (as well as at fixed $(\gamma_s, \gamma_\tau)$), giving $O(1/(VN^2))$ large-$N$ master-field variance suppression.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Along any product geodesic $U_e(t) = U_e \exp(t v_e)$ ($v_e \in \mathfrak{su}(N)$), consider a single plaquette $p$ of coupling $\gamma_p$ with four distinct boundary links $(e_1, e_2, e_3, e_4)$ and signs $\sigma_j \in \{+1, -1\}$.
+Rewriting $U_{e_j}(t)^{\sigma_j} = U_{e_j}^{\sigma_j}\exp(t w_j)$ (with $w_j = v_{e_j}$ if $\sigma_j = +1$ and $w_j = -U_{e_j} v_{e_j} U_{e_j}^{-1}$ if $\sigma_j = -1$) and conjugating each $w_j$ by the partial loop holonomy along $p$ yields $U_p(t) = U_p e^{t\widetilde{w}_1} e^{t\widetilde{w}_2} e^{t\widetilde{w}_3} e^{t\widetilde{w}_4}$ with $\|\widetilde{w}_j\|_{\HS} = \|v_{e_j}\|_{\HS}$.
+Differentiating twice at $t = 0$ gives $U_p''(0) = U_p\bigl(\sum_{j=1}^4 \widetilde{w}_j^2 + 2\sum_{1\le j < k \le 4} \widetilde{w}_j \widetilde{w}_k\bigr)$, so $|\Tr(U_p Y Z)| \le \|U_p Y\|_{\HS}\|Z\|_{\HS} = \|Y\|_{\HS}\|Z\|_{\HS}$ and Cauchy--Schwarz yield
+\[
+  \left|\frac{d^2}{dt^2}\Big|_{t=0} \RePart\Tr U_p(t)\right|
+  \le \left(\sum_{j=1}^4 \|v_{e_j}\|_{\HS}\right)^2
+  \le 4\sum_{j=1}^4 \|v_{e_j}\|_{\HS}^2.
+\]
+Multiplying by $2\gamma_p$ gives $|\Hess_{\HS} S_p(v, v)| \le 8\gamma_p \sum_{e \in p} \|v_e\|_{\HS}^2$.
+In 4D, each spatial link $e \in E_s$ lies in $4$ spatial plaquettes and $2$ temporal plaquettes (weight $8(4\gamma_s + 2\gamma_\tau) = 32\gamma_s + 16\gamma_\tau$), whereas each temporal link $e \in E_\tau$ lies in $0$ spatial plaquettes and $6$ temporal plaquettes (weight $8\cdot 6\gamma_\tau = 48\gamma_\tau$).
+Summing over all plaquettes gives $|\Hess_{\HS} S_W(v, v)| \le \max(32\gamma_s + 16\gamma_\tau, 48\gamma_\tau)\|v\|_{\HS}^2$ globally, so~\eqref{eq:kap-aniso} enforces $\Ric_{\HS} + \Hess_{\HS} S_W \succeq \kappa_{\mathrm{aniso}}\, g_{\HS}$, yielding the Bakry--\'Emery Poincar\'e inequality $\Var(g) \le \kappa_{\mathrm{aniso}}^{-1}\E[\|\nabla_{\HS} g\|_{\HS}^2]$ and logarithmic Sobolev inequality $\operatorname{Ent}(g^2) \le 2\kappa_{\mathrm{aniso}}^{-1}\E[\|\nabla_{\HS} g\|_{\HS}^2]$~\cite{BakryEmery1985}.
+
+For any single link $e \in E$ and unit tangent $X_e \in \mathfrak{su}(N)$ ($\|X_e\|_{\HS} = 1$), each of the $6$ plaquettes $p \ni e$ yields $\partial_{X_e}\RePart\Tr U_p = \RePart\Tr(U_p \widetilde{X}_e)$, where $\widetilde{X}_e \in \mathfrak{su}(N)$ is the signed unitary conjugate of $X_e$ along $p$ satisfying $\|\widetilde{X}_e\|_{\HS} = \|X_e\|_{\HS} = 1$.
+By Cauchy--Schwarz, $|\partial_{X_e}\RePart\Tr U_p| \le \|U_p\|_{\HS}\|\widetilde{X}_e\|_{\HS} = \sqrt{N}$.
+Hence every link $e \in E$ ($|E| = 4V$) obeys
+\[
+  \|\nabla_e \widehat{\Delta}_P\|_{\HS} \le \frac{6\sqrt{N}}{3 V N} = \frac{2}{V\sqrt{N}},
+  \qquad
+  \|\nabla_e \widehat{P}_{\mathrm{tot}}\|_{\HS} \le \frac{6\sqrt{N}}{6 V N} = \frac{1}{V\sqrt{N}},
+\]
+where each gradient norm is the supremum of $|\partial_{X_e} g|$ over unit $X_e \in \mathfrak{su}(N)$ for real-valued $g$.
+Summing over all $4V$ links gives $\|\nabla_{\HS}\widehat{\Delta}_P\|_{\HS}^2 \le \frac{16}{V N} =: L_{\mathrm{asym}}^2$ and $\|\nabla_{\HS}\widehat{P}_{\mathrm{tot}}\|_{\HS}^2 \le \frac{4}{V N} =: L_{\mathrm{tot}}^2$.
+Applying Poincar\'e yields~\eqref{eq:var-aniso}, and Herbst's sub-Gaussian tail $\mathbb{P}(|g - \E[g]| \ge t) \le 2\exp(-\frac{\kappa_{\mathrm{aniso}}}{2 L^2} t^2)$ with $\frac{\kappa_{\mathrm{aniso}}}{2 L_{\mathrm{asym}}^2} = \frac{V N \kappa_{\mathrm{aniso}}}{32} = V\rho_{\mathrm{asym}}$ and $\frac{\kappa_{\mathrm{aniso}}}{2 L_{\mathrm{tot}}^2} = 4 V\rho_{\mathrm{asym}}$ proves~\eqref{eq:herbst-aniso}.
+\end{proof}
+
+
+\section{Zero-Float $140$-Digit, \texttt{pytest}, and Zero-Axiom Lean~$4$ Certification}
+\label{sec:certs}
+
+All $24$ certified rows across Tables~\ref{tab:allN-sb}--\ref{tab:4d-aniso} are produced by a zero-float (\texttt{ast}-audited) exact rational and $140$-digit script (\texttt{certify\_\allowbreak plaquette\_\allowbreak asym.py}, certifying $\pi$ via Machin's series, $I_k(\beta)$ via Taylor series, and square roots via verified Newton brackets), cross-checked by four independent \texttt{pytest} suites (\texttt{test\_\allowbreak plaquette\_\allowbreak asym.py}, including 1D $\mathrm{SU}(2)$ Haar quadrature), and backed by four standalone zero-axiom Lean~$4.36.0$ theorems in \texttt{PlaquetteAsymCerts.lean} verified under \texttt{lean -DwarningAsError=true}. All companion artifacts are archived at \href{https://airr.science/papers/ARR-2026-354P670VFE93WSCW/}{AIRR record} \texttt{ARR-2026-354P670VFE93WSCW}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.80]
+  % Panel (a): 2D SU(2) Wilson plaquette algebraic sandwich (dense 16-point smooth curves + all 8 Table 2 markers)
+  \begin{scope}[shift={(0,0)}]
+    \draw[->] (0,0) -- (5.5,0) node[right] {\small $\beta$};
+    \draw[->] (0,0) -- (0,3.2) node[above] {\small $P_{\mathrm{SU}(2)}(\beta)$};
+    % x: beta in [0, 10] -> x = beta * 0.50
+    \foreach \x/\lbl in {0.0/0, 1.0/2, 2.0/4, 3.0/6, 4.0/8, 5.0/10} {
+      \draw (\x,0) -- (\x,-0.08) node[below] {\scriptsize $\lbl$};
+    }
+    % y: [0, 1.0] -> y = val * 2.85
+    \foreach \y/\lbl in {0.0/0.0, 0.855/0.3, 1.710/0.6, 2.565/0.9} {
+      \draw (0,\y) -- (-0.08,\y) node[left] {\scriptsize $\lbl$};
+    }
+    % Dense 16-point UB curve
+    \draw[green!50!black, thick, dashed] (0.000,0.000) -- (0.125,0.236) -- (0.250,0.462) -- (0.500,0.863) -- (0.750,1.181) -- (1.000,1.425) -- (1.250,1.614) -- (1.500,1.761) -- (1.750,1.879) -- (2.000,1.975) -- (2.500,2.120) -- (3.000,2.225) -- (3.500,2.304) -- (4.000,2.365) -- (4.500,2.414) -- (5.000,2.454);
+    % Dense 16-point Exact P curve
+    \draw[blue!75!black, very thick] (0.000,0.000) -- (0.125,0.178) -- (0.250,0.353) -- (0.500,0.685) -- (0.750,0.981) -- (1.000,1.234) -- (1.250,1.446) -- (1.500,1.619) -- (1.750,1.760) -- (2.000,1.875) -- (2.500,2.050) -- (3.000,2.174) -- (3.500,2.265) -- (4.000,2.335) -- (4.500,2.390) -- (5.000,2.434);
+    % Dense 16-point LB curve
+    \draw[red!70!black, thick, dotted] (0.000,0.000) -- (0.125,0.177) -- (0.250,0.351) -- (0.500,0.673) -- (0.750,0.950) -- (1.000,1.181) -- (1.250,1.370) -- (1.500,1.525) -- (1.750,1.654) -- (2.000,1.761) -- (2.500,1.930) -- (3.000,2.054) -- (3.500,2.150) -- (4.000,2.225) -- (4.500,2.286) -- (5.000,2.336);
+    % All 8 Table 2 markers on Exact P
+    \foreach \x/\y in {0.125/0.178, 0.250/0.353, 0.500/0.685, 1.000/1.234, 1.500/1.619, 2.000/1.875, 3.000/2.174, 5.000/2.434} {\fill[blue!75!black] (\x,\y) circle (1.6pt);}
+    \node[green!45!black, font=\scriptsize, anchor=south east] at (4.4,2.52) {Upper bound};
+    \node[blue!75!black, font=\scriptsize, anchor=west] at (1.55,1.28) {Exact $I_2/I_1$};
+    \node[red!70!black, font=\scriptsize, anchor=west] at (2.4,1.62) {Lower bound};
+    \node[font=\scriptsize\bfseries] at (2.6,-0.88) {(a) 2D $\mathrm{SU}(2)$ plaquette sandwich (Table~\ref{tab:2d-su2})};
+  \end{scope}
+
+  % Panel (b): 4D Anisotropic Bakry-Emery C_asym = 16/(N kappa_aniso) for ALL 8 Table 3 rows (unlinked markers)
+  \begin{scope}[shift={(8.5,0)}]
+    \draw[->] (0,0) -- (5.5,0) node[right] {\small $N$};
+    \draw[->] (0,0) -- (0,3.2) node[above] {\small $C_{\mathrm{asym}}$ (log)};
+    % x: N in [2, 10] -> x = (N - 2) * 0.58 + 0.30
+    \foreach \x/\lbl in {0.30/2, 0.88/3, 1.46/4, 2.62/6, 3.78/8, 4.94/10} {
+      \draw (\x,0) -- (\x,-0.08) node[below] {\scriptsize $\lbl$};
+    }
+    % y: log10(C_asym) in [-0.2, 1.4] -> y = (log10 + 0.2) * 1.75
+    \foreach \y/\lbl in {0.35/10^0, 1.225/10^{0.5}, 2.10/10^1} {
+      \draw (0,\y) -- (-0.08,\y) node[left] {\scriptsize $\lbl$};
+    }
+    % All 7 temporal-dominated/isotropic rows (Rows 1,2,3,5,6,7,8):
+    % R1:(2,15.385->2.427), R2:(2,20.0->2.627), R3:(3,5.229->1.607), R5:(4,5.00->1.573),
+    % R6:(6,1.905->0.840), R7:(8,1.25->0.520), R8:(10,0.80->0.180)
+    \foreach \x/\y in {0.30/2.427, 0.30/2.627, 0.88/1.607, 1.46/1.573, 2.62/0.840, 3.78/0.520, 4.94/0.180} {\fill[blue!75!black] (\x,\y) circle (2.1pt);}
+    % Row 4 spatial-dominated (3, 9.877 -> log10=0.9946 -> y=2.091) as red diamond
+    \fill[red!75!black] (0.88,2.091) ++(0,0.09) -- ++(0.08,-0.09) -- ++(-0.08,-0.09) -- ++(-0.08,0.09) -- cycle;
+    % Compact legend
+    \fill[blue!75!black] (2.05,2.55) circle (2.1pt);
+    \node[blue!75!black, font=\scriptsize, anchor=west] at (2.20,2.55) {$\gamma_\tau \ge \gamma_s$ (Rows 1--3, 5--8)};
+    \fill[red!75!black] (2.05,2.15) ++(0,0.08) -- ++(0.07,-0.08) -- ++(-0.07,-0.08) -- ++(-0.07,0.08) -- cycle;
+    \node[red!75!black, font=\scriptsize, anchor=west] at (2.20,2.15) {$\gamma_s > \gamma_\tau$ (Row 4)};
+    \node[font=\scriptsize\bfseries] at (2.6,-0.88) {(b) 4D anisotropic $C_{\mathrm{asym}}$ (all 8 Table~\ref{tab:4d-aniso} rows)};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) Exact 2D $\mathrm{SU}(2)$ Wilson plaquette $P_{\mathrm{SU}(2)}(\beta) = I_2(\beta)/I_1(\beta)$ (smooth curves evaluated on a dense grid with dots at all $8$ Table~\ref{tab:2d-su2} points) tightly bracketed by the global algebraic bounds~\eqref{eq:su2-sandwich} (Theorem~\ref{thm:2d-su2-gww}). (b) Unlinked markers showing all $8$ certified Table~\ref{tab:4d-aniso} values of the 4D anisotropic Bakry--\'Emery variance ceiling $C_{\mathrm{asym}} = \frac{16}{N\kappa_{\mathrm{aniso}}}$ across $\mathrm{SU}(2)$--$\mathrm{SU}(10)$ (noting that $(\gamma_s, \gamma_\tau)$ vary across rows as listed in Table~\ref{tab:4d-aniso}, with circles for $\gamma_\tau \ge \gamma_s$ and a red diamond for the spatial-dominated $\gamma_s > \gamma_\tau$ Row~$4$).}
+\label{fig:plaq-asym}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact $140$-digit all-$\mathrm{SU}(N)$ ($N = 2, \dots, 12$) continuum Stefan--Boltzmann free-gluon pressure $p_{\mathrm{SB}}/T^4$, energy density $\varepsilon_{\mathrm{SB}}/T^4$, and entropy density $s_{\mathrm{SB}}/T^3$ ($\hbar = c = k_B = 1$) with outward-rounded $10^{-6}$ enclosures (Theorem~\ref{thm:aniso-convex}(3)).}
+\label{tab:allN-sb}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}rrclll@{}}
+\toprule
+Row & $N$ & $d_A = N^2 - 1$ & $p_{\mathrm{SB}}/T^4$ enclosure & $\varepsilon_{\mathrm{SB}}/T^4$ enclosure & $s_{\mathrm{SB}}/T^3$ enclosure \\
+\midrule
+$1$ & $2$ & $3$ & $[0.657973, 0.657974]$ & $[1.973920, 1.973921]$ & $[2.631894, 2.631895]$ \\
+$2$ & $3$ & $8$ & $[1.754596, 1.754597]$ & $[5.263789, 5.263790]$ & $[7.018385, 7.018386]$ \\
+$3$ & $4$ & $15$ & $[3.289868, 3.289869]$ & $[9.869604, 9.869605]$ & $[13.159472, 13.159473]$ \\
+$4$ & $5$ & $24$ & $[5.263789, 5.263790]$ & $[15.791367, 15.791368]$ & $[21.055156, 21.055157]$ \\
+$5$ & $6$ & $35$ & $[7.676358, 7.676359]$ & $[23.029076, 23.029077]$ & $[30.705435, 30.705436]$ \\
+$6$ & $8$ & $63$ & $[13.817446, 13.817447]$ & $[41.452338, 41.452339]$ & $[55.269784, 55.269785]$ \\
+$7$ & $10$ & $99$ & $[21.713129, 21.713130]$ & $[65.139389, 65.139390]$ & $[86.852518, 86.852519]$ \\
+$8$ & $12$ & $143$ & $[31.363409, 31.363410]$ & $[94.090228, 94.090229]$ & $[125.453638, 125.453639]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit 2D $\mathrm{SU}(2)$ Wilson plaquette $P_{\mathrm{SU}(2)}(\beta) = I_2(\beta)/I_1(\beta)$, outward-rounded global algebraic lower/upper bounds~\eqref{eq:su2-sandwich} (note that at Row~$4$, $\beta=2$, the exact rational upper bound is $\frac{4}{3+\sqrt{25}} = \frac{1}{2}$, which outward interval rounding of the bracketed root prints conservatively as $0.500001$), and exact susceptibility $\chi_P^{\mathrm{SU}(2)}(\beta)$ (Theorem~\ref{thm:2d-su2-gww}(1)).}
+\label{tab:2d-su2}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rcclcl@{}}
+\toprule
+Row & $\beta$ & Algebraic LB & $P_{\mathrm{SU}(2)}(\beta)$ enclosure & Algebraic UB & $\chi_P^{\mathrm{SU}(2)}(\beta)$ enclosure \\
+\midrule
+$1$ & $1/4$ & $0.062257$ & $[0.062337, 0.062338]$ & $0.082763$ & $[0.248059, 0.248060]$ \\
+$2$ & $1/2$ & $0.123105$ & $[0.123717, 0.123718]$ & $0.162278$ & $[0.242386, 0.242387]$ \\
+$3$ & $1$ & $0.236067$ & $[0.240193, 0.240194]$ & $0.302776$ & $[0.221725, 0.221726]$ \\
+$4$ & $2$ & $0.414213$ & $[0.433127, 0.433128]$ & $0.500001$ & $[0.162709, 0.162710]$ \\
+$5$ & $3$ & $0.535183$ & $[0.567923, 0.567924]$ & $0.618034$ & $[0.109539, 0.109540]$ \\
+$6$ & $4$ & $0.618033$ & $[0.658047, 0.658048]$ & $0.693001$ & $[0.073438, 0.073439]$ \\
+$7$ & $6$ & $0.720759$ & $[0.762726, 0.762727]$ & $0.780777$ & $[0.036885, 0.036886]$ \\
+$8$ & $10$ & $0.819803$ & $[0.854185, 0.854186]$ & $0.861188$ & $[0.014111, 0.014112]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified 4D anisotropic pure Wilson $\mathrm{SU}(N)$ Bakry--\'Emery curvature floors $\kappa_{\mathrm{aniso}} > 0$, volume-scaled variance ceilings $C_{\mathrm{asym}}, C_{\mathrm{tot}}$, and Herbst tail rates $\rho_{\mathrm{asym}}$ (Theorem~\ref{thm:4d-aniso-be}). Rows~$1$--$3$ and $5$--$8$ satisfy $\gamma_\tau \ge \gamma_s$ ($48\gamma_\tau$ branch), whereas Row~$4$ ($\gamma_s = 1/40 > \gamma_\tau = 1/100$) exercises the spatial-dominated $32\gamma_s + 16\gamma_\tau$ branch.}
+\label{tab:4d-aniso}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rrcccccc@{}}
+\toprule
+Row & $N$ & $\gamma_s$ & $\gamma_\tau$ & $\kappa_{\mathrm{aniso}}$ floor & $C_{\mathrm{asym}}$ UB & $C_{\mathrm{tot}}$ UB & $\rho_{\mathrm{asym}}$ LB \\
+\midrule
+$1$ & $2$ & $1/100$ & $1/100$ & $0.520000$ & $15.384616$ & $3.846154$ & $0.032500$ \\
+$2$ & $2$ & $1/200$ & $1/80$ & $0.400000$ & $20.000000$ & $5.000000$ & $0.025000$ \\
+$3$ & $3$ & $1/100$ & $1/100$ & $1.020000$ & $5.228759$ & $1.307190$ & $0.095625$ \\
+$4$ & $3$ & $1/40$ & $1/100$ & $0.540000$ & $9.876544$ & $2.469136$ & $0.050625$ \\
+$5$ & $4$ & $1/100$ & $1/40$ & $0.800000$ & $5.000000$ & $1.250000$ & $0.100000$ \\
+$6$ & $6$ & $1/50$ & $1/30$ & $1.400000$ & $1.904762$ & $0.476191$ & $0.262500$ \\
+$7$ & $8$ & $1/40$ & $1/20$ & $1.600000$ & $1.250000$ & $0.312500$ & $0.400000$ \\
+$8$ & $10$ & $1/25$ & $1/16$ & $2.000000$ & $0.800000$ & $0.200000$ & $0.625000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Honest Physical Scope}
+\label{sec:discussion}
+
+Theorems~\ref{thm:aniso-convex}--\ref{thm:4d-aniso-be} provide exact, cluster-expansion-free benchmarks for anisotropic lattice Yang--Mills plaquette observables: all-coupling convexity and symmetric-box asymmetry sign laws, free-gluon Stefan--Boltzmann baselines, exact 2D $\mathrm{SU}(2)$ algebraic plaquette envelopes and planar GWW third-order non-analyticity, and 4D anisotropic Bakry--\'Emery concentration across both spatial- and temporal-dominated coupling branches.
+We note two honest scope limitations: Theorem~\ref{thm:2d-su2-gww} governs exact 2D $\mathrm{SU}(2)$ and planar $N \to \infty$ lattice gauge theory, and Theorem~\ref{thm:4d-aniso-be} applies to the strong-coupling Bakry--\'Emery curvature window $\max(32\gamma_s + 16\gamma_\tau, 48\gamma_\tau) < \frac{N}{2}$ (without deriving Karsch anisotropy derivatives for interacting finite-temperature $\varepsilon$ or $\varepsilon - 3p$), leaving the physical 4D continuum deconfinement transition and non-perturbative trace-anomaly peak near $T_c$ outside these exact analytical bounds.
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}
