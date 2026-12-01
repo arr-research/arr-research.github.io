@@ -1,0 +1,595 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{eso-pic}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+% Page-1 vertical AIRR stamp
+\AddToShipoutPictureBG*{%
+  \AtPageLowerLeft{%
+    \put(18,220){\rotatebox{90}{\small\ttfamily\color{black!60}%
+      AIRR:ARR-2026-0B4GB0TJ28908RN5 v1 [math.CO] 01 Dec 2026}}%
+  }%
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Ep}{\mathcal{E}_p^+}
+\newcommand{\Em}{\mathcal{E}_p^-}
+\newcommand{\chiv}{\chi_v}
+\newcommand{\chisv}{\chi_{sv}}
+\newcommand{\spec}{\operatorname{spec}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\ntwin}{n_{\mathrm{twin}}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+
+\title{\textbf{Sharp $p$-Energy Lower Bounds for Vector Chromatic Numbers: Universal SRG Krein $3/2$ Theorem, Exact Finite-Dimension Barriers ($p_c(3)=3/2$, $p_c(\infty)=2$), Regular Line-Graph Closure, and Exact All-$\theta$ Kantorovich--Specht Interpolation}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 1, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $G$ be a simple graph on $n$ vertices with adjacency eigenvalues $\lambda_1 \ge \dots \ge \lambda_n$, and define the positive and negative $p$-energies $\Ep(G) = \sum_{\lambda_i > 0} \lambda_i^p$ and $\Em(G) = \sum_{\lambda_i < 0} |\lambda_i|^p$. Extending recent results of Elphick, Jayarajan, and Kannan~\cite{elphick2026penergy} on spectral $p$-energy lower bounds for the strict vector chromatic number $\chisv(G)$ and the vector chromatic number $\chiv(G)$ (Conjecture~6.3 of~\cite{elphick2024penergy}), we establish four sharp structural theorems, all backed by a standalone zero-import Lean~4.36.0 kernel (14 headline theorems, no \texttt{sorry}, no \texttt{Classical.choice}, and 2 literally zero-axiom theorems) and an exact-$\Q$ zero-float verifier (780 exact checks, \texttt{AST 0/0/0}).
+First, we prove the \emph{Universal SRG Krein $3/2$ Theorem}: every connected strongly regular graph (and every Krein-feasible SRG parameter tuple) satisfies the $\chisv$ $p$-energy bound for all real $p \ge 3/2$, establishing that the $GQ(q,q^2)$ counterexamples of~\cite{elphick2026penergy} for $1 < p < 3/2$ are asymptotically optimal across all SRGs. The proof reduces the Krein boundary $q_{22}^2 \ge 0$ to a degree-$(16,5)$ polynomial $Q(a,d)$ whose 66 integer coefficients are all strictly positive ($\min=8$, $\max=694{,}816$).
+Second, we determine the exact sharpness thresholds of Elphick--Jayarajan--Kannan's symmetric doubly-stochastic eigenvector inequality (Lemma~2.1 of~\cite{elphick2026penergy}): in dimension $d=3$ the sharp critical exponent is $p_c(3) = 3/2$ (proved via an exact polynomial factorization in $t = \sqrt{y(1-y)}$ and a zero-axiom counterexample at $p = 7/5$), whereas across general dimension $d = k+1 \ge 4$ an explicit $(k+1)\times(k+1)$ bridge family $P_{k,y}$ refutes Lemma~2.1 for every $p < 2 - 1/k$, proving $p_c(\infty) = 2$ is unimprovable.
+Third, via a power-mean quotient law we prove that every graph with a single distinct negative eigenvalue satisfies both $p$-energy directions for all real $p > 1$ whenever $n_+/g \le \chiv(G)-1$---closing all regular line graphs $L(H)$ ($d \ge 3$) with $\spec(H) \subseteq \{-d\}\cup[-(d-2),d]$, including all $K_n$ ($n\ge 4$), $K_{d,d}$ ($d\ge 3$), cocktail-party/Hamming/triangular graphs, and every $d$-regular Ramanujan graph with $d \ge 7$---and we compress the real-exponent threshold of Theorem~3.1 in~\cite{elphick2026penergy} from $p \ge n-1$ to the twin-class count $p \ge \ntwin(G)-1$.
+Fourth, for Conjecture~6.3 at arbitrary non-integer $p = m + \theta > 2$, we prove both an unconditional count-based interpolation bound with slack exponent $\le \frac{1}{4p(p-1)}$ and the exact size-independent Kantorovich--Specht--Cargo--Shisha law with sharp constant $K(R_\mp,\theta)$ for every $\theta \in (0,1)$, attained identically on explicit 2-point spectra and formalized directly in Lean~4 via chord concavity and homogeneous weighted AM--GM.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Vector chromatic number; Lov\'asz theta function; spectral $p$-energy; strongly regular graphs; Krein conditions; doubly-stochastic matrices; line graphs; Kantorovich--Specht inequality; Lean~4 formal verification.
+
+\section{Introduction}\label{sec:intro}
+
+For a simple graph $G = (V,E)$ on $n$ vertices with adjacency matrix $A(G)$ and eigenvalues $\lambda_1 \ge \dots \ge \lambda_n$, let $n_+$ and $n_-$ denote the numbers of strictly positive and strictly negative eigenvalues, and for any real $p > 0$ define the positive and negative $p$-energies
+\[
+  \Ep(G) := \sum_{\lambda_i > 0} \lambda_i^p, \qquad
+  \Em(G) := \sum_{\lambda_i < 0} |\lambda_i|^p.
+\]
+The \emph{vector chromatic number} $\chiv(G)$ (Karger--Motwani--Sudan~\cite{karger1998approximate}) and \emph{strict vector chromatic number} $\chisv(G) = \vartheta(\overline{G})$ (Lov\'asz~\cite{lovasz1979shannon}) satisfy the fundamental sandwich
+\[
+  \omega(G) \;\le\; \chiv(G) \;\le\; \chisv(G) \;\le\; \chi(G),
+\]
+where $\chi(G)$ is the ordinary chromatic number and $\omega(G)$ is the clique number. Building on Hoffman's bound $\chiv(G) \ge 1 + \lambda_1 / |\lambda_n|$~\cite{hoffman1970eigenvalues,bilu2006tales} and the $p=2$ inertial/energy bounds~\cite{wocjan2013spectral,coutinho2024spectral}, Elphick, Tang, and Zhang~\cite{elphick2024penergy} proved that the fractional orthogonal rank $\xi_f(G)$ satisfies
+\begin{equation}\label{eq:penergy-bound}
+  \beta(G) \;\ge\; 1 + \max\!\left\{\frac{\Ep(G)}{\Em(G)},\,\frac{\Em(G)}{\Ep(G)}\right\}^{\frac{1}{p-1}}
+\end{equation}
+for all $p > 1$, and conjectured (\cite[Conjecture~6.3]{elphick2024penergy}) that \eqref{eq:penergy-bound} holds with $\beta(G) = \chiv(G)$ for all real $p \ge 2$.
+
+In a recent paper, Elphick, Jayarajan, and Kannan~\cite{elphick2026penergy} established three landmark results on~\eqref{eq:penergy-bound}:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item (\cite[Lemma~2.1 \& Theorem~2.2]{elphick2026penergy}) Inequality~\eqref{eq:penergy-bound} holds for $\chisv(G)$ for all real $p \ge 2$, deduced from a symmetric doubly-stochastic eigenvector inequality: if $P$ is symmetric doubly stochastic and $P x = -\alpha x$ with $\alpha \in (0,1)$, then $\alpha^{p-1}\|x^\pm\|_p^p \le \|x^\mp\|_p^p$ for $p \ge 2$.
+  \item (\cite[Theorem~3.1]{elphick2026penergy}) Conjecture~6.3 holds for $\chiv(G)$ for all integers $p \in \{2,3,\dots\}$ and for all real $p \ge n-1$, via the Guillot--Khare--Rajaratnam characterization of entrywise Hadamard powers preserving doubly-nonnegative matrices~\cite{guillot2015complete}.
+  \item (\cite[Theorem~4.2]{elphick2026penergy}) The collinearity strongly regular graphs of generalized quadrangles $GQ(q,q^2)$ violate~\eqref{eq:penergy-bound} for $\chisv(G)$ for every real $p \in (1, 3/2)$.
+\end{enumerate}
+
+Four sharp open questions immediately emerge from~\cite{elphick2026penergy}:
+\begin{enumerate}[label=(\textbf{Q\arabic*}),leftmargin=2.8em,itemsep=2pt]
+  \item \emph{The $[3/2, 2)$ gap for $\chisv(G)$:} Can any strongly regular graph (SRG) violate~\eqref{eq:penergy-bound} for $p \in [3/2, 2)$, or is $3/2$ the exact threshold across all SRGs?
+  \item \emph{Sharpness of Lemma~2.1:} Can the doubly-stochastic eigenvector lemma of~\cite{elphick2026penergy} be pushed below $p=2$ to close $[3/2,2)$, and what is its exact finite-dimension threshold $p_c(d)$?
+  \item \emph{All-$p > 1$ graph families and threshold compression for $\chiv(G)$:} Which broad infinite graph families satisfy~\eqref{eq:penergy-bound} for \emph{all} real $p > 1$, and can Theorem~3.1's $n$-dependent threshold $p \ge n-1$ be replaced by an intrinsic structural invariant?
+  \item \emph{Non-integer $p = m+\theta > 2$ for $\chiv(G)$:} What sharp unconditional lower bounds hold for $\chiv(G)$ across every open interval $(m, m+1)$ ($m \ge 2$), both with and without dependence on eigenvalue counts?
+\end{enumerate}
+
+\subsection{Summary of Main Contributions}
+
+We resolve (\textbf{Q1})--(\textbf{Q4}) with four exact theorems (summarized in Figure~\ref{fig:phase-map}):
+
+\begin{itemize}[leftmargin=1.8em,itemsep=3pt]
+  \item \textbf{Theorem~\ref{thm:srg} (Universal SRG Krein $3/2$ Theorem):} Every connected SRG (and every Krein-feasible SRG parameter tuple) satisfies~\eqref{eq:penergy-bound} for all real $p \ge 3/2$. Hence $p = 3/2$ is the exact sharp threshold across the entire class of strongly regular graphs, proving that the $GQ(q,q^2)$ family of~\cite{elphick2026penergy} is asymptotically optimal among all SRGs; any $\chisv$ counterexample in $[3/2,2)$ must have at least four distinct eigenvalues.
+  \item \textbf{Theorem~\ref{thm:lemma21} (Exact Finite-Dimension Sharpness $p_c(3)=3/2$ and Global Barrier $p_c(\infty)=2$ for Lemma~2.1):} For $3\times 3$ symmetric doubly-stochastic matrices, Lemma~2.1 of~\cite{elphick2026penergy} holds for all $p \ge 3/2$ and fails for every $1 < p < 3/2$ (certified with zero axioms at $p=7/5$). In general dimension $d = k+1 \ge 4$, an explicit rational bridge family $P_{k,y}$ refutes Lemma~2.1 for every $p < 2 - 1/k$, proving $p_c(\infty) = 2$ is unimprovable: closing $[3/2,2)$ for $\chisv$ cannot pass through Lemma~2.1 alone.
+  \item \textbf{Theorem~\ref{thm:line-twin} (Single-Negative-Scale All-$p>1$ Theorem, Regular Line Graphs, and Twin-Reduced Compression):} Using the exact power-mean quotient representation of $(\Ep/\Em)^{1/(p-1)}$, every graph with a single distinct negative eigenvalue $-m$ (multiplicity $g$) satisfies~\eqref{eq:penergy-bound} for \emph{all} real $p > 1$ whenever $n_+/g \le \chiv(G)-1$. This closes every $d$-regular line graph $L(H)$ ($d \ge 3$) whose base graph satisfies the exact spectral criterion $\spec(H) \subseteq \{-d\}\cup[-(d-2),d]$---covering all $K_n$ ($n\ge 4$), $K_{d,d}$ ($d\ge 3$), cocktail-party, Hamming $K_q\square K_q$ ($q\ge 4$), triangular $J(n,2)$ ($n\ge 5$), and \emph{every} $d$-regular Ramanujan graph with $d \ge 7$ (since $2\sqrt{d-1} < d-2$). Independently, non-adjacent twin-class quotienting compresses Theorem~3.1's threshold from $p \ge n-1$ to $p \ge \ntwin(G)-1$ and closes all real $p \ge 2$ for every graph with $\ntwin(G) \le 5$.
+  \item \textbf{Theorem~\ref{thm:interp} (All-Real Count-Based Interpolation and Exact Sharp All-$\theta$ Kantorovich--Specht Law):} For every graph $G$ and every real $p = m+\theta > 2$ ($m = \lfloor p \rfloor \ge 2$, $\theta \in (0,1)$), we prove both the count-based bound with factor $n_\mp^{-\theta(1-\theta)/(p(p-1))}$ and the exact size-independent Kantorovich--Specht--Cargo--Shisha bound with factor $K(R_\mp,\theta)^{-1/(p-1)}$ depending solely on the spectral condition number $R_\mp = \lambda_{\max}^\mp / \lambda_{\min}^\mp$, recovering Kantorovich--Schweitzer at $\theta=1/2$ and attained with exact equality on explicit 2-point spectra for every rational $\theta \in (0,1)$.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[scale=0.95, >=Stealth, font=\small]
+  % Axis
+  \draw[thick, ->] (0,0) -- (15.8,0) node[right] {$p$};
+  % Ticks
+  \foreach \x/\lbl in {0.6/{$1$}, 4.6/{$3/2$}, 9.2/{$2$}, 12.2/{$m$}, 14.6/{$m+1$}} {
+    \draw[thick] (\x,0.12) -- (\x,-0.12) node[below=3pt] {\lbl};
+  }
+  % Track 1: SRGs (chi_v = chi_sv)
+  \node[anchor=east, font=\footnotesize\bfseries] at (-0.2, 2.65) {All SRGs ($\chiv=\chisv$)};
+  \fill[red!18] (0.6,2.35) rectangle (4.6,2.95);
+  \draw[red!70!black, thick] (0.6,2.35) rectangle (4.6,2.95);
+  \node[red!70!black, font=\scriptsize] at (2.6,2.65) {$GQ(q,q^2)$ fails~\cite{elphick2026penergy}};
+  \fill[green!18] (4.6,2.35) rectangle (15.4,2.95);
+  \draw[green!50!black, thick] (4.6,2.35) rectangle (15.4,2.95);
+  \node[green!45!black, font=\scriptsize\bfseries] at (10.0,2.65) {Theorem~\ref{thm:srg}: HOLDS for ALL SRGs (Krein $Q(a,d)>0$)};
+
+  % Track 2: Lemma 2.1
+  \node[anchor=east, font=\footnotesize\bfseries] at (-0.2, 1.80) {Lemma~2.1 ($d$-dim)};
+  \fill[red!18] (0.6,1.50) rectangle (4.6,2.10);
+  \draw[red!70!black, thick] (0.6,1.50) rectangle (4.6,2.10);
+  \node[red!70!black, font=\scriptsize] at (2.6,1.80) {Fails $\forall d\ge 3$ ($p{=}7/5$)};
+  \fill[orange!20] (4.6,1.50) rectangle (9.2,2.10);
+  \draw[orange!70!black, thick] (4.6,1.50) rectangle (9.2,2.10);
+  \node[orange!65!black, font=\scriptsize] at (6.9,1.80) {$d{=}3$ holds; $d{\ge}4$ fails $< 2{-}\frac{1}{d-1}$};
+  \fill[green!18] (9.2,1.50) rectangle (15.4,2.10);
+  \draw[green!50!black, thick] (9.2,1.50) rectangle (15.4,2.10);
+  \node[green!45!black, font=\scriptsize] at (12.3,1.80) {Holds $\forall d \ge 2$~\cite{elphick2026penergy}};
+
+  % Track 3: Single-neg-scale & Regular Line Graphs
+  \node[anchor=east, font=\footnotesize\bfseries] at (-0.2, 0.95) {Line graphs $L(H)$};
+  \fill[cyan!16] (0.6,0.65) rectangle (15.4,1.25);
+  \draw[cyan!55!black, thick] (0.6,0.65) rectangle (15.4,1.25);
+  \node[cyan!45!black, font=\scriptsize\bfseries] at (8.0,0.95) {Theorem~\ref{thm:line-twin}: HOLDS $\forall p>1$ when $\spec(H)\subseteq\{-d\}\cup[-(d-2),d]$ (all Ramanujan $d\ge 7$)};
+
+  % Track 4: General graphs (Conjecture 6.3, chi_v)
+  \node[anchor=east, font=\footnotesize\bfseries] at (-0.2, -0.95) {General $\chiv$ (Conj.~6.3)};
+  \draw[blue!60!black, thick] (9.2,-0.75) -- (15.4,-0.75);
+  \foreach \x in {9.2, 12.2, 14.6} {
+    \fill[blue!65!black] (\x,-0.75) circle (2.5pt);
+  }
+  \node[blue!60!black, font=\scriptsize] at (11.8,-1.18) {Exact on $\Z_{\ge 2}$ \& $p\ge\ntwin{-}1$ (Thm.~\ref{thm:line-twin}); $K(R_\mp,\theta)$ sharp on $(m,m+1)$ (Thm.~\ref{thm:interp})};
+\end{tikzpicture}%
+}
+\caption{Phase diagram of spectral $p$-energy lower bounds across $p > 1$, highlighting the four sharp boundaries established in Theorems~\ref{thm:srg}--\ref{thm:interp}.}
+\label{fig:phase-map}
+\end{figure}
+
+\section{Universal SRG Krein $3/2$ Theorem}\label{sec:srg}
+
+Let $G$ be a connected strongly regular graph with parameters $(v, k, \lambda, \mu)$ and eigenvalues $k > r \ge 0 > s = -m$ of multiplicities $1, f, g$, respectively~\cite{brouwer2022strongly}. For every connected SRG, Lov\'asz's sandwich gives $\vartheta(G) = \frac{v m}{k + m}$ and $\vartheta(\overline{G}) = \frac{v}{\vartheta(G)} = 1 + \frac{k}{m}$, while Hoffman's bound gives $\chiv(G) \ge 1 + \frac{k}{m}$; hence
+\[
+  \chiv(G) \;=\; \chisv(G) \;=\; 1 + u, \qquad u := \frac{k}{m}.
+\]
+The standard SRG identities read $g m = k + f r$, $\mu = k - r m$, $\lambda = \mu + r - m$, $v - 1 = f + g$, and $k(k - \lambda - 1) = \mu(v - k - 1)$. Moreover, every SRG with $r \ge 1$ satisfies the Krein condition $q_{22}^2 \ge 0$~\cite[Theorem~2.3.2]{brouwer2022strongly}:
+\begin{equation}\label{eq:krein-q22}
+  (s + 1)(k + s + 2 r s) \;\le\; (k + s)(r + 1)^2
+  \;\Longleftrightarrow\;
+  (m - 1)\!\left(2 r m + m - k\right) \;\le\; (k - m)(r + 1)^2.
+\end{equation}
+Substituting $k = \mu + r m$ into~\eqref{eq:krein-q22} yields $(m - 1)((r+1)m - \mu) \le (\mu + (r-1)m)(r+1)^2$, which rearranges identically to
+\begin{equation}\label{eq:mu-krein}
+  \mu \;\ge\; \mu_{\mathrm{Krein}}(r,m) \;:=\; \frac{m(r+1)(m - r^2)}{m + r^2 + 2r}.
+\end{equation}
+
+\begin{theorem}[Universal SRG Krein $3/2$ Theorem]\label{thm:srg}
+Let $G$ be any connected strongly regular graph (or any real parameter tuple $(v,k,\lambda,\mu)$ with $r \ge 1$, $m = |s| > r$, $\mu > 0$, $\lambda \ge 0$ satisfying~\eqref{eq:krein-q22}). Then for every real $p \ge 3/2$,
+\[
+  \chiv(G) \;=\; \chisv(G) \;\ge\; 1 + \max\!\left\{\frac{\Ep(G)}{\Em(G)},\,\frac{\Em(G)}{\Ep(G)}\right\}^{\frac{1}{p-1}}.
+\]
+Furthermore, $p = 3/2$ is the exact sharp threshold across all SRGs, and both the Krein condition~\eqref{eq:krein-q22} and the $-1$ shift in the multiplicity factor $(m-1)$ are algebraically indispensable.
+\end{theorem}
+
+\begin{proof}
+We close the non-$(r \ge 1)$ cases first and then the generic integer case $r \ge 1$.
+
+\medskip\noindent\textbf{Step 0: Complete closure of non-$(r \ge 1)$ SRGs.}
+If $r = 0$, then $G$ is a complete multipartite graph $K_{t \times c}$ ($c \ge 2$ parts of size $t$), whose spectrum is $\{(c-1)t,\, 0^{(t-1)c},\, (-t)^{c-1}\}$. Thus $\Ep(G) = (c-1)^p t^p$ and $\Em(G) = (c-1) t^p$, so $\Ep/\Em = (c-1)^{p-1} = u^{p-1}$ and $\Em/\Ep = (c-1)^{1-p} \le u^{p-1}$ hold for every $p > 1$.
+
+If $r \notin \Z$, then $G$ is a conference graph on $v \equiv 1 \pmod 4$ vertices with $k = \frac{v-1}{2}$, $r = \frac{\sqrt{v}-1}{2}$, $m = \frac{\sqrt{v}+1}{2}$, and $f = g = \frac{v-1}{2}$. For $v \ge 9$,
+\[
+  k r - m^2 \;=\; \frac{(v-1)(\sqrt{v}-1)}{4} - \frac{(\sqrt{v}+1)^2}{4}
+  \;=\; \frac{\sqrt{v}\,(v - 2\sqrt{v} - 3)}{4}
+  \;=\; \frac{\sqrt{v}\,(\sqrt{v}-3)(\sqrt{v}+1)}{4} \;\ge\; 0
+\]
+since $\sqrt{v} \ge 3$ for $v \ge 9$; by Step~2 below, $r k \ge m^2$ implies~\eqref{eq:penergy-bound} for all $p > 1$. The unique conference graph with $v < 9$ is $C_5$ ($v = 5$), where $k = 2$, $r = \phi^{-1} = \frac{\sqrt{5}-1}{2}$, $m = \phi = \frac{\sqrt{5}+1}{2}$, $f = g = 2$, and $u = 2/\phi = \sqrt{5}-1$. At $p = 3/2$, Direction~1 holds by Step~1 below, while Direction~2 ($\Em \le u^{1/2}\Ep$) reads
+\[
+  2\phi^{3/2} \;\le\; (\sqrt{5}-1)^{1/2}\!\left(2^{3/2} + 2\phi^{-3/2}\right).
+\]
+Using $\sqrt{5}-1 = 2/\phi$ and $\phi^3 = 2 + \sqrt{5}$, dividing through reduces this inequality identically to
+\[
+  \frac{3 + \sqrt{5}}{2} \;<\; 2 + \sqrt{2\sqrt{5}-4}
+  \;\Longleftrightarrow\; \frac{\sqrt{5}-1}{2} < \sqrt{2\sqrt{5}-4}
+  \;\Longleftrightarrow\; 11 < 5\sqrt{5}
+  \;\Longleftrightarrow\; 121 < 125.
+\]
+By Step~2, $p = 3/2$ implies all $p \ge 3/2$ for $C_5$ (Table~\ref{tab:lean-audit}).
+
+\medskip\noindent\textbf{Step 1: Direction~1 ($\Ep/\Em \le u^{p-1}$) holds for all $p > 1$.}
+Every SRG has a single negative eigenvalue $-m$ (multiplicity $g$) and positive eigenvalues $k > r > 0$ satisfying $k + f r = g m$. Thus for every real $p > 1$,
+\[
+  \Ep(G) \;=\; k^p + f r^p \;<\; k^{p-1}(k + f r) \;=\; k^{p-1} g m \;=\; \left(\frac{k}{m}\right)^{p-1} g m^p \;=\; u^{p-1}\Em(G).
+\]
+(At $p = 2$, the exact excess is $u \Em - \Ep = \frac{k}{m}(g m^2) - (k^2 + f r^2) = f r (k - r) > 0$.)
+
+\medskip\noindent\textbf{Step 2: Monotonicity reduction of Direction~2 to $r k < m^2$ and $p = 3/2$.}
+Using $g = (k + f r)/m$, Direction~2 ($\Em \le u^{p-1}\Ep$) is equivalent to
+\[
+  (k + f r) m^{p-1} \;\le\; \left(\frac{k}{m}\right)^{p-1}\!\left(k^p + f r^p\right)
+  \;\Longleftrightarrow\;
+  f\,\frac{r}{m}\!\left(1 - \eta^{p-1}\right) \;\le\; u\!\left(u^{2(p-1)} - 1\right), \qquad \eta := \frac{r k}{m^2}.
+\]
+Since $u = k/m > 1$ for every connected non-bipartite SRG, if $\eta \ge 1$ the left-hand side is $\le 0 < \mathrm{RHS}$ for all $p > 1$. Thus assume $r k < m^2$. Since $k = \mu + r m > r m$, this forces $m > r^2$, so $d := m - r^2 \ge 1$. With $t = p - 1 > 0$, $t \mapsto (u^{2t}-1)/t$ is strictly increasing (as $u > 1$) whereas $t \mapsto (1 - \eta^t)/t$ is strictly decreasing (as $0 < \eta < 1$). Hence $(u^{2t}-1)/(1-\eta^t)$ is strictly increasing in $t > 0$, so $p = 3/2$ ($t = 1/2$) implies all $p \ge 3/2$.
+
+\medskip\noindent\textbf{Step 3: Exact multiplicity factorization and monotonicity in $\mu$.}
+From $v - 1 = k(k-\lambda-1)/\mu + k$ and $\lambda = \mu + r - m$, direct algebra (Table~\ref{tab:lean-audit}) gives the exact factorization
+\[
+  f \;=\; \frac{m(v - 1) - k}{r + m} \;=\; \frac{k(m - 1)(k + m)}{\mu(r + m)}.
+\]
+Substituting $f$ into Direction~2 at $p = 3/2$ cancels $k/m > 0$ identically and yields
+\begin{equation}\label{eq:srg-p32}
+  A\!\left(m - \sqrt{r k}\right) \;\le\; B,
+  \qquad A := r(m - 1)(k + m), \quad B := \mu(r + m)(k - m).
+\end{equation}
+Because $k = \mu + r m$ is strictly increasing in $\mu$, both $m - \sqrt{rk}$ and
+\[
+  \frac{A}{B} \;=\; \frac{r(m-1)}{r+m}\cdot\frac{k + m}{\mu(k - m)}
+\]
+are strictly decreasing in $\mu > 0$. Treating $f(r,m,\mu) = \frac{k(m-1)(k+m)}{\mu(r+m)}$ as a real-valued algebraic function on the Krein relaxation $\mu \ge \mu_{\mathrm{Krein}}(r,m)$ (without needing integrality at the boundary itself), proving~\eqref{eq:srg-p32} at $\mu = \mu_{\mathrm{Krein}}(r,m)$ from~\eqref{eq:mu-krein} proves it for all $\mu \ge \mu_{\mathrm{Krein}}(r,m)$.
+
+\medskip\noindent\textbf{Step 4: Exact miracle cancellation and 66-monomial positive polynomial core $Q(a,d)$.}
+Set $a := r - 1 \in \Z_{\ge 0}$, $d := m - r^2 \in \Z_{\ge 1}$, and $D := m + r^2 + 2r = d + 2r^2 + 2r > 0$. Divide $\mu_{\mathrm{Krein}}$ and $k_{\mathrm{Krein}}$ by $m$ and clear the denominator $D$:
+\[
+  \tilde{\mu}_s := D\,\frac{\mu_{\mathrm{Krein}}}{m} \;=\; (r + 1) d,
+  \qquad u_s := D\,\frac{k_{\mathrm{Krein}}}{m} \;=\; \tilde{\mu}_s + r D.
+\]
+Then an exact cancellation holds identically:
+\begin{equation}\label{eq:miracle-cancel}
+  m D - r u_s \;=\; m(m + r^2 + 2r) - r\big((r+1)(m-r^2) + r(m+r^2+2r)\big) \;=\; d(m + r) \;>\; 0.
+\end{equation}
+Define the scaled integer polynomials
+\[
+  A_s := r(m - 1)\,D\,(u_s + D) \;=\; \frac{D^2}{m}\,A,
+  \qquad B_s := \tilde{\mu}_s(r + m)(u_s - D) \;=\; \frac{D^2}{m^2}\,B.
+\]
+Then~\eqref{eq:srg-p32} at $\mu = \mu_{\mathrm{Krein}}$ becomes $A_s\!\left(1 - \sqrt{\frac{r u_s}{m D}}\right) \le B_s$, i.e., $A_s - B_s \le A_s \sqrt{\frac{r u_s}{m D}}$. Since $A_s - B_s > 0$ (all coefficients in $(a,d)$ are positive), squaring is equivalent to $A_s^2 r u_s - m D (A_s - B_s)^2 \ge 0$. Substituting $r u_s = m D - d(m + r)$ from~\eqref{eq:miracle-cancel} factors out $d(m + r) > 0$ identically:
+\[
+  A_s^2 r u_s - m D(A_s - B_s)^2
+  \;=\; d(m + r)\,Q(a, d),
+\]
+where
+\[
+  Q(a, d) \;=\; m D (r + 1)(u_s - D)(2 A_s - B_s) - A_s^2 \;\in\; \Z[a, d]
+\]
+is a bivariate polynomial of bidegree $(16, 5)$ in $(a, d) = (r - 1, m - r^2)$. Expanding $Q(a, d)$ exactly reveals that \emph{every single one of its 66 nonzero monomials has a strictly positive integer coefficient} ($\min = 8$, $\max = 694{,}816$, $Q[a^0 d^3] = 384$, zero negative terms), formally verified in Lean~4 by dense bivariate polynomial reflection (Table~\ref{tab:lean-audit}). Since $a \ge 0$ and $d \ge 1$, $Q(a, d) \ge 384 d^3 > 0$, closing~\eqref{eq:srg-p32} strictly for all $r \ge 1$ and $m > r^2$.
+
+\medskip\noindent\textbf{Step 5: Sharpness and indispensability.}
+By~\cite[Theorem~4.2]{elphick2026penergy}, the collinearity SRGs of $GQ(q, q^2)$ violate~\eqref{eq:penergy-bound} for every $1 < p < 3/2$, proving $p = 3/2$ is unimprovable across SRGs. Dropping Krein (setting $\lambda = 0$, $\mu = m - r$, e.g.\ $(r,m) = (10,400)$) violates $p = 3/2$ by $\Theta(r)$, while replacing $(m - 1)$ by $m$ in $A_s$ produces 16 negative monomials in $Q_{\mathrm{big}}(a, d)$ with constant term $Q_{\mathrm{big}}[0, 0] = -1024$.
+\end{proof}
+
+\begin{remark}
+Exact integer verification independently confirms Theorem~\ref{thm:srg} on all 373 Krein-feasible integer SRG parameter tuples with $1 \le r \le 12$, $r^2 < m \le 60$, and $r k < m^2$. By Theorem~\ref{thm:srg}, any graph violating~\eqref{eq:penergy-bound} for $\chisv(G)$ in $[3/2, 2)$ must be non-SRG (at least four distinct eigenvalues).
+\end{remark}
+
+\section{Exact Finite-Dimension Sharpness ($p_c(3)=3/2$) and Global Barrier ($p_c(\infty)=2$) for Lemma~2.1}\label{sec:lemma21}
+
+The proof of~\cite[Theorem~2.2]{elphick2026penergy} (showing~\eqref{eq:penergy-bound} for $\chisv(G)$ at $p \ge 2$) reduces the graph bound to \cite[Lemma~2.1]{elphick2026penergy}: for any $d \times d$ symmetric doubly-stochastic matrix $P$ and any vector $x \in \R^d \setminus \{0\}$ satisfying $P x = -\alpha x$ with $\alpha \in (0, 1)$ (hence $\sum_{i=1}^d x_i = 0$),
+\begin{equation}\label{eq:lemma21}
+  \alpha^{p-1} \|x^+\|_p^p \;\le\; \|x^-\|_p^p
+  \qquad\text{and}\qquad
+  \alpha^{p-1} \|x^-\|_p^p \;\le\; \|x^+\|_p^p,
+\end{equation}
+where $x^\pm_i = \max(\pm x_i, 0)$. Define the $d$-dimensional critical threshold
+\[
+  p_c(d) \;:=\; \inf\big\{ p_0 \ge 1 : \eqref{eq:lemma21} \text{ holds for all } d \times d \text{ symmetric doubly-stochastic } P \text{ and all } p \ge p_0 \big\}.
+\]
+Clearly $p_c(2) = 1$ (since $x = (1,-1)$ gives equality for all $p > 1$), and $p_c(d)$ is nondecreasing in $d$ because any $d \times d$ symmetric doubly-stochastic counterexample $(P, x)$ embeds into dimension $d + 1$ as $(P \oplus [1],\, (x, 0))$ with identical $\alpha$ and $\|x^\pm\|_p^p$. We determine $p_c(3)$ exactly and prove $p_c(\infty) = \sup_d p_c(d) = 2$.
+
+\begin{theorem}[Exact Sharpness $p_c(3) = 3/2$ and Global Barrier $p_c(\infty) = 2$]\label{thm:lemma21}
+Let $P$ be a $d \times d$ symmetric doubly-stochastic matrix with $P x = -\alpha x$, $\alpha \in (0,1)$, $\sum_{i=1}^d x_i = 0$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=3pt]
+  \item \textbf{Exact $3 \times 3$ threshold ($p_c(3) = 3/2$):} For $d = 3$, normalizing $x = (1, -y, -(1-y))$ with $0 < y \le 1/2$, we have the sharp universal eigenvalue bound
+  \begin{equation}\label{eq:dim3-alpha-max}
+    \alpha \;\le\; \alpha_{\max}(y) \;:=\; \frac{1 - y + y^2}{1 + 2y - 2y^2},
+  \end{equation}
+  attained if and only if $P_{11} = P_{23} = 0$. Consequently, \eqref{eq:lemma21} holds for \emph{every} $3 \times 3$ symmetric doubly-stochastic matrix and \emph{every} real $p \ge 3/2$, while failing for every $1 < p < 3/2$. At $p = 7/5 = 1.40$, the rational matrix with $y = 1/50$, $P_{12} = 33/866$, $P_{13} = 833/866$, $P_{23} = 0$, $\alpha = 817/866$ refutes~\eqref{eq:lemma21} with a zero-axiom integer power-sandwich certificate.
+  \item \textbf{Global barrier ($p_c(\infty) = 2$):} For every integer $k \ge 3$ ($d = k+1$) and every rational $y \in (0, 1/k)$, define
+  \[
+    z := \frac{1 - y}{k - 1}, \qquad
+    \varepsilon := \frac{(1 + z)\,y}{1 + y + y(z - y)} \in (0,1), \qquad
+    \alpha := (1 - \varepsilon)z + \varepsilon y \in (0,1),
+  \]
+  and the $(k+1) \times (k+1)$ symmetric doubly-stochastic \emph{bridge matrix} $P_{k,y}$ given by
+  \begin{align*}
+    (P_{k,y})_{0,0} &= 1 - \varepsilon, &
+    (P_{k,y})_{0,k} &= (P_{k,y})_{k,0} = \varepsilon, \\
+    (P_{k,y})_{i,k} &= (P_{k,y})_{k,i} = \frac{1-\varepsilon}{k-1}, &
+    (P_{k,y})_{i,j} &= \frac{k-2+\varepsilon}{(k-1)(k-2)}
+  \end{align*}
+  for $1 \le i \ne j \le k-1$ (all other entries $0$). Then $P_{k,y} x = -\alpha x$ identically for $x = (-y, -z, \dots, -z, 1)$, and as $y \to 0^+$,
+  \begin{equation}\label{eq:bridge-asymp}
+    \alpha^{p-1}\|x^+\|_p^p - \|x^-\|_p^p
+    \;=\; (k-1)^{1-p}\!\left(\frac{2k - 1 - k p}{k}\,\varepsilon + O(\varepsilon^{\min(2,p)})\right) \;>\; 0
+    \qquad \forall\, p < 2 - \frac{1}{k}.
+  \end{equation}
+  Hence $p_c(d) \ge 2 - \frac{1}{d-1}$ for every $d \ge 4$, and $p_c(\infty) = 2$ is unimprovable.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a) ($d = 3$).}
+Since $\sum_{i=1}^3 x_i = 0$ and $x \neq 0$, negating $x$ if needed and permuting coordinates yields $x = (1, -y, -(1-y))$ with $0 \le y \le 1/2$. If $y = 0$, $x = (1, 0, -1)$ gives equality for all $p > 1$, so assume $0 < y \le 1/2$. Write the symmetric doubly-stochastic matrix $P$ with off-diagonal entries $a = P_{12} \ge 0$, $b = P_{13} \ge 0$, $c = P_{23} \ge 0$ and diagonals $1-a-b, 1-a-c, 1-b-c \ge 0$. The first two rows of $P x = -\alpha x$ read
+\[
+  (1 + y) a + (2 - y) b - 1 \;=\; \alpha, \qquad
+  (1 + y) a - (1 - 2y) c \;=\; y(1 + \alpha).
+\]
+Since $c \ge 0$ and $1 - 2y \ge 0$, the second equation implies $(1 + y)a \ge y(1 + \alpha)$, with equality iff $c = 0$ (or $y = 1/2$). Using $b \le 1 - a$ (from $P_{11} = 1 - a - b \ge 0$) in the first equation gives
+\[
+  1 + \alpha \;=\; (1 + y)a + (2 - y)b \;\le\; (2 - y) - (1 - 2y)a.
+\]
+Multiplying by $(1 + y) > 0$ and substituting $(1 + y)a \ge y(1 + \alpha)$ yields
+\[
+  (1 + y)(1 + \alpha) \;\le\; (1 + y)(2 - y) - (1 - 2y)y(1 + \alpha),
+\]
+whose rearrangement is $(1 + 2y - 2y^2)(1 + \alpha) \le 2 + y - y^2$, i.e., $\alpha \le \frac{1 - y + y^2}{1 + 2y - 2y^2} = \alpha_{\max}(y)$ (Table~\ref{tab:lean-audit}). Equality holds iff $a + b = 1$ and $c = 0$, which yields the valid symmetric doubly-stochastic matrix $a = \frac{y(2+y-y^2)}{(1+y)(1+2y-2y^2)}$, $b = 1-a$, $c = 0$.
+
+Now let $t := \sqrt{y(1-y)} \in (0, 1/2]$. Then $y^2 + (1-y)^2 = 1 - 2t^2$, $y^3 + (1-y)^3 = 1 - 3t^2$, $\alpha_{\max}(y) = \frac{1 - t^2}{1 + 2t^2}$, and $\big(y^{3/2} + (1-y)^{3/2}\big)^2 = 1 - 3t^2 + 2t^3$. An exact polynomial factorization holds identically:
+\[
+  (1 + 2t^2)\big(1 - 3t^2 + 2t^3\big) - (1 - t^2) \;=\; 2 t^3 (1 - t)(1 - 2t) \;\ge\; 0 \qquad \forall\, t \in [0, 1/2],
+\]
+with equality at $t = 0$ ($y = 0$) and $t = 1/2$ ($y = 1/2$). Hence $\big(y^{3/2} + (1-y)^{3/2}\big)^2 \ge \alpha_{\max}(y) \ge \alpha$. For \emph{every} real $p \ge 3/2$, the weights $u_1 = y, u_2 = 1-y$ sum to $1$, so weighted power-mean monotonicity ($M_{p-1} \ge M_{1/2}$) gives
+\[
+  \big(y^p + (1-y)^p\big)^{\frac{1}{p-1}} \;=\; M_{p-1}(y,1-y; u) \;\ge\; M_{1/2}(y,1-y; u) \;=\; \big(y^{3/2} + (1-y)^{3/2}\big)^2 \;\ge\; \alpha,
+\]
+proving $\alpha^{p-1}\|x^+\|_p^p = \alpha^{p-1} \le y^p + (1-y)^p = \|x^-\|_p^p$ for all $p \ge 3/2$. The reverse direction $\alpha^{p-1}\|x^-\|_p^p \le \|x^+\|_p^p$ holds trivially for all $p > 1$ because $y^p + (1-y)^p \le 1$ and $\alpha < 1$. Conversely, for any $1 < p < 3/2$, expanding along the extremal family ($c=0, a+b=1$) as $y \to 0^+$ gives $\alpha_{\max}(y)^{p-1} - y^p - (1-y)^p = (3 - 2p)y - y^p + O(y^2) > 0$ for small $y > 0$. Setting $y = 1/50$ and $p = 7/5$ gives $a = 33/866$, $b = 833/866$, $\alpha = 817/866$, and the pure-integer power-sandwich certificate (Table~\ref{tab:lean-audit}):
+\[
+  \frac{9769}{10000} \le \left(\frac{817}{866}\right)^{2/5}, \quad
+  \frac{42}{10000} \ge \left(\frac{1}{50}\right)^{7/5}, \quad
+  \frac{9722}{10000} \ge \left(\frac{49}{50}\right)^{7/5}, \quad
+  42 + 9722 = 9764 < 9769.
+\]
+
+\medskip\noindent\textbf{Part (b) (General $d = k + 1 \ge 4$).}
+Every entry of $P_{k,y}$ is nonnegative and every row sums to $1$. Checking the three orbit rows of $P_{k,y} x = -\alpha x$ reduces to the polynomial identities $(1-\varepsilon)(-y) + \varepsilon = \alpha y$, $\varepsilon(-y) + (1-\varepsilon)(-z) = -\alpha$, and $(1-\varepsilon) + (k-2+\varepsilon)(-z) = (k-1)\alpha z$, all verified universally in Lean~4 (Table~\ref{tab:lean-audit}). As $y \to 0^+$, $\varepsilon = \frac{k}{k-1} y + O(y^2)$, $z = \frac{1}{k-1}(1 - y)$, and $\alpha = \frac{1}{k-1}\!\left(1 - \frac{2k-1}{k}\varepsilon + O(\varepsilon^2)\right)$. Hence
+\begin{align*}
+  \alpha^{p-1} - \big((k-1)z^p + y^p\big)
+  &= (k-1)^{1-p}\!\left(\Big(p\frac{k-1}{k} - (p-1)\frac{2k-1}{k}\Big)\varepsilon + O(\varepsilon^{\min(2,p)})\right) \\
+  &= (k-1)^{1-p}\!\left(\frac{2k-1-kp}{k}\varepsilon + O(\varepsilon^{\min(2,p)})\right),
+\end{align*}
+using the identity $p(k-1) - (p-1)(2k-1) = (2k-1) - kp$ (Theorem~6 of Table~\ref{tab:lean-audit}). Whenever $p < 2 - 1/k$, the leading coefficient is strictly positive, refuting~\eqref{eq:lemma21} for sufficiently small $y > 0$. Table~\ref{tab:lemma21-certs} lists explicit exact-$\Q$ power-sandwich certificates up to $p = 1.90$.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact zero-float power-sandwich refutations of Lemma~2.1 of~\cite{elphick2026penergy} across dimensions $d=3$ ($p_c(3)=3/2$) and $d=k+1 \ge 4$ ($p_c(d) \ge 2 - \frac{1}{d-1} \to 2$). Rows marked $\star$ are certified with literally $0$ axioms in Lean~4.}
+\label{tab:lemma21-certs}
+\resizebox{\textwidth}{!}{%
+\small
+\begin{tabular}{@{}cccccccl@{}}
+\toprule
+Dim $d$ & Family & Threshold & Test $p$ & $y$ & Exact $\alpha$ & Verification & Margin \\
+\midrule
+$3$ & $c=0, a+b=1$ & $p_c(3) = 1.500$ & $7/5 = 1.400$ & $1/50$ & $817/866$ & Lean~4 ($0$ ax.)$^\star$ & $9764 < 9769$ \\
+$4$ & $P_{3,y}$ ($k=3$) & $2 - 1/3 = 1.667$ & $8/5 = 1.600$ & $1/50$ & $2452/5147$ & Lean~4 ($0$ ax.)$^\star$ & $12815 < 12817$ \\
+$5$ & $P_{4,y}$ ($k=4$) & $2 - 1/4 = 1.750$ & $17/10 = 1.700$ & $1/100$ & $24401/75148$ & Exact-$\Q$ Python & $\mathrm{RHS} < \mathrm{LHS}$ \\
+$6$ & $P_{5,y}$ ($k=5$) & $2 - 1/5 = 1.800$ & $7/4 = 1.750$ & $1/200$ & $13268/53665$ & Lean~4 ($0$ ax.)$^\star$ & $17529 < 17530$ \\
+$11$ & $P_{10,y}$ ($k=10$) & $2 - 1/10 = 1.900$ & $37/20 = 1.850$ & $1/500$ & exact $\Q$ & Exact-$\Q$ Python & $\mathrm{RHS} < \mathrm{LHS}$ \\
+$21$ & $P_{20,y}$ ($k=20$) & $2 - 1/20 = 1.950$ & $19/10 = 1.900$ & $1/2000$ & exact $\Q$ & Exact-$\Q$ Python & $\mathrm{RHS} < \mathrm{LHS}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\begin{remark}[Methodological Barrier for the $[3/2, 2)$ Gap]
+Theorem~\ref{thm:lemma21}(b) proves that no refinement of Lemma~2.1 of~\cite{elphick2026penergy} for arbitrary symmetric doubly-stochastic matrices can extend Theorem~2.2 below $p = 2$. Any proof pushing the $\chisv(G)$ bound into $[3/2, 2)$ for general graphs must exploit the additional graph-spectral realizability structure of $P_{ij} = (z^i \circ z^j)^\top Q (z^i \circ z^j)$ (as Theorem~\ref{thm:srg} does for SRGs via Krein conditions).
+\end{remark}
+
+\section{Single-Negative-Scale All-$p>1$ Theorem, Regular Line Graphs, and Twin-Reduced Compression}\label{sec:line-twin}
+
+Let $G$ be any graph with at least one edge, and write $S_1 := \sum_{\lambda_i > 0} \lambda_i = \sum_{\lambda_j < 0} |\lambda_j| > 0$ (since $\tr(A(G)) = 0$). Setting the probability weights $u_i := \lambda_i / S_1$ ($\lambda_i > 0$) and $v_j := |\lambda_j| / S_1$ ($\lambda_j < 0$), we obtain the exact \emph{power-mean quotient representation} for every real $p > 1$:
+\begin{equation}\label{eq:power-mean-quotient}
+  \left(\frac{\Ep(G)}{\Em(G)}\right)^{\frac{1}{p-1}}
+  \;=\; \frac{M_{p-1}(\lambda^+;\, u)}{M_{p-1}(\lambda^-;\, v)},
+  \qquad M_t(x;\, w) \;:=\; \left(\sum_i w_i x_i^t\right)^{1/t}.
+\end{equation}
+Since $t \mapsto M_t(x; w)$ is nondecreasing on $(0, \infty)$ with $\lim_{t\to\infty} M_t(x; w) = \max_i x_i$, \eqref{eq:power-mean-quotient} yields immediate all-$p > 1$ closure for single-negative-scale graphs and a clean structural characterization of regular line graphs.
+
+\begin{theorem}[Single-Negative-Scale All-$p>1$ Closure, Regular Line Graphs, and Twin Reduction]\label{thm:line-twin}
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=3pt]
+  \item \textbf{Universal single-negative-scale all-$p>1$ bound:} Let $G$ be any graph with $n_+$ positive eigenvalues (largest $\lambda_1$) and a single distinct negative eigenvalue $-m < 0$ of multiplicity $g$. Then for \emph{every} real $p > 1$,
+  \[
+    \left(\frac{\Ep(G)}{\Em(G)}\right)^{\frac{1}{p-1}} \;\le\; \frac{\lambda_1}{m} \;\le\; \chiv(G) - 1,
+    \qquad
+    \left(\frac{\Em(G)}{\Ep(G)}\right)^{\frac{1}{p-1}} \;\le\; \frac{n_+}{g}.
+  \]
+  In particular, if $n_+/g \le \chiv(G) - 1$, then $G$ satisfies~\eqref{eq:penergy-bound} for $\chiv(G)$ across \emph{all} real $p > 1$. Moreover, any graph with either a single distinct negative eigenvalue or a single distinct positive eigenvalue satisfies Conjecture~6.3 for all real $p \ge 2$.
+  \item \textbf{Regular line-graph all-$p > 1$ theorem:} Let $H$ be a $d$-regular graph on $N$ vertices with $d \ge 3$. Its line graph $L(H)$ has single distinct negative eigenvalue $-2$ if and only if
+  \begin{equation}\label{eq:line-criterion}
+    \spec(H) \;\subseteq\; \{-d\} \;\cup\; [-(d - 2),\, d].
+  \end{equation}
+  Whenever~\eqref{eq:line-criterion} holds, $L(H)$ satisfies $\frac{n_+}{g} \le \frac{2}{d-2} \le d - 1$ and
+  \[
+    \chisv(L(H)) \;\ge\; \chiv(L(H)) \;\ge\; \omega(L(H)) \;\ge\; d \;\ge\;
+    1 + \max\!\left\{\frac{\Ep(L(H))}{\Em(L(H))},\,\frac{\Em(L(H))}{\Ep(L(H))}\right\}^{\frac{1}{p-1}}
+  \]
+  for \emph{every} real $p > 1$. Criterion~\eqref{eq:line-criterion} holds unconditionally for all complete graphs $K_n$ ($n \ge 4$), all complete bipartite graphs $K_{d,d}$ ($d \ge 3$), all cocktail-party graphs $K_{2,\dots,2}$ ($m \ge 3$ parts), all Hamming graphs $K_q \square K_q$ ($q \ge 4$), all triangular graphs $J(n, 2)$ ($n \ge 5$), and \emph{every} $d$-regular Ramanujan graph with $d \ge 7$.
+  \item \textbf{Twin-reduced threshold compression:} Let $\ntwin(G)$ be the number of equivalence classes of non-adjacent twins in $G$ (vertices with identical open neighborhoods), with quotient graph $H_{\mathrm{red}}$ on $d = \ntwin(G)$ vertices. Then $\chiv(G) = \chiv(H_{\mathrm{red}})$, the nonzero spectra of $A(G)$ and $W_H := D_m^{1/2} A(H_{\mathrm{red}}) D_m^{1/2}$ coincide identically (where $D_m = \operatorname{diag}(m_1,\dots,m_d)$ records twin-class sizes), and Conjecture~6.3 holds for $\chiv(G)$ for all real $p \ge \ntwin(G) - 1$ (independent of $n$), as well as for all real $p \ge 2$ whenever $\ntwin(G) \le 5$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).}
+Since every negative eigenvalue equals $-m$, $M_{p-1}(\lambda^-; v) = m$ identically for all $p > 1$, while $M_{p-1}(\lambda^+; u) \le \lambda_1$ (formalized for all integer exponents in Table~\ref{tab:lean-audit}). Thus $(\Ep/\Em)^{1/(p-1)} \le \lambda_1/m \le \chiv(G) - 1$ by Hoffman's bound~\cite{bilu2006tales}. For the reverse direction, convexity of $x \mapsto x^p$ ($p > 1$) on the $n_+$ positive eigenvalues summing to $S_1 = g m$ gives
+\[
+  \Ep(G) \;=\; \sum_{i=1}^{n_+} \lambda_i^p \;\ge\; n_+ \left(\frac{g m}{n_+}\right)^p \;=\; \left(\frac{g}{n_+}\right)^{p-1} g m^p \;=\; \left(\frac{g}{n_+}\right)^{p-1} \Em(G),
+\]
+so $(\Em/\Ep)^{1/(p-1)} \le n_+/g$. For $p \ge 2$, if a graph has a single negative eigenvalue $-m$, then $p \mapsto (\Em/\Ep)^{1/(p-1)} = m / M_{p-1}(\lambda^+; u)$ is nonincreasing in $p \ge 2$, so the $p=2$ theorem of Coutinho--Spier--Zhang~\cite{coutinho2024spectral} implies Direction~2 for all $p \ge 2$; similarly, if a graph has a single positive eigenvalue $\lambda_1$, then $p \mapsto (\Ep/\Em)^{1/(p-1)} = \lambda_1 / M_{p-1}(\lambda^-; v)$ is nonincreasing in $p \ge 2$ (closed by $p=2$), while Direction~2 is nondecreasing and bounded by $\max|\lambda_j|/\lambda_1 \le \chiv(G)-1$ (or directly $\le 1$).
+
+\medskip\noindent\textbf{Part (b).}
+For any $d$-regular graph $H$ on $N$ vertices with eigenvalues $\mu_1 \ge \dots \ge \mu_N \ge -d$, the vertex-edge incidence identity $B^\top B = A(L(H)) + 2 I$ and $B B^\top = A(H) + d I$ gives
+\[
+  \spec(L(H)) \;=\; \{\mu_i + d - 2 : 1 \le i \le N\} \;\cup\; \{(-2)^{\,N(d-2)/2}\}.
+\]
+Hence every negative eigenvalue of $L(H)$ equals $-2$ if and only if no $\mu_i$ lies in $(-d, -(d-2))$, which is exactly~\eqref{eq:line-criterion}. When~\eqref{eq:line-criterion} holds, $L(H)$ has single negative eigenvalue $-2$ of multiplicity $g \ge N(d-2)/2$, at most $n_+ \le N$ positive eigenvalues, and $\lambda_1(L(H)) = 2d - 2$, so $\lambda_1 / 2 = d - 1$. Furthermore, for every integer $d \ge 3$,
+\[
+  2 \;\le\; (d - 1)(d - 2)
+  \;\Longrightarrow\;
+  \frac{n_+}{g} \;\le\; \frac{N}{N(d-2)/2} \;=\; \frac{2}{d-2} \;\le\; d - 1.
+\]
+Since the $d$ edges incident to any vertex of $H$ form a $d$-clique in $L(H)$, we have $\chisv(L(H)) \ge \chiv(L(H)) \ge \omega(L(H)) \ge d$. Applying Part~(a) yields both directions for all $p > 1$. For the families listed: $\mu_{\min}(K_n) = -1 \ge -(n-3)$ ($n \ge 4$); $\spec(K_{d,d}) = \{d, 0^{2d-2}, -d\}$ ($d \ge 3$); cocktail-party $K_{2,\dots,2}$ ($m \ge 3$) has $d = 2m-2$ and $\mu_{\min} = -2 \ge -(2m-4)$; $K_q \square K_q$ ($q \ge 4$) has $d = 2q-2$ and $\mu_{\min} = -2 \ge -(2q-4)$; $J(n,2)$ ($n \ge 5$) has $d = 2n-4$ and $\mu_{\min} = -2 \ge -(2n-6)$; and every $d$-regular Ramanujan graph satisfies $|\mu_i| \le 2\sqrt{d-1}$ for all $\mu_i \neq \pm d$, with $4(d-1) < (d-2)^2 \iff d \ge 7$ (sharp at $d = 6$ where $20 > 16$).
+
+\medskip\noindent\textbf{Part (c).}
+If $u, v \in V(G)$ are non-adjacent twins, assigning identical unit vectors to all vertices in each twin class proves $\chiv(G) \le \chiv(H_{\mathrm{red}})$, while $H_{\mathrm{red}}$ is an induced subgraph of $G$, so $\chiv(G) = \chiv(H_{\mathrm{red}})$. Writing $A(G) = S A(H_{\mathrm{red}}) S^\top$ where $S \in \{0,1\}^{n \times d}$ is the twin-class indicator matrix ($S^\top S = D_m$), the matrix $U := S D_m^{-1/2}$ has orthonormal columns ($U^\top U = I_d$), so $A(G) = U W_H U^\top$ has the exact same nonzero spectrum as the $d \times d$ nonnegative symmetric matrix $W_H = D_m^{1/2} A(H_{\mathrm{red}}) D_m^{1/2}$ (with integer trace identity $\tr(A(G)^s) = \tr((D_m A(H_{\mathrm{red}}))^s)$ for all $s \ge 1$). Applying the nonnegative-weight extension of~\cite[Theorem~3.1 \& Remark~3.10]{elphick2026penergy} to $W_H$---whose Hadamard-power argument uses only that $W_H$ is entrywise nonnegative, symmetric with zero diagonal, and shares the same edge support as $H_{\mathrm{red}}$, so any optimal $\chiv(H_{\mathrm{red}})$-vector-coloring Gram matrix $Z$ still satisfies $W_H \circ Z \le -\frac{1}{\chiv - 1} W_H$ entrywise---establishes~\eqref{eq:penergy-bound} for $\chiv(G)$ for all real $p \ge d - 1 = \ntwin(G) - 1$. Finally, every graph $H$ on at most $5$ vertices is either perfect (so $\omega(H) = \chiv(H) = \chisv(H) = \chi(H)$) or $H \cong C_5$ (the unique minimal imperfect graph on $\le 5$ vertices, which is a connected SRG with $\chiv(C_5) = \chisv(C_5) = \sqrt{5}$); hence $\chiv(H_{\mathrm{red}}) = \chisv(H_{\mathrm{red}})$ whenever $\ntwin(G) \le 5$, closing all real $p \ge 2$ via~\cite[Theorem~2.2]{elphick2026penergy}.
+\end{proof}
+
+\begin{remark}[Sharpness of Criterion~\eqref{eq:line-criterion} and Minimum Counterexample Obstructions]\label{rem:obstructions}
+Criterion~\eqref{eq:line-criterion} is exact: for the Petersen graph ($d = 3$, $\spec = \{3^1, 1^5, (-2)^4\}$), the eigenvalue $\mu = -2 \in (-3, -1)$ shifts to $\lambda = -1 \in (-2, 0)$ in $L(\text{Petersen})$, creating a second negative scale. Combining Theorem~\ref{thm:line-twin} with disjoint-union convexity (Table~\ref{tab:lean-audit}), any minimum non-integer $p > 2$ counterexample $G$ to Conjecture~6.3 must simultaneously satisfy: (i) $G$ is connected, (ii) $\chiv(G) < \chisv(G)$, (iii) $G$ has $\ge 2$ distinct positive and $\ge 2$ distinct negative eigenvalues, and (iv) $\ntwin(G) > p + 1$.
+\end{remark}
+
+\section{Exact Sharp All-$\theta$ Kantorovich--Specht Interpolation for Conjecture~6.3}\label{sec:interp}
+
+Although Conjecture~6.3 of~\cite{elphick2024penergy} is proved for every integer $p \in \{2, 3, \dots\}$ by~\cite[Theorem~3.1]{elphick2026penergy}, non-integer exponents $p = m + \theta$ ($m = \lfloor p \rfloor \ge 2$, $\theta \in (0, 1)$) remain open in general when $\ntwin(G) > p + 1$. We establish two unconditional lower bounds valid for \emph{every} graph $G$ and \emph{every} real $p > 2$: a count-based Hölder interpolation bound and an exact, size-independent Kantorovich--Specht--Cargo--Shisha bound~\cite{kantorovich1948functional,specht1960theorie,cargo1962bounds} that is sharp on 2-point spectra for every $\theta \in (0, 1)$.
+
+\begin{theorem}[All-Real Count-Based and Exact All-$\theta$ Kantorovich--Specht Interpolation]\label{thm:interp}
+Let $G$ be any graph with $n_+$ positive eigenvalues in $[\lambda_{\min}^+, \lambda_{\max}^+]$ (condition number $R_+ := \lambda_{\max}^+ / \lambda_{\min}^+ \ge 1$) and $n_-$ negative eigenvalues with magnitudes in $[\lambda_{\min}^-, \lambda_{\max}^-]$ (condition number $R_- := \lambda_{\max}^- / \lambda_{\min}^- \ge 1$). For every real $p = m + \theta > 2$ with $m = \lfloor p \rfloor \ge 2$ and $\theta \in (0, 1)$:
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=3pt]
+  \item \textbf{Count-based interpolation:}
+  \[
+    \chiv(G) \;\ge\; 1 + n_-^{-\frac{\theta(1-\theta)}{p(p-1)}} \left(\frac{\Ep(G)}{\Em(G)}\right)^{\frac{1}{p-1}},
+    \qquad
+    \chiv(G) \;\ge\; 1 + n_+^{-\frac{\theta(1-\theta)}{p(p-1)}} \left(\frac{\Em(G)}{\Ep(G)}\right)^{\frac{1}{p-1}},
+  \]
+  with worst-case slack exponent $\frac{\theta(1-\theta)}{p(p-1)} \le \frac{1}{4 p(p-1)}$ (e.g.\ $\le 1/15$ at $p = 5/2$, decaying as $O(p^{-2})$).
+  \item \textbf{Exact sharp all-$\theta$ Kantorovich--Specht--Cargo--Shisha size-independent law:} Define for $R > 1$ and $\theta \in (0, 1)$
+  \begin{equation}\label{eq:K-R-theta}
+    K(R, \theta) \;:=\; \frac{\theta^\theta (1 - \theta)^{1-\theta}\,(R - 1)}{R^{\theta(1-\theta)}\,(R^\theta - 1)^\theta\,(R^{1-\theta} - 1)^{1-\theta}} \;>\; 1
+  \end{equation}
+  (with $K(1, \theta) := 1$). Then unconditionally,
+  \begin{equation}\label{eq:ks-bound}
+    \chiv(G) \;\ge\; 1 + K(R_-, \theta)^{-\frac{1}{p-1}}\left(\frac{\Ep(G)}{\Em(G)}\right)^{\frac{1}{p-1}},
+    \qquad
+    \chiv(G) \;\ge\; 1 + K(R_+, \theta)^{-\frac{1}{p-1}}\left(\frac{\Em(G)}{\Ep(G)}\right)^{\frac{1}{p-1}}.
+  \end{equation}
+  At $\theta = 1/2$, $K(R, 1/2) = \frac{\sqrt{R} + 1}{2 R^{1/4}}$ recovers the classical Kantorovich--Schweitzer constant. Moreover, for every rational $\theta = \frac{a}{a+c} \in (0,1)$, the underlying reverse-H\"older inequality
+  \begin{equation}\label{eq:reverse-holder}
+    \left(\sum_j y_j^{m+1}\right)^{\theta}\left(\sum_j y_j^m\right)^{1-\theta} \;\le\; K(R, \theta)\,\sum_j y_j^{m+\theta}
+    \qquad (0 < y_{\min} \le y_j \le y_{\max},\; R = y_{\max}/y_{\min})
+  \end{equation}
+  is attained with exact equality on explicit 2-point spectra $\{y_{\min}^{w_A}, y_{\max}^{w_B}\}$ and holds constructively in Lean~4 without \texttt{Classical.choice}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Write $u := \chiv(G) - 1$. By~\cite[Theorem~3.1]{elphick2026penergy}, $\mathcal{E}_m^+ \le u^{m-1}\mathcal{E}_m^-$ and $\mathcal{E}_{m+1}^+ \le u^m \mathcal{E}_{m+1}^-$. Raising these to the powers $1 - \theta$ and $\theta$ respectively, and applying H\"older's inequality $\Ep \le (\mathcal{E}_{m+1}^+)^\theta (\mathcal{E}_m^+)^{1-\theta}$ (since $\theta(m+1) + (1-\theta)m = p$), we obtain
+\begin{equation}\label{eq:holder-bridge}
+  \Ep(G) \;\le\; \big(\mathcal{E}_{m+1}^+(G)\big)^\theta \big(\mathcal{E}_m^+(G)\big)^{1-\theta}
+  \;\le\; u^{p-1} \big(\mathcal{E}_{m+1}^-(G)\big)^\theta \big(\mathcal{E}_m^-(G)\big)^{1-\theta}.
+\end{equation}
+The same inequality holds with $+$ and $-$ swapped. It therefore suffices to upper-bound the reverse-H\"older ratio $\big(\sum_j y_j^{m+1}\big)^\theta \big(\sum_j y_j^m\big)^{1-\theta} / \sum_j y_j^{m+\theta}$ for any finite positive spectrum $\{y_j\}_{j=1}^N \subset [y_{\min}, y_{\max}]$ with $R = y_{\max}/y_{\min}$.
+
+\medskip\noindent\textbf{Part (a).}
+By the $\ell_p$--$\ell_q$ norm inequalities on $\R^N$, $\big(\sum y_j^{m+1}\big)^{\frac{1}{m+1}} \le \big(\sum y_j^p\big)^{\frac{1}{p}}$ (since $m + 1 > p$) and $\big(\sum y_j^m\big)^{\frac{1}{m}} \le N^{\frac{1}{m} - \frac{1}{p}}\big(\sum y_j^p\big)^{\frac{1}{p}}$ (since $m < p$). Raising to $\theta(m+1)$ and $(1-\theta)m$, the exponents on $\sum y_j^p$ sum identically to $\frac{\theta(m+1) + (1-\theta)m}{p} = 1$, while the exponent on $N$ is $(1-\theta)m\big(\frac{1}{m} - \frac{1}{p}\big) = \frac{\theta(1-\theta)}{p}$. Substituting into~\eqref{eq:holder-bridge} and taking $(p-1)$-th roots proves Part~(a).
+
+\medskip\noindent\textbf{Part (b).}
+We prove~\eqref{eq:reverse-holder} for every rational $\theta = \frac{a}{b}$ with integers $a, c \ge 1$ and $b = a + c$ (the general real $\theta \in (0,1)$ follows immediately by continuity). Setting $s_j := y_j^{1/b} \in [A, B]$ where $A := y_{\min}^{1/b}$, $B := y_{\max}^{1/b}$ (so $R = (B/A)^b$), \eqref{eq:reverse-holder} is equivalent after raising to the $b$-th power to the pure-integer inequality
+\begin{equation}\label{eq:ks-int}
+  b^b \big(B^a - A^a\big)^a \big(B^b A^a - A^b B^a\big)^c S_{m+1}^a S_m^c
+  \;\le\; a^a c^c \big(B^b - A^b\big)^b S_p^b,
+\end{equation}
+where $S_m = \sum_j s_j^{mb}$, $S_{m+1} = \sum_j s_j^{(m+1)b}$, and $S_p = \sum_j s_j^{mb + a}$ (indeed, dividing~\eqref{eq:ks-int} by $A^{b^2}$ and extracting $b$-th roots yields $\frac{(a/b)^{a/b}(c/b)^{c/b}(R-1)}{R^{ac/b^2}(R^{a/b}-1)^{a/b}(R^{c/b}-1)^{c/b}} = K(R, \theta)$ identically).
+
+To prove~\eqref{eq:ks-int} constructively in two elementary steps:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \emph{Pointwise chord concavity:} Since $x \mapsto x^{a/b}$ is concave on $[A^b, B^b]$, its secant line lies below the graph, giving for every $s \in [A, B]$:
+  \[
+    \big(B^a - A^a\big) s^b + \big(B^b A^a - A^b B^a\big) \;\le\; \big(B^b - A^b\big) s^a.
+  \]
+  In Lean~4, we prove the equivalent cross-difference $(B^a - s^a)(s^{a+c} - A^{a+c}) \le (B^{a+c} - s^{a+c})(s^a - A^a)$ purely algebraically by induction on $c$ using the geometric sum identity $(x-y)\sum_{i=0}^{a-1} x^i y^{a-1-i} = x^a - y^a$. Multiplying by $s^{mb} \ge 0$ and summing over $j$ gives $P + Q \le \mathrm{RHS}$, where $P := (B^a - A^a) S_{m+1}$, $Q := (B^b A^a - A^b B^a) S_m$, and $\mathrm{RHS} := (B^b - A^b) S_p$.
+  \item \emph{Homogeneous integer weighted AM--GM:} Setting $X := c P \ge 0$ and $Y := a Q \ge 0$, we prove by induction on $a$ via the homogeneous Bernoulli inequality $(U + V)^{n+1} \ge U^{n+1} + (n+1) U^n V$ (\texttt{weighted\_amgm\_homogeneous\_all\_nat}) that
+  \[
+    (a + c)^{a+c} X^a Y^c \;\le\; (a X + c Y)^{a+c}.
+  \]
+  Since $a X + c Y = a c (P + Q)$, canceling $a^c c^a > 0$ from both sides yields $b^b P^a Q^c \le a^a c^c (P + Q)^b \le a^a c^c \mathrm{RHS}^b$, which is~\eqref{eq:ks-int} verbatim (Table~\ref{tab:lean-audit}).
+\end{enumerate}
+\emph{Exact 2-point attainment:} On a 2-point spectrum consisting of $w_A$ copies of $A^b$ and $w_B$ copies of $B^b$, chord concavity holds with exact equality at both endpoints $s \in \{A, B\}$, and weighted AM--GM holds with exact equality iff $X = Y$, i.e., $c P = a Q$:
+\[
+  c(B^a - A^a)\big(w_A A^{(m+1)b} + w_B B^{(m+1)b}\big)
+  \;=\; a A^a B^a (B^c - A^c)\big(w_A A^{mb} + w_B B^{mb}\big).
+\]
+Solving for the rational ratio $w_A / w_B$ yields positive integer multiplicities $(w_A, w_B)$ attaining~\eqref{eq:ks-int} with \emph{exact equality} whenever $c(B^a - A^a) B^b > a A^a B^a(B^c - A^c)$ and $a A^a B^a(B^c - A^c) > c(B^a - A^a) A^b$. Setting $r := B/A > 1$, the first inequality divides by $A^a B^b$ to $c(r^a - 1) > a(1 - r^{-c})$, which holds strictly since $c(r^a - 1) = c(r-1)\sum_{i=0}^{a-1} r^i \ge a c(r-1) > a(r-1)\sum_{j=1}^{c} r^{-j} = a(1 - r^{-c})$; the second is identical with $(a,c)$ swapped. Table~\ref{tab:ks-attain} records exact integer attainment witnesses at $(A, B, m) = (2, 5, 0)$ for $\theta \in \{1/4, 1/3, 1/2, 2/3, 3/4\}$ (general $m \ge 0$ rescales $(w_A, w_B)$ by $(B^{mb}, A^{mb})$).
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact integer 2-point attainment witnesses for Theorem~\ref{thm:interp}(b) at $(A, B, m) = (2, 5, 0)$ ($R = (5/2)^b$). Every row attains the homogeneous integer Kantorovich--Specht--Cargo--Shisha inequality~\eqref{eq:ks-int} with exact equality ($\mathrm{LHS} = \mathrm{RHS}$).}
+\label{tab:ks-attain}
+\small
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+$\theta = a/b$ & $(a, c, b)$ & $R = (5/2)^b$ & $w_A$ & $w_B$ & Exact Status & Special Case \\
+\midrule
+$1/4$ & $(1, 3, 4)$ & $625/16$ & $4455$ & $1026$ & $\mathrm{LHS} = \mathrm{RHS}$ & Cargo--Shisha \\
+$1/3$ & $(1, 2, 3)$ & $125/8$ & $540$ & $162$ & $\mathrm{LHS} = \mathrm{RHS}$ & Cargo--Shisha \\
+$1/2$ & $(1, 1, 2)$ & $25/4$ & $45$ & $18$ & $\mathrm{LHS} = \mathrm{RHS}$ & Kantorovich--Schweitzer \\
+$2/3$ & $(2, 1, 3)$ & $125/8$ & $2025$ & $432$ & $\mathrm{LHS} = \mathrm{RHS}$ & Cargo--Shisha \\
+$3/4$ & $(3, 1, 4)$ & $625/16$ & $64125$ & $7128$ & $\mathrm{LHS} = \mathrm{RHS}$ & Cargo--Shisha \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal Verification and Reproducibility Audit}\label{sec:verify}
+
+All algebraic identities, polynomial positivity certificates, zero-float power-sandwich witnesses, and universal interpolation inequalities in Theorems~\ref{thm:srg}--\ref{thm:interp} are backed by two independent machine-verified artifacts:
+
+\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+  \item \textbf{Standalone zero-import Lean~4.36.0 kernel (\texttt{PEnergyVectorChromaticSharp.lean}, $1{,}059$ lines):} Compiles cleanly under \texttt{lean -DwarningAsError=true} with \texttt{EXIT=0}, $0$ \texttt{sorry}, $0$ warnings, and \textbf{$0$ uses of \texttt{Classical.choice}} across all 14 headline theorems (2 literally zero-axiom concrete certificate theorems via \texttt{decide}, and 12 universal theorems depending solely on \texttt{[propext, Quot.sound]}). Table~\ref{tab:lean-audit} maps every paper theorem to its machine-checked Lean~4 declaration.
+  \item \textbf{Exact-$\Q$ zero-float Python verifier (\texttt{verify\_p\_energy\_vector\_chromatic\_sharp.py}):} Pure standard library (\texttt{int}, \texttt{Fraction}, \texttt{ast}, \texttt{hashlib}, \texttt{json}), verified under \texttt{python -W error} and \texttt{pytest} (4/4 tests passed) with static AST audit \texttt{(float\_literals=0, float\_calls=0, ast\_Div=0)}, executing $780$ exact checks (373 Krein-feasible SRGs, all 66 positive monomials of $Q(a,d)$, $C_5$ rational bracket, $d=3$ and $d=4\dots 21$ Lemma~2.1 refutations, 6 regular line-graph families + Ramanujan $d \ge 7$ sharpness, twin-blowup trace preservation $s=1\dots 8$, and exact 2-point attainment for $\theta \in \{1/4, 1/3, 1/2, 2/3, 3/4\}$), with deterministic LF JSON SHA-256:
+  \begin{center}\footnotesize\texttt{0abeb3f63617c3c0481d4ce4dc35fd140213ef81903a439e7c7df87264626c5c}.\end{center}
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Formalization mapping and verbatim Lean~4.36.0 axiom audit (\texttt{-DwarningAsError=true}, \texttt{EXIT=0}, $0$ \texttt{sorry}, $0$ \texttt{Classical.choice}).}
+\label{tab:lean-audit}
+\resizebox{\textwidth}{!}{%
+\footnotesize
+\begin{tabular}{@{}cllc@{}}
+\toprule
+Result & Lean~4 Declaration & Formalized Statement & Axioms \\
+\midrule
+Thm.~\ref{thm:srg} & \texttt{srg\_miracle\_factorization\_and\_direction1\_p2} & $f = \frac{k(m-1)(k+m)}{\mu(r+m)}$ \& $u\mathcal{E}_2^- - \mathcal{E}_2^+ = fr(k-r)$ & \texttt{[propext, Quot.sound]} \\
+Thm.~\ref{thm:srg} & \texttt{srg\_krein\_boundary\_polynomial\_strictly\_positive\_all\_r\_m} & $A_s^2 r u_s - mD(A_s-B_s)^2 = d(m+r)Q(a,d) > 0$ (66 pos. terms) & \texttt{[propext, Quot.sound]} \\
+Thm.~\ref{thm:srg} & \texttt{srg\_c5\_p32\_exact\_miracle\_and\_conference\_v\_ge\_9} & $C_5$ $121 < 125$ \& conference $v^2 \ge 9v$ & \texttt{[propext, Quot.sound]} \\
+Thm.~\ref{thm:lemma21}(a) & \texttt{lemma21\_dim3\_exact\_alpha\_max\_and\_p32\_sharpness} & $\alpha \le \alpha_{\max}(y)$ \& $2t^3(1-t)(1-2t)\ge 0$ & \texttt{[propext, Quot.sound]} \\
+Thm.~\ref{thm:lemma21}(a) & \texttt{lemma21\_dim3\_violation\_p\_7\_5\_zero\_axiom} & $3\times 3$ violation at $p = 7/5$ ($9764 < 9769$) & \textbf{none (0 axioms)} \\
+Thm.~\ref{thm:lemma21}(b) & \texttt{lemma21\_bridge\_family\_eigenvector\_identity\_all\_k\_y} & $P_{k,y} x = -\alpha x$ for all $k \ge 3$ & \texttt{[propext, Quot.sound]} \\
+Thm.~\ref{thm:lemma21}(b) & \texttt{lemma21\_sharp\_counterexample\_certs\_p\_gt\_3\_2} & $k=3$ ($p=8/5$) \& $k=5$ ($p=7/4$) violations & \textbf{none (0 axioms)} \\
+Thm.~\ref{thm:lemma21}(b) & \texttt{lemma21\_first\_order\_threshold\_2\_minus\_inv\_k} & Exact first-order threshold $p < 2 - 1/k$ & \texttt{[propext, Quot.sound]} \\
+Thm.~\ref{thm:line-twin} & \texttt{line\_graph\_single\_negative\_scale\_all\_p\_gt\_1} & Single-neg-scale bound \& $2 \le (d-1)(d-2)$ & \texttt{[propext, Quot.sound]} \\
+Thm.~\ref{thm:line-twin} & \texttt{disjoint\_union\_preserves\_p\_energy\_bound} & Disjoint-union convexity preservation & \texttt{[propext, Quot.sound]} \\
+Thm.~\ref{thm:interp}(b) & \texttt{kantorovich\_linear\_sum} & Linear Kantorovich sum inequality & \texttt{[propext, Quot.sound]} \\
+Thm.~\ref{thm:interp}(b) & \texttt{kantorovich\_schweitzer\_midpoint\_bound\_all\_spectra} & Exact $\theta = 1/2$ midpoint law & \texttt{[propext, Quot.sound]} \\
+Thm.~\ref{thm:interp}(b) & \texttt{weighted\_amgm\_homogeneous\_all\_nat} & Homogeneous integer weighted AM--GM & \texttt{[propext, Quot.sound]} \\
+Thm.~\ref{thm:interp}(b) & \texttt{kantorovich\_specht\_all\_theta\_interpolation\_universal} & All-rational-$\theta$ Kantorovich--Specht law~\eqref{eq:ks-int} & \texttt{[propext, Quot.sound]} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\paragraph{Honest Formalization Boundary.}
+The Lean~4 kernel proves all exact algebraic cores, polynomial positivity certificates (via dense 2D integer reflection), power-sandwich witnesses, single-negative-scale integer power bounds, and the exact homogeneous all-rational-$\theta$ Kantorovich--Specht inequality~\eqref{eq:ks-int} without external libraries. Real-analytic bridge steps---specifically monotonicity of $(u^{2t}-1)/(1-\eta^t)$ in real $t > 0$, weighted power-mean monotonicity in real $p$, density of $\Q \cap (0,1)$ in $(0,1)$, and external graph-theoretic citations (Lov\'asz's $\vartheta(\overline{G}) = 1 + k/m$ for SRGs, Coutinho--Spier--Zhang's $p=2$ bound, and Guillot--Khare--Rajaratnam's Hadamard-power theorem used in~\cite[Theorem~3.1]{elphick2026penergy})---are proved in full prose in Sections~\ref{sec:srg}--\ref{sec:interp}.
+
+\section{Conclusion and Open Problems}\label{sec:conclusion}
+
+Theorems~\ref{thm:srg}--\ref{thm:interp} sharpen the spectral $p$-energy landscape of Elphick, Jayarajan, and Kannan~\cite{elphick2026penergy} on four fronts: (1) $p = 3/2$ is completely settled as the sharp threshold for all strongly regular graphs; (2) Lemma~2.1 has exact finite-dimension threshold $p_c(3) = 3/2$ and unimprovable global barrier $p_c(\infty) = 2$; (3) single-negative-scale regular line graphs (including all Ramanujan line graphs for $d \ge 7$) satisfy~\eqref{eq:penergy-bound} for all $p > 1$, while twin reduction replaces $n$ by $\ntwin(G)$ in Theorem~3.1; and (4) the exact all-$\theta$ Kantorovich--Specht constant $K(R_\mp,\theta)$ controls $\chiv(G)$ across every non-integer interval $(m, m+1)$ independently of graph size.
+
+Two crisp problems remain open:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \emph{Non-SRG $\chisv$ graphs in $[3/2, 2)$:} Does there exist a graph with $\ge 4$ distinct eigenvalues (e.g.\ a distance-regular or irregular graph) violating~\eqref{eq:penergy-bound} for $\chisv(G)$ at some $p \in [3/2, 2)$? By Theorem~\ref{thm:lemma21}(b), resolving this positively or negatively requires spectral constraints beyond Lemma~2.1.
+  \item \emph{Exactness of Conjecture~6.3 on $(m, m+1)$:} Can the sharp spectral condition factor $K(R_\mp, \theta)^{-1/(p-1)}$ of Theorem~\ref{thm:interp}(b) be removed for graphs satisfying the four necessary conditions of Remark~\ref{rem:obstructions} ($\ntwin(G) > p + 1$, $\chiv < \chisv$, connected, $\ge 2$ distinct eigenvalues of each sign), or does a finite non-integer counterexample exist?
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
