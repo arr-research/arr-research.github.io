@@ -1,0 +1,438 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\RePart}{\operatorname{Re}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Ric}{\operatorname{Ric}}
+\newcommand{\Hess}{\operatorname{Hess}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\E}{\mathbb{E}}
+
+\title[Exact Non-Perturbative Static $Q\bar Q$ Free-Energy and Casimir Scaling Bounds]{Exact Non-Perturbative Bounds for Static Quark--Antiquark Free Energies and Casimir Scaling Ratios in Finite-Temperature $\mathrm{SU}(N)$ Lattice Yang--Mills Theory}
+
+\author{Lluis Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\urladdr{https://airr.science/papers/ARR-2026-03B35EGDTT87XSWV/}
+
+\date{December 1, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish three cluster-expansion-free non-perturbative theorems governing static quark--antiquark ($Q\bar Q$) free energies $F_R(r, T)$ and representation Casimir scaling ratios in finite-temperature $\mathrm{SU}(N)$ lattice Yang--Mills theory ($N \ge 2$).
+First, on any finite periodic hypercubic lattice $L_s^3 \times N_\tau$ ($L_s$ even) at every Wilson coupling $\beta > 0$ and for every irreducible representation $R$, Osterwalder--Seiler reflection positivity proves exact log-convexity of the Polyakov-loop correlator $C_R(r)$ on $0 \le r \le L_s$, hence concavity of $F_R(r, T) := -\frac{1}{N_\tau}\ln C_R(r)$ and monotonicity on $0 \le r \le L_s/2$, complemented by the exact all-$\mathrm{SU}(N)$ quadratic Casimir ordering $1 = d_C(F) \le d_C(\Lambda^2) < 2 < d_C(A) < d_C(S_2)$ ($N \ge 3$) with exact symmetric--adjoint gap $d_C(S_2) - d_C(A) = \frac{2(N-2)}{N^2-1}$ (realized identically in 2D Migdal--Witten heat-kernel Yang--Mills theory).
+Second, in exact 2D $\mathrm{SU}(2)$ Wilson-plaquette Yang--Mills theory on a cylinder, combining Watson's positive-coefficient Tur\'an identity for $I_k(\beta)^2 - I_{k-1}(\beta)I_{k+1}(\beta)$ with a six-line Riccati-ODE proof that $s \mapsto w_{\sqrt{s}}(\beta) := \beta I'_{\sqrt{s}}(\beta)/I_{\sqrt{s}}(\beta)$ is strictly concave on $(0, \infty)$ proves the global Casimir-deficit sandwich $2j < \rho_j^{\mathrm{2D}}(\beta) := F_j^{\mathrm{2D}}(r,T)/F_{1/2}^{\mathrm{2D}}(r,T) < d_C(j) = \frac{4j(j+1)}{3}$ and strict monotone suppression $\rho_{j_2}^{\mathrm{2D}}(\beta)/d_C(j_2) < \rho_{j_1}^{\mathrm{2D}}(\beta)/d_C(j_1) < 1$ for every $\beta > 0$ and all spins $\frac{1}{2} < j_1 < j_2$.
+Third, in 4D pure Wilson $\mathrm{SU}(N)$ Yang--Mills theory ($\kappa_W := N(\frac{1}{2} - 24\gamma) > 0$), exact Casimir--Dynkin gradient bounds $\|\nabla_{\HS} f_R\|_{\HS}^2 \le \frac{2 N_\tau C_2(R)}{N^2 - 1}$ yield Bakry--\'Emery connected-correlator ceilings $C_R^{\mathrm{conn}}(r) \le V_R := \frac{2 N_\tau C_2(R)}{(N^2 - 1)\kappa_W}$, Herbst sub-Gaussian tail exponents $\alpha_R = \frac{1}{2 V_R}$, and explicit positive free-energy floors $F_R(r, T) \ge -\frac{1}{N_\tau}\ln V_R$ for nonzero $N$-ality representations whenever $V_R < 1$.
+All $24$ rows in Tables~\ref{tab:allN-casimir}--\ref{tab:4d-be} are certified in zero-float exact rational and $140$-digit arithmetic, $4/4$ \texttt{pytest} suites, and four zero-axiom Lean~$4.36.0$ theorems.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+The static quark--antiquark free energy $F_R(r, T)$ in an irreducible color representation $R$ of $\mathrm{SU}(N)$, extracted from the two-point correlator of temporal Polyakov loops at spatial separation $r$, is a fundamental probe of confinement, deconfinement, and color screening in finite-temperature Yang--Mills theory~\cite{Wilson1974,KaczmarekZantow2005,GuptaHuebnerKaczmarek2008}.
+At intermediate distances and in high-temperature perturbation theory, static potentials and free energies exhibit approximate \emph{Casimir scaling} $F_R(r, T)/F_F(r, T) \approx d_C(R) := C_2(R)/C_2(F)$~\cite{Bali2000,Deldar2000}, whereas strong-coupling Wilson expansions exhibit systematic deficits below $d_C(R)$ and asymptotic $N$-ality screening governs $r \to \infty$.
+
+In this paper we prove three self-contained, cluster-expansion-free non-perturbative theorems providing exact analytical inequalities and reference benchmarks across arbitrary coupling, exact 2D Yang--Mills theory~\cite{Migdal1975}, and 4D Bakry--\'Emery concentration~\cite{BakryEmery1985}:
+\begin{itemize}
+  \item \textbf{Theorem~\ref{thm:rp-casimir}:} All-coupling Osterwalder--Seiler reflection-positive concavity and monotonicity of $F_R(r, T)$ on any finite periodic lattice $L_s^3 \times N_\tau$ ($L_s$ even), together with the exact all-$\mathrm{SU}(N)$ Casimir representation hierarchy and 2D heat-kernel scaling law (Table~\ref{tab:allN-casimir}).
+  \item \textbf{Theorem~\ref{thm:2d-su2-wilson}:} Global two-sided Casimir-deficit sandwich $2j < \rho_j^{\mathrm{2D}}(\beta) < d_C(j) = \frac{4j(j+1)}{3}$ and strict spin-monotone suppression $\rho_{j_2}^{\mathrm{2D}}(\beta)/d_C(j_2) < \rho_{j_1}^{\mathrm{2D}}(\beta)/d_C(j_1) < 1$ for all $\beta > 0$ in exact 2D $\mathrm{SU}(2)$ Wilson Yang--Mills theory, proved via Watson's positive-series Tur\'an identity and an elementary Riccati-ODE concavity theorem for $w_\nu(\beta) := \beta I'_\nu(\beta)/I_\nu(\beta)$ (Table~\ref{tab:2d-su2}).
+  \item \textbf{Theorem~\ref{thm:4d-be}:} Exact 4D pure Wilson $\mathrm{SU}(N)$ Bakry--\'Emery Casimir variance ceilings $V_R = \frac{2 N_\tau C_2(R)}{(N^2 - 1)\kappa_W}$, Herbst sub-Gaussian Polyakov-loop tail exponents $\alpha_R = \frac{1}{2 V_R}$, and explicit positive $Q\bar Q$ free-energy floors $F_R(r, T) \ge -\frac{1}{N_\tau}\ln V_R$ (Table~\ref{tab:4d-be}).
+\end{itemize}
+
+
+\section{All-Coupling Reflection-Positive Concavity and Exact $\mathrm{SU}(N)$ Casimir Ordering}
+\label{sec:rp-casimir}
+
+Consider pure $\mathrm{SU}(N)$ ($N \ge 2$) Wilson lattice Yang--Mills theory on a finite periodic hypercubic lattice $\Lambda = L_s^3 \times N_\tau$ ($L_s \ge 2$ even, $N_\tau \ge 2$) with action $S_W(U) = \gamma \sum_p \RePart\Tr(2 I_N - U_p - U_p^\dagger)$ ($\gamma := \beta/(2N) > 0$).
+For any irreducible representation $R$ of $\mathrm{SU}(N)$ of dimension $d_R$ and character $\chi_R$, define the normalized Polyakov loop $f_R(\vec{x}) := d_R^{-1}\chi_R(P(\vec{x}))$ ($P(\vec{x}) := \prod_{t=0}^{N_\tau - 1} U_0(\vec{x}, t) \in \mathrm{SU}(N)$, $|f_R| \le 1$), the trace-normalized Polyakov correlator and static $Q\bar Q$ free energy along $\hat e_1$,
+\begin{equation}\label{eq:CR-FR}
+  C_R(r) := \E\bigl[f_R(\vec{0})\,\overline{f_R(r\hat e_1)}\bigr],
+  \qquad
+  F_R(r, T) := -\frac{1}{N_\tau}\ln C_R(r)
+  \qquad (0 \le r \le L_s),
+\end{equation}
+and the unnormalized character correlator $G_R(r) := d_R^2 C_R(r) = \E[\chi_R(P(\vec{0}))\overline{\chi_R(P(r\hat e_1))}]$.
+Let $C_2(R)$ denote the quadratic Casimir eigenvalue normalized by $C_2(F) = \frac{N^2 - 1}{2N}$ for the fundamental representation $F$, and define the Casimir ratio $d_C(R) := C_2(R)/C_2(F)$.
+
+\begin{theorem}[Reflection-positive concavity of $F_R(r, T)$ and exact all-$\mathrm{SU}(N)$ Casimir hierarchy]
+\label{thm:rp-casimir}
+\leavevmode
+\begin{enumerate}
+  \item \emph{(All-coupling concavity and monotonicity.)} For every $N \ge 2$, every coupling $\beta > 0$, every finite periodic lattice $L_s^3 \times N_\tau$ with $L_s \ge 2$ even, and every irreducible representation $R$, $C_R(r) > 0$ on $0 \le r \le L_s$ and satisfies exact discrete log-convexity
+  \begin{equation}\label{eq:log-convex}
+    C_R(r)^2 \le C_R(r - 1)\, C_R(r + 1)
+    \qquad (1 \le r \le L_s - 1).
+  \end{equation}
+  Equivalently, $F_R(r, T) \ge 0$ is discrete concave on $0 \le r \le L_s$:
+  \begin{equation}\label{eq:concave-mono}
+    F_R(r + 1, T) - F_R(r, T) \le F_R(r, T) - F_R(r - 1, T),
+  \end{equation}
+  symmetric ($F_R(r, T) = F_R(L_s - r, T)$), and monotonically non-decreasing on $0 \le r \le L_s/2$.
+  \item \emph{(Exact all-$\mathrm{SU}(N)$ Casimir hierarchy and 2D heat-kernel scaling.)} For the fundamental ($F$), antisymmetric two-index ($\Lambda^2$), adjoint ($A$), and symmetric two-index ($S_2$) representations of $\mathrm{SU}(N)$ ($N \ge 2$),
+  \begin{equation}\label{eq:casimir-ratios}
+    d_C(\Lambda^2) = \frac{2(N - 2)}{N - 1},
+    \qquad
+    d_C(A) = \frac{2 N^2}{N^2 - 1},
+    \qquad
+    d_C(S_2) = \frac{2(N + 2)}{N + 1},
+  \end{equation}
+  with exact symmetric--adjoint gap $d_C(S_2) - d_C(A) = \frac{2(N - 2)}{N^2 - 1}$.
+  Consequently, for every $N \ge 3$ the exact strict hierarchy
+  \begin{equation}\label{eq:casimir-order}
+    1 = d_C(F) \le d_C(\Lambda^2) < 2 < d_C(A) < d_C(S_2) \le \frac{5}{2}
+  \end{equation}
+  holds (with $d_C(\Lambda^2) = 1$ at $N = 3$ and $d_C(S_2) = d_C(A) = \frac{8}{3}$ at $N = 2$; Table~\ref{tab:allN-casimir}).
+  Moreover, in exact 2D Migdal--Witten heat-kernel lattice Yang--Mills theory on a cylinder ($w_{\mathrm{HK}}(U_p) = \sum_R d_R e^{-\frac{g^2}{2} C_2(R)} \chi_R(U_p)$), the unnormalized character correlator $G_R^{\mathrm{HK}}(r) = e^{-\frac{g^2}{2} C_2(R) N_\tau r}$ (whose free energy $F_R^{\mathrm{HK}}(r, T) := -\frac{1}{N_\tau}\ln G_R^{\mathrm{HK}}(r)$ omits the $r$-independent $+\frac{2}{N_\tau}\ln d_R$ normalization offset of~\eqref{eq:CR-FR}) obeys exact Casimir scaling $F_R^{\mathrm{HK}}(r, T)/F_F^{\mathrm{HK}}(r, T) \equiv d_C(R)$ for every $g^2 > 0$ and every $r \ge 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Treating $\hat e_1$ as the Euclidean transfer direction on the periodic lattice $L_s^3 \times N_\tau$ ($L_s \ge 2$ even), integrating out the inter-slice $\hat e_1$-links inserts the orthogonal projector $\mathcal{P}_G$ onto the gauge-invariant Hilbert space $\mathcal{H}_{\mathrm{phys}} = L^2(\mathrm{SU}(N)^{3 L_s^2 N_\tau})^G$~\cite{OsterwalderSeiler1978}.
+The resulting transfer operator $\mathcal{T} = \mathcal{P}_G \mathcal{T}_0 \mathcal{P}_G$ is self-adjoint, trace-class, and strictly positive on $\mathcal{H}_{\mathrm{phys}}$ ($\lambda_m > 0$): the intra-slice plaquette weight $W_{\mathrm{slice}}^{1/2}$ is strictly positive, and the inter-slice link kernel $\exp(\frac{\beta}{N}\RePart\Tr(U' U^\dagger))$ admits a Peter--Weyl character expansion $\sum_R d_R c_R(\beta)\chi_R(U' U^\dagger)$ with strictly positive character coefficients $c_R(\beta) > 0$ for every irrep $R$ at $\beta > 0$ (since $\exp(\frac{\beta}{2N}(\chi_F + \chi_{\bar F}))$ has positive Taylor coefficients and every $R$ appears in $(F \oplus \bar F)^{\otimes n}$), so $\mathcal{T}_0$ is strictly positive by Schur's product theorem.
+Because $\mathcal{T}$ has a real integral kernel, it admits a real orthonormal eigenbasis $\{|m\rangle\}$ of $\mathcal{H}_{\mathrm{phys}}$ with $\lambda_m > 0$; since the gauge-invariant Polyakov loop operator $\mathcal{O}_R$ acts within a single $\hat e_1$-slice and commutes with $\mathcal{P}_G$, we obtain
+\[
+  C_R(r) = \frac{\Tr_{\mathcal{H}_{\mathrm{phys}}}\!\bigl(\mathcal{O}_R^\dagger \mathcal{T}^r \mathcal{O}_R \mathcal{T}^{L_s - r}\bigr)}{\Tr_{\mathcal{H}_{\mathrm{phys}}}(\mathcal{T}^{L_s})}
+  = \sum_{m, n} c_{mn}\,\lambda_m^r\,\lambda_n^{L_s - r},
+  \qquad
+  c_{mn} := \frac{|\langle m | \mathcal{O}_R | n\rangle|^2}{\Tr_{\mathcal{H}_{\mathrm{phys}}}(\mathcal{T}^{L_s})} \ge 0.
+\]
+Since $\{|m\rangle\}$ is real, $c_{mn} = c_{nm}$ (even for complex representations $R \not\cong \bar R$), giving $C_R(r) = C_R(L_s - r) \in \mathbb{R}$.
+Since $\mathcal{O}_R \neq 0$ and $\lambda_m > 0$ for all $m$, at least one $c_{mn} > 0$, so $C_R(r) > 0$ for all $0 \le r \le L_s$.
+Applying Cauchy--Schwarz to the nonnegative double sum immediately gives
+\[
+  C_R(r)^2
+  = \left(\sum_{m,n} \sqrt{c_{mn}\lambda_m^{r-1}\lambda_n^{L_s - r + 1}}\,\sqrt{c_{mn}\lambda_m^{r+1}\lambda_n^{L_s - r - 1}}\right)^2
+  \le C_R(r - 1)\, C_R(r + 1),
+\]
+proving~\eqref{eq:log-convex} and~\eqref{eq:concave-mono}.
+Because $C_R(r) = C_R(L_s - r)$ with $L_s$ even, concavity forces $F_R(r, T)$ to be non-decreasing on $0 \le r \le L_s/2$, and $|f_R| \le 1$ gives $C_R(r) \le 1 \implies F_R(r, T) \ge 0$.
+
+(2) From the standard $\mathrm{SU}(N)$ quadratic Casimirs $C_2(F) = \frac{N^2 - 1}{2N}$, $C_2(\Lambda^2) = \frac{(N-2)(N+1)}{N}$, $C_2(A) = N$, and $C_2(S_2) = \frac{(N+2)(N-1)}{N}$, dividing by $C_2(F)$ yields~\eqref{eq:casimir-ratios} and $d_C(S_2) - d_C(A) = \frac{2(N - 2)}{N^2 - 1}$, proving~\eqref{eq:casimir-order}.
+On a 2D cylinder ($L_s \to \infty$) with heat-kernel plaquette weight $w_{\mathrm{HK}}$, exact character orthogonality
+\[
+  \int_{\mathrm{SU}(N)} \chi_R(UV)\,\chi_{R'}(V^\dagger W)\,dV = \delta_{RR'}\, d_R^{-1}\chi_R(UW)
+\]
+yields $G_R^{\mathrm{HK}}(r) = \exp(-\frac{g^2}{2}C_2(R) N_\tau r)$, hence
+\[
+  F_R^{\mathrm{HK}}(r,T) := -\frac{1}{N_\tau}\ln G_R^{\mathrm{HK}}(r) = \frac{g^2}{2}\,C_2(R)\, r,
+  \qquad
+  \frac{F_R^{\mathrm{HK}}(r, T)}{F_F^{\mathrm{HK}}(r, T)} \equiv d_C(R).
+\]
+\end{proof}
+
+
+\section{Exact 2D $\mathrm{SU}(2)$ Wilson Casimir-Deficit Sandwich via Riccati Concavity}
+\label{sec:2d-su2}
+
+In exact 2D $\mathrm{SU}(2)$ Wilson-plaquette Yang--Mills theory on a cylinder ($L_s \to \infty$), the plaquette weight $e^{\beta\cos\theta} = \sum_{j \in \frac{1}{2}\mathbb{Z}_{\ge 0}} (2j+1) c_j(\beta) \chi_j(\theta)$ ($\Tr U = 2\cos\theta$, $\chi_j(\theta) = \frac{\sin((2j+1)\theta)}{\sin\theta}$) has exact character coefficients
+\begin{equation}\label{eq:su2-cj}
+  (2j + 1)\, c_j(\beta) = \frac{2}{\pi}\int_0^\pi e^{\beta\cos\theta}\sin\bigl((2j+1)\theta\bigr)\sin\theta\,d\theta
+  = I_{2j}(\beta) - I_{2j+2}(\beta) = \frac{2(2j + 1)}{\beta}\,I_{2j+1}(\beta),
+\end{equation}
+so $c_j(\beta) = \frac{2}{\beta} I_{2j+1}(\beta)$ and $u_j(\beta) := c_j(\beta)/c_0(\beta) = I_{2j+1}(\beta)/I_1(\beta) \in (0, 1)$ for every $\beta > 0$ and $j \ge \frac{1}{2}$ (since $I_k(\beta) - I_{k+1}(\beta) = \frac{1}{\pi}\int_0^\pi e^{\beta\cos\theta}(\cos k\theta - \cos(k+1)\theta)\,d\theta$ and $I_{k+1}(\beta) < I_k(\beta)$ follows from $I_0(\beta) > I_1(\beta)$ and the Tur\'an ratio inequality below)~\cite{Migdal1975}.
+Thus $G_j^{\mathrm{2D}}(r) = u_j(\beta)^{N_\tau r}$ (matching the $L_s \to \infty$ cylinder limit with $G_j^{\mathrm{2D}}(0) = 1$, removing the $r$-independent $+\frac{2}{N_\tau}\ln d_j$ normalization offset of~\eqref{eq:CR-FR}), $F_j^{\mathrm{2D}}(r, T) := -\frac{1}{N_\tau}\ln G_j^{\mathrm{2D}}(r) = r\,(-\ln u_j(\beta))$, and the exact 2D Wilson Casimir ratio is
+\begin{equation}\label{eq:rho-2d}
+  \rho_j^{\mathrm{2D}}(\beta) := \frac{F_j^{\mathrm{2D}}(r, T)}{F_{1/2}^{\mathrm{2D}}(r, T)}
+  = \frac{\ln\bigl(I_{2j+1}(\beta)/I_1(\beta)\bigr)}{\ln\bigl(I_2(\beta)/I_1(\beta)\bigr)},
+  \qquad
+  d_C(j) = \frac{j(j + 1)}{3/4} = \frac{4 j(j + 1)}{3}.
+\end{equation}
+
+\begin{theorem}[Global 2D $\mathrm{SU}(2)$ Wilson Casimir-deficit sandwich and spin monotonicity]
+\label{thm:2d-su2-wilson}
+For every coupling $\beta > 0$ and every half-integer spin $j \in \frac{1}{2}\mathbb{Z}_{\ge 2}$ ($2j \ge 2$):
+\begin{enumerate}
+  \item \emph{(Global two-sided Casimir-deficit sandwich.)} The exact 2D Wilson ratio~\eqref{eq:rho-2d} obeys
+  \begin{equation}\label{eq:2d-sandwich}
+    2j < \rho_j^{\mathrm{2D}}(\beta) < d_C(j) = \frac{4 j(j + 1)}{3},
+  \end{equation}
+  interpolating between the strong-coupling Casimir deficit $\lim_{\beta \to 0^+} \rho_j^{\mathrm{2D}}(\beta) = 2j$ and exact continuum Casimir recovery $\lim_{\beta \to \infty} \rho_j^{\mathrm{2D}}(\beta) = d_C(j)$ (Table~\ref{tab:2d-su2}).
+  \item \emph{(Strict spin-monotone suppression below Casimir scaling.)} For every $\frac{1}{2} < j_1 < j_2$ and every $\beta > 0$,
+  \begin{equation}\label{eq:spin-mono}
+    \frac{\rho_{j_2}^{\mathrm{2D}}(\beta)}{d_C(j_2)} < \frac{\rho_{j_1}^{\mathrm{2D}}(\beta)}{d_C(j_1)} < 1.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1 (Lower bound $\rho_j^{\mathrm{2D}}(\beta) > 2j$ via positive-series Tur\'an identity).}
+By Watson's exact product identity~\cite[§5.41]{Watson1944},
+\[
+  I_\mu(\beta)\, I_\nu(\beta) = \sum_{m=0}^\infty \frac{(2m + \mu + \nu)!}{m!\,(m + \mu)!\,(m + \nu)!\,(m + \mu + \nu)!}\left(\frac{\beta}{2}\right)^{2m + \mu + \nu}.
+\]
+Setting $(\mu, \nu) = (k, k)$ and $(k - 1, k + 1)$ for any integer $k \ge 1$ (same sum $\mu + \nu = 2k$), every Taylor coefficient of $I_k(\beta)^2 - I_{k-1}(\beta) I_{k+1}(\beta)$ is strictly positive:
+\[
+  \bigl[(\beta/2)^{2m + 2k}\bigr]\bigl(I_k(\beta)^2 - I_{k-1}(\beta) I_{k+1}(\beta)\bigr)
+  = \frac{(2m + 2k)!\,\bigl[(m + k + 1) - (m + k)\bigr]}{m!\,(m + 2k)!\,(m + k)!\,(m + k + 1)!} > 0.
+\]
+Hence $I_{k+1}(\beta)/I_k(\beta) < I_k(\beta)/I_{k-1}(\beta)$ for all $k \ge 1$ and $\beta > 0$.
+Telescoping over $k = 2, \dots, 2j + 1$ gives $u_j(\beta) = \prod_{k=2}^{2j+1} (I_k(\beta)/I_{k-1}(\beta)) < (u_{1/2}(\beta))^{2j}$; taking negative logarithms and dividing by $-\ln u_{1/2}(\beta) > 0$ proves $\rho_j^{\mathrm{2D}}(\beta) > 2j$.
+
+\emph{Step 2 (Upper bound and monotone suppression via Riccati concavity in $s = \nu^2$).}
+For $\nu > 0$ and $x > 0$, define $w_\nu(x) := x I'_\nu(x)/I_\nu(x)$.
+By the modified Bessel equation $x^2 I''_\nu + x I'_\nu - (x^2 + \nu^2) I_\nu = 0$, $w_\nu$ satisfies the exact Riccati ODE
+\begin{equation}\label{eq:riccati}
+  x w'_\nu(x) + w_\nu(x)^2 = x^2 + s,
+  \qquad s := \nu^2 > 0.
+\end{equation}
+Denoting $\dot w := \partial_s w$ and $\ddot w := \partial_s^2 w$, differentiating~\eqref{eq:riccati} twice with respect to $s$ gives
+\[
+  x \dot w' + 2 w \dot w = 1,
+  \qquad
+  x \ddot w' + 2 w \ddot w = -2(\dot w)^2.
+\]
+Because $I_\nu(x) > 0$ and $w_\nu(x) = x I'_\nu(x)/I_\nu(x)$, multiplying by $I_\nu(x)^2/x$ forms an exact derivative:
+\[
+  \frac{d}{dx}\bigl(I_\nu(x)^2\,\dot w_\nu(x)\bigr) = \frac{I_\nu(x)^2}{x} > 0,
+  \qquad
+  \frac{d}{dx}\bigl(I_\nu(x)^2\,\ddot w_\nu(x)\bigr) = -\frac{2}{x}\,I_\nu(x)^2\,(\dot w_\nu(x))^2.
+\]
+As $x \to 0^+$, $I_{\sqrt{s}}(x)/(x/2)^{\sqrt{s}} = \sum_{m \ge 0} \frac{(x/2)^{2m}}{m!\Gamma(m+\sqrt{s}+1)}$ is smooth in $(x^2, s)$ on $[0,\infty) \times (0,\infty)$, so $w_{\sqrt{s}}(x) = \sqrt{s} + \frac{x^2}{2(\sqrt{s}+1)} + O(x^4)$ can be differentiated term-by-term in $s > 0$; thus $I_\nu(x)^2 \dot w_\nu(x) = O(x^{2\nu}) \to 0$, $I_\nu(x)^2 \ddot w_\nu(x) = O(x^{2\nu}) \to 0$, and the integrands are $O(x^{2\nu - 1})$, hence integrable at $t = 0$ for every $\nu > 0$.
+Integrating from $0$ to $x > 0$ gives $\dot w_\nu(x) > 0$ and hence
+\[
+  I_\nu(x)^2\,\ddot w_\nu(x) = -2\int_0^x \frac{I_\nu(t)^2\,(\dot w_\nu(t))^2}{t}\,dt < 0
+  \qquad (\forall x > 0,\;\forall \nu > 0).
+\]
+Thus $s \mapsto w_{\sqrt{s}}(x)$ is strictly concave on $(0, \infty)$ for every $x > 0$.
+By strict concavity, the secant slope $\frac{w_{\sqrt{s}}(x) - w_1(x)}{s - 1}$ is strictly decreasing in $s > 1$.
+For any $\frac{1}{2} \le j_1 < j_2$, putting $s_i := (2j_i + 1)^2$ (so $s_i - 1 = 4j_i(j_i + 1) = 3 d_C(j_i)$) and observing $\frac{d}{dx}\ln\frac{I_{\sqrt{s}}(x)}{I_1(x)} = \frac{w_{\sqrt{s}}(x) - w_1(x)}{x}$, we obtain for all $x > 0$:
+\[
+  \frac{d}{dx}\!\left[\frac{1}{d_C(j_2)}\ln u_{j_2}(x) - \frac{1}{d_C(j_1)}\ln u_{j_1}(x)\right]
+  = \frac{3}{x}\!\left[\frac{w_{\sqrt{s_2}}(x) - w_1(x)}{s_2 - 1} - \frac{w_{\sqrt{s_1}}(x) - w_1(x)}{s_1 - 1}\right] < 0.
+\]
+Since $\lim_{x \to \infty} \ln u_j(x) = 0$ (as $I_\nu(x) \sim \frac{e^x}{\sqrt{2\pi x}}(1 - \frac{4\nu^2 - 1}{8x})$), integrating from $\beta$ to $\infty$ yields
+\[
+  \frac{1}{d_C(j_2)}\ln u_{j_2}(\beta) > \frac{1}{d_C(j_1)}\ln u_{j_1}(\beta).
+\]
+Dividing by $\ln u_{1/2}(\beta) < 0$ proves~\eqref{eq:spin-mono} and, taking $j_1 = \frac{1}{2}$ (where $\rho_{1/2}^{\mathrm{2D}} = d_C(\frac{1}{2}) = 1$), the upper bound $\rho_j^{\mathrm{2D}}(\beta) < d_C(j)$ in~\eqref{eq:2d-sandwich}.
+Finally, $I_k(\beta) = \frac{(\beta/2)^k}{k!}(1 + O(\beta^2))$ gives $\rho_j^{\mathrm{2D}}(\beta) \to 2j$ as $\beta \to 0^+$, while $\ln u_j(\beta) = -\frac{2j(j+1)}{\beta} + O(\beta^{-2})$ gives $\rho_j^{\mathrm{2D}}(\beta) \to d_C(j)$ as $\beta \to \infty$.
+\end{proof}
+
+
+\section{4D Pure Wilson Bakry--\'Emery Casimir Correlator and Free-Energy Bounds}
+\label{sec:4d-be}
+
+Equip $\mathrm{SU}(N)^{|E|}$ with the product Hilbert--Schmidt metric $\langle X, Y\rangle_{\HS} = \sum_{e \in E} \Tr_F(X_e^\dagger Y_e)$.
+Because the Killing form of $\mathfrak{su}(N)$ is $B_{\mathfrak{su}(N)}(X, Y) = -2N\Tr_F(X^\dagger Y)$, Milnor's formula yields $\Ric_{\HS} = -\frac{1}{4} B_{\mathfrak{su}(N)} = \frac{N}{2} g_{\HS}$ on every link.
+Along any geodesic $U_e(t) = U_e\exp(t v_e)$ ($v_e \in \mathfrak{su}(N)$), for each plaquette $p = (e_1, e_2, e_3, e_4)$, parallel-transporting the four tangents preserves HS norms and gives $|\frac{d^2}{dt^2}\RePart\Tr U_p(t)\big|_{t=0}| \le (\sum_{k=1}^4 \|v_{e_k}\|_{\HS})^2 \le 4\sum_{k=1}^4 \|v_{e_k}\|_{\HS}^2$; multiplying by $2\gamma$ (in $S_W = 2\gamma\sum_p(N - \RePart\Tr U_p)$) and noting that each link lies in $6$ plaquettes in 4D yields the global Hessian bound $|\Hess_{\HS} S_W(v, v)| \le 48\gamma\|v\|_{\HS}^2 \le 24 N\gamma\|v\|_{\HS}^2$ ($N \ge 2$; note the first bound $48\gamma$ is valid up to $\gamma < N/96$, and we use the conservative $N(\frac{1}{2}-24\gamma)$ form below).
+
+\begin{theorem}[4D Bakry--\'Emery Casimir variance ceilings, Herbst tails, and free-energy floors]
+\label{thm:4d-be}
+In 4D pure Wilson $\mathrm{SU}(N)$ lattice Yang--Mills theory ($N \ge 2$) on any finite periodic hypercubic lattice $L_s^3 \times N_\tau$ ($L_s \ge 2$ even, $N_\tau \ge 2$), whenever $0 < \gamma := \beta/(2N) < \frac{1}{48}$ so that
+\begin{equation}\label{eq:kap-w}
+  \kappa_W := N\!\left(\frac{1}{2} - 24\gamma\right) > 0,
+\end{equation}
+for every irreducible representation $R$ with quadratic Casimir $C_2(R)$ ($C_2(F) = \frac{N^2-1}{2N}$), the normalized Polyakov loop $f_R(\vec{x}) := d_R^{-1}\chi_R(P(\vec{x}))$ and connected correlator $C_R^{\mathrm{conn}}(r) := \Cov(f_R(\vec{0}), \overline{f_R(r\hat e_1)})$ obey:
+\begin{enumerate}
+  \item \emph{(Exact Casimir--Dynkin gradient bound and connected-correlator ceiling.)} Defining $V_R := \frac{2 N_\tau C_2(R)}{(N^2 - 1)\kappa_W}$,
+  \begin{equation}\label{eq:be-var}
+    \|\nabla_{\HS} f_R(U)\|_{\HS}^2 \le \frac{2 N_\tau C_2(R)}{N^2 - 1},
+    \qquad
+    \bigl|C_R^{\mathrm{conn}}(r)\bigr| \le \Var(f_R) \le V_R.
+  \end{equation}
+  \item \emph{(Herbst sub-Gaussian Casimir concentration.)} Setting $\alpha_R := \frac{1}{2 V_R} = \frac{(N^2 - 1)\kappa_W}{4 N_\tau C_2(R)}$, for every $t > 0$,
+  \begin{equation}\label{eq:herbst-tail}
+    \mathbb{P}\!\left(\bigl|\RePart f_R(U) - \E[\RePart f_R]\bigr| \ge t\right) \le 2\exp\bigl(-\alpha_R t^2\bigr).
+  \end{equation}
+  \item \emph{(Positive $Q\bar Q$ free-energy floor for nonzero $N$-ality.)} Whenever $R$ has nonzero $N$-ality ($\E[f_R] = 0$ by $\mathbb{Z}_N$ center symmetry) and $V_R < 1$, we have $0 < C_R(r) = C_R^{\mathrm{conn}}(r) \le V_R < 1$ and the volume-independent positive free-energy floor
+  \begin{equation}\label{eq:F-floor}
+    F_R(r, T) = -\frac{1}{N_\tau}\ln C_R(r) \ge -\frac{1}{N_\tau}\ln V_R > 0
+    \qquad (\forall\, 0 \le r \le L_s),
+  \end{equation}
+  evaluated across $8$ strong-coupling $\mathrm{SU}(N)$ regimes in Table~\ref{tab:4d-be} (at fixed $\gamma < \frac{1}{48}$, $V_F = \frac{N_\tau}{N\kappa_W} = O(N_\tau/N^2)$ gives explicit $1/N^2$ suppression of fundamental Polyakov fluctuations).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Under~\eqref{eq:kap-w}, $\Ric_{\HS} + \Hess_{\HS} S_W(U) \succeq \kappa_W g_{\HS}$ globally on $\mathrm{SU}(N)^{|E|}$, so the Bakry--\'Emery theorem~\cite{BakryEmery1985} yields the Poincar\'e inequality $\Var(g) \le \kappa_W^{-1}\E[\|\nabla_{\HS} g\|_{\HS}^2]$ and logarithmic Sobolev inequality $\operatorname{Ent}(g^2) \le 2\kappa_W^{-1}\E[\|\nabla_{\HS} g\|_{\HS}^2]$ for every smooth real $g$.
+(1) The Polyakov loop $P(\vec{x})$ depends only on the $N_\tau$ timelike links above $\vec{x}$.
+If $R$ is trivial, $\nabla_{\HS} f_R \equiv 0$ and~\eqref{eq:be-var} is trivial.
+For any nontrivial irrep $R$, let $T(R) > 0$ be the Dynkin index defined by $\Tr_R(dR(X)^\dagger dR(Y)) = 2 T(R)\,\Tr_F(X^\dagger Y)$ for $X, Y \in \mathfrak{su}(N)$ ($T(F) = \frac{1}{2}$), satisfying the Casimir--Dynkin identity $d_R C_2(R) = (N^2 - 1) T(R)$.
+Fix one of the $N_\tau$ timelike links $e$, write $P(\vec{x}) = P_1 U_e P_2$ and $P_{\mathrm{cyc}} := P_2 P_1 U_e \in \mathrm{SU}(N)$, and let $\{X_a\}_{a=1}^{N^2 - 1}$ be an HS-orthonormal basis of $\mathfrak{su}(N)$.
+By cyclicity of the trace, $\partial_{X_a} f_R(U) = d_R^{-1}\Tr_R(R(P_{\mathrm{cyc}})\,dR(X_a)) = \frac{\sqrt{2 T(R)}}{d_R}\langle R(P_{\mathrm{cyc}})^\dagger, e_a\rangle_{\HS, R}$, where $\{e_a := (2 T(R))^{-1/2} dR(X_a)\}_{a=1}^{N^2 - 1}$ is an orthonormal family in the complex Hilbert space $(\mathrm{End}(\mathbb{C}^{d_R}), \langle \cdot, \cdot\rangle_{\HS, R})$.
+Applying Bessel's inequality directly yields
+\begin{align*}
+  \|\nabla_e \RePart f_R\|_{\HS}^2 + \|\nabla_e \operatorname{Im} f_R\|_{\HS}^2
+  &= \sum_{a=1}^{N^2 - 1} |\partial_{X_a} f_R(U)|^2 \\
+  &\le \frac{2 T(R)}{d_R^2}\,\|R(P_{\mathrm{cyc}})^\dagger\|_{\HS, R}^2
+  = \frac{2 T(R)}{d_R} = \frac{2 C_2(R)}{N^2 - 1}.
+\end{align*}
+Summing over the $N_\tau$ timelike links gives
+\[
+  \|\nabla_{\HS} f_R\|_{\HS}^2 = \|\nabla_{\HS}\RePart f_R\|_{\HS}^2 + \|\nabla_{\HS}\operatorname{Im} f_R\|_{\HS}^2 \le \frac{2 N_\tau C_2(R)}{N^2 - 1} =: L_R^2.
+\]
+Applying Poincar\'e to $\RePart f_R$ and $\operatorname{Im} f_R$ and summing yields $\Var(f_R) = \Var(\RePart f_R) + \Var(\operatorname{Im} f_R) \le L_R^2/\kappa_W = V_R$, and Cauchy--Schwarz with translation invariance gives $|C_R^{\mathrm{conn}}(r)| \le \Var(f_R) \le V_R$.
+
+(2) Since $\|\nabla_{\HS}\RePart f_R\|_{\HS}^2 \le L_R^2$ globally, Herbst's argument applied to the LSI $\operatorname{Ent}(g^2) \le 2\kappa_W^{-1}\E[\|\nabla_{\HS} g\|_{\HS}^2]$ yields
+\[
+  \ln\E\bigl[e^{\lambda(\RePart f_R - \E[\RePart f_R])}\bigr] \le \frac{L_R^2}{2\kappa_W}\lambda^2
+  \qquad (\forall \lambda \in \mathbb{R});
+\]
+optimizing Markov's inequality at $\lambda = \pm \kappa_W t/L_R^2$ yields~\eqref{eq:herbst-tail} with $\alpha_R = \frac{\kappa_W}{2 L_R^2} = \frac{1}{2 V_R}$.
+
+(3) Under a $\mathbb{Z}_N$ center transformation on a single time slice, $f_R \mapsto e^{2\pi i k/N} f_R$ ($k \not\equiv 0 \pmod N$), while $S_W$ is invariant, so $\E[f_R] = 0$ and $C_R(r) = C_R^{\mathrm{conn}}(r) \le V_R$; taking $-\frac{1}{N_\tau}\ln$ when $V_R < 1$ proves~\eqref{eq:F-floor}.
+\end{proof}
+
+
+\section{Zero-Float $140$-Digit, \texttt{pytest}, and Zero-Axiom Lean~$4$ Certification}
+\label{sec:certs}
+
+All $24$ certified rows across Tables~\ref{tab:allN-casimir}--\ref{tab:4d-be} are computed by a zero-float (\texttt{ast}-audited) exact rational and $140$-digit script (\texttt{certify\_\allowbreak qqbar\_\allowbreak casimir.py}, certifying $I_k(\beta)$ via Taylor series and $\ln x$ via range-reduced $\operatorname{atanh}$ series with explicit remainder intervals), independently cross-checked by four \texttt{pytest} suites (\texttt{test\_\allowbreak qqbar\_\allowbreak casimir.py}, including 1D $\mathrm{SU}(2)$ character quadrature), and backed by four standalone zero-axiom Lean~$4.36.0$ theorems in \texttt{QQbarCasimirCerts.lean} verified under \texttt{lean -DwarningAsError=true}. All companion artifacts are archived at \href{https://airr.science/papers/ARR-2026-03B35EGDTT87XSWV/}{AIRR record} \texttt{ARR-2026-03B35EGDTT87XSWV}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.80]
+  % Panel (a): All-SU(N) Casimir scaling hierarchy d_C(S2) > d_C(A) > 2 > d_C(AS2)
+  \begin{scope}[shift={(0,0)}]
+    \draw[->] (0,0) -- (5.5,0) node[right] {\small $N$};
+    \draw[->] (0,0) -- (0,3.2) node[above] {\small $d_C(R)$};
+    % x: N in [3, 12] -> x = (N - 3) * 0.52 + 0.35
+    \foreach \x/\lbl in {0.35/3, 1.39/5, 2.95/8, 5.03/12} {
+      \draw (\x,0) -- (\x,-0.08) node[below] {\scriptsize $\lbl$};
+    }
+    % y: [1.0, 2.6] -> y = (val - 1.0) * 1.85
+    \foreach \y/\lbl in {0.0/1.0, 0.925/1.5, 1.85/2.0, 2.775/2.5} {
+      \draw (0,\y) -- (-0.08,\y) node[left] {\scriptsize $\lbl$};
+    }
+    \draw[gray!65, dotted, thick] (0,1.85) -- (5.2,1.85);
+    \node[gray!45!black, font=\scriptsize, anchor=west] at (0.15,1.69) {limit $= 2$};
+    % S2: (3,2.5)->(0.35,2.775), (4,2.4)->(0.87,2.59), (6,2.286)->(1.91,2.379), (8,2.222)->(2.95,2.261), (12,2.154)->(5.03,2.135)
+    \draw[blue!75!black, very thick] (0.35,2.775) -- (0.87,2.590) -- (1.91,2.379) -- (2.95,2.261) -- (5.03,2.135);
+    % A: (3,2.25)->(0.35,2.3125), (4,2.133)->(0.87,2.097), (6,2.057)->(1.91,1.956), (8,2.032)->(2.95,1.909), (12,2.014)->(5.03,1.876)
+    \draw[green!50!black, thick, dashed] (0.35,2.313) -- (0.87,2.097) -- (1.91,1.956) -- (2.95,1.909) -- (5.03,1.876);
+    % AS2: (3,1.0)->(0.35,0.0), (4,1.333)->(0.87,0.617), (6,1.6)->(1.91,1.11), (8,1.714)->(2.95,1.321), (12,1.818)->(5.03,1.514)
+    \draw[red!70!black, thick, dotted] (0.35,0.0) -- (0.87,0.617) -- (1.91,1.110) -- (2.95,1.321) -- (5.03,1.514);
+    \foreach \x/\y in {0.35/2.775, 1.91/2.379, 2.95/2.261, 5.03/2.135} {\fill[blue!75!black] (\x,\y) circle (1.7pt);}
+    \foreach \x/\y in {0.35/0.0, 1.91/1.110, 2.95/1.321, 5.03/1.514} {\fill[red!70!black] (\x,\y) circle (1.7pt);}
+    \node[blue!75!black, font=\scriptsize, anchor=west] at (2.1,2.62) {$S_2$};
+    \node[green!45!black, font=\scriptsize, anchor=west] at (1.5,2.15) {$A$};
+    \node[red!70!black, font=\scriptsize, anchor=west] at (1.5,0.68) {$\Lambda^2$};
+    \node[font=\scriptsize\bfseries] at (2.6,-0.88) {(a) All-$\mathrm{SU}(N)$ Casimir hierarchy (Table~\ref{tab:allN-casimir})};
+  \end{scope}
+
+  % Panel (b): 2D SU(2) Wilson Casimir-deficit ratio rho_1^{2D}(beta) in (2, 8/3)
+  \begin{scope}[shift={(8.5,0)}]
+    \draw[->] (0,0) -- (5.5,0) node[right] {\small $\beta$};
+    \draw[->] (0,0) -- (0,3.2) node[above] {\small $\rho_1^{\mathrm{2D}}(\beta)$};
+    % x: beta in [0, 8] -> x = beta * 0.625
+    \foreach \x/\lbl in {0.0/0, 1.25/2, 2.50/4, 3.75/6, 5.00/8} {
+      \draw (\x,0) -- (\x,-0.08) node[below] {\scriptsize $\lbl$};
+    }
+    % y: [1.9, 2.75] -> y = (val - 1.9) * 3.3
+    \foreach \y/\lbl in {0.33/2.0, 0.99/2.2, 1.65/2.4, 2.31/2.6} {
+      \draw (0,\y) -- (-0.08,\y) node[left] {\scriptsize $\lbl$};
+    }
+    % Bounds: lower 2.0 (y=0.33), upper 8/3=2.6667 (y=2.530)
+    \draw[red!70!black, dashed, thick] (0,0.33) -- (5.15,0.33);
+    \draw[green!50!black, dashed, thick] (0,2.530) -- (5.15,2.530);
+    \node[red!70!black, font=\scriptsize, anchor=south east] at (5.15,0.36) {Strong-coupling floor $2j = 2$};
+    \node[green!45!black, font=\scriptsize, anchor=south west] at (0.35,2.56) {Casimir ceiling $d_C(1) = 8/3$};
+    % Points: (0.5,2.1916)->(0.313,0.962), (1,2.2705)->(0.625,1.223), (2,2.4044)->(1.25,1.665), (4,2.5642)->(2.50,2.192), (8,2.6434)->(5.0,2.453)
+    \draw[blue!75!black, very thick] (0.313,0.962) -- (0.625,1.223) -- (1.25,1.665) -- (2.50,2.192) -- (5.00,2.453);
+    \foreach \x/\y in {0.313/0.962, 0.625/1.223, 1.25/1.665, 2.50/2.192, 5.00/2.453} {\fill[blue!75!black] (\x,\y) circle (1.9pt);}
+    \node[blue!75!black, font=\scriptsize, anchor=west] at (1.55,1.52) {$j = 1$ (Table~\ref{tab:2d-su2})};
+    \node[font=\scriptsize\bfseries] at (2.6,-0.88) {(b) 2D $\mathrm{SU}(2)$ Casimir sandwich ($j = 1$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) Exact all-$\mathrm{SU}(N)$ quadratic Casimir scaling ratios $d_C(S_2) > d_C(A) > 2 > d_C(\Lambda^2)$ converging to $2$ as $N \to \infty$ (Theorem~\ref{thm:rp-casimir}(2), Table~\ref{tab:allN-casimir}). (b) Exact 2D $\mathrm{SU}(2)$ adjoint Wilson Casimir ratio $\rho_1^{\mathrm{2D}}(\beta)$ strictly sandwiched between the strong-coupling floor $2j = 2$ and continuum Casimir ceiling $d_C(1) = 8/3$ (Theorem~\ref{thm:2d-su2-wilson}, Table~\ref{tab:2d-su2}).}
+\label{fig:casimir}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact all-$\mathrm{SU}(N)$ ($N = 2, \dots, 12$) quadratic Casimir scaling ratios $d_C(\Lambda^2)$, $d_C(A)$, $d_C(S_2)$ and exact symmetric--adjoint gap $d_C(S_2) - d_C(A) = \frac{2(N-2)}{N^2-1}$ (Theorem~\ref{thm:rp-casimir}(2)).}
+\label{tab:allN-casimir}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}rrcccccl@{}}
+\toprule
+Row & $N$ & $d_C(\Lambda^2)$ & $d_C(A)$ & $d_C(S_2)$ & $d_C(S_2) - d_C(A)$ & $d_C(A)$ enclosure \\
+\midrule
+$1$ & $2$ & $0$ & $8/3$ & $8/3$ & $0$ & $[2.666666, 2.666667]$ \\
+$2$ & $3$ & $1$ & $9/4$ & $5/2$ & $1/4$ & $[2.250000, 2.250000]$ \\
+$3$ & $4$ & $4/3$ & $32/15$ & $12/5$ & $4/15$ & $[2.133333, 2.133334]$ \\
+$4$ & $5$ & $3/2$ & $25/12$ & $7/3$ & $1/4$ & $[2.083333, 2.083334]$ \\
+$5$ & $6$ & $8/5$ & $72/35$ & $16/7$ & $8/35$ & $[2.057142, 2.057143]$ \\
+$6$ & $8$ & $12/7$ & $128/63$ & $20/9$ & $4/21$ & $[2.031746, 2.031747]$ \\
+$7$ & $10$ & $16/9$ & $200/99$ & $24/11$ & $16/99$ & $[2.020202, 2.020203]$ \\
+$8$ & $12$ & $20/11$ & $288/143$ & $28/13$ & $20/143$ & $[2.013986, 2.013987]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit 2D $\mathrm{SU}(2)$ Wilson-plaquette Casimir ratios $\rho_j^{\mathrm{2D}}(\beta) \in (2j, d_C(j))$ and Casimir-deficit fractions $\rho_j^{\mathrm{2D}}(\beta)/d_C(j) < 1$ (Theorem~\ref{thm:2d-su2-wilson}).}
+\label{tab:2d-su2}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}rccccll@{}}
+\toprule
+Row & $j$ & $\beta$ & Floor $2j$ & Ceiling $d_C(j)$ & $\rho_j^{\mathrm{2D}}(\beta)$ enclosure & $\rho_j^{\mathrm{2D}}(\beta)/d_C(j)$ enclosure \\
+\midrule
+$1$ & $1$ & $1/2$ & $2$ & $8/3$ & $[2.191570, 2.191571]$ & $[0.821838, 0.821839]$ \\
+$2$ & $1$ & $1$ & $2$ & $8/3$ & $[2.270501, 2.270502]$ & $[0.851438, 0.851439]$ \\
+$3$ & $1$ & $2$ & $2$ & $8/3$ & $[2.404401, 2.404402]$ & $[0.901650, 0.901651]$ \\
+$4$ & $1$ & $4$ & $2$ & $8/3$ & $[2.564248, 2.564249]$ & $[0.961593, 0.961594]$ \\
+$5$ & $1$ & $8$ & $2$ & $8/3$ & $[2.643354, 2.643355]$ & $[0.991257, 0.991258]$ \\
+$6$ & $3/2$ & $2$ & $3$ & $5$ & $[4.117729, 4.117730]$ & $[0.823545, 0.823546]$ \\
+$7$ & $3/2$ & $6$ & $3$ & $5$ & $[4.817540, 4.817541]$ & $[0.963508, 0.963509]$ \\
+$8$ & $2$ & $4$ & $4$ & $8$ & $[7.077974, 7.077975]$ & $[0.884746, 0.884747]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified 4D pure Wilson $\mathrm{SU}(N)$ Bakry--\'Emery curvature floors $\kappa_W > 0$, connected Polyakov-correlator Casimir ceilings $V_R$, Herbst exponents $\alpha_R$, and positive free-energy floors $F_R(r, T) \ge -\frac{1}{N_\tau}\ln V_R$ (Theorem~\ref{thm:4d-be}).}
+\label{tab:4d-be}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}rcccccccc@{}}
+\toprule
+Row & $N$ & $R$ & $N_\tau$ & $\gamma$ & $\kappa_W$ floor & $V_R$ UB & $\alpha_R$ LB & $F_R$ floor \\
+\midrule
+$1$ & $3$ & $F$ & $2$ & $1/200$ & $1.140000$ & $0.584796$ & $0.855000$ & $0.268246$ \\
+$2$ & $3$ & $A$ & $2$ & $1/200$ & $1.140000$ & $1.315790$ & $0.380000$ & --- \\
+$3$ & $3$ & $F$ & $4$ & $1/200$ & $1.140000$ & $1.169591$ & $0.427500$ & --- \\
+$4$ & $4$ & $F$ & $4$ & $1/200$ & $1.520000$ & $0.657895$ & $0.760000$ & $0.104677$ \\
+$5$ & $4$ & $\Lambda^2$ & $4$ & $1/200$ & $1.520000$ & $0.877193$ & $0.570000$ & $0.032757$ \\
+$6$ & $6$ & $F$ & $6$ & $1/200$ & $2.280000$ & $0.438597$ & $1.140000$ & $0.137362$ \\
+$7$ & $6$ & $F$ & $4$ & $1/100$ & $1.560000$ & $0.427351$ & $1.170000$ & $0.212537$ \\
+$8$ & $8$ & $F$ & $8$ & $1/100$ & $2.080000$ & $0.480770$ & $1.040000$ & $0.091545$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Honest Physical Scope}
+\label{sec:discussion}
+
+Theorems~\ref{thm:rp-casimir}--\ref{thm:4d-be} provide exact, cluster-expansion-free benchmarks for static $Q\bar Q$ free energies and Casimir scaling across three regimes: all-coupling reflection-positive concavity and exact $\mathrm{SU}(N)$ Casimir ordering, global 2D $\mathrm{SU}(2)$ Wilson Casimir-deficit sandwiches proved via Riccati concavity, and 4D Bakry--\'Emery Polyakov-loop concentration.
+We note two honest scope limitations: Theorem~\ref{thm:2d-su2-wilson} governs exact 2D $\mathrm{SU}(2)$ Yang--Mills theory, and Theorem~\ref{thm:4d-be} applies to the strong-coupling Bakry--\'Emery curvature window $\gamma < \frac{1}{48}$ ($\kappa_W > 0$), leaving the weak-coupling 4D continuum confinement and deconfinement crossover outside these exact analytical bounds.
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}
