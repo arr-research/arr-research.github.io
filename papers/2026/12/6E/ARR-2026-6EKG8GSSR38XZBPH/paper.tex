@@ -1,0 +1,356 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\Disc}{\operatorname{Disc}}
+\newcommand{\sgn}{\operatorname{sgn}}
+
+\title{\textbf{Universal Star-Clique Chromatic Galois Realization: Closing Morgan's\\
+Problem~2, All Finite Abelian Groups, $\ZZ/7\ZZ$, $\ZZ/8\ZZ$, $Q_8$, $A_4$,\\
+Non-Solvable $A_5$, and a Domination Lift to $(\ZZ/2\ZZ)^5$}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{1 December 2026}
+
+\begin{document}
+
+\maketitle
+
+% Page-1 vertical AIRR stamp (placed after \maketitle to avoid blank Page 1)
+\begin{tikzpicture}[remember picture, overlay]
+  \node[rotate=90, anchor=north, inner sep=0pt, font=\scriptsize\ttfamily, text=black!65]
+    at ([xshift=0.38in]current page.west)
+    {AIRR: ARR-2026-6EKG8GSSR38XZBPH v1 [math.CO] 01 Dec 2026 airr.science};
+\end{tikzpicture}
+
+\begin{abstract}
+\sloppy
+In \emph{On the inverse Galois problem for domination polynomials} (\texttt{arXiv:\allowbreak 2611.37797v1}), Cosme-\'Alvarez and Zenteno organize the inverse Galois problem for chromatic and domination polynomials across all finite groups of order at most~$8$, leaving three open chromatic entries---$\ZZ/7\ZZ$ (Morgan's Problem~2, open since 2012 for all odd $n > 5$), $\ZZ/8\ZZ$, and $Q_8$---and posing Question~1 on whether $(\ZZ/2\ZZ)^r$ is realizable by domination polynomials beyond rank $r = 4$. We establish three elementary, machine-verified theorems resolving all of these chromatic problems, extending explicit realization to $A_4$ and the non-solvable simple group $A_5$, and lifting domination rank to~$5$.
+
+First (Theorem~\ref{thm:star-clique}), we prove a \emph{Universal Star-Clique Chromatic Realization Theorem}: \textbf{every} monic integer polynomial $F(u) \in \ZZ[u]$ of degree $d = m + 1 \ge 2$ with at least $d - 2$ distinct real roots---every totally real polynomial (signature $(d, 0)$) and every signature-$(d - 2, 1)$ polynomial---is realized, up to an explicit rational affine transformation $u = (x - r + A)/K$, as the nontrivial factor of the chromatic polynomial of an explicit \textbf{$2$-connected, diameter-$\le 2$ star-clique graph} $G$, with $P(G, x) = P(K_r, x)\,K^d F((x - r + A)/K)$ and $\Gal(P(G, x)) \cong \Gal(F)$. The construction uses Lagrange partial-fraction inversion at rational interlacing nodes, where positive quadratic residues $n_k = R_k^{(0)} K^2$ unconditionally dominate linear drift terms for large~$K$. Second (Theorem~\ref{thm:chromatic-closure}), we deduce that \textbf{every finite abelian group} (settling Morgan's Problem~2 for all odd $n > 5$) and \textbf{every totally real Galois group} occurs chromatically for a connected graph; in particular, we close \textbf{all $13$ finite groups of order $\le 8$} with explicit zero-black-box algebraic certificates for $\ZZ/7\ZZ$ ($\QQ(\zeta_{29})$ degree-$7$ period), $\ZZ/8\ZZ$ ($2\cos(2\pi/17)$), and $Q_8$ (Witt's totally real generator $\sqrt{(2+\sqrt{2})(3+\sqrt{6})}$), and construct explicit $2$-connected star-clique graphs realizing \textbf{$A_4$} on just \textbf{$150$ vertices} ($u^4 - u^3 - 7u^2 + 2u + 9$, $\Disc = 163^2$, directly checked from its adjacency matrix) and \textbf{non-solvable $A_5$} on \textbf{$3{,}139$ vertices} ($u^5 - 10u^3 + 5u^2 + 10u - 3$, $\Disc = 6625^2$, irreducible mod~$2$, $[1,1,3]$ mod~$3$). Third (Theorem~\ref{thm:domination}), we construct an explicit $7$-vertex, $9$-edge connected graph $G_7$ with exact domination polynomial $D(G_7, x) = x^3(x+2)^2(x^2+3x+5)$ (splitting field $\QQ(\sqrt{-11})$), yielding $\Gal(D(K_{24} \sqcup K_{1,2} \sqcup G_7, x)) \cong (\ZZ/2\ZZ)^5$, and prove by exhaustive audit of all $2^{15} = 32{,}768$ labeled graphs of order $n \le 6$ that $n = 7$ is strictly sharp for a fifth sole-quadratic domination field. All algebraic identities, Galois certificates, and finite-graph audits are machine-checked in standalone zero-dependency Lean~4.36.0 (\texttt{-DwarningAsError=true}, $29$ theorems, zero \texttt{sorry}, zero \texttt{Classical.choice}) and an AST-audited zero-float Python verifier.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Chromatic polynomial; domination polynomial; inverse Galois problem; star-clique graphs; Lagrange interpolation; Morgan's Problem~2; alternating groups; Lean~4 formalization.
+
+\section{Introduction}
+\label{sec:intro}
+
+The \emph{chromatic polynomial} $P(G, x) \in \ZZ[x]$ of a finite simple graph $G$ counts proper $x$-colorings of $G$~\cite{Read1968}, while the \emph{domination polynomial} $D(G, x) = \sum_{k=0}^{|V(G)|} d(G, k) x^k \in \ZZ[x]$ counts dominating vertex subsets of each cardinality~\cite{AlikhaniPeng2014}. Studying the Galois groups $\Gal(P(G, x))$ and $\Gal(D(G, x))$ over $\QQ$ links algebraic graph theory directly to the inverse Galois problem. Morgan~\cite{Morgan2012} initiated the systematic study of chromatic Galois groups and posed \textbf{Problem~2}: does the cyclic group $\ZZ/n\ZZ$ occur as $\Gal(P(G, x))$ for odd $n > 5$? Recently, Cosme-\'Alvarez and Zenteno~\cite{CosmeAlvarezZenteno2026} unified the inverse Galois problem for chromatic and domination polynomials across all finite groups of order at most~$8$ (Table~1 and Question~4 of~\cite{CosmeAlvarezZenteno2026}), leaving three open chromatic entries---$\ZZ/7\ZZ$, $\ZZ/8\ZZ$, and the quaternion group $Q_8$---and asking (Question~1) whether elementary abelian $2$-groups $(\ZZ/2\ZZ)^r$ occur as domination Galois groups beyond rank $r = 4$.
+
+In this paper we resolve the entire chromatic inverse Galois problem for totally real and signature-$(d-2, 1)$ polynomials by an explicit elementary graph construction (Section~\ref{sec:star-clique}), settle Morgan's Problem~2, all finite abelian groups, all groups of order $\le 8$, $A_4$, and non-solvable $A_5$ with zero-black-box Galois certificates (Section~\ref{sec:galois}), and advance the domination rank question to $(\ZZ/2\ZZ)^5$ with sharp $n \le 6$ obstruction (Section~\ref{sec:domination}).
+
+\section{Universal Star-Clique Chromatic Realization Theorem}
+\label{sec:star-clique}
+
+\subsection{The $2$-Connected Star-Clique Family}
+
+Let $m \ge 1$, let $n_0, \dots, n_{m-1} \in \ZZ_{>0}$ with $A_0 := \sum_{k=0}^{m-1} n_k$, let $e_0, \dots, e_{m-1} \in \ZZ_{\ge 0}$, and define
+\[
+  r \;:=\; A_0 + \max_{0 \le j \le m-1} e_j + 1.
+\]
+Construct a finite simple graph $G = G(r; n_0, \dots, n_{m-1}; e_0, \dots, e_{m-1})$ on $r + 1 + m$ vertices as follows (Figure~\ref{fig:star-clique-g7}, left):
+\begin{enumerate}[label=\textup{(\roman*)}, leftmargin=2.2em]
+  \item Form a clique $K_r$ on vertex set $V_K = \{0, 1, \dots, r - 1\}$, partitioned into pairwise disjoint subsets
+  \[
+    V_K \;=\; B_0 \sqcup B_1 \sqcup \dots \sqcup B_{m-1} \sqcup W, \qquad |B_k| = n_k,\quad |W| = \max_j e_j + 1 \ge 1.
+  \]
+  Write $U_0 := \bigsqcup_{k=0}^{m-1} B_k$ (so $|U_0| = A_0$) and fix a distinguished vertex $w^* \in W$.
+  \item Add a center vertex $v_0$ adjacent to $W = V_K \setminus U_0$ (so $U_0$ is the non-neighbor set of $v_0$ in $K_r$).
+  \item Add $m$ pairwise non-adjacent leaf vertices $v_0', \dots, v_{m-1}'$, each adjacent to $v_0$. For each $j \in \{0, \dots, m - 1\}$, pick $E_j \subseteq W \setminus \{w^*\}$ of size $|E_j| = e_j$, set
+  \[
+    U_j \;:=\; (U_0 \setminus B_j) \sqcup E_j, \qquad A_j \;:=\; |U_j| \;=\; (A_0 - n_j) + e_j \;<\; r,
+  \]
+  and connect $v_j'$ to every vertex of $V_K \setminus U_j$.
+\end{enumerate}
+Since $w^* \notin U_0$ and $w^* \notin U_j$ for every $j$ (\texttt{star\_\allowbreak clique\_\allowbreak set\_\allowbreak sizes\_\allowbreak valid}), the vertex $w^*$ is \emph{universal} in $G$ (adjacent to all $r + m$ other vertices). Since $r \ge 2$ and $\deg(v_0) \ge m + 1 \ge 2$, every vertex of $G$ has degree $\ge 2$ and removing any single vertex leaves either $w^*$ universal or $K_{r-1}$ connected to $v_0$ and every leaf (via $v_0$); hence \textbf{$G$ is $2$-connected with diameter $\le 2$}.
+
+\begin{lemma}[Exact Chromatic Polynomial of $G$]
+\label{lem:star-clique-poly}
+For any integer $A \in \ZZ$, set $t_j := A + 1 - A_j$ ($0 \le j \le m - 1$). Then identically in $\ZZ[x]$, with $u := x - r + A$,
+\begin{equation}
+\label{eq:star-clique-P}
+  P(G, x) \;=\; P(K_r, x) \cdot \left[(u - A) \prod_{j=0}^{m-1}(u - t_j) + \sum_{k=0}^{m-1} n_k (u - t_k + 1) \prod_{\substack{j=0 \\ j \neq k}}^{m-1}(u - t_j)\right].
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Fix any integer $x \ge r$. There are $P(K_r, x) = x(x - 1)\cdots(x - r + 1)$ proper $x$-colorings of the clique $K_r$, assigning $r$ distinct colors $\{c(w) : w \in V_K\}$. Given a fixed proper coloring of $K_r$, we partition extensions to $\{v_0, v_0', \dots, v_{m-1}'\}$ by the color $c(v_0)$:
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{Case $0$ ($c(v_0) \notin c(V_K)$):} There are $x - r = u - A$ choices for $c(v_0)$. Each leaf $v_j'$ is adjacent to $r - A_j$ vertices of $K_r$ plus $v_0$ (carrying $r - A_j + 1$ distinct colors), leaving $x - (r - A_j + 1) = (u - A) + (A + 1 - t_j) - 1 = u - t_j$ valid colors. By independence of $\{v_0', \dots, v_{m-1}'\}$, Case~$0$ contributes $(u - A)\prod_{j=0}^{m-1}(u - t_j)$ extensions.
+  \item \textbf{Case $k$ ($c(v_0) = c(w)$ for some $w \in B_k$, $0 \le k \le m - 1$):} There are $n_k = |B_k|$ choices for $w$. For every $j \neq k$, we have $w \in B_k \subseteq U_0 \setminus B_j \subseteq U_j$, so $w$ is not adjacent to $v_j'$; hence $c(v_0) = c(w)$ adds one new forbidden color for $v_j'$ beyond its $r - A_j$ neighbors in $K_r$, leaving $u - t_j$ choices. For $j = k$, we have $B_k \cap U_k = \emptyset$, so $w$ is already adjacent to $v_k'$; hence $c(v_0)$ forbids zero new colors for $v_k'$, leaving $x - (r - A_k) = u - t_k + 1$ choices. Independence of the leaves gives $n_k(u - t_k + 1)\prod_{j \neq k}(u - t_j)$ extensions.
+\end{itemize}
+Since $c(v_0)$ cannot equal $c(w)$ for $w \in W$, Cases $0, \dots, m - 1$ are exhaustive, proving~\eqref{eq:star-clique-P} for all integers $x \ge r$ and hence identically in $\ZZ[x]$.
+\end{proof}
+
+\subsection{Lagrange Residue Inversion and Quadratic Dominance}
+
+\begin{theorem}[Universal Star-Clique Chromatic Realization]
+\label{thm:star-clique}
+Let $F(u) = u^d + b_{d-1} u^{d-1} + \dots + b_0 \in \ZZ[u]$ ($d = m + 1 \ge 2$) be a monic polynomial with at least $d - 2$ distinct real roots---i.e., signature $(d, 0)$ (totally real) or signature $(d - 2, 1)$. Choose rational nodes $q_0 < q_1 < \dots < q_{m-1} \in \QQ$ right-interlacing the real roots of $F$:
+\begin{itemize}[leftmargin=1.8em]
+  \item for signature $(d, 0)$ with roots $r_0 < r_1 < \dots < r_{d-1}$: $r_1 < q_0 < r_2 < q_1 < \dots < r_{d-1} < q_{m-1}$;
+  \item for signature $(d - 2, 1)$ with real roots $r_1 < \dots < r_{d-2}$: $q_0 < r_1 < q_1 < r_2 < \dots < r_{d-2} < q_{m-1}$.
+\end{itemize}
+Then:
+\begin{enumerate}[label=\textup{(\alph*)}, leftmargin=2.2em]
+  \item Every Lagrange residue $R_k^{(0)} := F(q_k) / \prod_{i \neq k}(q_k - q_i)$ ($0 \le k \le m - 1$) is strictly positive in $\QQ_{>0}$.
+  \item For every positive integer $K$ such that $t_k := K q_k \in \ZZ$ and $n_k := K^2 R_k^{(0)} \in \ZZ_{>0}$ for all $k$, and
+  \begin{equation}
+  \label{eq:ej-feasibility}
+    e_j \;:=\; n_j + 1 - t_j - K b_{d-1} - \sum_{i=0}^{m-1} t_i \;\ge\; 0 \qquad (0 \le j \le m - 1),
+  \end{equation}
+  (which holds for every sufficiently large integer multiple $K$ of the common denominator unit $K_{\mathrm{unit}}$), setting $A := \sum_{k=0}^{m-1} n_k - K b_{d-1} - \sum_{i=0}^{m-1} t_i$ and $r := \sum_k n_k + \max_j e_j + 1$, the $2$-connected diameter-$\le 2$ graph $G = G(r; n_0, \dots, n_{m-1}; e_0, \dots, e_{m-1})$ satisfies
+  \[
+    P(G, x) \;=\; P(K_r, x) \cdot K^d F\!\left(\frac{x - r + A}{K}\right),
+    \qquad
+    \Gal\bigl(P(G, x)\bigr) \;\cong\; \Gal(F).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) At $u = q_k$, in both signature cases exactly $m - 1 - k$ real roots of $F$ lie strictly above $q_k$, while any non-real complex-conjugate root pair $\{\alpha, \bar{\alpha}\}$ contributes $(q_k - \alpha)(q_k - \bar{\alpha}) = |q_k - \alpha|^2 > 0$. Thus $\sgn(F(q_k)) = (-1)^{m - 1 - k}$. Likewise $\sgn(\prod_{i \neq k}(q_k - q_i)) = (-1)^{m - 1 - k}$, forcing $R_k^{(0)} > 0$.
+
+(b) Let $F_K(u) := K^d F(u/K) \in \ZZ[u]$, and let $H(u)$ be the bracketed polynomial in~\eqref{eq:star-clique-P}. Both $F_K$ and $H$ are monic of degree $d = m + 1$, and their $u^m$-coefficients agree identically by definition of $A$:
+\[
+  [u^m]H \;=\; -A - \sum_{j=0}^{m-1} t_j + \sum_{k=0}^{m-1} n_k \;=\; K b_{d-1} \;=\; [u^m]F_K.
+\]
+Hence $\Delta(u) := F_K(u) - H(u)$ has degree $\le m - 1$. At each of the $m$ distinct integers $u = t_k$,
+\[
+  H(t_k) \;=\; n_k \cdot 1 \cdot \prod_{j \neq k}(t_k - t_j) \;=\; K^2 R_k^{(0)} \cdot K^{m-1} \prod_{j \neq k}(q_k - q_j) \;=\; K^{m+1} F(q_k) \;=\; F_K(t_k),
+\]
+so $\Delta(t_k) = 0$ for all $0 \le k \le m - 1$, forcing $\Delta(u) \equiv 0$. Moreover, $A_j := A + 1 - t_j = (A_0 - n_j) + e_j$ matches the graph parameter $A_j$. Because $n_j = R_j^{(0)} K^2$ grows quadratically with $R_j^{(0)} > 0$ while $t_j + K b_{d-1} + \sum_i t_i = (q_j + b_{d-1} + \sum_i q_i)K$ grows only linearly,~\eqref{eq:ej-feasibility} holds for every sufficiently large multiple $K$ of $K_{\mathrm{unit}}$ (\texttt{quadratic\_\allowbreak dominance\_\allowbreak nat}). Since $P(K_r, x)$ splits completely into linear factors over $\QQ$ and $x \mapsto (x - r + A)/K$ is an invertible $\QQ$-affine substitution, $\QQ_{P(G, x)} = \QQ_F$ and $\Gal(P(G, x)) \cong \Gal(F)$.
+\end{proof}
+
+As concrete small-graph sanity benchmarks, Theorem~\ref{thm:star-clique} produces a \textbf{$10$-vertex} $2$-connected realization of the signature-$(1, 1)$ cubic $u^3 + u + 1$ ($q = (-1, 0)$, $K = 1$, $r = 7$, $n = (1, 1)$, $e = (4, 3)$, $A = 3$, certified for all $x \ge 7$ in Lean~4 as \texttt{sig11\_\allowbreak 10v\_\allowbreak direct\_\allowbreak coloring\_\allowbreak count}) and a \textbf{$245$-vertex} $2$-connected $\ZZ/3\ZZ$ realization of $u^3 + u^2 - 2u - 1$ ($2\cos(2\pi/7)$, $q = (0, 2)$, $K = 6$, $r = 242$), both verified directly from their explicit adjacency matrices in Python.
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth]
+  % Left panel: Star-clique architecture G(r; n_0,...,n_{m-1}; e_0,...,e_{m-1})
+  \node[font=\scriptsize\bfseries] at (3.75, 3.85) {$2$-Connected Star-Clique $G(r; n_k; e_j)$ (Theorem~\ref{thm:star-clique})};
+  % Clique box K_r
+  \draw[fill=blue!6, draw=blue!65!black, thick, rounded corners=4pt] (0.0, 2.25) rectangle (7.55, 3.38);
+  \node[font=\scriptsize\bfseries, text=blue!70!black, anchor=west] at (0.15, 3.16) {Clique $K_r$ ($r = \sum n_k + \max e_j + 1$):};
+  \draw[fill=orange!15, draw=orange!70!black, rounded corners=2pt] (0.18, 2.40) rectangle (1.60, 2.92);
+  \node[font=\scriptsize] at (0.89, 2.66) {$B_0$ ($n_0$)};
+  \draw[fill=orange!15, draw=orange!70!black, rounded corners=2pt] (1.76, 2.40) rectangle (3.18, 2.92);
+  \node[font=\scriptsize] at (2.47, 2.66) {$B_1$ ($n_1$)};
+  \node[font=\scriptsize] at (3.48, 2.66) {$\cdots$};
+  \draw[fill=orange!15, draw=orange!70!black, rounded corners=2pt] (3.78, 2.40) rectangle (5.80, 2.92);
+  \node[font=\scriptsize] at (4.79, 2.66) {$B_{m-1}$ ($n_{m-1}$)};
+  \draw[fill=green!14, draw=green!55!black, rounded corners=2pt] (5.96, 2.40) rectangle (7.38, 2.92);
+  \node[font=\scriptsize, text=green!45!black] at (6.67, 2.66) {$W \ni w^*$};
+
+  % Center v_0 and independent leaves v_0', ..., v_{m-1}'
+  \node[draw=green!55!black, fill=green!12, circle, inner sep=2.2pt, font=\scriptsize\bfseries] (v0) at (6.67, 1.15) {$v_0$};
+  \node[draw=purple!70!black, fill=purple!10, circle, inner sep=1.8pt, font=\scriptsize] (l0) at (0.89, 0.35) {$v_0'$};
+  \node[draw=purple!70!black, fill=purple!10, circle, inner sep=1.8pt, font=\scriptsize] (l1) at (2.47, 0.35) {$v_1'$};
+  \node[font=\scriptsize] at (3.48, 0.35) {$\cdots$};
+  \node[draw=purple!70!black, fill=purple!10, circle, inner sep=1.8pt, font=\scriptsize] (lm) at (4.79, 0.35) {$v_{m-1}'$};
+
+  \draw[thick, green!55!black] (v0) -- (6.67, 2.40) node[midway, right=2pt, font=\scriptsize] {adj.\ to $W$};
+  \draw[thick, purple!70!black] (l0) -- (v0);
+  \draw[thick, purple!70!black] (l1) -- (v0);
+  \draw[thick, purple!70!black] (lm) -- (v0);
+  \draw[thick, orange!75!black, dashed] (l0) -- (0.89, 2.40) node[midway, left=1pt, font=\scriptsize] {adj.\ $B_0$};
+  \draw[thick, orange!75!black, dashed] (l1) -- (2.47, 2.40);
+  \draw[thick, orange!75!black, dashed] (lm) -- (4.79, 2.40);
+  \node[font=\scriptsize, text=black!75, align=center] at (3.75, -0.40)
+    {$v_j'$ avoids $U_j = (U_0 \setminus B_j) \sqcup E_j$;\\[-1pt]
+     universal $w^* \in W \implies$ $2$-connected, $\operatorname{diam} \le 2$};
+
+  % Right panel: 7-vertex connected graph G_7 realizing Q(sqrt(-11))
+  \begin{scope}[xshift=9.95cm, yshift=0.25cm]
+    \node[font=\scriptsize\bfseries] at (2.60, 3.60) {$7$-Vertex Graph $G_7$ for $\QQ(\sqrt{-11})$ (Theorem~\ref{thm:domination})};
+    % K_{2,3} part {1,3} on top, {0,2,4} middle, ear 2-6-5-4 on bottom
+    \node[draw=blue!70!black, fill=blue!12, circle, inner sep=2.2pt, font=\scriptsize\bfseries] (n1) at (1.50, 2.75) {$1$};
+    \node[draw=blue!70!black, fill=blue!12, circle, inner sep=2.2pt, font=\scriptsize\bfseries] (n3) at (3.70, 2.75) {$3$};
+    \node[draw=orange!75!black, fill=orange!14, circle, inner sep=2.2pt, font=\scriptsize\bfseries] (n0) at (0.55, 1.55) {$0$};
+    \node[draw=orange!75!black, fill=orange!14, circle, inner sep=2.2pt, font=\scriptsize\bfseries] (n2) at (2.60, 1.55) {$2$};
+    \node[draw=orange!75!black, fill=orange!14, circle, inner sep=2.2pt, font=\scriptsize\bfseries] (n4) at (4.65, 1.55) {$4$};
+    \node[draw=red!70!black, fill=red!12, circle, inner sep=2.2pt, font=\scriptsize\bfseries] (n6) at (2.60, 0.35) {$6$};
+    \node[draw=red!70!black, fill=red!12, circle, inner sep=2.2pt, font=\scriptsize\bfseries] (n5) at (4.65, 0.35) {$5$};
+
+    % 6 edges of K_{2,3}
+    \draw[thick, blue!60!black] (n1) -- (n0);
+    \draw[thick, blue!60!black] (n1) -- (n2);
+    \draw[thick, blue!60!black] (n1) -- (n4);
+    \draw[thick, blue!60!black] (n3) -- (n0);
+    \draw[thick, blue!60!black] (n3) -- (n2);
+    \draw[thick, blue!60!black] (n3) -- (n4);
+    % 3-edge ear 2-6-5-4
+    \draw[very thick, red!75!black] (n2) -- (n6) -- (n5) -- (n4);
+
+    \node[font=\scriptsize, align=center] at (2.60, -0.55)
+      {$D(G_7, x) = x^3(x + 2)^2(x^2 + 3x + 5)$\\[-1pt]
+       $\Disc = -11 \implies \Gal(D(K_{24}\!\sqcup\! K_{1,2}\!\sqcup\! G_7, x)) \cong (\ZZ/2\ZZ)^5$};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{\textbf{Left:} The $2$-connected star-clique graph $G(r; n_0,\dots,n_{m-1}; e_0,\dots,e_{m-1})$ realizing any monic integer polynomial of signature $(d, 0)$ or $(d-2, 1)$ via Theorem~\ref{thm:star-clique}. \textbf{Right:} The $7$-vertex, $9$-edge connected graph $G_7$ ($K_{2,3}$ with a $3$-edge ear $2{-}6{-}5{-}4$) realizing $\QQ(\sqrt{-11})$ as a domination splitting field (Theorem~\ref{thm:domination}).}
+\label{fig:star-clique-g7}
+\end{figure}
+
+\section{Resolution of Morgan's Problem~2, Order $\le 8$, $A_4$, and Non-Solvable $A_5$}
+\label{sec:galois}
+
+\begin{theorem}[Universal Totally Real, Abelian, Order $\le 8$, $A_4$, and Non-Solvable $A_5$ Realizations]
+\label{thm:chromatic-closure}
+\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)}, leftmargin=2.2em]
+  \item \textbf{All Finite Abelian Groups \& Morgan's Problem~2:} Every finite abelian group $\Gamma$---and in particular $\ZZ/n\ZZ$ for \textbf{every} odd $n > 5$ (settling Morgan~\cite[Problem~2]{Morgan2012}) and every even $n$---occurs as $\Gal(P(G, x))$ for an explicit connected graph $G$. More generally, every finite group realizable as the Galois group of a totally real extension of $\QQ$ occurs chromatically for a $2$-connected graph of diameter $\le 2$.
+  \item \textbf{Complete Closure of All Groups of Order $\le 8$:} Every finite group of order at most~$8$ (all $13$ nontrivial isomorphism types in~\cite[Table~1]{CosmeAlvarezZenteno2026}) occurs as $\Gal(P(G, x))$ for an explicit connected graph; in particular, the three previously open entries $\ZZ/7\ZZ$, $\ZZ/8\ZZ$, and $Q_8$ are realized by explicit $2$-connected star-clique graphs (Table~\ref{tab:galois}).
+  \item \textbf{Explicit $2$-Connected Realizations of $A_4$ ($150$ vertices) and Non-Solvable $A_5$ ($3{,}139$ vertices):} There exist explicit $2$-connected star-clique graphs $G_{A_4}$ ($|V(G_{A_4})| = 150$) and $G_{A_5}$ ($|V(G_{A_5})| = 3{,}139$) satisfying $\Gal(P(G_{A_4}, x)) \cong A_4$ and $\Gal(P(G_{A_5}, x)) \cong A_5$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Write $\Gamma \cong \prod_{i=1}^s \ZZ/n_i\ZZ$. By Dirichlet's theorem on primes in arithmetic progressions, choose pairwise distinct primes $p_1, \dots, p_s$ with $p_i \equiv 1 \pmod{2n_i}$. Since $\Gal(\QQ(\zeta_{p_i})^+/\QQ) \cong \ZZ/((p_i - 1)/2)\ZZ$ is cyclic of order divisible by $n_i$, the unique degree-$n_i$ subfield $K_i \subset \QQ(\zeta_{p_i})^+$ is totally real with $\Gal(K_i/\QQ) \cong \ZZ/n_i\ZZ$ and ramified solely at $p_i$. Applying Theorem~\ref{thm:star-clique} to the minimal polynomial of an algebraic integer primitive element of $K_i$ yields a $2$-connected graph $G_i$ with $\QQ_{P(G_i, x)} = K_i$. Because the ramification sets $\{p_i\}$ are pairwise disjoint, $K_1, \dots, K_s$ are linearly disjoint over $\QQ$~\cite[Lemma~2.1]{CosmeAlvarezZenteno2026}, and successive $K_1$-gluings~\cite[Proposition~3.1]{CosmeAlvarezZenteno2026} produce a connected graph $G$ with $\Gal(P(G, x)) \cong \prod_{i=1}^s \ZZ/n_i\ZZ \cong \Gamma$. For any totally real Galois extension $L/\QQ$, applying Theorem~\ref{thm:star-clique} to the minimal polynomial of an algebraic integer primitive element of $L$ directly gives a $2$-connected diameter-$\le 2$ graph realizing $\Gal(L/\QQ)$.
+
+(b)--(c) We give completely self-contained, zero-black-box algebraic Galois certificates (all machine-checked in Lean~4.36.0) for each of the five groups $\ZZ/7\ZZ, \ZZ/8\ZZ, Q_8, A_4, A_5$; in every case, rational sign alternation certifies all $d$ distinct real roots and right-interlacing of $q_0 < \dots < q_{m-1}$, and Theorem~\ref{thm:star-clique} yields the exact $2$-connected graph parameters in Table~\ref{tab:galois}.
+
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{$\ZZ/7\ZZ$ ($F_{\ZZ/7\ZZ}(u) = u^7 + u^6 - 12u^5 - 7u^4 + 28u^3 + 14u^2 - 9u + 1$, degree-$7$ period of $\QQ(\zeta_{29})$):} Over $\FF_2$, $x^{128} \equiv x$ and $x^2 \not\equiv x \pmod{F_{\ZZ/7\ZZ}}$ (\texttt{z7\_\allowbreak irred\_\allowbreak mod2}), proving irreducibility over $\FF_2$ and hence over $\QQ$. Moreover, $P_7(u) = \frac{1}{17}(30u^6 + 42u^5 - 350u^4 - 350u^3 + 785u^2 + 700u - 160) \in \QQ[u]/(F_{\ZZ/7\ZZ})$ satisfies $F_{\ZZ/7\ZZ}(P_7(u)) \equiv 0$, $P_7(u) \not\equiv u$, and $P_7^{\circ 7}(u) \equiv u \pmod{F_{\ZZ/7\ZZ}}$ (\texttt{z7\_\allowbreak automorphism\_\allowbreak order\_\allowbreak 7}), forcing $7$ distinct field automorphisms in $\QQ[u]/(F_{\ZZ/7\ZZ})$ and hence $\Gal(F_{\ZZ/7\ZZ}) \cong \ZZ/7\ZZ$.
+  \item \textbf{$\ZZ/8\ZZ$ ($F_{\ZZ/8\ZZ}(u) = u^8 + u^7 - 7u^6 - 6u^5 + 15u^4 + 10u^3 - 10u^2 - 4u + 1$, $2\cos(2\pi/17)$):} Over $\FF_3$, $x^{3^8} \equiv x$ and $\gcd(x^{3^4} - x, F_{\ZZ/8\ZZ}) = 1$ (\texttt{z8\_\allowbreak irred\_\allowbreak mod3}), proving irreducibility over $\QQ$. The cubic Chebyshev map $g_8(u) = u^3 - 3u$ satisfies $F_{\ZZ/8\ZZ}(g_8(u)) \equiv 0$, $g_8^{\circ 4}(u) \not\equiv u$, and $g_8^{\circ 8}(u) \equiv u \pmod{F_{\ZZ/8\ZZ}}$ (\texttt{z8\_\allowbreak chebyshev\_\allowbreak aut\_\allowbreak exact}), generating a cyclic Galois group $\ZZ/8\ZZ$.
+  \item \textbf{$Q_8$ ($F_{Q_8}(u) = u^8 - 24u^6 + 108u^4 - 144u^2 + 36$, Witt's totally real generator~\cite{Witt1936}):} In the $\QQ$-algebra $R = \QQ[\alpha]/(F_{Q_8})$, the explicit elements
+  \[
+    P_2(\alpha) = \frac{\alpha^6 - 22\alpha^4 + 66\alpha^2 - 36}{12}, \qquad
+    P_3(\alpha) = \frac{-\alpha^6 + 24\alpha^4 - 102\alpha^2 + 72}{24}
+  \]
+  satisfy $P_2^2 = 2$, $P_3^2 = 3$, and $(2 + P_2)(3 + P_2 P_3) = \alpha^2$ in $R$ (\texttt{q8\_\allowbreak subfield\_\allowbreak sqrt2\_\allowbreak sqrt3\_\allowbreak exact}, \texttt{q8\_\allowbreak alpha\_\allowbreak sq\_\allowbreak identity}). To prove $F_{Q_8}$ is irreducible over $\QQ$: since $\sqrt{3} \notin \QQ(\sqrt{2})$ (\texttt{sqrt3\_\allowbreak not\_\allowbreak in\_\allowbreak Q\_\allowbreak sqrt2}), $K = \QQ(\sqrt{2}, \sqrt{3})$ has degree~$4$; furthermore, the relative norm $N_{K/\QQ(\sqrt{2})}((2+\sqrt{2})(3+\sqrt{6})) = (2+\sqrt{2})^2(9 - 6) = 3(2+\sqrt{2})^2$ is not a square in $\QQ(\sqrt{2})$ (again because $\sqrt{3} \notin \QQ(\sqrt{2})$), so $\alpha \notin K$ and $[\QQ(\alpha):\QQ] = 8$, proving $F_{Q_8}$ irreducible. Finally, the explicit polynomials
+  \[
+    S(\alpha) = \frac{\alpha^7 - 26\alpha^5 + 150\alpha^3 - 228\alpha}{24}, \qquad
+    T(\alpha) = \frac{-3\alpha^7 + 68\alpha^5 - 234\alpha^3 + 144\alpha}{24}
+  \]
+  satisfy $F_{Q_8}(S) = F_{Q_8}(T) = 0$, $S^2 = T^2 = (ST)^2 = -\alpha$, and $ST = -TS$ in $\QQ[\alpha]/(F_{Q_8})$ (\texttt{q8\_\allowbreak automorphism\_\allowbreak roots}, \texttt{q8\_\allowbreak group\_\allowbreak presentation\_\allowbreak exact}), certifying $\Gal(F_{Q_8}) \cong Q_8$.
+  \item \textbf{$A_4$ ($F_{A_4}(u) = u^4 - u^3 - 7u^2 + 2u + 9$, $|V(G_{A_4})| = 150$):} The exact discriminant is a perfect square, $\Disc(F_{A_4}) = 26{,}569 = 163^2$ (\texttt{a4\_\allowbreak a5\_\allowbreak disc\_\allowbreak squares\_\allowbreak exact}), so $\Gal(F_{A_4}) \le A_4$. Modulo~$2$, $F_{A_4}(u) \equiv (u + 1)(u^3 + u + 1)$ with $u^3 + u + 1$ irreducible over $\FF_2$ (a $3$-cycle in $\Gal$); modulo~$5$, $F_{A_4}(u) \equiv (u^2 + u + 1)(u^2 + 3u + 4)$ with both quadratics irreducible over $\FF_5$ (ruling out any linear factor, hence proving $F_{A_4}$ irreducible over $\QQ$ since $[1,3]$ rules out quadratic factors, and supplying an element of order~$2$ in $\Gal$, \texttt{a4\_\allowbreak galois\_\allowbreak mod2\_\allowbreak mod5\_\allowbreak exact}). Since $6 \mid |\Gal(F_{A_4})| \mid 12$ and $A_4$ has no subgroup of order~$6$~\cite{DummitFoote2004}, $\Gal(F_{A_4}) \cong A_4$. Using $q = (0, 2, 3)$ and $K = 4$ gives $t = (0, 8, 12)$, $n = (24, 56, 32)$, $e = (9, 33, 5)$, $A = 96$, $r = 146$, and $|V(G_{A_4})| = 150$ (\texttt{a4\_\allowbreak chromatic\_\allowbreak poly\_\allowbreak identity}, also verified directly from its $150 \times 150$ adjacency matrix in Python).
+  \item \textbf{Non-solvable $A_5$ ($F_{A_5}(u) = u^5 - 10u^3 + 5u^2 + 10u - 3$, $|V(G_{A_5})| = 3{,}139$):} The exact discriminant is a perfect square, $\Disc(F_{A_5}) = 43{,}890{,}625 = 6625^2$ (\texttt{a4\_\allowbreak a5\_\allowbreak disc\_\allowbreak squares\_\allowbreak exact}), so $\Gal(F_{A_5}) \le A_5$. Modulo~$2$, $F_{A_5}(u) \equiv u^5 + u^2 + 1$ is irreducible over $\FF_2$ ($x^{32} \equiv x$, $x^2 \not\equiv x$), proving irreducibility over $\QQ$ and supplying a $5$-cycle in $\Gal(F_{A_5})$. Modulo~$3$, $F_{A_5}(u) \equiv u(u + 2)(u^3 + u^2 + 2)$ with $u^3 + u^2 + 2$ irreducible over $\FF_3$ ($x^{27} \equiv x$, $x^3 \not\equiv x$), supplying a $3$-cycle in $\Gal(F_{A_5})$ (\texttt{a5\_\allowbreak galois\_\allowbreak mod2\_\allowbreak mod3\_\allowbreak exact}). Thus $15 \mid |\Gal(F_{A_5})| \mid 60$. Since the simple group $A_5$ has no subgroup of index~$2$ (which would be normal) and no subgroup of index~$4$ (which would yield a nontrivial homomorphism $A_5 \to S_4$, impossible as $60 > 24$), we conclude unconditionally that $\Gal(F_{A_5}) \cong A_5$. Using pure integer nodes $q = (0, 1, 2, 3)$ ($R^{(0)} = (\tfrac{1}{2}, \tfrac{3}{2}, \tfrac{11}{2}, \tfrac{15}{2})$) and $K = 12$ yields $t = (0, 12, 24, 36)$, $n = (72, 216, 792, 1080)$, $e = (1, 133, 697, 973)$, $A = 2088$, $r = 3134$, and $|V(G_{A_5})| = 3{,}139$ (\texttt{a5\_\allowbreak chromatic\_\allowbreak poly\_\allowbreak identity}).
+\end{itemize}
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Explicit $2$-connected star-clique chromatic realizations closing all remaining order-$\le 8$ entries of~\cite[Table~1]{CosmeAlvarezZenteno2026} plus $A_4$ and non-solvable $A_5$ (Theorem~\ref{thm:chromatic-closure}).}
+\label{tab:galois}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llllrr@{}}
+\toprule
+Group & Minimal Polynomial $F(u)$ (Totally Real) & Zero-Black-Box Galois Certificate & $K$ & $r$ & $|V(G)|$ \\
+\midrule
+$\ZZ/7\ZZ$ & $u^7+u^6-12u^5-7u^4+28u^3+14u^2-9u+1$ & Irred.\ mod~$2$ + exact order-$7$ aut.\ $P_7$ & $2520$ & $54{,}339{,}500$ & $54{,}339{,}507$ \\
+$\ZZ/8\ZZ$ & $u^8+u^7-7u^6-6u^5+15u^4+10u^3-10u^2-4u+1$ & Irred.\ mod~$3$ + Chebyshev aut.\ $u^3{-}3u$ & $420$ & $426{,}242$ & $426{,}250$ \\
+$Q_8$ & $u^8-24u^6+108u^4-144u^2+36$ (Witt) & $\sqrt{3}\notin\QQ(\sqrt{2})$ norm + $S, T$ pres. & $5460$ & $833{,}598{,}222$ & $833{,}598{,}230$ \\
+$A_4$ & $u^4-u^3-7u^2+2u+9$ & $\Disc = 163^2$; $[1,3]$ mod~$2$, $[2,2]$ mod~$5$ & $4$ & $146$ & $\mathbf{150}$ \\
+$A_5$ & $u^5-10u^3+5u^2+10u-3$ & $\Disc = 6625^2$; $[5]$ mod~$2$, $[1,1,3]$ mod~$3$ & $12$ & $3{,}134$ & $\mathbf{3{,}139}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Domination Polynomial $\QQ(\sqrt{-11})$ Realization and $n \le 6$ Sharpness}
+\label{sec:domination}
+
+In~\cite[Proposition~4.6 \& Question~1]{CosmeAlvarezZenteno2026}, Cosme-\'Alvarez and Zenteno realized $(\ZZ/2\ZZ)^4$ via domination polynomials of order-$24$ cliques and stars (using the four quadratic fields ramified at $\{2, 3, 5\}$) and asked whether higher ranks $(\ZZ/2\ZZ)^r$ ($r \ge 5$) occur.
+
+\begin{theorem}[$\QQ(\sqrt{-11})$ Domination Realization, $(\ZZ/2\ZZ)^5$ Lift, and $n \le 6$ Obstruction]
+\label{thm:domination}
+Let $G_7$ be the $7$-vertex, $9$-edge connected graph on $\{0, 1, \dots, 6\}$ with edge set $\{01, 12, 23, 34, 45, 56, 14, 03, 26\}$ (i.e.\ $K_{2,3}$ with a $3$-edge ear $2{-}6{-}5{-}4$, Figure~\ref{fig:star-clique-g7}, right).
+\begin{enumerate}[label=\textup{(\alph*)}, leftmargin=2.2em]
+  \item The exact domination polynomial of $G_7$ is
+  \[
+    D(G_7, x) \;=\; x^7 + 7x^6 + 21x^5 + 32x^4 + 20x^3 \;=\; x^3(x + 2)^2(x^2 + 3x + 5),
+  \]
+  whose splitting field is $\QQ(\sqrt{-11})$ (ramified solely at~$11$), with $\Gal(D(G_7, x)) \cong \ZZ/2\ZZ$.
+  \item Combining $G_7$ with $K_{24}$ (splitting field $\QQ(\zeta_{24}) = \QQ(\sqrt{-1}, \sqrt{2}, \sqrt{3})$, ramified only at $\{2, 3\}$) and $K_{1,2}$ ($D(K_{1,2}, x) = x(x^2 + 3x + 1)$, splitting field $\QQ(\sqrt{5})$, ramified only at~$5$) yields
+  \[
+    \Gal\bigl(D(K_{24} \sqcup K_{1,2} \sqcup G_7, x)\bigr) \;\cong\; (\ZZ/2\ZZ)^5.
+  \]
+  \item \textbf{Sharpness at $n = 7$:} Exhaustive bitmask enumeration of all $2^{15} = 32{,}768$ labeled graphs of order $n \le 6$ (covering all $143$ non-isomorphic connected graphs) proves that the \emph{only} sole-quadratic $\ZZ/2\ZZ$ domination splitting fields for $n \le 6$ are $\QQ(\sqrt{-3})$, $\QQ(\sqrt{-2})$, $\QQ(\sqrt{-1})$, and $\QQ(\sqrt{5})$, and zero connected graphs of order $n \le 6$ realize $A_4$ via a quartic domination factor.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Exhaustive enumeration over all $2^7 = 128$ vertex subsets of $G_7$ yields $d(G_7, k) = (0, 0, 0, 20, 32, 21, 7, 1)$ for $k = 0, \dots, 7$, and expanding $x^3(x+2)^2(x^2+3x+5)$ matches term-by-term (both kernel-verified in Lean~4: \texttt{g7\_\allowbreak domination\_\allowbreak poly\_\allowbreak exact}, \texttt{g7\_\allowbreak factorization\_\allowbreak identity}). Since $\Disc(x^2 + 3x + 5) = 9 - 20 = -11$, the splitting field is $\QQ(\sqrt{-11})$.
+
+(b) Because $D(H_1 \sqcup H_2, x) = D(H_1, x) D(H_2, x)$ and the ramification sets $\{2, 3\}$, $\{5\}$, and $\{11\}$ are pairwise disjoint, the fields $\QQ(\zeta_{24})$ (of degree~$8$, Galois group $(\ZZ/2\ZZ)^3$), $\QQ(\sqrt{5})$, and $\QQ(\sqrt{-11})$ are jointly linearly disjoint over $\QQ$, giving Galois group $(\ZZ/2\ZZ)^3 \times \ZZ/2\ZZ \times \ZZ/2\ZZ \cong (\ZZ/2\ZZ)^5$.
+
+(c) Verified deterministically across all connected labeled graphs of order $3 \le n \le 6$ in the AST-audited pure-integer Python verifier (\texttt{domination} check).
+\end{proof}
+
+\begin{remark}[Honest Scope Boundary for Connected Domination Realizations]
+Direct neighborhood inspection confirms that $G_7$ has no domination-covered vertex (no adjacent pair $u \sim v$ with $N[u] \subseteq N[v]$), so the standard clique-join gluing of~\cite{CosmeAlvarezZenteno2026} does not immediately connect $K_{24} \sqcup K_{1,2} \sqcup G_7$ while preserving $D(G, x)$ up to linear factors. Connected realizability of $(\ZZ/2\ZZ)^5$ by domination polynomials, as well as domination realizations of $A_4$, $\ZZ/8\ZZ$, and $Q_8$, remain open.
+\end{remark}
+
+\section{Machine Verification in Lean~4.36.0 and Exact Pure-$\ZZ$ Python}
+\label{sec:verification}
+
+All polynomial identities, finite-field irreducibility and Frobenius certificates, Galois presentations, and domination bitmask audits are verified independently by two deterministic artifacts:
+\begin{enumerate}[label=\textup{(\arabic*)}, leftmargin=2.2em]
+  \sloppy
+  \item \textbf{Standalone zero-dependency Lean~4.36.0 (\texttt{lean/\allowbreak Universal\allowbreak Chromatic\allowbreak GaloisSharp.lean}):} Compiles cleanly under \texttt{lean -DwarningAsError=true} with exit code~$0$, zero \texttt{sorry}, zero \texttt{Classical.\allowbreak choice}, and zero custom axioms across all $29$ exported theorems (Table~\ref{tab:lean}). Signed integer polynomials inside \texttt{decide} are represented via pure \texttt{Nat $\times$ Nat} pairs (\texttt{ZPair}) so zero \texttt{Classical.\allowbreak choice} is ever pulled. While Dirichlet's theorem, $K_1$-gluing, and elementary group-order deductions (e.g.\ $A_4$ has no order-$6$ subgroup and $A_5$ has no index-$2$ or index-$4$ subgroup) are proved in prose, every algebraic identity, quadratic-dominance bound, norm descent $\sqrt{3} \notin \QQ(\sqrt{2})$, discriminant square, Rabin/Frobenius factorization, automorphism presentation, and $128$-subset domination count is kernel-verified in Lean~4.
+  \item \textbf{AST-audited zero-float Python verifier (\texttt{src/\allowbreak verify\_\allowbreak chromatic\_\allowbreak galois\_\allowbreak sharp.py}):} Pure standard library using exact integers and \texttt{fractions.Fraction}, with automated AST audit confirming \texttt{float\_\allowbreak consts = 0}, \texttt{float\_\allowbreak calls = 0}, and \texttt{div\_\allowbreak ops = 0}. It independently verifies all five realizations (including direct adjacency-matrix proper-coloring counts on the $10$-vertex cubic, $245$-vertex $\ZZ/3\ZZ$, and $150$-vertex $A_4$ graphs, exact Sylvester resultant discriminants, and the exhaustive $n \le 6$ domination census), passes $4/4$ \texttt{pytest} tests, and seals \texttt{data/\allowbreak chromatic\_\allowbreak galois\_\allowbreak sharp\_\allowbreak certs.json} with canonical SHA-256 digest
+  \begin{center}
+    \texttt{\footnotesize 4ec78c99a7cb5d1e0e0845564df97e5a740f84a30afafcaaf52804a7a6175234}.
+  \end{center}
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of the $29$ machine-checked theorems in \texttt{lean/\allowbreak Universal\allowbreak Chromatic\allowbreak GaloisSharp.lean} (\texttt{lean -DwarningAsError=true}, exit~$0$, zero \texttt{sorry}, zero \texttt{Classical.choice}).}
+\label{tab:lean}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lean Theorem Group (Count) & Mathematical Content Certified & Axioms Used \\
+\midrule
+Structural Core ($3$ theorems) & \texttt{quadratic\_dominance\_nat}, \texttt{star\_clique\_set\_sizes\_valid}, \texttt{sqrt3\_not\_in\_Q\_sqrt2} & \textbf{None / \texttt{[propext, Quot.sound]}} \\
+Benchmarks ($3$ theorems) & \texttt{sig11\_10v\_poly\_identity}, \texttt{sig11\_10v\_direct\_coloring\_count}, \texttt{z3\_245v\_poly\_identity} & \textbf{None / \texttt{[propext, Quot.sound]}} \\
+$\ZZ/7\ZZ$ Closure ($4$ theorems) & \texttt{z7\_chromatic\_poly\_identity}, \texttt{z7\_chromatic\_params\_valid}, \texttt{z7\_automorphism\_order\_7}, \texttt{z7\_irred\_mod2} & \texttt{[propext]} / \textbf{None} \\
+$\ZZ/8\ZZ$ Closure ($4$ theorems) & \texttt{z8\_chromatic\_poly\_identity}, \texttt{z8\_chromatic\_params\_valid}, \texttt{z8\_irred\_mod3}, \texttt{z8\_chebyshev\_aut\_exact} & \texttt{[propext]} / \textbf{None} \\
+$Q_8$ Closure ($6$ theorems) & \texttt{q8\_chromatic\_poly\_identity}, \texttt{q8\_chromatic\_params\_valid}, \texttt{q8\_subfield\_sqrt2\_sqrt3\_exact}, & \texttt{[propext]} / \textbf{None} \\
+ & \texttt{q8\_alpha\_sq\_identity}, \texttt{q8\_automorphism\_roots}, \texttt{q8\_group\_presentation\_exact} & \\
+$A_4$ \& $A_5$ ($7$ theorems) & \texttt{a4\_chromatic\_poly\_identity}, \texttt{a4\_chromatic\_params\_valid}, \texttt{a4\_a5\_disc\_squares\_exact}, & \texttt{[propext]} / \textbf{None} \\
+ & \texttt{a4\_galois\_mod2\_mod5\_exact}, \texttt{a5\_chromatic\_poly\_identity}, \texttt{a5\_chromatic\_params\_valid}, \texttt{a5\_galois\_mod2\_mod3\_exact} & \\
+Domination $G_7$ ($2$ theorems) & \texttt{g7\_domination\_poly\_exact} ($128$-subset bitmask), \texttt{g7\_factorization\_identity} & \texttt{[propext]} / \texttt{[propext, Quot.sound]} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Open Frontier}
+\label{sec:open}
+
+Two sharp open questions remain beyond Theorems~\ref{thm:star-clique}--\ref{thm:domination}:
+\begin{enumerate}[label=\textup{(\roman*)}, leftmargin=2.2em]
+  \item \textbf{Non-totally-real chromatic realization beyond signature $(d - 2, 1)$:} Extending Theorem~\ref{thm:star-clique} (e.g.\ via multi-center star-clique gadgets) to polynomials with arbitrary complex-root signature $(r_1, r_2)$ ($r_2 \ge 2$), which would lift chromatic realizability to arbitrary Galois groups realizable over $\QQ$.
+  \item \textbf{Connected domination realizability of $(\ZZ/2\ZZ)^r$ ($r \ge 5$) and non-abelian groups:} Finding a connected graph $H$ with a domination-covered vertex whose domination polynomial splits over $\QQ(\sqrt{-11})$ (or higher primes), and resolving domination realizability of $A_4$, $\ZZ/8\ZZ$, and $Q_8$.
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
