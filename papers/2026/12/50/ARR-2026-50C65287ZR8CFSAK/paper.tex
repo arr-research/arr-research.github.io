@@ -1,0 +1,384 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[top=0.90in,bottom=0.90in,left=1.0in,right=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{lemma}[proposition]{Lemma}
+\newtheorem{corollary}[proposition]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[proposition]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[proposition]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Om}{O^-(10,2)}
+
+\title{\textbf{A New Upper Bound and Complete Lean~4 Formalization for the $K_6$ Ramsey Multiplicity Constant $c_6$ via a Rank-3 Bilinear Sign-Refinement of $VO^-(10,2)+F$}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 1, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The \emph{Ramsey multiplicity constant} of the complete graph $K_t$ is
+\[
+c_t := \lim_{N \to \infty} \min_{|V(G)|=N} \frac{k_t(G) + k_t(\overline{G})}{\binom{N}{t}},
+\]
+where $k_t(G)$ counts $t$-cliques in a simple graph $G$. For $t=6$, successive upper bounds were established by Thomason ($0.936 \cdot 2^{-14}$, 1989), Jagger--\v{S}\v{t}ov\'i\v{c}ek--Thomason ($0.7641 \cdot 2^{-14}$, 1996), Franek ($51162598917 \cdot 2^{-50} \approx 0.744514 \cdot 2^{-14}$, 2002), and recent weighted Cayley step-graphon contributions on problem \texttt{C89c} of \texttt{teorth/optimizationproblems} (SK, SCiEL, Pullagurla, and Jacob, November 2026), culminating in Jacob's Lean-verified $1024$-block $[0,1]$-valued graphon $W_{1024}(p)$ on $\F_2^{10}$ combining the elliptic orthogonal graph $VO^-(10,2)$ with a $32$-element bipartite difference set $F$, which achieved $c_6 \le 0.740698319066 \cdot 2^{-14}$.
+
+We improve this record by introducing a balanced $2048$-block doubling $W_{2048}(p,\delta)$ on $\{0,1\} \times \F_2^{10}$ that perturbs the $F$-edge weights by $\pm \delta$ according to an asymmetric rank-$3$ Jordan-block bilinear form $\beta_{K_3}(x,y)$ over $\F_2$ across the natural bipartition $\mathrm{part}_{10}(x) = x_0 \oplus x_1 \oplus x_8$. By an exact bipartite Eulerian lift identity for $K_6$, averaging over $\{0,1\}^6$ annihilates all odd-degree perturbation subgraphs and leaves only $45$ labeled copies of $C_4$, $60$ copies of $C_6$, and $15$ copies of $K_{2,4}$, yielding the exact two-variable closed-form density polynomial
+\[
+\Phi_6\bigl(W_{2048}(p,\delta)\bigr) = \Phi_6\bigl(W_{1024}(p)\bigr) + \Delta_4(p)\,\delta^4 + \Delta_6(p)\,\delta^6 + \Delta_8(p)\,\delta^8
+\]
+for all $p, \delta$ satisfying $0 \le p - \delta$, $p + \delta \le 1$, and $\delta \ge 0$, where $2^{34}\Delta_4(p) = 810 - 6075p + 4860p^2 - 2520p^3 + 1080p^4 - 180p^5$, $2^{34}\Delta_6(p) = 120(1-p)^3$, and $2^{34}\Delta_8(p) = 30$. Because $\Delta_4(p) < 0$ on the optimal regime near $p \approx 0.717$, pushing $\delta$ all the way to the boundary $\delta = 1-p$ collapses $W_{2048}$ to a $3$-value graphon supported on $\{0, 2p-1, 1\}$ and yields at $(p,\delta) = (1129/1575, 446/1575)$:
+\begin{align*}
+c_6 &\le \frac{289494370849637042598350378209237}{6403610278647325900800000000000000000} \\
+    &= 0.740687762935249\ldots \cdot 2^{-14} < 0.740687763 \cdot 2^{-14},
+\end{align*}
+improving the previous best bound by $1.055613 \times 10^{-5} \cdot 2^{-14}$ (with a clean dyadic certificate $(367/512, 145/512)$ also giving $c_6 \le 0.740687764 \cdot 2^{-14}$). The entire theorem---including the finite first-moment graph extraction, the exact Eulerian lift identity, the $O^-(10,2)$ and $G_{19}$ orbit-stabilizer reductions, and all ten exact kernel \texttt{rfl} certificate evaluations---is formally verified end-to-end in \textbf{Lean~4 (v4.31.0) + Mathlib} with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, zero warnings, and only \texttt{[propext, Classical.choice, Quot.sound]} at \url{https://github.com/lluiseriksson/ramsey-multiplicity-k6} (tag \texttt{v1.0.0}).
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+Goodman~\cite{Goodman1959} determined $c_3 = 1/4 = 2^{-2}$ and Erd\H{o}s~\cite{Erdos1962} conjectured that random $2$-edge-colorings minimize monochromatic $t$-clique density for all $t$, i.e.\ $c_t = 2^{1-\binom{t}{2}}$. Thomason~\cite{Thomason1989,Thomason1997} disproved Erd\H{o}s's conjecture for every $t \ge 4$ via Cayley constructions over $\F_2^n$, establishing $c_4 < 0.0303$ (later refined to $c_4 < 0.030140622$ and $c_5 < 0.00165364$~\cite{Franek1993,EvenZohar2015,Parczyk2025,Eriksson2026diag}). For $t = 6$, the random baseline is $2^{1-\binom{6}{2}} = 2^{-14}$, and upper bounds are conventionally reported in multiples of $2^{-14}$.
+
+Over the past thirty-seven years, upper bounds on $c_6$ have progressed through increasingly structured finite-field constructions: Thomason~\cite{Thomason1989} achieved $0.936 \cdot 2^{-14}$, Jagger, \v{S}\v{t}ov\'i\v{c}ek, and Thomason~\cite{JST1996} achieved $0.7641 \cdot 2^{-14}$, and Franek~\cite{Franek2002} reached $51162598917 \cdot 2^{-50}$ ($\approx 0.744513802303 \cdot 2^{-14}$) via blow-ups of a $1024$-vertex Hamming-weight Cayley graph on $\Z_2^{10}$ (further studied by Deza, Franek, and Liu~\cite{Deza2012}). In November~2026, weighted step graphons on $\F_2^{10}$ in Problem~\texttt{C89c} of Tao et~al.'s repository~\cite{TaoOpt} drove the bound down through $0.742255 \cdot 2^{-14}$ (SK), $0.742204 \cdot 2^{-14}$ (SCiEL), and $0.741177 \cdot 2^{-14}$ (Pullagurla), culminating on November~26, 2026 in Jacob's (\texttt{@Jac0xb})~\cite{Jac2026} Lean-verified $1024$-block graphon $W_{1024}(p)$ on $\F_2^{10}$, obtained by softening a $32$-element bipartite subset $F$ of anisotropic vectors in the elliptic orthogonal graph $VO^-(10,2)$ from weight $1$ to $p \in [0,1]$, establishing $c_6 \le 0.740698319066 \cdot 2^{-14}$ at $p = 1105/1541$.
+
+In this paper we construct an algebraic $2048$-block refinement $W_{2048}(p,\delta)$ of Jacob's graphon $W_{1024}(p)$ that strictly beats $0.740698319066 \cdot 2^{-14}$ while preserving regularity, $3$-value boundary support $\{0, 2p-1, 1\}$, and a large exact automorphism group, and we supply a complete, kernel-checked Lean~4 formal proof of both the exact two-parameter density polynomial and the resulting world-record upper bound on $c_6$.
+
+\begin{table}[ht]
+\centering
+\caption{Historical progression of upper bounds for the $K_6$ Ramsey multiplicity constant $c_6$ (in units of $2^{-14}$).}
+\label{tab:history}
+\smallskip
+\footnotesize
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Reference & Construction & $c_6 / 2^{-14}$ & Lean~4 Proof \\
+\midrule
+Erd\H{o}s (1962)~\cite{Erdos1962} & Uniform random $G(N, 1/2)$ & $1.000000000000$ & --- \\
+Thomason (1989)~\cite{Thomason1989} & $\F_2^n$ Cayley construction & $0.936\phantom{000000000}$ & No \\
+Jagger--\v{S}\v{t}ov\'i\v{c}ek--Thomason (1996)~\cite{JST1996} & $\F_2^n$ Cayley construction & $0.7641\phantom{00000000}$ & No \\
+Franek (2002)~\cite{Franek2002} & $1024$-block $\Z_2^{10}$ Cayley graph & $0.744513802303$ & No \\
+SK / SCiEL / Pullagurla (Nov 2026)~\cite{TaoOpt} & $1024$-block weighted Cayley & $0.741176901661$ & No \\
+Jacob (\texttt{@Jac0xb}, 26 Nov 2026)~\cite{Jac2026} & $1024$-block $VO^-(10,2)+F$ & $0.740698319066$ & Yes \\
+\textbf{This work (1 Dec 2026)} & \textbf{$2048$-block $W_{2048}(p,\delta)$} & $\mathbf{0.740687762935}$ & \textbf{Yes (\texttt{rfl})} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Main Theorems}
+
+For any finite simple graph $G$ on $\mathrm{Fin}\,N$, write
+\[
+\mathrm{monoDensity}_t(G) := \frac{k_t(G) + k_t(\overline{G})}{\binom{N}{t}},
+\]
+and write $\mathrm{IsRamseyMultUpperBound}(t, c)$ for the asymptotic statement that for every $\varepsilon > 0$ there exists $N_0 \in \N$ such that for all $N \ge N_0$ there exists a simple graph $G$ on $\mathrm{Fin}\,N$ with $\mathrm{monoDensity}_t(G) \le c + \varepsilon$ (equivalently $c_t \le c$).
+
+\begin{theorem}[Two-Parameter $2048$-Block Polynomial Family]\label{thm:poly}
+For every $p, \delta \in \R$ satisfying $0 \le p - \delta$, $p + \delta \le 1$, and $0 \le \delta$, the $2048$-block symmetric step graphon $W_{2048}(p,\delta)$ on $\{0,1\} \times \F_2^{10}$ defined in Section~\ref{sec:construction} satisfies $0 \le W_{2048}(p,\delta)(u,v) \le 1$ and has exact monochromatic $K_6$ density
+\begin{equation}\label{eq:phi6_poly}
+\Phi_6\bigl(W_{2048}(p,\delta)\bigr) = \frac{P_0(p) + P_4(p)\,\delta^4 + P_6(p)\,\delta^6 + P_8\,\delta^8}{2^{34}},
+\end{equation}
+where
+\begin{align*}
+P_0(p) &= 931698 - 439335 p + 332640 p^2 - 48990 p^3 + 31500 p^4 \\
+       &\quad - 8667 p^5 + 3180 p^6 - 960 p^7 + 210 p^8 - 20 p^9, \\
+P_4(p) &= 810 - 6075 p + 4860 p^2 - 2520 p^3 + 1080 p^4 - 180 p^5, \\
+P_6(p) &= 120(1-p)^3, \qquad P_8 = 30.
+\end{align*}
+Consequently, $\mathrm{IsRamseyMultUpperBound}\bigl(6, \Phi_6(W_{2048}(p,\delta))\bigr)$ holds for all admissible $(p,\delta)$.
+\end{theorem}
+
+\begin{theorem}[Improved Upper Bound for $c_6$]\label{thm:record}
+Evaluating Theorem~\ref{thm:poly} on the $3$-value boundary $\delta = 1-p$ at $(p,\delta) = (1129/1575, 446/1575)$ yields
+\begin{align}\label{eq:exact_record}
+c_6 &\le \frac{289494370849637042598350378209237}{6403610278647325900800000000000000000} \nonumber\\
+    &= 0.740687762935249\ldots \cdot 2^{-14} < 0.740687763 \cdot 2^{-14}.
+\end{align}
+Moreover, the dyadic boundary evaluation $(p,\delta) = (367/512, 145/512)$ yields $c_6 \le 0.740687764 \cdot 2^{-14}$.
+\end{theorem}
+
+\begin{remark}[Boundary Optimization and $3$-Value Support]
+At $p = 1129/1575 \approx 0.716825$, the quartic perturbation coefficient is strictly negative:
+\[
+\Delta_4(1129/1575) = 2^{-20} P_4(1129/1575) \cdot 2^{-14} \approx -1.64468 \times 10^{-3} \cdot 2^{-14},
+\]
+while $\Delta_6(p)\,\delta^6 + \Delta_8\,\delta^8$ remains much smaller across the entire feasible interval $0 \le \delta \le \min(p, 1-p) = 1-p$. Thus, for fixed $p$ near $0.717$, the objective decreases monotonically all the way to the boundary $\delta = 1-p$. On this boundary, $p+\delta = 1$ and $p-\delta = 2p-1 = 683/1575$, so every block entry of $W_{2048}$ lies in $\{0, 683/1575, 1\}$. Compared with Jacob's base graphon $W_{1024}(1105/1541)$ ($\Phi_6 = 0.740698319066 \cdot 2^{-14}$), the net improvement is $1.055613 \times 10^{-5} \cdot 2^{-14}$.
+\end{remark}
+
+\section{The \texorpdfstring{$2048$}{2048}-Block Rank-3 Bilinear Graphon \texorpdfstring{$W_{2048}(p,\delta)$}{W\_2048(p,delta)}}\label{sec:construction}
+
+\subsection{The Elliptic Orthogonal Base \texorpdfstring{$VO^-(10,2)+F$}{VO\textasciicircum-(10,2)+F}}
+
+Identify $\F_2^{10}$ with $\mathrm{Fin}\,1024$ via binary coordinates $z = \sum_{i=0}^9 z_i 2^i$, with bitwise addition $x \oplus y$. Consider the standard non-degenerate elliptic quadratic form on $\F_2^{10}$:
+\[
+Q_{10}(z) := z_0 z_1 \oplus z_2 z_3 \oplus z_4 z_5 \oplus z_6 z_7 \oplus (z_8 \oplus z_8 z_9 \oplus z_9) \in \F_2
+\]
+(noting that $z_8^2 \oplus z_8 z_9 \oplus z_9^2 = z_8 \lor z_9$ over $\F_2$), whose associated symplectic polar form is
+\[
+B_{10}(x,y) := Q_{10}(x \oplus y) \oplus Q_{10}(x) \oplus Q_{10}(y) = \bigoplus_{i=0}^{4} (x_{2i} y_{2i+1} \oplus x_{2i+1} y_{2i}).
+\]
+The form $Q_{10}$ has $496$ zeros ($495$ nonzero isotropic vectors plus $0$) and $528$ anisotropic vectors ($Q_{10}(z) = 1$). Every anisotropic vector $w \in \F_2^{10}$ defines an orthogonal transvection $r_w(x) := x \oplus B_{10}(x,w)\,w$, generating the elliptic orthogonal group $\Om$.
+
+For $z \in \F_2^{10}$, define the pair-parity counts $n_1(z) := \sum_{i=0}^{3} (z_{2i} \oplus z_{2i+1}) \in \{0,1,2,3,4\}$ and $n_2(z) := \sum_{i=0}^{3} z_{2i} z_{2i+1} \in \{0,1,2,3,4\}$, and set
+\[
+F := \bigl\{ z \in \F_2^{10} : \bigl(z_8 = 1,\ n_1(z) = 0,\ n_2(z) \equiv 0 \pmod 2\bigr) \;\lor\; \bigl(z_8 = 0,\ z_9 = 1,\ n_1(z) = 4\bigr) \bigr\}.
+\]
+Direct inspection confirms $|F| = 32$ ($16$ vectors from each disjunct), every $z \in F$ is anisotropic ($Q_{10}(z) = 1$), and every $z \in F$ lies in the odd coset of the linear functional
+\[
+\mathrm{part}_{10}(z) := z_0 \oplus z_1 \oplus z_8 \in \F_2.
+\]
+Hence the Cayley graph $\mathrm{Cay}(\F_2^{10}, F)$ is $32$-regular and bipartite with equal $512$-vertex parts $L := \{x : \mathrm{part}_{10}(x) = 0\}$ and $R := \{x : \mathrm{part}_{10}(x) = 1\}$. Jacob's $1024$-block step graphon is
+\[
+W_{1024}(p)(x,y) := \begin{cases}
+p & \text{if } x \oplus y \in F,\\
+1 & \text{if } x \oplus y \notin F \text{ and } Q_{10}(x \oplus y) = 1,\\
+0 & \text{if } Q_{10}(x \oplus y) = 0.
+\end{cases}
+\]
+
+\subsection{Rank-3 Jordan-Block Bilinear Sign-Refinement}
+
+Define three linear functionals $A, B, C \colon \F_2^{10} \to \F_2$ by
+\[
+A(x) := x_1 \oplus x_3 \oplus x_5 \oplus x_7, \qquad B(x) := x_8, \qquad C(x) := x_9,
+\]
+and the asymmetric rank-$3$ Jordan-block bilinear form $\beta_{K_3} \colon \F_2^{10} \times \F_2^{10} \to \F_2$ with matrix $K_3 = \bigl(\begin{smallmatrix} 1 & 1 & 0 \\ 0 & 1 & 1 \\ 0 & 0 & 1 \end{smallmatrix}\bigr)$:
+\[
+\beta_{K_3}(x,y) := A(x)A(y) \oplus A(x)B(y) \oplus B(x)B(y) \oplus B(x)C(y) \oplus C(x)C(y).
+\]
+Using the bipartition $\mathrm{part}_{10}$, define the symmetric bipartite perturbation $E_\delta \colon \F_2^{10} \times \F_2^{10} \to \{-\delta, 0, +\delta\}$ by
+\[
+E_\delta(x,y) := \begin{cases}
+\delta \cdot (-1)^{\beta_{K_3}(x,y)} & \text{if } x \oplus y \in F \text{ and } \mathrm{part}_{10}(x) = 0,\\
+\delta \cdot (-1)^{\beta_{K_3}(y,x)} & \text{if } x \oplus y \in F \text{ and } \mathrm{part}_{10}(x) = 1,\\
+0 & \text{if } x \oplus y \notin F.
+\end{cases}
+\]
+Because $x \oplus y \in F$ implies $\mathrm{part}_{10}(x) \ne \mathrm{part}_{10}(y)$, $E_\delta$ is strictly symmetric ($E_\delta(x,y) = E_\delta(y,x)$) and strictly bipartite ($\mathrm{part}_{10}(x) = \mathrm{part}_{10}(y) \Rightarrow E_\delta(x,y) = 0$). Finally, define our $2048$-block symmetric step graphon on $\{0,1\} \times \F_2^{10}$ by
+\[
+W_{2048}(p,\delta)\bigl((a,x),(b,y)\bigr) := W_{1024}(p)(x,y) + (-1)^{a \oplus b}\,E_\delta(x,y).
+\]
+Whenever $0 \le p - \delta$, $p + \delta \le 1$, and $\delta \ge 0$, every entry lies in $[0,1]$. Moreover, for every $t \in L = \{x : \mathrm{part}_{10}(x) = 0\}$, the gauge-shifted translation
+\[
+\varphi_t(a,x) := \begin{cases}
+\bigl(a \oplus \beta_{K_3}(x,t),\ x \oplus t\bigr) & \text{if } \mathrm{part}_{10}(x) = 0,\\
+\bigl(a \oplus \beta_{K_3}(t,x) \oplus \beta_{K_3}(t,t),\ x \oplus t\bigr) & \text{if } \mathrm{part}_{10}(x) = 1
+\end{cases}
+\]
+is an exact automorphism of $W_{2048}(p,\delta)$---since for $\mathrm{part}_{10}(x)=0$, $\mathrm{part}_{10}(y)=1$, and $t \in L$, bilinearity gives $\beta_{K_3}(x\oplus t, y\oplus t) = \beta_{K_3}(x,y) \oplus \beta_{K_3}(x,t) \oplus \beta_{K_3}(t,y) \oplus \beta_{K_3}(t,t)$---and every row of $W_{2048}(p,\delta)$ has identical sum $2 \cdot (528 - 32) + 64 p = 992 + 64p$.
+
+\section{Exact Bipartite Eulerian Lift Identity and Bilinear Cancellation}\label{sec:eulerian}
+
+For any finite vertex-type space $\alpha$ and symmetric kernel $W \colon \alpha \times \alpha \to \R$, define the unnormalized $k$-clique homomorphism sum
+\[
+S_k(W) := \sum_{u \colon \mathrm{Fin}\,k \to \alpha} \prod_{0 \le i < j < k} W(u_i, u_j),
+\qquad t(K_k, W) := \frac{S_k(W)}{|\alpha|^k},
+\]
+and $\Phi_t(W) := t(K_t, W) + t(K_t, 1 - W)$.
+
+\begin{proposition}[Bipartite Eulerian Lift Identity for $K_6$]\label{prop:lift}
+Let $\alpha$ be a finite type with bipartition $\mathrm{part} \colon \alpha \to \{0,1\}$, let $W, E \colon \alpha \times \alpha \to \R$ be symmetric, and suppose $\mathrm{part}(x) = \mathrm{part}(y) \Rightarrow E(x,y) = 0$. Write $W_{\mathrm{lift}}((a,x),(b,y)) := W(x,y) + (-1)^{a \oplus b} E(x,y)$ on $\{0,1\} \times \alpha$. Then
+\begin{equation}\label{eq:lift}
+S_6(W_{\mathrm{lift}}) = 64 \Bigl( S_6(W) + 45\,\Sigma_{C_4}(W,E) + 60\,\Sigma_{C_6}(W,E) + 15\,\Sigma_{K_{2,4}}(W,E) \Bigr),
+\end{equation}
+where $\Sigma_{C_4}$, $\Sigma_{C_6}$, and $\Sigma_{K_{2,4}}$ are the homomorphism sums over $\alpha^6$ in which the edges of a canonical labeled $C_4$ ($01230$), $C_6$ ($0123450$), or $K_{2,4}$ ($\{0,1\} \times \{2,3,4,5\}$) carry $E$ and the remaining edges of $K_6$ carry $W$.
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+For any fixed $x \colon \mathrm{Fin}\,6 \to \alpha$, expanding the $15$-edge product over $0 \le i < j < 6$ of the factors $W(x_i,x_j) + (-1)^{a_i \oplus a_j} E(x_i,x_j)$ and summing over $a \in \{0,1\}^6$ weights each subset $H \subseteq E(K_6)$ by $\sum_{a \in \{0,1\}^6} \prod_{ij \in H} (-1)^{a_i \oplus a_j}$, which equals $64$ when every vertex has even degree in $H$ ($H$ is Eulerian) and $0$ otherwise. Because $E$ vanishes within each part of $\mathrm{part}$, any surviving nonempty Eulerian $H$ must be bipartite, leaving only $C_4$ ($45$ copies), $C_6$ ($60$ copies), and $K_{2,4}$ ($15$ copies). In \texttt{EulerianLift.lean}, we prove this identity algebraically by partitioning $\alpha^6$ into the $64$ fibers $\mathrm{part} \circ x = c$, reducing via $S_6$-symmetry to the four canonical bipartition types $(6,0)$, $(5,1)$, $(4,2)$, and $(3,3)$, and evaluating the $64$-term averages explicitly.
+\end{proof}
+
+Applying Proposition~\ref{prop:lift} to $(W_{1024}(p), E_\delta)$ and its complement $(1 - W_{1024}(p), -E_\delta)$ (using $1 - W_{\mathrm{lift}} = (1-W)_{\mathrm{lift}, -E}$) and dividing by $2048^6 = 64 \cdot 2^{60}$ cancels the factor $64$ and yields
+\[
+\Phi_6\bigl(W_{2048}(p,\delta)\bigr) = \Phi_6\bigl(W_{1024}(p)\bigr) + 2^{-60}\Bigl( 45\,\Sigma_{C_4}^{\pm} + 60\,\Sigma_{C_6}^{\pm} + 15\,\Sigma_{K_{2,4}}^{\pm} \Bigr),
+\]
+where $\Sigma_H^{\pm} := \Sigma_H(W_{1024}(p), E_\delta) + \Sigma_H(1 - W_{1024}(p), -E_\delta)$.
+
+\subsection{Exact Cancellation of the Basepoint \texorpdfstring{$z$}{z} in \texorpdfstring{$C_4$}{C4}, \texorpdfstring{$C_6$}{C6}, and \texorpdfstring{$K_{2,4}$}{K\_\{2,4\}}}
+
+Shifting all six vertices by $z := x_0 \in \F_2^{10}$ leaves every $W_{1024}(p)$-factor independent of $z$ by translation invariance. Remarkably, the bilinear form $\beta_{K_3}$ causes $z$ to cancel \emph{identically} inside every surviving $E_\delta$-product, leaving only a clean $512/512$ split across $\mathrm{part}_{10}(z) \in \{0,1\}$:
+\begin{enumerate}[label=(\roman*), nosep]
+\item \textbf{$C_4$ cycles $(z, z\oplus x_1, z\oplus x_2, z\oplus x_3)$:} With $x_1, x_1\oplus x_2, x_2\oplus x_3, x_3 \in F$, the four signs XOR to $\beta_{K_3}(x_2, x_1 \oplus x_3)$ when $\mathrm{part}_{10}(z) = 0$ and to $\beta_{K_3}(x_1 \oplus x_3, x_2)$ when $\mathrm{part}_{10}(z) = 1$. Summing over $z \in \F_2^{10}$ gives
+\[
+512\,\delta^4\,\Bigl((-1)^{\beta_{K_3}(x_2, x_1\oplus x_3)} + (-1)^{\beta_{K_3}(x_1\oplus x_3, x_2)}\Bigr).
+\]
+Notice that if $\beta_{K_3}$ were symmetric, every cycle would yield $\pm 2$; asymmetry of $K_3$ cancels opposite-sign cycles ($+1 - 1 = 0$) and concentrates negative weight on the red $C_4$ sum!
+\item \textbf{$C_6$ cycles $(z, z\oplus y_0, z\oplus x_1, z\oplus y_1, z\oplus x_2, z\oplus y_2)$:} Here $x_1, x_2 \in U := F \oplus F$ ($\mathrm{part}_{10} = 0$), and the six signs XOR to $\beta_{K_3}(x_1, y_0\oplus y_1) \oplus \beta_{K_3}(x_2, y_1\oplus y_2)$ for $\mathrm{part}_{10}(z)=0$ and its transpose for $\mathrm{part}_{10}(z)=1$, with all four arguments $x_1, x_2, y_0\oplus y_1, y_1\oplus y_2$ lying in the $64$-element subspace $\mathrm{span}(U)$.
+\item \textbf{$K_{2,4}$ subgraphs $\{z, z\oplus u\} \times \{z\oplus a, z\oplus b, z\oplus c, z\oplus e\}$:} Here $u \in U$ and $a,b,c,e \in F \cap (u \oplus F)$, so all $7$ edges in $W$ connect endpoints within the same part (hence their differences satisfy $\mathrm{part}_{10} = 0$, never lie in $F$, and are independent of $p$!). The eight signs XOR to $\beta_{K_3}(u, a\oplus b\oplus c\oplus e)$ for $\mathrm{part}_{10}(z)=0$ and its transpose for $\mathrm{part}_{10}(z)=1$, with $a\oplus b\oplus c\oplus e \in \mathrm{span}(U)$.
+\end{enumerate}
+
+\section{Symmetry Reduction and Exact Kernel Certificates}\label{sec:certificates}
+
+To certify all four polynomial components ($P_0, P_4, P_6, P_8$) directly inside the Lean~4 kernel without \texttt{native\_decide}, we exploit three nested exact symmetry groups:
+
+\begin{enumerate}[label=\arabic*., nosep]
+\item \textbf{Pure $O^-(10,2)$ counts ($S_6(R_0)$ and $S_6(B_0)$):} Using transvections $r_w$ ($Q_{10}(w)=1$) fixing previously chosen vertices, a $4$-level orbit-stabilizer tree reduces $1024^5$ to compact lists of representatives verified via exact $1024$-bit bitmask popcount (\texttt{VO10Base.lean}):
+\[
+S_6(R_0) = 1024 \cdot 530145 \cdot 2^{16} = 530145 \cdot 2^{26}, \qquad
+S_6(B_0) = 1024 \cdot 271111 \cdot 2^{16} = 271111 \cdot 2^{26}.
+\]
+\item \textbf{$F$-degree histograms of $W_{1024}(p)$ ($1 \le d \le 9$):} Because $R_0 = W_{1024}(1)$ already includes all $F$-edges while $B_0 = 1 - W_{1024}(1)$ excludes them, writing $c_d^{\mathrm{red}}$ (resp.\ $c_d^{\mathrm{blue}}$) for the number of red (resp.\ blue) $K_6$-tuples with $d \ge 1$ edges in $F$ gives $S_6(W_{1024}(p)) = S_6(R_0) + \sum_{d=1}^{9} c_d^{\mathrm{red}} (p^d - 1)$ and $S_6(1 - W_{1024}(p)) = S_6(B_0) + \sum_{d=1}^{9} c_d^{\mathrm{blue}} (1-p)^d$. Let $G_F \le O^-(10,2) \rtimes \langle x \mapsto x \oplus 256 \rangle$ be generated by $48$ $F$-preserving transvections, $3$ coordinate-pair swaps, $4$ coordinate-pair flips, and the involutive shift $x \mapsto x \oplus 256$. By $\F_2^{10}$-translation invariance ($1024$), $O^-(10,2)$-transitivity on $F$ ($32$), and choosing one of the $15$ edge slots to equal $(0, 256)$ (factor $15 \cdot 1024 \cdot 32 / d = 15 \cdot 2^{15} / d$), a $2$-level $G_F$-orbit tree and $5$-bucket popcount (\texttt{VO10BaseF.lean}) certify Table~\ref{tab:certs} and hence $S_6(W_{1024}(p)) + S_6(1 - W_{1024}(p)) = 2^{26} P_0(p)$.
+\item \textbf{$G_{19}$ invariance for $\Delta_4, \Delta_6, \Delta_8$:} Let $G_{19} \le G_F$ be the subgroup generated by $19$ explicit $F$-preserving involutions (\texttt{g19GenIndices} in \texttt{Symmetry.lean}). We verify directly in Lean~4 (\texttt{g19\_betaK3}) that on the $64$-element subspace $\mathrm{span}(U) = \{z \in \F_2^{10} : z_{2i} \oplus z_{2i+1} = z_8\ \forall i \in \{0,1,2,3\}\}$, every generator of $G_{19}$ either \emph{preserves} $\beta_{K_3}(u,v)$ or \emph{transposes} it to $\beta_{K_3}(v,u)$. Because the $512/512$ bipartition average in $C_4$, $C_6$, and $K_{2,4}$ is symmetric under $\beta_{K_3} \leftrightarrow \beta_{K_3}^{\top}$, every term is strictly $G_{19}$-invariant! Three compact orbit trees (\texttt{CertDelta.lean}) then evaluate all six perturbation histograms by pure kernel \texttt{rfl} in \texttt{EvalDeltaKernel.lean}.
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\caption{All ten exact kernel \texttt{rfl} certificate evaluations verified in Lean~4 (zero \texttt{native\_decide}).}
+\label{tab:certs}
+\smallskip
+\scriptsize
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lean~4 Theorem & Quantity Certified & Exact Verified Value \\
+\midrule
+\texttt{evalO10Tree\_R0} & $S_6(R_0) / 1024$ & $530145 \cdot 2^{16} = 34{,}743{,}582{,}720$ \\
+\texttt{evalO10Tree\_B0} & $S_6(B_0) / 1024$ & $271111 \cdot 2^{16} = 17{,}767{,}530{,}496$ \\
+\texttt{evalFTree\_red} & $(d \cdot c_d^{\mathrm{red}} / (15 \cdot 2^{15}))_{d=0}^9$ & $(0, 23568384, 31481856, 6451200, 4300800, 0, 0, 0, 0, 0)$ \\
+\texttt{evalFTree\_blue} & $(d \cdot c_d^{\mathrm{blue}} / (15 \cdot 2^{15}))_{d=0}^9$ & $(0, 41840640, 30285824, 6893568, 3588096,$ \\
+ & & \quad $346112, 540672, 0, 32768, 24576)$ \\
+\texttt{evalD4\_red} & $\Sigma_{C_4}^{\mathrm{red}} / (512 \delta^4)$ in $p^d$ & $(-19267584, 0, 0, 0, 0, 0)$ \\
+\texttt{evalD4\_blue} & $\Sigma_{C_4}^{\mathrm{blue}} / (512 \delta^4)$ in $(1-p)^d$ & $(13369344, 1441792, 5767168, 0, 524288, 524288)$ \\
+\texttt{evalD6\_red} & $\Sigma_{C_6}^{\mathrm{red}} / (512 \delta^6)$ in $p^d$ & $(0, 0, 0, 0, 0, 0)$ \\
+\texttt{evalD6\_blue} & $\Sigma_{C_6}^{\mathrm{blue}} / (512 \delta^6)$ in $(1-p)^d$ & $(0, 0, 0, 262144, 0, 0)$ \\
+\texttt{evalD8\_red} & $\Sigma_{K_{2,4}}^{\mathrm{red}} / (512 \delta^8)$ & $0$ \\
+\texttt{evalD8\_blue} & $\Sigma_{K_{2,4}}^{\mathrm{blue}} / (512 \delta^8)$ & $262144$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Combining the red and blue certificates immediately produces the exact integer coefficients of Theorem~\ref{thm:poly}:
+\begin{align*}
+45\,\Sigma_{C_4}^{\pm} &= 45 \cdot 512\,\delta^4 \bigl(-19267584 + 13369344 + 1441792(1-p) + 5767168(1-p)^2 \\
+&\qquad\qquad\qquad\quad + 524288(1-p)^4 + 524288(1-p)^5\bigr) \\
+&= (810 - 6075 p + 4860 p^2 - 2520 p^3 + 1080 p^4 - 180 p^5) \cdot 2^{26}\,\delta^4, \\
+60\,\Sigma_{C_6}^{\pm} &= 60 \cdot 512 \cdot 262144 (1-p)^3\,\delta^6 = 120(1-p)^3 \cdot 2^{26}\,\delta^6, \\
+15\,\Sigma_{K_{2,4}}^{\pm} &= 15 \cdot 512 \cdot 262144\,\delta^8 = 30 \cdot 2^{26}\,\delta^8.
+\end{align*}
+Notice the striking structural collapse: on the red side, every $F$-edge already has weight $p$ while non-$F$ anisotropic edges have weight $1$, and the $C_4$ sum is purely constant in $p$ ($-19{,}267{,}584$, zero $F$-edges outside the $C_4$ cycle), while both the red $C_6$ and red $K_{2,4}$ sums vanish identically! Meanwhile on the blue side, $C_6$ collapses to a single monomial $262{,}144(1-p)^3$ and $K_{2,4}$ is $p$-independent ($262{,}144$).
+
+\section{End-to-End Lean~4 Formalization and Verification}\label{sec:lean}
+
+The complete proof is formalized in Lean~4 (\texttt{v4.31.0}) + Mathlib in the public MIT repository \url{https://github.com/lluiseriksson/ramsey-multiplicity-k6} (tag \texttt{v1.0.0}) across $17$ library modules under \texttt{RamseyK6/}.
+
+\subsection{Core Definitions and Verbatim Headline Theorem Signatures}
+
+In \texttt{RamseyK6/Defs.lean}, monochromatic $t$-clique density and the asymptotic Ramsey multiplicity upper-bound predicate are defined directly on finite simple graphs without any measure theory (ASCII-transcribed from Lean~4 Unicode notation):
+{\footnotesize
+\begin{verbatim}
+def cliqueCount (t : Nat) {N : Nat} (G : SimpleGraph (Fin N))
+    [DecidableRel G.Adj] : Nat :=
+  (Finset.univ.filter fun S : Finset (Fin N) =>
+    S.card = t /\ G.IsClique (S : Set (Fin N))).card
+
+noncomputable def monoDensity (t : Nat) {N : Nat} (G : SimpleGraph (Fin N))
+    [DecidableRel G.Adj] : Real :=
+  ((cliqueCount t G : Real) + (cliqueCount t G^c : Real))
+    / (Nat.choose N t : Real)
+
+def IsRamseyMultUpperBound (t : Nat) (c : Real) : Prop :=
+  forall eps : Real, 0 < eps -> exists N0 : Nat, forall N : Nat, N0 <= N ->
+    exists (G : SimpleGraph (Fin N)) (_ : DecidableRel G.Adj),
+      monoDensity t G <= c + eps
+\end{verbatim}
+}
+In \texttt{RamseyK6/Main.lean}, the polynomial \texttt{Phi6\_2048} and the four headline theorems are proved with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, zero warnings, and only standard axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}):
+{\footnotesize
+\begin{verbatim}
+noncomputable def Phi6_2048 (p d : Real) : Real :=
+  ((931698 - 439335 * p + 332640 * p ^ 2 - 48990 * p ^ 3 + 31500 * p ^ 4
+    - 8667 * p ^ 5 + 3180 * p ^ 6 - 960 * p ^ 7 + 210 * p ^ 8 - 20 * p ^ 9)
+   + (810 - 6075 * p + 4860 * p ^ 2 - 2520 * p ^ 3 + 1080 * p ^ 4 - 180 * p ^ 5) * d ^ 4
+   + 120 * (1 - p) ^ 3 * d ^ 6 + 30 * d ^ 8) / (2 : Real) ^ 34
+
+theorem ramsey_k6_vo10_bilinear_poly (p d : Real)
+    (h1 : 0 <= p - d) (h2 : p + d <= 1) (hd : 0 <= d) :
+    IsRamseyMultUpperBound 6 (Phi6_2048 p d)
+
+theorem ramsey_k6_world_record_exact :
+    IsRamseyMultUpperBound 6
+      (289494370849637042598350378209237 /
+       6403610278647325900800000000000000000 : Real)
+
+theorem ramsey_k6_world_record :
+    IsRamseyMultUpperBound 6 (740687763 / 1000000000 * (1 / 2 ^ 14 : Real))
+
+theorem ramsey_k6_dyadic_record :
+    IsRamseyMultUpperBound 6 (740687764 / 1000000000 * (1 / 2 ^ 14 : Real))
+\end{verbatim}
+}
+Furthermore, \texttt{graphon\_isRamseyMultUpperBound} (\texttt{FirstMoment.lean}) proves that for any finite symmetric $[0,1]$-valued step kernel $W$ on $\alpha$, assigning $\mathrm{Fin}\,N$ cyclically to blocks and sampling edges independently with probability $W(c_i, c_j)$ yields expected monochromatic $t$-clique density converging to $\Phi_t(W)$ as $N \to \infty$, extracting a deterministic finite simple graph by the first-moment method; \texttt{limit\_le\_of\_isRamseyMultUpperBound} (\texttt{Defs.lean}) deduces $L \le c$ for any limit $L = \lim_{N \to \infty} \min_{|V(G)|=N} \mathrm{monoDensity}_6(G)$.
+
+\subsection{Architecture and Independent Audit}
+
+The module dependency graph is strictly acyclic: \texttt{Defs} $\to$ \texttt{FirstMoment} $\to$ \texttt{EulerianLift}, and \texttt{BitMask1024} $\to$ \texttt{VO10Geom} $\to$ \texttt{CertBaseR0B0}, \texttt{CertBaseF}, \texttt{CertDelta}, \texttt{Symmetry} $\to$ \texttt{VO10Base}, \texttt{VO10BaseF}, \texttt{EvalDeltaKernel} $\to$ \texttt{BridgeBase}, \texttt{BridgeDelta}, \texttt{BridgeDelta6}, \texttt{BridgeDelta8} $\to$ \texttt{Main}. The ten kernel \texttt{rfl} evaluations in \texttt{VO10Base}, \texttt{VO10BaseF}, and \texttt{EvalDeltaKernel} use pure kernel reduction over $1024$-bit bitmasks and $256$-entry byte popcount tables, with inner step functions factored as top-level definitions to avoid exponential \texttt{whnf} let-expansion during soundness proofs in \texttt{BridgeBase} and \texttt{BridgeDelta}.
+
+In addition, the repository includes a standalone, zero-dependency Python~3 exact-arithmetic verifier (\texttt{verify\_c6\_record.py}, running in under $10$ seconds using only \texttt{fractions.Fraction} and arbitrary-precision integers) that independently recomputes all ten exact histograms, brute-force checks the bipartite Eulerian lift identity on a $4 \to 8$ block test graphon ($262{,}144$ tuples, zero discrepancy), verifies gauge-translation invariance, regularity, and $\{0, 683/1575, 1\}$ support on the full $2048 \times 2048$ matrix, and confirms all exact rational inequalities.
+
+\section*{Acknowledgments and AI Disclosure}
+
+We thank Jacob for publishing the $1024$-block $VO^-(10,2)+F$ construction in the \texttt{teorth/}\allowbreak\texttt{optimizationproblems} repository (Problem~\texttt{C89c}), which forms the base graphon of our $2048$-block bilinear refinement. This research, including discovery of the rank-$3$ Jordan-block bilinear perturbation, exact certificate generation, Lean~4 formalization, and manuscript preparation, was carried out with assistance from Google Antigravity; every mathematical theorem is independently machine-checked inside the Lean~4 + Mathlib kernel and cross-checked by exact rational arithmetic.
+
+{\small
+\begin{thebibliography}{13}
+\setlength{\itemsep}{2pt}
+
+\bibitem{Goodman1959}
+A.~W. Goodman, \emph{On sets of acquaintances and strangers at any party}, Amer.\ Math.\ Monthly \textbf{66} (1959), 778--783.
+
+\bibitem{Erdos1962}
+P.~Erd\H{o}s, \emph{On the number of complete subgraphs contained in certain graphs}, Magyar Tud.\ Akad.\ Mat.\ Kutat\'o Int.\ K\"ozl.\ \textbf{7} (1962), 459--464.
+
+\bibitem{Thomason1989}
+A.~Thomason, \emph{A disproof of a conjecture of Erd\H{o}s in Ramsey theory}, J.\ London Math.\ Soc.\ (2) \textbf{39} (1989), 246--255.
+
+\bibitem{Franek1993}
+F.~Franek and V.~R\"odl, \emph{2-colorings of complete graphs with a small number of monochromatic $K_4$ subgraphs}, Discrete Math.\ \textbf{114} (1993), 199--203.
+
+\bibitem{JST1996}
+C.~Jagger, P.~\v{S}\v{t}ov\'i\v{c}ek, and A.~Thomason, \emph{Multiplicities of subgraphs}, Combinatorica \textbf{16} (1996), 123--141.
+
+\bibitem{Thomason1997}
+A.~Thomason, \emph{Graph products and monochromatic multiplicities}, Combinatorica \textbf{17} (1997), 125--134.
+
+\bibitem{Franek2002}
+F.~Franek, \emph{On Erd\H{o}s's conjecture on multiplicities of complete subgraphs: lower upper bound for cliques of size $6$}, Combinatorica \textbf{22} (2002), 451--454.
+
+\bibitem{Deza2012}
+A.~Deza, F.~Franek, and M.~J. Liu, \emph{On a conjecture of Erd\H{o}s for multiplicities of cliques}, J.\ Discrete Algorithms \textbf{17} (2012), 9--14.
+
+\bibitem{EvenZohar2015}
+C.~Even-Zohar and N.~Linial, \emph{A note on the inducibility of $4$-vertex graphs}, Graphs Combin.\ \textbf{31} (2015), 1367--1380.
+
+\bibitem{Parczyk2025}
+O.~Parczyk, S.~Pokutta, C.~Spiegel, and T.~Szab\'o, \emph{New Ramsey multiplicity bounds and search heuristics}, Found.\ Comput.\ Math.\ \textbf{25} (2025), 1639--1676.
+
+\bibitem{TaoOpt}
+T.~Tao et~al., \emph{Optimization Problems Repository}, Problem \texttt{C89c} (Ramsey multiplicity $c_6$), \url{https://github.com/teorth/optimizationproblems}, 2026.
+
+\bibitem{Jac2026}
+Jacob (\texttt{@Jac0xb}), \emph{Certified $\mathrm{VO}^-(10,2)$ + 32-cut step graphon and Lean~4 formalization for the Ramsey multiplicity of $K_6$}, \url{https://github.com/Jac0xb/c89c-ramsey-k6-lean}, November 26, 2026.
+
+\bibitem{Eriksson2026diag}
+L.~Eriksson, \emph{Continuous Hyperbolic Orthogonal Graphons and Formalized Bounds for the Diagonal Ramsey Multiplicity Constants $c_4$ and $c_5$}, AIRR \texttt{ARR-2026-2C4QWMJXCK971VNZ}, November 2026.
+
+\end{thebibliography}
+}
+
+\end{document}
