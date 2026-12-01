@@ -1,0 +1,466 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\RePart}{\operatorname{Re}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+
+\title[Mirror-Anchored RP, Wilson--Bessel vs.\ Heat-Kernel RG, and $\mathrm{SO}(3)$ Design Bounds]{Mirror-Anchored Reflection-Positive Block-Spin Averaging, the All-$b$ 4D $\mathrm{SU}(2)$ Wilson--Bessel vs.\ Heat-Kernel RG Sign Dichotomy, All-$\mathrm{SU}(N)$ Character Curvature Exponents, and Exact $\mathrm{SO}(3)$ Adjoint Haar $t$-Design Agmon Bounds}
+
+\author{Lluis Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\urladdr{https://airr.science/papers/ARR-2026-7Z1G6EZ8JV97CT2S/}
+
+\date{December 1, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish four exact, non-perturbative theorems addressing core renormalization-group (RG) and group-integration obstructions in four-dimensional lattice Yang--Mills theory.
+First, for Osterwalder--Seiler reflection-positive lattice gauge measures on any mirror-symmetric lattice $\Lambda = \Lambda_+ \sqcup \Pi \sqcup \Lambda_-$, we exhibit an explicit exact-rational counterexample ($\langle \Theta f, f \rangle = -\frac{3}{8} < 0$) proving that naive mirror-crossing block-spin averages destroy reflection positivity, and prove that factorized mirror-anchored block-spin maps preserve exact reflection positivity at every coupling $\beta > 0$ (including symmetric-bridge factorization of $\Pi$-crossing characters in temporal gauge).
+Second, for four-dimensional $\mathrm{SU}(2)$ Migdal--Kadanoff RG decimation at any integer area factor $s = b^2 \ge 2$ (including the index-$4$ $D_4$ scale $b = \sqrt{2}$, $s = 2$), we prove an exact sign dichotomy: the Wilson--Bessel recursion yields strictly positive (wrong-sign, infrared-free) asymptotic shifts $\beta'_{\mathrm{WB}} - \beta \in \bigl[+\frac{s-1}{2s}, +\frac{s-1}{2}\bigr] + O(\beta^{-1})$ (confirmed non-perturbatively at $\beta = 16$ via $140$-digit outward-rounded Bessel series), whereas principal-term leading-curvature $\mathrm{SU}(2)$ heat-kernel recursion yields strictly negative (asymptotically free) shifts $\beta'_{\mathrm{HK}} - \beta \in \bigl[-\frac{s-1}{3}, -\frac{s-1}{3s}\bigr] + O(\beta^{-1})$, obeying the universal weak-coupling ratio $\lim_{\beta\to\infty}\Delta\beta_{\mathrm{HK}} / \Delta\beta_{\mathrm{WB}} = -\frac{2}{3}$ for all $s \ge 2$.
+Third, for all $\mathrm{SU}(N)$ ($N \ge 2$), the heat-kernel character ratio obeys the exact Casimir power law $c_{\mathrm{adj}}^{\mathrm{HK}}(\tau) = \bigl(c_{\mathrm{fund}}^{\mathrm{HK}}(\tau)\bigr)^{\alpha_N}$ with $\alpha_N = \frac{2N^2}{N^2 - 1}$, whereas for $\mathrm{SU}(2)$ Wilson ($N = 2$, $\alpha_2 = \frac{8}{3}$) we prove exact triple cancellation ($1, \beta^{-1}, \beta^{-2}$) and a strictly positive super-Gaussian excess $c_1^{\mathrm{W}}(\beta) - \bigl(c_{1/2}^{\mathrm{W}}(\beta)\bigr)^{8/3} = \frac{5}{3\beta^3} - \frac{5}{3\beta^4} + O(\beta^{-5}) > 0$ for all $\beta > 0$ via a regularized Riccati-ODE integrating factor.
+Fourth, on the adjoint gauge group $\mathrm{SO}(3) \cong \mathrm{SU}(2)/\Z_2$ with angle-normalized metric $g_{\mathrm{ang}}(X,Y) = \frac{1}{2}\Tr(X^\top Y)$, we prove exact all-$k$ harmonic sums $S_0(k) = \frac{k(4k^2+12k+11)}{3}$ and $S_1(k) = \frac{k(k+1)(k+2)(2k+1)(2k+3)}{15}$ yielding the closed-form Agmon lower bound $\ell_{\mathrm{SO}(3)}(\Gamma_{2k})^2 \ge S_0(k)^3 / S_1(k) > 4 k^4$ for every connected smooth closed $2k$-design curve (at $k = 1$, $\ell(\Gamma_2)^2 \ge \frac{243}{2}$).
+All $24$ rows across Tables~\ref{tab:rp-wb-hk}--\ref{tab:so3-agmon} are certified in zero-float exact rational and $140$-digit arithmetic, $4/4$ \texttt{pytest} suites, and four standalone zero-axiom Lean~$4.36.0$ theorems.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+Constructing a non-perturbative renormalization group (RG) flow for four-dimensional $\mathrm{SU}(N)$ lattice Yang--Mills theory~\cite{Wilson1974,OsterwalderSeiler1978,Celmaster1982,Balaban1984a} requires simultaneously preserving Osterwalder--Seiler reflection positivity (RP) across lattice hyperplanes, retaining the correct asymptotically free sign of the effective coupling flow under block decimation~\cite{Migdal1975,Kadanoff1976,MenottiOnofri1981}, controlling deviations between Wilson and heat-kernel character spectra, and bounding deterministic quadrature complexity on compact gauge groups such as $\mathrm{SO}(3) \cong \mathrm{SU}(2)/\Z_2$~\cite{EhlerKarnerLopezGomez2026}.
+
+In this paper we establish four exact, self-contained theorems isolating and resolving each of these structural mechanisms in closed algebraic form:
+\begin{itemize}
+  \item \textbf{Theorem~\ref{thm:mirror-rp}:} Exact finite-lattice no-go witness for naive mirror-crossing block-spin averages ($\langle \Theta f, f \rangle = -\frac{3}{8} < 0$) and proof of exact RP preservation for factorized mirror-anchored block-spin maps plus temporal-gauge symmetric-bridge factorization (Table~\ref{tab:rp-wb-hk}, Rows~$1$--$2$).
+  \item \textbf{Theorem~\ref{thm:wb-hk}:} Exact all-$b$ ($s = b^2 \ge 2$) 4D $\mathrm{SU}(2)$ Wilson--Bessel vs.\ heat-kernel RG sign dichotomy with universal asymptotic ratio $\lim_{\beta\to\infty}\Delta\beta_{\mathrm{HK}}/\Delta\beta_{\mathrm{WB}} = -\frac{2}{3}$ and $140$-digit non-perturbative confirmation at $\beta = 16$ (Table~\ref{tab:rp-wb-hk}, Rows~$3$--$8$).
+  \item \textbf{Theorem~\ref{thm:char-excess}:} All-$\mathrm{SU}(N)$ heat-kernel adjoint-to-fundamental exponent $\alpha_N = \frac{2N^2}{N^2-1}$ and exact $\mathrm{SU}(2)$ Wilson super-Gaussian excess $c_1^{\mathrm{W}}(\beta) - (c_{1/2}^{\mathrm{W}}(\beta))^{8/3} = \frac{5}{3\beta^3} - \frac{5}{3\beta^4} + O(\beta^{-5}) > 0$ for all $\beta > 0$ (Table~\ref{tab:char-excess}).
+  \item \textbf{Theorem~\ref{thm:so3-agmon}:} Exact all-$k$ $\mathrm{SO}(3)$ harmonic energy sums and Agmon bounds $\ell_{\mathrm{SO}(3)}(\Gamma_{2k})^2 \ge S_0(k)^3/S_1(k) > 4 k^4$ for connected smooth closed $2k$-design curves (with $\ell(\Gamma_2)^2 \ge \frac{243}{2}$; Table~\ref{tab:so3-agmon} and Remark~\ref{rem:km-comp}).
+\end{itemize}
+
+
+\section{Mirror-Crossing RP No-Go and Mirror-Anchored Block-Spin Averaging}
+\label{sec:mirror-rp}
+
+Let $\Lambda = \Lambda_+ \sqcup \Pi \sqcup \Lambda_-$ be a finite lattice (such as a finite $D_4$ or $\Z^4$ torus) invariant under a site reflection $\Theta$ fixing the mirror hyperplane $\Pi$ and interchanging the half-spaces $\Lambda_+ \leftrightarrow \Lambda_-$, acting on directed edges by $\Theta(u, v) := (\Theta u, \Theta v)$.
+For a compact gauge group $G$ (e.g.\ $\Z_2$ or $\mathrm{SU}(N)$), let $\mathcal{U} = G^{E(\Lambda)}$ denote link configurations ($U_{(v,u)} = U_{(u,v)}^\dagger$).
+Following Osterwalder--Seiler~\cite{OsterwalderSeiler1978}, link reflection acts without adjoint by $(\Theta U)_e := U_{\Theta e}$ (note that on any mirror-crossing link $e_0 = (y_+, \Theta y_+)$ we have $\Theta e_0 = -e_0$, so $(\Theta U)_{e_0} = U_{-e_0} = U_{e_0}^\dagger$ automatically reverses orientation while preserving path concatenation and gauge covariance on $\Lambda_\pm$), and acts antilinearly on bounded complex-valued measurable functionals $F : \mathcal{U} \to \mathbb{C}$ by $(\Theta F)(U) := \overline{F(\Theta U)}$.
+A probability measure $\mu$ on $\mathcal{U}$ is \emph{Osterwalder--Seiler reflection positive} if $\langle \Theta F, F \rangle_\mu := \int (\Theta F)(U)\, F(U)\, d\mu(U) = \int \overline{F(\Theta U)}\, F(U)\, d\mu(U) \ge 0$ for every bounded measurable functional $F$ depending only on links in $\Lambda_+ \cup \Pi$.
+
+\begin{theorem}[Mirror-crossing RP obstruction, mirror-anchored RP preservation, and bridge factorization]
+\label{thm:mirror-rp}
+Under the Osterwalder--Seiler reflection $\Theta$ above:
+\begin{enumerate}
+  \item \emph{(Exact finite-lattice no-go for mirror-crossing averages.)} On the $3$-link $\Z_2$ mirror system $(u_+, u_0, u_-) \in \{\pm 1\}^3$ with $\Theta(u_+, u_0, u_-) = (u_-, u_0, u_+)$ and reflection-positive weight $w(u_+, u_0, u_-) := (1 + t u_+ u_0)(1 + t u_- u_0) > 0$ ($t \in (0, 1)$, $Z = 8$):
+  \begin{equation}\label{eq:rp-nogo}
+    \langle \Theta f_{\mathrm{naive}}, f_{\mathrm{naive}} \rangle_\mu = -\frac{1 - t^2}{2} < 0
+    \qquad \text{for } f_{\mathrm{naive}} := \frac{u_+ - u_-}{2},
+  \end{equation}
+  yielding $-\frac{3}{8}$ at $t = \frac{1}{2}$, whereas $f_{\mathrm{anch}} := u_+ u_0$ obeys
+  $\langle \Theta f_{\mathrm{anch}}, f_{\mathrm{anch}} \rangle_\mu = t^2 = +\frac{1}{4} > 0$ (Table~\ref{tab:rp-wb-hk}, Rows~$1$--$2$).
+  \item \emph{(Exact RP preservation under mirror-anchored block-spin maps.)} Let $Q_{\mathrm{RP}} : G^{E(\Lambda)} \to G^{E(\Lambda')}$ be a coarse block-spin map onto a mirror-symmetric coarse lattice $\Lambda' = \Lambda'_+ \sqcup \Pi' \sqcup \Lambda'_-$ such that: (i) every coarse link inside $\Lambda'_+ \cup \Pi'$ is a measurable function $Q_+(U_+)$ of fine links strictly in $\Lambda_+ \cup \Pi$; and (ii) $Q_{\mathrm{RP}}$ is mirror-equivariant, $\Theta'(Q_{\mathrm{RP}}(U)) = Q_{\mathrm{RP}}(\Theta U)$.
+  Then for every bounded complex-valued measurable functional $F$ supported on coarse links in $\Lambda'_+ \cup \Pi'$, the pushforward measure $\mu' := (Q_{\mathrm{RP}})_* \mu$ satisfies exact Osterwalder--Seiler reflection positivity:
+  \begin{equation}\label{eq:rp-push}
+    \langle \Theta' F, F \rangle_{\mu'} = \langle \Theta(F \circ Q_{\mathrm{RP}}),\, F \circ Q_{\mathrm{RP}} \rangle_\mu \ge 0.
+  \end{equation}
+  \item \emph{(Gauge-covariant symmetric-bridge factorization across $\Pi'$.)} If, in addition, each $\Pi'$-crossing coarse link $(x, \Theta' x)$ takes the symmetric bridge form
+  \[
+    U^{\mathrm{coarse}}_{x, \Theta' x} = P_+(U_+)\, U_{\mathrm{cross}}\, P_+(\Theta U)^\dagger
+  \]
+  where $P_+(U_+)$ is a gauge-covariant path average from $x$ to $y_+ \in \Lambda_+$ supported in $\Lambda_+ \cup \Pi$ and $U_{\mathrm{cross}} = U_{(y_+, \Theta y_+)}$ is a fine $\Pi$-crossing link, then $U^{\mathrm{coarse}}_{x, \Theta' x}$ transforms covariantly as $g(x) U^{\mathrm{coarse}}_{x, \Theta' x} g(\Theta x)^\dagger$, and in temporal gauge $U_{\mathrm{cross}} = I_G$ every irreducible character factorizes as a positive sum of reflected pairs across $\Pi$:
+  \[
+    \chi_R(U^{\mathrm{coarse}}_{x,\Theta' x})
+    = \Tr\bigl(\rho_R(P_+(U_+))\,\rho_R(P_+(\Theta U))^\dagger\bigr)
+    = \sum_{a,b} \rho_R(P_+(U_+))_{ab}\,\overline{\rho_R(P_+(\Theta U))_{ab}}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Direct summation over $u_+, u_0, u_- \in \{\pm 1\}$ gives $Z = \sum_{u_0} (\sum_{u_+} (1 + t u_+ u_0))^2 = 2 \cdot 2^2 = 8$, and for any complex-valued $F(u_+, u_0)$,
+\[
+  Z \langle \Theta F, F \rangle_\mu = \sum_{u_0 \in \{\pm 1\}} \Bigl|\sum_{u_+ \in \{\pm 1\}} (1 + t u_+ u_0) F(u_+, u_0)\Bigr|^2 \ge 0,
+\]
+so $\mu$ is reflection positive (with strictly positive density $w > 0$) for all $t \in (0, 1)$.
+Since $\langle u_+^2 \rangle = \langle u_-^2 \rangle = 1$ and $\langle u_+ u_- \rangle = \frac{1}{8}\sum_{u_0} (2 t u_0)^2 = t^2$, the antisymmetric real mirror-crossing average $f_{\mathrm{naive}} = \frac{1}{2}(u_+ - u_-)$ satisfies $\Theta f_{\mathrm{naive}} = -f_{\mathrm{naive}}$ and
+\[
+  \langle \Theta f_{\mathrm{naive}}, f_{\mathrm{naive}} \rangle_\mu = -\frac{1}{4}\langle (u_+ - u_-)^2 \rangle_\mu = -\frac{2 - 2 t^2}{4} = -\frac{1 - t^2}{2},
+\]
+evaluating to $-\frac{3}{8}$ at $t = \frac{1}{2}$, while $f_{\mathrm{anch}} = u_+ u_0$ depends only on $(u_+, u_0)$ and yields $\langle \Theta f_{\mathrm{anch}}, f_{\mathrm{anch}} \rangle_\mu = t^2 = \frac{1}{4}$.
+
+(2) By assumption (i), $\widetilde{F}(U) := (F \circ Q_{\mathrm{RP}})(U)$ depends exclusively on fine links in $\Lambda_+ \cup \Pi$.
+By mirror equivariance (ii) and antilinearity of $\Theta', \Theta$,
+\[
+  (\Theta' F)\bigl(Q_{\mathrm{RP}}(U)\bigr) = \overline{F\bigl(\Theta' Q_{\mathrm{RP}}(U)\bigr)} = \overline{F\bigl(Q_{\mathrm{RP}}(\Theta U)\bigr)} = (\Theta \widetilde{F})(U).
+\]
+By change of variables for the pushforward measure $\mu' = (Q_{\mathrm{RP}})_*\mu$,
+\[
+  \langle \Theta' F, F \rangle_{\mu'} = \int (\Theta' F)\bigl(Q_{\mathrm{RP}}(U)\bigr)\, F\bigl(Q_{\mathrm{RP}}(U)\bigr)\, d\mu(U) = \langle \Theta \widetilde{F}, \widetilde{F} \rangle_\mu \ge 0,
+\]
+since $\mu$ is Osterwalder--Seiler reflection positive and $\widetilde{F}$ is supported in $\Lambda_+ \cup \Pi$.
+
+(3) Under $U_{(u,v)} \mapsto g(u) U_{(u,v)} g(v)^\dagger$, one has $P_+(U_+) \mapsto g(x) P_+(U_+) g(y_+)^\dagger$ and $(\Theta U)_{(u,v)} = U_{(\Theta u, \Theta v)} \mapsto g(\Theta u) U_{(\Theta u, \Theta v)} g(\Theta v)^\dagger$, so
+\[
+  P_+(\Theta U) \mapsto g(\Theta x) P_+(\Theta U) g(\Theta y_+)^\dagger,
+  \qquad
+  P_+(\Theta U)^\dagger \mapsto g(\Theta y_+) P_+(\Theta U)^\dagger g(\Theta x)^\dagger.
+\]
+Multiplying with $U_{(y_+, \Theta y_+)} \mapsto g(y_+) U_{(y_+, \Theta y_+)} g(\Theta y_+)^\dagger$ cancels $g(y_+)$ and $g(\Theta y_+)$ identically, proving gauge covariance. Setting $U_{\mathrm{cross}} = I_G$ yields the stated unitary matrix-element factorization of $\chi_R = \Tr \circ \rho_R$.
+\end{proof}
+
+
+\section{Exact All-$b$ 4D $\mathrm{SU}(2)$ Wilson--Bessel vs.\ Heat-Kernel RG Sign Dichotomy}
+\label{sec:wb-hk}
+
+In four-dimensional Migdal--Kadanoff (MK) RG decimation at length-rescaling factor $b > 1$ with integer plaquette area factor $s := b^2 \ge 2$ (in particular $s = 2$ for the rotated index-$4$ $D_4 \to 2 D_4^*$ decimation with $b = \sqrt{2}$), one alternates two steps~\cite{Migdal1975,Kadanoff1976}: (A) $s$-fold plaquette convolution (multiplying normalized character coefficients $c_j \mapsto c_j^s$), and (B) bond-moving ($s$-fold power of the single-plaquette Boltzmann weight $w(W) \mapsto w(W)^s$).
+For $\mathrm{SU}(2)$ with class angle $\phi \in [0, \pi]$ ($\Tr W = 2\cos\phi$), the fundamental Wilson character ratio is $c_{1/2}^{\mathrm{W}}(\beta) = I_2(\beta)/I_1(\beta)$, while the normalized $\mathrm{SU}(2)$ heat-kernel weight~\cite{MenottiOnofri1981} at bare coupling $\beta = 2/\tau$ is $K_\tau(\phi) = \sum_{2j \ge 0} (2j+1) e^{-j(j+1)\tau}\chi_j(\phi)$ (satisfying $\int_0^\pi K_\tau(\phi)\frac{2}{\pi}\sin^2\phi\,d\phi = 1$).
+
+\begin{theorem}[All-$b$ 4D $\mathrm{SU}(2)$ Wilson--Bessel vs.\ heat-kernel RG sign dichotomy]
+\label{thm:wb-hk}
+For every integer area factor $s = b^2 \ge 2$ in the large-$\beta$ weak-coupling regime (Table~\ref{tab:rp-wb-hk}, Rows~$3$--$8$):
+\begin{enumerate}
+  \item \emph{(Wilson--Bessel wrong-sign infrared-free flow.)} Matching the character ratio $c_{1/2}^{\mathrm{W}}(\beta_{\mathrm{dec}}) = \bigl(c_{1/2}^{\mathrm{W}}(\beta)\bigr)^s$ gives $\beta_{\mathrm{dec}} = \frac{\beta}{s} + \frac{s - 1}{2 s} + O(\beta^{-1})$, so both MK orderings produce strictly positive (infrared-free) coupling shifts:
+  \begin{equation}\label{eq:wb-shift}
+    \beta'_{\mathrm{WB,BM\text{-}first}} = \beta + \frac{s - 1}{2 s} + O(\beta^{-1}),
+    \qquad
+    \beta'_{\mathrm{WB,dec\text{-}first}} = \beta + \frac{s - 1}{2} + O(\beta^{-1}).
+  \end{equation}
+  At $b = \sqrt{2}$ ($s = 2$), $\Delta\beta_{\mathrm{WB}} \in \bigl[+\frac{1}{4}, +\frac{1}{2}\bigr] + O(\beta^{-1})$ (confirmed non-perturbatively at $\beta = 16$ via $140$-digit Bessel enclosures $[0.242808, 0.242809]$ and $[0.463844, 0.463845]$).
+  \item \emph{(Heat-kernel asymptotically free flow and universal $-\frac{2}{3}$ asymptotic ratio.)} Under exact heat-kernel convolution $K_\tau^{*s} = K_{s\tau}$ and principal-term ($n = 0$) leading-$\phi^2$-curvature bond-moving matching of $K_\sigma(\phi)^s$ near $\phi = 0$, both MK orderings produce strictly negative (asymptotically free) coupling shifts:
+  \begin{equation}\label{eq:hk-shift}
+    \beta'_{\mathrm{HK,dec\text{-}first}} = \beta - \frac{s - 1}{3} + O(\beta^{-1}),
+    \qquad
+    \beta'_{\mathrm{HK,BM\text{-}first}} = \beta - \frac{s - 1}{3 s} + O(\beta^{-1})
+  \end{equation}
+  (at $b = \sqrt{2}$, $\Delta\beta_{\mathrm{HK}} \in \bigl[-\frac{1}{3}, -\frac{1}{6}\bigr] + O(\beta^{-1})$), obeying the universal weak-coupling sign-flip ratio
+  \begin{equation}\label{eq:hk-wb-ratio}
+    \lim_{\beta \to \infty}\frac{\Delta\beta_{\mathrm{HK,dec\text{-}first}}}{\Delta\beta_{\mathrm{WB,dec\text{-}first}}}
+    = \lim_{\beta \to \infty}\frac{\Delta\beta_{\mathrm{HK,BM\text{-}first}}}{\Delta\beta_{\mathrm{WB,BM\text{-}first}}}
+    = -\frac{2}{3} \qquad (\forall s = b^2 \ge 2).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) From the modified Bessel asymptotic series
+\[
+  I_\nu(\beta) \sim \frac{e^\beta}{\sqrt{2\pi\beta}}\sum_{k=0}^\infty \frac{(-1)^k}{(8\beta)^k k!}\prod_{r=1}^k\bigl(4\nu^2 - (2r-1)^2\bigr),
+\]
+we have $I_1(\beta) \sim \frac{e^\beta}{\sqrt{2\pi\beta}}\bigl(1 - \frac{3}{8\beta} - \frac{15}{128\beta^2} - \frac{105}{1024\beta^3} + \cdots\bigr)$ and $I_2(\beta) \sim \frac{e^\beta}{\sqrt{2\pi\beta}}\bigl(1 - \frac{15}{8\beta} + \frac{105}{128\beta^2} + \frac{315}{1024\beta^3} + \cdots\bigr)$.
+Dividing series yields
+\begin{equation}\label{eq:c12-asymp}
+  c_{1/2}^{\mathrm{W}}(\beta) = \frac{I_2(\beta)}{I_1(\beta)} = 1 - \frac{3}{2\beta} + \frac{3}{8\beta^2} + \frac{3}{8\beta^3} + \frac{63}{128\beta^4} + O(\beta^{-5}),
+\end{equation}
+with $c_1 = -\frac{3}{2}$ and $c_2 = +\frac{3}{8}$.
+Raising to the $s$-th power gives $\bigl(c_{1/2}^{\mathrm{W}}(\beta)\bigr)^s = 1 + \frac{s c_1}{\beta} + \bigl(s c_2 + \frac{s(s-1)}{2}c_1^2\bigr)\beta^{-2} + O(\beta^{-3})$.
+Substituting $\beta_{\mathrm{dec}} = \frac{\beta}{s} + \delta + O(\beta^{-1})$ (so $\beta_{\mathrm{dec}}^{-1} = \frac{s}{\beta} - \frac{s^2 \delta}{\beta^2} + O(\beta^{-3})$) into $c_{1/2}^{\mathrm{W}}(\beta_{\mathrm{dec}}) = 1 + \frac{c_1}{\beta_{\mathrm{dec}}} + \frac{c_2}{\beta_{\mathrm{dec}}^2} + O(\beta^{-3})$ and equating $\beta^{-2}$ coefficients gives
+\[
+  -c_1 s^2 \delta + c_2 s^2 = s c_2 + \frac{s(s - 1)}{2} c_1^2
+  \implies
+  \delta = \frac{s - 1}{s(-c_1)}\Bigl(\frac{c_1^2}{2} - c_2\Bigr) = \frac{s - 1}{s \cdot (3/2)}\Bigl(\frac{9}{8} - \frac{3}{8}\Bigr) = \frac{s - 1}{2 s}.
+\]
+Thus decimation-first ($\beta' = s\beta_{\mathrm{dec}}$) gives $\beta + \frac{s-1}{2} + O(\beta^{-1})$, while bond-moving-first ($\beta_{\mathrm{BM}} = s\beta$, then $\beta' = \beta_{\mathrm{dec}}(s\beta)$) gives $\beta + \frac{s-1}{2s} + O(\beta^{-1})$, proving~\eqref{eq:wb-shift}.
+
+(2) By Poisson summation on $\mathrm{SU}(2) \cong S^3$, the Haar-normalized heat kernel satisfies
+\[
+  K_\tau(\phi) = \sum_{n \in \Z} \frac{\phi + 2\pi n}{\sin\phi}\sqrt{\frac{4\pi}{\tau^3}}\, e^{\tau/4}\, e^{-(\phi + 2\pi n)^2/\tau}
+  = C(\tau)\,\frac{\phi}{\sin\phi}\, e^{-\phi^2/\tau}\bigl(1 + O(e^{-4\pi^2/\tau})\bigr)
+\]
+uniformly for $\phi$ in a neighborhood of $0$ (where the $n = \pm 1$ wrap-around terms are $O(e^{-4\pi^2/\tau})$).
+Expanding the principal ($n = 0$) term via $\ln\frac{\phi}{\sin\phi} = \frac{\phi^2}{6} + O(\phi^4)$ yields $\ln K_\sigma(\phi) = \mathrm{const} - \bigl(\frac{1}{\sigma} - \frac{1}{6}\bigr)\phi^2 + O(\phi^4)$.
+Raising to the $s$-th power scales the $\phi^2$ coefficient by $s$, so matching the leading $\phi^2$ curvature of $K_\sigma(\phi)^s$ to $K_{\sigma'}(\phi)$ gives
+\[
+  \frac{1}{\sigma'} - \frac{1}{6} = s\Bigl(\frac{1}{\sigma} - \frac{1}{6}\Bigr)
+  \implies
+  \frac{1}{\sigma'} = \frac{s}{\sigma} - \frac{s - 1}{6}
+\]
+(up to $O(\phi^4)$ non-Gaussian projections, which shift $\beta'$ at $O(\beta^{-1})$).
+In bare coupling $\beta = \frac{2}{\tau}$ (matching $\frac{\phi^2}{\tau} = \frac{\beta\phi^2}{2}$ to Wilson's $\beta(1-\cos\phi)$): decimation-first sets $\sigma = s\tau$, giving $\frac{1}{\tau'} = \frac{1}{\tau} - \frac{s-1}{6} \implies \beta' = \beta - \frac{s-1}{3} + O(\beta^{-1})$; bond-moving-first sets $\frac{1}{\sigma'} = \frac{s}{\tau} - \frac{s-1}{6}$ followed by exact convolution $\tau' = s\sigma'$, giving $\frac{1}{\tau'} = \frac{1}{\tau} - \frac{s-1}{6s} \implies \beta' = \beta - \frac{s-1}{3s} + O(\beta^{-1})$.
+Taking $\beta \to \infty$ in the ratio of~\eqref{eq:hk-shift} to~\eqref{eq:wb-shift} yields $-\frac{2}{3}$ identically for every $s \ge 2$.
+\end{proof}
+
+
+\section{All-$\mathrm{SU}(N)$ Heat-Kernel Exponents and $\mathrm{SU}(2)$ Wilson Super-Gaussian Excess}
+\label{sec:char-excess}
+
+The structural root of Theorem~\ref{thm:wb-hk} lies in how higher-representation character ratios compare against the heat-kernel Gaussian fixed-point shape.
+On $\mathrm{SU}(N)$ ($N \ge 2$), the normalized heat-kernel character coefficient $c_R^{\mathrm{HK}}(\tau) := e^{-\tau C_2(R)}$ obeys the exact quadratic Casimir law with $C_2(\mathrm{fund}) = \frac{N^2 - 1}{2N}$ and $C_2(\mathrm{adj}) = N$.
+
+\begin{theorem}[All-$\mathrm{SU}(N)$ heat-kernel exponent and $\mathrm{SU}(2)$ Wilson super-Gaussian excess]
+\label{thm:char-excess}
+Comparing heat-kernel and Wilson character ratios:
+\begin{enumerate}
+  \item \emph{(Exact all-$\mathrm{SU}(N)$ heat-kernel adjoint exponent.)} For every $N \ge 2$ and every $\tau > 0$,
+  \begin{equation}\label{eq:alpha-N}
+    c_{\mathrm{adj}}^{\mathrm{HK}}(\tau) = \bigl(c_{\mathrm{fund}}^{\mathrm{HK}}(\tau)\bigr)^{\alpha_N},
+    \qquad
+    \alpha_N := \frac{C_2(\mathrm{adj})}{C_2(\mathrm{fund})} = \frac{2 N^2}{N^2 - 1},
+  \end{equation}
+  strictly decreasing from $\alpha_2 = \frac{8}{3}$ through $\alpha_3 = \frac{9}{4}$, $\alpha_4 = \frac{32}{15}$, $\alpha_5 = \frac{25}{12}$ to $\lim_{N\to\infty}\alpha_N = 2$ (Table~\ref{tab:char-excess}, Rows~$1$--$4$).
+  \item \emph{(Exact $\mathrm{SU}(2)$ triple cancellation and global Wilson super-Gaussian excess.)} For $\mathrm{SU}(2)$ ($N = 2$, $\alpha_2 = \frac{8}{3}$), the adjoint Wilson ratio $c_1^{\mathrm{W}}(\beta) = I_3(\beta)/I_1(\beta) = 1 - \frac{4}{\beta} c_{1/2}^{\mathrm{W}}(\beta)$ matches $\bigl(c_{1/2}^{\mathrm{W}}(\beta)\bigr)^{8/3}$ through order $\beta^{-2}$ identically and exceeds it strictly at order $\beta^{-3}$:
+  \begin{equation}\label{eq:triple-cancel}
+    c_1^{\mathrm{W}}(\beta) - \bigl(c_{1/2}^{\mathrm{W}}(\beta)\bigr)^{8/3}
+    = \frac{5}{3\beta^3} - \frac{5}{3\beta^4} + O(\beta^{-5}).
+  \end{equation}
+  Moreover, $c_1^{\mathrm{W}}(\beta) > \bigl(c_{1/2}^{\mathrm{W}}(\beta)\bigr)^{8/3}$ (equivalently $\rho_1^{\mathrm{W}}(\beta) := \frac{\ln c_1^{\mathrm{W}}(\beta)}{\ln c_{1/2}^{\mathrm{W}}(\beta)} < \frac{8}{3}$) holds strictly for every $\beta > 0$ (Table~\ref{tab:char-excess}, Rows~$5$--$8$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Immediate from $c_{\mathrm{adj}}^{\mathrm{HK}}(\tau) = e^{-N\tau}$, $c_{\mathrm{fund}}^{\mathrm{HK}}(\tau) = e^{-\frac{N^2-1}{2N}\tau}$, and $\alpha_N = \frac{N}{(N^2-1)/(2N)} = \frac{2N^2}{N^2-1} = 2 + \frac{2}{N^2-1}$, which strictly decreases to $2$ as $N \to \infty$.
+
+(2) Substituting~\eqref{eq:c12-asymp} into the Bessel recurrence $I_3(\beta) = I_1(\beta) - \frac{4}{\beta} I_2(\beta)$ gives
+\[
+  c_1^{\mathrm{W}}(\beta) = 1 - \frac{4}{\beta} c_{1/2}^{\mathrm{W}}(\beta) = 1 - \frac{4}{\beta} + \frac{6}{\beta^2} - \frac{3}{2\beta^3} - \frac{3}{2\beta^4} + O(\beta^{-5}).
+\]
+Expanding $\bigl(c_{1/2}^{\mathrm{W}}(\beta)\bigr)^{8/3} = (1 + u)^{8/3}$ with $u = -\frac{3}{2\beta} + \frac{3}{8\beta^2} + \frac{3}{8\beta^3} + \frac{63}{128\beta^4} + O(\beta^{-5})$ via the binomial series gives coefficients: $\frac{8}{3}(-\frac{3}{2}) = -4$ at $\beta^{-1}$; $\frac{8}{3}\cdot\frac{3}{8} + \frac{8\cdot 5}{18}\cdot\frac{9}{4} = 1 + 5 = 6$ at $\beta^{-2}$; $\frac{8}{3}\cdot\frac{3}{8} + \frac{40}{9}(-\frac{3}{2})(\frac{3}{8}) + \frac{8\cdot 5\cdot 2}{162}(-\frac{27}{8}) = 1 - \frac{5}{2} - \frac{5}{3} = -\frac{19}{6}$ at $\beta^{-3}$; and $\frac{8}{3}\cdot\frac{63}{128} + \frac{20}{9}\bigl(2(-\frac{3}{2})(\frac{3}{8}) + \frac{9}{64}\bigr) + \frac{40}{81}\cdot 3(\frac{9}{4})(\frac{3}{8}) + \frac{8\cdot 5\cdot 2\cdot(-1)}{3^4 \cdot 24}\cdot\frac{81}{16} = \frac{21}{16} - \frac{35}{16} + \frac{5}{4} - \frac{5}{24} = +\frac{1}{6}$ at $\beta^{-4}$.
+Subtracting cancels orders $1, \beta^{-1}, \beta^{-2}$ identically and gives $\bigl(-\frac{3}{2}\bigr) - \bigl(-\frac{19}{6}\bigr) = +\frac{5}{3}$ at $\beta^{-3}$ and $\bigl(-\frac{3}{2}\bigr) - \frac{1}{6} = -\frac{5}{3}$ at $\beta^{-4}$, proving~\eqref{eq:triple-cancel}.
+
+For global positivity at all $\beta > 0$ (where $0 < I_3(\beta) < I_2(\beta) < I_1(\beta)$, so $0 < c_1^{\mathrm{W}}(\beta), c_{1/2}^{\mathrm{W}}(\beta) < 1$), set $w_\nu(\beta) := \beta I_\nu'(\beta)/I_\nu(\beta) = \nu + \frac{\beta^2}{2(\nu+1)} + O(\beta^4) > \nu$ for $\nu > 0$.
+By Bessel's equation, $w_\nu$ satisfies the Riccati ODE $\beta w_\nu' + w_\nu^2 = \beta^2 + \nu^2$.
+Define the smooth, strictly positive regularized integrating factor on $(0, \infty)$:
+\[
+  \mu_s(\beta) := \beta^{2\sqrt{s}}\exp\!\Bigl(\int_0^\beta \frac{2\bigl(w_{\sqrt{s}}(u) - \sqrt{s}\bigr)}{u}\,du\Bigr) > 0,
+\]
+which converges cleanly at $u = 0$ (since $w_{\sqrt{s}}(u) - \sqrt{s} = O(u^2)$) and obeys $\mu_s(0^+) = 0$ and $\beta\mu_s'(\beta) = 2 w_{\sqrt{s}}(\beta)\mu_s(\beta)$.
+Differentiating the Riccati ODE once with respect to $s := \nu^2 > 0$ gives $\beta\partial_\beta(\partial_s w_{\sqrt{s}}) + 2 w_{\sqrt{s}}\partial_s w_{\sqrt{s}} = 1$, i.e.\ $\partial_\beta(\mu_s \partial_s w_{\sqrt{s}}) = \frac{\mu_s}{\beta} > 0$, whence $\mu_s(\beta)\partial_s w_{\sqrt{s}}(\beta) = \int_0^\beta \frac{\mu_s(u)}{u}\,du > 0$ and therefore $\partial_s w_{\sqrt{s}}(\beta) > 0$ for all $\beta > 0$.
+Differentiating once more with respect to $s$ yields
+\[
+  \partial_\beta\bigl(\mu_s(\beta)\,\partial_s^2 w_{\sqrt{s}}(\beta)\bigr) = -\frac{2\mu_s(\beta)}{\beta}\bigl(\partial_s w_{\sqrt{s}}(\beta)\bigr)^2 < 0 \qquad (\forall \beta > 0).
+\]
+Since $\lim_{\epsilon\to 0^+} \mu_s(\epsilon)\partial_s^2 w_{\sqrt{s}}(\epsilon) = 0 \cdot \bigl(-\frac{1}{4s^{3/2}}\bigr) = 0$, integrating over $(0, \beta]$ proves $\partial_s^2 w_{\sqrt{s}}(\beta) < 0$ for all $\beta > 0$, so $s \mapsto w_{\sqrt{s}}(\beta)$ is strictly concave on $(0, \infty)$.
+Since $\frac{d}{d\beta}\ln I_\nu(\beta) = \frac{w_\nu(\beta)}{\beta}$, strict concavity across $s \in \{1, 4, 9\}$ ($\frac{9 - 1}{4 - 1} = \frac{8}{3}$) yields
+\[
+  \frac{w_3(\beta) - w_1(\beta)}{9 - 1} < \frac{w_2(\beta) - w_1(\beta)}{4 - 1}
+  \implies
+  \frac{d}{d\beta}\ln\!\frac{I_3(\beta)}{I_1(\beta)} < \frac{8}{3}\frac{d}{d\beta}\ln\!\frac{I_2(\beta)}{I_1(\beta)} \quad (\forall \beta > 0).
+\]
+Integrating from $\beta$ to $+\infty$ (where $\lim_{u\to+\infty}\ln c_1^{\mathrm{W}}(u) = \lim_{u\to+\infty}\ln c_{1/2}^{\mathrm{W}}(u) = 0$) reverses the inequality and proves $\ln c_1^{\mathrm{W}}(\beta) > \frac{8}{3}\ln c_{1/2}^{\mathrm{W}}(\beta)$, i.e.\ $c_1^{\mathrm{W}}(\beta) > \bigl(c_{1/2}^{\mathrm{W}}(\beta)\bigr)^{8/3}$ for every $\beta > 0$.
+\end{proof}
+
+
+\section{Exact $\mathrm{SO}(3) \cong \mathrm{SU}(2)/\Z_2$ Adjoint Haar $t$-Design Agmon Bounds}
+\label{sec:so3-agmon}
+
+Equip the adjoint gauge group $\mathrm{SO}(3) \cong \mathrm{SU}(2)/\Z_2$ with the canonical angle-normalized bi-invariant Riemannian metric $g_{\mathrm{ang}}(X, Y) := \frac{1}{2}\Tr(X^\top Y)$ on $\mathfrak{so}(3)$ (isometric to the antipodal quotient $S^3(r=2)/\{\pm 1\}$ of radius $2$, so a full $2\pi$-rotation geodesic loop has length $2\pi$, and the antipodal double-cover preimage $R^{-1}(\Gamma)$ on the unit sphere $S^3(r=1)$ has total length equal to $\ell_{\mathrm{SO}(3)}(\Gamma)$~\cite{EhlerKarnerLopezGomez2026}).
+Under $g_{\mathrm{ang}}$, the Peter--Weyl decomposition $L^2(\mathrm{SO}(3)) = \bigoplus_{j=0}^\infty \mathcal{H}_j$ has $\dim \mathcal{H}_j = (2j+1)^2$ and exact Laplace--Beltrami eigenvalue $-\Delta_{\mathrm{ang}}|_{\mathcal{H}_j} = j(j+1)$ (verified directly on $\chi_1(\theta) = 1 + 2\cos\theta = 3 - \theta^2 + O(\theta^4)$, giving $-\frac{d^2}{d\theta^2}\chi_1(0) = 2$ along each of the $3$ orthonormal axes, hence $-\Delta_{\mathrm{ang}}\chi_1(0) = 6 = 1(1+1)\chi_1(0)$).
+A connected smooth closed curve $\Gamma = \gamma([0, \ell]) \subset \mathrm{SO}(3)$ ($\gamma(0) = \gamma(\ell)$, unit speed) is a \emph{$t$-design curve} if $\frac{1}{\ell}\int_\Gamma f\,ds = \int_{\mathrm{SO}(3)} f\,d\mu_{\mathrm{Haar}}$ for all $f \in \bigoplus_{j=0}^t \mathcal{H}_j$ (exact deterministic quadrature for all adjoint gauge polynomials up to spin $t$).
+
+\begin{theorem}[All-$k$ $\mathrm{SO}(3)$ harmonic energy sums and sharp Agmon length lower bounds]
+\label{thm:so3-agmon}
+For every integer $k \ge 1$ (Table~\ref{tab:so3-agmon}):
+\begin{enumerate}
+  \item \emph{(Exact harmonic dimension and isotropic energy sums.)}
+  \begin{align}
+    S_0(k) &:= \sum_{j=1}^k (2j + 1)^2 = \frac{k(4k^2 + 12k + 11)}{3}, \label{eq:so3-s0} \\
+    S_1(k) &:= \frac{1}{3}\sum_{j=1}^k j(j + 1)(2j + 1)^2 = \frac{k(k + 1)(k + 2)(2k + 1)(2k + 3)}{15}. \label{eq:so3-s1}
+  \end{align}
+  \item \emph{(Closed-form Agmon lower bound for $2k$-design curves.)} Every connected smooth closed $2k$-design curve $\Gamma_{2k} \subset (\mathrm{SO}(3), g_{\mathrm{ang}})$ obeys
+  \begin{equation}\label{eq:so3-agmon}
+    \ell_{\mathrm{SO}(3)}(\Gamma_{2k})^2
+    \ge \frac{S_0(k)^3}{S_1(k)}
+    = \frac{5 k^2 (4k^2 + 12k + 11)^3}{9(k + 1)(k + 2)(2k + 1)(2k + 3)}
+    > 4 k^4,
+  \end{equation}
+  so $\ell_{\mathrm{SO}(3)}(\Gamma_{2k}) > 2 k^2$ universally with asymptotic slope $\lim_{k\to\infty} \frac{1}{k^2}\sqrt{S_0(k)^3/S_1(k)} = \frac{4\sqrt{5}}{3} \approx 2.981424$, and at $k = 1$ ($t = 2$) the exact non-asymptotic bound $\ell_{\mathrm{SO}(3)}(\Gamma_2)^2 \ge \frac{243}{2} = 121.5$ ($\ell \ge 11.022703$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Standard power sums give $\sum_{j=0}^k (2j+1)^2 = \frac{(k+1)(2k+1)(2k+3)}{3}$, and subtracting $j = 0$ ($1$) yields $\frac{4k^3 + 12k^2 + 11k}{3} = \frac{k(4k^2+12k+11)}{3}$.
+For $S_1(k)$, verify directly by telescoping:
+\[
+  k(k+1)(k+2)(2k+1)(2k+3) - (k-1)k(k+1)(2k-1)(2k+1) = 5 k(k+1)(2k+1)^2,
+\]
+since $(k+2)(2k+3) - (k-1)(2k-1) = (2k^2 + 7k + 6) - (2k^2 - 3k + 1) = 10k + 5 = 5(2k+1)$ identically. Dividing by $15$ proves~\eqref{eq:so3-s1} for all $k \ge 1$.
+
+(2) Consider the zero-mean reproducing kernel $K_k(x, y) := \sum_{j=1}^k (2j+1)\chi_j(x^{-1} y) \in \bigoplus_{j=1}^k \mathcal{H}_j$.
+For any $x \in \mathrm{SO}(3)$ and connected unit-speed parametrization $\gamma : [0, \ell] \to \Gamma_{2k}$ ($\gamma(0) = \gamma(\ell)$), set $f_x(s) := K_k(x, \gamma(s))$.
+Because $\Gamma_{2k}$ is connected and is a $2k$-design while $f_x$ has zero $j = 0$ component, $\frac{1}{\ell}\int_0^\ell f_x(s)\,ds = 0$, so by the intermediate value theorem $f_x(s_0) = 0$ for some $s_0 \in [0, \ell]$.
+For any $s_1 \in [0, \ell]$, integrating $(f_x^2)' = 2 f_x f_x'$ along both complementary arcs of the circle $[0, \ell]/\{0\sim\ell\}$ between $s_0$ and $s_1$ and averaging gives the 1D periodic Agmon inequality
+\[
+  f_x(s_1)^2 \le \int_0^\ell |f_x(s)|\,|f_x'(s)|\,ds \le \Bigl(\int_0^\ell f_x(s)^2\,ds\Bigr)^{1/2}\Bigl(\int_0^\ell f_x'(s)^2\,ds\Bigr)^{1/2}.
+\]
+Choosing $x = \gamma(s_1)$ gives $f_{\gamma(s_1)}(s_1) = K_k(e, e) = \sum_{j=1}^k (2j+1)^2 = S_0(k)$.
+Because $f_x^2 \in \bigoplus_{j=0}^{2k} \mathcal{H}_j$, the $2k$-design property gives $\int_0^\ell f_x(s)^2\,ds = \ell\int_{\mathrm{SO}(3)} K_k(x, y)^2\,d\mu_{\mathrm{Haar}}(y) = \ell S_0(k)$ identically for every $x$.
+Averaging the Agmon bound over $s_1 \in [0, \ell]$ and applying Cauchy--Schwarz in $s_1$ yields
+\[
+  S_0(k)^2 \le \sqrt{\ell S_0(k)}\,\Bigl(\frac{1}{\ell}\int_0^\ell \int_0^\ell \bigl|\partial_s K_k(\gamma(s_1), \gamma(s))\bigr|^2\,ds\,ds_1\Bigr)^{1/2}.
+\]
+For each fixed $s \in [0, \ell]$, the map $y \mapsto |\partial_s K_k(y, \gamma(s))|^2$ lies in $\bigoplus_{j=0}^{2k} \mathcal{H}_j$, so the $2k$-design property evaluates its $s_1$-average exactly as the Haar integral over $y \in \mathrm{SO}(3)$: by $\mathrm{SO}(3)$-isotropy of the $3$-dimensional tangent space with $|\dot\gamma(s)| = 1$,
+\[
+  \frac{1}{\ell}\int_0^\ell \bigl|\partial_s K_k(\gamma(s_1), \gamma(s))\bigr|^2\,ds_1
+  = \int_{\mathrm{SO}(3)} \bigl|\partial_s K_k(y, \gamma(s))\bigr|^2\,d\mu_{\mathrm{Haar}}(y)
+  = \frac{1}{3}\sum_{j=1}^k j(j + 1)(2j + 1)^2 = S_1(k).
+\]
+Integrating $s$ over $[0, \ell]$ gives $S_0(k)^2 \le \ell\sqrt{S_0(k) S_1(k)}$, hence $\ell^2 \ge S_0(k)^3 / S_1(k)$.
+Expanding $5(4k^2+12k+11)^3 - 36 k^2(k+1)(k+2)(2k+1)(2k+3)$ yields
+\[
+  176 k^6 + 2160 k^5 + 10020 k^4 + 23580 k^3 + 30804 k^2 + 21780 k + 6655 > 0 \qquad (\forall k \ge 1),
+\]
+proving $S_0(k)^3 / S_1(k) > 4 k^4$ universally. Evaluating at $k = 1$ gives $S_0(1) = 9$, $S_1(1) = 6$, and $\ell^2 \ge \frac{729}{6} = \frac{243}{2} = 121.5$.
+\end{proof}
+
+\begin{remark}[Comparison with the lifted asymptotic $S^3$ benchmark at $t = 2$]
+\label{rem:km-comp}
+Under the antipodal double cover $R : S^3(r=1) \to (\mathrm{SO}(3), g_{\mathrm{ang}})$ discussed in~\cite{EhlerKarnerLopezGomez2026}, the preimage $R^{-1}(\Gamma_t)$ of a $t$-design curve on $\mathrm{SO}(3)$ has total length $\ell_{\mathrm{SO}(3)}(\Gamma_t)$ and forms a $(2t+1)$-design on $S^3(1)$.
+Comparing our non-asymptotic bound at $t = 2$ ($k = 1$, $\ell^2 \ge \frac{243}{2} = 121.5$) against the lifted asymptotic $S^3$ benchmark expression $B_{\mathrm{asymp}}(t) := \frac{\pi\sqrt{15}}{36}(2t+1)^2$ at $t = 2$ (using the rational bound $\pi < \frac{22}{7}$, $B_{\mathrm{asymp}}(2)^2 < \frac{25^2 \cdot 22^2 \cdot 15}{7^2 \cdot 36^2} = \frac{4537500}{63504} < 71.453$) yields the rationalized length ratio $\sqrt{121.5 / (4537500/63504)} \in [1.304008, 1.304009]$ ($> 1.304$, Table~\ref{tab:so3-agmon}, Row~$7$; the exact $\pi$ ratio is $\approx 1.304533$).
+Conversely, for larger $k \ge 2$, the asymptotic $S^3$ slope $\frac{4\pi\sqrt{15}}{9} \approx 5.408$ exceeds our explicit all-$k$ Agmon slope $\frac{4\sqrt{5}}{3} \approx 2.981$.
+\end{remark}
+
+
+\section{Zero-Float $140$-Digit, \texttt{pytest}, and Zero-Axiom Lean~$4$ Certification}
+\label{sec:certs}
+
+All $24$ rows across Tables~\ref{tab:rp-wb-hk}--\ref{tab:so3-agmon} are certified by a zero-float (\texttt{ast}-audited) exact rational and $140$-digit outward-rounded interval script (\texttt{certify\_\allowbreak mirror\_\allowbreak rp\_\allowbreak wb\_\allowbreak hk.py}), cross-checked by $4/4$ \texttt{pytest} suites (\texttt{test\_\allowbreak mirror\_\allowbreak rp\_\allowbreak wb\_\allowbreak hk.py}), and backed by four standalone zero-axiom Lean~$4.36.0$ theorems in \texttt{MirrorRPWBHKCerts.lean} compiled with warnings-as-errors enabled. All companion artifacts are archived at \href{https://airr.science/papers/ARR-2026-7Z1G6EZ8JV97CT2S/}{AIRR record} \texttt{ARR-2026-7Z1G6EZ8JV97CT2S}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.76]
+  % Panel (a): All-b WB (+) vs HK (-) RG sign dichotomy for s = b^2 = 2, 3, 4
+  \begin{scope}[shift={(0,0)}]
+    \draw[->] (0,1.4) -- (5.8,1.4) node[right] {\small $s = b^2$};
+    \draw[->] (0,0) -- (0,3.1) node[above] {\small $\Delta\beta_{\mathrm{dec}}$};
+    \foreach \v/\lbl in {-1.0/-1.0, -0.5/-0.5, 0.0/0.0, 0.5/+0.5, 1.0/+1.0, 1.5/+1.5} {
+      \pgfmathsetmacro{\yy}{1.4 + \v * 0.95}
+      \draw (0,\yy) -- (-0.08,\yy) node[left] {\scriptsize $\lbl$};
+    }
+    \fill[red!75!black] (0.65,1.4) rectangle (1.15,1.875);
+    \fill[blue!75!black] (1.18,1.4) rectangle (1.68,1.083);
+    \node[font=\scriptsize] at (1.16,-0.28) {$s=2$};
+
+    \fill[red!75!black] (2.35,1.4) rectangle (2.85,2.350);
+    \fill[blue!75!black] (2.88,1.4) rectangle (3.38,0.767);
+    \node[font=\scriptsize] at (2.86,-0.28) {$s=3$};
+
+    \fill[red!75!black] (4.05,1.4) rectangle (4.55,2.825);
+    \fill[blue!75!black] (4.58,1.4) rectangle (5.08,0.450);
+    \node[font=\scriptsize] at (4.56,-0.28) {$s=4$};
+
+    \node[red!75!black, font=\scriptsize, anchor=west] at (0.20,2.84) {WB: $+\frac{s-1}{2}$ (IR-free)};
+    \node[blue!75!black, font=\scriptsize, anchor=west] at (0.20,0.42) {HK: $-\frac{s-1}{3}$ (AF)};
+    \node[font=\scriptsize\bfseries] at (2.85,-0.88) {(a) WB vs.\ HK RG dichotomy (Table~\ref{tab:rp-wb-hk})};
+  \end{scope}
+
+  % Panel (b): SO(3) Agmon lower bound L(Gamma_{2k}) vs 2*k^2 floor (k=1..6)
+  \begin{scope}[shift={(8.4,0)}]
+    \draw[->] (0,0) -- (5.7,0) node[right] {\small $k$};
+    \draw[->] (0,0) -- (0,3.1) node[above] {\small $\ell_{\mathrm{SO}(3)}(\Gamma_{2k})$};
+    \foreach \k in {1, 2, 3, 4, 5, 6} {
+      \pgfmathsetmacro{\xx}{0.6 + (\k - 1) * 0.92}
+      \draw (\xx,0) -- (\xx,-0.08) node[below] {\scriptsize $\k$};
+    }
+    \foreach \v in {0, 40, 80, 120, 160} {
+      \pgfmathsetmacro{\yy}{\v * 0.018}
+      \draw (0,\yy) -- (-0.08,\yy) node[left] {\scriptsize $\v$};
+    }
+    \draw[blue!75!black, very thick] (0.60,0.198) -- (1.52,0.477) -- (2.44,0.857) -- (3.36,1.343) -- (4.28,1.936) -- (5.20,2.635);
+    \foreach \x/\y in {0.60/0.198, 1.52/0.477, 2.44/0.857, 3.36/1.343, 4.28/1.936, 5.20/2.635} {\fill[blue!75!black] (\x,\y) circle (1.8pt);}
+    \node[blue!75!black, font=\scriptsize, anchor=west] at (0.35,2.50) {Agmon $\sqrt{S_0^3/S_1}$};
+
+    \draw[teal!70!black, thick, dashed] (0.60,0.036) -- (1.52,0.144) -- (2.44,0.324) -- (3.36,0.576) -- (4.28,0.900) -- (5.20,1.296);
+    \node[teal!70!black, font=\scriptsize, anchor=west] at (3.25,0.28) {$2 k^2$ floor};
+    \node[font=\scriptsize\bfseries] at (2.75,-0.88) {(b) $\mathrm{SO}(3)$ Agmon bounds (Table~\ref{tab:so3-agmon})};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a) Exact sign dichotomy between Wilson--Bessel decimation-first shifts $+\frac{s-1}{2} > 0$ (wrong-sign infrared-free) and heat-kernel shifts $-\frac{s-1}{3} < 0$ (asymptotically free, weak-coupling ratio $-\frac{2}{3}$) across $s = b^2 \in \{2, 3, 4\}$ (Theorem~\ref{thm:wb-hk}, Table~\ref{tab:rp-wb-hk}). (b) Closed-form $\mathrm{SO}(3)$ Agmon length lower bounds $\sqrt{S_0(k)^3/S_1(k)}$ strictly dominating the universal $2k^2$ floor across $k = 1, \dots, 6$ (Theorem~\ref{thm:so3-agmon}, Table~\ref{tab:so3-agmon}).}
+\label{fig:rp-wb-hk-so3}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified finite-lattice mirror-crossing RP no-go vs.\ mirror-anchored RP positivity (Rows~$1$--$2$, Theorem~\ref{thm:mirror-rp}) and 4D $\mathrm{SU}(2)$ Wilson--Bessel vs.\ heat-kernel RG sign dichotomy at $b = \sqrt{2}$ ($s = 2$; Rows~$3$--$8$, Theorem~\ref{thm:wb-hk}).}
+\label{tab:rp-wb-hk}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rlccl@{}}
+\toprule
+Row & Certified Quantity & Exact / Method & $10^{-6}$ Enclosure & Structural Note \\
+\midrule
+$1$ & Naive mirror-crossing RP inner prod. & $-3/8$ & $[-0.375000, -0.375000]$ & Violates OS-RP ($< 0$) at $t = 1/2$ \\
+$2$ & Mirror-anchored RP inner prod. & $+1/4$ & $[0.250000, 0.250000]$ & Exact OS-RP ($> 0$) for $t \in (0, 1)$ \\
+$3$ & WB dec-first shift $b = \sqrt{2}$ (asymp.) & $+1/2$ & $[0.500000, 0.500000]$ & Wrong-sign IR-free $+(s-1)/2$ \\
+$4$ & WB BM-first shift $b = \sqrt{2}$ (asymp.) & $+1/4$ & $[0.250000, 0.250000]$ & Wrong-sign IR-free $+(s-1)/(2s)$ \\
+$5$ & HK dec-first shift $b = \sqrt{2}$ (asymp.) & $-1/3$ & $[-0.333334, -0.333333]$ & Asymptotically free $-(s-1)/3$ \\
+$6$ & HK BM-first shift $b = \sqrt{2}$ (asymp.) & $-1/6$ & $[-0.166667, -0.166666]$ & Asymptotically free $-(s-1)/(3s)$ \\
+$7$ & Finite-$\beta$ WB dec-first ($\beta = 16, s = 2$) & $140\text{d iv}$ & $[0.463844, 0.463845]$ & Strictly $> 0$ (non-pert.\ IR-free) \\
+$8$ & Finite-$\beta$ WB BM-first ($\beta = 16, s = 2$) & $140\text{d iv}$ & $[0.242808, 0.242809]$ & Strictly $> 0$ (HK/WB $= -2/3$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified all-$\mathrm{SU}(N)$ heat-kernel adjoint-to-fundamental curvature exponents $\alpha_N = \frac{2N^2}{N^2-1}$ (Rows~$1$--$4$) and $\mathrm{SU}(2)$ Wilson super-Gaussian excess $c_1^{\mathrm{W}}(\beta) - (c_{1/2}^{\mathrm{W}}(\beta))^{8/3} > 0$ (Rows~$5$--$8$, Theorem~\ref{thm:char-excess}).}
+\label{tab:char-excess}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rlccl@{}}
+\toprule
+Row & System / Quantity & Exact / Method & $10^{-6}$ Enclosure & Casimir / Excess Detail \\
+\midrule
+$1$ & $\mathrm{SU}(2)$ HK exponent $\alpha_2$ & $8/3$ & $[2.666666, 2.666667]$ & $C_2(F) = 3/4$, $C_2(A) = 2$ \\
+$2$ & $\mathrm{SU}(3)$ HK exponent $\alpha_3$ & $9/4$ & $[2.250000, 2.250000]$ & $C_2(F) = 4/3$, $C_2(A) = 3$ \\
+$3$ & $\mathrm{SU}(4)$ HK exponent $\alpha_4$ & $32/15$ & $[2.133333, 2.133334]$ & $C_2(F) = 15/8$, $C_2(A) = 4$ \\
+$4$ & $\mathrm{SU}(5)$ HK exponent $\alpha_5$ & $25/12$ & $[2.083333, 2.083334]$ & $C_2(F) = 12/5$, $C_2(A) = 5$ \\
+$5$ & $\mathrm{SU}(2)$ leading $\beta^3(c_1 - c_{1/2}^{8/3})$ & $5/3$ & $[1.666666, 1.666667]$ & Triple cancellation $1, \beta^{-1}, \beta^{-2}$ \\
+$6$ & $\mathrm{SU}(2)$ Wilson excess ($\beta = 1$) & $140\text{d iv}$ & $[0.016932, 0.016933]$ & $\rho_1 \in [2.270501, 2.270502] < 8/3$ \\
+$7$ & $\mathrm{SU}(2)$ Wilson excess ($\beta = 4$) & $140\text{d iv}$ & $[0.014346, 0.014347]$ & $\rho_1 \in [2.564248, 2.564249] < 8/3$ \\
+$8$ & $\mathrm{SU}(2)$ Wilson excess ($\beta = 16$) & $140\text{d iv}$ & $[0.000378, 0.000379]$ & $\rho_1 \in [2.661601, 2.661602] < 8/3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified all-$k$ $\mathrm{SO}(3) \cong \mathrm{SU}(2)/\Z_2$ adjoint Haar $2k$-design Agmon length lower bounds $\ell_{\mathrm{SO}(3)}(\Gamma_{2k})^2 \ge S_0(k)^3/S_1(k)$ ($k = 1, \dots, 6$), rationalized $t = 2$ benchmark ratio (Remark~\ref{rem:km-comp}), and asymptotic slope $\frac{4\sqrt{5}}{3}$ (Theorem~\ref{thm:so3-agmon}).}
+\label{tab:so3-agmon}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}rlccl@{}}
+\toprule
+Row & $\mathrm{SO}(3)$ $2k$-Design Bound & Exact $\ell^2$ / Ratio & $10^{-6}$ $\ell$-Enclosure & Harmonic Sums $S_0(k), S_1(k)$ \\
+\midrule
+$1$ & $2$-design Agmon ($k = 1$) & $243/2$ & $[11.022703, 11.022704]$ & $S_0 = 9$, $S_1 = 6$ \\
+$2$ & $4$-design Agmon ($k = 2$) & $4913/7$ & $[26.492586, 26.492587]$ & $S_0 = 34$, $S_1 = 56$ \\
+$3$ & $6$-design Agmon ($k = 3$) & $571787/252$ & $[47.633979, 47.633980]$ & $S_0 = 83$, $S_1 = 252$ \\
+$4$ & $8$-design Agmon ($k = 4$) & $551368/99$ & $[74.628236, 74.628237]$ & $S_0 = 164$, $S_1 = 792$ \\
+$5$ & $10$-design Agmon ($k = 5$) & $23149125/2002$ & $[107.531388, 107.531389]$ & $S_0 = 285$, $S_1 = 2002$ \\
+$6$ & $12$-design Agmon ($k = 6$) & $11697083/546$ & $[146.366761, 146.366762]$ & $S_0 = 454$, $S_1 = 4368$ \\
+$7$ & $t = 2$ Agmon / asymp.\ $S^3$ ($\pi<\frac{22}{7}$) & $> 13/10$ & $[1.304008, 1.304009]$ & $\ell^2 \ge 121.5$ vs.\ $\frac{4537500}{63504}$ (Remark~\ref{rem:km-comp}) \\
+$8$ & Asymptotic slope $\ell(\Gamma_{2k})/k^2$ & $\sqrt{80/9}$ & $[2.981423, 2.981424]$ & Exact $\frac{4\sqrt{5}}{3} > 2$ universally \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Honest Physical Scope}
+\label{sec:discussion}
+
+Theorems~\ref{thm:mirror-rp}--\ref{thm:so3-agmon} establish four exact structural rules for four-dimensional lattice gauge RG and group integration: mirror-anchored factorized block-spin maps preserve Osterwalder--Seiler reflection positivity where naive mirror-crossing averages fail; naive Wilson--Bessel Migdal--Kadanoff decimation has the wrong (infrared-free) sign $+\frac{s-1}{2s}$ to $+\frac{s-1}{2}$ at every $s = b^2 \ge 2$ whereas principal-term heat-kernel decimation yields asymptotically free flow $-\frac{s-1}{3}$ to $-\frac{s-1}{3s}$ (asymptotic ratio $-\frac{2}{3}$); $\mathrm{SU}(2)$ Wilson characters strictly exceed the heat-kernel Casimir power law with exact $+\frac{5}{3\beta^3}$ leading excess; and connected smooth closed $2k$-design quadrature curves on $\mathrm{SO}(3)$ obey the explicit Agmon lower bound $\ell(\Gamma_{2k}) \ge \sqrt{S_0(k)^3/S_1(k)} > 2 k^2$.
+We emphasize honestly that Migdal--Kadanoff recursions are approximate bond-moving RG schemes (not exact 4D continuum Yang--Mills RG proofs), and that Theorem~\ref{thm:mirror-rp} establishes reflection-positivity preservation for factorized coarse observables rather than proving a uniform continuum mass gap.
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}
