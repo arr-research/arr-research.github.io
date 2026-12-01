@@ -556,7 +556,8 @@ process.stdout.write(JSON.stringify(log));
             build_site.write_sitemaps([self.paper], {self.paper.id: [self.paper]}, [], SITE)
             build_site.write_atom_feed([self.paper], {(self.paper.id, self.paper.version): self.timestamp}, SITE, set())
         sitemap_text = (self.root / "sitemap.xml").read_text(encoding="utf-8")
-        self.assertIn(f"{SITE}/featured/", sitemap_text)
+        self.assertIn(f"{SITE}/papers/", sitemap_text)
+        self.assertNotIn(f"{SITE}/featured/", sitemap_text)
         self.assertNotIn(f"{SITE}/papers/{self.paper.id}/", sitemap_text)
         feed_text = (self.root / "feed.xml").read_text(encoding="utf-8")
         self.assertIn('rel="hub" href="https://pubsubhubbub.appspot.com/"', feed_text)
@@ -612,8 +613,9 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
             "/preview",
             SITE,
         )
-        self.assertIn('"@type":"CollectionPage"', html_out)
-        self.assertIn("Featured papers on AIRR.SCIENCE", html_out)
+        self.assertIn("Featured ranking retired", html_out)
+        self.assertIn('<meta name="robots" content="noindex, follow">', html_out)
+        self.assertNotIn("Curated landmark", html_out)
         envelope = zenodo_deposit.build_zenodo_metadata(
             self.paper,
             {"Test Author": {"affiliation": "Independent", "orcid": "0000-0002-1825-0097"}},
@@ -710,14 +712,14 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
         self.assertIn("DataCite DOIs", rendered)
 
     def test_home_featured_spotlight_toggle(self):
-        self.assertTrue(build_site.SHOW_HOME_FEATURED_SPOTLIGHT)
+        self.assertFalse(build_site.SHOW_HOME_FEATURED_SPOTLIGHT)
         fake_agg = {"score": 7.12, "tier": "Exceptional", "count": 3, "provider_count": 2, "cross_provider": True}
         with patch.object(build_site, "featured_ranked_papers", return_value=[(self.paper, fake_agg)]):
-            rendered = build_site.featured_home_section([self.paper], [{}], "/preview")
-            self.assertIn("Top-rated screened papers", rendered)
-            self.assertIn("featured-home", rendered)
-            with patch.object(build_site, "SHOW_HOME_FEATURED_SPOTLIGHT", False):
-                self.assertEqual(build_site.featured_home_section([self.paper], [{}], "/preview"), "")
+            self.assertEqual(build_site.featured_home_section([self.paper], [{}], "/preview"), "")
+            with patch.object(build_site, "SHOW_HOME_FEATURED_SPOTLIGHT", True):
+                rendered = build_site.featured_home_section([self.paper], [{}], "/preview")
+                self.assertIn("Top-rated screened papers", rendered)
+                self.assertIn("featured-home", rendered)
 
     def test_zenodo_working_paper_metadata_and_manifest_pinned_doi_routing(self):
         wp = type(self.paper)(
