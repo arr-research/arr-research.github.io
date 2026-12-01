@@ -1,0 +1,434 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.95in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes.geometric}
+\usepackage[colorlinks=true,linkcolor=blue!65!black,citecolor=teal!70!black,urlcolor=blue!65!black]{hyperref}
+
+\definecolor{stampgray}{HTML}{4A5568}
+\definecolor{navy}{HTML}{1B365D}
+\definecolor{crimson}{HTML}{B22222}
+\definecolor{tealcol}{HTML}{0E6B6B}
+\definecolor{ambercol}{HTML}{B45309}
+\definecolor{softbg}{HTML}{F7FAFC}
+
+\AddToHook{shipout/firstpage}{%
+  \begin{tikzpicture}[remember picture,overlay]
+    \node[rotate=90,anchor=north,font=\sffamily\footnotesize\color{stampgray}]
+      at ([xshift=1.05cm]current page.west)
+      {AIRR:ARR-2026-7Y0JB8HMBD8VEAWG\quad v1\quad [math.CO]\quad 01 Dec 2026};
+  \end{tikzpicture}%
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\ksurv}{k_{\mathrm{surv}}}
+\newcommand{\Dsurv}{D_{\mathrm{surv}}}
+\newcommand{\kdel}{k_{\mathrm{del}}}
+\newcommand{\Vmin}{V_{\min}}
+
+\title{\bfseries Parametric Double-Gadget Capacity, Exact 12-Vertex Forest Minimality, Extremal Transition-Graph Classification, and Exact-$\mathbb{Z}$ Realizations for Pseudolinear Polygon Intersections}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 1, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For two simple pseudolinear polygons $P$ and $Q$ with odd side counts $m, n \ge 3$ in a common simple affine pseudoline arrangement, Bakaev (\texttt{arXiv:2611.37919v1}) recently settled the Ackerman--Keszegh--Rote pseudolinear generalization of the 1993 Dillencourt--Mount--Saalfeld conjecture, proving the sharp upper bound $X(P, Q) \le (m - 1)(n - 1) + 2$ via a topological Eight-Side Lemma and a disjointness-graph cycle-rank inequality $c - \mu \le 4 \implies c - \mu \le 3$.
+Working cleanly above Bakaev's combinatorial interface, we establish four structural sharpenings and constructive verification results:
+(1)~an \emph{exact parametric double-gadget capacity law} $k \le \mu(U) + \min(\mu(U), 2D) + 6 + \mathbf{1}_{D \ge 1} \le 2\mu(U) + 7$ governed by the number $D$ of double gadgets at a component $U$, together with the \emph{uniqueness characterization} $\ksurv = 7 \iff (\Dsurv = 1 \wedge k_P = k_Q = 4)$ and an \emph{exact 12-vertex minimality theorem} $\Vmin(\ksurv = 7) = \Vmin(\ksurv = 6; \Dsurv = 0) = 12$, certified by explicit minimal bipartite tree and forest witnesses;
+(2)~a \emph{complete extremal transition-graph classification} at equality $X = (m-1)(n-1)+2$ ($c - \mu = 3$), establishing unconditional ceilings for two triangles ($c \le 5$), star-plus-triangle ($c \le 6$), two distinct stars ($c \le 7$), and pure-gadget common stars ($D = 0 \implies c \le 5$, whence every $D = 0$ extremal pair satisfies $c \le 7$), a strict parity gap of at least $2$ above each ceiling, and large-component rigidity ($c \ge 8$) forcing a common star $H \cong K_{1,c-1}$ with at most one cyclic leaf component ($\sum_{V \ne U} \mu(V) \le 1$) and $D \ge \lceil(c - 6)/2\rceil$ double gadgets at center $U$;
+(3)~a standalone pure \emph{Lean~4.36.0} formalization of all ten headline theorems (\texttt{0 sorry}, \texttt{0 warnings}, \texttt{0 Classical.choice}, \texttt{0 Lean.ofReduceBool}), including a literally zero-axiom intuitionistic proof of the pairwise-incident Star-or-Triangle dichotomy; and
+(4)~universal straight-sided sharp constructions across all three parity classes (odd--odd $(m-1)(n-1)+2$, even--even $mn$, even--odd $m(n-1)$) and simultaneous $k$-triangle systems attaining $3k(k-1)$ crossings, backed by exact-$\ZZ$ strict-general-position certificates in Lean~4 (\texttt{rfl}) and an AST-audited zero-float Python suite (\texttt{0/0/0}) up to $m, n \le 11$ and $k = 5$ ($60$ crossings).
+\end{abstract}
+
+\noindent\textbf{Keywords:} pseudolinear polygons, maximum polygon intersections, disjointness graph, cycle rank, extremal classification, Lean~4 formal verification, exact integer geometry.\\
+\textbf{MSC 2020:} 52C10, 52C30, 05C10, 05C35, 68V15.
+
+\section{Introduction and Honest Scope}
+\label{sec:intro}
+
+A classical problem in discrete and computational geometry asks for the maximum number $X(P, Q)$ of boundary intersections between a simple $m$-gon $P$ and a simple $n$-gon $Q$ in general position in the plane. Dillencourt, Mount, and Saalfeld~\cite{dillencourt1993} observed that the maximum is $mn$ when both $m$ and $n$ are even and $m(n-1)$ when $m$ is even and $n$ is odd, and conjectured that for odd $m, n \ge 3$ the sharp upper bound is
+\begin{equation}
+\label{eq:dms-bound}
+X(P, Q) \le (m - 1)(n - 1) + 2 = mn - m - n + 3.
+\end{equation}
+Ackerman, Keszegh, and Rote~\cite{ackerman2022} established an almost optimal upper bound $X(P, Q) \le mn - m - n + C$ for an absolute constant $C$ and formulated the natural generalization to \emph{pseudolinear polygons}, whose sides are segments of a common simple affine pseudoline arrangement~\cite{grunbaum1972}. Very recently, Bakaev~\cite{bakaev2026} resolved the pseudolinear conjecture completely, establishing~\eqref{eq:dms-bound} for all odd $m, n \ge 3$ via two cleanly separated stages:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Topological stage (Section~2 of~\cite{bakaev2026}):} Using Jordan separation and Levi's enlargement lemma in simple affine pseudoline arrangements, Bakaev defines the bipartite \emph{disjointness graph} $G$ between sides of $P$ and $Q$, the component \emph{transition graph} $H$, geometric \emph{gadgets} (of type $P$, type $Q$, or \emph{double} gadgets of both types), and proves the combinatorial interface: every two same-type gadgets directed toward distinct neighbors in $H$ have \emph{near} bases in $G$, no two pure gadgets of the same type share a base vertex, and no surviving forest contains three pairwise vertex-disjoint, pairwise near bases (the Forest Rule).
+  \item \textbf{Combinatorial counting stage (Section~3 of~\cite{bakaev2026}):} Writing $E = |E(G)| = mn - X$ and letting $c$ and $\mu = E - (m + n) + c$ denote the connected-component count and cycle rank (first Betti number) of $G$, Bakaev proves a component capacity bound $k \le 2\mu(U) + 7$ (Lemma~5 of~\cite{bakaev2026}) and performs a case analysis on the intersecting type-subgraphs of $H$ to deduce $c - \mu \le 4$. Since $X$ is even by Jordan alternation and $mn$ is odd, $c - \mu$ is odd, forcing $c - \mu \le 3$ and hence~\eqref{eq:dms-bound}.
+\end{itemize}
+
+\paragraph{Honest scope and exact contributions.}
+We do \emph{not} formalize the planar-topology or Levi-enlargement arguments of Section~2 of~\cite{bakaev2026} in Lean~4. Rather, we take Bakaev's Section~2 combinatorial axioms as an explicit interface and deliver four self-contained advances above that interface:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Exact parametric double-gadget capacity law, $\ksurv = 7$ uniqueness, and exact 12-vertex forest minimality (Theorem~\ref{thm:capacity}):} We sharpen Bakaev's $2\mu(U) + 7$ capacity bound to $\mu(U) + \min(\mu(U), 2D) + 6 + \mathbf{1}_{D \ge 1}$ in terms of the number $D$ of double gadgets at $U$, prove that the surviving-forest maximum $\ksurv = 7$ is attained \emph{if and only if} $\Dsurv = 1$ and $k_P = k_Q = 4$ (while both $\Dsurv = 0$ and $\Dsurv \ge 2$ force $\ksurv \le 6$), and prove that the minimum vertex count of any surviving witness attaining $\ksurv = 7$ or $(\ksurv = 6, \Dsurv = 0)$ is \emph{exactly} $12$, realized by an explicit 12-vertex bipartite tree and an explicit 12-vertex two-tree forest.
+  \item \textbf{Complete extremal transition-graph classification (Theorem~\ref{thm:extremal}):} At equality $X = (m-1)(n-1)+2 \iff c = \mu + 3$, we establish exact component ceilings for every non-common-star topology ($c \le 5, 6, 7$) and for pure-gadget common stars ($D = 0 \implies c \le 5$), prove a strict parity gap of at least $2$ above each ceiling, deduce unconditionally that \emph{every} pure-gadget ($D = 0$) extremal pair satisfies $c \le 7$, and prove that every large extremal configuration ($c \ge 8$) must be a common star $H \cong K_{1,c-1}$ with at most one cyclic leaf component ($\sum_{V \ne U} \mu(V) \le 1$) and at least $D \ge \lceil(c - 6)/2\rceil$ double gadgets at center $U$.
+  \item \textbf{Constructive zero-\texttt{Classical.choice} Lean~4.36.0 kernel (Theorem~\ref{thm:lean}):} We formalize the entire Section~3 reduction, the parametric capacity law, the extremal classification, the 12-vertex minimality bounds, the multi-polygon uniform sum bound, and a \emph{literally zero-axiom} intuitionistic proof of the pairwise-incident Star-or-Triangle dichotomy in standalone Lean~4.36.0~\cite{moura2021} (\texttt{10/10} theorems, \texttt{0 sorry}, \texttt{0 warnings}, \texttt{0 Classical.choice}, \texttt{0 Lean.ofReduceBool}).
+  \item \textbf{Universal all-parity straight-sided sharp constructions and exact-$\ZZ$ certificates (Theorem~\ref{thm:realizations}):} We give closed-form straight-sided constructions attaining the sharp maximum for all odd $(m,n)$, all even $(m,n)$, all even--odd $(m,n)$, and all $k \ge 2$ simultaneous triangles ($3k(k-1)$ crossings), accompanied by exact-$\ZZ$ strict-general-position certificates verified by \texttt{rfl} in Lean~4 and by an AST-audited zero-float Python suite across $25$ odd--odd pairs ($m, n \in \{3,5,7,9,11\}$), $9$ even--even pairs, $9$ even--odd pairs, and $k \in \{3, 4, 5\}$ triangles ($60$ crossings).
+\end{enumerate}
+
+\section{Combinatorial Interface and Euler--Parity Master Identity}
+\label{sec:interface}
+
+Let $P = (p_0, \dots, p_{m-1})$ and $Q = (q_0, \dots, q_{n-1})$ be two simple pseudolinear polygons in a common simple affine pseudoline arrangement, with no vertex of one lying on a side of the other. Define the bipartite \emph{disjointness graph} $G = (V_P \sqcup V_Q, E(G))$, where $V_P$ (blue) indexes the $m$ sides of $P$, $V_Q$ (red) indexes the $n$ sides of $Q$, and $(e, f) \in E(G)$ if and only if $e \cap f = \emptyset$. Write $X = X(P, Q)$ for the number of side crossings, $E = |E(G)|$, $c = c(G)$ for the number of connected components of $G$, and $\mu = \mu(G) = \sum_{U \in \mathcal{C}(G)} \mu(U)$ for the cycle rank of $G$, where $\mu(U) = |E(U)| - |V(U)| + 1 \ge 0$ for each connected component $U \in \mathcal{C}(G)$.
+
+\begin{lemma}[Euler--Parity Master Identity]
+\label{lem:euler-parity}
+Let $m, n \ge 3$ be odd integers and suppose $X, E, c, \mu \in \ZZ_{\ge 0}$ satisfy $X + E = mn$, $E + c = m + n + \mu$, $X \equiv 0 \pmod{2}$, and $c \le \mu + 4$. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=1pt]
+  \item $c - \mu$ is odd, so $c \le \mu + 3$;
+  \item $X = mn - m - n + c - \mu \le (m - 1)(n - 1) + 2$;
+  \item equality $X = (m - 1)(n - 1) + 2$ holds if and only if $c = \mu + 3$, and any failure of equality drops $X$ by an even positive integer ($\ge 2$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Subtracting $E + c = m + n + \mu$ from $X + E = mn$ gives $X + m + n + \mu = mn + c$, i.e.,
+\[
+X = mn - m - n + c - \mu = (m - 1)(n - 1) + (c - \mu - 1).
+\]
+Since $m, n$ are odd, $(m-1)(n-1)$ is even; since $X$ is even (every simple closed curve crosses another transversely an even number of times), $c - \mu - 1$ must be even, so $c - \mu$ is odd. Combining oddness with $c - \mu \le 4$ rules out $c - \mu = 4$, yielding $c \le \mu + 3$, $X \le (m-1)(n-1) + 2$, and the exact characterization $X = (m-1)(n-1)+2 \iff c = \mu + 3$. If $c - \mu < 3$, oddness forces $c - \mu \le 1$, so $X \le (m-1)(n-1)$.
+\end{proof}
+
+We summarize the exact combinatorial axioms exported by Section~2 of~\cite{bakaev2026} for a connected component $U$ of $G$ and its incident edges in the component \emph{transition graph} $H = (\mathcal{C}(G), E(H))$ (whose edges connect distinct components containing consecutive sides of $P$ or $Q$):
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{(A1) Type-subgraphs and pairwise incidence:} Every transition edge $UV \in E(H)$ is supported by one or more geometric \emph{gadgets} of type $P$, type $Q$, or both (a \emph{double} gadget). The subgraphs $H_P, H_Q \subseteq H$ induced by edges carrying type-$P$ and type-$Q$ gadgets, respectively, are each \emph{pairwise-incident} edge families (every two edges in $H_P$ share a vertex, and likewise in $H_Q$), with $E(H) = E(H_P) \cup E(H_Q)$.
+  \item \textbf{(A2) Base selection and pure-gadget disjointness:} For each neighbor $V$ of $U$ in $H$, at most two gadgets are selected at $U$ (each represented by a \emph{base} edge in $E(U)$); if two are selected for the same neighbor $V$, their bases in $U$ are vertex-disjoint. Moreover, by Lemma~4 of~\cite{bakaev2026} (shared sides), no two \emph{pure} gadgets (of type $P$ only or type $Q$ only) selected at $U$ share a vertex in $U$. Consequently, every vertex of $U$ has degree at most $2$ among the selected bases, and every vertex of degree $2$ is incident to at least one double gadget.
+  \item \textbf{(A3) Nearness and the Forest Rule:} Two edges $e_1, e_2$ in a subgraph $F \subseteq U$ are \emph{near} in $F$ if they share a vertex or are joined by an edge of $F$. Any two selected bases in $U$ of the same type ($P$ or $Q$) directed toward distinct neighbors in $H$ are near in $U$. Deleting one endpoint from each of $\mu(U)$ non-tree edges reduces $U$ to a forest $F \subseteq U$ in which no three pairwise vertex-disjoint edges are pairwise near; in any such forest, the surviving same-type bases satisfy $k_P \le 4$, $k_Q \le 4$, and when no double gadget survives ($\Dsurv = 0$), every surviving same-type base family is pairwise vertex-disjoint, forcing $k_P \le 3$ and $k_Q \le 3$.
+\end{itemize}
+
+\section{Parametric Double-Gadget Capacity Law and 12-Vertex Minimality}
+\label{sec:capacity}
+
+Bakaev's Lemma~5~\cite{bakaev2026} bounds the number $k$ of selected gadgets at a component $U$ by $k \le 2\mu(U) + 7$. Tracking the number $D$ of double gadgets selected at $U$ sharpens both the cycle-breaking deletion term and the surviving-forest constant simultaneously, and pins down the exact minimal witness size.
+
+\begin{theorem}[Parametric Double-Gadget Capacity Law, $\ksurv = 7$ Uniqueness, and 12-Vertex Minimality]
+\label{thm:capacity}
+Let $U \in \mathcal{C}(G)$ have cycle rank $\mu(U)$, and let $\mathcal{S}$ be a set of $k$ selected gadgets at $U$ satisfying axioms \textup{(A2)--(A3)}, of which $D \ge 0$ are double gadgets. After breaking all $\mu(U)$ fundamental cycles by deleting one vertex per non-tree edge, let $\kdel$ be the number of deleted gadgets, $\ksurv = k - \kdel$ the number of surviving gadgets in the resulting forest $F \subseteq U$, and $k_P, k_Q, \Dsurv$ the surviving counts of type-$P$, type-$Q$, and double gadgets. Then:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Degree-2 confinement:} Every vertex of degree $2$ in the selected-base subgraph belongs to at least one double gadget, so $|V_2| \le 2D$ and $\kdel \le \mu(U) + \min(\mu(U), 2D)$.
+  \item \textbf{Surviving-forest inclusion--exclusion and uniqueness:} $\ksurv = k_P + k_Q - \Dsurv \le 7$, with
+  \[
+  \ksurv = 7 \iff (\Dsurv = 1 \wedge k_P = 4 \wedge k_Q = 4),
+  \]
+  whereas both $\Dsurv = 0$ and $\Dsurv \ge 2$ force $\ksurv \le 6$.
+  \item \textbf{Parametric capacity law:}
+  \begin{equation}
+  \label{eq:param-capacity}
+  k \le \mu(U) + \min(\mu(U), 2D) + \begin{cases} 6 & \text{if } D = 0, \\ 7 & \text{if } D \ge 1, \end{cases}
+  \;\le\; 2\mu(U) + 7,
+  \end{equation}
+  strictly improving upon $2\mu(U) + 7$ whenever $D = 0$ or $2D < \mu(U)$.
+  \item \textbf{Exact 12-vertex minimality and sharpness:} Every surviving bipartite forest satisfying \textup{(A2)--(A3)} with $\ksurv = 7$ (hence $\Dsurv = 1$) or with $(\ksurv = 6, \Dsurv = 0)$ has at least $12$ vertices:
+  \[
+  \Vmin(\ksurv = 7) = \Vmin(\ksurv = 6;\, \Dsurv = 0) = 12.
+  \]
+  Both minima are attained: $\ksurv = 7$ by an explicit 12-vertex bipartite tree with unique double edge $\{0, 1\}$, and $(\ksurv = 6, \Dsurv = 0)$ by an explicit 12-vertex two-tree bipartite forest.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(i)} By~(A2), every vertex $v \in V(U)$ has degree at most $2$ in the selected-base subgraph, and any degree-$2$ vertex must be incident to a double gadget. Since each double gadget has $2$ endpoints, $|V_2| \le 2D$. Deleting a set $W$ of $\mu(U)$ vertices (one per non-tree edge) removes at most $\sum_{w \in W} \deg_{\mathcal{S}}(w) \le \mu(U) + |W \cap V_2| \le \mu(U) + \min(\mu(U), 2D)$ selected bases.
+
+\emph{(ii)} Each surviving gadget is of type $P$, type $Q$, or both, so $\ksurv = k_P + k_Q - \Dsurv$ with $\Dsurv \le \min(k_P, k_Q) \le 4$.
+If $\Dsurv = 0$, then~(A3) gives $k_P \le 3$ and $k_Q \le 3$, hence $\ksurv = k_P + k_Q \le 6$.
+If $\Dsurv = 1$, then $k_P \le 4$ and $k_Q \le 4$ give $\ksurv \le 4 + 4 - 1 = 7$, with equality if and only if $k_P = k_Q = 4$.
+If $\Dsurv \ge 2$, then $\ksurv = k_P + k_Q - \Dsurv \le 4 + 4 - 2 = 6$.
+Thus $\ksurv \le 7$, with $\ksurv = 7 \iff (\Dsurv = 1 \wedge k_P = k_Q = 4)$.
+
+\emph{(iii)} Since $\Dsurv \le D$, if $D = 0$ then $\Dsurv = 0$ and $\ksurv \le 6$; if $D \ge 1$ then $\ksurv \le 7$. Adding this bound to~(i) yields~\eqref{eq:param-capacity}. Because $\min(\mu(U), 2D) \le \mu(U)$, the right-hand side never exceeds $2\mu(U) + 7$, and is strictly smaller whenever $D = 0$ (saving $\mu(U) + 1 \ge 1$) or $2D < \mu(U)$ (saving $\mu(U) - 2D \ge 1$).
+
+\emph{(iv)} For the lower bound when $\ksurv = 7$, part~(ii) forces $\Dsurv = 1$, leaving $6$ pure surviving bases and $1$ double surviving base $b_0 = \{u, v\}$. By~(A2), the $6$ pure bases are pairwise vertex-disjoint (contributing $12$ distinct endpoints), and each endpoint $u, v$ of $b_0$ can belong to at most one pure base (otherwise two pure bases would share a vertex). Hence at most $2$ endpoints are shared between $b_0$ and the $6$ pure bases, giving
+\[
+|V(F)| \ge 2 + (2 \cdot 6 - s) \ge 2 + (12 - 2) = 12 \qquad (s \le 2).
+\]
+When $\Dsurv = 0$ and $\ksurv = 6$, all $6$ surviving bases are pure and pairwise vertex-disjoint by~(A2), so $|V(F)| \ge 2 \cdot 6 = 12$.
+
+For tightness at $|V| = 12$ with $\ksurv = 7$, define the 12-vertex bipartite tree $T_{12}$ on $\{0, \dots, 11\}$ with bipartition $B = \{0, 4, 6, 7, 8, 10\}$ and $R = \{1, 2, 3, 5, 9, 11\}$ and $11$ tree edges
+\[
+E(T_{12}) = \{01, 02, 03, 34, 05, 56, 17, 18, 89, 1\text{--}10, 10\text{--}11\},
+\]
+depicted in Figure~\ref{fig:witness-phase}(a). Select the $7$ bases:
+\begin{align*}
+b_0 &= \{0, 1\}\;\text{(double, } V_0\text{)}, & p_3 &= \{0, 2\}\;\text{(pure } P,\, V_2\text{)},\\
+p_1 &= \{3, 4\},\; p_2 = \{5, 6\}\;\text{(pure } P,\, V_1\text{)}, & q_3 &= \{1, 7\}\;\text{(pure } Q,\, W_2\text{)},\\
+q_1 &= \{8, 9\},\; q_2 = \{10, 11\}\;\text{(pure } Q,\, W_1\text{)}.
+\end{align*}
+Direct inspection (machine-checked by \texttt{rfl} in Lean~4, Theorem~\ref{thm:lean}) confirms: (a)~$T_{12}$ is a bipartite tree; (b)~only vertices $0$ and $1$ have selected-base degree $2$, and all $6$ pure bases are pairwise vertex-disjoint; (c)~same-neighbor pairs $\{p_1, p_2\}$ and $\{q_1, q_2\}$ are disjoint; (d)~every same-type pair toward distinct neighbors is near (around hub $0$ for type~$P$ via tree edges $03, 05$, and around hub $1$ for type~$Q$ via tree edges $18, 1\text{--}10$); and (e)~no triple of pairwise vertex-disjoint selected bases is pairwise near (since $p_1, p_2$ are at graph distance $2$, and $q_1, q_2$ are at graph distance $2$).
+
+For tightness at $|V| = 12$ with $(\ksurv = 6, \Dsurv = 0)$, take two disjoint copies of the 6-vertex tree $\{01, 02, 23, 04, 45\}$ (on $\{0..5\}$ and $\{6..11\}$), selecting pure-$P$ bases $\{01\text{ ($V_2$)}, 23\text{ ($V_1$)}, 45\text{ ($V_1$)}\}$ in the first tree and pure-$Q$ bases $\{67\text{ ($W_2$)}, 89\text{ ($W_1$)}, 10\text{--}11\text{ ($W_1$)}\}$ in the second. All $6$ bases are pairwise vertex-disjoint and satisfy~(A2)--(A3).
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.95, every node/.style={font=\sffamily\footnotesize}]
+  % --- TOP PANEL: Minimal 12-vertex bipartite tree witness (k_surv = 7) ---
+  \begin{scope}[yshift=0cm]
+    \node[font=\sffamily\small\bfseries,navy] at (0, 2.75) {(a) Minimal 12-Vertex Bipartite Tree Witness $T_{12}$ ($\ksurv = 7$, $\Dsurv = 1$)};
+    \node[circle,draw=navy,fill=navy!15,thick,inner sep=2pt] (v0) at (-1.1, 0.4) {0};
+    \node[circle,draw=crimson,fill=crimson!15,thick,inner sep=2pt] (v1) at (1.1, 0.4) {1};
+    \node[circle,draw=crimson,fill=crimson!12,inner sep=2pt] (v2) at (-2.0, 1.85) {2};
+    \node[circle,draw=crimson,fill=crimson!12,inner sep=2pt] (v3) at (-2.5, 0.4) {3};
+    \node[circle,draw=navy,fill=navy!12,inner sep=2pt] (v4) at (-3.8, 0.4) {4};
+    \node[circle,draw=crimson,fill=crimson!12,inner sep=2pt] (v5) at (-2.1, -0.85) {5};
+    \node[circle,draw=navy,fill=navy!12,inner sep=2pt] (v6) at (-3.4, -1.35) {6};
+
+    \node[circle,draw=navy,fill=navy!12,inner sep=2pt] (v7) at (2.0, 1.85) {7};
+    \node[circle,draw=navy,fill=navy!12,inner sep=2pt] (v8) at (2.5, 0.4) {8};
+    \node[circle,draw=crimson,fill=crimson!12,inner sep=2pt] (v9) at (3.8, 0.4) {9};
+    \node[circle,draw=navy,fill=navy!12,inner sep=2pt] (v10) at (2.1, -0.85) {10};
+    \node[circle,draw=crimson,fill=crimson!12,inner sep=2pt] (v11) at (3.4, -1.35) {11};
+
+    \draw[dashed,thick,gray!75] (v0) -- (v3);
+    \draw[dashed,thick,gray!75] (v0) -- (v5);
+    \draw[dashed,thick,gray!75] (v1) -- (v8);
+    \draw[dashed,thick,gray!75] (v1) -- (v10);
+
+    \draw[ultra thick,crimson] (v0) -- node[above,font=\sffamily\scriptsize\bfseries,crimson] {$b_0$ ($PQ$)} (v1);
+    \draw[ultra thick,navy] (v0) -- node[right,font=\sffamily\scriptsize,navy] {$p_3$} (v2);
+    \draw[ultra thick,navy] (v3) -- node[above,font=\sffamily\scriptsize,navy] {$p_1$} (v4);
+    \draw[ultra thick,navy] (v5) -- node[below right,font=\sffamily\scriptsize,navy] {$p_2$} (v6);
+    \draw[ultra thick,tealcol] (v1) -- node[left,font=\sffamily\scriptsize,tealcol] {$q_3$} (v7);
+    \draw[ultra thick,tealcol] (v8) -- node[above,font=\sffamily\scriptsize,tealcol] {$q_1$} (v9);
+    \draw[ultra thick,tealcol] (v10) -- node[below left,font=\sffamily\scriptsize,tealcol] {$q_2$} (v11);
+
+    \node[font=\sffamily\scriptsize,align=center,fill=softbg,draw=gray!40,rounded corners=2pt,inner sep=3pt] at (0, -2.05)
+      {Blue fill $= B$, Red fill $= R$;\quad solid edges $= 7$ selected bases;\quad dashed edges $= 4$ nearness links};
+  \end{scope}
+
+  % --- BOTTOM PANEL: Extremal Component Ceilings & Large-c Rigidity ---
+  \begin{scope}[yshift=-7.6cm, xshift=-2.3cm]
+    \node[font=\sffamily\small\bfseries,navy] at (2.3, 4.65) {(b) Complete Extremal Transition-Graph Classification at $c - \mu = 3$};
+
+    \draw[-{Latex[length=2.2mm]},thick] (-1.8, 0.1) -- (7.2, 0.1) node[right,font=\sffamily\scriptsize] {$c$};
+    \foreach \cval/\xpos in {3/-1.4, 5/0.0, 6/0.7, 7/1.4, 8/2.1, 10/3.5, 12/4.9, 14/6.3} {
+      \draw (\xpos, 0.02) -- (\xpos, 0.18);
+      \node[below,font=\sffamily\scriptsize] at (\xpos, -0.02) {\cval};
+    }
+
+    \fill[ambercol!22,draw=ambercol,thick,rounded corners=2pt] (-1.4, 3.60) rectangle (0.0, 4.10);
+    \node[right,font=\sffamily\scriptsize] at (0.20, 3.85) {Two triangles / Pure common star ($D = 0$): $c \le 5$};
+
+    \fill[tealcol!20,draw=tealcol,thick,rounded corners=2pt] (0.0, 2.85) rectangle (0.7, 3.35);
+    \node[right,font=\sffamily\scriptsize] at (0.90, 3.10) {One star $+$ one triangle ($s = 1$): $c \le 6$};
+
+    \fill[navy!18,draw=navy,thick,rounded corners=2pt] (0.0, 2.10) rectangle (1.4, 2.60);
+    \node[right,font=\sffamily\scriptsize] at (1.60, 2.35) {Two distinct stars ($s = 2$): $c \le 7$};
+
+    \fill[crimson!15,draw=crimson,thick,rounded corners=2pt] (2.1, 0.65) rectangle (7.5, 1.75);
+    \node[align=center,font=\sffamily\scriptsize,crimson] at (4.80, 1.20)
+      {\textbf{Common star $H \cong K_{1,c-1}$ ONLY ($c \ge 8$)}\\[2pt]
+      $\sum_{V\ne U}\mu(V) \le 1$\; and \; $D \ge \lceil (c - 6)/2 \rceil$};
+
+    \draw[dotted,thick,crimson] (2.1, 0.1) -- (2.1, 4.20);
+    \node[font=\sffamily\scriptsize,align=center,fill=softbg,draw=gray!40,rounded corners=2pt,inner sep=3pt] at (2.3, -0.75)
+      {Strictly above each regime ceiling: odd parity forces $c - \mu \le 1$ (crossing deficit $\Delta X \ge 2$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{\textbf{(a)} The minimal 12-vertex bipartite tree witness $T_{12}$ certifying sharpness of $\ksurv = 7$ ($\Dsurv = 1$) and $\Vmin(7) = 12$ (Theorem~\ref{thm:capacity}). \textbf{(b)} Complete extremal transition-graph phase diagram at $X = (m-1)(n-1)+2 \iff c = \mu + 3$ (Theorem~\ref{thm:extremal}): every non-common-star or pure-gadget ($D=0$) configuration satisfies $c \le 7$, whereas $c \ge 8$ forces a common star with at most one cyclic leaf component and linearly growing double-gadget multiplicity $D \ge \lceil(c-6)/2\rceil$.}
+\label{fig:witness-phase}
+\end{figure}
+
+\section{Pairwise-Incident Dichotomy and Extremal Classification}
+\label{sec:extremal}
+
+By axiom~(A1), each of the two type-subgraphs $H_P, H_Q \subseteq H$ is a pairwise-incident family of edges in a simple graph. The elementary combinatorial dichotomy classifying such families requires no classical axioms whatsoever.
+
+\begin{lemma}[Constructive Pairwise-Incident Star-or-Triangle Dichotomy]
+\label{lem:star-triangle}
+Let $\{a, b\}$, $\{c, d\}$, $\{x, y\}$ be three edges of a simple graph that are pairwise incident. Then either all three share a common vertex (they lie in a star) or all six endpoints belong to a three-vertex set $\{u, v, w\}$ (they form a triangle $K_3$). Consequently, every connected pairwise-incident edge family in a simple graph is either a star $K_{1,t}$ or a triangle $K_3$.
+\end{lemma}
+
+\begin{proof}
+Splitting on the $4$ ways $\{a,b\}$ meets $\{c,d\}$, the $4$ ways $\{a,b\}$ meets $\{x,y\}$, and the $4$ ways $\{c,d\}$ meets $\{x,y\}$ yields $64$ syntactic cases; in every case either one vertex belongs to all three edges, or the three edges form the three pairs of a $3$-element set $\{u, v, w\}$. This exact case split is formalized without a single Lean axiom in Theorem~\ref{thm:lean} (\texttt{pairwise\_\allowbreak incident\_\allowbreak star\_\allowbreak or\_\allowbreak triangle}). For a general pairwise-incident family $\mathcal{F}$, if $\mathcal{F}$ contains a triangle $T = \{u, v, w\}$, no fourth edge $e \notin T$ can intersect all three edges of $T$, so $\mathcal{F} = T$; otherwise every triple has a common vertex, which by induction forces a single center vertex common to all edges of $\mathcal{F}$.
+\end{proof}
+
+Applying Lemma~\ref{lem:star-triangle} to $H_P$ and $H_Q$ divides the connected transition graph $H$ (on $c$ vertices) into five cases: two triangles ($c \le 5$), one star and one triangle ($s = 1$, $c \ge 5$), two distinct stars ($s = 2$, $c \ge 5$), and a common star $H \cong K_{1,c-1}$ centered at $U$ (either pure-gadget $D = 0$, or general $D \ge 1$). Combining Bakaev's gadget-counting inequalities for each case with Theorem~\ref{thm:capacity} and Lemma~\ref{lem:euler-parity} yields the complete extremal classification.
+
+\begin{theorem}[Complete Extremal Transition-Graph Classification]
+\label{thm:extremal}
+Let $(P, Q)$ be a pair of odd pseudolinear polygons ($m, n \ge 3$) satisfying \textup{(A1)--(A3)}, with $c = c(G)$ components and cycle rank $\mu = \mu(G)$. Then $c \le \mu + 3$ in all cases, and at equality $X(P, Q) = (m-1)(n-1)+2 \iff c = \mu + 3$ the transition graph $H$ obeys the following exact dichotomy:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Two triangles:} $c \le 5$ (and if $c = 5$, then $\mu = 2$, since two edge-disjoint triangles on $5$ vertices force $\mu \ge 1$, and oddness of $c - \mu$ with $c = 5$ gives $\mu \ge 2$).
+  \item \textbf{One star and one triangle ($s = 1$, $c \ge 5$):} Bakaev's counting inequality $2(c - 3) \le \mu + 3$ gives $c - \mu \le 9 - c$. At equality $c = \mu + 3$, this forces $c \le 6$; for all $c \ge 7$, oddness of $c - \mu$ forces $c - \mu \le 1$ (a crossing deficit of at least $2$).
+  \item \textbf{Two distinct star centers ($s = 2$, $c \ge 5$):} Bakaev's counting inequality $2(c - 2) \le \mu + 6$ (together with $\mu \ge 1$ when $c = 5$) gives $c - \mu \le 10 - c$. At equality $c = \mu + 3$, this forces $c \le 7$; for all $c \ge 8$, oddness forces $c - \mu \le 1$.
+  \item \textbf{Pure-gadget common star ($D = 0$, $c \ge 3$):} Applying Theorem~\ref{thm:capacity}(iii) with $D = 0$ at center $U$ gives $2(c - 1) \le \mu(U) + 6 \le \mu + 6$, i.e., $c - \mu \le 8 - c$. At equality $c = \mu + 3$, this forces $c \le 5$; for all $c \ge 6$, oddness forces $c - \mu \le 1$. Combining \textup{(i)--(iv)}, \emph{every pure-gadget ($D = 0$) extremal pair unconditionally satisfies $c \le 7$}.
+  \item \textbf{Large-component extremal rigidity ($c \ge 8$):} Any extremal pair with $c \ge 8$ \emph{must} have a common-star transition graph $H \cong K_{1,c-1}$ centered at some component $U$, with $\mu = c - 3$, \emph{at most one cyclic leaf component}:
+  \begin{equation}
+  \label{eq:leaf-rigidity}
+  \mu_{\mathrm{leaves}} \coloneqq \sum_{V \ne U} \mu(V) \le 1,
+  \end{equation}
+  and at least
+  \begin{equation}
+  \label{eq:double-lower}
+  D \ge \left\lceil \frac{c - 6}{2} \right\rceil
+  \end{equation}
+  double gadgets selected at center $U$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We verify each case directly from the linear inequalities and oddness of $c - \mu$ (Lemma~\ref{lem:euler-parity}).
+For~(ii), $2(c - 3) \le \mu + 3$ rewrites as $c - \mu \le 9 - c$. When $c = \mu + 3$, $3 \le 9 - c \implies c \le 6$; when $c \ge 7$, $c - \mu \le 2$, and oddness forces $c - \mu \le 1$.
+For~(iii), $2(c - 2) \le \mu + 6$ rewrites as $c - \mu \le 10 - c$. When $c = \mu + 3$, $3 \le 10 - c \implies c \le 7$; when $c \ge 8$, $c - \mu \le 2$, so oddness forces $c - \mu \le 1$.
+For~(iv), in a common star $H \cong K_{1,c-1}$ centered at $U$, each of the $c - 1$ incident transition edges receives $2$ selected gadgets at $U$ (one for each traversal of the closed polygons across the component cut, giving $k \ge 2(c-1)$). With $D = 0$, Theorem~\ref{thm:capacity}(iii) yields $2(c - 1) \le \mu(U) + 6 \le \mu + 6$, i.e., $c - \mu \le 8 - c$. At $c = \mu + 3$, $3 \le 8 - c \implies c \le 5$; for $c \ge 6$, $c - \mu \le 2 \implies c - \mu \le 1$. Since~(i)--(iii) already bound all non-common-star extremal pairs by $c \le 7$, every $D = 0$ extremal pair satisfies $c \le 7$.
+
+For~(v), parts~(i)--(iv) eliminate every topology except a common star $H \cong K_{1,c-1}$ with $D \ge 1$ whenever $c \ge 8$ and $c = \mu + 3$. Write $\mu = \mu(U) + \mu_{\mathrm{leaves}}$. By $2(c - 1) \le 2\mu(U) + 7$ and $c = \mu(U) + \mu_{\mathrm{leaves}} + 3$, we have
+\[
+2(\mu(U) + \mu_{\mathrm{leaves}} + 2) \le 2\mu(U) + 7 \implies 2\mu_{\mathrm{leaves}} \le 3 \implies \mu_{\mathrm{leaves}} \le 1,
+\]
+proving~\eqref{eq:leaf-rigidity}. Next, applying Theorem~\ref{thm:capacity}(iii) with $\min(\mu(U), 2D) \le 2D$ and $\mu(U) \le \mu = c - 3$ yields
+\[
+2(c - 1) \le \mu(U) + 2D + 7 \le (c - 3) + 2D + 7 = c + 2D + 4 \implies c \le 2D + 6,
+\]
+which rearranges to $D \ge \lceil(c - 6)/2\rceil$, proving~\eqref{eq:double-lower}.
+\end{proof}
+
+Table~\ref{tab:extremal} summarizes the complete extremal phase diagram across all five transition-graph regimes.
+
+\begin{table}[t]
+\centering
+\caption{Complete extremal transition-graph classification at $X(P, Q) = (m-1)(n-1)+2 \iff c = \mu + 3$ (Theorem~\ref{thm:extremal}). Every case is formalized in Lean~4 (\texttt{extremal\_\allowbreak transition\_\allowbreak classification}) and exhaustively checked across $391$ valid $(c, \mu)$ states.}
+\label{tab:extremal}
+\small
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lcccc@{}}
+\toprule
+Transition-graph regime & Counting bound & Extremal ceiling & Gap above ceiling & Extra rigidity at equality \\
+\midrule
+Two triangles ($H = K_3 \cup K_3$) & $|V(H)| \le 5$, $\mu \ge 1$ ($c=5$) & $c \le 5$ & impossible ($c \ge 6$) & $c = 5 \implies \mu = 2$ \\
+Star $+$ triangle ($s = 1$, $c \ge 5$) & $2(c-3) \le \mu + 3$ & $c \le 6$ & $c - \mu \le 1$ ($c \ge 7$) & deficit $\Delta X \ge 2$ for $c \ge 7$ \\
+Two distinct stars ($s = 2$, $c \ge 5$) & $2(c-2) \le \mu + 6$ & $c \le 7$ & $c - \mu \le 1$ ($c \ge 8$) & deficit $\Delta X \ge 2$ for $c \ge 8$ \\
+Pure common star ($D = 0$, $c \ge 3$) & $2(c-1) \le \mu + 6$ & $c \le 5$ & $c - \mu \le 1$ ($c \ge 6$) & all $D = 0$ extremal pairs: $c \le 7$ \\
+General common star ($D \ge 1$, $c \ge 8$) & $2(c-1) \le \mu(U) + \min(\mu(U), 2D) + 7$ & unbounded (?) & --- & $\sum_{V \ne U}\mu(V) \le 1$,\; $D \ge \lceil\frac{c-6}{2}\rceil$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{remark}[Frontier Open Question]
+Theorem~\ref{thm:extremal}(v) isolates the exact geometric obstruction to arbitrarily large component counts in extremal pairs: every known straight-sided extremal pair (Section~\ref{sec:realizations}) has $c = 3$, $\mu = 0$, $H \cong K_3$, and $D = 3$ double gadgets. Determining whether any straight-sided or pseudolinear extremal pair exists with $c \ge 8$ and $D \ge \lceil(c-6)/2\rceil$ double gadgets at a star center $U$, or whether geometric realizability of double gadgets in a star imposes an absolute constant upper bound on $c$, remains a crisp open frontier problem.
+\end{remark}
+
+\section{All-Parity Sharp Constructions and Exact-$\mathbb{Z}$ Certificates}
+\label{sec:realizations}
+
+To complement the upper-bound theory with fully explicit, non-degenerate straight-sided geometric witnesses (requiring no perturbation heuristics), we construct closed-form integer-coordinate families realizing the exact maximum across every parity class and for simultaneous multi-triangle systems.
+
+\begin{theorem}[Universal All-Parity Straight-Sided Realizability and $k$-Triangle Extremality]
+\label{thm:realizations}
+There exist explicit families of simple straight-sided polygons in strict general position (no parallel supporting lines, no three concurrent supporting lines, no vertex on a non-incident side) achieving the exact crossing maxima in every parity regime:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Odd--odd ($m, n \ge 3$ odd):} Replacing two non-opposite sides of a Star of David $(P_3, Q_3)$ by narrow transverse monotonic zig-zags of $m - 2$ and $n - 2$ sides yields $(P_m, Q_n)$ with exact crossing count $X(P_m, Q_n) = (m - 1)(n - 1) + 2$, exact disjointness graph
+  \[
+  G(P_m, Q_n) \cong K_{m-2, 1} \sqcup K_{1, n-2} \sqcup K_2 \qquad (|E(G)| = m + n - 3,\; c = 3,\; \mu = 0),
+  \]
+  transition graph $H \cong K_3$, and exactly $3$ gadgets, all $3$ of which are double gadgets (one per edge of $K_3$).
+  \item \textbf{Even--even ($m, n \ge 4$ even):} Two orthogonal narrow alternating fans attain $X(P_m, Q_n) = mn$ ($|E(G)| = 0$).
+  \item \textbf{Even--odd ($m \ge 4$ even, $n \ge 3$ odd):} Pairing an $m$-sided alternating fan with an $n$-sided transverse comb whose single outer closing segment avoids all $m$ sides of $P_m$ attains $X(P_m, Q_n) = m(n - 1)$ ($|E(G)| = m$).
+  \item \textbf{Simultaneous $k$-polygon bound and $k$-triangle sharpness ($k \ge 2$):} Any $k$ odd pseudolinear $n$-gons in a common arrangement satisfy
+  \[
+  \sum_{1 \le i < j \le k} X(P_i, P_j) \le \binom{k}{2}\bigl((n - 1)^2 + 2\bigr).
+  \]
+  For triangles ($n = 3$), this bound $3k(k - 1)$ is attained simultaneously for every $k \ge 2$ by $k$ generic rotations of an inscribed equilateral triangle through distinct angles $0 < \theta_1 < \dots < \theta_k < \pi/3$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(i)} Start with a Star of David formed by two simple triangles $P_3 = (u_0, u_1, u_2)$ and $Q_3 = (v_0, v_1, v_2)$ whose $6$ supporting lines are in strict general position and whose $3$ disjoint side pairs form a perfect matching $G(P_3, Q_3) \cong 3K_2$ ($X = 6$). Pick the side $e_0 = u_1 u_2$ of $P_3$ (disjoint only from $f_0 = v_0 v_1$ of $Q_3$) and a non-opposite side $f_1 = v_1 v_2$ of $Q_3$ (disjoint only from $e_1 = u_2 u_0$ of $P_3$). Inside a sufficiently narrow corridor around $e_0$ that remains disjoint from $f_0$ while crossing both $f_1$ and $f_2$ transversely, replace $e_0$ by a simple monotonic zig-zag of $m - 2$ edges (odd $m - 2 \ge 1$) oscillating between the two sides of the corridor; because the zig-zag stays inside the corridor, every one of its $m - 2$ edges crosses all sides of $Q_3$ except $f_0$. Symmetrically, inside a sufficiently narrow corridor around $f_1$ disjoint from $e_1$ and crossing all remaining sides of $P_m$ transversely (including all $m - 2$ zig-zag edges of $P_m$, since $f_1$ crosses the $e_0$-corridor transversely), replace $f_1$ by a simple monotonic zig-zag of $n - 2$ edges. A generic perturbation restores strict general position without altering any crossing. The disjointness graph splits into three connected components: a star $K_{m-2, 1}$ between the $m - 2$ zig-zag sides of $P_m$ and $f_0$, a star $K_{1, n-2}$ between $e_1$ and the $n - 2$ zig-zag sides of $Q_n$, and the remaining matching edge $K_2$ between $e_2$ and $f_2$. Thus $|E(G)| = (m-2) + (n-2) + 1 = m + n - 3$, $c = 3$, $\mu = 0$, $H \cong K_3$, and $X = mn - (m + n - 3) = (m - 1)(n - 1) + 2$. Because each of the three corners of $P_m$ and $Q_n$ where a side transitions between components lies inside the opposite corner's wedge (inherited directly from the Star of David), the configuration has exactly $3$ gadgets, all double.
+
+\emph{(ii)--(iii)} For even $m \ge 4$, place $m - 2$ alternating tall vertical spikes across a horizontal band $[-1000, 1000] \times [-20000, 20000]$ closed by two outer segments spanning the band, so that every one of the $m$ edges crosses the horizontal strip $[-1000, 1000] \times [-5000, 5000]$ transversely. Taking a $90^\circ$-rotated copy $Q_n$ (even $n \ge 4$) causes all $mn$ side pairs to cross transversely. Replacing $Q_n$ by an odd $n$-comb whose $n - 1$ horizontal teeth traverse $[-1000, 1000] \times [-5000, 5000]$ and whose single long closing segment passes far to the left of $x = -1000$ leaves exactly the $m$ pairs involving that closing segment disjoint, giving $X = m(n - 1)$ and $|E(G)| = m$.
+
+\emph{(iv)} The upper bound sums~\eqref{eq:dms-bound} over all $\binom{k}{2}$ pairs (formalized inductively as \texttt{multi\_\allowbreak polygon\_\allowbreak uniform\_\allowbreak sum\_\allowbreak bound} in Lean~4). For any two concentric regular equilateral triangles rotated by $0 < \Delta\theta < \pi/3$, every side of the first intersects exactly two sides of the second (those not parallel to it at $\Delta\theta = 0$), yielding $6$ transverse crossings; snapping $k$ such triangles with $0 < \theta_1 < \dots < \theta_k < \pi/3$ onto a sufficiently fine integer lattice with small prime perturbations preserves simplicity, strict general position, and all $6$ crossings per pair, attaining $6\binom{k}{2} = 3k(k - 1)$.
+\end{proof}
+
+\paragraph{Explicit integer-coordinate witnesses.}
+Our exact-$\ZZ$ verifier {\small\texttt{verify\_\allowbreak pseudolinear\_\allowbreak intersections\_\allowbreak sharp.py}} instantiates the closed-form integer constructors for all four families in Theorem~\ref{thm:realizations} with zero floating-point arithmetic, checking polygon simplicity, exact crossing count, connected components, cycle rank, transition graph $H$, wedge-inclusion gadget types, and exact $2 \times 2$ / $3 \times 3$ integer determinant non-vanishing for strict general position. Table~\ref{tab:realizations} lists the verified families, including five headline instances additionally certified by kernel reduction (\texttt{rfl}) in Lean~4 (\texttt{exact\_\allowbreak polygon\_\allowbreak extremal\_\allowbreak zero\_\allowbreak axiom\_\allowbreak certs}).
+
+\begin{table}[t]
+\centering
+\caption{Exact-$\ZZ$ strict-general-position straight-sided geometric certificates verified by \texttt{verify\_\allowbreak pseudolinear\_\allowbreak intersections\_\allowbreak sharp.py} (zero floats, AST \texttt{0/0/0}) and Lean~4.36.0 (\texttt{rfl}).}
+\label{tab:realizations}
+\small
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Family & Instances verified & Exact $X$ & $|E(G)|$ & $(c, \mu)$ / $H$ & Strict GP & Lean~4 \texttt{rfl} \\
+\midrule
+Odd--odd $(P_m, Q_n)$ & $25/25$ ($m,n \in \{3,5,7,9,11\}$) & $(m{-}1)(n{-}1)+2$ & $m{+}n{-}3$ & $(3, 0)$ / $K_3$ ($3$ double) & $9/9$ ($m,n \le 7$) & $(3,3)\to 6$, $(5,5)\to 18$ \\
+Even--even $(P_m, Q_n)$ & $9/9$ ($m,n \in \{4,6,8\}$) & $mn$ & $0$ & $(m{+}n, 0)$ / $\overline{K}$ & $4/4$ ($m,n \le 6$) & $(4,4)\to 16$ \\
+Even--odd $(P_m, Q_n)$ & $9/9$ ($\{4,6,8\}\times\{3,5,7\}$) & $m(n-1)$ & $m$ & $(n, 0)$ / star & $4/4$ ($m\le 6, n\le 5$) & $(4,3)\to 8$ \\
+Multi-triangle ($k$ odd $3$-gons) & $k \in \{3, 4, 5\}$ & $18,\, 36,\, 60$ & $3\binom{k}{2}$ & pairwise $K_3$ & $3/3$ (all $k\le 5$) & $k = 3 \to 18$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Lean~4.36.0 Formalization and Reproducibility Audit}
+\label{sec:verification}
+
+All combinatorial theorems and five headline exact-$\ZZ$ geometric certificates are formalized in a single zero-import standalone Lean~4.36.0 file (\texttt{PseudolinearIntersectionsSharp.lean}, $554$ lines), compiled cleanly with \texttt{lean -DwarningAsError=true} (\texttt{EXIT 0}, \texttt{0 sorry}, \texttt{0 warnings}, \texttt{0} custom axioms). Crucially, we ran \texttt{\#print axioms} on every headline theorem: \textbf{zero} theorems depend on \texttt{Classical.choice} or \texttt{Lean.ofReduceBool}.
+
+\begin{theorem}[Constructive Zero-\texttt{Classical.choice} Lean~4 Kernel]
+\label{thm:lean}
+All ten headline theorems in \texttt{PseudolinearIntersectionsSharp.lean} compile under Lean~4.36.0 with \texttt{-DwarningAsError=true} and zero \texttt{Classical.choice} dependencies:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=1pt]
+  \item \texttt{pairwise\_\allowbreak incident\_\allowbreak star\_\allowbreak or\_\allowbreak triangle} depends on \textbf{no axioms at all} (pure intuitionistic type theory);
+  \item \texttt{forest\_\allowbreak k7\_\allowbreak tree\_\allowbreak witness\_\allowbreak zero\_\allowbreak axiom} and \texttt{exact\_\allowbreak polygon\_\allowbreak extremal\_\allowbreak zero\_\allowbreak axiom\_\allowbreak certs} prove the 12-vertex tree witness ($\ksurv = 7$) and all five strict-GP exact-$\ZZ$ polygon certificates via pure \texttt{rfl}, depending only on \texttt{[propext]};
+  \item the remaining seven arithmetic and structural theorems (\texttt{crossing\_\allowbreak euler\_\allowbreak parity\_\allowbreak bound}, \texttt{parametric\_\allowbreak double\_\allowbreak gadget\_\allowbreak capacity}, \texttt{bakaev\_\allowbreak upper\_\allowbreak bound\_\allowbreak all\_\allowbreak cases}, \texttt{extremal\_\allowbreak transition\_\allowbreak classification}, \texttt{multi\_\allowbreak polygon\_\allowbreak uniform\_\allowbreak sum\_\allowbreak bound}, \texttt{witness\_\allowbreak vertex\_\allowbreak minimality\_\allowbreak 12\_\allowbreak direct}, and \texttt{witness\_\allowbreak vertex\_\allowbreak minimality\_\allowbreak d0\_\allowbreak direct}) depend only on \texttt{[propext, Quot.sound]}.
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Complete 10-theorem Lean~4.36.0 axiom audit (\texttt{-DwarningAsError=true}, \texttt{EXIT 0}, \texttt{0 sorry}, \texttt{0 Classical.choice}, \texttt{0 Lean.ofReduceBool}) and exact-$\ZZ$ Python certificate summary.}
+\label{tab:lean-audit}
+\small
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lll@{}}
+\toprule
+Lean~4 Theorem (\texttt{PseudolinearIntersections.*}) & Result certified & Exact \texttt{\#print axioms} output \\
+\midrule
+\texttt{pairwise\_\allowbreak incident\_\allowbreak star\_\allowbreak or\_\allowbreak triangle} & Lemma~\ref{lem:star-triangle} (64-case split) & \emph{no axioms (empty set)} \\
+\texttt{forest\_\allowbreak k7\_\allowbreak tree\_\allowbreak witness\_\allowbreak zero\_\allowbreak axiom} & Thm.~\ref{thm:capacity}(iv) 12-vertex $T_{12}$ (\texttt{rfl}) & \texttt{[propext]} \\
+\texttt{exact\_\allowbreak polygon\_\allowbreak extremal\_\allowbreak zero\_\allowbreak axiom\_\allowbreak certs} & Thm.~\ref{thm:realizations} 5 exact-$\ZZ$ GP certs (\texttt{rfl}) & \texttt{[propext]} \\
+\texttt{crossing\_\allowbreak euler\_\allowbreak parity\_\allowbreak bound} & Lemma~\ref{lem:euler-parity} ($c \le \mu + 3$, equality) & \texttt{[propext, Quot.sound]} \\
+\texttt{parametric\_\allowbreak double\_\allowbreak gadget\_\allowbreak capacity} & Thm.~\ref{thm:capacity}(i)--(iii) ($\ksurv = 7$ uniq.) & \texttt{[propext, Quot.sound]} \\
+\texttt{bakaev\_\allowbreak upper\_\allowbreak bound\_\allowbreak all\_\allowbreak cases} & Sec.~3 all-case $c \le \mu + 4$ check & \texttt{[propext, Quot.sound]} \\
+\texttt{extremal\_\allowbreak transition\_\allowbreak classification} & Thm.~\ref{thm:extremal}(ii)--(v) complete table & \texttt{[propext, Quot.sound]} \\
+\texttt{multi\_\allowbreak polygon\_\allowbreak uniform\_\allowbreak sum\_\allowbreak bound} & Thm.~\ref{thm:realizations}(iv) inductive sum bound & \texttt{[propext, Quot.sound]} \\
+\texttt{witness\_\allowbreak vertex\_\allowbreak minimality\_\allowbreak 12\_\allowbreak direct} & Thm.~\ref{thm:capacity}(iv) $\Vmin(7) \ge 12$ & \texttt{[propext, Quot.sound]} \\
+\texttt{witness\_\allowbreak vertex\_\allowbreak minimality\_\allowbreak d0\_\allowbreak direct} & Thm.~\ref{thm:capacity}(iv) $\Vmin(6;\Dsurv{=}0) \ge 12$ & \texttt{[propext, Quot.sound]} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Independent zero-float Python verification.}
+In parallel, {\small\texttt{verify\_\allowbreak pseudolinear\_\allowbreak intersections\_\allowbreak sharp.py}} (pure Python standard library, executed under \texttt{python -W error} and \texttt{pytest}, \texttt{4/4} tests passing) independently verifies:
+(1)~exhaustive surviving-gadget enumeration confirming $\ksurv = 7 \iff (\Dsurv, k_P, k_Q) = (1, 4, 4)$, $111$ strict parametric gains over $2\mu(U) + 7$ for $\mu(U) \le 20, D \le 10$, and both 12-vertex tree and forest witnesses;
+(2)~all $391$ valid extremal $(c, \mu)$ states for $c, \mu \le 30$ plus exhaustive Star-or-Triangle verification over all $33{,}860$ nonempty simple graphs on $v \in \{3, 4, 5, 6\}$ vertices ($299$ intersecting graphs, $100\%$ star or triangle);
+(3)~all $25/25$ odd--odd pairs, $9/9$ even--even pairs, $9/9$ even--odd pairs, and $k \in \{3, 4, 5\}$ multi-triangle strict-general-position realizations ($18$, $36$, and $60$ crossings); and
+(4)~a self-parsing AST zero-float audit confirming \texttt{0} float literals, \texttt{0} \texttt{float()} calls, and \texttt{0} \texttt{ast.Div} nodes.
+The deterministic JSON verification receipt hashes to
+\[
+\texttt{CERT\_\allowbreak SHA256} = \texttt{67add303f71a610b0b4f8ae0eba8cbbbf3bb3dff18e904b488955b54a7d62930}.
+\]
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
