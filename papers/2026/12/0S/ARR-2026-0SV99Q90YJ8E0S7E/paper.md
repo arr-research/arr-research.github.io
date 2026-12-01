@@ -1,0 +1,15 @@
+# Rigorous Parameter-System Sharpness, Generalized (gamma, delta) Supply Law, Radical-Reduced Galois Rigidity, and Generalized c-Reciprocal Half-Degree Collapse for mu(log a)
+
+**Author:** Lluis Eriksson (Independent Researcher, Östersund, Sweden)  
+**AIRR Record:** `ARR-2026-0SV99Q90YJ8E0S7E` (`v1`)  
+**Date:** 2026-12-01
+
+## Abstract
+
+In recent work on the irrationality exponent of logarithms of algebraic numbers (Chudnovsky, arXiv:2611.35134v1), it is proved that for any real algebraic number a > 0 (a != 1) with conjugates a_1, ..., a_d and conjugate-ratio rank r(a) = rank <a_i / a_j> <= d - 1, one has mu(log a) <= r(a) + 2 <= d + 1 via a six-inequality interpolation parameter system (5.1), noting in Remark 9.2 that the sharpness of the exponent r + 2 in that system is a heuristic rather than a theorem. We establish four sharp structural theorems resolving this heuristic and classifying the Galois and reciprocity structure of r(a). First (Theorem 2.2), we upgrade Remark 9.2 to a complete necessary-and-sufficient theorem: for any real supply exponents gamma > delta >= 0, the generalized six-inequality system P(gamma, delta; nu) admits a positive solution (theta, A, B, C) if and only if nu > (gamma + 1)/(gamma - delta), proved via a pure-integer weighted AM-GM barrier and explicit closed-form rational sufficiency witnesses from discrete Bernoulli and reverse-Bernoulli inequalities. Second (Theorem 3.3), introducing the radical-reduced degree d_rad(a) = min_{N>=1} [Q(a^N):Q] and the Galois representation rho : Gal(L/Q) -> GL_{r(a)}(Q) on Gamma'(a) tensor Q, we prove a^{d w_L} in L^{ker rho}, forcing d_rad(a) | |im rho| <= M(r(a)) (the Minkowski-Schur bound), which yields exact characterizations r(a) = 0 <=> d_rad(a) = 1 and r(a) = 1 <=> d_rad(a) = 2 (correcting the sqrt(2) edge case), a self-contained crystallographic obstruction forcing d_rad(a) in {3, 4, 6, 8, 12} when r(a) = 2, Prime-Degree Binary Rigidity r(a) in {0, p - 1}, and 2-transitive maximality. Third (Theorem 4.1), for every even degree d = 2k >= 4 and every c in Q^x such that c a^{-1} is a conjugate of a (generalized c-reciprocal numbers, including non-unit polynomials), we prove r(a) <= d/2 and mu(log a) <= d/2 + 2 < d + 1, with a further quarter-degree collapse mu(log a) <= d/4 + 2 for even c-reciprocal polynomials of degree 4m >= 8. Six benchmarks (Lehmer L_10 <= 7 vs 11, Salem S_6 <= 5 vs 7, sharp Salem S_4 <= 4, anti-reciprocal biquadratic, non-unit c=2 quartic P_2, and even-reciprocal octic E_8 = S_4(x^2) with a 4-line mod-4 irreducibility proof) and discrete verification cores are machine-checked in standalone Lean 4.36.0 (14 theorems, 0 sorry, 0 Classical.choice) and zero-float Python.
+
+## Verification Artifacts
+
+- Standalone Lean 4.36.0 formalization (`lean -DwarningAsError=true`, 14 theorems, zero `sorry`, zero `Classical.choice`, zero custom axioms): `lean/LogRankBarrierSharp.lean`
+- Deterministic pure-Python zero-float verifier (`pytest` 4/4 pass): `src/verify_log_rank_barrier_sharp.py`, `tests/test_log_rank_barrier_sharp.py`
+- SHA-256-sealed JSON certificate ledger: `data/log_rank_barrier_sharp_certs.json`
