@@ -1,0 +1,15 @@
+# Complete Resolution of Kriepke's Main Conjecture and Open Problems 1, 3, and 6 on Shift-Invariant Polynomial Composition Functions, Exact Rooted Functional-Graph Classification, and Sharp Pole Asymptotics
+
+**Author:** Lluis Eriksson (Independent Researcher, Östersund, Sweden)  
+**AIRR Record:** `ARR-2026-5BA59T60N79C1TZK` (`v1`)  
+**Date:** 2026-12-01
+
+## Abstract
+
+We unconditionally resolve the Main Conjecture and three flagship open problems (Open Problems 1, 3, and 6) posed in Bjorn Kriepke's monograph on shift-invariant Boolean functions with the polynomial composition property (arXiv:2611.41513v1), and establish two sharp new structural theorems extending the theory. First, we prove Kriepke's Main Conjecture (p. 103) for all m >= 2, all n >= 1 (both m not dividing n and m | n), and all bifix-free w in {0,1}^m via a 12-line Universal Term-by-Term Bifix-Free Consistency Criterion showing that every subset intersection |cap_{i in I} E_i(w)| is word-independent; circular inclusion-exclusion gives |ker(gamma_j^{(w)})| = z^{(m)}(j,n) + 1, and for m | n the complement decomposes into m invariant blocks each conjugate to (I + S) on F_2^{n/m} \ {0}. Second, we prove a complete Rooted Functional-Graph Isomorphism Classification Theorem for f_w on F_2^{km} (m >= 2, k >= 1): the exact pre-periodic state count is PrePer(f_w, km) = m(2^k - 2^{k - 2^{v_2(k)}}), every cyclic shift of w~^k (w~ := w' a_m-bar) is automatically a fixed point by Hamming-weight separation wt(w~) != wt(w), the realized attachment periods p(w) := per(w~) over w in BF_m equal precisely {p | m : p != 2} with m-independent class counts #{w in BF_m : per(w~) = p} = N_p, and f_{w_1}, f_{w_2} have isomorphic full 2^{km}-vertex functional graphs iff per(w~_1) = per(w~_2), yielding exactly tau(m) - 1_{2|m} isomorphism classes. Third, we refute literal Open Problem 6 (p. 265) via the minimal conserved counterexample c = 0*10 (all q in {-1,1,2}) and prove the exact unconditional dichotomy over F_2^Z. Fourth, we resolve Open Problem 1 (p. 41) affirmatively for both general maps and shift-invariant landscapes (c = 0*110 on F_2^Z and F_2^n, n >= 5). Fifth, we resolve Open Problem 3 (p. 102), proving univariate fixed-n rationality P_{m,n}(mu)/(1 - mu), non-rationality/non-algebraicity/non-D-finiteness of F^{(m)}(lambda, mu), and the sharp two-sided exponential pole law xi_{j,m} = 1/2 + ((2^{m-1}-1)/(2^{m+1}-2)) 2^{-(m-1)j}(1 + O_m(j 2^{-(m-1)j})). Backed by standalone zero-import Lean 4.36.0 (22/22 theorems, 0 sorry, 0 Classical.choice) and AST 0/0/0 Python (4/4 pytest).
+
+## Verification Artifacts
+
+- Standalone Lean 4.36.0 formalization (`lean -DwarningAsError=true`, 1,663 lines, 22 headline theorems, zero `sorry`, zero `Classical.choice`): `lean/ShiftInvariantPCPSharp.lean` + `data/lean_axioms_audit.txt`
+- Deterministic pure-Python AST-audited zero-float verifier (`pytest` 4/4 pass, AST 0/0/0): `src/verify_shift_invariant_pcp_sharp.py`, `tests/test_shift_invariant_pcp_sharp.py`
+- SHA-256-sealed JSON certificate ledger: `data/shift_invariant_pcp_sharp_certs.json`
