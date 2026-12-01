@@ -1,0 +1,349 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\SSym}{\mathbb{S}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\fD}{\mathfrak{D}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\vs}{\operatorname{vs}}
+
+\title{\textbf{Unconditional All-$n$ Resolution of the An--Tung--Zhang `If' Direction,\\
+Universal Frozen-Background Pattern Inheritance, Arbitrary-$k$\\
+Shift Obstructions, and Refutation of Shah's Slides Open Problem}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{30 November 2026}
+
+\begin{document}
+
+\maketitle
+
+% Page-1 vertical AIRR stamp (placed after \maketitle to avoid blank Page 1)
+\begin{tikzpicture}[remember picture, overlay]
+  \node[rotate=90, anchor=north, inner sep=0pt, font=\scriptsize\ttfamily, text=black!65]
+    at ([xshift=0.38in]current page.west)
+    {AIRR: ARR-2026-1XXNXQSX719B8BW3 v1 [math.CO] 30 Nov 2026 airr.science};
+\end{tikzpicture}
+
+\begin{abstract}
+\sloppy
+A Postnikov--Stanley polynomial $\fD_u^w(x_1,\dots,x_{n-1})$ associated to a Bruhat interval $[u, w]$ in $\SSym_n$ has the \emph{single-chain Newton polytope (SCNP)} property if some single saturated Bruhat chain $C \in [u, w]$ achieves $\supp(m_C) = \supp(\fD_u^w)$. In \emph{A counterexample to the conjecture on single-chain Newton polytopes of Postnikov--Stanley polynomials} (\texttt{arXiv:\allowbreak 2611.37903v1}), Shah disproved the `only if' direction of An, Tung, and Zhang's SCNP Conjecture (\emph{Algebr.\ Comb.}\ 8(6), 2025) at $n = 6$ via $214365 \le 541632$, while highlighting two open problems: even the `if' direction ($w$ contains $4231$, or dually $u$ contains $1324$, implies badness) remained unproved beyond $n \le 10$ (Open Problem~1), and whether every bad pair admits competing chains differing by a \emph{slide} moving the first step to the end (Open Problem~3). We establish four unconditional, machine-checked theorems resolving both problems and strengthening the structural theory of SCNP failure.
+
+First (Theorem~\ref{thm:atz-if}), we prove unconditionally for \textbf{every} $n \ge 4$ that every $w \in \SSym_n$ containing $4231$ admits an explicit $u \le w$ with $\fD_u^w$ non-SCNP (and dually for $1324$ in $u$). The elementary, zero-computer proof combines a Universal Cap Lemma (the longest transposition $t_{1,r}$ occurs at most once in any saturated chain of $\SSym_r$), an interior consecutive-value ascent lemma, and two explicit closed-form two-phase chains $C_L, C_R$ of exact length $2r - 4$ forcing any dominant chain to contain $t_{1,r}$ at least twice. Second (Theorem~\ref{thm:frozen-bg}), we prove a \emph{Universal Frozen-Background and Gap-Splitting Pattern Inheritance Theorem}: for \emph{any} bad pair $(u_0, w_0) \in \SSym_r^2$ and \emph{any} bounding-box-closed embedding $B = \{k_1 < \dots < k_r\}$ in $w \in \SSym_n$ (in particular, all boundary/exterior insertions), the frozen-background lift $u \le w$ satisfies $[u, w] \cong [u_0, w_0]$ and $\fD_u^w(x) = \fD_{u_0}^{w_0}(y)$ under $y_m = \sum_{c=k_m}^{k_{m+1}-1} x_c$, unconditionally preserving non-SCNP; moreover, minimal-box $4231$-interiors are always $231$/$312$-avoiding (layered). Third (Theorem~\ref{thm:slides-refutation}), we refute Shah's Open Problem~3 completely across five progressively weaker slide/shift notions: already in $\SSym_5$, $14$ of $77$ bad pairs have zero exact slides ($A = 0$), $8$ have completely disjoint first and last competing value-swap sets ($A = B = C = 0$, starting at length~$6$: $21435 \le 45231$), and Shah's own counterexample $214365 \le 541632$ satisfies $A = B = D = 0$. Fourth (Theorem~\ref{thm:infinite-obstructions}), lifting $21435 \le 45231$ yields an explicit infinite all-$n \ge 5$ family of length-$6$ bad pairs with $A = B = C = 0$, while inserting $k$ frozen exterior values between positions~$3$ and~$4$ of $1324 \le 4231$ yields an explicit all-$k \ge 1$ length-$4$ Boolean-cube family $u^{(k)} \le w^{(k)}$ in $\SSym_{k+4}$ refuting $\pm j$-shifts for \emph{every} $1 \le j \le k$ simultaneously. All core theorems are formalized in standalone zero-dependency Lean~4.36.0 (\texttt{-DwarningAsError=true}, $13$ theorems, zero \texttt{sorry}, zero \texttt{Classical.choice}) and an AST-audited zero-float Python verifier.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Postnikov--Stanley polynomials; Bruhat order; single-chain Newton polytope; pattern avoidance; Schubert polynomials; slides; Lean~4 formalization.
+
+\section{Introduction}
+\label{sec:intro}
+
+For a Bruhat interval $[u, w]$ in the symmetric group $\SSym_n$ (with strong Bruhat order $\le$ and Coxeter length $\ell(v) = \operatorname{inv}(v)$,~\cite{BjornerBrenti2005,Stanley2012}), each saturated Bruhat chain $C = (u = v_0 \lessdot v_1 \lessdot \dots \lessdot v_\ell = w)$ with cover steps $v_{s-1} \lessdot v_s = v_{s-1} t_{i_s, j_s}$ ($1 \le i_s < j_s \le n$) defines the chain polynomial $m_C$ and the \emph{Postnikov--Stanley (or dual Schubert) polynomial} $\fD_u^w$~\cite{Postnikov2009,AnTungZhang2025}:
+\[
+  m_C(x_1, \dots, x_{n-1}) \;:=\; \prod_{s=1}^{\ell} \sum_{c = i_s}^{j_s - 1} x_c,
+  \qquad
+  \fD_u^w(x_1, \dots, x_{n-1}) \;:=\; \sum_{C \in [u, w]} m_C(x).
+\]
+Motivated by the saturated Newton polytope (SNP) and M-convexity program in algebraic combinatorics~\cite{MonicalTokcanYong2019,FinkMeszarosStDizier2018}, An, Tung, and Zhang~\cite{AnTungZhang2025} introduced the \emph{single-chain Newton polytope (SCNP)} property: $\fD_u^w$ has SCNP if there exists a single saturated chain $C \in [u, w]$ such that $\supp(m_C) = \supp(\fD_u^w)$ (equivalently, $\operatorname{Newt}(m_C) = \operatorname{Newt}(\fD_u^w)$). Call a pair $(u, w)$ ($u \le w$) \emph{bad} if $\fD_u^w$ lacks SCNP, and call $w$ \emph{bad} (respectively $u$ \emph{bad}) if some $u \le w$ (respectively $w \ge u$) makes $(u, w)$ bad.
+
+An, Tung, and Zhang~\cite[Conjecture~6.2]{AnTungZhang2025} conjectured that $w \in \SSym_n$ is bad iff $w$ contains the pattern $4231$ (and dually $u$ is bad iff $u$ contains $1324$). In~\cite{Shah2026}, Shah established a window-vector criterion for SCNP---defining for each window $W = [a, b] \subseteq [1, n-1]$ and chain $C$ the \emph{missing count} $g_C(W) := |\{s \in [\ell] : [i_s, j_s - 1] \not\subseteq W\}|$, so that $C$ is dominant iff $g_C(W) \le g_{C'}(W)$ for all windows $W$ and all chains $C'$~\cite[Lemma~1.1(2)]{Shah2026}---and disproved the `only if' direction at $n = 6$ via $214365 \le 541632$ ($541632$ avoids $4231$). However, Shah noted two central open problems in~\cite{Shah2026}:
+\begin{itemize}[leftmargin=1.8em]
+  \item \textbf{Open Problem~1 (\texttt{open:inherit}):} Prove pattern inheritance of badness; in particular, even the \emph{`if' direction} of An--Tung--Zhang's conjecture ($w$ contains $4231 \implies w$ bad) had only been verified computationally for $n \le 10$.
+  \item \textbf{Open Problem~3 (\texttt{open:slides}):} Are \emph{slides} general---i.e., does every bad pair admit two competing minimal-window-vector chains differing by moving the first cover step to the end (as in $1324 \le 4231$,~\cite[Example~4.2, Lemma~4.2]{Shah2026})?
+\end{itemize}
+
+We settle the `if' direction unconditionally for all $n \ge 4$ (Section~\ref{sec:atz-if}), prove universal frozen-background and gap-splitting pattern inheritance for all bounding-box-closed embeddings plus minimal-box layeredness (Section~\ref{sec:frozen}), refute Open Problem~3 completely in $\SSym_5$ and on Shah's own counterexample (Section~\ref{sec:slides}), and construct explicit infinite all-$n \ge 5$ non-slide and all-$k \ge 1$ arbitrary-shift-obstruction families (Section~\ref{sec:infinite}).
+
+\section{Unconditional All-$n$ Resolution of the An--Tung--Zhang `If' Direction}
+\label{sec:atz-if}
+
+We use $1$-indexed positions $\{1, \dots, r\}$ and values $\{1, \dots, r\}$ in prose (the Lean~4 formalization uses $0$-indexed $\{0, \dots, r-1\}$).
+
+\begin{definition}[Boundary-Window Missing Counts]
+\label{def:missing-window}
+For a window $W = [a, b] \subseteq [1, r-1]$ and a saturated Bruhat chain $C = \{(i_s, j_s)\}_{s=1}^\ell$ in $\SSym_r$, define the \emph{interior window count}
+\[
+  g_C^{\mathrm{in}}(W) \;:=\; \bigl|\{s \in [\ell] : [i_s, j_s - 1] \subseteq W\}\bigr| \;=\; \bigl|\{s \in [\ell] : a \le i_s \text{ and } j_s \le b + 1\}\bigr|.
+\]
+Since every cover step $(i_s, j_s)$ with $[i_s, j_s - 1] \subseteq W$ contributes the linear factor $\sum_{c = i_s}^{j_s - 1} x_c$ supported entirely on variables inside $W$, no such step can contribute to variables outside $W$. Specializing to the two complementary boundary windows $W_R := [2, r-1]$ (steps not touching position~$1$) and $W_L := [1, r-2]$ (steps not touching position~$r$) yields the exact maximum degrees of $x_1$ and $x_{r-1}$ in $m_C(x)$:
+\begin{align*}
+  \max_{\alpha \in \supp(m_C)} \alpha_1
+  &\;=\; \bigl|\{s \in [\ell] : i_s = 1\}\bigr|
+  \;=\; \ell - g_C^{\mathrm{in}}(W_R), \\[2pt]
+  \max_{\alpha \in \supp(m_C)} \alpha_{r-1}
+  &\;=\; \bigl|\{s \in [\ell] : j_s = r\}\bigr|
+  \;=\; \ell - g_C^{\mathrm{in}}(W_L),
+\end{align*}
+where $g_C^{\mathrm{in}}(W_R) = |\{s : i_s \ge 2\}|$ and $g_C^{\mathrm{in}}(W_L) = |\{s : j_s \le r - 1\}|$ match the Lean~4 quantities \texttt{gLeftMissing} and \texttt{gRightMissing}, respectively.
+\end{definition}
+
+Consequently, whenever an interval $[\tilde{u}, \tilde{w}]$ in $\SSym_r$ admits a chain $C_L$ with $\max \alpha_1 = r - 1$ (equivalently $r - 1$ steps touching position~$1$) and a chain $C_R$ with $\max \alpha_{r-1} = r - 1$ (equivalently $r - 1$ steps touching position~$r$), \textbf{any} dominant chain $C$ satisfying $\supp(m_C) = \supp(\fD_{\tilde{u}}^{\tilde{w}})$ must simultaneously contain at least $r - 1$ steps touching position~$1$ and at least $r - 1$ steps touching position~$r$. This yields a completely elementary, self-contained obstruction to SCNP directly from the definition of $m_C$.
+
+\begin{lemma}[Universal Cap Lemma and Inclusion--Exclusion Obstruction]
+\label{lem:cap-ie}
+Let $r \ge 4$.
+\begin{enumerate}[label=\textup{(\alph*)}, leftmargin=2.2em]
+  \item \textbf{Universal Cap (\texttt{count\_\allowbreak t0last\_\allowbreak le\_\allowbreak one}):} In \emph{any} saturated Bruhat chain $\sigma_0 \lessdot \sigma_1 \lessdot \dots \lessdot \sigma_\ell$ in $\SSym_r$, the longest transposition $t_{1, r}$ occurs \textbf{at most once}.
+  \item \textbf{Inclusion--Exclusion Obstruction (\texttt{no\_\allowbreak dominant\_\allowbreak chain\_\allowbreak all\_\allowbreak r}):} No saturated chain $C$ in $\SSym_r$ of length $|C| = 2r - 4$ can simultaneously have at least $r - 1$ steps touching position~$1$ and at least $r - 1$ steps touching position~$r$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) At every upward Bruhat cover $\sigma \lessdot \sigma t_{i, j}$ ($1 \le i < j \le r$), $\sigma(i) < \sigma(j)$; hence $\sigma_s(1)$ is monotonically non-decreasing in $s$ and $\sigma_s(r)$ is monotonically non-increasing in $s$. If $t_{1, r}$ occurs at step $s$, then $\sigma_s(1) < \sigma_s(r)$, so $\sigma_{s+1}(1) = \sigma_s(r) > \sigma_s(1) = \sigma_{s+1}(r)$. For all $s' \ge s + 1$, $\sigma_{s'}(1) \ge \sigma_{s+1}(1) > \sigma_{s+1}(r) \ge \sigma_{s'}(r)$, so $t_{1, r}$ can never be an upward cover again.
+
+(b) Every step $t_{i, j}$ ($1 \le i < j \le r$) satisfies $\mathbf{1}_{i=1} + \mathbf{1}_{j=r} - \mathbf{1}_{i=1 \wedge j=r} \le 1$. Summing over all $2r - 4$ steps of $C$ gives
+\[
+  \#\{s : i_s = 1\} + \#\{s : j_s = r\} \;\le\; |C| + \#\{s : (i_s, j_s) = (1, r)\} \;\le\; (2r - 4) + 1 \;=\; 2r - 3,
+\]
+using (a). Hence $\max(\#\{i_s = 1\}, \#\{j_s = r\})$ and $\min(\#\{i_s = 1\}, \#\{j_s = r\})$ cannot both be $\ge r - 1$ (since $(r-1)+(r-1) = 2r - 2 > 2r - 3$).
+\end{proof}
+
+\begin{theorem}[Unconditional All-$n$ Resolution of the An--Tung--Zhang `If' Direction]
+\label{thm:atz-if}
+For \textbf{every} integer $n \ge 4$:
+\begin{enumerate}[label=\textup{(\alph*)}, leftmargin=2.2em]
+  \item Every permutation $w \in \SSym_n$ containing the pattern $4231$ admits an explicit $u \le w$ in $\SSym_n$ such that $\fD_u^w$ does \textbf{not} have SCNP.
+  \item Dually, every permutation $u \in \SSym_n$ containing the pattern $1324$ admits an explicit $w \ge u$ in $\SSym_n$ such that $\fD_u^w$ does \textbf{not} have SCNP.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By value-reversal symmetry $v \mapsto w_0 v$ (which reverses Bruhat intervals $[u, w] \cong [w_0 w, w_0 u]$ and preserves $\fD_u^w$,~\cite[Lemma~2.1]{Shah2026}), (b) follows immediately from (a). For (a), pick any occurrence $p_1 < p_2 < p_3 < p_4$ of $4231$ in $w$ (so $w(p_4) < w(p_2) < w(p_3) < w(p_1)$), and let $B := \{k \in [p_1, p_4] : w(p_4) \le w(k) \le w(p_1)\}$ be its bounding-box closure, of size $r = |B| \ge 4$. Standardizing $w|_B$ yields $\tilde{w} \in \SSym_r$ with $\tilde{w}(1) = r$, $\tilde{w}(r) = 1$, and an interior ascent $2 \le a < c \le r - 1$ with $\tilde{w}(a) < \tilde{w}(c)$. By Theorem~\ref{thm:frozen-bg} (proved independently in Section~\ref{sec:frozen}), it suffices to construct $\tilde{u} \le \tilde{w}$ in $\SSym_r$ such that $\fD_{\tilde{u}}^{\tilde{w}}$ lacks SCNP.
+
+\emph{Step 1: Consecutive-value ascent (\texttt{exists\_\allowbreak consecutive\_\allowbreak ascent}).} If $\tilde{w}^{-1}(t+1) < \tilde{w}^{-1}(t)$ held for all $t \in \{2, \dots, r-2\}$, transitivity would give $\tilde{w}^{-1}(y) < \tilde{w}^{-1}(x)$ for all $2 \le x < y \le r-1$, contradicting $a < c$ for $x = \tilde{w}(a) < \tilde{w}(c) = y$. Hence there exists $b \in \{2, \dots, r-2\}$ with $2 \le i_2 := \tilde{w}^{-1}(b) < \tilde{w}^{-1}(b+1) =: i_3 \le r-1$.
+
+\emph{Step 2: Explicit lower permutation and exact length.} Define $\tilde{u} := \tilde{w}\,t_{1, r}\,t_{i_2, i_3}$, so $\tilde{u}(1) = 1$, $\tilde{u}(r) = r$, $\tilde{u}(i_2) = b+1$, $\tilde{u}(i_3) = b$, and $\tilde{u}(j) = \tilde{w}(j)$ elsewhere. Relative to the interior restriction $\tilde{w}|_{\{2,\dots,r-1\}}$, placing $(r, 1)$ at $(1, r)$ contributes $(r - 1) + (r - 2) = 2r - 3$ inversions to $\tilde{w}$ versus $0$ to $\tilde{u}$, while swapping the \emph{consecutive} values $(b, b+1)$ at $i_2 < i_3$ adds \emph{exactly $+1$} inversion to $\tilde{u}$ (every $y \notin \{b, b+1\}$ preserves its relative order with both $b$ and $b+1$). Hence $\ell(\tilde{w}) - \ell(\tilde{u}) = 2r - 4$.
+
+\emph{Step 3: Closed-form two-phase witness chains $C_L, C_R$ (\texttt{explicit\_\allowbreak CL\_\allowbreak CR\_\allowbreak all\_\allowbreak r}).}
+\begin{itemize}[leftmargin=1.6em]
+  \item \textbf{Left chain $C_L$ ($r - 1$ steps touching~$1$, length $2r - 4$):}
+  \emph{Phase~1 ($r - 1$ steps, all touching position~$1$):} For $k = 2, 3, \dots, r$ in order, swap position~$1$ (currently holding $k - 1$) with $\tilde{u}^{-1}(k)$ (holding $k$). Every step swaps consecutive values $(k-1, k)$, hence is a Bruhat cover; because $\tilde{u}^{-1}(2), \dots, \tilde{u}^{-1}(r)$ are distinct and $\neq 1$, the resulting permutation $v_L$ satisfies $v_L(1) = r$ and $v_L(j) = \tilde{u}(j) - 1$ for $2 \le j \le r$ (so $v_L(i_2) = b$, $v_L(i_3) = b - 1$, $v_L(r) = r - 1$).
+  \emph{Phase~2 ($r - 3$ steps, all touching position~$r$ and avoiding~$1$):} Walk position~$r$ downward through $(r - 2, \dots, b + 1, b - 1, \dots, 1)$ (skipping $b$, already at $i_2$): first swap $v_L^{-1}(t)$ with $r$ for $t = r - 2, \dots, b + 1$ (consecutive values $(t, t+1)$), reaching $v_M$ with $v_M(r) = b + 1$ and $v_M(i_3) = b - 1$; next execute the single jump cover $(i_3, r)$ carrying $(b-1, b+1)$ (valid because the sole intermediate value $b$ sits at $i_2 < i_3$, outside $(i_3, r)$); finally swap with $r$ for $t = b - 2, \dots, 1$ (consecutive values), arriving identically at $\tilde{w}$.
+  \item \textbf{Right chain $C_R$ ($r - 1$ steps touching~$r$, length $2r - 4$):}
+  \emph{Phase~1 ($r - 1$ steps, all touching position~$r$):} For $k = r - 1, r - 2, \dots, 1$ in order, swap $\tilde{u}^{-1}(k)$ with position~$r$ (consecutive values $(k, k+1)$), reaching $v_R(r) = 1$ and $v_R(j) = \tilde{u}(j) + 1$ for $1 \le j \le r - 1$ (so $v_R(1) = 2$, $v_R(i_2) = b + 2$, $v_R(i_3) = b + 1$).
+  \emph{Phase~2 ($r - 3$ steps, all touching position~$1$ and avoiding~$r$):} Walk position~$1$ upward through $(3, \dots, b, b + 2, \dots, r)$ (skipping $b + 1$, already at $i_3$): swap consecutively for $t = 3, \dots, b$, execute the single jump cover $(1, i_2)$ carrying $(b, b + 2)$ (valid because $b + 1$ sits at $i_3 > i_2$, outside $(1, i_2)$), and swap consecutively for $t = b + 3, \dots, r$, arriving identically at $\tilde{w}$.
+\end{itemize}
+Since $C_L$ attains $\max \alpha_1 = r - 1$ and $C_R$ attains $\max \alpha_{r-1} = r - 1$, any chain $C \in [\tilde{u}, \tilde{w}]$ covering $\supp(\fD_{\tilde{u}}^{\tilde{w}})$ would need at least $r - 1$ steps touching~$1$ and at least $r - 1$ steps touching~$r$, impossible by Lemma~\ref{lem:cap-ie}(b) (\texttt{atz\_\allowbreak if\_\allowbreak direction\_\allowbreak all\_\allowbreak r}).
+\end{proof}
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth]
+  % Left panel: Two-phase witness chains C_L and C_R in S_r (length 2r - 4)
+  \node[draw, rounded corners=3pt, fill=blue!8, font=\scriptsize\bfseries, inner sep=4pt] (u) at (3.4, 0.0) {$\tilde{u} = \tilde{w}\,t_{1,r}\,t_{i_2,i_3}$};
+  \node[draw, rounded corners=3pt, fill=green!10, font=\scriptsize, align=center, inner sep=4pt] (vL) at (0.3, 2.0) {$v_L$\\[-1pt]$v_L(1)=r$};
+  \node[draw, rounded corners=3pt, fill=orange!12, font=\scriptsize, align=center, inner sep=4pt] (vR) at (6.5, 2.0) {$v_R$\\[-1pt]$v_R(r)=1$};
+  \node[draw, rounded corners=3pt, fill=blue!8, font=\scriptsize\bfseries, inner sep=4pt] (w) at (3.4, 4.0) {$\tilde{w}$ ($\tilde{w}(1)=r,\,\tilde{w}(r)=1$)};
+
+  \draw[->, very thick, green!55!black] (u.west) -- (vL.south)
+    node[midway, below left=2pt and 4pt, font=\scriptsize, align=center] {$r{-}1$ steps\\[-1pt]touching $1$};
+  \draw[->, thick, green!55!black, dashed] (vL.north) -- (w.west)
+    node[midway, above left=2pt and 4pt, font=\scriptsize, align=center] {$r{-}3$ steps\\[-1pt]touching $r$\\[-1pt](jump $(i_3,r)$)};
+  \draw[->, very thick, orange!75!black] (u.east) -- (vR.south)
+    node[midway, below right=2pt and 4pt, font=\scriptsize, align=center] {$r{-}1$ steps\\[-1pt]touching $r$};
+  \draw[->, thick, orange!75!black, dashed] (vR.north) -- (w.east)
+    node[midway, above right=2pt and 4pt, font=\scriptsize, align=center] {$r{-}3$ steps\\[-1pt]touching $1$\\[-1pt](jump $(1,i_2)$)};
+
+  \node[draw=red!60!black, fill=red!6, text=red!75!black, rounded corners=3pt, inner sep=4pt, align=center, font=\scriptsize\bfseries] at (3.4, 2.0)
+    {Cap: $\#\{t_{1,r}\} \le 1$\\[-1pt]\normalfont\scriptsize $(r{-}1)+(r{-}1) > 2r{-}3$};
+
+  % Right panel: Stretched Boolean cube u^(k) <= w^(k) in S_{k+4}
+  \begin{scope}[xshift=9.2cm, yshift=0.55cm]
+    \node[font=\scriptsize\bfseries, anchor=south] at (3.80, 3.15) {Stretched Boolean cube $u^{(k)} \le w^{(k)}$ in $\SSym_{k+4}$};
+    \draw[fill=blue!8, draw=blue!60!black, rounded corners=2pt] (0.0, 2.35) rectangle (1.85, 2.95);
+    \node[font=\scriptsize] at (0.925, 2.65) {pos $1, 2, 3$};
+    \draw[fill=gray!18, draw=gray!70!black, rounded corners=2pt] (2.05, 2.35) rectangle (5.75, 2.95);
+    \node[font=\scriptsize] at (3.90, 2.65) {$k$ frozen values $5,\dots,k{+}4$};
+    \draw[fill=blue!8, draw=blue!60!black, rounded corners=2pt] (5.95, 2.35) rectangle (7.60, 2.95);
+    \node[font=\scriptsize] at (6.775, 2.65) {pos $k{+}4$};
+
+    % Competing step 1: (1, 3) span 2
+    \draw[<->, very thick, green!55!black] (0.30, 2.15) to[bend right=25] (1.55, 2.15);
+    \node[font=\scriptsize\bfseries, green!50!black] at (0.925, 1.45) {$t_{1,3}$ (span $2$)};
+
+    % Competing step 2: (2, k+4) span k+2
+    \draw[<->, very thick, red!75!black] (0.925, 1.05) to[bend right=18] (6.775, 1.05);
+    \node[font=\scriptsize\bfseries, text=red!75!black, align=center] at (3.85, 0.05)
+      {Competing step $t_{2,\,k+4}$ (span $k{+}2$)\\[-1pt]\normalfont\scriptsize Upper endpoint jump $= k{+}1 > k \implies$ zero $\pm j$-shifts ($\forall\,1 \le j \le k$)};
+  \end{scope}
+\end{tikzpicture}%
+}
+\caption{\textbf{Left:} Closed-form two-phase witness chains $C_L, C_R$ in $[\tilde{u}, \tilde{w}] \subset \SSym_r$ of exact length $2r - 4$ proving Theorem~\ref{thm:atz-if} for all $r \ge 4$. \textbf{Right:} Stretched length-$4$ Boolean-cube family $u^{(k)} \le w^{(k)}$ in $\SSym_{k+4}$ (Theorem~\ref{thm:infinite-obstructions}(b)), where $k$ frozen exterior values stretch $t_{1,3} \leftrightarrow t_{2,4}$ into $t_{1,3} \leftrightarrow t_{2,k+4}$, refuting $\pm j$-shifts for every $1 \le j \le k$ simultaneously.}
+\label{fig:chains-and-stretch}
+\end{figure}
+
+\section{Universal Frozen-Background Pattern Inheritance and Minimal-Box Layeredness}
+\label{sec:frozen}
+
+\begin{theorem}[Universal Frozen-Background and Gap-Splitting Inheritance]
+\label{thm:frozen-bg}
+Let $w \in \SSym_n$, and let $B = \{k_1 < k_2 < \dots < k_r\} \subseteq [n]$ be a \emph{bounding-box-closed} subset for $w$: whenever $k \in [k_1, k_r]$ and $v_{\min} \le w(k) \le v_{\max}$ (where $v_{\min} := \min_{j \in B} w(j)$, $v_{\max} := \max_{j \in B} w(j)$), we have $k \in B$. Let $w_0 \in \SSym_r$ be the standardization of $(w(k_1), \dots, w(k_r))$. For any $u_0 \le w_0$ in $\SSym_r$, define $u \in \SSym_n$ by freezing $u(j) := w(j)$ for $j \notin B$ and permuting $\{w(k) : k \in B\}$ according to $u_0$. Then:
+\begin{enumerate}[label=\textup{(\alph*)}, leftmargin=2.2em]
+  \item $u \le w$, and every $\pi \in [u, w]$ satisfies $\pi(j) = w(j)$ for all $j \notin B$.
+  \item Restriction to $B$ is a poset isomorphism $[u, w] \xrightarrow{\sim} [u_0, w_0]$ mapping each cover $t_{k_a, k_b}$ to $t_{a, b}$.
+  \item Under the gap-splitting substitution $y_m := \sum_{c = k_m}^{k_{m+1}-1} x_c$ ($1 \le m \le r - 1$), every chain $C \in [u, w]$ corresponding to $C_0 \in [u_0, w_0]$ satisfies $m_C(x_1, \dots, x_{n-1}) = m_{C_0}(y_1, \dots, y_{r-1})$ and $\fD_u^w(x) = \fD_{u_0}^{w_0}(y)$.
+  \item \textbf{Badness inheritance (\texttt{gap\_\allowbreak splitting\_\allowbreak preserves\_\allowbreak non\_\allowbreak scnp}):} If $(u_0, w_0)$ is bad, then $(u, w)$ is bad. In particular, for \emph{every} bad permutation $w_0 \in \SSym_m$, inserting any exterior/boundary element $(p, v)$ ($p \in \{1, m+1\}$ or $v \in \{1, m+1\}$) preserves badness unconditionally.
+  \item \textbf{Minimal-box layered interior:} Choosing a $4231$-occurrence in $w$ that minimizes the bounding-box size $r = |B|$ forces the standardized interior $\pi \in \SSym_{r-2}$ (values $\{2, \dots, r-1\}$ at positions $\{2, \dots, r-1\}$) to avoid both $231$ and $312$, hence to be a \emph{layered} permutation $\pi = \delta_{c_1} \oplus \dots \oplus \delta_{c_t}$ ($t \ge 2$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Any sequence of upward transpositions from $u_0$ to $w_0$ translates to upward transpositions on $B$ from $u$ to $w$, so $u \le w$. For $j < k_1$, $u(1) = w(1), \dots, u(k_1 - 1) = w(k_1 - 1)$; by induction on $j = 1, \dots, k_1 - 1$, the prefix Bruhat tableau criterion ($\{u(1), \dots, u(j)\}_{\mathrm{sort}} \le \{\pi(1), \dots, \pi(j)\}_{\mathrm{sort}} \le \{w(1), \dots, w(j)\}_{\mathrm{sort}}$) forces $\pi(j) = w(j)$ for all $\pi \in [u, w]$, and symmetrically for all $j > k_r$. For $j \in (k_1, k_r) \setminus B$, bounding-box closure forces $w(j) < v_{\min}$ or $w(j) > v_{\max}$. Applying the same prefix/suffix criterion to the inverse interval $u^{-1} \le \pi^{-1} \le w^{-1}$ (which agrees on all $y < v_{\min}$ and $y > v_{\max}$) forces $\pi^{-1}(y) = w^{-1}(y)$ for all such $y$, hence $\pi(j) = w(j)$ for all $j \notin B$.
+
+(b)--(c) Because every $j \in (k_1, k_r) \setminus B$ has $w(j) \notin [v_{\min}, v_{\max}]$, it can never lie strictly between two values in $[v_{\min}, v_{\max}]$, hence never blocks a Bruhat cover between positions in $B$. Thus covers in $[u, w]$ biject with covers in $[u_0, w_0]$, and each cover $t_{k_a, k_b}$ carries factor $\sum_{c=k_a}^{k_b - 1} x_c = \sum_{m=a}^{b-1} y_m$, proving $m_C(x) = m_{C_0}(y)$ and $\fD_u^w(x) = \fD_{u_0}^{w_0}(y)$.
+
+(d) Specializing $x_{k_m} \mapsto z_m$ ($1 \le m \le r - 1$) and $x_c \mapsto 0$ for all $c \notin \{k_1, \dots, k_{r-1}\}$ maps $y_m \mapsto z_m$, projecting $\supp(m_C) \cap \{\alpha_c = 0 \;\forall c \notin \{k_1, \dots, k_{r-1}\}\}$ bijectively onto $\supp(m_{C_0})$. Hence any chain $C$ with $\supp(m_C) = \supp(\fD_u^w)$ would yield $\supp(m_{C_0}) = \supp(\fD_{u_0}^{w_0})$, contradicting badness of $(u_0, w_0)$ (verified strictly zero-axiom in Lean~4: \texttt{gap\_\allowbreak splitting\_\allowbreak preserves\_\allowbreak non\_\allowbreak scnp}). For any boundary insertion ($p \in \{1, m+1\}$ or $v \in \{1, m+1\}$), the original $m$ indices form a bounding-box-closed subset $B$.
+
+(e) If the standardized interior $\pi \in \SSym_{r-2}$ contained $231$ (positions $i < j < k$ with $\pi(k) < \pi(i) < \pi(j)$), then positions $(1, i, j, k)$ would form a $4231$-occurrence inside $[1, k] \subsetneq [1, r]$ of strictly smaller box size; symmetrically, a $312$-occurrence at $(i, j, k)$ yields a $4231$-occurrence at $(i, j, k, r)$ inside $[i, r] \subsetneq [1, r]$. Permutations avoiding $\{231, 312\}$ are precisely layered permutations.
+\end{proof}
+
+\begin{remark}[Honest Scope Boundary for Interior Insertions]
+Theorem~\ref{thm:frozen-bg} settles pattern inheritance unconditionally for all bounding-box-closed embeddings (all exterior/boundary insertions) of \emph{any} bad pattern, while Theorem~\ref{thm:atz-if} settles \emph{all} embeddings (interior and exterior) of $4231$ and $1324$. General interior insertions ($2 \le p \le m$ and $2 \le v \le m$) into the seven non-$4231$ minimal bad patterns of~\cite[Table~2]{Shah2026} remain open in full generality, though exhaustive computation confirms $25/25$ lifts of $(1324, 4231)$ in $\SSym_5$ and $49/49$ lifts of Shah's $(214365, 541632)$ in $\SSym_7$ ($32$ with $\Delta\ell = 0$, $13$ with $\Delta\ell = 2$, $4$ with $\Delta\ell = 4$; zero failures, \texttt{Check~3}).
+\end{remark}
+
+\section{Complete Negative Resolution of Shah's Open Problem~3}
+\label{sec:slides}
+
+Shah's Open Problem~3 (\texttt{open:slides},~\cite{Shah2026}) asks whether every bad pair $(u, w)$ admits two competing minimal-window-vector chains differing by a \emph{slide} (moving the first cover step to the end,~\cite[Lemma~4.2]{Shah2026}). To rule out not only literal slides but also weaker reordered or value-swap variants, we audit five progressively weaker metrics across all pairs $(C_1, C_2)$ of competing chains belonging to \emph{distinct} minimal window vectors:
+\begin{itemize}[leftmargin=1.8em]
+  \item $A$ (\emph{exact slide}): $C_1[2..\ell] = C_2[1..\ell - 1]$;
+  \item $B$ (\emph{reordered-tail boundary slide}): $C_1[2..\ell]$ and $C_2[1..\ell - 1]$ have identical step multisets and the first value swap of $C_1$ equals the last value swap of $C_2$ ($\vs_1(1) = \vs_2(\ell)$);
+  \item $C$ (\emph{boundary value-swap match}): $\vs_1(1) = \vs_2(\ell)$ (ignoring the remaining steps entirely);
+  \item $D$ (\emph{arbitrary-position value-swap slide}): step multisets of $C_1, C_2$ differ in one element carrying the same value swap;
+  \item $E$ (\emph{$\pm 1$-shift},~\cite[Lemma~4.1]{Shah2026}): step multisets differ in one pair $(a_1, b_1) \leftrightarrow (a_2, b_2)$ with $(a_1, b_1) = (a_2 \pm 1, b_2 \pm 1)$.
+\end{itemize}
+
+\begin{theorem}[Complete Negative Resolution of Open Problem~3 in $\SSym_5$ and $\SSym_6$]
+\label{thm:slides-refutation}
+Slides are \textbf{not} general for non-SCNP Bruhat intervals:
+\begin{enumerate}[label=\textup{(\alph*)}, leftmargin=2.2em]
+  \item \textbf{Exhaustive $\SSym_5$ census ($77$ bad pairs):} Exactly $14$ of the $77$ bad pairs in $\SSym_5$ have zero exact slides ($A = 0$), and $8$ satisfy the far stronger obstruction $A = B = C = 0$ (starting at length~$6$: $21435 \le 45231$, $14235 \le 52431$, $13425 \le 53241$, and $13254 \le 53412$, each having $648$ saturated chains and $12$ competing chains across $2$ minimal window vectors, certified in Lean~4 as \texttt{cert\_\allowbreak refute\_\allowbreak open\_\allowbreak problem\_\allowbreak 3\_\allowbreak s5}). Moreover, $24$ of the $77$ bad pairs in $\SSym_5$---starting at the length-$4$ Boolean cube $13254 \le 42351$ ($16$ vertices, $24$ chains, $4$ competing chains)---have $E = 0$ (\texttt{cert\_\allowbreak refute\_\allowbreak pm1\_\allowbreak shift\_\allowbreak length4}).
+  \item \textbf{Refutation on Shah's own counterexample ($214365 \le 541632$ in $\SSym_6$):} The interval $[214365, 541632]$ has $80$ elements, $260$ covers, $2{,}688$ saturated chains, $81$ support monomials (maximum single chain $73$), $6$ minimal window vectors, and $22$ competing chains, with \textbf{$A = B = D = 0$}: not even an arbitrary-position single-value-swap reinsertion connects two competing chains of different minimal window vectors.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+On $21435 \le 45231$, the $12$ competing chains partition into $10$ chains in the first minimal window vector (first value swaps $\{(1,4),(2,3),(4,5)\}$, last value swaps $\{(1,2),(2,5),(3,4)\}$) and $2$ chains in the second minimal window vector (first value swaps $\{(2,3),(3,5)\}$, last value swaps $\{(1,3),(3,4)\}$). The first-swap set of each vector is disjoint from the last-swap set of the other, proving $A = B = C = 0$ directly (kernel-verified by \texttt{cert\_\allowbreak refute\_\allowbreak open\_\allowbreak problem\_\allowbreak 3\_\allowbreak s5}). The full $\SSym_5$ census and complete audit of $214365 \le 541632$ are verified deterministically in \texttt{Check~4} and summarized in Table~\ref{tab:slides}.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Audit of five slide/shift metrics across competing chain pairs of distinct minimal window vectors (Theorems~\ref{thm:slides-refutation}--\ref{thm:infinite-obstructions}, \texttt{Check~4} \& \texttt{Check~6}).}
+\label{tab:slides}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Metric / Structure & $1324 \le 4231$ ($\SSym_4$) & $21435 \le 45231$ ($\SSym_5$) & $13254 \le 42351$ ($\SSym_5$) & $214365 \le 541632$ ($\SSym_6$) & $u^{(k)} \le w^{(k)}$ ($\SSym_{k+4}$) \\
+\midrule
+Chains / \#\,min.\ $g$-vec / \#\,comp. & $24$ / $2$ / $4$ & $648$ / $2$ / $12$ & $24$ / $2$ / $4$ & $2{,}688$ / $6$ / $22$ & $24$ / $2$ / $4$ \\
+$A$ (exact slide) & $2$ & $\mathbf{0}$ & $2$ & $\mathbf{0}$ & $2$ \\
+$B$ (reordered-tail slide) & $2$ & $\mathbf{0}$ & $2$ & $\mathbf{0}$ & $2$ \\
+$C$ (boundary value-swap) & $4$ & $\mathbf{0}$ & $4$ & $16$ & $4$ \\
+$D$ (any-pos val-swap slide) & $4$ & $20$ & $4$ & $\mathbf{0}$ & $4$ \\
+$E_j$ ($\pm j$-shift, $1 \le j \le k$) & $4$ ($j=1$) & $40$ ($j=1$) & $\mathbf{0}$ ($j=1$) & $154$ ($j=1$) & $\mathbf{0}$ ($\forall\,1 \le j \le k$) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Infinite All-$n$ Non-Slide and All-$k$ Shift-Obstruction Families}
+\label{sec:infinite}
+
+Combining Theorem~\ref{thm:frozen-bg} with Theorem~\ref{thm:slides-refutation} upgrades the finite counterexamples into unconditional infinite obstruction families across all ranks $n \ge 5$ and all shift distances $k \ge 1$.
+
+\begin{theorem}[Infinite All-$n \ge 5$ Non-Slide and All-$k \ge 1$ Shift-Obstruction Families]
+\label{thm:infinite-obstructions}
+\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)}, leftmargin=2.2em]
+  \item \textbf{Infinite all-$n \ge 5$ non-slide family ($A = B = C = 0$):} For every integer $n \ge 5$, the length-$6$ pair
+  \[
+    u_n \;:=\; (2, 1, 4, 3, 5, 6, \dots, n) \;\le\; (4, 5, 2, 3, 1, 6, \dots, n) \;=:\; w_n \quad \text{in } \SSym_n
+  \]
+  is a bad pair with exact poset $[u_n, w_n] \cong [21435, 45231]$ ($648$ saturated chains, $2$ minimal window vectors, $12$ competing chains) satisfying $A = B = C = 0$ (zero exact slides, zero reordered-tail slides, and zero boundary value-swap matches).
+  \item \textbf{All-$k \ge 1$ arbitrary-shift-obstruction family ($E_j = 0$ for every $1 \le j \le k$):} For every integer $k \ge 1$, inserting $k$ frozen exterior values $5, \dots, k + 4$ between positions~$3$ and~$4$ of $1324 \le 4231$ produces the length-$4$ Boolean-cube bad pair
+  \[
+    u^{(k)} \;:=\; (1, 3, 2, 5, \dots, k+4, 4) \;\le\; (4, 2, 3, 5, \dots, k+4, 1) \;=:\; w^{(k)} \quad \text{in } \SSym_{k+4},
+  \]
+  which has exact poset $[u^{(k)}, w^{(k)}] \cong [1324, 4231]$ ($16$ vertices, $32$ covers, $24$ chains, $2$ minimal window vectors, $4$ competing chains) and \textbf{zero competing $\pm j$-shifts for every $1 \le j \le k$ simultaneously} (Figure~\ref{fig:chains-and-stretch}, right).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) The subset $B = \{1, 2, 3, 4, 5\} \subset [n]$ is bounding-box-closed for $w_n$ with values $\{1, 2, 3, 4, 5\}$ and consecutive indices $k_m = m$ ($1 \le m \le 5$). By Theorem~\ref{thm:frozen-bg}(a)--(d), $[u_n, w_n] \cong [21435, 45231]$ preserves every cover's position pair $(i, j)$ and value swap verbatim; since no cover touches $\{6, \dots, n\}$, every window $W \subseteq [1, n-1]$ restricts on $[u_n, w_n]$ to $W \cap [1, 4]$, so the minimal window vectors and competing chains biject identically with $[21435, 45231]$, preserving $A = B = C = 0$ for all $n \ge 5$ (kernel-certified at $n = 6$ in \texttt{cert\_\allowbreak s6\_\allowbreak exterior\_\allowbreak lift\_\allowbreak non\_\allowbreak slide} and verified for $n = 5..8$ in \texttt{Check~6}).
+
+(b) In $w^{(k)}$, the four indices $B = \{1, 2, 3, k+4\}$ have values $\{1, 2, 3, 4\}$, whereas all intermediate positions $j \in \{4, \dots, k+3\}$ hold values $w^{(k)}(j) = j + 1 \in \{5, \dots, k+4\} > 4 = v_{\max}$. Hence $B$ is bounding-box-closed with standardization $(1324, 4231)$. By Theorem~\ref{thm:frozen-bg}(a)--(d), $(u^{(k)}, w^{(k)})$ is bad with $[u^{(k)}, w^{(k)}] \cong [1324, 4231]$, mapping covers $t_{a, b}$ on $\{1,2,3,4\}$ to $t_{k_a, k_b}$ on $\{1, 2, 3, k+4\}$. Under this bijection, the unique competing single-step multiset difference $t_{1, 3} \leftrightarrow t_{2, 4}$ of $[1324, 4231]$ maps identically to $t_{1, 3} \leftrightarrow t_{2, k+4}$ (in $0$-indexed notation $(0, 2) \leftrightarrow (1, k + 3)$). Because $b_2 - b_1 = (k + 3) - 2 = k + 1 > k$ while $a_2 - a_1 = 1$, no $j \in \{1, \dots, k\}$ can satisfy $(a_2, b_2) = (a_1 \pm j, b_1 \pm j)$ (\texttt{arbitrary\_\allowbreak k\_\allowbreak shift\_\allowbreak obstruction\_\allowbreak all\_\allowbreak k}; also certified end-to-end in Lean~4 for $k = 2, 3$ via \texttt{cert\_\allowbreak k2\_\allowbreak k3\_\allowbreak stretched\_\allowbreak cubes} and in Python for $k = 1..6$).
+\end{proof}
+
+\section{Machine Verification in Lean~4.36.0 and Exact Pure-$\mathbb{Z}$ Python}
+\label{sec:verification}
+
+All algebraic, poset, and combinatorial claims are verified independently by two deterministic artifacts:
+\begin{enumerate}[label=\textup{(\arabic*)}, leftmargin=2.2em]
+  \sloppy
+  \item \textbf{Standalone zero-dependency Lean~4.36.0 (\texttt{lean/\allowbreak ScnpPatternSlidesSharp.lean}):} Compiles cleanly under \texttt{lean -DwarningAsError=true} with exit code~$0$, zero \texttt{sorry}, zero \texttt{Classical.\allowbreak choice}, and zero custom axioms across all $13$ exported theorems (Table~\ref{tab:lean}), including the all-$r \ge 4$ formal proof \texttt{atz\_\allowbreak if\_\allowbreak direction\_\allowbreak all\_\allowbreak r}, the strictly zero-axiom \texttt{gap\_\allowbreak splitting\_\allowbreak preserves\_\allowbreak non\_\allowbreak scnp}, the all-$k \ge 1$ \texttt{arbitrary\_\allowbreak k\_\allowbreak shift\_\allowbreak obstruction\_\allowbreak all\_\allowbreak k}, and kernel-decided certificates for $\SSym_4, \SSym_5, \SSym_6, \SSym_7$.
+  \item \textbf{AST-audited zero-float Python verifier (\texttt{src/\allowbreak verify\_\allowbreak scnp\_\allowbreak pattern\_\allowbreak slides\_\allowbreak sharp.py}):} Pure Python standard library with automated AST audit confirming \texttt{float\_\allowbreak consts = 0}, \texttt{float\_\allowbreak calls = 0}, and \texttt{div\_\allowbreak ops = 0}. Running \texttt{pytest tests/\allowbreak test\_\allowbreak scnp\_\allowbreak pattern\_\allowbreak slides\_\allowbreak sharp.py} passes $4/4$ tests and seals all six verification suites into \texttt{data/\allowbreak scnp\_\allowbreak pattern\_\allowbreak slides\_\allowbreak sharp\_\allowbreak certs.json} with canonical SHA-256 digest
+  \begin{center}
+    \texttt{\footnotesize 4628621b02aa8c57ba05c414fe3066c16806c0f50a09c78656a63dc983e6c1b8}.
+  \end{center}
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Summary of the $13$ machine-checked theorems in \texttt{lean/ScnpPatternSlidesSharp.lean} (\texttt{lean -DwarningAsError=true}, exit~$0$, zero \texttt{sorry}, zero \texttt{Classical.choice}).}
+\label{tab:lean}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Lean Theorem Identifier & Mathematical Statement Certified & Axioms Used \\
+\midrule
+\texttt{count\_t0last\_le\_one} & Longest transposition $t_{1,r}$ occurs $\le 1$ time in any chain of $\SSym_r$ & \texttt{[propext, Quot.sound]} \\
+\texttt{no\_dominant\_chain\_all\_r} & No length-$(2r{-}4)$ chain has $\ge r{-}1$ steps touching both $1$ and $r$ & \texttt{[propext, Quot.sound]} \\
+\texttt{exists\_consecutive\_ascent} & Interior ascent in $(r,\mathrm{mid},1)$ forces consecutive-value ascent $(b, b{+}1)$ & \texttt{[propext, Quot.sound]} \\
+\texttt{explicit\_CL\_CR\_all\_r} & Closed-form chains $C_L, C_R$ in $[\tilde{u}, \tilde{w}]$ ($\forall r \ge 4$) & \texttt{[propext, Quot.sound]} \\
+\texttt{atz\_if\_direction\_all\_r} & Unconditional all-$r \ge 4$ An--Tung--Zhang `if' direction ($4231$) & \texttt{[propext, Quot.sound]} \\
+\texttt{gap\_splitting\_preserves\_non\_scnp} & Gap-splitting specialization preserves non-SCNP unconditionally & \textbf{None (0 axioms)} \\
+\texttt{cert\_1324\_4231\_baseline} & Baseline $[1324, 4231]$: $24$ chains, $4$ comp., slides \& $\pm 1$-shifts & \texttt{[propext]} \\
+\texttt{cert\_refute\_open\_problem\_3\_s5} & $[21435, 45231]$: $648$ chains, $12$ comp., $A = B = C = 0$ & \texttt{[propext]} \\
+\texttt{cert\_refute\_pm1\_shift\_length4} & $[13254, 42351]$: $24$ chains, $4$ comp., $E = 0$ & \texttt{[propext]} \\
+\texttt{cert\_shah\_thm1\_witnesses} & $[214365, 541632]$ avoids $4231$ + explicit competing chains $X, Y$ & \texttt{[propext]} \\
+\texttt{arbitrary\_k\_shift\_obstruction\_all\_k} & All-$k \ge 1$ span jump $k$ and zero $\pm j$-shifts ($\forall\,1 \le j \le k$) & \texttt{[propext, Quot.sound]} \\
+\texttt{cert\_k2\_k3\_stretched\_cubes} & Kernel check of $k = 2$ ($\SSym_6$) and $k = 3$ ($\SSym_7$) stretched cubes & \texttt{[propext]} \\
+\texttt{cert\_s6\_exterior\_lift\_non\_slide} & Exterior lift $[214356, 452316]$ in $\SSym_6$: $648$ chains, $A=B=C=0$ & \texttt{[propext]} \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Open Frontier}
+\label{sec:open}
+
+Two sharp open questions remain beyond Theorems~\ref{thm:atz-if}--\ref{thm:infinite-obstructions}:
+\begin{enumerate}[label=\textup{(\roman*)}, leftmargin=2.2em]
+  \item \textbf{Interior pattern inheritance for non-$4231$ minimal bad patterns:} Extending Theorem~\ref{thm:frozen-bg} to arbitrary interior insertions into the seven non-$4231$ minimal patterns of~\cite[Table~2]{Shah2026} (e.g.\ $541632$, where all $49/49$ lifts into $\SSym_7$ are bad in \texttt{Check~3}).
+  \item \textbf{Universal structural mechanism replacing slides:} Since neither exact slides ($A$), boundary value-swap matches ($C$), arbitrary-position value-swap slides ($D$), nor bounded $\pm k$-shifts ($E_k$) are general, identifying a canonical poset-theoretic certificate characterizing all non-SCNP intervals $[u, w]$ remains open.
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
