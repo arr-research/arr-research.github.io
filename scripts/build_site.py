@@ -306,7 +306,6 @@ def page_shell(*, title: str, description: str, content: str, base: str, canonic
     </a>
     <nav aria-label="Primary navigation">
       <a href="{base}/papers/">Papers</a>
-      <a href="{base}/featured/">Featured</a>
       <a href="{base}/search/">Search</a>
       <a href="{base}/subjects/">Subjects</a>
       <a href="{base}/authors/">Authors</a>
@@ -555,35 +554,13 @@ def build_subject_page(group: dict, timestamps: dict, base: str, canonical_url: 
     doi_originals = [p for p in originals if p.metadata.get("doi")]
     subject_highlights_html = ""
     if page == 1 and originals:
-        top_rated = featured_ranked_papers(originals, assessments, min_score=6.0)[:6]
-        strip = (
+        subject_highlights_html = (
             f'<div class="featured-summary-strip">'
             f'<span><strong>{len(originals)}</strong> original AIRR papers</span>'
             f'<span><strong>{len(doi_originals)}</strong> with official DataCite DOIs</span>'
-            f'<span><strong>{sum(1 for _, a in top_rated if a["score"] >= 7.0)}</strong> featured (7.00+)</span>'
             f'</div>'
         )
-        spotlight_cards = []
-        for p, agg in top_rated:
-            url = f"{base}/{record_route(p.metadata)}/{quote(p.id)}/"
-            doi_tag = ' · DOI' if p.metadata.get("doi") else ""
-            spotlight_cards.append(
-                f'<article class="featured-card">'
-                f'<div class="featured-card-top"><span class="featured-score">{agg["score"]:.2f} / 10 · {esc(agg["tier"])}</span><span>{esc(p.id)}{doi_tag}</span></div>'
-                f'<h3><a href="{url}">{esc(plain_text(p.metadata["title"]))}</a></h3>'
-                f'<p>{esc(summary(p.metadata["abstract"], limit=165))}</p>'
-                f'<div class="featured-card-meta">n={agg["count"]} model{"s" if agg["count"] != 1 else ""} · {esc(p.metadata["date"])}</div>'
-                f'</article>'
-            )
-        spotlight_section = (
-            f'<section class="featured-home" aria-label="Top-rated papers in {esc(group["label"])}">'
-            f'<div class="section-heading"><div><span>Recommended entry points</span><h2>Top-rated papers in {esc(group["label"])}</h2></div>'
-            f'<a href="{base}/featured/">All featured papers →</a></div>'
-            f'<div class="featured-grid">{"".join(spotlight_cards)}</div>'
-            f'</section>'
-        ) if spotlight_cards else ""
-        subject_highlights_html = strip + spotlight_section
-    content = f'''<section class="page-intro"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{base}/subjects/">Subjects</a><span aria-hidden="true">/</span><span>{esc(group['label'])}</span></nav><h1>{esc(group['label'])}</h1><p>{len(papers)} open-access records in {esc(group['label'])} on AIRR.SCIENCE ({len(originals)} original AIRR manuscripts, {len(doi_originals)} with official DataCite DOIs via Zenodo). Historical imports are labelled separately.</p><div class="browse-tools"><a href="{base}/search/?subject={quote(group['key'])}">Search within {esc(group['label'])}</a><a href="{base}/featured/">Featured papers</a><a href="https://zenodo.org/communities/airr-science/" rel="external noopener">Zenodo Community (OAI-PMH)</a></div></section>{subject_highlights_html}{pager}<section class="catalogue">{cards}</section>{pager}'''
+    content = f'''<section class="page-intro"><nav class="breadcrumbs" aria-label="Breadcrumb"><a href="{base}/subjects/">Subjects</a><span aria-hidden="true">/</span><span>{esc(group['label'])}</span></nav><h1>{esc(group['label'])}</h1><p>{len(papers)} open-access records in {esc(group['label'])} on AIRR.SCIENCE ({len(originals)} original AIRR manuscripts, {len(doi_originals)} with official DataCite DOIs via Zenodo). Historical imports are labelled separately.</p><div class="browse-tools"><a href="{base}/search/?subject={quote(group['key'])}">Search within {esc(group['label'])}</a><a href="https://zenodo.org/communities/airr-science/" rel="external noopener">Zenodo Community (OAI-PMH)</a></div></section>{subject_highlights_html}{pager}<section class="catalogue">{cards}</section>{pager}'''
     suffix = f'/subjects/{group["slug"]}/' + (f'page/{page}/' if page > 1 else '')
     page_label = f" — page {page}" if page > 1 else ""
     canon = canonical_url + suffix if canonical_url else ""
@@ -1033,9 +1010,10 @@ def archive_counts(items: list[tuple[int, str]]) -> str:
 HOME_RECENT_LIMIT = 25
 FEATURED_MIN_SCORE = 7.0
 HOME_FEATURED_LIMIT = 6
-# Enabled following archive-wide cross-provider calibration convergence (AIRR-RATING-1.2,
-# T0=0, T1=0, T2=0, Top-12 cross-provider with >=2 providers and 0 material objections).
-SHOW_HOME_FEATURED_SPOTLIGHT = True
+# Retired: raw model-assessment scores across providers, models, and calibration eras
+# are not yet commensurable enough to represent relative paper quality faithfully in a
+# homepage "Landmark & high-impact research" leaderboard.
+SHOW_HOME_FEATURED_SPOTLIGHT = False
 
 
 def featured_ranked_papers(papers: list, assessments: list[dict] | None, min_score: float = FEATURED_MIN_SCORE, *, homepage: bool = False) -> list[tuple[object, dict]]:
@@ -1123,76 +1101,22 @@ def build_featured(
     author_lookup: dict[str, dict] | None = None,
     metrics: dict | None = None,
 ) -> str:
-    featured = featured_ranked_papers(papers, assessments)
-    cards = "".join(
-        paper_card(
-            paper.metadata,
-            timestamps[(paper.id, paper.version)],
-            base,
-            author_lookup,
-            metrics,
-            rating_html=card_rating(paper, base),
-        )
-        for paper, _ in featured
-    )
-    if not cards:
-        cards = '<section class="empty-state compact"><h2>No featured papers yet.</h2><p>Original screened papers with published exact-version model assessments appear here.</p></section>'
-    landmark_count = sum(1 for _, agg in featured if agg["score"] >= 8.0)
-    strong_count = sum(1 for _, agg in featured if 7.5 <= agg["score"] < 8.0)
-    notable_count = sum(1 for _, agg in featured if 7.0 <= agg["score"] < 7.5)
-    doi_count = sum(1 for paper, _ in featured if paper.metadata.get("doi"))
-    pdf_count = sum(1 for paper, _ in featured if (paper.path / "paper.pdf").is_file())
-    summary_strip = (
-        f'<div class="featured-summary-strip">'
-        f'<span><strong>{len(featured)}</strong> curated original papers</span>'
-        f'<span><strong>{pdf_count}/{len(featured)}</strong> verified PDF downloads</span>'
-        f'<span><strong>{doi_count}/{len(featured)}</strong> with official DataCite DOIs</span>'
-        f'<span><strong>{landmark_count}</strong> rated 8.00+</span>'
-        f'<span><strong>{strong_count}</strong> rated 7.50–7.99</span>'
-        f'<span><strong>{notable_count}</strong> rated 7.00–7.49</span>'
-        f'</div>'
-    )
     content = f"""
 <section class="page-intro">
-  <span>Curated landmark &amp; high-impact research</span>
-  <h1>Featured papers on AIRR.SCIENCE</h1>
-  <p>Original, screened research papers with the highest capability-weighted frontier-model assessment scores on their exact hashed PDFs (and zero unresolved material objections). Historical imports are excluded. Model scores are transparent evidence, not peer review. <a href="{base}/assessments/#rating-method">Rating methodology →</a></p>
-  <div class="browse-tools"><a href="{base}/assessments/">Full assessment ranking</a><a href="{base}/papers/">All research papers</a><a href="{base}/subjects/">Browse by subject</a><a href="https://zenodo.org/communities/airr-science/" rel="external noopener">Zenodo Community (OAI-PMH)</a></div>
+  <span>Retired section</span>
+  <h1>Featured ranking retired</h1>
+  <p>The score-ranked &ldquo;Landmark &amp; high-impact research&rdquo; listing has been retired because model screening scores produced across different providers, models, and calibration dates are not directly comparable as a single quality ranking. Individual model screening reports remain published transparently on each paper page and in the assessments registry.</p>
+  <div class="browse-tools"><a href="{base}/papers/">All research papers</a><a href="{base}/subjects/">Browse by subject</a><a href="{base}/assessments/">Model screening reports</a><a href="{base}/search/">Search catalogue</a></div>
 </section>
-{summary_strip}
-<section class="catalogue">{cards}</section>
 """
     canonical = f"{canonical_url}/featured/" if canonical_url else ""
-    head_extra = ""
-    if canonical:
-        item_list = {
-            "@context": "https://schema.org",
-            "@type": "CollectionPage",
-            "name": "Featured research papers — AIRR.SCIENCE",
-            "url": canonical,
-            "description": f"{len(featured)} top-rated, screened open-access research papers on AIRR.SCIENCE.",
-            "mainEntity": {
-                "@type": "ItemList",
-                "numberOfItems": len(featured),
-                "itemListElement": [
-                    {
-                        "@type": "ListItem",
-                        "position": pos,
-                        "url": f"{canonical_url}/{record_route(paper.metadata)}/{paper.id}/",
-                        "name": plain_text(paper.metadata["title"]),
-                    }
-                    for pos, (paper, _) in enumerate(featured[:100], start=1)
-                ],
-            },
-        }
-        head_extra = f'<script type="application/ld+json">{json.dumps(item_list, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")}</script>'
     return page_shell(
-        title="Featured research papers — AIRR.SCIENCE",
-        description=f"Curated index of the {len(featured)} highest-rated original open-access research papers in mathematics, physics and computer science on AIRR.SCIENCE.",
+        title="Featured ranking retired — AIRR.SCIENCE",
+        description="The score-ranked featured papers listing on AIRR.SCIENCE has been retired; browse the chronological catalogue, subjects, or model screening reports instead.",
         content=content,
         base=base,
         canonical=canonical,
-        head_extra=head_extra,
+        head_extra='<meta name="robots" content="noindex, follow">',
     )
 
 
@@ -2527,7 +2451,6 @@ def write_sitemaps(papers: list, groups: dict, profiles: list[dict], canonical_u
     # scheduled builds and unrelated new papers must not invent freshness signals.
     urls = [
         f"{canonical_url}/",
-        f"{canonical_url}/featured/",
         f"{canonical_url}/papers/",
         f"{canonical_url}/search/",
         f"{canonical_url}/subjects/",
@@ -2669,7 +2592,6 @@ def write_llm_guides(papers: list, canonical_url: str) -> None:
         "",
         "## Machine-readable resources",
         "",
-        f"- [Featured landmark papers]({canonical_url}/featured/)",
         "- [Official Zenodo Community (DataCite DOIs)](https://zenodo.org/communities/airr-science/)",
         "- [OAI-PMH 2.0 Harvesting Endpoint (OpenAIRE / BASE / CORE)](https://zenodo.org/oai2d?verb=ListIdentifiers&metadataPrefix=oai_dc&set=user-airr-science)",
         f"- [External DataCite DOI Registry]({canonical_url}/registry/external-dois.json)",
