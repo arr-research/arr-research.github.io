@@ -1,0 +1,462 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  pdftitle={Exact 1D Polyakov-Chiral Anti-Correlation and Non-Perturbative 4D Bakry-Emery Cross-Covariance Bounds in Staggered Lattice QCD},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Ric}{Ric}
+\DeclareMathOperator{\Hess}{Hess}
+\DeclareMathOperator{\arcsinh}{arcsinh}
+\DeclareMathOperator{\RePart}{Re}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\QCD}{\mathrm{QCD}}
+
+\title[Polyakov--Chiral Cross-Correlation Bounds in Lattice QCD]{Exact 1D Polyakov--Chiral Anti-Correlation and Non-Perturbative 4D Bakry--\'Emery Cross-Covariance Bounds in Staggered Lattice QCD}
+
+\author{Llu\'is Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\email{editor@airr.science}
+\urladdr{https://airr.science/papers/ARR-2026-77Z7PB3RQK8SNAEV/}
+\date{December 1, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish three cluster-expansion-free non-perturbative theorems quantifying the coupling between the deconfinement order parameter (the real Polyakov loop $\RePart P$) and the chiral condensate $\Sigma$ in finite-temperature $\mathrm{SU}(N)$ lattice QCD ($N \ge 2$) with unrooted staggered quarks.
+First, on any $1$D even anti-periodic temporal ring $\mathbb{T}_{N_\tau}$ ($N_\tau = 2K \ge 2$), the exact staggered determinant identity $\det(m I + D_{1\mathrm{D}}) = 2^{N(1-N_\tau)}\prod_{a=1}^N (c + \cos\theta_a)$ with $c := \cosh(N_\tau\arcsinh m) > 1$ reduces the chiral condensate to $\Sigma_{1\mathrm{D}} = \alpha(m, N_\tau)\, f_W(P; c)$, where $f_W := \frac{1}{N}\sum_{a=1}^N (c + \cos\theta_a)^{-1}$ and both $c$ and $\alpha(m, N_\tau)$ are exact integer polynomials in $m$.
+For $\mathrm{SU}(2)$, Chebyshev's comonotone-opposite inequality proves strict Polyakov--chiral anti-correlation $\Cov(\RePart P, \Sigma_{1\mathrm{D}}) < 0$ for every $N_f \ge 0$, every $m > 0$, and every pure-gauge Polyakov potential, with exact chiral-limit ($c \to 1^+$) Pearson correlation $\rho = -3\sqrt{14}/14 \approx -0.801784$ ($N_f = 1$) and $\rho = -2\sqrt{231}/33 \approx -0.921132$ ($N_f = 2$).
+Second, for $\mathrm{SU}(3)$---where $f_W$ depends on two independent eigenangles and univariate Chebyshev fails---exact Weyl-integral Laurent extraction yields closed-form rational formulas for $\langle\RePart P\rangle$, $\Cov(\RePart P, \Sigma_{1\mathrm{D}})$, $\Var(\RePart P)$, $\Var(\Sigma_{1\mathrm{D}})$, and $\rho^2$; shifted-polynomial positivity at $c = 1 + x$ proves $\Cov(\RePart P, \Sigma_{1\mathrm{D}}) < 0$ globally for all $m > 0$ at $N_f \in \{1, 2\}$, with exact chiral-limit correlation $\rho = -868/\sqrt{1{,}071{,}997} \approx -0.838345$ ($N_f = 2$) saturating toward $-1$ as $c \to \infty$.
+Third, in $4$D dynamical Bakry--\'Emery lattice QCD ($\kappa_{\QCD} > 0$, $N_s, N_\tau \ge 4$ even), combining the sharp Polyakov-loop gradient bound $\|\nabla_{\HS}\RePart P\|_{\HS}^2 \le N_\tau^2/(NV)$ with our $O(m^{-10})$ midpoint-cancellation chiral gradient bound proves $NV|\Cov_{\QCD}(\RePart P, \Sigma)| \le N_\tau\sqrt{B_\Sigma^*(m)}/\kappa_{\QCD} = O(N_\tau/(\kappa_{\QCD} m^5))$ (sharpening the naive $O(m^{-2})$ bound by $> 44.659\times$ at $m = 12$) together with Herbst sub-Gaussian Polyakov concentration.
+All $24$ benchmark rows and all shifted-polynomial positivity certificates are verified in exact rational and $140$-digit interval arithmetic, $4/4$ independent tests (including $40{,}000$-sample Haar Monte Carlo and $3$D $\mathrm{SU}(2)$ finite differences), and standalone zero-axiom Lean~4.36.0.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Contributions}
+\label{sec:intro}
+
+A central non-perturbative puzzle of finite-temperature Quantum Chromodynamics is the locking between center-symmetry breaking (deconfinement, signaled by the Polyakov loop $\RePart P$) and chiral-symmetry restoration (signaled by the drop of the chiral condensate $\Sigma$) across the thermal crossover~\cite{Fukushima2004,Bazavov2012}.
+In effective Polyakov--Nambu--Jona-Lasinio models~\cite{Fukushima2004} and lattice QCD ensembles~\cite{Bazavov2012}, configurations with larger $\RePart P$ exhibit a suppressed chiral condensate $\Sigma$, producing a negative Polyakov--chiral cross-covariance $\Cov(\RePart P, \Sigma) < 0$.
+Yet rigorous, cluster-expansion-free proofs of both the strict sign $\Cov(\RePart P, \Sigma) < 0$ in exact reduced models and quantitative non-perturbative cross-covariance ceilings in full $4$D dynamical lattice QCD have remained sparse.
+
+This paper establishes three non-perturbative theorems bridging exact $1$D finite-temperature staggered QCD~\cite{BilicDemeterfi1988} and full $4$D dynamical Bakry--\'Emery lattice QCD~\cite{Wilson1974,KogutSusskind1975,BakryEmery1985,BakryGentilLedoux2014}:
+\begin{itemize}
+  \item \textbf{Theorem~\ref{thm:1d-su2} (Exact $1$D reduction and universal $\mathrm{SU}(2)$ anti-correlation):} For every even $N_\tau = 2K \ge 2$ and bare mass $m > 0$, $\Sigma_{1\mathrm{D}}(U; m, N_\tau) = \alpha(m, N_\tau)\, f_W(P; c)$, where $c = \cosh(N_\tau\arcsinh m)$ and $\alpha(m, N_\tau) = \sinh(N_\tau\arcsinh m)/\sqrt{1 + m^2}$ are exact integer polynomials in $m$. For $\mathrm{SU}(2)$, Chebyshev's inequality proves $\Cov(\RePart P, \Sigma_{1\mathrm{D}}) < 0$ for every $N_f \ge 0$, every $m > 0$, and every pure-gauge Polyakov potential, with exact rational formulas for $N_f \in \{1, 2\}$.
+  \item \textbf{Theorem~\ref{thm:1d-su3} (Exact multivariate $\mathrm{SU}(3)$ Weyl-integral anti-correlation for $N_f = 1, 2$):} For $\mathrm{SU}(3)$, $f_W$ depends on two independent eigenangles and univariate Chebyshev fails. Exact Weyl-integral Laurent extraction yields closed-form rational expressions for $\langle\RePart P\rangle$, $\Cov(\RePart P, \Sigma_{1\mathrm{D}})$, $\Var(\RePart P)$, $\Var(\Sigma_{1\mathrm{D}})$, and $\rho^2$. Shifting $c = 1 + x$ produces strictly positive integer coefficient vectors of length $5$ ($N_f = 1$) and $11$ ($N_f = 2$), proving $\Cov(\RePart P, \Sigma_{1\mathrm{D}}) < 0$ globally for every $c > 1$, with $\rho \to -868/\sqrt{1{,}071{,}997} \approx -0.838345$ as $c \to 1^+$ ($N_f = 2$).
+  \item \textbf{Theorem~\ref{thm:4d-be-cov} ($4$D dynamical Bakry--\'Emery cross-covariance and Polyakov concentration):} On any $4$D even torus ($N_s, N_\tau \ge 4$, $\kappa_{\QCD} > 0$), the sharp Polyakov gradient bound $\|\nabla_{\HS}\RePart P\|_{\HS}^2 \le N_\tau^2/(NV)$ paired with our $O(m^{-10})$ midpoint-cancellation chiral gradient bound proves $NV|\Cov_{\QCD}(\RePart P, \Sigma)| \le N_\tau\sqrt{B_\Sigma^*(m)}/\kappa_{\QCD} = O(N_\tau/(\kappa_{\QCD} m^5))$ (up to $> 44.659\times$ sharper than the naive $O(m^{-2})$ bound at $m = 12$) together with Herbst sub-Gaussian Polyakov concentration.
+\end{itemize}
+
+
+\section{Exact $1$D Staggered Reduction and Universal $\mathrm{SU}(2)$ Anti-Correlation}
+\label{sec:1d-su2}
+
+Consider an even temporal ring $\mathbb{T}_{N_\tau}$ ($N_\tau = 2K \ge 2$) carrying link variables $U_0, \dots, U_{N_\tau-1} \in \mathrm{SU}(N)$ ($N \ge 2$) and Polyakov loop $P := U_0 U_1 \cdots U_{N_\tau-1} \in \mathrm{SU}(N)$ with eigenvalues $\{e^{i\theta_a}\}_{a=1}^N$ ($\sum_{a=1}^N \theta_a \equiv 0 \pmod{2\pi}$).
+The $1$D anti-periodic staggered Dirac operator acts on $\psi : \mathbb{T}_{N_\tau} \to \mathbb{C}^N$ by
+\[
+  \bigl(D_{1\mathrm{D}}(U)\psi\bigr)_t := \frac{1}{2}\bigl(\sigma_t U_t \psi_{t+1} - \sigma_{t-1} U_{t-1}^\dagger \psi_{t-1}\bigr),
+  \qquad
+  \sigma_t := (-1)^{\delta_{t, N_\tau - 1}}.
+\]
+For $N_f \ge 0$ degenerate quark flavors of mass $m > 0$ and any bounded measurable class-function pure-gauge potential $S_{\mathrm{eff}}(P)$ on $\mathrm{SU}(N)$, the $1$D lattice QCD expectation is defined with respect to the probability measure $d\mu_{1\mathrm{D}}(U) \propto e^{-S_{\mathrm{eff}}(P)} \det(m I + D_{1\mathrm{D}}(U))^{N_f} \prod_{t=0}^{N_\tau-1} dU_t$.
+Define the real Polyakov loop and dimensionless chiral density:
+\begin{equation}\label{eq:1d-obs}
+  \RePart P := \frac{1}{N}\RePart\Tr(P) = \frac{1}{N}\sum_{a=1}^N \cos\theta_a,
+  \qquad
+  f_W(P; c) := \frac{1}{N}\sum_{a=1}^N \frac{1}{c + \cos\theta_a},
+\end{equation}
+and the $1$D staggered chiral condensate $\Sigma_{1\mathrm{D}}(U; m, N_\tau) := \frac{1}{N N_\tau}\partial_m \ln\det(m I + D_{1\mathrm{D}}(U))$.
+
+\begin{theorem}[Exact $1$D finite-temperature staggered reduction and $\mathrm{SU}(2)$ anti-correlation]
+\label{thm:1d-su2}
+Let $N \ge 2$, $N_\tau = 2K \ge 2$ even, and $m > 0$. Set $c := \cosh(N_\tau\arcsinh m) > 1$ and $\alpha(m, N_\tau) := \frac{\sinh(N_\tau\arcsinh m)}{\sqrt{1 + m^2}} > 0$.
+\begin{enumerate}
+  \item \emph{(Exact determinant and polynomial rationality.)} For every $U \in \mathrm{SU}(N)^{N_\tau}$,
+  \begin{equation}\label{eq:1d-det}
+    \det\bigl(m I + D_{1\mathrm{D}}(U)\bigr) = 2^{N(1 - N_\tau)}\prod_{a=1}^N (c + \cos\theta_a) > 0,
+    \qquad
+    \Sigma_{1\mathrm{D}}(U; m, N_\tau) = \alpha(m, N_\tau)\, f_W(P; c).
+  \end{equation}
+  Moreover, $(c_2, \alpha_2) = (1 + 2 m^2,\, 2 m)$ and the exact recurrence $c_{2(k+1)} = (1 + 2 m^2)c_{2k} + 2 m(1 + m^2)\alpha_{2k}$, $\alpha_{2(k+1)} = 2 m c_{2k} + (1 + 2 m^2)\alpha_{2k}$ shows that both $c$ and $\alpha(m, 2K)$ are exact polynomials in $m$ with positive integer coefficients (hence rational for every $m \in \mathbb{Q}_{>0}$).
+  \item \emph{(Universal $\mathrm{SU}(2)$ Polyakov--chiral anti-correlation.)} For $N = 2$, every $N_f \ge 0$, every $m > 0$, and every bounded measurable pure-gauge potential $S_{\mathrm{eff}}(P)$ on $\mathrm{SU}(2)$,
+  \begin{equation}\label{eq:su2-cheb}
+    \Cov_{1\mathrm{D}}\!\bigl(\RePart P,\, \Sigma_{1\mathrm{D}}\bigr) < 0.
+  \end{equation}
+  \item \emph{(Exact rational $\mathrm{SU}(2)$ Weyl-integral formulas at $S_{\mathrm{eff}} \equiv 0$.)} Setting $Q_{2,1}(c) := 4 c^2 + 1$ and $Q_{2,2}(c) := 8 c^4 + 12 c^2 + 1$, for $N_f = 1$ and $N_f = 2$ respectively:
+  \begin{align}
+    \langle\RePart P\rangle_{2,1} &= \frac{2 c}{Q_{2,1}}, &
+    \Cov_{2,1}(\RePart P, f_W) &= -\frac{4 c^2 - 1}{Q_{2,1}^2} < 0, &
+    \rho_{2,1}^2 &= \frac{(4 c^2 - 1)^2}{2(8 c^4 - 2 c^2 + 1)}, \label{eq:su2-nf1}\\
+    \langle\RePart P\rangle_{2,2} &= \frac{4 c(2 c^2 + 1)}{Q_{2,2}}, &
+    \Cov_{2,2}(\RePart P, f_W) &= -\frac{16 c^6 + 6 c^2 - 1}{Q_{2,2}^2} < 0, \label{eq:su2-nf2}
+  \end{align}
+  with $\Var_{2,2}(\RePart P) = \frac{128 c^8 + 64 c^6 + 120 c^4 - 20 c^2 + 5}{8 Q_{2,2}^2}$, $\Var_{2,2}(f_W) = \frac{2(8 c^4 - 2 c^2 + 1)}{Q_{2,2}^2}$, and exact chiral limits ($c \to 1^+$) $\rho_{2,1} \to -\frac{3\sqrt{14}}{14}$ and $\rho_{2,2} \to -\frac{2\sqrt{231}}{33}$, while $\rho_{2,N_f} \to -1$ as $c \to \infty$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Gauge invariance of $\det(m I + D_{1\mathrm{D}}(U))$ allows diagonalizing $P = \operatorname{diag}(e^{i\theta_1}, \dots, e^{i\theta_N})$ and distributing each phase uniformly along the ring as $e^{i\theta_a / N_\tau}$.
+In temporal Fourier modes $k = 0, \dots, N_\tau - 1$, $D_{1\mathrm{D}}$ on color $a$ has eigenvalues $i\sin\frac{(2k+1)\pi + \theta_a}{N_\tau}$.
+Writing $m = \sinh\eta$ ($\eta := \arcsinh m > 0$), the Chebyshev product identity on even $N_\tau = 2K$ gives $\prod_{k=0}^{2K-1}\bigl(\sinh\eta + i\sin\frac{(2k+1)\pi + \theta}{2K}\bigr) = 2^{1 - 2K}(\cosh(2K\eta) + \cos\theta) = 2^{1 - N_\tau}(c + \cos\theta)$ (matching the $N_\tau$-th roots of $-e^{i\theta}$ via $z - z^{-1} = 2 i\sin\phi$).
+Differentiating $\frac{1}{N N_\tau}\ln\det(m I + D_{1\mathrm{D}})$ with respect to $m$ using $\frac{dc}{dm} = \frac{N_\tau\sinh(N_\tau\eta)}{\sqrt{1+m^2}} = N_\tau\alpha(m, N_\tau)$ yields~\eqref{eq:1d-det}.
+The addition formulas for $\cosh(2(k+1)\eta)$ and $\sinh(2(k+1)\eta)$ with $\cosh(2\eta) = 1 + 2 m^2$ and $\sinh(2\eta) = 2 m\sqrt{1+m^2}$ yield the stated integer recurrence.
+
+(2) On $\mathrm{SU}(2)$, $\theta_2 = -\theta_1$ implies $\RePart P = \cos\theta$ and $f_W(P; c) = (c + \cos\theta)^{-1}$.
+Since $g(u) := u$ is strictly increasing and $h(u) := (c + u)^{-1}$ is strictly decreasing on $u = \cos\theta \in [-1, 1]$, and the Haar-weighted probability measure has full support on $[-1, 1]$ for any bounded $S_{\mathrm{eff}}$, Chebyshev's integral identity
+\[
+  \Cov(\RePart P, f_W) = \frac{1}{2}\iint_{[-1,1]^2} (u - v)\!\left(\frac{1}{c+u} - \frac{1}{c+v}\right) d\nu(u)\, d\nu(v) < 0
+\]
+holds strictly; multiplying by $\alpha(m, N_\tau) > 0$ gives~\eqref{eq:su2-cheb}.
+
+(3) On $\mathrm{SU}(2)$ with $S_{\mathrm{eff}} \equiv 0$, normalized Haar integration of a class function of $\cos\theta = \frac{1}{2}(z + z^{-1})$ extracts the constant term $[z^0]$ of $\frac{1}{2}(2 - z^2 - z^{-2})$ times the integrand, while $\det(c I_2 + \frac{1}{2}(P+P^\dagger))^{N_f} = (c + \cos\theta)^{2 N_f}$.
+Because $f_W^p (c + \cos\theta)^{2 N_f} = (c + \cos\theta)^{2 N_f - p}$ is a Laurent polynomial for $p \in \{0, 1, 2\}$ whenever $N_f \ge 1$, direct constant-term extraction gives $Z_{2,1} = \frac{1}{4}Q_{2,1}$, $Z_{2,2} = \frac{1}{8}Q_{2,2}$, and all moments in~\eqref{eq:su2-nf1}--\eqref{eq:su2-nf2}.
+For $c > 1$, $4 c^2 - 1 > 3 > 0$ and $16 c^6 + 6 c^2 - 1 > 21 > 0$; setting $c = 1$ gives $\rho_{2,1}^2(1) = \frac{9}{14}$ and $\rho_{2,2}^2(1) = \frac{4\cdot 21^2}{7\cdot 297} = \frac{28}{33} = \frac{4\cdot 231}{33^2}$, yielding $\rho_{2,1}(1) = -\frac{3\sqrt{14}}{14}$ and $\rho_{2,2}(1) = -\frac{2\sqrt{231}}{33}$.
+\end{proof}
+
+
+\section{Exact Multivariate $\mathrm{SU}(3)$ Weyl-Integral Anti-Correlation}
+\label{sec:1d-su3}
+
+For $\mathrm{SU}(3)$, the eigenangles $(\theta_1, \theta_2, \theta_3)$ with $\theta_3 = -\theta_1 - \theta_2$ have two independent degrees of freedom, so $f_W(P; c) = \frac{1}{3}\sum_{a=1}^3 (c + \cos\theta_a)^{-1}$ is \emph{not} a function of $\RePart P = \frac{1}{3}\sum_{a=1}^3 \cos\theta_a$ alone (for example, $P_1 = \operatorname{diag}(1, -1, -1)$ and $P_2 = \operatorname{diag}(e^{i\phi}, e^{-i\phi}, 1)$ with $\cos\phi = -2/3$ have identical $\RePart P = -1/3$ yet distinct $f_W$).
+Consequently, univariate Chebyshev anti-correlation fails in $\mathrm{SU}(3)$.
+Nevertheless, for $S_{\mathrm{eff}} \equiv 0$ and $N_f \in \{1, 2\}$, exact $\mathrm{SU}(3)$ Weyl integration yields closed-form rational formulas and a global algebraic positivity proof valid for all $c > 1$.
+
+\begin{theorem}[Exact multivariate $\mathrm{SU}(3)$ Polyakov--chiral anti-correlation for $N_f = 1, 2$]
+\label{thm:1d-su3}
+Consider $1$D $\mathrm{SU}(3)$ staggered lattice QCD ($S_{\mathrm{eff}} \equiv 0$) on any even temporal ring $\mathbb{T}_{N_\tau}$ ($N_\tau \ge 2$) at bare mass $m > 0$ ($c = \cosh(N_\tau\arcsinh m) > 1$).
+\begin{enumerate}
+  \item \emph{(One flavor, $N_f = 1$.)} Setting $Q_{3,1}(c) := 4 c^3 - 2 c + 1 > 0$,
+  \begin{equation}\label{eq:su3-nf1}
+    \langle\RePart P\rangle_{3,1} = \frac{4 c^2 + 2 c - 1}{6 Q_{3,1}(c)} > 0,
+    \qquad
+    \Cov_{3,1}(\RePart P, f_W) = -\frac{8 c^4 + 8 c^3 - 2 c^2 - 4 c}{9\, Q_{3,1}(c)^2} < 0.
+  \end{equation}
+  \item \emph{(Two flavors, $N_f = 2$.)} Setting $Q_{3,2}(c) := 16 c^6 - 8 c^4 + 16 c^3 + 3 c^2 - 6 c + 2 > 0$,
+  \begin{align}
+    \langle\RePart P\rangle_{3,2} &= \frac{64 c^5 + 48 c^4 - 16 c^3 + 12 c^2 + 16 c - 5}{12\, Q_{3,2}(c)} > 0, \nonumber\\
+    \Cov_{3,2}(\RePart P, f_W) &= -\frac{P_{10}(c)}{36\, Q_{3,2}(c)^2} < 0,
+    \quad
+    \Var_{3,2}(\RePart P) = \frac{P_{12}(c)}{144\, Q_{3,2}(c)^2},
+    \quad
+    \Var_{3,2}(f_W) = \frac{P_8(c)}{9\, Q_{3,2}(c)^2}, \label{eq:su3-nf2}
+  \end{align}
+  where
+  \begin{align*}
+    P_{10}(c) &:= 512 c^{10} + 768 c^9 - 128 c^8 - 640 c^7 + 32 c^6 + 288 c^5 + 40 c^4 + 48 c^3 - 12 c^2 - 39 c - 1,\\
+    P_{12}(c) &:= 2048 c^{12} + 2048 c^{11} - 2048 c^{10} - 1024 c^9 + 1536 c^8 + 256 c^7\\
+              &\quad + 544 c^6 + 448 c^5 - 664 c^4 - 152 c^3 + 174 c^2 + 4 c + 11,\\
+    P_8(c)    &:= 128 c^8 + 256 c^7 + 128 c^6 - 192 c^5 - 40 c^4 + 16 c^3 + 28 c^2 + 8 c + 5.
+  \end{align*}
+  In particular, $\Cov_{3,N_f}(\RePart P, \Sigma_{1\mathrm{D}}) < 0$ holds strictly for every $m > 0$ and $N_f \in \{1, 2\}$, and the $N_f = 2$ Pearson correlation $\rho_{3,2}(\RePart P, \Sigma_{1\mathrm{D}}) = -\frac{P_{10}(c)}{\sqrt{P_{12}(c)\, P_8(c)}} \in (-1, 0)$ obeys the exact chiral limit $\lim_{c \to 1^+} \rho_{3,2} = -\frac{868}{\sqrt{1{,}071{,}997}} \approx -0.838345$ and $\lim_{c\to\infty}\rho_{3,2} = -1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Weyl's integration formula on $\mathrm{SU}(3)$, with $z_a := e^{i\theta_a}$ ($z_3 = (z_1 z_2)^{-1}$) and $\cos\theta_a = \frac{1}{2}(z_a + z_a^{-1})$, the normalized Haar integral of any class Laurent polynomial $F(z_1, z_2)$ equals the constant term $[z_1^0 z_2^0]$ of $\frac{1}{6}|\Delta(z_1, z_2, z_3)|^2 F(z_1, z_2)$, where $\Delta(z_1, z_2, z_3) = (z_1 - z_2)(z_2 - z_3)(z_3 - z_1)$.
+For $N_f = 1$, $D_1 := \prod_{a=1}^3(c + \cos\theta_a)$ and $f_W D_1 = \frac{1}{3}\sum_{a<b}(c+\cos\theta_a)(c+\cos\theta_b)$ are exact symmetric Laurent polynomials; extracting $[z_1^0 z_2^0]$ yields $Z_{3,1} = \frac{1}{4}Q_{3,1}$ and~\eqref{eq:su3-nf1}.
+For $N_f = 2$, $D_1^2$, $f_W D_1^2 = (f_W D_1) D_1$, and $f_W^2 D_1^2 = (f_W D_1)^2$ are all exact Laurent polynomials, yielding $Z_{3,2} = \frac{1}{16}Q_{3,2}$ and~\eqref{eq:su3-nf2}.
+
+To prove global strict negativity $\Cov_{3,N_f}(\RePart P, f_W) < 0$ for every $c \ge 1$, substitute $c = 1 + x$ ($x \ge 0$):
+\begin{align*}
+  P_4(1 + x) &:= \bigl(8 c^4 + 8 c^3 - 2 c^2 - 4 c\bigr)\big|_{c=1+x} = 8 x^4 + 40 x^3 + 70 x^2 + 48 x + 10 > 0,\\
+  P_{10}(1 + x) &= 512 x^{10} + 5888 x^9 + 29824 x^8 + 87424 x^7 + 164000 x^6 + 205664 x^5\\
+                &\quad + 174888 x^4 + 100112 x^3 + 37396 x^2 + 8401 x + 868 > 0,\\
+  P_8(1 + x) &= 128 x^8 + 1280 x^7 + 5504 x^6 + 13120 x^5 + 18840 x^4\\
+             &\quad + 16624 x^3 + 8796 x^2 + 2576 x + 337 > 0.
+\end{align*}
+Since every coefficient in each shifted polynomial is a strictly positive integer (and $Q_{3,1}(1+x) = 4 x^3 + 12 x^2 + 10 x + 3 > 0$, $Q_{3,2}(1+x) = 16 x^6 + 96 x^5 + 232 x^4 + 304 x^3 + 243 x^2 + 112 x + 23 > 0$), both $\Cov_{3,1}$ and $\Cov_{3,2}$ are strictly negative for every $c \ge 1$.
+Evaluating at $c = 1$ gives $P_{10}(1) = 868$, $P_{12}(1) = 3181$, $P_8(1) = 337$, and $3181\cdot 337 = 1{,}071{,}997$, yielding $\rho_{3,2}(1) = -\frac{868}{\sqrt{1{,}071{,}997}}$; as $c \to \infty$, $\frac{P_{10}(c)}{\sqrt{P_{12}(c) P_8(c)}} = \frac{512 c^{10}(1 + O(c^{-1}))}{\sqrt{2048\cdot 128}\, c^{10}(1 + O(c^{-1}))} \to 1$.
+\end{proof}
+
+
+\section{Non-Perturbative $4$D Bakry--\'Emery Cross-Covariance Bounds}
+\label{sec:4d-be}
+
+Let $\Lambda := \mathbb{T}_{N_s}^3\times\mathbb{T}_{N_\tau}$ ($N_s, N_\tau \ge 4$ even, $V_s := N_s^3$, $V := N_\tau V_s$, $|E| = 4 V$) carry $\mathrm{SU}(N)$ gauge links equipped with the Hilbert--Schmidt metric $\langle X, Y\rangle_{\HS} := \Tr(X^\dagger Y)$ on $\mathfrak{su}(N)$ ($\Ric_{\HS} = \frac{N}{2} I$), unoriented-plaquette Wilson action $S_W(U) := \frac{\beta}{N}\sum_P \RePart\Tr(I - U_P)$ ($\gamma := \beta/N^2 \ge 0$), and $N_f \ge 1$ unrooted staggered flavors of mass $m > 0$ ($S_F := -N_f\ln\det(m I + D_{\mathrm{hop}}(U))$).
+Here the anti-Hermitian $4$D staggered hopping operator acts on $\psi : \Lambda \to \mathbb{C}^N$ by
+\[
+  \bigl(D_{\mathrm{hop}}(U)\psi\bigr)(x)
+  := \frac{1}{2}\sum_{\mu=1}^{4} \eta_\mu(x)\Bigl(\sigma_\mu(x)\, U_\mu(x)\psi(x + \hat\mu) - \sigma_\mu(x - \hat\mu)\, U_\mu(x - \hat\mu)^\dagger\psi(x - \hat\mu)\Bigr),
+\]
+with staggered signs $\eta_\mu(x) := (-1)^{\sum_{\nu < \mu} x_\nu}$, periodic spatial BC ($\sigma_1 = \sigma_2 = \sigma_3 \equiv 1$), and anti-periodic temporal BC $\sigma_4(x) := (-1)^{\delta_{x_4, N_\tau - 1}}$.
+Define the spatially averaged real Polyakov loop and $4$D staggered chiral condensate:
+\begin{equation}\label{eq:4d-obs}
+  \RePart P(U) := \frac{1}{N V_s}\sum_{\mathbf{x}\in\mathbb{T}_{N_s}^3}\RePart\Tr\!\left(\prod_{t=0}^{N_\tau - 1} U_4(\mathbf{x}, t)\right),
+  \qquad
+  \Sigma(U; m) := \frac{m}{NV}\Tr\!\bigl((m^2 I - D_{\mathrm{hop}}(U)^2)^{-1}\bigr),
+\end{equation}
+together with the Bakry--\'Emery curvature floor and midpoint-cancellation chiral gradient ceiling:
+\begin{align}
+  \kappa_{\QCD}(N, N_f, m, \gamma) &:= N\!\left(\frac{1}{2} - 24\gamma\right) - N_f\frac{m + 1}{2 m^2}, \nonumber\\
+  B_\Sigma^{\mathrm{naive}}(m) &:= \frac{1}{2 m^4},
+  \qquad
+  B_\Sigma^{\mathrm{mid}}(m) := \frac{1024(m^2 + 8)^2}{m^6(m^2 + 16)^4}, \nonumber\\
+  B_\Sigma^*(m) &:= \min\!\bigl(B_\Sigma^{\mathrm{naive}}(m),\, B_\Sigma^{\mathrm{mid}}(m)\bigr). \label{eq:be-defs}
+\end{align}
+
+\begin{theorem}[$4$D dynamical Bakry--\'Emery Polyakov--chiral cross-covariance and concentration]
+\label{thm:4d-be-cov}
+Let $D = 4$, $N \ge 2$, $N_f \ge 1$, $N_s, N_\tau \ge 4$ even, $\beta \ge 0$, and $m > 0$.
+\begin{enumerate}
+  \item \emph{(Sharp Polyakov and $O(m^{-10})$ midpoint-cancellation chiral gradient ceilings.)} For every $U \in \mathrm{SU}(N)^{|E|}$,
+  \begin{equation}\label{eq:4d-grads}
+    \bigl\|\nabla_{\HS}\RePart P(U)\bigr\|_{\HS}^2 \le \frac{N_\tau^2}{N V},
+    \qquad
+    \bigl\|\nabla_{\HS}\Sigma(U; m)\bigr\|_{\HS}^2 \le \frac{B_\Sigma^*(m)}{N V},
+  \end{equation}
+  where the Polyakov gradient ceiling $\frac{N_\tau^2}{NV}$ is sharp for every even $N \ge 2$.
+  \item \emph{(Cross-covariance and Polyakov Herbst concentration.)} Whenever $\kappa_{\QCD}(N, N_f, m, \gamma) > 0$,
+  \begin{align}
+    N V\,\bigl|\Cov_{\QCD}(\RePart P, \Sigma)\bigr| &\le \frac{N_\tau\sqrt{B_\Sigma^*(m)}}{\kappa_{\QCD}(N, N_f, m, \gamma)} = O\!\left(\frac{N_\tau}{\kappa_{\QCD}\, m^5}\right), \nonumber\\
+    N V\,\Var_{\QCD}(\RePart P) &\le \frac{N_\tau^2}{\kappa_{\QCD}(N, N_f, m, \gamma)}, \nonumber\\
+    \mu_{\QCD}\!\Bigl(\bigl|\RePart P(U) - \langle\RePart P\rangle_{\QCD}\bigr| \ge \delta\Bigr)
+    &\le 2\exp\!\left(-\frac{\kappa_{\QCD}}{2 N_\tau^2} N V \delta^2\right)
+    \quad (\forall\, \delta > 0). \label{eq:4d-be-bounds}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Varying the temporal link $U_4(\mathbf{x}, t) \mapsto e^{s X} U_4(\mathbf{x}, t)$ ($X \in \mathfrak{su}(N)$) gives
+\[
+  \frac{d}{ds}\Big|_{s=0}\RePart P(U)
+  = \frac{1}{N V_s}\RePart\Tr\bigl(X P_{\mathbf{x}}^{(t)}\bigr)
+  = \left\langle X,\, -\frac{1}{N V_s}\pi_{\mathfrak{su}(N)}\!\bigl(P_{\mathbf{x}}^{(t)}\bigr)\right\rangle_{\HS},
+\]
+where $P_{\mathbf{x}}^{(t)} := U_4(\mathbf{x}, t)\cdots U_4(\mathbf{x}, t-1) \in \mathrm{SU}(N)$ and $\pi_{\mathfrak{su}(N)}(A) := \frac{1}{2}(A - A^\dagger) - \frac{1}{2N}\Tr(A - A^\dagger) I_N$ is the orthogonal projection onto $\mathfrak{su}(N)$.
+Since $\pi_{\mathfrak{su}(N)}$ is a contraction and $\|\frac{1}{2}(P - P^\dagger)\|_{\HS}^2 = \sum_{a=1}^N \sin^2\theta_a \le N$, summing over all $V = N_\tau V_s$ temporal links yields
+\[
+  \bigl\|\nabla_{\HS}\RePart P(U)\bigr\|_{\HS}^2
+  = \frac{1}{N^2 V_s^2}\sum_{\mathbf{x}, t}\bigl\|\pi_{\mathfrak{su}(N)}(P_{\mathbf{x}}^{(t)})\bigr\|_{\HS}^2
+  \le \frac{V\cdot N}{N^2 V_s^2} = \frac{N_\tau}{N V_s} = \frac{N_\tau^2}{N V},
+\]
+which is saturated for every even $N = 2r$ at $P_{\mathbf{x}} = \operatorname{diag}(i, -i, \dots, i, -i) \in \mathrm{SU}(2r)$.
+
+For $\Sigma(U; m)$, setting $M := (m^2 I - D_{\mathrm{hop}}^2)^{-1}$, differentiating along $\eta \in \mathfrak{su}(N)^{|E|}$ yields $d\Sigma[\eta] = \frac{2m}{NV}\RePart\Tr(M^2 D_{\mathrm{hop}}\, dD_{\mathrm{hop}}[\eta])$.
+On any $4$D even torus with $N_s, N_\tau \ge 4$, no $2$-step closed loop has nonzero trace except back-and-forth traversals along each link, giving the gauge-invariant trace identity $\Tr(D_{\mathrm{hop}}(U)^2) \equiv -2 NV$ and hence $\Tr(D_{\mathrm{hop}}\, dD_{\mathrm{hop}}[\eta]) \equiv 0$.
+Subtracting the spectral midpoint $c_{\mathrm{mid}} := \frac{1}{2}\bigl(\frac{1}{m^4} + \frac{1}{(m^2 + 16)^2}\bigr)$ of $M^2$ (since $\|D_{\mathrm{hop}}\|_{\op} \le 4$ gives $\operatorname{spec}(M^2) \subseteq [(m^2 + 16)^{-2}, m^{-4}]$) leaves $d\Sigma[\eta]$ unchanged:
+\[
+  d\Sigma[\eta] = \frac{2m}{NV}\RePart\Tr\!\bigl((M^2 - c_{\mathrm{mid}} I) D_{\mathrm{hop}}\, dD_{\mathrm{hop}}[\eta]\bigr).
+\]
+Using $\|M^2 - c_{\mathrm{mid}} I\|_{\op} \le \frac{16(m^2 + 8)}{m^4(m^2 + 16)^2}$, $\|D_{\mathrm{hop}}\|_{\HS}^2 = -\Tr(D_{\mathrm{hop}}^2) = 2 NV$, and $\|dD_{\mathrm{hop}}[\eta]\|_{\HS}^2 = \frac{1}{2}\|\eta\|_{\HS}^2$ (valid since $N_s, N_\tau \ge 4$) yields $\|\nabla_{\HS}\Sigma\|_{\HS}^2 \le \frac{2 m^2}{(NV)^2} \cdot 2 NV \cdot \frac{256(m^2 + 8)^2}{m^8(m^2 + 16)^4} = \frac{B_\Sigma^{\mathrm{mid}}(m)}{NV}$.
+Without midpoint subtraction, using $\|M\|_{\op} \le m^{-2}$ and $\sup_{\lambda\in\mathbb{R}}\frac{|\lambda|}{m^2 + \lambda^2} = \frac{1}{2m}$ gives $\|M^2 D_{\mathrm{hop}}\|_{\HS} \le \frac{\sqrt{NV}}{2 m^3}$ and hence $B_\Sigma^{\mathrm{naive}}(m) = \frac{1}{2 m^4}$ (note that pairing $\|M^2\|_{\op} \le m^{-4}$ directly with $\|D_{\mathrm{hop}}\|_{\HS}^2 = 2 NV$ gives the intermediate un-subtracted bound $\frac{4}{m^6}$, against which $B_\Sigma^{\mathrm{mid}}(m) = O(m^{-10})$ still improves the cross-covariance exponent from $O(m^{-3})$ to $O(m^{-5})$ and sharpens the bound by $> 10.5\times$ at $m = 12$), proving~\eqref{eq:4d-grads}.
+
+(2) In $D = 4$, each unoriented plaquette has $4$-edge Hessian bound $4\frac{\beta}{N}$ and each link lies in $6$ plaquettes, giving $|\Hess_{\HS} S_W(\eta,\eta)| \le 24\gamma N\|\eta\|_{\HS}^2$.
+For $S_F^1 = -\ln\det(m I + D_{\mathrm{hop}})$, differentiating twice gives
+\[
+  \Hess_{\HS} S_F^1(\eta,\eta)
+  = \Tr\!\bigl(G\, dD_{\mathrm{hop}}[\eta]\, G\, dD_{\mathrm{hop}}[\eta]\bigr)
+    - \Tr\!\bigl(G\, d^2 D_{\mathrm{hop}}[\eta, \eta]\bigr),
+\]
+where $G = (m I + D_{\mathrm{hop}})^{-1} = m M - M D_{\mathrm{hop}}$.
+Because $d^2 D_{\mathrm{hop}}[\eta, \eta]$ is anti-Hermitian and off-diagonal in bipartite site parity, $\RePart\Tr(m M\, d^2 D_{\mathrm{hop}}[\eta, \eta]) = 0$, leaving
+\begin{align*}
+  \bigl|\Tr(M D_{\mathrm{hop}}\, d^2 D_{\mathrm{hop}}[\eta, \eta])\bigr|
+  &\le \|M D_{\mathrm{hop}}\|_{\op}\|d^2 D_{\mathrm{hop}}[\eta, \eta]\|_1
+  \le \frac{1}{2m}\|\eta\|_{\HS}^2,\\
+  \bigl|\Tr(G\, dD_{\mathrm{hop}}[\eta]\, G\, dD_{\mathrm{hop}}[\eta])\bigr|
+  &\le \|G\|_{\op}^2\|dD_{\mathrm{hop}}[\eta]\|_{\HS}^2
+  \le \frac{1}{2 m^2}\|\eta\|_{\HS}^2.
+\end{align*}
+Summing over $N_f$ flavors yields $|\Hess_{\HS} S_F(\eta,\eta)| \le N_f\frac{m+1}{2 m^2}\|\eta\|_{\HS}^2$ and hence $\Ric_{\HS} + \Hess_{\HS}(S_W + S_F) \succeq \kappa_{\QCD} I$.
+When $\kappa_{\QCD} > 0$, the Bakry--\'Emery Poincar\'e inequality~\cite{BakryEmery1985,BakryGentilLedoux2014} gives $\Var_{\QCD}(\RePart P) \le \frac{N_\tau^2}{\kappa_{\QCD} NV}$ and $\Var_{\QCD}(\Sigma) \le \frac{B_\Sigma^*(m)}{\kappa_{\QCD} NV}$.
+Applying Cauchy--Schwarz,
+\[
+  \bigl|\Cov_{\QCD}(\RePart P, \Sigma)\bigr|
+  \le \sqrt{\Var_{\QCD}(\RePart P)\,\Var_{\QCD}(\Sigma)},
+\]
+yields the first line of~\eqref{eq:4d-be-bounds}, while the Herbst log-Sobolev argument applied to~\eqref{eq:4d-grads} yields the sub-Gaussian tail.
+\end{proof}
+
+
+\section{Certified $140$-Digit Benchmarks and Diagnostics}
+\label{sec:benchmarks}
+
+All $24$ benchmark rows across Tables~\ref{tab:1d-su3}--\ref{tab:4d-be-cov} are certified in exact rational arithmetic (Python \texttt{Fraction}) and true $140$-digit algebraic interval arithmetic (\texttt{mpmath.iv} at $140$ decimal digits, zero black-box special functions, zero quadrature, exact integer outward rounding).
+
+\begin{table}[htbp]
+\centering
+\caption{Certified exact rational $1$D $\mathrm{SU}(3)$ Polyakov--chiral anti-correlation benchmarks (Theorem~\ref{thm:1d-su3}). Row~1 reports the chiral limit $c \to 1^+$ of the dimensionless observable $f_W$; Rows~2--10 report physical $\Cov(\RePart P, \Sigma_{1\mathrm{D}}) = \alpha(m, N_\tau)\Cov(\RePart P, f_W)$ at exact rational $(c, \alpha)$.}
+\label{tab:1d-su3}
+\small
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+Row & $N_f$ & $(N_\tau, m)$ & $c$ & $\langle\RePart P\rangle$ & $\Cov(\RePart P, \Sigma_{1\mathrm{D}})$ & $\rho(\RePart P, \Sigma_{1\mathrm{D}})$ \\
+\midrule
+1  & $2$ & chiral$^\dagger$ ($c\to 1^+$) & $1$     & $[0.431159, 0.431160]$ & $[-0.045579, -0.045578]^\dagger$ & $[-0.838346, -0.838345]$ \\
+2  & $2$ & $(2, 1/4)$          & $9/8$   & $[0.397309, 0.397310]$ & $[-0.022212, -0.022211]$ & $[-0.880254, -0.880253]$ \\
+3  & $2$ & $(2, 1/2)$          & $3/2$   & $[0.307331, 0.307332]$ & $[-0.034641, -0.034640]$ & $[-0.945092, -0.945091]$ \\
+4  & $2$ & $(2, 1)$            & $3$     & $[0.139330, 0.139331]$ & $[-0.018281, -0.018280]$ & $[-0.989293, -0.989292]$ \\
+5  & $2$ & $(4, 1/4)$          & $49/32$ & $[0.300925, 0.300926]$ & $[-0.037902, -0.037901]$ & $[-0.948041, -0.948040]$ \\
+6  & $2$ & $(4, 1/2)$          & $7/2$   & $[0.116226, 0.116227]$ & $[-0.019434, -0.019433]$ & $[-0.992174, -0.992173]$ \\
+7  & $2$ & $(2, 2)$            & $9$     & $[0.040212, 0.040213]$ & $[-0.003219, -0.003218]$ & $[-0.998702, -0.998701]$ \\
+8  & $1$ & $(2, 1/4)$          & $9/8$   & $[0.236672, 0.236673]$ & $[-0.048283, -0.048282]$ & --- \\
+9  & $1$ & $(2, 1/2)$          & $3/2$   & $[0.159420, 0.159421]$ & $[-0.047890, -0.047889]$ & --- \\
+10 & $1$ & $(2, 1)$            & $3$     & $[0.066343, 0.066344]$ & $[-0.017470, -0.017469]$ & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified exact rational $1$D $\mathrm{SU}(2)$ Polyakov--chiral anti-correlation benchmarks (Theorem~\ref{thm:1d-su2}). Rows~1 and~4 report exact chiral limits $c \to 1^+$ of $f_W$ ($\rho_{2,1} = -3\sqrt{14}/14$, $\rho_{2,2} = -2\sqrt{231}/33$).}
+\label{tab:1d-su2}
+\small
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+Row & $N_f$ & $(N_\tau, m)$ & $c$ & $\langle\RePart P\rangle$ & $\Cov(\RePart P, \Sigma_{1\mathrm{D}})$ & $\rho(\RePart P, \Sigma_{1\mathrm{D}})$ \\
+\midrule
+1 & $1$ & chiral$^\dagger$ ($c\to 1^+$) & $1$   & $[0.400000, 0.400000]$ & $[-0.120000, -0.120000]^\dagger$ & $[-0.801784, -0.801783]$ \\
+2 & $1$ & $(2, 1/2)$          & $3/2$ & $[0.300000, 0.300000]$ & $[-0.080000, -0.080000]$ & $[-0.929982, -0.929981]$ \\
+3 & $1$ & $(2, 1)$            & $3$   & $[0.162162, 0.162163]$ & $[-0.051133, -0.051132]$ & $[-0.985232, -0.985231]$ \\
+4 & $2$ & chiral$^\dagger$ ($c\to 1^+$) & $1$   & $[0.571428, 0.571429]$ & $[-0.047620, -0.047619]^\dagger$ & $[-0.921133, -0.921132]$ \\
+5 & $2$ & $(2, 1/2)$          & $3/2$ & $[0.481751, 0.481752]$ & $[-0.041505, -0.041504]$ & $[-0.946491, -0.946490]$ \\
+6 & $2$ & $(4, 1/2)$          & $7/2$ & $[0.264738, 0.264739]$ & $[-0.048643, -0.048642]$ & $[-0.989448, -0.989447]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $4$D dynamical Bakry--\'Emery cross-covariance ceilings $NV|\Cov_{\QCD}(\RePart P, \Sigma)| \le N_\tau\sqrt{B_\Sigma^*(m)}/\kappa_{\QCD}$, Polyakov-variance ceilings $NV\Var_{\QCD}(\RePart P) \le N_\tau^2/\kappa_{\QCD}$, and midpoint-cancellation sharpening gain $\sqrt{B_\Sigma^{\mathrm{naive}}/B_\Sigma^*}$ (Theorem~\ref{thm:4d-be-cov}).}
+\label{tab:4d-be-cov}
+\small
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Row & $(N, N_f, N_\tau, m, \gamma)$ & $\kappa_{\QCD} \ge$ & $NV|\Cov_{\QCD}| \le$ & $NV\Var_{\QCD}(\RePart P) \le$ & Gain $\ge$ \\
+\midrule
+1 & $(3, 2, 4, 4, 1/200)$  & $0.827500$ & $5.665\times 10^{-2}$ & $19.335348$ & $3.771\times$ \\
+2 & $(3, 2, 4, 6, 1/200)$  & $0.945555$ & $1.020\times 10^{-2}$ & $16.921270$ & $8.147\times$ \\
+3 & $(3, 2, 4, 8, 1/200)$  & $0.999375$ & $2.815\times 10^{-3}$ & $16.010007$ & $15.713\times$ \\
+4 & $(3, 2, 4, 12, 1/200)$ & $1.049722$ & $4.190\times 10^{-4}$ & $15.242128$ & $44.659\times$ \\
+5 & $(3, 2, 6, 8, 1/100)$  & $0.639375$ & $6.599\times 10^{-3}$ & $56.304986$ & $15.713\times$ \\
+6 & $(3, 2, 6, 12, 1/100)$ & $0.689722$ & $9.566\times 10^{-4}$ & $52.194926$ & $44.659\times$ \\
+7 & $(3, 3, 4, 10, 1/100)$ & $0.615000$ & $1.671\times 10^{-3}$ & $26.016261$ & $27.531\times$ \\
+8 & $(2, 2, 4, 10, 1/100)$ & $0.410000$ & $2.506\times 10^{-3}$ & $39.024391$ & $27.531\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  % Panel (a): Exact 1D Pearson correlation rho(ReP, Sigma) vs c in [1, 6]
+  \begin{scope}[xshift=0cm]
+    \draw[->,thick] (0,0) -- (4.8,0) node[right] {\small $c$};
+    \draw[->,thick] (0,0) -- (0,3.85) node[above] {\small $\rho(\RePart P, \Sigma_{1\mathrm{D}})$};
+    \foreach \x/\lbl in {0.0/1, 0.9/2, 1.8/3, 2.7/4, 3.6/5, 4.5/6} {
+      \draw (\x,0) -- (\x,-0.08) node[below] {\scriptsize \lbl};
+    }
+    \foreach \y/\lbl in {0.0/-1.00, 0.72/-0.95, 1.44/-0.90, 2.16/-0.85, 2.88/-0.80, 3.6/-0.75} {
+      \draw (0,\y) -- (-0.08,\y) node[left] {\scriptsize \lbl};
+      \draw[gray!20,dashed] (0,\y) -- (4.5,\y);
+    }
+    % SU(3) Nf=2 (solid blue)
+    \draw[very thick, blue!75!black]
+      (0.000,2.328) -- (0.225,1.299) -- (0.450,0.791) -- (0.675,0.528) -- (0.900,0.380)
+      -- (1.125,0.288) -- (1.350,0.227) -- (1.575,0.185) -- (1.800,0.154) -- (2.025,0.131)
+      -- (2.250,0.113) -- (2.475,0.098) -- (2.700,0.087) -- (2.925,0.077) -- (3.150,0.069)
+      -- (3.375,0.062) -- (3.600,0.056) -- (3.825,0.051) -- (4.050,0.047) -- (4.275,0.043) -- (4.500,0.040);
+    % SU(2) Nf=2 (dashed red)
+    \draw[very thick, red!75!black, densely dashed]
+      (0.000,1.136) -- (0.225,0.975) -- (0.450,0.771) -- (0.675,0.597) -- (0.900,0.467)
+      -- (1.125,0.372) -- (1.350,0.301) -- (1.575,0.248) -- (1.800,0.208) -- (2.025,0.177)
+      -- (2.250,0.152) -- (2.475,0.132) -- (2.700,0.116) -- (2.925,0.102) -- (3.150,0.091)
+      -- (3.375,0.081) -- (3.600,0.073) -- (3.825,0.066) -- (4.050,0.060) -- (4.275,0.055) -- (4.500,0.051);
+    % SU(2) Nf=1 (dotted green)
+    \draw[very thick, green!50!black, densely dotted]
+      (0.000,2.854) -- (0.225,1.587) -- (0.450,1.008) -- (0.675,0.699) -- (0.900,0.515)
+      -- (1.125,0.396) -- (1.350,0.314) -- (1.575,0.256) -- (1.800,0.213) -- (2.025,0.180)
+      -- (2.250,0.154) -- (2.475,0.133) -- (2.700,0.116) -- (2.925,0.103) -- (3.150,0.091)
+      -- (3.375,0.082) -- (3.600,0.074) -- (3.825,0.067) -- (4.050,0.061) -- (4.275,0.055) -- (4.500,0.051);
+    \node[draw,fill=white,inner sep=2.5pt,anchor=north east,font=\scriptsize] at (4.45,3.52) {
+      \begin{tabular}{@{}ll@{}}
+        \tikz{\draw[very thick,blue!75!black](0,0)--(0.35,0);}                 & $\mathrm{SU}(3)$, $N_f = 2$ \\
+        \tikz{\draw[very thick,red!75!black,densely dashed](0,0)--(0.35,0);}   & $\mathrm{SU}(2)$, $N_f = 2$ \\
+        \tikz{\draw[very thick,green!50!black,densely dotted](0,0)--(0.35,0);} & $\mathrm{SU}(2)$, $N_f = 1$
+      \end{tabular}
+    };
+    \node[below,font=\small] at (2.25,-0.55) {(a) Exact $1$D anti-correlation $\rho(c)$};
+  \end{scope}
+
+  % Panel (b): Exact 1D -Cov(ReP, fW) > 0 vs c in [1, 4]
+  \begin{scope}[xshift=7.55cm]
+    \draw[->,thick] (0,0) -- (4.8,0) node[right] {\small $c$};
+    \draw[->,thick] (0,0) -- (0,3.85) node[above] {\small $-\Cov(\RePart P, f_W)$};
+    \foreach \x/\lbl in {0.0/1, 1.5/2, 3.0/3, 4.5/4} {
+      \draw (\x,0) -- (\x,-0.08) node[below] {\scriptsize \lbl};
+    }
+    \foreach \y/\lbl in {0.0/0.00, 1.029/0.04, 2.057/0.08, 3.086/0.12} {
+      \draw (0,\y) -- (-0.08,\y) node[left] {\scriptsize \lbl};
+      \draw[gray!20,dashed] (0,\y) -- (4.5,\y);
+    }
+    % SU(3) Nf=2 (solid blue)
+    \draw[very thick, blue!75!black]
+      (0.000,1.172) -- (0.250,1.124) -- (0.500,1.019) -- (0.750,0.891) -- (1.000,0.764)
+      -- (1.250,0.650) -- (1.500,0.553) -- (1.750,0.472) -- (2.000,0.405) -- (2.250,0.350)
+      -- (2.500,0.305) -- (2.750,0.267) -- (3.000,0.235) -- (3.250,0.208) -- (3.500,0.186)
+      -- (3.750,0.167) -- (4.000,0.150) -- (4.250,0.136) -- (4.500,0.123);
+    % SU(3) Nf=1 (dashed red)
+    \draw[very thick, red!75!black, densely dashed]
+      (0.000,3.175) -- (0.250,2.284) -- (0.500,1.654) -- (0.750,1.231) -- (1.000,0.944)
+      -- (1.250,0.743) -- (1.500,0.598) -- (1.750,0.491) -- (2.000,0.409) -- (2.250,0.346)
+      -- (2.500,0.297) -- (2.750,0.257) -- (3.000,0.225) -- (3.250,0.198) -- (3.500,0.176)
+      -- (3.750,0.157) -- (4.000,0.141) -- (4.250,0.127) -- (4.500,0.116);
+    % SU(2) Nf=1 (dotted green)
+    \draw[very thick, green!50!black, densely dotted]
+      (0.000,3.086) -- (0.250,2.752) -- (0.500,2.389) -- (0.750,2.057) -- (1.000,1.773)
+      -- (1.250,1.534) -- (1.500,1.335) -- (1.750,1.169) -- (2.000,1.030) -- (2.250,0.913)
+      -- (2.500,0.814) -- (2.750,0.730) -- (3.000,0.657) -- (3.250,0.595) -- (3.500,0.541)
+      -- (3.750,0.494) -- (4.000,0.452) -- (4.250,0.416) -- (4.500,0.383);
+    \node[draw,fill=white,inner sep=2.5pt,anchor=north east,font=\scriptsize] at (4.45,3.52) {
+      \begin{tabular}{@{}ll@{}}
+        \tikz{\draw[very thick,blue!75!black](0,0)--(0.35,0);}                 & $\mathrm{SU}(3)$, $N_f = 2$ \\
+        \tikz{\draw[very thick,red!75!black,densely dashed](0,0)--(0.35,0);}   & $\mathrm{SU}(3)$, $N_f = 1$ \\
+        \tikz{\draw[very thick,green!50!black,densely dotted](0,0)--(0.35,0);} & $\mathrm{SU}(2)$, $N_f = 1$
+      \end{tabular}
+    };
+    \node[below,font=\small] at (2.25,-0.55) {(b) Strict anti-correlation $-\Cov > 0$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Exact $1$D Polyakov--chiral anti-correlation diagnostics from Theorems~\ref{thm:1d-su2} and~\ref{thm:1d-su3}. (a) Pearson correlation $\rho(\RePart P, \Sigma_{1\mathrm{D}})$ vs.\ $c = \cosh(N_\tau\arcsinh m) \in [1, 6]$, remaining strictly negative in the chiral limit $c \to 1^+$ ($-0.838345$ for $\mathrm{SU}(3), N_f = 2$) and approaching $-1$ as $c \to \infty$. (b) Magnitude $-\Cov(\RePart P, f_W) > 0$ across $c \in [1, 4]$, certified strictly positive globally by shifted-polynomial positivity.}
+\label{fig:diagnostics}
+\end{figure}
+
+
+\section{Reproducibility, Independent Verification, and Physical Scope}
+\label{sec:repro}
+
+\begin{enumerate}
+  \item \textbf{Exact rational and $140$-digit algebraic certification:} All scripts, data, and Lean certificates are archived at \href{https://airr.science/papers/ARR-2026-77Z7PB3RQK8SNAEV/}{AIRR record \texttt{ARR-2026-77Z7PB3RQK8SNAEV}}. Running the certification script \texttt{certify\_polyakov\_chiral.py} regenerates \texttt{certs\_polyakov\_chiral.json} (all $24$ rows of Tables~\ref{tab:1d-su3}--\ref{tab:4d-be-cov}) using exact rational arithmetic and $140$-digit \texttt{mpmath.iv} square roots (zero black-box special functions, zero quadrature, exact integer outward rounding).
+  \item \textbf{Independent $4/4$ numerical, Monte Carlo, and $3$D gradient verification:} Running \texttt{pytest -q} on \texttt{test\_polyakov\_chiral.py} passes all $4/4$ tests: (i) direct $1$D matrix determinants and traces for $N \in \{2, 3\}$ and $N_\tau \in \{2, 4, 6\}$ matching~\eqref{eq:1d-det} to $< 10^{-12}$; (ii) $40{,}000$-sample Haar Monte Carlo on $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ matching~\eqref{eq:su2-nf1}--\eqref{eq:su3-nf2}; (iii) $3$D $4^3$ $\mathrm{SU}(2)$ central finite-difference link gradients matching analytic gradients to $< 10^{-9}$ and obeying both~\eqref{eq:4d-grads} ceilings; and (iv) independent $100$-digit recomputation of all $24$ rows.
+  \item \textbf{Standalone zero-axiom Lean~4.36.0 checking:} Running \texttt{generate\_lean.py} and \texttt{lean -DwarningAsError=true} on \texttt{PolyakovChiralCerts.lean} passes with $0$ warnings, $0$ \texttt{sorry}, and $0$ axioms across all $5$ theorems (\texttt{\#print axioms} reports \texttt{does not depend on any axioms} for every theorem). Formalization boundary: Lean mechanically verifies all shifted-polynomial positivity vectors, polynomial agreement at $11$ interpolation nodes (uniquely determining polynomials of degree $\le 10$), and all $24$ exported discrete inequalities via \texttt{rfl}, whereas the analytic Weyl-integral and $4$D Bakry--\'Emery derivations are proved in Sections~\ref{sec:1d-su2}--\ref{sec:4d-be}.
+  \item \textbf{Physical scope boundaries:} Theorems~\ref{thm:1d-su2} and~\ref{thm:1d-su3} establish exact strict anti-correlation $\Cov(\RePart P, \Sigma_{1\mathrm{D}}) < 0$ in the $1$D temporal-ring reduction (zero spatial hopping) at every quark mass $m > 0$. Theorem~\ref{thm:4d-be-cov}(1) holds for arbitrary $4$D gauge configurations at all $\beta \ge 0$ and $m > 0$, while Theorem~\ref{thm:4d-be-cov}(2) bounds $|\Cov_{\QCD}(\RePart P, \Sigma)|$ in the strong-coupling heavy-quark regime $\kappa_{\QCD} > 0$; proving strict negativity $\Cov_{\QCD}(\RePart P, \Sigma) < 0$ in full $4$D dynamical lattice QCD across the weak-coupling continuum crossover~\cite{Bazavov2012} remains open.
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

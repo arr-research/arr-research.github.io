@@ -1,0 +1,428 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Ric}{Ric}
+\DeclareMathOperator{\Hess}{Hess}
+\DeclareMathOperator{\arcsinh}{arcsinh}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\dist}{dist}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\QCD}{\mathrm{QCD}}
+
+\title[Finite-Temperature Spatial Screening Mass Bounds]{Exact Non-Perturbative Bounds for Finite-Temperature Spatial Screening Correlators and Thermal Screening Masses in Lattice QCD: Non-Vanishing Chiral-Limit Matsubara Floor, $\mathbb{Z}_N$ Center-Sector Splitting, and $4\arcsinh(m)$ Bakry--\'Emery Concentration}
+
+\author{Llu\'is Eriksson}
+\address{Independent Researcher, \"Ostersund, Sweden}
+\email{editor@airr.science}
+\urladdr{https://airr.science/papers/ARR-2026-0QGVEMW0D78A8B2M/}
+\date{December 1, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish three cluster-expansion-free non-perturbative theorems for finite-temperature spatial pion screening correlators $C_\pi^{\mathrm{scr}}(z; U) := \frac{1}{NV}\sum_{s=0}^{N_z-1}\Tr(\Pi_{s+z} G(U) \Pi_s G(U)^\dagger)$ and thermal screening masses in $\mathrm{SU}(N)$ lattice QCD ($N \ge 2$) with unrooted staggered quarks on $D$-dimensional even periodic-spatial / anti-periodic-temporal tori $\Lambda = \mathbb{T}_{N_\perp}^{D-2}\times\mathbb{T}_{N_z}\times\mathbb{T}_{N_\tau}$ ($D \ge 2$, $T = 1/N_\tau$).
+First, for arbitrary static non-Abelian spatial gauge backgrounds $U_{\mathrm{sp}} \in \mathrm{SU}(N)^{|E_{\mathrm{sp}}|}$ paired with any uniform $\mathbb{Z}_N$ center-sector temporal Polyakov loop $W = e^{2\pi i q / N} I_N$ ($q \in \{0, \dots, N-1\}$), an exact site-diagonal unitary chiral rotation $U_k = \exp(\frac{i}{2}\phi_k\,\epsilon_{\mathrm{sp}})$ converts the complex Matsubara frequency $m \pm i\omega_k$ into the real effective mass $m_{\mathrm{eff},k} = \sqrt{m^2 + \omega_k^2}$, yielding an exact non-vanishing spatial Combes--Thomas screening-mass floor $M_\pi^{\mathrm{scr}}(U; m) \ge 2\arcsinh\sqrt{m^2 + \omega_{\min}^2(q; N_\tau)}$ that survives identically in the exact chiral limit $m = 0$ at every spatial gauge coupling.
+In $\mathrm{SU}(3)$, this separates the deconfined trivial center ($q = 0$, $\omega_{\min} = \sin(\pi/N_\tau) \sim \pi T$, screening floor $\sim 2\pi T$) from the non-trivial $\mathbb{Z}_3$ center sectors ($q = \pm 1$, $\omega_{\min} = \sin(\pi/(3 N_\tau))$, screening floor $\sim \frac{2\pi}{3} T$) by a certified factor approaching $3$ as $N_\tau \to \infty$.
+Second, on $2$D and $3$D free staggered tori with $N_z \equiv 0 \pmod 4$, exact Chebyshev rational propagators yield closed-form rational numbers for $C_\pi^{\mathrm{scr}}(z)$ even at $m = 0$, certifying exact chiral-limit effective screening masses above the Matsubara floor for both trivial and $\mathbb{Z}_3$ center sectors.
+Third, in $4$D dynamical Bakry--\'Emery lattice QCD ($\kappa_{\QCD}(N, N_f, m, \gamma) > 0$), spatial Combes--Thomas block slicing and an exact finite-torus slice-sum bound on $\mathbb{T}_{N_z}$ yield a purely algebraic, volume-independent $4\arcsinh(m)$ variance and Herbst concentration bound for $C_\pi^{\mathrm{scr}}(z; U)$ sharpening the naive $O(m^{-6})$ Bakry--\'Emery bound by $> 1.767\times 10^{11}\times$ at $(m, z) = (4, 6)$ and $> 9.895\times 10^{14}\times$ at $(m, z) = (6, 6)$.
+All $24$ benchmark rows are certified in exact rational and true $140$-digit purely algebraic interval arithmetic (zero black-box special functions, zero quadrature), independently verified by $4/4$ numerical and $3$D non-Abelian tests, and checked as discrete inequalities in standalone zero-axiom Lean~4.36.0.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Contributions}
+\label{sec:intro}
+
+In finite-temperature Quantum Chromodynamics, spatial correlation functions of hadronic currents at Euclidean separation $z$ along a spatial axis decay exponentially with thermal screening masses $M^{\mathrm{scr}}(T)$~\cite{DeTarKogut1987,EletskyIoffe1988,LaineVepsalainen2004,Bazavov2019}.
+In the high-temperature deconfined phase, anti-periodic fermionic temporal boundary conditions shift the lowest Matsubara frequency to $\omega_0 = \pi T$, driving the pseudoscalar (pion) screening mass toward $2\pi T$ even in the chiral limit $m \to 0^+$; in contrast, non-trivial $\mathbb{Z}_3$ Polyakov-loop center phases shift the effective Matsubara frequency down to $\frac{\pi}{3} T$ and dramatically soften spatial screening.
+
+This paper establishes three cluster-expansion-free non-perturbative theorems governing finite-temperature spatial screening correlators for unrooted staggered quarks:
+\begin{itemize}
+  \item \textbf{Theorem~\ref{thm:matsubara} (Non-vanishing chiral-limit Matsubara Combes--Thomas floor and $\mathbb{Z}_N$ center-sector splitting):} For any static non-Abelian spatial gauge background $U_{\mathrm{sp}} \in \mathrm{SU}(N)^{|E_{\mathrm{sp}}|}$ and uniform $\mathbb{Z}_N$ center Polyakov loop $W = e^{2\pi i q / N} I_N$, an exact site-diagonal unitary chiral rotation $U_k = \exp(\frac{i}{2}\phi_k\,\epsilon_{\mathrm{sp}})$ proves $0 \le C_\pi^{\mathrm{scr}}(z; U) \le e^{-2\alpha d(z)}(m_{\mathrm{eff}} - \sinh\alpha)^{-2}$ for $m_{\mathrm{eff}} := \sqrt{m^2 + \omega_{\min}^2(q; N_\tau)} > 0$, every $m \ge 0$ (including $m = 0$), and every $\alpha \in [0, \arcsinh m_{\mathrm{eff}})$. For $\mathrm{SU}(3)$, this rigorously establishes the $\sim 3\times$ screening-mass splitting between the trivial center ($q = 0$) and $\mathbb{Z}_3$ center sectors ($q = \pm 1$), while for general non-static $4$D gauge fields at $m > 0$ we obtain the universal all-coupling decay $2\arcsinh(m)$.
+  \item \textbf{Theorem~\ref{thm:cheb-scr} (Exact rational $2$D and $3$D Chebyshev screening propagators at $m = 0$ and $m > 0$):} On $N_z \equiv 0 \pmod 4$ staggered tori ($K = N_z/4$), exact Chebyshev rational propagators $A_K(j; a) = \frac{T_{|K - j|}(1 + 2a)}{2a(1 + a) U_{K - 1}(1 + 2a)}$ yield closed-form rational numbers for $C_\pi^{\mathrm{scr}}(z)$ in $2$D and $3$D even at $m = 0$ for both trivial and $\mathbb{Z}_3$ center sectors.
+  \item \textbf{Theorem~\ref{thm:4d-be-scr} (Volume-independent $4\arcsinh(m)$ $4$D Bakry--\'Emery spatial screening concentration):} In $4$D dynamical lattice QCD with $\kappa_{\QCD}(N, N_f, m, \gamma) > 0$~\cite{BakryEmery1985,BakryGentilLedoux2014}, Combes--Thomas block slicing~\cite{CombesThomas1973} and an exact finite-torus slice-sum bound on $\mathbb{T}_{N_z}$ yield the purely algebraic, volume-independent gradient ceiling $B_{\mathrm{scr}}(m, z; s) := \frac{2(1 + 2 E^2)(2 d(z) + r/s)^2}{(m - s)^6 E^{4 d(z)}}$ ($r = \sqrt{1 + s^2}$, $E = r + s$), sharpening the naive $O(m^{-6})$ variance bound by $> 1.767\times 10^{11}\times$ at $(4, 6)$ and $> 9.895\times 10^{14}\times$ at $(6, 6)$ alongside Herbst sub-Gaussian concentration.
+\end{itemize}
+
+
+\section{Lattice Setup, Unitary Chiral Rotation, and Matsubara Screening Floor}
+\label{sec:matsubara}
+
+Let $\Lambda := \mathbb{T}_{N_\perp}^{D-2}\times\mathbb{T}_{N_z}\times\mathbb{T}_{N_\tau}$ ($D \ge 2$, $N_\perp, N_z, N_\tau \ge 2$ even; $V_\perp := N_\perp^{D-2} N_\tau$ with $N_\perp^{0} := 1$ for $D = 2$, $V := N_z V_\perp$, $|E| = DV$) carry gauge links $U_e \in \mathrm{SU}(N)$ ($N \ge 2$).
+Index coordinates as $x = (x_\perp, x_z, x_D)$ where $x_z \in \mathbb{Z}/N_z\mathbb{Z}$ is the screening axis and $x_D \in \mathbb{Z}/N_\tau\mathbb{Z}$ is Euclidean time ($T = 1/N_\tau$).
+The staggered Dirac operator~\cite{Wilson1974,KogutSusskind1975} is $D_{\mathrm{st}}(U; m) := m I + D_{\mathrm{hop}}(U)$ with $D_{\mathrm{hop}}(U) := D_{\mathrm{sp}}(U) + D_D(U)$, where $D_{\mathrm{sp}} := \frac{1}{2}\sum_{\mu=1}^{D-1}(T_\mu - T_\mu^\dagger)$ has periodic spatial BC and $D_D := \frac{1}{2}(T_D - T_D^\dagger)$ has anti-periodic temporal BC $\sigma_D(x) := (-1)^{\delta_{x_D, N_\tau - 1}}$ and staggered sign $\eta_D(x) = (-1)^{\sum_{\mu=1}^{D-1} x_\mu} =: \epsilon_{\mathrm{sp}}(x)$ (the $(D-1)$-dimensional spatial site parity).
+Here $D_z := \frac{1}{2}(T_z - T_z^\dagger)$ denotes the hopping operator along the screening axis $x_z$.
+Let $\Pi_s$ ($s \in \mathbb{Z}/N_z\mathbb{Z}$) be the orthogonal projector onto the spatial hyperplane $\{x \in \Lambda : x_z = s\}$, let $d(z) := \min(z \bmod N_z,\, N_z - (z \bmod N_z)) \in \{0, \dots, N_z/2\}$, and define the torus distance $\dist(r, s) := d(r - s)$ for $r, s \in \mathbb{Z}/N_z\mathbb{Z}$.
+Whenever $D_{\mathrm{st}}(U; m)$ is invertible ($G := D_{\mathrm{st}}^{-1}$), define the spatial-slice local pion screening correlator at separation $z$:
+\begin{equation}\label{eq:cscr-def}
+  C_\pi^{\mathrm{scr}}(z; U)
+  := \frac{1}{NV}\sum_{s=0}^{N_z - 1}\Tr\bigl(\Pi_{s+z}\, G(U; m)\, \Pi_s\, G(U; m)^\dagger\bigr)
+  = \frac{1}{NV}\sum_{x \in \Lambda}\sum_{y : y_z = x_z + z} \bigl\|G(U; y, x)\bigr\|_{\HS}^2 \ge 0.
+\end{equation}
+For any family of gauge backgrounds $U$ defined on even tori with fixed $(N_\perp, N_\tau)$ and screening length $N_z \to \infty$, we define the asymptotic Combes--Thomas spatial screening mass as the optimal uniform exponential decay rate
+\[
+  M_\pi^{\mathrm{scr}}(U; m) := \sup\Bigl\{\mu \ge 0 : \sup_{N_z \text{ even}}\,\sup_{0 \le z \le N_z/2} e^{\mu d(z)}\, C_\pi^{\mathrm{scr}}(z; U) < \infty\Bigr\}.
+\]
+For any integer $q \in \{0, \dots, N-1\}$ (writing $q = -1$ for $q \equiv N - 1 \pmod N$, e.g.\ $q = \pm 1 \in \{1, 2\} \pmod 3$ in $\mathrm{SU}(3)$), define the $\mathbb{Z}_N$ center-sector Matsubara frequency floor
+\begin{equation}\label{eq:omega-min}
+  \omega_{\min}(q; N_\tau)
+  := \min_{0 \le k < N_\tau} \left|\sin\frac{\pi(2k + 1) + 2\pi q / N}{N_\tau}\right|.
+\end{equation}
+Notice that a bona fide $\mathrm{SU}(N)$ temporal configuration $U_D(x_\perp, x_z, x_D) = I_N$ for $x_D < N_\tau - 1$ and $U_D(x_\perp, x_z, N_\tau - 1) = e^{2\pi i q / N} I_N \in \mathrm{SU}(N)$ (which has Polyakov loop $W = e^{2\pi i q / N} I_N$) is mapped by the site-diagonal $\mathrm{U}(1)$ gauge transformation $g(x) := e^{-2\pi i q x_D / (N N_\tau)} I_N$ to the uniform temporal background $\tilde{U}_D(x) \equiv e^{2\pi i q / (N N_\tau)} I_N$ without changing any spatial link $U_{\mathrm{sp}}$, any plaquette, any operator norm, or $C_\pi^{\mathrm{scr}}(z; U)$.
+
+\begin{theorem}[Non-vanishing chiral-limit Matsubara Combes--Thomas floor and $\mathbb{Z}_N$ center splitting]
+\label{thm:matsubara}
+Let $D \ge 2$, $N \ge 2$, and $N_\perp, N_z, N_\tau \ge 2$ even.
+\begin{enumerate}
+  \item \emph{(Exact static non-Abelian chiral-limit Matsubara screening floor.)} Let $U = (U_{\mathrm{sp}}, W)$ be any static $\mathrm{SU}(N)$ gauge configuration with arbitrary $x_D$-independent spatial links $U_\mu(x) = U_\mu(x_\perp, x_z) \in \mathrm{SU}(N)$ ($\mu < D$) and temporal Polyakov loop $W = e^{2\pi i q / N} I_N$ (equivalently, via $g(x) = e^{-2\pi i q x_D / (N N_\tau)} I_N$, uniform links $\tilde{U}_D(x) \equiv e^{2\pi i q / (N N_\tau)} I_N$). For every $m \ge 0$ such that $m_{\mathrm{eff}} := \sqrt{m^2 + \omega_{\min}(q; N_\tau)^2} > 0$, $D_{\mathrm{st}}(U; m)$ is invertible even at $m = 0$, and for every $\alpha \in [0, \arcsinh m_{\mathrm{eff}})$ and every separation $z$,
+  \begin{equation}\label{eq:ct-static}
+    \bigl\|W_\alpha G(U; m) W_\alpha^{-1}\bigr\|_{\op} \le \frac{1}{m_{\mathrm{eff}} - \sinh\alpha},
+    \qquad
+    0 \le C_\pi^{\mathrm{scr}}(z; U) \le \frac{e^{-2\alpha d(z)}}{\bigl(m_{\mathrm{eff}} - \sinh\alpha\bigr)^2},
+  \end{equation}
+  where $W_\alpha(x) := e^{\alpha \dist(x_z, s_0)}$ for any fixed $s_0$. Hence the spatial screening mass obeys the non-vanishing chiral-limit floor $M_\pi^{\mathrm{scr}}(U; m) \ge 2\arcsinh\sqrt{m^2 + \omega_{\min}(q; N_\tau)^2}$ uniformly over all static non-Abelian $U_{\mathrm{sp}}$.
+  \item \emph{($\mathrm{SU}(3)$ center-sector splitting.)} For $N = 3$ and every even $N_\tau \ge 2$,
+  \begin{equation}\label{eq:su3-split}
+    \omega_{\min}(0; N_\tau) = \sin\!\left(\frac{\pi}{N_\tau}\right),
+    \qquad
+    \omega_{\min}(\pm 1; N_\tau) = \sin\!\left(\frac{\pi}{3 N_\tau}\right),
+    \qquad
+    \lim_{N_\tau \to \infty}\frac{2\arcsinh\omega_{\min}(0; N_\tau)}{2\arcsinh\omega_{\min}(\pm 1; N_\tau)} = 3.
+  \end{equation}
+  \item \emph{(Universal all-coupling $4$D spatial Combes--Thomas bound for general non-static $U$.)} For every (not necessarily static) gauge field $U \in \mathrm{SU}(N)^{|E|}$, every $m > 0$, every $\alpha \in [0, \arcsinh m)$, and every $s, r \in \mathbb{Z}/N_z\mathbb{Z}$,
+  \begin{equation}\label{eq:ct-general}
+    \bigl\|\Pi_r\, G(U; m)\, \Pi_s\bigr\|_{\op} \le \frac{e^{-\alpha \dist(r, s)}}{m - \sinh\alpha},
+    \qquad
+    0 \le C_\pi^{\mathrm{scr}}(z; U) \le \frac{e^{-2\alpha d(z)}}{(m - \sinh\alpha)^2}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}
+Strict positivity $C_\pi^{\mathrm{scr}}(z; U) > 0$ fails in general under the hypotheses of Theorem~\ref{thm:matsubara}: on $N_z = 2$ with $U \equiv I_N$, $D_z \equiv 0$ gives $C_\pi^{\mathrm{scr}}(1; I_N) = 0$; similarly, on $N_z = 4K$ in $\mathrm{SU}(2)$ with a single spatial $\mathbb{Z}_2$ center twist $U_z(\cdot, N_z - 1) = -I_2$, anti-periodic spatial momentum quantization causes exact destructive interference between $\pm z$ paths at $z = N_z/2$, giving $C_\pi^{\mathrm{scr}}(N_z/2; U) = 0$. On free periodic $N_z = 4K$ tori (Theorem~\ref{thm:cheb-scr}), $C_\pi^{\mathrm{scr}}(z) > 0$ holds strictly for every $0 \le z \le N_z/2$ (and strictly for all $0 \le z < N_z/2$ at $z$ odd since $A_K(j; a)$ is strictly decreasing in $j$).
+\end{remark}
+
+\begin{proof}
+(1) Applying the $\mathrm{U}(1)$ gauge transformation $g(x) = e^{-2\pi i q x_D / (N N_\tau)} I_N$ replaces the temporal links by the color-scalar uniform links $\tilde{U}_D \equiv e^{2\pi i q / (N N_\tau)} I_N$ without altering $U_{\mathrm{sp}}$, operator norms, or $C_\pi^{\mathrm{scr}}(z; U)$.
+Because $U_{\mathrm{sp}}$ is independent of $x_D$ and $\tilde{U}_D$ is scalar in color, the temporal Fourier transform $\psi(x_\perp, x_z, x_D) = N_\tau^{-1/2}\sum_{k=0}^{N_\tau - 1} e^{i p_k x_D}\hat\psi_k(x_\perp, x_z)$ with $p_k := \frac{\pi(2k + 1)}{N_\tau}$ block-diagonalizes $D_{\mathrm{st}}(U; m)$ into $N_\tau$ independent spatial blocks.
+On block $k$, $T_D$ acts as $\epsilon_{\mathrm{sp}}(x) e^{i\theta_k}$ with $\theta_k := p_k + \frac{2\pi q}{N N_\tau}$, so $D_D = i\omega_k\,\epsilon_{\mathrm{sp}}$ where $\omega_k := \sin\theta_k \in \mathbb{R}$ satisfies $|\omega_k| \ge \omega_{\min}(q; N_\tau)$.
+Decomposing the spatial Hilbert space into $\epsilon_{\mathrm{sp}} = +1$ and $\epsilon_{\mathrm{sp}} = -1$ subspaces (since $\epsilon_{\mathrm{sp}} D_{\mathrm{sp}}\epsilon_{\mathrm{sp}} = -D_{\mathrm{sp}}$ and $W_\alpha$ commutes with $\epsilon_{\mathrm{sp}}$), the boosted operator $D_{\alpha, k} := W_\alpha(m I + i\omega_k\epsilon_{\mathrm{sp}} + D_{\mathrm{sp}})W_\alpha^{-1}$ takes the $2\times 2$ block form
+\[
+  D_{\alpha, k} = \begin{pmatrix} (m + i\omega_k) I & A_\alpha \\ B_\alpha & (m - i\omega_k) I \end{pmatrix},
+  \qquad
+  D_{\mathrm{sp}, \alpha} = \begin{pmatrix} 0 & A_\alpha \\ B_\alpha & 0 \end{pmatrix}.
+\]
+Let $m_{\mathrm{eff},k} := \sqrt{m^2 + \omega_k^2} \ge m_{\mathrm{eff}} > 0$ and define $\phi_k \in (-\pi, \pi]$ by $e^{i\phi_k} = \frac{m - i\omega_k}{m_{\mathrm{eff},k}}$ (so $e^{i\phi_k}(m + i\omega_k) = e^{-i\phi_k}(m - i\omega_k) = m_{\mathrm{eff},k}$).
+Define the site-diagonal unitary matrix
+\[
+  U_k := \exp\!\left(\tfrac{i}{2}\phi_k\,\epsilon_{\mathrm{sp}}\right) = \operatorname{diag}\bigl(e^{i\phi_k/2} I,\, e^{-i\phi_k/2} I\bigr).
+\]
+Direct $2\times 2$ block multiplication (using $e^{i\phi_k/2} A_\alpha e^{-i\phi_k/2} = A_\alpha$ and $e^{-i\phi_k/2} B_\alpha e^{i\phi_k/2} = B_\alpha$) yields the exact unitary equivalence
+\begin{equation}\label{eq:chiral-rot}
+  U_k\, D_{\alpha, k}\, U_k = m_{\mathrm{eff}, k} I + D_{\mathrm{sp}, \alpha}.
+\end{equation}
+On the even circle $\mathbb{T}_{N_z}$, $\Delta_+(x_z) := \dist(x_z, s_0) - \dist(x_z + 1, s_0) \in \{-1, +1\}$ everywhere, so $W_\alpha D_z W_\alpha^{-1} = (\cosh\alpha) D_z + (\sinh\alpha)\mathcal{N}_z$ with $\mathcal{N}_z := \frac{1}{2}(\Delta_+ T_z + T_z^\dagger \Delta_+)$ obeying $\|\mathcal{N}_z\|_{\op} \le 1$.
+Writing $D_{\mathrm{sp}, \alpha} = D_{\mathrm{sp}} + (\cosh\alpha - 1) D_z + (\sinh\alpha)\mathcal{N}_z$, the first two terms are anti-Hermitian while $\|\mathcal{N}_z\|_{\op} \le 1$, so the Hermitian part satisfies $\frac{1}{2}(U_k D_{\alpha, k} U_k + (U_k D_{\alpha, k} U_k)^\dagger) \succeq (m_{\mathrm{eff}, k} - \sinh\alpha) I \succeq (m_{\mathrm{eff}} - \sinh\alpha) I$.
+Since $U_k$ is unitary, $\|D_{\alpha, k}^{-1}\|_{\op} \le (m_{\mathrm{eff}} - \sinh\alpha)^{-1}$ for every $k$, proving the first bound in~\eqref{eq:ct-static}.
+Applying $W_\alpha G W_\alpha^{-1}$ (centered at $s_0 = x_z$) to each basis vector $e_{x, c}$ ($c = 1, \dots, N$) and summing over $y$ with $y_z = x_z + z$ (where $W_\alpha(y) = e^{\alpha d(z)}$ and $W_\alpha(x) = 1$) yields $e^{2\alpha d(z)}\sum_{y: y_z = x_z + z}\|G(y, x)\|_{\HS}^2 \le N(m_{\mathrm{eff}} - \sinh\alpha)^{-2}$; averaging over $x \in \Lambda$ yields~\eqref{eq:ct-static} and, letting $\alpha \uparrow \arcsinh m_{\mathrm{eff}}$, $M_\pi^{\mathrm{scr}}(U; m) \ge 2\arcsinh m_{\mathrm{eff}}$.
+
+(2) For $N = 3$ and even $N_\tau \ge 2$, the angles $\frac{\pi(2k+1)}{N_\tau}$ ($q = 0$) lie closest to $0 \pmod\pi$ at $k = 0$ ($\frac{\pi}{N_\tau}$), while for $q = \pm 1$ the angles $\frac{\pi(2k + 1 \pm 2/3)}{N_\tau}$ lie closest to $0 \pmod\pi$ at $\pm\frac{\pi}{3 N_\tau}$ (specifically, $k = N_\tau/2 - 1$ for $q = +1$ gives $\pi - \frac{\pi}{3 N_\tau}$, and $k = 0$ for $q = -1$ gives $\frac{\pi}{3 N_\tau}$), giving~\eqref{eq:su3-split}; L'H\^opital's rule yields $\lim_{N_\tau\to\infty}\frac{\arcsinh\sin(\pi/N_\tau)}{\arcsinh\sin(\pi/(3 N_\tau))} = 3$.
+
+(3) For any $U \in \mathrm{SU}(N)^{|E|}$ and $m > 0$, $W_\alpha D_{\mathrm{st}} W_\alpha^{-1} = m I + D_{\mathrm{hop}} + (\cosh\alpha - 1) D_z + (\sinh\alpha)\mathcal{N}_z$ has Hermitian part $\succeq (m - \sinh\alpha) I$, giving $\|W_\alpha G W_\alpha^{-1}\|_{\op} \le (m - \sinh\alpha)^{-1}$ and hence~\eqref{eq:ct-general}.
+\end{proof}
+
+
+\section{Exact Rational $2$D and $3$D Chebyshev Screening Propagators}
+\label{sec:cheb}
+
+On the free staggered torus with $U_{\mathrm{sp}} \equiv I_N$ and Polyakov loop $W = e^{2\pi i q / N} I_N$ (gauge-equivalent to $\tilde{U}_D \equiv e^{2\pi i q/(N N_\tau)} I_N$) on $N_z = 4 K$ ($K \ge 1$) and $D \in \{2, 3\}$, let $T_n, U_n$ denote Chebyshev polynomials of the first and second kind.
+For any $a > 0$ and $z \in \{0, 1, \dots, N_z/2\}$, define the exact rational $1$D screening kernel
+\begin{align}\label{eq:scr-1d}
+  S_{N_z}(z; a) &:= \begin{cases}
+    a\, A_K(j; a)^2, & z = 2j \text{ even},\\[4pt]
+    \frac{1}{4}\bigl(A_K(j + 1; a) - A_K(j; a)\bigr)^2, & z = 2j + 1 \text{ odd},
+  \end{cases} \nonumber\\
+  A_K(j; a) &:= \frac{T_{|K - j|}(1 + 2a)}{2 a (1 + a)\, U_{K - 1}(1 + 2a)}.
+\end{align}
+
+\begin{theorem}[Exact rational $2$D and $3$D spatial screening correlators at $m = 0$ and $m > 0$]
+\label{thm:cheb-scr}
+Let $N_z = 4 K$ ($K \ge 1$), $N_\tau \ge 2$ even, and $q \in \{0, \dots, N-1\}$ with $m^2 + \omega_{\min}(q; N_\tau)^2 > 0$.
+In $2$D ($N_\perp = 1$) and $3$D ($N_\perp \ge 2$ even), setting $p_\perp(k_\perp) := \frac{2\pi k_\perp}{N_\perp}$ and $\theta_k := \frac{\pi(2k + 1) + 2\pi q/N}{N_\tau}$,
+\begin{equation}\label{eq:cheb-free}
+  C_\pi^{\mathrm{scr}}(z) = \frac{1}{N_\perp N_\tau}\sum_{k_\perp = 0}^{N_\perp - 1}\sum_{k = 0}^{N_\tau - 1}
+  S_{N_z}\!\Bigl(z;\, m^2 + \sin^2 p_\perp(k_\perp) + \sin^2\theta_k\Bigr).
+\end{equation}
+In particular, whenever $N_\perp \in \{1, 4, 6\}$, $(N_\tau, q) \in \{(2, 0), (2, \pm 1), (4, 0), (6, 0)\}$ (with $N = 3$ for $q = \pm 1$), and $m \in \mathbb{Q}_{\ge 0}$ (including the exact chiral limit $m = 0$), every spatial screening correlator $C_\pi^{\mathrm{scr}}(z)$ is an exact rational number.
+\end{theorem}
+
+\begin{proof}
+Because the directional staggered hopping operators satisfy $\{D_\mu, D_\nu\} = 0$ for $\mu \neq \nu$, the positive operator $D_{\mathrm{st}}^\dagger D_{\mathrm{st}} = m^2 I - \sum_\mu D_\mu^2$ is diagonal in full momentum space with eigenvalue $m^2 + \sin^2 p_\perp + \sin^2 p_z + \sin^2\theta_k$ (for $D = 2$, the $\sin^2 p_\perp$ term is absent).
+Writing $G = (m I - D_{\mathrm{sp}} - D_D)(D_{\mathrm{st}}^\dagger D_{\mathrm{st}})^{-1}$, the pairwise anti-commutators $\{D_\mu, D_\nu\} = 0$ and the parity of $x_z$ render the directional components $m R$, $D_\perp R$, $D_D R$, and $D_z R$ mutually orthogonal in the slice-summed Hilbert--Schmidt norm; Parseval's identity in the transverse coordinates $(x_\perp, x_D)$ therefore reduces $C_\pi^{\mathrm{scr}}(z)$ to the average over $(k_\perp, k)$ of $a |A(z; a)|^2 + |B(z; a)|^2$ at $a = m^2 + \sin^2 p_\perp + \sin^2\theta_k > 0$.
+On the $N_z = 4K$ periodic ring with $p_z = \frac{2\pi l}{4K}$, the even-distance component $A(z; a) = \frac{1}{4K}\sum_{l=0}^{4K-1}\frac{e^{i p_z z}}{a + \sin^2 p_z}$ vanishes for odd $z$ while the odd-distance component $B(z; a) = \frac{1}{4K}\sum_{l=0}^{4K-1}\frac{i\sin p_z\, e^{i p_z z}}{a + \sin^2 p_z}$ vanishes for even $z$.
+For even $z = 2j$, writing $a + \sin^2 p_z = \frac{1}{2}(x - \cos(2 p_z))$ with $x := 1 + 2a = \cosh(2\theta)$ reduces the sum to the $2K$-site periodic Green's function $\frac{2}{2K}\sum_{r=0}^{2K-1}\frac{e^{2\pi i r j/(2K)}}{x - \cos(2\pi r/(2K))} = \frac{2\cosh((K - j)\cdot 2\theta)}{\sinh(2\theta)\sinh(2K\theta)} = \frac{T_{|K - j|}(x)}{2 a(1 + a) U_{K - 1}(x)} = A_K(j; a)$.
+For odd $z = 2j + 1$, $i\sin p_z\, e^{i p_z(2j+1)} = \frac{1}{2}(e^{i p_z(2j+2)} - e^{i p_z(2j)})$ gives $B(2j+1; a) = \frac{1}{2}(A_K(j+1; a) - A_K(j; a))$, proving~\eqref{eq:scr-1d}--\eqref{eq:cheb-free}.
+For the listed $(N_\perp, N_\tau, q)$, all values of $\sin^2 p_\perp$ and $\sin^2\theta_k$ lie in $\{0, \frac{1}{4}, \frac{1}{2}, \frac{3}{4}, 1\} \subset \mathbb{Q}$, making $C_\pi^{\mathrm{scr}}(z) \in \mathbb{Q}$.
+\end{proof}
+
+
+\section{Volume-Independent $4\arcsinh(m)$ $4$D Bakry--\'Emery Concentration}
+\label{sec:4d-be}
+
+Equip $\mathrm{SU}(N)^{|E|}$ in $D = 4$ ($N_\perp, N_z, N_\tau \ge 4$ even) with the bi-invariant Hilbert--Schmidt metric $\langle X, Y\rangle_{\HS} := \Tr(X^\dagger Y)$ on $\mathfrak{su}(N)$ ($\Ric_{\HS} = \frac{N}{2} I$) and the standard Wilson plaquette action $S_W(U) := \frac{\beta}{N}\sum_P \RePart\Tr(I - U_P)$ with coupling $\gamma := \beta/N^2 \ge 0$.
+For $N_f \ge 1$ degenerate staggered flavors of bare mass $m > 0$, define the Bakry--\'Emery curvature floor and the purely algebraic spatial-boost gradient ceiling (for any $s \in (0, m)$ and $1 \le d(z) \le N_z/2$, setting $r := \sqrt{1 + s^2}$ and $E := r + s = e^{\arcsinh s}$):
+\begin{align}
+  \kappa_{\QCD}(N, N_f, m, \gamma) &:= N\!\left(\frac{1}{2} - 24\gamma\right) - N_f\frac{m + 1}{2 m^2}, \nonumber\\
+  B_{\mathrm{scr}}(m, z; s) &:= \frac{2(1 + 2 E^2)(2 d(z) + r/s)^2}{(m - s)^6\, E^{4 d(z)}},
+  \qquad
+  B_{\mathrm{scr}}^*(m, z) := \min_{1 \le k \le 39} B_{\mathrm{scr}}\!\left(m, z;\, \frac{k}{40} m\right). \label{eq:bscr-def}
+\end{align}
+
+\begin{theorem}[Volume-independent $4\arcsinh(m)$ $4$D Bakry--\'Emery spatial screening concentration]
+\label{thm:4d-be-scr}
+Let $D = 4$, $N \ge 2$, $N_f \ge 1$, $N_\perp, N_z, N_\tau \ge 4$ even, $\beta \ge 0$, $m > 0$, and $1 \le d(z) \le N_z/2$.
+\begin{enumerate}
+  \item \emph{(Volume-independent $4\arcsinh(m)$ gradient ceiling.)} For every $U \in \mathrm{SU}(N)^{|E|}$ and every $s \in (0, m)$,
+  \begin{equation}\label{eq:grad-scr}
+    \bigl\|\nabla_{\HS} C_\pi^{\mathrm{scr}}(z; U)\bigr\|_{\HS}^2
+    \le \frac{\min\bigl(2/m^6,\, B_{\mathrm{scr}}(m, z; s)\bigr)}{NV}
+    \le \frac{B_{\mathrm{scr}}^*(m, z)}{NV}.
+  \end{equation}
+  \item \emph{(Bakry--\'Emery variance and Herbst sub-Gaussian concentration.)} With fermion action $S_F := -N_f\ln\det D_{\mathrm{st}}(U; m)$, one has
+  \[
+    \Ric_{\HS} + \Hess_{\HS}(S_W + S_F) \succeq \kappa_{\QCD}(N, N_f, m, \gamma)\, I.
+  \]
+  Whenever $\kappa_{\QCD}(N, N_f, m, \gamma) > 0$,
+  \begin{align}
+    NV\Var_{\QCD}\!\bigl(C_\pi^{\mathrm{scr}}(z; U)\bigr) &\le \frac{B_{\mathrm{scr}}^*(m, z)}{\kappa_{\QCD}(N, N_f, m, \gamma)}, \nonumber\\
+    \mu_{\QCD}\!\Bigl(\bigl|C_\pi^{\mathrm{scr}}(z; U) - \langle C_\pi^{\mathrm{scr}}(z)\rangle_{\QCD}\bigr| \ge \delta\Bigr)
+    &\le 2\exp\!\left(-\frac{\kappa_{\QCD}}{2 B_{\mathrm{scr}}^*(m, z)} NV\delta^2\right)
+    \quad (\forall\, \delta > 0). \label{eq:herbst-scr}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Differentiating~\eqref{eq:cscr-def} along $\eta \in \mathfrak{su}(N)^{|E|}$ gives $d C_\pi^{\mathrm{scr}}(z)[\eta] = -\frac{2}{NV}\RePart\Tr(K_z\, dD[\eta])$, where $K_z := \sum_{s=0}^{N_z - 1} G\,\Pi_s\, G^\dagger\,\Pi_{s+z}\, G = G Q_z G$ with $Q_z := \sum_{s=0}^{N_z - 1}\Pi_s G^\dagger\Pi_{s+z}$.
+Because $N_\perp, N_z, N_\tau \ge 4$, forward and backward hops $x + \hat\mu$ and $x - \hat\mu$ are distinct on every axis, ensuring $\|dD[\eta]\|_{\HS}^2 = \frac{1}{2}\|\eta\|_{\HS}^2$ identically.
+For the un-boosted bound, $\|Q_z\|_{\HS}^2 \le NV/m^2$ and $\|G\|_{\op} \le 1/m$ give $\|K_z\|_{\HS} \le \sqrt{NV}/m^3$, so Cauchy--Schwarz gives $\|\nabla_{\HS} C_\pi^{\mathrm{scr}}\|_{\HS}^2 \le \frac{2}{m^6 NV}$.
+
+For the boosted bound, split $dD[\eta] = dD_\perp[\eta_\perp] + dD_z[\eta_z]$ into transverse links (coupling only $r' = r$) and $z$-links (coupling only $r' = r \pm 1$), with $\|dD_\perp[\eta_\perp]\|_{\HS}^2 = \frac{1}{2}\|\eta_\perp\|_{\HS}^2$ and $\|dD_z[\eta_z]\|_{\HS}^2 = \frac{1}{2}\|\eta_z\|_{\HS}^2$.
+Applying~\eqref{eq:ct-general} with $\alpha = \arcsinh s$ ($\sinh\alpha = s$, $e^\alpha = E$, $\coth\alpha = r/s$) to each slice block $\Pi_{r'} K_z \Pi_r = \sum_{s=0}^{N_z - 1}(\Pi_{r'} G \Pi_s)(\Pi_s G^\dagger\Pi_{s+z})(\Pi_{s+z} G \Pi_r)$ gives
+\[
+  \bigl\|\Pi_{r'} K_z \Pi_r\bigr\|_{\HS}
+  \le \frac{\sqrt{N V_\perp}\, e^{-\alpha d(z)}}{(m - s)^3}
+  \sum_{s=0}^{N_z - 1} e^{-\alpha(\dist(r', s) + \dist(s + z, r))}.
+\]
+Set $d_* := \dist(r', r - z) \in \{0, \dots, N_z/2\}$ and $M := N_z/2$.
+We claim that on any even periodic torus $\mathbb{T}_{N_z}$ and for every $0 \le d_* \le M$ and $\alpha > 0$,
+\begin{equation}\label{eq:torus-slice}
+  \sum_{s=0}^{N_z - 1} e^{-\alpha(\dist(r', s) + \dist(s + z, r))}
+  \le e^{-\alpha d_*}\bigl(2 d_* + \coth\alpha\bigr).
+\end{equation}
+Indeed, if $d_* = M$ then every $s \in \mathbb{T}_{N_z}$ satisfies $\dist(r', s) + \dist(s + z, r) = M$, giving exact sum $2 M e^{-\alpha M} < e^{-\alpha M}(2 M + \coth\alpha)$.
+If $d_* = 0$, the exact sum is $1 + 2\sum_{k=1}^{M-1} e^{-2\alpha k} + e^{-2\alpha M} < 1 + \frac{2 e^{-2\alpha}}{1 - e^{-2\alpha}} = \coth\alpha$.
+If $1 \le d_* \le M - 1$, translating coordinates places $r' = 0$ and $r - z = d_*$: the $d_* + 1$ sites $s \in \{0, \dots, d_*\}$ have distance sum $d_*$; the two symmetric flanks of $M - d_* - 1$ sites each have sums $d_* + 2k$ ($1 \le k \le M - d_* - 1$); and the $d_* + 1$ antipodal sites $s \in \{M, \dots, M + d_*\}$ have sum $N_z - d_* = d_* + 2(M - d_*)$. Grouping two of the antipodal sites with the flanks yields
+\begin{align*}
+  e^{\alpha d_*}\sum_{s=0}^{N_z - 1} e^{-\alpha(\dist(r', s) + \dist(s + z, r))}
+  &= (d_* + 1) + 2\sum_{k=1}^{M - d_*} e^{-2\alpha k} + (d_* - 1)e^{-2\alpha(M - d_*)}\\
+  &< (d_* + 1) + (\coth\alpha - 1) + (d_* - 1)\\
+  &= 2 d_* - 1 + \coth\alpha < 2 d_* + \coth\alpha,
+\end{align*}
+proving~\eqref{eq:torus-slice} in all cases.
+For $r' = r$ we have $d_* = d(z)$, giving $e^{-\alpha d(z)}(2 d(z) + r/s)$.
+For $r' = r \pm 1$, the triangle inequality gives $d_* \in \{d(z) - 1, d(z), d(z) + 1\}$ (capped at $M$).
+If $d_* \le d(z)$, then $e^{-\alpha d_*}(2 d_* + r/s) \le e^{-\alpha(d(z) - 1)}(2 d(z) + r/s)$ directly; if $d_* = d(z) + 1$, the exact identity $(E^2 - 1)(r/s) = 2 s E \cdot (r/s) = 2 r(r + s) > 2$ implies $(E^2 - 1)(2 d(z) + r/s) > 2$, i.e.\ $2 d(z) + 2 + r/s < E^2(2 d(z) + r/s)$, so
+\[
+  e^{-\alpha(d(z) + 1)}\bigl(2 d(z) + 2 + r/s\bigr) < e^{-\alpha(d(z) - 1)}\bigl(2 d(z) + r/s\bigr).
+\]
+Summing $\|\Pi_{r'} K_z \Pi_r\|_{\HS}^2$ over $r = 0, \dots, N_z - 1$ (converting $N_z \cdot N V_\perp = NV$) yields transverse squared gradient norm $\le \frac{2}{(NV)^2} NV\,\frac{(2 d(z) + r/s)^2}{(m - s)^6} e^{-4\alpha d(z)}$ and longitudinal squared gradient norm (from $r' = r \pm 1$) $\le \frac{2}{(NV)^2} NV\cdot 2\,\frac{(2 d(z) + r/s)^2}{(m - s)^6} e^{-4\alpha d(z) + 2\alpha}$.
+Summing both orthogonal contributions yields~\eqref{eq:grad-scr}.
+
+(2) For $S_W(U) = \frac{\beta}{N}\sum_P \RePart\Tr(I - U_P)$, each link lies in $6$ plaquettes in $D = 4$ and each plaquette contributes at most $4\frac{\beta}{N}$ to the Hessian norm, giving $|\Hess_{\HS} S_W(\eta,\eta)| \le 24\gamma N\|\eta\|_{\HS}^2$.
+For $S_F^1 = -\ln\det D_{\mathrm{st}}$, $\|dD[\eta]\|_{\HS}^2 = \frac{1}{2}\|\eta\|_{\HS}^2$ and staggered parity ($\|G(x+\hat\mu, x)\|_{\op} \le \frac{1}{2m}$) give $|\Hess_{\HS} S_F^1(\eta,\eta)| \le \frac{m + 1}{2 m^2}\|\eta\|_{\HS}^2$, hence $\Ric_{\HS} + \Hess_{\HS}(S_W + S_F) \succeq \kappa_{\QCD} I$.
+Applying Bakry--\'Emery Poincar\'e and Herbst inequalities~\cite{BakryEmery1985,BakryGentilLedoux2014} to~\eqref{eq:grad-scr} establishes~\eqref{eq:herbst-scr}.
+\end{proof}
+
+
+\section{Certified $140$-Digit Benchmarks and Diagnostics}
+\label{sec:benchmarks}
+
+All $24$ benchmark rows across Tables~\ref{tab:exact-scr}--\ref{tab:4d-be-scr} are certified in exact rational arithmetic (Python \texttt{Fraction}) and true $140$-digit purely algebraic interval arithmetic (\texttt{mpmath.iv} at $140$ decimal digits, using Machin's formula for $\pi$ and Taylor series with rigorous Lagrange remainders for $\sin$ and $\ln$---zero black-box special functions, zero quadrature, exact integer outward rounding).
+
+\begin{table}[htbp]
+\centering
+\caption{Certified exact rational $2$D and $3$D spatial screening correlators $C_\pi^{\mathrm{scr}}(z)$, effective screening masses $m_{\mathrm{eff}}(z \to z+1) = \ln(C(z)/C(z+1))$, and Matsubara floors $2\arcsinh\sqrt{m^2 + \omega_{\min}^2}$ (Theorems~\ref{thm:matsubara} and~\ref{thm:cheb-scr}). Rows~1--7 sit in the exact chiral limit $m = 0$; Rows~5--6 directly contrast trivial ($q = 0$) vs.\ $\mathbb{Z}_3$-center screening at $N_\tau = 2$.}
+\label{tab:exact-scr}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Row & Geometry / Sector & $(m, z)$ & $C_\pi^{\mathrm{scr}}(z)$ & $m_{\mathrm{eff}}(z \to z+1)$ & Floor $\ge$ \\
+\midrule
+1  & $12\times 4$ ($q = 0$)         & $(0, 2)$   & $[0.048395, 0.048396]$ & $[1.366091, 1.366092]$ & $1.316957$ \\
+2  & $16\times 4$ ($q = 0$)         & $(0, 4)$   & $[0.003472, 0.003473]$ & $[1.366091, 1.366092]$ & $1.316957$ \\
+3  & $12\times 6$ ($q = 0$)         & $(0, 2)$   & $[0.086581, 0.086582]$ & $[1.146901, 1.146902]$ & $0.962423$ \\
+4  & $4\times 12\times 4$ ($q = 0$) & $(0, 2)$   & $[0.027425, 0.027426]$ & $[1.427300, 1.427301]$ & $1.316957$ \\
+5  & $12\times 2$ ($q = 0$)         & $(0, 2)$   & $[0.014744, 0.014745]$ & $[1.774606, 1.774607]$ & $1.762747$ \\
+6  & $12\times 2$ ($\mathbb{Z}_3$)  & $(0, 2)$   & $[0.122500, 0.122500]$ & $[1.119231, 1.119232]$ & $0.962423$ \\
+7  & $4\times 12\times 2$ ($\mathbb{Z}_3$) & $(0, 2)$ & $[0.065984, 0.065985]$ & $[1.159971, 1.159972]$ & $0.962423$ \\
+8  & $12\times 4$ ($q = 0$)         & $(1/2, 2)$ & $[0.024990, 0.024991]$ & $[1.588857, 1.588858]$ & $1.566799$ \\
+9  & $4\times 12\times 4$ ($q = 0$) & $(1/2, 2)$ & $[0.014797, 0.014798]$ & $[1.661554, 1.661555]$ & $1.566799$ \\
+10 & $6\times 12\times 6$ ($q = 0$) & $(1, 2)$   & $[0.004349, 0.004350]$ & $[2.118623, 2.118624]$ & $1.924847$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $140$-digit $\mathrm{SU}(3)$ Matsubara screening-mass floors $M_{\mathrm{scr}}^{\min}(q; N_\tau, m) = 2\arcsinh\sqrt{m^2 + \omega_{\min}(q; N_\tau)^2}$ comparing trivial center ($q = 0$) against $\mathbb{Z}_3$ center ($q = \pm 1$) (Theorem~\ref{thm:matsubara}(1)--(2)). At $m = 0$, the ratio climbs monotonically toward $3$.}
+\label{tab:matsubara-floors}
+\small
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+Row & $(N_\tau, m)$ & $M_{\mathrm{scr}}^{\min}(q = 0)$ & $M_{\mathrm{scr}}^{\min}(\mathbb{Z}_3)$ & Ratio $q = 0 / \mathbb{Z}_3$ \\
+\midrule
+1 & $(4, 0)$    & $[1.316957, 1.316958]$ & $[0.512026, 0.512027]$ & $[2.572050, 2.572051]$ \\
+2 & $(6, 0)$    & $[0.962423, 0.962424]$ & $[0.345574, 0.345575]$ & $[2.784998, 2.784999]$ \\
+3 & $(8, 0)$    & $[0.747819, 0.747820]$ & $[0.260316, 0.260317]$ & $[2.872728, 2.872729]$ \\
+4 & $(12, 0)$   & $[0.512026, 0.512027]$ & $[0.174091, 0.174092]$ & $[2.941133, 2.941134]$ \\
+5 & $(4, 1/2)$  & $[1.566799, 1.566800]$ & $[1.073708, 1.073709]$ & $[1.459241, 1.459242]$ \\
+6 & $(6, 1/2)$  & $[1.316957, 1.316958]$ & $[1.014519, 1.014520]$ & $[1.298109, 1.298110]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $4$D dynamical Bakry--\'Emery $4\arcsinh(m)$ spatial-screening variance ceilings $NV\Var_{\QCD}(C_\pi^{\mathrm{scr}}(z)) \le B_{\mathrm{scr}}^*(m, z)/\kappa_{\QCD}$ ($N_f = 2$, valid uniformly on every finite even periodic torus $\mathbb{T}_{N_z}$ for all $1 \le d(z) \le N_z/2$) and sharpening gain over the naive $O(m^{-6})$ bound $2/(m^6\kappa_{\QCD})$ (Theorem~\ref{thm:4d-be-scr}; $k^*$ denotes the optimal rational boost $s = \frac{k^*}{40} m$).}
+\label{tab:4d-be-scr}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Row & $(N, m, z, \gamma)$ & $k^*$ & $\kappa_{\QCD} \ge$ & $NV\Var_{\QCD}(C_\pi^{\mathrm{scr}}(z)) \le$ & Gain $\ge$ \\
+\midrule
+1 & $(3, 2, 4, 1/200)$ & $26$ & $0.390000$ & $2.194\times 10^{-3}$ & $3.653\times 10^{1}\times$ \\
+2 & $(3, 2, 5, 1/200)$ & $29$ & $0.390000$ & $3.703\times 10^{-5}$ & $2.164\times 10^{3}\times$ \\
+3 & $(3, 3, 4, 1/200)$ & $27$ & $0.695555$ & $8.163\times 10^{-7}$ & $4.832\times 10^{3}\times$ \\
+4 & $(3, 4, 4, 1/200)$ & $28$ & $0.827500$ & $2.953\times 10^{-9}$ & $1.998\times 10^{5}\times$ \\
+5 & $(3, 4, 6, 1/200)$ & $31$ & $0.827500$ & $3.338\times 10^{-15}$ & $1.767\times 10^{11}\times$ \\
+6 & $(3, 6, 4, 1/100)$ & $28$ & $0.585555$ & $1.559\times 10^{-12}$ & $4.697\times 10^{7}\times$ \\
+7 & $(3, 6, 6, 1/100)$ & $31$ & $0.585555$ & $7.399\times 10^{-20}$ & $9.895\times 10^{14}\times$ \\
+8 & $(2, 4, 6, 1/100)$ & $31$ & $0.207500$ & $1.332\times 10^{-14}$ & $1.767\times 10^{11}\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  % Panel (a): Chiral-limit (m=0) SU(3) Matsubara screening-mass floor vs Nt in [2, 12]
+  \begin{scope}[xshift=0cm]
+    \draw[->,thick] (0,0) -- (4.8,0) node[right] {\small $N_\tau$};
+    \draw[->,thick] (0,0) -- (0,3.85) node[above] {\small $M_{\mathrm{scr}}^{\min}$};
+    \foreach \x/\lbl in {0.0/2, 0.9/4, 1.8/6, 2.7/8, 3.6/10, 4.5/12} {
+      \draw (\x,0) -- (\x,-0.08) node[below] {\scriptsize \lbl};
+    }
+    \foreach \y/\lbl in {0.0/0.0, 0.9/0.5, 1.8/1.0, 2.7/1.5, 3.6/2.0} {
+      \draw (0,\y) -- (-0.08,\y) node[left] {\scriptsize \lbl};
+      \draw[gray!20,dashed] (0,\y) -- (4.5,\y);
+    }
+    % Continuum 2*pi/Nt (dotted gray)
+    \draw[thick, gray!70, densely dotted]
+      (0.900,2.827) -- (1.125,2.513) -- (1.350,2.262) -- (1.575,2.056) -- (1.800,1.885)
+      -- (2.025,1.740) -- (2.250,1.616) -- (2.475,1.508) -- (2.700,1.414) -- (2.925,1.331)
+      -- (3.150,1.257) -- (3.375,1.190) -- (3.600,1.131) -- (3.825,1.077) -- (4.050,1.028)
+      -- (4.275,0.983) -- (4.500,0.942);
+    % q=0 trivial center (solid blue)
+    \draw[very thick, blue!75!black]
+      (0.000,3.173) -- (0.225,3.047) -- (0.450,2.820) -- (0.675,2.586) -- (0.900,2.371)
+      -- (1.125,2.179) -- (1.350,2.010) -- (1.575,1.862) -- (1.800,1.732) -- (2.025,1.618)
+      -- (2.250,1.517) -- (2.475,1.427) -- (2.700,1.346) -- (2.925,1.274) -- (3.150,1.208)
+      -- (3.375,1.149) -- (3.600,1.095) -- (3.825,1.046) -- (4.050,1.001) -- (4.275,0.960) -- (4.500,0.922);
+    % Z3 center (dashed red)
+    \draw[very thick, red!75!black, densely dashed]
+      (0.000,1.732) -- (0.225,1.427) -- (0.450,1.208) -- (0.675,1.046) -- (0.900,0.922)
+      -- (1.125,0.823) -- (1.350,0.743) -- (1.575,0.677) -- (1.800,0.622) -- (2.025,0.575)
+      -- (2.250,0.535) -- (2.475,0.499) -- (2.700,0.469) -- (2.925,0.441) -- (3.150,0.417)
+      -- (3.375,0.395) -- (3.600,0.376) -- (3.825,0.358) -- (4.050,0.342) -- (4.275,0.327) -- (4.500,0.313);
+    \node[draw,fill=white,inner sep=2.5pt,anchor=north east,font=\scriptsize] at (4.45,3.52) {
+      \begin{tabular}{@{}ll@{}}
+        \tikz{\draw[very thick,blue!75!black](0,0)--(0.35,0);}               & $q = 0$ (trivial) \\
+        \tikz{\draw[very thick,red!75!black,densely dashed](0,0)--(0.35,0);} & $\mathbb{Z}_3$ ($q = \pm 1$) \\
+        \tikz{\draw[thick,gray!70,densely dotted](0,0)--(0.35,0);}           & $2\pi T = 2\pi/N_\tau$
+      \end{tabular}
+    };
+    \node[below,font=\small] at (2.25,-0.55) {(a) Chiral-limit ($m = 0$) Matsubara floor};
+  \end{scope}
+
+  % Panel (b): Exact 2D chiral-limit (m=0) log10 C_pi^{scr}(z) vs z in [0, 4] on Nz=12
+  \begin{scope}[xshift=7.55cm]
+    \draw[->,thick] (0,0) -- (4.8,0) node[right] {\small $z$};
+    \draw[->,thick] (0,0) -- (0,3.85) node[above] {\small $\log_{10} C_\pi^{\mathrm{scr}}(z)$};
+    \foreach \x/\lbl in {0.0/0, 1.125/1, 2.25/2, 3.375/3, 4.5/4} {
+      \draw (\x,0) -- (\x,-0.08) node[below] {\scriptsize \lbl};
+    }
+    \foreach \y/\lbl in {0.0/-4, 0.9/-3, 1.8/-2, 2.7/-1, 3.6/0} {
+      \draw (0,\y) -- (-0.08,\y) node[left] {\scriptsize \lbl};
+      \draw[gray!20,dashed] (0,\y) -- (4.5,\y);
+    }
+    % Mapped from log10 in [-4, 0] -> y = (log10 + 4)/4 * 3.6:
+    % 12x2 Z3 (a=1/4): log10 = [-0.092, -0.520, -0.912, -1.398, -1.647]
+    \draw[very thick, red!75!black, densely dashed]
+      (0.000,3.517) -- (1.125,3.132) -- (2.250,2.779) -- (3.375,2.342) -- (4.500,2.118);
+    % 12x4 q=0 (a=1/2): log10 = [-0.175, -0.749, -1.315, -1.908, -2.403]
+    \draw[very thick, blue!75!black]
+      (0.000,3.442) -- (1.125,2.926) -- (2.250,2.416) -- (3.375,1.882) -- (4.500,1.437);
+    % 12x2 q=0 (a=1): log10 = [-0.301, -1.066, -1.831, -2.602, -3.337]
+    \draw[very thick, green!50!black, densely dotted]
+      (0.000,3.329) -- (1.125,2.641) -- (2.250,1.952) -- (3.375,1.258) -- (4.500,0.597);
+    \node[draw,fill=white,inner sep=2.5pt,anchor=south west,font=\scriptsize] at (0.15,0.14) {
+      \begin{tabular}{@{}ll@{}}
+        \tikz{\draw[very thick,red!75!black,densely dashed](0,0)--(0.35,0);}   & $12\times 2$ ($\mathbb{Z}_3$) \\
+        \tikz{\draw[very thick,blue!75!black](0,0)--(0.35,0);}                 & $12\times 4$ ($q = 0$) \\
+        \tikz{\draw[very thick,green!50!black,densely dotted](0,0)--(0.35,0);} & $12\times 2$ ($q = 0$)
+      \end{tabular}
+    };
+    \node[below,font=\small] at (2.25,-0.55) {(b) Exact $m = 0$ decay ($N_z = 12$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Chiral-limit ($m = 0$) thermal spatial screening diagnostics from Theorems~\ref{thm:matsubara} and~\ref{thm:cheb-scr}. (a) Certified $\mathrm{SU}(3)$ Matsubara screening-mass floor $M_{\mathrm{scr}}^{\min}(q; N_\tau, 0) = 2\arcsinh\omega_{\min}(q; N_\tau)$ vs.\ $N_\tau$ for the trivial deconfined center ($q = 0$, approaching $2\pi T$, solid blue) and $\mathbb{Z}_3$ center ($q = \pm 1$, dashed red), showing the exact factor-$3$ splitting. (b) Exact rational $m = 0$ spatial screening correlator $\log_{10} C_\pi^{\mathrm{scr}}(z)$ on $N_z = 12$ across $z \in \{0, \dots, 4\}$, illustrating rapid exponential screening at $m = 0$ and strong $\mathbb{Z}_3$-center softening.}
+\label{fig:diagnostics}
+\end{figure}
+
+
+\section{Reproducibility, Independent Verification, and Physical Scope}
+\label{sec:repro}
+
+\begin{enumerate}
+  \item \textbf{Exact rational and $140$-digit purely algebraic certification:} All verification scripts, data, and Lean certificates are archived at \href{https://airr.science/papers/ARR-2026-0QGVEMW0D78A8B2M/}{AIRR record \texttt{ARR-2026-0QGVEMW0D78A8B2M}}. Running \texttt{certify\_screening\_mass.py} regenerates \texttt{certs\_screening\_mass.json} (all $24$ rows of Tables~\ref{tab:exact-scr}--\ref{tab:4d-be-scr}) using exact rational arithmetic (\texttt{fractions.Fraction}) and true $140$-digit interval arithmetic (\texttt{mpmath.iv} at $140$ decimal digits, zero black-box special functions, zero quadrature, exact integer outward rounding).
+  \item \textbf{Independent $4/4$ numerical and $3$D non-Abelian verification:} Running \texttt{pytest -q} on \texttt{test\_screening\_mass.py} passes all $4/4$ tests: (i) direct $2$D and $3$D real-space staggered matrix inversion at $m = 0$ and $m > 0$ matching~\eqref{eq:cheb-free} to $< 10^{-12}$; (ii) random static $3$D $4^3$ $\mathrm{SU}(3)$ non-Abelian verification of~\eqref{eq:ct-static} at $m = 0$ for both $q = 0$ ($W = I_3$) and $\mathbb{Z}_3$ center ($W = e^{2\pi i/3} I_3$); (iii) random $3$D $4\times 6\times 4$ $\mathrm{SU}(2)$ central finite-difference link gradients matching the analytic gradient to $< 10^{-9}$ and obeying~\eqref{eq:grad-scr}, together with exhaustive verification of~\eqref{eq:torus-slice} on $\mathbb{T}_{N_z}$; and (iv) independent $100$-digit recomputation of all $24$ rows.
+  \item \textbf{Standalone zero-axiom Lean~4.36.0 checking:} Running \texttt{generate\_lean.py} and \texttt{lean -DwarningAsError=true} on \texttt{ThermalScreeningMassCerts.lean} passes with $0$ warnings, $0$ \texttt{sorry}, and $0$ axioms across all $4$ theorems (\texttt{\#print axioms} reports \texttt{does not depend on any axioms} for every theorem). Formalization boundary: Lean mechanically checks all $24$ exported discrete inequalities via definitional reflection (\texttt{rfl}), whereas the analytic derivations of Theorems~\ref{thm:matsubara}--\ref{thm:4d-be-scr} are proved in Sections~\ref{sec:matsubara}--\ref{sec:4d-be}.
+  \item \textbf{Physical scope boundaries:} Theorem~\ref{thm:matsubara}(1)--(2) holds at every spatial gauge coupling for static non-Abelian spatial fields in uniform $\mathbb{Z}_N$ center sectors (including $m = 0$), while Theorem~\ref{thm:matsubara}(3) and Theorem~\ref{thm:4d-be-scr}(1) hold for arbitrary non-static gauge fields at all $\beta \ge 0$ and $m > 0$. Theorem~\ref{thm:4d-be-scr}(2) requires the strong-coupling heavy-quark condition $\kappa_{\QCD} > 0$; proving a non-vanishing chiral-limit ($m = 0$) screening-mass floor for fully fluctuating non-static $4$D gauge fields across the weak-coupling continuum crossover~\cite{Bazavov2019} remains open.
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
