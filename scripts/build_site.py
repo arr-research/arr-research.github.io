@@ -819,6 +819,16 @@ def card_rating(paper, base: str) -> str:
     )
 
 
+def doi_provider_label(doi: str) -> str:
+    """Return an accurate human-readable DOI agency label based on prefix/suffix."""
+    low = doi.strip().lower()
+    if low.startswith("10.5281/zenodo."):
+        return "Official DataCite DOI (archived via Zenodo)"
+    if "/airr." in low:
+        return "Official Crossref DOI"
+    return "Official DataCite DOI"
+
+
 def paper_card(
     metadata: dict,
     timestamp: dict,
@@ -840,7 +850,11 @@ def paper_card(
         if metadata.get("status") == "working_paper" else ""
     )
     summary_html = f'\n  <p class="paper-summary">{esc(metadata["abstract"])}</p>' if show_abstract else ""
-    doi_badge = '<span class="badge badge-doi" title="Official DataCite DOI archived via Zenodo">DOI</span>' if metadata.get("doi") else ""
+    doi_badge = (
+        f'<span class="badge badge-doi" title="{esc(doi_provider_label(metadata["doi"]))}">DOI</span>'
+        if metadata.get("doi")
+        else ""
+    )
     linked_badge = '<span class="badge badge-related" title="Cross-linked with companion or related AIRR records">Linked</span>' if metadata.get("related_records") else ""
     card_cls = "paper-card" if show_abstract else "paper-card compact"
     return f"""
@@ -1941,8 +1955,9 @@ def build_paper_page(
     doi_block = ""
     if metadata.get("doi"):
         doi_url = f'https://doi.org/{metadata["doi"]}'
+        doi_label = doi_provider_label(metadata["doi"])
         doi_block = (
-            f'<label class="permalink-label" for="paper-doi">Official DataCite DOI (archived via Zenodo)</label>'
+            f'<label class="permalink-label" for="paper-doi">{esc(doi_label)}</label>'
             f'<div class="permalink-row doi-row"><input id="paper-doi" type="url" readonly value="{esc(doi_url)}">'
             f'<button class="button secondary" type="button" hidden data-copy-target="paper-doi" data-copy-label="DOI">Copy DOI</button>'
             f'<a class="button secondary" href="{esc(doi_url)}" rel="external noopener">Open DOI ↗</a></div>'
@@ -1953,7 +1968,7 @@ def build_paper_page(
       <div class="citation-actions"><button class="button" type="button" hidden data-copy-target="citation-text" data-copy-label="Citation">Copy citation</button>{export_links}</div>
       {doi_block}
       <label class="permalink-label" for="paper-permalink">Permanent link to this version</label><div class="permalink-row"><input id="paper-permalink" type="url" readonly value="{esc(permanent_url)}"><button class="button secondary" type="button" hidden data-copy-target="paper-permalink" data-copy-label="Version link">Copy link</button></div>
-      <p class="citation-help">Use the DataCite DOI (when listed) or permanent version link to cite the exact manuscript you read. A DOI is a persistent citation identifier archived via Zenodo, not journal peer review. A Working paper label means the version has not completed AIRR screening. Import BibTeX, RIS or CSL JSON into your reference manager to apply a citation style.</p>
+      <p class="citation-help">Use the DOI (when listed) or permanent version link to cite the exact manuscript you read. A DOI is a persistent citation identifier, not journal peer review. A Working paper label means the version has not completed AIRR screening. Import BibTeX, RIS or CSL JSON into your reference manager to apply a citation style.</p>
       <p class="copy-status" role="status" aria-live="polite" data-copy-status></p>
     </section>'''
     preview = ''
