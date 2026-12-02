@@ -1,0 +1,20 @@
+import JordanDysonSync
+
+#print axioms JordanDysonSync.peirce_general_rank_collapse
+#print axioms JordanDysonSync.peirce_rank2_explicit
+#print axioms JordanDysonSync.peirce_rank1_dyson_positivity
+#print axioms JordanDysonSync.peirce_general_rank_beta_ge_2_positivity
+#print axioms JordanDysonSync.spin_factor_beta_1_to_5_exact
+#print axioms JordanDysonSync.albert_octonion_op2_idempotent
+#print axioms JordanDysonSync.albert_octonion_op2_conformal_hessian
+#print axioms JordanDysonSync.herm_r_c_h_rank1_exact
+#print axioms JordanDysonSync.power_interaction_algebraic_identity
+#print axioms JordanDysonSync.power_interaction_beta_ge_2_positivity
+#print axioms JordanDysonSync.log_fidelity_algebraic_identity
+#print axioms JordanDysonSync.log_fidelity_beta2_vs_beta3_separation
+#print axioms JordanDysonSync.beta1_fidelity_obstruction
+#print axioms JordanDysonSync.od_orbit_dimension_identity
+#print axioms JordanDysonSync.multistability_collapse_odd_even
+#print axioms JordanDysonSync.c6_gr_r_2_4_four_block_exact
+#print axioms JordanDysonSync.c22_r7_dense_witness_all_modes_negative
+#print axioms JordanDysonSync.c22_r7_density_bounds
