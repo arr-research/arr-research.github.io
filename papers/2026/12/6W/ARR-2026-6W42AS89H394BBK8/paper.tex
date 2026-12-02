@@ -1,0 +1,433 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\F}{\mathbb{F}}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\snf}{SNF}
+\DeclareMathOperator{\diam}{diam}
+\DeclareMathOperator{\sgn}{sgn}
+\newcommand{\one}{\mathbf{1}}
+
+\title{\textbf{Universal Layer-Cake Factorization, Cyclotomic Determinant Law, Explicit Circulant Inverse, and Smith Normal Form of Distance Matrices of All Cycle Powers $C_n^k$}}
+\author{Lluis Eriksson\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}. AIRR Record: \texttt{ARR-2026-6W42AS89H394BBK8} (v1). Prepared with Google Antigravity autonomous computational and formal-verification assistance.}}
+\date{December 2, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Resolving Open Problems~OP2 and~OP3 of~\cite{ErikssonF74_2026} in full generality across all cycle powers $C_n^k$ ($k \ge 1$, $n \ge 2k + 1$), we establish four universal algebraic and spectral classification theorems for the distance matrix $D(C_n^k) \in \Z^{n \times n}$. Write $n = 2kq + s$ ($0 \le s \le 2k - 1$), $g := \gcd(n, k)$, $m := n / g$, and $\Delta := \diam(C_n^k) = \lceil \lfloor n/2 \rfloor / k \rceil$, and set $(c_1, c_2) := (kq + k - 1,\, kq)$ for $s = 0$ and $(c_1, c_2) := (k(q+1),\, kq + s - 1)$ for $1 \le s \le 2k - 1$.
+First, via a four-line layer-cake geometric-series identity in $\Z[x]/(x^n - 1)$, we prove $(1 - x)(1 - x^k) P_{n,k}(x) \equiv x(1 - x^{c_1})(1 - x^{c_2}) \pmod{x^n - 1}$, yielding the exact spectrum of every $D(C_n^k)$: Perron row sum $\lambda_0 = R(n, k)$ ($q(kq + k - 1)$ for $s = 0$, $(q+1)(kq+s-1)$ for $s \ge 1$), constant resonant eigenvalues $\lambda_{tm} = -\Delta$ for all $1 \le t \le g - 1$ (proved in three lines by $k$-block orthogonality), and factored non-resonant eigenvalues $\lambda_j = \zeta(1 - \zeta^{c_1})(1 - \zeta^{c_2})/((1-\zeta)(1-\zeta^k))$ ($\zeta = e^{2\pi i j/n}$, $n \nmid kj$) (Theorem~\ref{thm:spectrum}).
+Second, we obtain the complete exact arithmetic nullity $n_0(D(C_n^k))$ across all $(n, k)$ and prove that $D(C_n^k)$ is nonsingular if and only if $s \notin \{0, 2\}$, $\gcd(q+1, m) = 1$, and $\gcd(kq + s - 1, n) = 1$ (Theorem~\ref{thm:nullity}).
+Third, by root-of-unity bijection, we prove the universal cyclotomic determinant law (Theorem~\ref{thm:det}):
+\[
+\det\bigl(D(C_n^k)\bigr) = \begin{cases}
+0 & \text{if } n_0(D(C_n^k)) > 0, \\[3pt]
+(-1)^{n-1}\, R(n, k)\, \Delta(n, k)^{g - 1} & \text{if } n_0(D(C_n^k)) = 0.
+\end{cases}
+\]
+Fourth, for every nonsingular $D(C_n^k)$, we construct an explicit closed-form circulant inverse $D(C_n^k)^{-1} = H(S) + \frac{L}{q+1} C_g - \bigl(\frac{L(c_2+1)}{gR} + \frac{\alpha M}{c_2}\bigr) J_n$ with $H(S) \in \Z^{n \times n}$ and $R\,D(C_n^k)^{-1} \in \Z^{n \times n}$, and prove the universal Smith Normal Form (Theorem~\ref{thm:inverse-snf}):
+\[
+\snf\bigl(D(C_n^k)\bigr) = \diag\bigl(1^{n - g},\; \Delta^{g - 1},\; R(n, k)\bigr),
+\]
+so the distance cokernel is universally cyclic $\Z / R(n, k)\Z$ whenever $\gcd(n, k) = 1$, and isomorphic to $(\Z/\Delta\Z)^{g-1} \oplus \Z/R(n, k)\Z$ in general.
+Core divisibility, coprimality, layer-cake polynomial ($k = 2$), row-sum, inverse-integrality, and finite matrix-inverse certificates are formally verified in strictly constructive Lean~4.36.0 (\texttt{0 Classical.choice}, \texttt{0 sorryAx}), and all four theorems are independently audited over exact integers and rationals by an AST-verified zero-float Python suite across $490$ polynomial identities, $132$ Bareiss determinant/Sylvester inertia checks, $78$ closed-form inverses, and $57$ exact integer Smith Normal Forms.
+\end{abstract}
+
+\section{Introduction and Preliminaries}
+\label{sec:intro}
+
+For a finite simple connected graph $G = (V, E)$ on $n$ vertices, its distance matrix $D(G) \in \Z^{n \times n}$ has entries $D(G)_{uv} = d_G(u, v)$ equal to the shortest-path distance in~$G$~\cite{AouchicheHansen2014,BrouwerHaemers2012}. Classic theorems of Graham and Pollak~\cite{GrahamPollak1971}, Graham and Lov\'asz~\cite{GrahamLovasz1978}, and Hou and Woo~\cite{HouWoo2008} completely determine the determinant, inertia, closed-form inverse, and Smith Normal Form $\snf(D(T))$ of every tree~$T$. For cycles $C_n$, Graovac, Jashari, and Strunje~\cite{GraovacJashariStrunje1985} computed the distance spectrum of $C_n$ ($k = 1$), showing that even cycles $C_{2m}$ have singular $D(C_{2m})$ while odd cycles $C_{2m+1}$ satisfy $\det(D(C_{2m+1})) = m(m+1) = R(2m+1, 1)$ with cyclic Smith Normal Form $\diag(1^{2m}, m(m+1))$~\cite{HouWoo2008}.
+
+Much less was known for higher \emph{cycle powers} $C_n^k$ ($k \ge 2$, $n \ge 2k + 1$), obtained from the $n$-cycle $C_n$ on $\Z / n\Z$ by joining all pairs of vertices at cyclic distance at most~$k$. Prior work determined the distance spectrum of even cycle squares $C_{2m}^2$~\cite{AtikPanigrahi2015}, the generalized distance spectrum $D_\alpha(C_n^2)$~\cite{AlhevazBaghipurGanieDas2024}, and the complete mod-$4$/mod-$12$ inertia dichotomy of $D(C_n^2)$~\cite{ErikssonF74_2026}, which explicitly left open the general-$k$ distance spectrum/inertia of $C_n^k$ (OP2) and the exact determinants of nonsingular cycle squares $D(C_n^2)$ (OP3).
+
+In this paper, we resolve both problems simultaneously for \emph{every} power $k \ge 1$ and \emph{every} non-complete order $n \ge 2k + 1$. The key structural insight is a four-line \emph{layer-cake factorization} of the circulant generator polynomial $P_{n,k}(x) := \sum_{r=0}^{n-1} d_{C_n^k}(0, r)\, x^r$ in the quotient ring $\Z[x]/(x^n - 1)$:
+\begin{equation}
+\label{eq:intro-layercake}
+(1 - x)(1 - x^k)\, P_{n,k}(x) \;\equiv\; x\,(1 - x^{c_1})(1 - x^{c_2}) \pmod{x^n - 1}.
+\end{equation}
+Because every factor on the right-hand side is a pure binomial $(1 - x^c)$, the non-resonant eigenvalues of $D(C_n^k)$ become pure quotients of cyclotomic differences $\zeta(1-\zeta^{c_1})(1-\zeta^{c_2})/((1-\zeta)(1-\zeta^k))$! From this single identity flow four exact, completely unconditional theorems:
+\begin{enumerate}[label=(\roman*),leftmargin=*]
+  \item \textbf{Complete Spectrum (Theorem~\ref{thm:spectrum}):} Exact closed-form Perron eigenvalue $R(n, k)$, constant resonant eigenvalues $-\Delta = -\diam(C_n^k)$ of multiplicity at least $g - 1$ ($g = \gcd(n, k)$), and exact rational/trigonometric formulas for all $n - g$ non-resonant modes.
+  \item \textbf{Exact Nullity and Nonsingularity (Theorem~\ref{thm:nullity}):} Closed-form nullity $n_0(D(C_n^k))$ for all $(n, k)$ across $s = 0$, $s = 2$, and $s \notin \{0, 2\}$, proving nonsingularity iff $s \notin \{0, 2\}$, $\gcd(q+1, m) = 1$, and $\gcd(kq + s - 1, n) = 1$.
+  \item \textbf{Universal Cyclotomic Determinant Law (Theorem~\ref{thm:det}):} For every nonsingular $C_n^k$, $\det(D(C_n^k)) = (-1)^{n-1} R(n, k)\,\Delta(n, k)^{g - 1}$, so the product of all $n - g$ non-resonant eigenvalues is universally the pure sign $(-1)^{n - g}$.
+  \item \textbf{Explicit Circulant Inverse and Universal SNF (Theorem~\ref{thm:inverse-snf}):} Exact closed-form inverse $D(C_n^k)^{-1}$ via modular inverses of $q + 1 \pmod m$ and $c_2 \pmod n$, proving $R\,D(C_n^k)^{-1} \in \Z^{n \times n}$ and $\snf(D(C_n^k)) = \diag(1^{n-g}, \Delta^{g-1}, R(n, k))$ for every nonsingular $C_n^k$.
+\end{enumerate}
+
+\section{Layer-Cake Factorization, Spectrum, and Exact Nullity}
+\label{sec:spectrum-nullity}
+
+Throughout, fix integers $k \ge 1$ and $n \ge 2k + 1$ (for $n \le 2k + 1$, $C_n^k \cong K_n$ has $\Delta = 1$ and distance matrix $J_n - I_n$; all theorems below hold uniformly for every $n \ge 2k + 1$, with $C_n^k$ non-complete and $\Delta \ge 2$ for $n \ge 2k + 2$). Write the Euclidean division $n = 2kq + s$ with $q = \lfloor n / (2k) \rfloor \ge 1$ and $0 \le s \le 2k - 1$. Set
+\[
+g := \gcd(n, k), \qquad m := \frac{n}{g}, \qquad \Delta := \diam(C_n^k) = \left\lceil \frac{\lfloor n/2 \rfloor}{k} \right\rceil = \begin{cases} q & s \in \{0, 1\}, \\ q + 1 & 2 \le s \le 2k - 1, \end{cases}
+\]
+and define the pair of integer exponents
+\begin{equation}
+\label{eq:c1c2}
+(c_1, c_2) := \begin{cases}
+(kq + k - 1,\; kq) & s = 0, \\
+(k(q + 1),\; kq + s - 1) & 1 \le s \le 2k - 1.
+\end{cases}
+\end{equation}
+Note that $D(C_n^k)$ is the symmetric circulant matrix with first row $d(r) := d_{C_n^k}(0, r) = \lceil \min(r, n - r) / k \rceil$ ($0 \le r \le n - 1$). Let $S \in \Z^{n \times n}$ be the cyclic shift matrix $(S v)_i = v_{(i+1)\bmod n}$, so $D(C_n^k) = P_{n,k}(S)$ where $P_{n,k}(x) := \sum_{r=0}^{n-1} d(r) x^r$. For $0 \le j \le n - 1$, let $\theta_j := \frac{2\pi j}{n}$ and $\zeta_j := e^{i\theta_j}$; the circulant eigenvalues of $D(C_n^k)$ are $\lambda_j = P_{n,k}(\zeta_j)$. Call a nonzero mode $j \in \{1, \dots, n - 1\}$ \emph{resonant} if $n \mid kj$ (equivalently $\zeta_j^k = 1$, i.e., $j = t m$ for $1 \le t \le g - 1$), and \emph{non-resonant} otherwise.
+
+\begin{lemma}[Divisibility and Coprimality of $c_2$]
+\label{lem:div-coprime}
+For every $k \ge 1$, $q \ge 1$, and $0 \le s \le 2k - 1$ with $n = 2kq + s$ and $g = \gcd(n, k)$:
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item $g \mid (kq + s)$; in particular, for $s \ge 1$, $c_2 = kq + s - 1 \equiv -1 \pmod g$ and $\gcd(c_2, g) = 1$;
+  \item if $s = 1$, then $g = \gcd(2kq + 1, k) = 1$;
+  \item $m = n/g \ge 3$ whenever $n \ge 2k + 1$, and $m \ge 2q + 1$ whenever $s \ge 1$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Since $g \mid n = 2kq + s$ and $g \mid k$, we have $g \mid kq$, so $g \mid (2kq + s) - kq = kq + s$. Thus $c_2 + 1 = kq + s \equiv 0 \pmod g$, forcing $\gcd(c_2, g) = 1$. If $s = 1$, then $g \mid (2kq + 1) - 2kq = 1$, so $g = 1$. Finally, $g \le k$ implies $m = n/g \ge (2kq + s)/k = 2q + s/k$. When $s \ge 1$, integrality forces $m \ge 2q + 1 \ge 3$; when $s = 0$, $n = 2kq \ge 2k + 1$ forces $q \ge 2$, so $m \ge 2q \ge 4 \ge 3$. (Parts (a)--(b) are formally verified universally in Lean~4.36.0 via \texttt{thm1\_divisibility\_and\_coprimality\_universal}.)
+\end{proof}
+
+\begin{theorem}[Universal Layer-Cake Factorization and Exact Distance Spectrum of $C_n^k$]
+\label{thm:spectrum}
+For every integer $k \ge 1$ and $n = 2kq + s \ge 2k + 1$ ($0 \le s \le 2k - 1$), let $b := \bigl|k - ((n - 1) \bmod 2k)\bigr| \in \{0, \dots, k\}$.
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item \textbf{Ring Identity in $\Z[x]/(x^n - 1)$:} The generator polynomial $P_{n,k}(x)$ satisfies
+  \begin{equation}
+  \label{eq:layer-cake}
+  (1 - x)(1 - x^k)\, P_{n,k}(x) \;\equiv\; x\,(1 - x^{c_1})(1 - x^{c_2}) \pmod{x^n - 1}.
+  \end{equation}
+  \item \textbf{Perron Eigenvalue ($j = 0$):} The Wiener row sum $\lambda_0 = R(n, k) := \sum_{r=0}^{n-1} d(r)$ equals
+  \begin{equation}
+  \label{eq:row-sum}
+  R(n, k) = \begin{cases}
+  q\,(kq + k - 1) & s = 0, \\
+  (q + 1)\,(kq + s - 1) & 1 \le s \le 2k - 1.
+  \end{cases}
+  \end{equation}
+  \item \textbf{Resonant Modes ($j = t m$, $1 \le t \le g - 1$):} Every resonant mode has constant eigenvalue
+  \begin{equation}
+  \label{eq:resonant}
+  \lambda_{t m}\bigl(D(C_n^k)\bigr) = -\Delta = -\diam(C_n^k).
+  \end{equation}
+  \item \textbf{Non-Resonant Modes ($1 \le j \le n - 1$, $n \nmid kj$):} With $\zeta = \zeta_j = e^{i\theta_j}$,
+  \begin{equation}
+  \label{eq:nonres}
+  \lambda_j\bigl(D(C_n^k)\bigr) = \zeta \cdot \frac{(1 - \zeta^{c_1})(1 - \zeta^{c_2})}{(1 - \zeta)(1 - \zeta^k)}
+  = -\,\frac{\cos\!\left(\frac{(k-1)\theta_j}{2}\right) - (-1)^j \cos\!\left(\frac{b\,\theta_j}{2}\right)}{2\,\sin(\theta_j/2)\,\sin(k\theta_j/2)}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{(a)} Because $d(r) \ge u$ if and only if $(u-1)k + 1 \le r \le n - (u-1)k - 1$, the layer-cake representation $d(r) = \sum_{u=1}^{\Delta} \mathbf{1}_{d(r) \ge u}$ gives, in $\Z[x]/(x^n - 1)$,
+\[
+P_{n,k}(x) = \sum_{t=0}^{T} \sum_{r = tk + 1}^{n - tk - 1} x^r,
+\]
+where $T = q - 1$ if $s = 0$ and $T = q$ if $1 \le s \le 2k - 1$ (note that for $s = 1$, the $t = q$ inner range $[kq + 1,\, kq]$ is empty, contributing~$0$). Multiplying by $(1 - x)$ telescopes every inner sum:
+\[
+(1 - x)\, P_{n,k}(x) \equiv \sum_{t=0}^{T} \bigl(x^{tk + 1} - x^{n - tk}\bigr) \equiv \sum_{t=0}^{T} \bigl(x^{tk + 1} - x^{-tk}\bigr) \pmod{x^n - 1}.
+\]
+Multiplying next by $(1 - x^k)$ telescopes both geometric sums in~$t$:
+\begin{align*}
+(1 - x)(1 - x^k)\, P_{n,k}(x)
+&\equiv x\bigl(1 - x^{k(T+1)}\bigr) - x^{-kT}\bigl(1 - x^{k(T+1)}\bigr) \\
+&= x\bigl(1 - x^{k(T+1)}\bigr)\bigl(1 - x^{-(kT + 1)}\bigr) \pmod{x^n - 1}.
+\end{align*}
+Using $x^n \equiv 1$, we have $-(kT + 1) \equiv n - kT - 1 \pmod n$. When $1 \le s \le 2k - 1$ ($T = q$), $k(T+1) = k(q+1) = c_1$ and $n - kq - 1 = kq + s - 1 = c_2$. When $s = 0$ ($T = q - 1$), $k(T+1) = kq = c_2$ and $n - k(q-1) - 1 = kq + k - 1 = c_1$. In both cases \eqref{eq:layer-cake} follows identically.
+
+\textbf{(b)} Partitioning $\{1, \dots, n - 1\}$ into pairs of $k$-blocks at distances $1, \dots, \Delta - 1$ plus the antipodal plateau of size $n - 1 - 2k(\Delta - 1)$ at distance $\Delta$: for $s = 0$ ($\Delta = q$), $R = 2k\frac{(q-1)q}{2} + (2k - 1)q = q(kq + k - 1)$; for $s = 1$ ($\Delta = q$), $R = 2k\frac{q(q+1)}{2} = (q+1)(kq)$; for $2 \le s \le 2k - 1$ ($\Delta = q + 1$), $R = 2k\frac{q(q+1)}{2} + (s - 1)(q + 1) = (q+1)(kq + s - 1)$.
+
+\textbf{(c)} Let $\zeta = \zeta_{tm} = e^{2\pi i t / g}$ ($1 \le t \le g - 1$), a nontrivial $g$-th root of unity. Because $g \mid k$, every full $k$-block $B_u^+ = \{(u-1)k+1, \dots, uk\}$ and $B_u^- = \{n - uk, \dots, n - (u-1)k - 1\}$ ($1 \le u \le \Delta - 1$) consists of $k/g$ complete periods of $\zeta^r$ and therefore satisfies $\sum_{r \in B_u^\pm} \zeta^r = 0$. The remaining indices in $\{0, \dots, n-1\}$ are $\{0\}$ (with $d(0) = 0$) and the antipodal plateau $A$ (on which $d(r) \equiv \Delta$ is constant). Since $\sum_{r=0}^{n-1} \zeta^r = 0$, we obtain $\sum_{r \in A} \zeta^r = -\zeta^0 = -1$, whence $\lambda_{tm} = \Delta \sum_{r \in A} \zeta^r = -\Delta$.
+
+\textbf{(d)} For any non-resonant $j$, $\zeta \neq 1$ and $\zeta^k \neq 1$, so evaluating \eqref{eq:layer-cake} at $x = \zeta$ and dividing by $(1-\zeta)(1-\zeta^k)$ yields the rational form in \eqref{eq:nonres}. To obtain the trigonometric form, verify from \eqref{eq:c1c2} that in all cases $0 \le s \le 2k - 1$, $c_1 + c_2 = n + k - 1$ and $|c_1 - c_2| = b$. Multiplying numerator and denominator of $\zeta(1-\zeta^{c_1})(1-\zeta^{c_2})/((1-\zeta)(1-\zeta^k))$ by $\zeta^{-(k+1)/2}$, the denominator becomes $(\zeta^{-1/2} - \zeta^{1/2})(\zeta^{-k/2} - \zeta^{k/2}) = -4\sin(\theta_j/2)\sin(k\theta_j/2)$, while the numerator becomes
+\[
+\zeta^{-(k-1)/2} + \zeta^{n + (k-1)/2} - \zeta^{c_1 - (k-1)/2} - \zeta^{c_2 - (k-1)/2}
+= 2\cos\!\left(\frac{(k-1)\theta_j}{2}\right) - 2(-1)^j \cos\!\left(\frac{b\,\theta_j}{2}\right),
+\]
+using $\zeta^n = 1$ and $\zeta^{(c_1+c_2-(k-1))/2} = \zeta^{n/2} = (-1)^j$. Cancelling the factor of~$2$ gives \eqref{eq:nonres}.
+\end{proof}
+
+\begin{theorem}[Complete Exact Nullity and Nonsingularity Classification of $D(C_n^k)$]
+\label{thm:nullity}
+For every $k \ge 1$ and $n = 2kq + s \ge 2k + 1$ ($0 \le s \le 2k - 1$), let $r_{\mathrm{even}} := g - 1$ if $2 \mid m$ and $r_{\mathrm{even}} := \lfloor (g - 1)/2 \rfloor$ if $2 \nmid m$.
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item \textbf{Half-period singular band $s = 0$ ($n = 2kq$):} Letting $d_1 := \gcd(kq + k - 1,\, n)$,
+  \[
+  n_0\bigl(D(C_n^k)\bigr) = \left(\frac{n}{2} - 1 - r_{\mathrm{even}}\right) + \mathbf{1}_{2 \nmid (n / d_1)}\left\lfloor \frac{d_1}{2} \right\rfloor \;\ge\; 1.
+  \]
+  \item \textbf{Half-period singular band $s = 2$ ($n = 2kq + 2$):} Letting $d_\Delta := \gcd(q + 1,\, m)$,
+  \[
+  n_0\bigl(D(C_n^k)\bigr) = \left(\frac{n}{2} - 1 - r_{\mathrm{even}}\right) + \mathbf{1}_{2 \nmid (m / d_\Delta)}\!\left(\left\lfloor \frac{g\,d_\Delta}{2} \right\rfloor - \mathbf{1}_{2 \nmid d_\Delta}\left\lfloor \frac{g}{2} \right\rfloor\right) \;\ge\; 1.
+  \]
+  \item \textbf{Generic regime $s \notin \{0, 2\}$:}
+  \begin{equation}
+  \label{eq:nullity-generic}
+  n_0\bigl(D(C_n^k)\bigr) = g\bigl(\gcd(q + 1,\, m) - 1\bigr) + \bigl(\gcd(c_2,\, n) - 1\bigr) - \bigl(\gcd(k(q+1),\, c_2,\, n) - 1\bigr).
+  \end{equation}
+  \item \textbf{Nonsingularity Criterion:} $D(C_n^k)$ is nonsingular if and only if
+  \begin{equation}
+  \label{eq:nonsing-iff}
+  s \notin \{0, 2\}, \qquad \gcd(q + 1,\, m) = 1, \qquad \text{and} \qquad \gcd(kq + s - 1,\, n) = 1.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $\lambda_0 = R(n, k) > 0$ and every resonant eigenvalue is $\lambda_{tm} = -\Delta < 0$, zeros occur exclusively among non-resonant modes $j \in \{1, \dots, n-1\}$ ($m \nmid j$) where $\zeta_j^{c_1} = 1$ or $\zeta_j^{c_2} = 1$.
+
+\textbf{(a) $s = 0$:} Here $c_2 = n/2$, so $\zeta_j^{c_2} = (-1)^j = 1$ holds for every even non-resonant $j$. Among the $\frac{n}{2} - 1$ even indices in $\{1, \dots, n-1\}$, the resonant ones $j = t m$ ($1 \le t \le g - 1$) are even for all $t$ if $2 \mid m$ and for even $t$ if $2 \nmid m$, leaving $\frac{n}{2} - 1 - r_{\mathrm{even}} = kq - 1 - r_{\mathrm{even}} \ge k(q-1) \ge 1$ (as $s = 0$ and $n \ge 2k+1$ force $q \ge 2$) even non-resonant zeros. For odd $j$, $\zeta_j^{c_1} = 1 \iff n \mid c_1 j \iff (n/d_1) \mid j$. Since $\gcd(c_1, k) = \gcd(kq + k - 1, k) = 1$ and $g \mid k$, we have $\gcd(c_1, g) = 1$, so no root of $\zeta_j^{c_1} = 1$ is resonant ($n \mid c_1 t m \implies g \mid c_1 t \implies g \mid t$); an odd multiple $u(n/d_1)$ ($1 \le u \le d_1 - 1$) exists iff $n/d_1$ is odd, contributing $\lfloor d_1 / 2 \rfloor$ odd zeros.
+
+\textbf{(b) $s = 2$:} Here $2 = s \le 2k - 1$ forces $k \ge 2$, and $c_2 = kq + 1 = n/2$, again giving $\frac{n}{2} - 1 - r_{\mathrm{even}} = kq - r_{\mathrm{even}} \ge 2 - 1 = 1$ even non-resonant zeros (since $g = \gcd(2kq+2, k) \mid 2$, so $r_{\mathrm{even}} \le 1$, and $kq \ge 2$). For odd non-resonant $j$, $\zeta_j^{k(q+1)} = 1 \iff m \mid (q+1)j \iff (m/d_\Delta) \mid j$ with $m \nmid j$. Writing $j = u(m/d_\Delta)$ ($1 \le u \le g d_\Delta - 1$, $d_\Delta \nmid u$), odd solutions exist iff $m/d_\Delta$ is odd, in which case there are $\lfloor g d_\Delta / 2 \rfloor$ odd values of~$u$, of which $\lfloor g/2 \rfloor$ are multiples of $d_\Delta$ when $d_\Delta$ is odd (and $0$ when $d_\Delta$ is even).
+
+\textbf{(c)--(d) $s \notin \{0, 2\}$:} Here $c_1 = k(q+1)$ and $c_2 = kq + s - 1$. Let $Z_1 := \{1 \le j \le n-1 : m \nmid j,\; n \mid c_1 j\}$ and $Z_2 := \{1 \le j \le n-1 : m \nmid j,\; n \mid c_2 j\}$.
+\begin{itemize}[leftmargin=*]
+  \item $n \mid k(q+1)j \iff m \mid (q+1)j \iff (m / \gcd(q+1, m)) \mid j$. There are $g\gcd(q+1, m) - 1$ such indices in $\{1, \dots, n-1\}$, of which $g - 1$ are resonant ($m \mid j$), so $|Z_1| = g(\gcd(q+1, m) - 1)$.
+  \item $n \mid c_2 j \iff (n / \gcd(c_2, n)) \mid j$, giving $\gcd(c_2, n) - 1$ indices in $\{1, \dots, n-1\}$. Because $\gcd(c_2, g) = 1$ by Lemma~\ref{lem:div-coprime}(a), no multiple of $m$ satisfies $n \mid c_2 j$ (if $n \mid c_2 t m$, then $g \mid c_2 t \implies g \mid t$), so ALL of them are non-resonant: $|Z_2| = \gcd(c_2, n) - 1$.
+  \item $j \in Z_1 \cap Z_2 \iff n \mid \gcd(c_1, c_2) j$ (automatically non-resonant since $j \in Z_2$), so $|Z_1 \cap Z_2| = \gcd(c_1, c_2, n) - 1$.
+\end{itemize}
+Inclusion--exclusion $|Z_1 \cup Z_2| = |Z_1| + |Z_2| - |Z_1 \cap Z_2|$ gives \eqref{eq:nullity-generic}. Clearly $|Z_1 \cup Z_2| = 0 \iff |Z_1| = |Z_2| = 0 \iff \gcd(q+1, m) = 1$ and $\gcd(c_2, n) = 1$, proving \eqref{eq:nonsing-iff}.
+\end{proof}
+
+\begin{remark}[Recovery of $C_n$ and $C_n^2$ Specializations]
+At $k = 1$, $s \in \{0, 1\}$, $g = 1$: even $C_{2q}$ has $s = 0$ and $n_0 = q - 1$~\cite{GraovacJashariStrunje1985}, while odd $C_{2q+1}$ has $s = 1$, $c_2 = q$, and $\gcd(q+1, 2q+1) = \gcd(q, 2q+1) = 1$, so every odd cycle is nonsingular. At $k = 2$, even $C_n^2$ falls into $s \in \{0, 2\}$; $C_{4q+3}^2$ has $s = 3$, $\gcd(q+1, 4q+3) = \gcd(2q+2, 4q+3) = 1$ (always nonsingular); and $C_{4q+1}^2$ has $s = 1$, $\gcd(2q, 4q+1) = 1$, and $\gcd(q+1, 4q+1) = \gcd(q+1, 3)$, giving $n_0 = 2 \iff n \equiv 9 \pmod{12}$---recovering Theorem~3.1 of~\cite{ErikssonF74_2026} in two lines.
+\end{remark}
+
+\section{Universal Cyclotomic Determinant Law, Explicit Circulant Inverse, and Smith Normal Form}
+\label{sec:det-snf}
+
+\begin{theorem}[Universal Cyclotomic Determinant Law of $D(C_n^k)$]
+\label{thm:det}
+For every $k \ge 1$ and every $n \ge 2k + 1$,
+\begin{equation}
+\label{eq:det-law}
+\det\bigl(D(C_n^k)\bigr) = \begin{cases}
+0 & \text{if } n_0\bigl(D(C_n^k)\bigr) > 0, \\[4pt]
+(-1)^{n - 1}\, R(n, k)\, \Delta(n, k)^{g - 1} & \text{if } n_0\bigl(D(C_n^k)\bigr) = 0.
+\end{cases}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+If $n_0 > 0$, $\det(D(C_n^k)) = 0$ immediately. Suppose $n_0 = 0$, so by Theorem~\ref{thm:nullity}(d), $s \notin \{0, 2\}$, $\gcd(q + 1, m) = 1$, and $\gcd(c_2, n) = 1$. Factor $\det(D(C_n^k)) = \lambda_0 \cdot \bigl(\prod_{t=1}^{g-1} \lambda_{tm}\bigr) \cdot \bigl(\prod_{\substack{1 \le j \le n-1 \\ m \nmid j}} \lambda_j\bigr)$:
+\begin{enumerate}[label=(\arabic*),leftmargin=*]
+  \item $\lambda_0 = R(n, k)$, and by Theorem~\ref{thm:spectrum}(c), $\prod_{t=1}^{g-1} \lambda_{tm} = (-\Delta)^{g-1} = (-1)^{g-1} \Delta^{g-1}$.
+  \item For the non-resonant product, substitute \eqref{eq:nonres}:
+  \[
+  \prod_{\substack{1 \le j \le n-1 \\ m \nmid j}} \lambda_j
+  = \left(\prod_{m \nmid j} \zeta_j\right)
+  \left(\prod_{m \nmid j} \frac{1 - \zeta_j^{k(q+1)}}{1 - \zeta_j^k}\right)
+  \left(\prod_{m \nmid j} \frac{1 - \zeta_j^{c_2}}{1 - \zeta_j}\right).
+  \]
+  \begin{itemize}[leftmargin=*]
+    \item Since $\prod_{j=1}^{n-1} \zeta_j = (-1)^{n-1}$ and $\prod_{t=1}^{g-1} \zeta_{tm} = (-1)^{g-1}$, the first factor equals $(-1)^{n-1}/(-1)^{g-1} = (-1)^{n-g}$.
+    \item As $j$ ranges over $\{1, \dots, n-1\}$ with $m \nmid j$, $\omega := \zeta_j^k$ runs $g$ times over $\mu_m \setminus \{1\}$. Since $\gcd(q+1, m) = 1$, $\omega \mapsto \omega^{q+1}$ is a bijection on $\mu_m \setminus \{1\}$, so the second factor equals
+    \[
+    \left(\prod_{\omega \in \mu_m \setminus \{1\}} \frac{1 - \omega^{q+1}}{1 - \omega}\right)^{\!g} = 1^g = 1.
+    \]
+    \item Since $\gcd(c_2, n) = 1$, the map $\zeta \mapsto \zeta^{c_2}$ is a bijection on $\mu_n \setminus \{1\}$. Moreover, by Lemma~\ref{lem:div-coprime}(a), $c_2 \equiv -1 \pmod g$, so $\zeta \mapsto \zeta^{c_2}$ maps the resonant subset $\mu_g \setminus \{1\}$ bijectively onto itself (via $\zeta \mapsto \zeta^{-1}$). Hence it restricts to a bijection on the non-resonant complement $\mu_n \setminus \mu_g$, making the third factor equal to $+1$.
+  \end{itemize}
+\end{enumerate}
+Multiplying all factors gives $\det(D(C_n^k)) = (-1)^{g-1} R(n, k)\,\Delta^{g-1}(-1)^{n-g} = (-1)^{n-1} R(n, k)\,\Delta^{g-1}$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig1_singularity_and_det_grid.pdf}
+  \caption{(a) Exact nonsingularity and resonance phase map of $D(C_n^k)$ across $1 \le k \le 10$ and $2k+1 \le n \le 50$, separating cyclic nonsingular cases ($g=1$, blue), resonant nonsingular cases ($g \ge 2$, red), cyclotomic gcd zeros (amber), and the universal half-period singular bands $s \in \{0, 2\}$ (gray). (b) Exponential scaling of the normalized determinant $|\det(D(C_n^k))| / R(n, k) = \Delta^{g-1}$ along the fully resonant half-shifted families $n = k(2q+1)$ ($g = k$).}
+  \label{fig:grid-det}
+\end{figure}
+
+\begin{theorem}[Explicit Circulant Inverse and Universal Smith Normal Form of Nonsingular $D(C_n^k)$]
+\label{thm:inverse-snf}
+Let $k \ge 1$ and $n = 2kq + s \ge 2k + 1$ be such that $D(C_n^k)$ is nonsingular (i.e., \eqref{eq:nonsing-iff} holds). Choose modular inverses $\alpha \in \{1, \dots, m - 1\}$ with $\alpha(q+1) \equiv 1 \pmod m$ and $\beta \in \{1, \dots, n - 1\}$ with $\beta c_2 \equiv 1 \pmod n$, and define integers
+\[
+L := \frac{\alpha(q + 1) - 1}{m} \in \Z, \qquad M := \frac{c_2 \beta - 1}{n} \in \Z,
+\]
+the integer circulant matrix $H(S) \in \Z^{n \times n}$ by
+\begin{equation}
+\label{eq:H-def}
+H(S) := S^{n - 1} \left(\sum_{u=0}^{\alpha - 1} S^{u k (q + 1)}\right)\left(\sum_{v=0}^{\beta - 1} S^{v c_2}\right),
+\end{equation}
+and the $0/1$ coset-sum circulant matrix $C_g := \sum_{r=0}^{m - 1} S^{rg} \in \Z^{n \times n}$. Then:
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item \textbf{Closed-Form Inverse and Integrality:}
+  \begin{equation}
+  \label{eq:explicit-inv}
+  D(C_n^k)^{-1} = H(S) + \frac{L}{q + 1}\, C_g - \left(\frac{L(c_2 + 1)}{g\, R(n, k)} + \frac{\alpha M}{c_2}\right) J_n,
+  \end{equation}
+  and $R(n, k)\, D(C_n^k)^{-1} \in \Z^{n \times n}$ unconditionally. In particular, when $g = 1$ (so $C_1 = J_n$), \eqref{eq:explicit-inv} simplifies to $D(C_n^k)^{-1} = H(S) - \frac{R\alpha\beta - 1}{n R} J_n$.
+  \item \textbf{Universal Smith Normal Form:}
+  \begin{equation}
+  \label{eq:snf-law}
+  \snf\bigl(D(C_n^k)\bigr) = \diag\bigl(\underbrace{1, \dots, 1}_{n - g},\; \underbrace{\Delta, \dots, \Delta}_{g - 1},\; R(n, k)\bigr),
+  \end{equation}
+  so $\Z^n / D(C_n^k)\Z^n \cong (\Z / \Delta\Z)^{g - 1} \oplus \Z / R(n, k)\Z$. In particular, the distance cokernel is cyclic of order $R(n, k)$ if and only if $\gcd(n, k) = 1$ (since $\Delta = 1$ occurs only at $n = 2k + 1$, where $s = 1$ and $g = 1$ by Lemma~\ref{lem:div-coprime}(b)).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{(a)} Because $D := D(C_n^k)$, $H(S)$, $C_g$, and $J_n$ are all circulant matrices, they are simultaneously diagonalized by the Fourier basis $\{\chi_j\}_{j=0}^{n-1}$ ($\chi_j = (1, \zeta_j, \dots, \zeta_j^{n-1})^T$). Evaluate the integer circulant $D H(S)$ on every $\chi_j$:
+\begin{itemize}[leftmargin=*]
+  \item \emph{Non-resonant $j$ ($m \nmid j$):} Since $\alpha(q+1) \equiv 1 \pmod m$ and $\zeta_j^{km} = 1$, we have $\zeta_j^{k(q+1)\alpha} = \zeta_j^k$; similarly $\zeta_j^{c_2 \beta} = \zeta_j$. Summing the two finite geometric series in \eqref{eq:H-def} gives
+  \[
+  H(\zeta_j) = \zeta_j^{-1} \cdot \frac{1 - \zeta_j^k}{1 - \zeta_j^{k(q+1)}} \cdot \frac{1 - \zeta_j}{1 - \zeta_j^{c_2}} = \lambda_j^{-1},
+  \]
+  so $(D H(S) - I_n)\chi_j = 0$.
+  \item \emph{Resonant $j = t m$ ($1 \le t \le g - 1$):} Here $g \ge 2$, so by Lemma~\ref{lem:div-coprime}(b) $s \neq 1$, whence $s \ge 3$ and $\Delta = q + 1$. With $\zeta = \zeta_{tm} \in \mu_g \setminus \{1\}$, we have $\zeta^k = 1$, $\zeta^{c_2} = \zeta^{-1}$ (Lemma~\ref{lem:div-coprime}(a)), and $\beta \equiv c_2^{-1} \equiv -1 \pmod g$ (as $g \mid n$ and $\beta c_2 \equiv 1 \pmod n$). Hence the first sum in \eqref{eq:H-def} equals $\alpha$, while the second equals $\sum_{v=0}^{\beta-1} \zeta^{-v} = \frac{1 - \zeta^{-\beta}}{1 - \zeta^{-1}} = \frac{1 - \zeta}{1 - \zeta^{-1}} = -\zeta$, yielding $H(\zeta) = \zeta^{-1} \cdot \alpha \cdot (-\zeta) = -\alpha$. By Theorem~\ref{thm:spectrum}(c), $\lambda_{tm} = -(q+1)$, so
+  \[
+  \bigl(D H(S) - I_n\bigr)\chi_{tm} = \bigl(\alpha(q+1) - 1\bigr)\chi_{tm} = L m\, \chi_{tm}.
+  \]
+  \item \emph{Perron mode $j = 0$:} $H(1) = \alpha\beta$, so $(D H(S) - I_n)\one_n = (R\alpha\beta - 1)\one_n$.
+\end{itemize}
+Now $C_g \chi_j = m \chi_j$ if $m \mid j$ and $0$ otherwise, while $J_n \chi_j = n \delta_{j,0} \chi_j$. Since $R = (q+1)c_2$ by \eqref{eq:row-sum} (as $s \ge 1$), we have $R\alpha\beta - 1 - Lm = \alpha(q+1)(c_2\beta - 1) = \alpha(q+1)Mn$, giving the exact integer matrix identity
+\begin{equation}
+\label{eq:DH-id}
+D\, H(S) = I_n + L\, C_g + \alpha(q+1)M\, J_n.
+\end{equation}
+Next, compute $D C_g$ on every Fourier mode: on non-resonant modes both sides give~$0$; on resonant modes ($g \ge 2$, $\Delta = q+1$) $D C_g \chi_{tm} = -(q+1)m\chi_{tm}$; on $j = 0$, $D C_g \one_n = R m \one_n = -(q+1)m\one_n + (q+1)(c_2 + 1)m\one_n = -(q+1)C_g \one_n + (q+1)\frac{c_2 + 1}{g} J_n \one_n$ (using $m = n/g$). Notice that for $g = 1$ ($C_1 = J_n$), the same formula $D C_1 = -(q+1)J_n + (q+1)(c_2 + 1)J_n = (q+1)c_2 J_n = R J_n$ holds identically! Thus for \emph{all} $g \ge 1$,
+\begin{equation}
+\label{eq:DCg-id}
+D\, C_g = -(q + 1)\, C_g + (q + 1)\,\frac{c_2 + 1}{g}\, J_n.
+\end{equation}
+Multiplying \eqref{eq:DCg-id} by $D^{-1}$ (using $D^{-1} J_n = \frac{1}{R} J_n = \frac{1}{(q+1)c_2} J_n$) gives
+\[
+D^{-1} C_g = -\frac{1}{q + 1}\, C_g + \frac{c_2 + 1}{g\, R}\, J_n.
+\]
+Multiplying \eqref{eq:DH-id} by $D^{-1}$ and substituting this expression for $D^{-1} C_g$ yields \eqref{eq:explicit-inv}. Finally, multiplying \eqref{eq:explicit-inv} by $R = (q+1)c_2$ gives
+\[
+R\, D^{-1} = R\, H(S) + c_2 L\, C_g - \left(L\,\frac{c_2 + 1}{g} + \alpha(q+1)M\right) J_n \in \Z^{n \times n},
+\]
+because $g \mid (c_2 + 1)$ by Lemma~\ref{lem:div-coprime}(a). When $g = 1$, $C_1 = J_n$ and $\frac{L}{q+1} - \frac{L(c_2+1)}{R} - \frac{\alpha M}{c_2} = -\frac{L + \alpha(q+1)M}{R} = -\frac{R\alpha\beta - 1}{n R}$.
+
+\textbf{(b)} Let $d_1 \mid d_2 \mid \dots \mid d_n$ be the invariant factors of $D(C_n^k)$. Because $R\, D^{-1} \in \Z^{n \times n}$, the largest invariant factor satisfies $d_n \mid R$. Conversely, $D^{-1}\one_n = \frac{1}{R}\one_n$ implies $d_n \cdot \frac{1}{R}\one_n \in \Z^n$, so $R \mid d_n$, hence $d_n = R$. If $g = 1$, Theorem~\ref{thm:det} gives $\prod_{i=1}^n d_i = |\det(D)| = R = d_n$, forcing $d_1 = \dots = d_{n-1} = 1$.
+
+Now assume $g \ge 2$ (so $s \ge 3$ and $\Delta = q + 1$). Let $v_0, \dots, v_{g-1} \in \{0, 1\}^n$ be the indicator vectors of the $g$ residue classes modulo~$g$, i.e., the $g$ distinct columns of $C_g$. Because $v_0, \dots, v_{g-1}$ have pairwise disjoint nonempty supports, $V_g := \operatorname{span}_\Z(v_0, \dots, v_{g-1})$ is a primitive rank-$g$ direct summand of $\Z^n$. By \eqref{eq:DCg-id} and $g \mid (c_2 + 1)$, every $v_u$ satisfies $D v_u = -\Delta v_u + \Delta \frac{c_2 + 1}{g}\one_n \in \Delta\Z^n$. For any prime power $p^e \mid \Delta$, reducing modulo $p^e$ embeds the free $(\Z/p^e\Z)$-module $V_g / p^e V_g \cong (\Z/p^e\Z)^g$ into $\ker(D \bmod p^e) \subseteq (\Z/p^e\Z)^n$. Writing $D = W_1 \diag(d_1, \dots, d_n) W_2$ with $W_1, W_2 \in \mathrm{GL}_n(\Z)$, we have $\ker(D \bmod p^e) \cong \bigoplus_{i=1}^n p^{\max(0, e - v_p(d_i))}(\Z/p^e\Z)$, so the $\F_p$-subspace $p^{e-1}\ker(D \bmod p^e)$ has dimension exactly $\#\{i : p^e \mid d_i\}$. Since $p^{e-1}(\Z/p^e\Z)^g \cong \F_p^g$ injects into $p^{e-1}\ker(D \bmod p^e)$, we obtain $\#\{i : p^e \mid d_i\} \ge g$, whence $p^e \mid d_{n-g+1}$ by divisibility ordering $d_1 \mid \dots \mid d_n$. As this holds for every prime power dividing $\Delta$, we conclude $\Delta \mid d_{n-g+1} \mid \dots \mid d_{n-1}$. Comparing the product of invariant factors with Theorem~\ref{thm:det},
+\[
+d_1 \cdots d_{n-g} \cdot \underbrace{d_{n-g+1}}_{\ge \Delta} \cdots \underbrace{d_{n-1}}_{\ge \Delta} \cdot \underbrace{d_n}_{= R} = |\det(D)| = \Delta^{g - 1} R,
+\]
+forces $d_1 = \dots = d_{n-g} = 1$ and $d_{n-g+1} = \dots = d_{n-1} = \Delta$, proving \eqref{eq:snf-law}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/fig2_snf_cokernel_structure.pdf}
+  \caption{Universal Smith Normal Form decomposition $\snf(D(C_n^k)) = \diag(1^{n-g}, \Delta^{g-1}, R(n, k))$ across ten nonsingular cycle powers $C_n^k$ spanning $g = \gcd(n, k) \in \{1, 2, 3, 4, 5, 6\}$, illustrating cyclic cokernels for $g = 1$ and the exact $g - 1$ resonant diameter factors $\Delta$ for $g \ge 2$ (Theorem~\ref{thm:inverse-snf}).}
+  \label{fig:snf}
+\end{figure}
+
+\begin{corollary}[Trigonometric Sign Factorization and Asymptotic Inertia Landscape]
+\label{cor:inertia-landscape}
+For every $k \ge 1$ and $n = 2kq + s \ge 2k + 1$, let $a_1 := k - 1 + b$ and $a_2 := k - 1 - b$ (so $\{a_1, a_2\} = \{2k - s, s - 2\}$ for $1 \le s \le 2k - 1$, and $\{2k - 2, 0\}$ for $s = 0$). Then for every non-resonant mode $j$ with $x_j := j/n \in (0, \frac{1}{2})$,
+\[
+\sgn\bigl(\lambda_j(D(C_n^k))\bigr) = \begin{cases}
++\sgn\!\left(\dfrac{\sin(\frac{a_1\pi x_j}{2})\sin(\frac{a_2\pi x_j}{2})}{\sin(k\pi x_j)}\right) & j \text{ even}, \\[10pt]
+-\sgn\!\left(\dfrac{\cos(\frac{a_1\pi x_j}{2})\cos(\frac{a_2\pi x_j}{2})}{\sin(k\pi x_j)}\right) & j \text{ odd}.
+\end{cases}
+\]
+Consequently, as $n \to \infty$ along any fixed residue class $n \equiv s \pmod{2k}$, the positive distance-inertia fraction $n_+(D(C_n^k))/n$ converges to an exact rational limit $\alpha_+(k, s) \in \Q \cap [0, 1]$ determined solely by the sign-change intervals of these two piecewise-constant functions on $(0, \frac{1}{2})$ (Figure~\ref{fig:inertia-landscape}).
+\end{corollary}
+
+\begin{proof}
+Immediate from applying the product-to-sum identities $\cos\alpha - \cos\beta = -2\sin\frac{\alpha+\beta}{2}\sin\frac{\alpha-\beta}{2}$ (even $j$) and $\cos\alpha + \cos\beta = 2\cos\frac{\alpha+\beta}{2}\cos\frac{\alpha-\beta}{2}$ (odd $j$) to \eqref{eq:nonres}, noting $\sin(\pi x_j) > 0$ on $(0, \frac{1}{2})$. For each fixed $(k, s)$, every zero of $\sin(k\pi x)$ and of any nonzero factor $\sin(\frac{a_i\pi x}{2})$ or $\cos(\frac{a_i\pi x}{2})$ on $(0, \frac{1}{2})$ is a rational point (when $s \in \{0, 2\}$, $a_2 = 0$ makes all even non-resonant modes vanish identically and leaves only odd modes; when $k = 1, s = 0$, $a_1 = a_2 = 0$ makes all odd modes negative, giving $\alpha_+(1, 0) = 0$). Because even and odd modes $j/n$ each have density $\frac{1}{2}$ on $(0, \frac{1}{2})$ and spectral symmetry $\lambda_{n-j} = \lambda_j$ multiplies each subinterval's contribution by~$2$ (while the Perron mode, $j = n/2$ if even, and at most $k - 1$ negative resonant modes contribute $O(k/n) \to 0$), the limiting fraction $\alpha_+(k, s)$ equals the sum of the Lebesgue measures of the positive subintervals of the even-mode and odd-mode sign functions on $(0, \frac{1}{2})$, hence lies in $\Q \cap [0, 1]$ with $O(1/n)$ convergence rate.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig3_cycle_power_inertia_landscape.pdf}
+  \caption{Exact positive distance-inertia fraction $n_+(D(C_n^k))/n$ across all residue classes $s = n \bmod 2k$ for (a) $C_n^3$ ($2k = 6$) and (b) $C_n^4$ ($2k = 8$), illustrating the convergence along each residue class to the exact rational limit $\alpha_+(k, s)$ predicted by Corollary~\ref{cor:inertia-landscape}.}
+  \label{fig:inertia-landscape}
+\end{figure}
+
+\section{Formal Lean 4.36.0 Verification and Exact Zero-Float Computational Audit}
+\label{sec:verification}
+
+All core arithmetic identities and finite exact-matrix checks supporting Sections~\ref{sec:spectrum-nullity}--\ref{sec:det-snf} are backed by two self-contained artifacts in this deposit:
+
+\begingroup\sloppy
+\begin{enumerate}[label=\textbf{(\arabic*)},leftmargin=*]
+  \item \textbf{Strictly Constructive Lean~4.36.0 Core} (\texttt{src/lean/\allowbreak CyclePower\allowbreak Cyclotomic\allowbreak Core.lean}):
+  Compiled standalone (Mathlib-free) under \texttt{-Dwarning\allowbreak AsError=true}; exhaustive \texttt{\#print axioms} checks confirm zero \texttt{Classical.choice}, zero \texttt{sorryAx}, and zero \texttt{Lean.of\allowbreak ReduceBool} across all four theorems:
+  \begin{itemize}[leftmargin=*]
+    \item \texttt{thm1\_\allowbreak divisibility\_\allowbreak and\_\allowbreak coprimality\_\allowbreak universal}: universal proof for all $k, q, s \in \N$ of Lemma~\ref{lem:div-coprime}(a)--(b): $g \mid (kq + s)$, $\gcd(kq + s - 1, g) = 1$, and $\gcd(2kq + 1, k) = 1$;
+    \item \texttt{thm2\_\allowbreak layer\_\allowbreak cake\_\allowbreak poly\_\allowbreak k2\_\allowbreak universal}: universal entrywise proof for all $n \ge 5$ and $0 \le r < n$ of the $\Z[x]/(x^n-1)$ coefficient identity \eqref{eq:layer-cake} at $k = 2$;
+    \item \texttt{thm3\_\allowbreak half\_\allowbreak period\_\allowbreak rowsum\_\allowbreak and\_\allowbreak integrality}: universal proof of $2(kq+1) = 2kq+2$, both row-sum identities \eqref{eq:row-sum} ($s \ge 1$ and $s = 0$), and the divisibility $g((q+1) c_2) \mid ((q+1) c_2)(L(c_2+1) + g\alpha(q+1) M)$ ensuring $R\,D^{-1} \in \Z^{n \times n}$;
+    \item \texttt{thm4\_\allowbreak exact\_\allowbreak poly\_\allowbreak and\_\allowbreak inverse\_\allowbreak certificates}: kernel-decided (\texttt{0} axioms) verification of the layer-cake identity \eqref{eq:layer-cake} across $k \in \{3, 4, 5, 6\}$ and of the scaled closed-form circulant inverse $D(C_n^k)(R\,D(C_n^k)^{-1}) = R\,I_n$ across $g \in \{1, 2, 3, 4, 6\}$ ($(n, k) \in \{(7,2), (9,3), (12,4), (14,4), (15,3), (15,6), (18,6)\}$).
+  \end{itemize}
+  \emph{Scope note:} The general-$k$ layer-cake telescoping (Theorem~\ref{thm:spectrum}), root-of-unity bijections (Theorem~\ref{thm:det}), and prime-power module-kernel SNF argument (Theorem~\ref{thm:inverse-snf}(b)) are proved analytically in Sections~\ref{sec:spectrum-nullity}--\ref{sec:det-snf}; the Lean module formally certifies the universal divisibility/coprimality, $k=2$ polynomial coefficients, row-sum/integrality identities, and finite inverse checks.
+
+  \item \textbf{Zero-Float Exact-Rational Python Suite} (\texttt{src/python/\allowbreak verify\_\allowbreak cycle\_\allowbreak powers\_\allowbreak cyclotomic\_\allowbreak det\_\allowbreak snf.py}):
+  Self-audited via Python's \texttt{ast} module (\texttt{AST\_FLOATS=0}, \texttt{AST\_DIVS=0}), writing \texttt{data/\allowbreak f75\_\allowbreak exact\_\allowbreak verification.json} (Table~\ref{tab:f75-verif}):
+  \begin{itemize}[leftmargin=*]
+    \item \emph{Suite~1 ($490$ checks):} Exact coefficientwise verification of \eqref{eq:layer-cake} in $\Z[x]/(x^n - 1)$ and \eqref{eq:row-sum} across all $1 \le k \le 10$ and $2k + 1 \le n \le 60$;
+    \item \emph{Suite~2 ($132$ checks, $72$ nonsingular):} Exact integer Bareiss determinant $\det(D(C_n^k))$ and exact $\Q$-rational Sylvester inertia $(n_+, n_0, n_-)$ across $1 \le k \le 6$, $2k+1 \le n \le \min(34, 2k+22)$, confirming Theorems~\ref{thm:nullity} and~\ref{thm:det} with zero discrepancies;
+    \item \emph{Suite~3 ($78$ checks):} Exact rational verification of the closed-form inverse \eqref{eq:explicit-inv} and integrality $R\,D(C_n^k)^{-1} \in \Z^{n \times n}$ across all nonsingular $(k, n)$ with $1 \le k \le 6$, $2k+1 \le n \le 2k+24$;
+    \item \emph{Suite~4 ($57$ checks):} Exact integer Smith Normal Form computation over $\Z$ for every nonsingular $D(C_n^k)$ with $1 \le k \le 6$ and $n \le 26$, matching \eqref{eq:snf-law} on every single instance.
+  \end{itemize}
+\end{enumerate}
+\endgroup
+
+\begin{table}[t]
+\centering
+\caption{Selected exact zero-float certificates from \texttt{data/f75\_exact\_verification.json} (\texttt{AST\_FLOATS=0}, \texttt{AST\_DIVS=0}), verifying Theorems~\ref{thm:nullity}, \ref{thm:det}, and~\ref{thm:inverse-snf} across resonant and non-resonant cycle powers $C_n^k$.}
+\label{tab:f75-verif}
+\small
+\begin{tabular}{@{}rrrrcrcl@{}}
+\toprule
+$k$ & $n$ & $g$ & $\Delta$ & $R(n, k)$ & $(n_+, n_0, n_-)$ & $\det(D(C_n^k))$ & Non-unit $\snf$ \\
+\midrule
+2 & 7  & 1 & 2 & 8  & $(3, 0, 4)$   & $+8$      & $[8]$ \\
+2 & 9  & 1 & 2 & 12 & $(1, 2, 6)$   & $0$       & singular ($n_0 = 2$) \\
+2 & 11 & 1 & 3 & 18 & $(5, 0, 6)$   & $+18$     & $[18]$ \\
+2 & 13 & 1 & 3 & 24 & $(3, 0, 10)$  & $+24$     & $[24]$ \\
+3 & 9  & 3 & 2 & 10 & $(3, 0, 6)$   & $+40$     & $[2, 2, 10]$ \\
+3 & 15 & 3 & 3 & 24 & $(5, 0, 10)$  & $+216$    & $[3, 3, 24]$ \\
+3 & 16 & 1 & 3 & 27 & $(7, 0, 9)$   & $-27$     & $[27]$ \\
+3 & 21 & 3 & 4 & 44 & $(7, 0, 14)$  & $+704$    & $[4, 4, 44]$ \\
+3 & 25 & 1 & 4 & 60 & $(3, 4, 18)$  & $0$       & singular ($n_0 = 4$) \\
+4 & 12 & 4 & 2 & 14 & $(3, 0, 9)$   & $-112$    & $[2, 2, 2, 14]$ \\
+4 & 14 & 2 & 2 & 18 & $(3, 0, 11)$  & $-36$     & $[2, 18]$ \\
+4 & 15 & 1 & 2 & 20 & $(3, 4, 8)$   & $0$       & singular ($n_0 = 4$) \\
+4 & 20 & 4 & 3 & 33 & $(5, 0, 15)$  & $-891$    & $[3, 3, 3, 33]$ \\
+5 & 25 & 5 & 3 & 42 & $(7, 0, 18)$  & $+3402$   & $[3, 3, 3, 3, 42]$ \\
+6 & 15 & 3 & 2 & 16 & $(5, 0, 10)$  & $+64$     & $[2, 2, 16]$ \\
+6 & 18 & 6 & 2 & 22 & $(5, 0, 13)$  & $-704$    & $[2, 2, 2, 2, 2, 22]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Open Problems}
+\label{sec:open}
+
+\begin{enumerate}[label=\textbf{OP\arabic*.},leftmargin=*]
+  \item \textbf{Closed-Form Rational Formula for $\alpha_+(k, s)$:} Derive a direct closed-form algebraic expression for the limiting positive-inertia density $\alpha_+(k, s) \in \Q$ of Corollary~\ref{cor:inertia-landscape} as a function of $(k, s)$ (extending the exact $k = 2$ values $\alpha_+(2, 0) = \alpha_+(2, 2) = 0$, $\alpha_+(2, 1) = \frac{1}{6}$, $\alpha_+(2, 3) = \frac{1}{2}$).
+  \item \textbf{Smith Normal Form of Singular $D(C_n^k)$ and Higher $k$-Paths $D(P_n^k)$:} Determine the exact Smith Normal Form of the rank-deficient matrices $D(C_n^k)$ (especially along the half-period bands $s \in \{0, 2\}$) and extend the SNF collapse theorem of~\cite{ErikssonF74_2026} from $P_n^2$ to higher path powers $P_n^k$ ($k \ge 3$).
+\end{enumerate}
+
+\section*{Data Availability and Reproducibility Statement}
+{\sloppy All formal proofs (\texttt{src/lean/\allowbreak CyclePower\allowbreak Cyclotomic\allowbreak Core.lean}), zero-float verification code (\texttt{src/python/\allowbreak verify\_\allowbreak cycle\_\allowbreak powers\_\allowbreak cyclotomic\_\allowbreak det\_\allowbreak snf.py}), exact certificate data (\texttt{data/\allowbreak f75\_\allowbreak exact\_\allowbreak verification.json}), and figure-generation code (\texttt{src/python/\allowbreak generate\_\allowbreak figures.py}) are archived verbatim inside AIRR Record \texttt{ARR-2026-6W42AS89H394BBK8} under open licenses (CC-BY-4.0 for manuscript, CC0-1.0 for data, MIT for software).\par}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
