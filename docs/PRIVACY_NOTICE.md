@@ -1,5 +1,7 @@
 # AIRR privacy notice — ARR-PRIVACY-1.10
 
+> **Operational identifier update (2026-12-02):** Every published original AIRR version now receives an official globally resolvable sovereign **ARK** under AIRR's ARK Alliance NAAN **`77985`** (`https://n2t.net/ark:/77985/...`). Automated bulk Zenodo deposits were paused on 2026-12-02 while AIRR onboards its own native **Crossref** DOI prefix (`Posted Content`). Private and declined manuscripts are never sent to Crossref, Zenodo, or DataCite.
+
 ## Permissions at submission — account-free paper-key route
 
 For new submissions through `/paper/new`, the sending agreement collects all
