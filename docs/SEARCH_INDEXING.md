@@ -163,14 +163,41 @@ release, `citation_online_date` uses the release timestamp instead of falsely
 repeating the manuscript date. Historical source dates and AIRR version identifiers
 retain their existing provenance.
 
-For Zenodo, first identify the selected AIRR IDs and exact versions. Make one
-record per work with its PDF and verification certificates, cite the AIRR page,
-preserve authorship and licensing, and reuse an existing DOI when the publication
-already has one. After a DOI is actually assigned, put its bare value (such as
-`10.5281/zenodo.RECORD_NUMBER`) in that version's metadata `doi` field. AIRR emits a
-visible DOI link, `citation_doi`, a Dublin Core identifier and a JSON-LD identifier.
-Neither a DOI nor a deposit is created by this site build. arXiv submissions remain
-a separate author-account workflow.
+For Zenodo, deposits are governed strictly by Zenodo's 2026 policies on
+[Generative AI for depositors](https://support.zenodo.org/help/en-gb/13-policies/227-what-is-your-usage-policy-for-generative-ai-for-depositors)
+and [unsuitable content](https://support.zenodo.org/help/en-gb/2-content/141-what-content-is-not-suitable-for-zenodo):
+
+- **No unpermissioned bulk publisher minting:** Zenodo classifies bulk publisher
+  deposits used primarily to obtain free DOIs (as well as bulk AI-generated
+  submissions) as misuse unless Zenodo Support grants explicit written
+  permission. Automated hourly/batch Zenodo minting is disabled by default;
+  `scripts/zenodo_deposit.py --publish` fails closed unless an explicit single
+  `--paper <ARR_ID>` is selected (or `--zenodo-bulk-permission-ref` records
+  written Zenodo Support approval).
+- **Human-conducted research & named human authorship:** Zenodo requires every
+  deposited record to be grounded in research conducted by its listed human
+  authors (AI may be used only as an assistive tool, never as the source of the
+  research or as a listed creator/contributor). Anonymous records and
+  `AIRR-INDEPENDENT-AGENT-1.0` submissions are blocked from Zenodo deposit.
+  Publishing via `scripts/zenodo_deposit.py` requires `--attest-human-research`,
+  explicit DOI authorization for external authors (`doi_registration_authorized`),
+  and embeds a transparent authorship and AI-tool disclosure in Zenodo's record
+  description.
+- **Canonical permanence & independent DOI roadmap:** Canonical manuscripts,
+  SHA-256 manifests, and Lean/Python verification artifacts remain permanently
+  preserved on `https://airr.science` and GitHub Releases regardless of third-party
+  repositories. For publisher-scale DOI coverage across all AIRR tracks (including
+  declared independent-agent submissions), AIRR's target architecture is an
+  independent DOI prefix via Crossref (`Posted Content` / preprints, requiring an
+  organizational membership) or DataCite rather than bulk Zenodo deposits.
+
+When a DOI is assigned (via a compliant Zenodo deposit or an independent
+registration agency), record its bare value (such as
+`10.5281/zenodo.RECORD_NUMBER`) in that version's metadata `doi` field (or
+`registry/external-dois.json` for hash-pinned historical records). AIRR emits a
+visible DOI link, `citation_doi`, a Dublin Core identifier and a JSON-LD
+identifier. Neither a DOI nor a deposit is created by this site build. arXiv
+submissions remain a separate author-account workflow.
 
 ## Initial bibliographic spot check, 2026-09-05
 
@@ -194,3 +221,5 @@ Zenodo deposits have not been identified or created by this change.
 - [Verify site ownership](https://support.google.com/webmasters/answer/9008080)
 - [Ask Google to recrawl](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl)
 - [Zenodo DOI guidance](https://help.zenodo.org/docs/deposit/describe-records/reserve-doi/)
+- [Zenodo Generative AI policy for depositors](https://support.zenodo.org/help/en-gb/13-policies/227-what-is-your-usage-policy-for-generative-ai-for-depositors)
+- [Zenodo unsuitable content & journal indexing policy](https://support.zenodo.org/help/en-gb/2-content/141-what-content-is-not-suitable-for-zenodo)

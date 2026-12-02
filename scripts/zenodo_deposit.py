@@ -28,11 +28,33 @@ ZENODO_API = "https://zenodo.org/api"
 ZENODO_SANDBOX_API = "https://sandbox.zenodo.org/api"
 ZENODO_COMMUNITY_SLUG = "airr-science"
 SITE_ROOT = "https://airr.science"
-USER_AGENT = "AIRR-Zenodo-Depositor/1.3 (+https://airr.science/)"
+USER_AGENT = "AIRR-Zenodo-Depositor/1.4 (+https://airr.science/)"
+ZENODO_POLICY_GENAI_URL = (
+    "https://support.zenodo.org/help/en-gb/13-policies/227-what-is-your-usage-policy-for-generative-ai-for-depositors"
+)
+ZENODO_POLICY_UNSUITABLE_URL = (
+    "https://support.zenodo.org/help/en-gb/2-content/141-what-content-is-not-suitable-for-zenodo"
+)
 GITHUB_REPO_RE = re.compile(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 OWN_ARR_NOTE_RE = re.compile(r"Deposited from AIRR\.SCIENCE record (ARR-20\d{2}-[A-Z0-9]{16})\b")
 OWN_ARR_URL_RE = re.compile(r"https://airr\.science/(?:papers|notes)/(ARR-20\d{2}-[A-Z0-9]{16})/?$")
 OWN_ARR_FILE_RE = re.compile(r"^(ARR-20\d{2}-[A-Z0-9]{16})-v\d+\.pdf$")
+OPERATOR_AUTHOR_NAMES = {"lluis eriksson"}
+FORBIDDEN_CREATOR_RE = re.compile(
+    r"(?:^anonymous$|^unknown$|\b(?:claude|chatgpt|gpt(?:-\d+)?|openai|anthropic|gemini|deepmind|"
+    r"deepseek|llama|mistral|qwen|copilot|antigravity|llm|ai\s+agent|autonomous\s+agent|"
+    r"software\s+agent|ai\s+model|bot)\b)",
+    re.IGNORECASE,
+)
+INDEPENDENT_AGENT_ROUTE_TOKENS = (
+    "independent_agent",
+    "independent-agent",
+    "airr-independent-agent",
+)
+TEX_DISCLOSURE_HEADING_RE = re.compile(
+    r"\\(?:sub)*section\*?\{[^}]*(?:AI\s+Disclosure|Generative\s+AI|Authorship\s+and\s+AI|Use\s+of\s+AI|Tool\s+Disclosure)[^}]*\}(.*?)(?=\\(?:sub)*section\*?\{|\\begin\{thebibliography\}|\\bibliographystyle|\\end\{document\}|\Z)",
+    re.IGNORECASE | re.DOTALL,
+)
 
 LICENSE_MAP = {
     "CC-BY-4.0": "cc-by-4.0",
@@ -110,7 +132,152 @@ def _companion_repos(paper) -> list[str]:
     return repos[:3]
 
 
-def build_zenodo_metadata(paper, author_lookup: dict[str, dict[str, str]], site_root: str = SITE_ROOT) -> dict:
+def is_forbidden_creator_name(name: str) -> bool:
+    """Return True if a creator name is blank, anonymous, or identifies an AI tool/agent."""
+    cleaned = name.strip()
+    if not cleaned:
+        return True
+    return bool(FORBIDDEN_CREATOR_RE.search(cleaned))
+
+
+def _is_independent_agent_record(meta: dict) -> bool:
+    """Return True when metadata indicates an AIRR-INDEPENDENT-AGENT-1.0 or agent-only submission."""
+    if meta.get("independent_agent") is True:
+        return True
+    if str(meta.get("author_type") or "").strip().casefold() in {"agent", "ai", "software_agent"}:
+        return True
+    provenance = meta.get("provenance") if isinstance(meta.get("provenance"), dict) else {}
+    fields = [
+        str(meta.get("submission_route") or ""),
+        str(meta.get("protocol") or ""),
+        str(meta.get("submission_protocol") or ""),
+        str(provenance.get("submission_route") or ""),
+        str(provenance.get("protocol") or ""),
+        str(provenance.get("source") or ""),
+    ]
+    joined = " ".join(fields).casefold()
+    return any(tok in joined for tok in INDEPENDENT_AGENT_ROUTE_TOKENS)
+
+
+def _has_external_doi_authorization(meta: dict) -> bool:
+    """Return True when an external-author record carries explicit DOI/Zenodo deposit consent."""
+    if meta.get("doi_registration_authorized") is True or meta.get("zenodo_deposit_authorized") is True:
+        return True
+    for container_key in ("permissions", "distribution_permission", "provenance", "zenodo_eligibility"):
+        container = meta.get(container_key)
+        if isinstance(container, dict):
+            if container.get("doi_registration_authorized") is True or container.get("zenodo_deposit_authorized") is True:
+                return True
+    return False
+
+
+def check_zenodo_eligibility(
+    paper,
+    *,
+    human_research_attested: bool = False,
+    allow_unattested_draft: bool = False,
+) -> list[str]:
+    """Validate a paper against Zenodo's 2026 Generative AI (#227) and Unsuitable Content (#141) policies.
+
+    Returns a list of blocking violation strings (empty list means eligible).
+    """
+    meta = paper.metadata
+    reasons: list[str] = []
+
+    if meta.get("status") == "withdrawn":
+        reasons.append("Record is withdrawn and must not be deposited to Zenodo.")
+    if isinstance(meta.get("archival_source"), dict):
+        reasons.append("Historical archival mirror records are excluded from Zenodo deposit.")
+    if _is_independent_agent_record(meta):
+        reasons.append(
+            "Independent AI-agent records (AIRR-INDEPENDENT-AGENT-1.0) are ineligible for Zenodo: "
+            "Zenodo requires human-conducted research grounding and accountable human creators."
+        )
+
+    authors = meta.get("authors") or []
+    if not authors:
+        reasons.append("Missing listed human authors/creators.")
+    else:
+        non_operator_authors = False
+        for author in authors:
+            name = str(author.get("name") or "").strip()
+            role = str(author.get("type") or author.get("role") or "").strip().casefold()
+            if role in {"ai", "agent", "llm", "software", "software_agent"}:
+                reasons.append(f"Creator '{name or '<unnamed>'}' has non-human type/role '{role}' (forbidden by Zenodo #227).")
+            elif is_forbidden_creator_name(name):
+                reasons.append(
+                    f"Creator '{name or '<blank>'}' is anonymous or identifies an AI/agent tool "
+                    "(Zenodo #227 requires named, accountable human creators)."
+                )
+            elif name.casefold() not in OPERATOR_AUTHOR_NAMES:
+                non_operator_authors = True
+        if non_operator_authors and not _has_external_doi_authorization(meta):
+            reasons.append(
+                "External-author record lacks explicit doi_registration_authorized consent in metadata "
+                "(ARR-DEPOSIT-2.2 prohibits inferring retroactive Zenodo/DOI permission)."
+            )
+
+    elig_meta = meta.get("zenodo_eligibility") if isinstance(meta.get("zenodo_eligibility"), dict) else {}
+    grounded = human_research_attested or (elig_meta.get("human_research_grounded") is True)
+    if not grounded and not allow_unattested_draft:
+        reasons.append(
+            "Missing explicit human-research grounding attestation (--attest-human-research or "
+            "metadata.zenodo_eligibility.human_research_grounded=true) required by Zenodo Policy #227 "
+            "(AI may be used as a tool, not as the source of the research itself)."
+        )
+    return reasons
+
+
+def extract_ai_disclosure(paper, *, explicit_disclosure: str = "") -> str:
+    """Return a concise, transparent authorship and AI-tool disclosure string for Zenodo description."""
+    if explicit_disclosure and explicit_disclosure.strip():
+        return re.sub(r"\s+", " ", explicit_disclosure.strip())
+
+    meta = paper.metadata
+    for candidate in (
+        meta.get("ai_disclosure"),
+        (meta.get("provenance") or {}).get("ai_disclosure") if isinstance(meta.get("provenance"), dict) else None,
+        (meta.get("disclosure") or {}).get("ai") if isinstance(meta.get("disclosure"), dict) else None,
+    ):
+        if isinstance(candidate, str) and candidate.strip():
+            return re.sub(r"\s+", " ", candidate.strip())
+
+    tex_path = paper.path / "paper.tex"
+    if tex_path.is_file():
+        tex_raw = tex_path.read_text(encoding="utf-8", errors="ignore")
+        match = TEX_DISCLOSURE_HEADING_RE.search(tex_raw)
+        if match:
+            snippet = plain_text(match.group(1)).strip()
+            snippet = re.sub(r"\s+", " ", snippet)
+            if len(snippet) >= 24:
+                return snippet[:480].rstrip() + ("..." if len(snippet) > 480 else "")
+
+    author_names = ", ".join(a["name"] for a in meta.get("authors", []) if a.get("name")) or "the listed human author(s)"
+    verification_bits: list[str] = []
+    if any(paper.path.glob("*.lean")) or (paper.path / "lean").is_dir():
+        verification_bits.append("Lean 4 formal verification")
+    if any(paper.path.glob("*.py")) or (paper.path / "scripts").is_dir():
+        verification_bits.append("reproducible Python verification scripts")
+    ver_clause = (
+        f" Supporting artifacts include {' and '.join(verification_bits)}."
+        if verification_bits
+        else ""
+    )
+    return (
+        f"Research direction, verification, and full academic/legal responsibility rest with {author_names}. "
+        f"Computational and generative AI tools (where used for drafting, coding, or proof assistance) were used "
+        f"strictly as assistive tools under human review and verification in accordance with Zenodo's generative AI "
+        f"policy for depositors.{ver_clause}"
+    )
+
+
+def build_zenodo_metadata(
+    paper,
+    author_lookup: dict[str, dict[str, str]],
+    site_root: str = SITE_ROOT,
+    *,
+    ai_disclosure: str = "",
+) -> dict:
     """Construct the Zenodo deposition metadata envelope for one AIRR paper version."""
     meta = paper.metadata
     route = "notes" if meta.get("record_type") == "technical_note" else "papers"
@@ -177,8 +344,10 @@ def build_zenodo_metadata(paper, author_lookup: dict[str, dict[str, str]], site_
         if is_wp
         else ""
     )
+    disclosure_text = extract_ai_disclosure(paper, explicit_disclosure=ai_disclosure)
     description_html = (
         f"<p>{html.escape(abstract)}</p>"
+        f'<p><strong>Authorship accountability &amp; AI-tool disclosure:</strong> {html.escape(disclosure_text)}</p>'
         f'<p>Canonical open-access record on <a href="{html.escape(canonical_url, quote=True)}">'
         f'AIRR.SCIENCE ({html.escape(meta["id"])} {html.escape(meta["version"])})</a>.{status_note} '
         f'Permanent version snapshot: <a href="{html.escape(version_url, quote=True)}">'
@@ -307,8 +476,22 @@ def deposit_paper(
     author_lookup: dict[str, dict[str, str]],
     publish: bool = False,
     community_slug: str = ZENODO_COMMUNITY_SLUG,
+    human_research_attested: bool = False,
+    ai_disclosure: str = "",
+    enforce_policy: bool = True,
 ) -> dict:
     """Create a Zenodo deposition, upload paper.pdf, set metadata, and optionally publish for a DOI."""
+    if enforce_policy:
+        violations = check_zenodo_eligibility(
+            paper,
+            human_research_attested=human_research_attested,
+            allow_unattested_draft=not publish,
+        )
+        if violations:
+            raise ValueError(
+                f"Zenodo policy guard blocked {paper.id} {paper.version}:\n  - "
+                + "\n  - ".join(violations)
+            )
     pdf_path = paper.path / "paper.pdf"
     if not pdf_path.is_file():
         raise FileNotFoundError(f"Missing paper.pdf for {paper.id} {paper.version}: {pdf_path}")
@@ -327,7 +510,7 @@ def deposit_paper(
         content_type="application/octet-stream",
     )
 
-    envelope = build_zenodo_metadata(paper, author_lookup)
+    envelope = build_zenodo_metadata(paper, author_lookup, ai_disclosure=ai_disclosure)
     updated = _api_request(
         f"{api_base}/deposit/depositions/{dep_id}",
         token,
@@ -471,26 +654,53 @@ def select_papers(
     return selected[:limit] if limit > 0 else selected
 
 
-def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Deposit top AIRR.SCIENCE papers to Zenodo and mint DataCite DOIs.")
-    parser.add_argument("--paper", action="append", default=[], help="Specific AIRR paper ID(s) to deposit")
-    parser.add_argument("--min-score", type=float, default=None, help="Select original papers rated >= this score (default 7.5 when --paper is omitted; 0 includes unrated)")
-    parser.add_argument("--limit", type=int, default=10, help="Maximum number of papers to process in one run (0 = unlimited)")
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description=(
+            "Deposit eligible, human-grounded AIRR.SCIENCE records to Zenodo in compliance with "
+            "Zenodo's 2026 Generative AI (#227) and Unsuitable Content / Journal Indexing (#141) policies."
+        )
+    )
+    parser.add_argument("--paper", action="append", default=[], help="Specific AIRR paper ID(s) to deposit (required for --publish unless bulk permission is provided)")
+    parser.add_argument("--min-score", type=float, default=None, help="Select original papers rated >= this score (dry-run/drafts only unless --zenodo-bulk-permission-ref is set)")
+    parser.add_argument("--limit", type=int, default=10, help="Maximum number of papers to inspect/process in one run (0 = unlimited)")
     parser.add_argument("--include-existing-doi", action="store_true", help="Include papers that already declare a DOI")
     parser.add_argument("--include-working-papers", action="store_true", help="Also include original working_paper records (tagged publication_type=workingpaper)")
     parser.add_argument("--community", default=ZENODO_COMMUNITY_SLUG, help="Zenodo community slug to link published records to (empty string disables)")
     parser.add_argument("--sandbox", action="store_true", help="Use https://sandbox.zenodo.org/api with ZENODO_SANDBOX_TOKEN (or ZENODO_TOKEN)")
-    parser.add_argument("--publish", action="store_true", help="Publish depositions to mint live DataCite DOIs (default creates drafts)")
+    parser.add_argument("--publish", action="store_true", help="Publish deposition to mint a live DataCite DOI (requires --paper and --attest-human-research)")
+    parser.add_argument("--attest-human-research", action="store_true", help="Attest that genuine human-conducted research underlies the record, listed human authors take full accountability, and AI was used only as an assistive tool (Zenodo Policy #227)")
+    parser.add_argument("--ai-disclosure", default="", help="Explicit authorship & AI-tool disclosure sentence embedded in Zenodo record description")
+    parser.add_argument("--zenodo-bulk-permission-ref", default="", help="Written Zenodo Support permission reference authorizing bulk publisher deposits (Zenodo Policy #141)")
     parser.add_argument("--write-doi", action="store_true", help="Write minted DOI back into metadata.json or registry/external-dois.json (requires --publish)")
-    parser.add_argument("--dry-run", action="store_true", help="Print selected papers and Zenodo payloads without making API requests")
-    return parser.parse_args()
+    parser.add_argument("--dry-run", action="store_true", help="Print selected papers, policy eligibility status, and Zenodo payloads without making API requests")
+    return parser.parse_args(argv)
 
 
-def main() -> int:
-    args = parse_args()
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
     if args.write_doi and not args.publish:
         print("--write-doi requires --publish", file=sys.stderr)
         return 2
+    if args.publish and not args.sandbox:
+        has_bulk_permission = bool(args.zenodo_bulk_permission_ref.strip())
+        if not args.paper and not has_bulk_permission:
+            print(
+                "BLOCKED: Bulk/batch Zenodo publishing without --paper is disabled to comply with Zenodo's "
+                f"Journal Indexing / Bulk Submission policy ({ZENODO_POLICY_UNSUITABLE_URL}) and Generative AI "
+                f"policy ({ZENODO_POLICY_GENAI_URL}). Specify a single --paper <ARR_ID> with --attest-human-research, "
+                "pass --zenodo-bulk-permission-ref <support-ref> if Zenodo Support granted written permission, "
+                "or mint publisher-scale DOIs via an independent Crossref/DataCite prefix.",
+                file=sys.stderr,
+            )
+            return 2
+        if len(args.paper) > 1 and not has_bulk_permission:
+            print(
+                "BLOCKED: Publishing multiple records in one run requires --zenodo-bulk-permission-ref "
+                f"(written Zenodo Support approval per {ZENODO_POLICY_UNSUITABLE_URL}).",
+                file=sys.stderr,
+            )
+            return 2
     author_lookup = load_author_orcids()
     selected = select_papers(
         args.paper,
@@ -503,15 +713,42 @@ def main() -> int:
         print("No matching AIRR papers found for Zenodo deposit.")
         return 0
 
+    if args.publish and not args.sandbox and len(selected) > 1 and not args.zenodo_bulk_permission_ref.strip():
+        print(
+            "BLOCKED: Refusing to publish more than 1 record without --zenodo-bulk-permission-ref.",
+            file=sys.stderr,
+        )
+        return 2
+
     if args.dry_run:
-        print(f"Dry run: {len(selected)} paper(s) ready for Zenodo ({'sandbox' if args.sandbox else 'production'}):")
+        print(f"Dry run: {len(selected)} paper(s) inspected for Zenodo ({'sandbox' if args.sandbox else 'production'}):")
         for paper, sc in selected:
             pdf_size = (paper.path / "paper.pdf").stat().st_size if (paper.path / "paper.pdf").is_file() else 0
-            payload = build_zenodo_metadata(paper, author_lookup)["metadata"]
+            payload = build_zenodo_metadata(paper, author_lookup, ai_disclosure=args.ai_disclosure)["metadata"]
+            violations = check_zenodo_eligibility(
+                paper,
+                human_research_attested=args.attest_human_research,
+                allow_unattested_draft=not args.publish,
+            )
+            status_tag = "ELIGIBLE" if not violations else f"BLOCKED ({len(violations)})"
             score_label = f"{sc:.2f}" if sc is not None else "unrated"
-            print(f"  - {paper.id} {paper.version} [score={score_label}, pdf={pdf_size:,} B]: {payload['title']}")
+            print(f"  - {paper.id} {paper.version} [{status_tag}, score={score_label}, pdf={pdf_size:,} B]: {payload['title']}")
             print(f"    creators={payload['creators']} | related={len(payload['related_identifiers'])}")
+            for reason in violations:
+                print(f"    POLICY_BLOCK: {reason}")
         return 0
+
+    for paper, _sc in selected:
+        violations = check_zenodo_eligibility(
+            paper,
+            human_research_attested=args.attest_human_research,
+            allow_unattested_draft=not args.publish,
+        )
+        if violations:
+            print(f"BLOCKED {paper.id} {paper.version} by Zenodo policy guard:", file=sys.stderr)
+            for reason in violations:
+                print(f"  - {reason}", file=sys.stderr)
+            return 2
 
     token_var = "ZENODO_SANDBOX_TOKEN" if args.sandbox else "ZENODO_TOKEN"
     token = os.environ.get(token_var) or (os.environ.get("ZENODO_TOKEN") if args.sandbox else "")
@@ -538,8 +775,11 @@ def main() -> int:
                 author_lookup=author_lookup,
                 publish=args.publish,
                 community_slug="" if args.sandbox else args.community,
+                human_research_attested=args.attest_human_research,
+                ai_disclosure=args.ai_disclosure,
+                enforce_policy=True,
             )
-        except (urllib.error.HTTPError, urllib.error.URLError, OSError) as error:
+        except (urllib.error.HTTPError, urllib.error.URLError, OSError, ValueError) as error:
             print(f"ERROR depositing {paper.id}: {error}", file=sys.stderr)
             return 1
         doi = result.get("doi") or result.get("metadata", {}).get("prereserve_doi", {}).get("doi", "")
