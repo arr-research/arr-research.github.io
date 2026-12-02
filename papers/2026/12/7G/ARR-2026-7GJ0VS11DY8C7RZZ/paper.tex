@@ -1,0 +1,326 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[top=0.88in,bottom=0.88in,left=0.95in,right=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}[section]
+\newtheorem{lemma}[proposition]{Lemma}
+\newtheorem{corollary}[proposition]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[proposition]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[proposition]{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Om}{O^-(10,2)}
+
+\title{\textbf{A New Upper Bound and First Complete Lean~4 Formalization for the $K_7$ Ramsey Multiplicity Constant $c_7$ via a Unified $(W, F, \beta_{K_3})$ Boundary Refinement of $\mathrm{VO}^-(10,2)$}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 1, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The \emph{Ramsey multiplicity constant} of the complete graph $K_t$ is
+\[
+c_t := \lim_{N \to \infty} \min_{|V(G)|=N} \frac{k_t(G) + k_t(\overline{G})}{\binom{N}{t}},
+\]
+where $k_t(G)$ counts $t$-cliques in a simple graph $G$. For $t=7$, Erd\H{o}s's random baseline is $2^{1-\binom{7}{2}} = 2^{-20}$, and successive upper bounds were obtained by Jagger--\v{S}\v{t}ov\'i\v{c}ek--Thomason ($0.835 \cdot 2^{-20}$, 1996), the referee of Franek ($0.715527013006\ldots \cdot 2^{-20}$, 2002), Deza--Franek--Liu ($0.686897717202\ldots \cdot 2^{-20}$, 2012), and Demirbas ($0.686659739973\ldots \cdot 2^{-20}$ via $\Z_3 \times \Z_2^{10}$, and $0.682544652839519\ldots \cdot 2^{-20}$ via a $1024$-block step graphon on $\mathrm{VO}^-(10,2)+F+W$, November~29, 2026, without a machine-checked formal proof).
+
+We improve the all-time upper bound on $c_7$ (Problem~\texttt{C89d}) and provide the \emph{first end-to-end Lean~4 formalization} of any nontrivial upper bound on $c_7$ by introducing a $2048$-block unified boundary graphon $W_{2048}^{\mathrm{bd}}(q, r)$ on $\F_2 \times \F_2^{10}$ with edge weights in $\{0, q, r, 1\}$. On the $32$-element bipartite support $F \subset Q_{10}^{-1}(1)$, an asymmetric rank-$3$ bilinear form $\beta_{K_3}$ selects one of the two layer parities to carry weight $q$ while setting the other to $0$; simultaneously, on the $7$-element totally singular $3$-space $W \subset Q_{10}^{-1}(0) \setminus \{0\}$ (satisfying $F \oplus W = F$ and $W \subseteq \ker\beta_{K_3}$), cross-layer edges take weight $r$ while same-layer edges remain weight~$1$. Using full vertex-transitivity, edge-orbit transitivity, $21$-pair double-counting, and $64$-to-$1$ layer projection onto $\mathrm{VO}^-(10,2)$, we determine the exact $62$-term bivariate density polynomial ($39$ Red + $23$ Blue terms) $\Phi_7(W_{2048}^{\mathrm{bd}}(q, r))$ for all $(q, r) \in [0, 1]^2$. Evaluating at the compact rational pair $(q, r) = (55/146, 377/436)$ yields
+\begin{align*}
+c_7 &\le \text{\scriptsize$\dfrac{51905583129709409365632866412693292202731711833207129650509444029601}{79742878139736161155235130840362206339188136082742403971846541325394509824}$} \\
+    &= 0.682530528186404\ldots \cdot 2^{-20} \;<\; 0.682530529 \cdot 2^{-20},
+\end{align*}
+strictly improving Demirbas's bound by $+1.4124653 \times 10^{-5} \cdot 2^{-20}$ (with a dyadic certificate $(193/512, 443/512)$ also giving $c_7 \le 0.682530557 \cdot 2^{-20}$). The entire theorem---including the measure-free finite product-Bernoulli first-moment extraction, all $2048$-vertex automorphisms, and all $63$ pure-kernel Level-$4$ orbit-reduced \texttt{rfl} certificate modules---is formally verified in \textbf{Lean~4 (v4.31.0) + Mathlib} with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, zero warnings, and only \texttt{[propext, Classical.choice, Quot.sound]} at \url{https://github.com/lluiseriksson/ramsey-multiplicity-k7} (tag \texttt{v1.0.0}).
+\end{abstract}
+
+\section{Introduction and Main Results}
+
+Goodman~\cite{Goodman1959} established $c_3 = 1/4 = 2^{-2}$, and Erd\H{o}s~\cite{Erdos1962} conjectured that uniformly random $2$-edge-colorings minimize the asymptotic monochromatic $K_t$-density for every $t \ge 3$, namely $c_t = 2^{1-\binom{t}{2}}$. Thomason~\cite{Thomason1989,Thomason1997} disproved Erd\H{o}s's conjecture for all $t \ge 4$, initiating a long line of algebraic and computational upper bounds on $c_4, c_5, c_6, c_7$ and off-diagonal multiplicities~\cite{Franek1993,JST1996,Franek2002,Deza2012,EvenZohar2015,Parczyk2025,Eriksson2026diag,Eriksson2026offdiag,Eriksson2026k6}. For $t = 7$, the random benchmark is $2^{1-\binom{7}{2}} = 2^{-20} \approx 9.53674 \times 10^{-7}$, and upper bounds are conventionally expressed as multiples of $2^{-20}$.
+
+\begin{table}[t]
+\centering
+\caption{Historical progression of upper bounds on the $K_7$ Ramsey multiplicity constant $c_7$ (Problem~\texttt{C89d} of \texttt{teorth/optimizationproblems}~\cite{TaoOpt}).}
+\label{tab:history}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Upper bound ($\times 2^{-20}$) & Reference & Construction / verification \\
+\midrule
+$1.000000000000$ & Erd\H{o}s (1962)~\cite{Erdos1962} & Uniform random $2$-coloring \\
+$0.835$ & Jagger--\v{S}\v{t}ov\'i\v{c}ek--Thomason (1996)~\cite{JST1996} & General $t \ge 7$ Cayley construction \\
+$0.715527013006\ldots$ & Referee of Franek (2002)~\cite{Franek2002} & $\Z_2^{10}$ Cayley graph ($786730270789 \cdot 2^{-60}$) \\
+$0.686897717202\ldots$ & Deza--Franek--Liu (2012)~\cite{Deza2012} & $\Z_2^{11}$ Cayley graph ($48336129738037 \cdot 2^{-66}$) \\
+$0.686659739973\ldots$ & Demirbas (2026)~\cite{Dem2026} & $\Z_3 \times \Z_2^{10}$ Cayley graph (C/Python) \\
+$0.682544652839\ldots$ & Demirbas (29 Nov 2026)~\cite{Dem2026} & $1024$-block $\mathrm{VO}^-(10,2)+F+W$ (C/Python) \\
+\textbf{$0.682530556541\ldots$} & \textbf{This work (dyadic)} & \textbf{$2048$-block $W_{2048}^{\mathrm{bd}}(193/512, 443/512)$ (Lean~4)} \\
+\textbf{$0.682530528186\ldots$} & \textbf{This work (headline)} & \textbf{$2048$-block $W_{2048}^{\mathrm{bd}}(55/146, 377/436)$ (Lean~4)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:history} summarizes the progression of upper bounds on $c_7$ tracked as Problem~\texttt{C89d} in Tao et~al.'s Optimization Problems catalog~\cite{TaoOpt}. On November~29, 2026, Demirbas~\cite{Dem2026} adapted Jacob's~\cite{Jac2026} $K_6$ elliptic-orthogonal step graphon $\mathrm{VO}^-(10,2)+F$ by swapping colors, re-optimizing the edge weight on the $32$-element bipartite set $F$, and softening the $7$-element totally singular $3$-space $W$, achieving $c_7 \le 0.682544652839519\ldots \cdot 2^{-20}$ via two unformalized C/Python counters.
+
+In our companion work on $c_6$~\cite{Eriksson2026k6}, we showed that doubling $\mathrm{VO}^-(10,2)+F$ to $2048$ blocks via a rank-$3$ Jordan-block bilinear twist $\beta_{K_3}$ pushes the $F$-edges onto the boundary $\{0, q\}$ and strictly reduces monochromatic $K_6$ density. Extending this idea to $K_7$ while simultaneously handling the $7$-element subspace $W$ raises two new structural requirements:
+\begin{enumerate}[leftmargin=*,nosep]
+\item The bilinear twist $\beta_{K_3}$ must be compatible with $W$-cosets so that $F$-edges and $W$-edges do not break the large automorphism group of the $2048$-block graphon. Fortunately, $W$ lies inside the radical $\ker(A, B, C)$ of $\beta_{K_3}$ and satisfies $F \oplus W = F$.
+\item Rather than softening $W$ uniformly across both layers as in the $1024$-block graphon, keeping same-layer $W$-edges at Red weight~$1$ and placing the fractional weight $r \in [0, 1]$ solely on cross-layer $W$-edges (an anti-diagonal $2 \times 2$ block $\begin{pmatrix} 1 & r \\ r & 1 \end{pmatrix}$) collapses the total number of distinct $(a, b)$-monomials in $\Phi_7$ from $182$ to just $62$, preserves full vertex-transitivity and $F$-edge transitivity, and strictly beats the uniform $1024$-block optimum.
+\end{enumerate}
+
+Our main result is stated below and formally verified end-to-end in Lean~4 + Mathlib.
+
+\begin{theorem}[Unified $2048$-Block Polynomial and World Record for $c_7$]\label{thm:main}
+Let $W_{2048}^{\mathrm{bd}}(q, r)$ be the symmetric $2048$-block step graphon defined in Section~\ref{sec:construction}, and let $\Phi_{7,2048}(q, r) := \bigl(P_{\mathrm{red}}(q, r) + P_{\mathrm{blue}}(1-q, 1-r)\bigr) / 2048^6$ where $P_{\mathrm{red}}$ and $P_{\mathrm{blue}}$ are the exact $39$-term and $23$-term integer polynomials listed in Table~\ref{tab:poly}.
+\begin{enumerate}[leftmargin=*,label=(\roman*)]
+\item For every $(q, r) \in [0, 1]^2$,
+\[
+c_7 \;\le\; \Phi_7\!\bigl(W_{2048}^{\mathrm{bd}}(q, r)\bigr) \;=\; \Phi_{7,2048}(q, r).
+\]
+\item At $(q, r) = (55/146,\, 377/436)$,
+\begin{align*}
+c_7 &\;\le\; \Phi_{7,2048}\!\left(\frac{55}{146},\, \frac{377}{436}\right) \\
+&= \text{\scriptsize$\dfrac{51905583129709409365632866412693292202731711833207129650509444029601}{79742878139736161155235130840362206339188136082742403971846541325394509824}$} \\
+&= 0.682530528186404\ldots \cdot 2^{-20} \;<\; \frac{682530529}{10^9} \cdot 2^{-20}.
+\end{align*}
+\item At the dyadic pair $(q, r) = (193/512,\, 443/512)$,
+\[
+c_7 \;\le\; \Phi_{7,2048}\!\left(\frac{193}{512},\, \frac{443}{512}\right)
+= 0.682530556541923\ldots \cdot 2^{-20} \;<\; \frac{682530557}{10^9} \cdot 2^{-20}.
+\]
+\end{enumerate}
+\end{theorem}
+
+At the numerical near-continuous optimum $(q, r) = (1132/3005,\, 1393/1611)$, the polynomial attains $\Phi_{7,2048}(q, r) = 0.682530528181166\ldots \cdot 2^{-20}$. The compact rational pair $(55/146, 377/436)$ lies within $5.24 \times 10^{-12} \cdot 2^{-20}$ of this numerical benchmark while beating Demirbas's exact bound by $+1.4124653 \times 10^{-5} \cdot 2^{-20}$.
+
+\section{The Unified \texorpdfstring{$(W, F, \beta_{K_3})$}{(W, F, beta\_K3)} Boundary Graphon}\label{sec:construction}
+
+Identify $\F_2^{10}$ with $\{0, 1, \dots, 1023\}$ via binary expansion $z = \sum_{i=0}^{9} z_i 2^i$ ($z_i \in \F_2$). Define the elliptic quadratic form $Q_{10} : \F_2^{10} \to \F_2$ and its associated symplectic bilinear form $B_{10}$ by
+\[
+Q_{10}(z) := z_0 z_1 \oplus z_2 z_3 \oplus z_4 z_5 \oplus z_6 z_7 \oplus (z_8 \lor z_9), \qquad
+B_{10}(x, y) := Q_{10}(x \oplus y) \oplus Q_{10}(x) \oplus Q_{10}(y).
+\]
+Explicitly, $B_{10}(x, y) = \bigoplus_{i=0}^{4} (x_{2i} y_{2i+1} \oplus x_{2i+1} y_{2i})$ is nondegenerate, $|Q_{10}^{-1}(0)| = 496$ (including $0$), and $|Q_{10}^{-1}(1)| = 528$. For $z \in \F_2^{10}$, let $n_1(z) = |\{i \in \{0,1,2,3\} : z_{2i} \neq z_{2i+1}\}|$ and $n_2(z) = |\{i \in \{0,1,2,3\} : z_{2i} = z_{2i+1} = 1\}|$. Following~\cite{Jac2026,Dem2026}, define the $32$-element anisotropic subset $F$ and the $7$-element totally singular $3$-space $W$:
+\begin{align*}
+F &:= \{z \in \F_2^{10} : z_8 = 1,\, n_1(z) = 0,\, n_2(z) \equiv 0 \!\!\!\pmod{2}\}
+      \;\cup\; \{z \in \F_2^{10} : z_8 = 0,\, z_9 = 1,\, n_1(z) = 4\}, \\
+W &:= \{z \in \F_2^{10} \setminus \{0\} : z_8 = z_9 = 0,\, n_1(z) = 0,\, n_2(z) \equiv 0 \!\!\!\pmod{2}\},
+\end{align*}
+and $W_0 := W \cup \{0\} = \mathrm{span}_{\F_2}\{15, 51, 195\}$. Let $\mathrm{part}_{10}(z) := z_0 \oplus z_1 \oplus z_8$ be the bipartition functional, and define three linear functionals and the rank-$3$ Jordan-block bilinear form $\beta_{K_3} : \F_2^{10} \times \F_2^{10} \to \F_2$:
+\begin{align*}
+A(z) &:= z_1 \oplus z_3 \oplus z_5 \oplus z_7, \qquad B(z) := z_8, \qquad C(z) := z_9, \\
+\beta_{K_3}(x, y) &:= A(x)A(y) \oplus A(x)B(y) \oplus B(x)B(y) \oplus B(x)C(y) \oplus C(x)C(y).
+\end{align*}
+Crucially, $F \subset Q_{10}^{-1}(1) \cap \mathrm{part}_{10}^{-1}(1)$, $W_0 \subset Q_{10}^{-1}(0) \cap \mathrm{part}_{10}^{-1}(0)$, $F \oplus W_0 = F$, and $W_0 \subseteq \ker(A) \cap \ker(B) \cap \ker(C)$, so $\beta_{K_3}(x \oplus w_1, y \oplus w_2) = \beta_{K_3}(x, y)$ for all $w_1, w_2 \in W_0$.
+
+\begin{definition}[Unified $2048$-Block Boundary Graphon $W_{2048}^{\mathrm{bd}}(q, r)$]
+Index the $2048$ equal-weight blocks by $u = (a, x) \in \F_2 \times \F_2^{10}$ (encoded as $1024 a + x \in \{0, \dots, 2047\}$). For $x, y \in \F_2^{10}$ with $x \oplus y \in F$, define the symmetric oriented form
+\[
+\mathrm{orient}_\beta(x, y) := \begin{cases}
+\beta_{K_3}(x, y) & \text{if } \mathrm{part}_{10}(x) = 0, \\
+\beta_{K_3}(y, x) & \text{if } \mathrm{part}_{10}(x) = 1.
+\end{cases}
+\]
+Because $\mathrm{part}_{10}(z) = 1$ for all $z \in F$, we have $\mathrm{part}_{10}(x) \neq \mathrm{part}_{10}(y)$ whenever $x \oplus y \in F$, making $\mathrm{orient}_\beta(x, y) = \mathrm{orient}_\beta(y, x)$ symmetric on $F$-pairs. For parameters $(q, r) \in [0, 1]^2$, define the Red edge type $T_R(u, v) \in \{0, 1, 2, 3\}$ for $u = (a, x)$ and $v = (b, y)$ (with $z = x \oplus y$) by
+\[
+T_R\bigl((a, x), (b, y)\bigr) := \begin{cases}
+2 & \text{if } z \in F \text{ and } (a \oplus b) = \mathrm{orient}_\beta(x, y), \\
+0 & \text{if } z \in F \text{ and } (a \oplus b) \neq \mathrm{orient}_\beta(x, y), \\
+3 & \text{if } z \in W \text{ and } a \neq b, \\
+1 & \text{if } z \in W \text{ and } a = b, \\
+1 & \text{if } z \notin F \cup W \text{ and } Q_{10}(z) = 0, \\
+0 & \text{if } z \notin F \cup W \text{ and } Q_{10}(z) = 1.
+\end{cases}
+\]
+The Red step graphon $W_{2048}^{\mathrm{bd}}(q, r)$ assigns weights $0, 1, q, r$ to types $0, 1, 2, 3$ respectively; its Blue complement $1 - W_{2048}^{\mathrm{bd}}(q, r)$ assigns weights $1, 0, 1-q, 1-r$ to $T_R = 0, 1, 2, 3$ (equivalently weights $0, 1, 1-q, 1-r$ to Blue types $T_B \in \{0, 1, 2, 3\}$ obtained by swapping $0 \leftrightarrow 1$ in $T_R$).
+\end{definition}
+
+Every vertex $u \in \F_2 \times \F_2^{10}$ has exactly $985 = 2(496 - 7) + 7$ edges of type~$1$ (including its diagonal self-loop of weight~$1$), $32$ edges of type~$2$ (weight $q$), and $7$ edges of type~$3$ (weight $r$) in Red.
+
+\section{Automorphism Group, Orbit-Stabilizer Reduction, and Exact \texorpdfstring{$62$}{62}-Term Polynomial}\label{sec:aut}
+
+Let $\mathrm{Aut}(W_{2048}^{\mathrm{bd}})$ denote the group of bijections $g : \F_2 \times \F_2^{10} \to \F_2 \times \F_2^{10}$ preserving $T_R(g(u), g(v)) = T_R(u, v)$ (and hence also $T_B$).
+
+\begin{proposition}[Vertex- and Edge-Orbit Transitivity]\label{prop:trans}
+\begin{enumerate}[leftmargin=*,nosep,label=(\alph*)]
+\item \textbf{Vertex-transitivity:} The group $\mathrm{Aut}(W_{2048}^{\mathrm{bd}})$ acts transitively on all $2048$ blocks. Explicitly, it contains the global layer flip $\mathrm{flipBit}(a, x) = (a \oplus 1, x)$, the $L$-translations $\varphi_t(a, x) = (a \oplus h_t(x), x \oplus t)$ for every $t \in \mathrm{part}_{10}^{-1}(0)$ where $h_t(x) = \beta_{K_3}(x, t)$ if $\mathrm{part}_{10}(x) = 0$ and $\beta_{K_3}(t, x) \oplus \beta_{K_3}(t, t)$ otherwise, and the bipartition swap $\mathrm{perm}_{LR}(a, x) = (a \oplus h_{LR}(x), r_{853}(x) \oplus 256)$, where $r_v(x) := x \oplus B_{10}(x, v)v$ is the orthogonal reflection along $v = 853 \in Q_{10}^{-1}(1)$ and $h_{LR}(x) := \beta_{K_3}(256, r_{853}(x))$ if $\mathrm{part}_{10}(x) = 0$ and $\beta_{K_3}(r_{853}(x), 256) \oplus \beta_{K_3}(256, 256)$ otherwise.
+\item \textbf{Point stabilizer $\mathrm{Stab}^+(0)$:} Lifting $14$ linear generators of $\mathrm{Stab}_{\Om}(F, W)$ via explicit $W_0$-coset-invariant phase masks $m_H : \F_2^{10} \to \F_2$ (verified on $64 \times 4 = 256$ pairs of $L$-cosets and $F$-cosets in $\F_2^{10}/W_0$ in Lean~4) produces $14$ automorphisms in $\mathrm{Aut}(W_{2048}^{\mathrm{bd}})$ fixing $0 = (0, 0)$. Together with $\mathrm{perm}_{LR}$, $\mathrm{perm}_{LR}^{-1}$, and the $W$-edge inversions $\mathrm{swapW}_w(a, x) = (a \oplus 1, x \oplus w)$ for $w \in \{15, 255\}$, these generate the full stabilizers needed for $F$-edges and Blue-$W$ edges.
+\item \textbf{Edge-orbit decomposition from $0$:}
+\begin{itemize}[leftmargin=*,nosep]
+\item All $32$ type-$2$ ($F$) neighbors of $0$ form a \emph{single} orbit under $\mathrm{Stab}^+(0)$, represented by $v = 256$.
+\item Under $\mathrm{Stab}^+(0)$, the $7$ type-$3$ ($W$) neighbors $\{1024 + w : w \in W\}$ split into \emph{two} orbits: $\{1039, 1075, 1084, 1219, 1228, 1264\}$ of size $6$ (representative $1039$) and $\{1279\}$ of size $1$.
+\item In the $F$-dropped Red graph $T_R^{\mathrm{no}F}$ (where type-$2$ edges are deleted), the $2$-reflection orthogonal map $L(x) = r_7(r_{247}(x))$ preserves $Q_{10}$ and $W$ and swaps $15 \leftrightarrow 255$; hence all $7$ type-$3$ neighbors of $0$ form a \emph{single} orbit under $\mathrm{Aut}(T_R^{\mathrm{no}F})$, and furthermore independent coset flips $\mathrm{flipCoset}_c$ on any unused $W_0$-coset $c \in \F_2^{10}/W_0$ preserve $T_R^{\mathrm{no}F}$.
+\end{itemize}
+\end{enumerate}
+\end{proposition}
+
+Let $H_R(a, b)$ and $H_B(a, b)$ denote the number of valid ordered $7$-tuples $f : \{0,\dots,6\} \to \{0,\dots,2047\}$ with $f(0) = 0$ having exactly $a$ edges of type~$2$ and $b$ edges of type~$3$ in $T_R$ and $T_B$, respectively. By vertex-transitivity,
+\[
+\Phi_7\!\bigl(W_{2048}^{\mathrm{bd}}(q, r)\bigr)
+= \frac{1}{2048^6} \sum_{a=0}^{21}\sum_{b=0}^{21} \Bigl(H_R(a, b)\,q^a r^b + H_B(a, b)\,(1-q)^a (1-r)^b\Bigr).
+\]
+For any fixed edge $(0, v_1)$, let $E_T(0, v_1; a, b)$ count valid $7$-tuples $f$ with $f(0) = 0$, $f(1) = v_1$, and edge counts $(a, b)$. Double-counting the $21 = \binom{7}{2}$ unordered pairs of indices in $f$ and applying Proposition~\ref{prop:trans}(c) splits the entire $K_7$ enumeration into three exact, disjoint pieces:
+
+\begin{enumerate}[leftmargin=*,nosep]
+\item \textbf{Piece~1: Pure $\mathrm{VO}^-(10,2)$ base ($a = b = 0$).} In $T_R^{\mathrm{no}F}$ (all tuples with $a = 0$), validity depends solely on $Q_{10}(x \oplus y) = 0$, independent of the $6$ layer bits of $f(1), \dots, f(6)$. Likewise, in $T_B$ with $b = 0$, validity ($T_B \in \{1, 2\}$) holds iff $Q_{10}(x \oplus y) = 1$, independent of the $6$ layer bits. Thus
+\begin{align*}
+\sum_{b=0}^{21} H_R(0, b) &= 64 \cdot S_7(R_0)/1024 = 64 \cdot 349145399296, \\
+\sum_{a=0}^{21} H_B(a, 0) &= 64 \cdot S_7(B_0)/1024 = 64 \cdot 416922992640.
+\end{align*}
+\item \textbf{Piece~2: $W$-softened tuples ($a = 0, b \ge 1$).} Let $T_R^{\mathrm{no}F}$ and $T_B^{\mathrm{no}F}$ denote the type matrices obtained by setting only type-$2$ edges ($T_R = 2$ or $T_B = 2$) to $0$ while leaving all type-$1$ and type-$3$ edges unchanged (in particular, $T_B^{\mathrm{no}F}$ retains Blue type-$1$ edges on $F$-pairs of Red type~$0$). Because $a = 0$ tuples contain no type-$2$ edges, double-counting type-$3$ edges---applying $\mathrm{Aut}(T_R^{\mathrm{no}F})$ strictly to Red $a = 0$ tuples and $\mathrm{Stab}^+(0)$ to Blue $a = 0$ tuples---gives
+\begin{align*}
+b \cdot H_R(0, b) &= 21 \cdot 7 \cdot E_{T_R^{\mathrm{no}F}}(0, 1039; 0, b), \\
+b \cdot H_B(0, b) &= 21 \cdot \bigl(6 \cdot E_{T_B^{\mathrm{no}F}}(0, 1039; 0, b) + E_{T_B^{\mathrm{no}F}}(0, 1279; 0, b)\bigr).
+\end{align*}
+\item \textbf{Piece~3: $F$-boundary tuples ($a \ge 1, b \ge 0$).} Double-counting type-$2$ edges gives
+\[
+a \cdot H_R(a, b) = 21 \cdot 32 \cdot E_{T_R}(0, 256; a, b), \qquad
+a \cdot H_B(a, b) = 21 \cdot 32 \cdot E_{T_B}(0, 256; a, b).
+\]
+\end{enumerate}
+
+Evaluating all five edge-orbit families ($E_{\mathrm{RedW}}(0, 1039)$, $E_{\mathrm{BlueW}}(0, 1039)$, $E_{\mathrm{BlueW}}(0, 1279)$, $E_{\mathrm{RedF}}(0, 256)$, $E_{\mathrm{BlueF}}(0, 256)$) together with the two $\mathrm{VO}^-(10,2)$ clique sums $S_7(R_0)/1024$ and $S_7(B_0)/1024$ produces the complete $62$-term exact integer table in Table~\ref{tab:poly}.
+
+\begin{table}[t]
+\centering
+\caption{Complete exact integer coefficients of $P_{\mathrm{red}}(q, r) = \sum H_R(a, b) q^a r^b$ ($39$ nonzero terms) and $P_{\mathrm{blue}}(u, v) = \sum H_B(a, b) u^a v^b$ ($23$ nonzero terms, with $u = 1-q$, $v = 1-r$) such that $\Phi_7(W_{2048}^{\mathrm{bd}}(q, r)) = (P_{\mathrm{red}}(q, r) + P_{\mathrm{blue}}(1-q, 1-r))/2048^6$.}
+\label{tab:poly}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}rr@{\hspace{12pt}}rr@{\hspace{12pt}}rr@{}}
+\toprule
+\multicolumn{4}{c}{\textbf{Red polynomial $H_R(a, b)$ ($39$ terms)}} & \multicolumn{2}{c}{\textbf{Blue polynomial $H_B(a, b)$ ($23$ terms)}} \\
+\cmidrule(r){1-4}\cmidrule(l){5-6}
+$(a, b)$ & $H_R(a, b)$ & $(a, b)$ & $H_R(a, b)$ & $(a, b)$ & $H_B(a, b)$ \\
+\midrule
+$(0,0)$ & $20094619157551$ & $(2,0)$ & $3467449466880$ & $(0,0)$ & $13915599667200$ \\
+$(0,1)$ & $1550274745782$  & $(2,1)$ & $368781557760$  & $(0,1)$ & $1534663065600$ \\
+$(0,2)$ & $554545146120$   & $(2,2)$ & $60114862080$   & $(0,2)$ & $479040307200$ \\
+$(0,3)$ & $106461008360$   & $(2,3)$ & $2697461760$    & $(0,3)$ & $34609397760$ \\
+$(0,4)$ & $30752686650$    & $(2,4)$ & $1156055040$    & $(1,0)$ & $9239191879680$ \\
+$(0,5)$ & $5630209074$     & $(3,0)$ & $536863703040$  & $(1,1)$ & $1685528248320$ \\
+$(0,6)$ & $2327020633$     & $(3,1)$ & $35645030400$   & $(1,2)$ & $382365204480$ \\
+$(0,7)$ & $433976340$      & $(3,2)$ & $2215772160$    & $(1,3)$ & $7586611200$ \\
+$(0,8)$ & $186144630$      & $(4,0)$ & $182818406400$  & $(2,0)$ & $2857768058880$ \\
+$(0,9)$ & $66390100$       & $(4,1)$ & $17003642880$   & $(2,1)$ & $1161835315200$ \\
+$(0,10)$ & $4274319$       & $(4,2)$ & $1661829120$    & $(2,2)$ & $327597096960$ \\
+$(0,11)$ & $2840040$       & $(5,0)$ & $16019619840$   & $(2,3)$ & $13439139840$ \\
+$(0,12)$ & $1955345$       & $(6,0)$ & $19852951552$   & $(3,0)$ & $656639262720$ \\
+$(1,0)$ & $10046613427200$ & $(6,1)$ & $1348730880$    & $(3,1)$ & $464734126080$ \\
+$(1,1)$ & $792569057280$   & $(7,0)$ & $1651507200$    & $(3,2)$ & $171674173440$ \\
+$(1,2)$ & $239881420800$   & $(8,0)$ & $825753600$     & $(3,3)$ & $17196318720$ \\
+$(1,3)$ & $32113643520$    & $(9,0)$ & $550502400$     & $(4,0)$ & $13872660480$ \\
+$(1,4)$ & $6995788800$     & $(10,0)$ & $22020096$     & $(4,1)$ & $105779036160$ \\
+$(1,5)$ & $541900800$      & $(12,0)$ & $36700160$     & $(4,2)$ & $107513118720$ \\
+$(1,6)$ & $552437760$      &          &                & $(4,3)$ & $5852528640$ \\
+        &                  &          &                & $(5,2)$ & $31791513600$ \\
+        &                  &          &                & $(5,3)$ & $10621255680$ \\
+        &                  &          &                & $(6,3)$ & $5310627840$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+As an immediate sanity check, at the pure $\mathrm{VO}^-(10,2)$ corner $(q, r) = (0, 1)$, $\sum_{b=0}^{12} H_R(0, b) = 64 \cdot 349145399296$ and $\sum_{a=0}^{4} H_B(a, 0) = 64 \cdot 416922992640$, reproducing $\Phi_7(\mathrm{VO}^-(10,2)) = (349145399296 + 416922992640)/1024^6 = 0.696735143\ldots \cdot 2^{-20}$.
+
+\section{Pure-Kernel Lean~4 Formalization Architecture}\label{sec:lean}
+
+Formalizing a $2048$-block $K_7$ step-graphon polynomial directly inside Lean~4's trusted kernel---without \texttt{native\_decide}, without external SAT/SMT oracles, and without trusting the bytecode compiler---requires overcoming a severe computational bottleneck: even after $3$-level orbit-stabilizer reduction, the five edge-orbit families still contain $712{,}314$ leaf-level neighborhood vertices. We achieve full pure-kernel \texttt{rfl} verification through five algorithmic innovations in \texttt{RamseyK7/KernelCore.lean}:
+
+\begin{enumerate}[leftmargin=*,nosep]
+\item \textbf{Zero-Mathlib kernel core:} All $63$ certificate modules import only \texttt{RamseyK7.KernelCore} (zero Mathlib imports, $\approx 0.3$\,s import time), cleanly separating pure kernel reduction from the Mathlib soundness proofs in \texttt{BitMask1024}, \texttt{BitMask2048}, \texttt{VO10Geom2048}, \texttt{Aut2048}, \texttt{LeafEval}, \texttt{Bridge}, and \texttt{Main}.
+\item \textbf{Strict call-by-value kernel binders (\texttt{bindNat}):} Lean~4's kernel uses call-by-name reduction for \texttt{let}-expressions; replacing \texttt{let} with pattern-matching \texttt{bindNat} prevents $16\times$ redundant re-evaluation inside $1024$-bit SWAR popcount \texttt{pop1024} and $5\times$ re-evaluation inside adjacency mask builders, yielding a $15.5\times$ kernel speedup on \texttt{pop2048}.
+\item \textbf{Branchless packed-GMP tables and flattened raw-\texttt{Nat} words:} Prepacking the $1024$-bit adjacency and phase tables into seven GMP integers (\texttt{blueLoPacked}, \texttt{blueHiPacked}, \texttt{c5Packed}, \texttt{w0Packed}, \texttt{fcPacked}, \texttt{pabcPacked}, and \texttt{orientBetaPacked}) and flattening all Schreier stabilizer generators into raw-\texttt{Nat} words (\texttt{applyWordN}) yields an $8\times$ speedup on mask queries and a $180\times$ speedup on group-action evaluations ($\approx 0.055$\,ms per application).
+\item \textbf{$56$-bit Kronecker shift packing:} Because every edge-conditioned $5$-tuple count satisfies $E_T(0, v_1; a, b) \le 2048^5 = 2^{55} < 2^{56}$, packing the $22 \times 22$ bivariate monomial table into one GMP integer via $\mathrm{monomNat}(a, b) = 1 \ll (56(22a + b))$ replaces bignum multiplication with $O(1)$ shifts while guaranteeing overflow-free extraction via \texttt{lane\_of\_sum 56 484}.
+\item \textbf{Level-$4$ orbit-tree reduction:} For each $5$-vertex leaf $(v_0, v_1, r_1, r_2, r_3)$ with nontrivial stabilizer, \texttt{evalLeafL4Mode} checks a certified Schreier spanning tree partitioning the $2048$-bit leaf neighborhood into Level-$4$ orbits and runs the fused SWAR bucket loop (\texttt{evalLeafVertexMode}) once per representative. Across all five families, Level-$4$ reduction compresses $712{,}314$ vertices to $149{,}840$ effective evaluations ($4.75\times$ speedup; $6.73\times$ on \texttt{RedW}), split into $57$ balanced chunks plus $6$ headers ($11.5$\,MB total).
+\end{enumerate}
+
+In \texttt{RamseyK7/Defs.lean}, the asymptotic upper-bound predicate \texttt{IsRamseyMultUpperBound t c} is defined directly on finite simple graphs as $\forall \varepsilon > 0,\; \exists N_0 \in \mathbb{N},\; \forall N \ge N_0,\; \exists G \text{ on } \mathrm{Fin}\,N,\; (k_t(G) + k_t(G^c))/\binom{N}{t} \le c + \varepsilon$ (coupled with \texttt{limit\_le\_of\_isRamseyMultUpperBound} showing $c_t \le c$). The top-level Lean~4 theorems in \texttt{RamseyK7/Main.lean} (building cleanly with \texttt{lake build RamseyK7} and audited by \texttt{CheckAxioms.lean}) have exact signatures:
+\begin{Verbatim}[fontsize=\scriptsize,commandchars=\\\{\}]
+theorem ramsey_k7_unified_poly (q r : \(\R\))
+    (hq0 : 0 \(\le\) q) (hq1 : q \(\le\) 1) (hr0 : 0 \(\le\) r) (hr1 : r \(\le\) 1) :
+    IsRamseyMultUpperBound 7 (Phi7_2048 q r)
+
+theorem ramsey_k7_world_record_exact :
+    Phi7_2048 ((55 : \(\R\)) / 146) ((377 : \(\R\)) / 436) =
+      (51905583129709409365632866412693292202731711833207129650509444029601 : \(\R\)) /
+      (79742878139736161155235130840362206339188136082742403971846541325394509824 : \(\R\))
+
+theorem ramsey_k7_world_record :
+    IsRamseyMultUpperBound 7 ((682530529 : \(\R\)) / 10 ^ 9 * (2 : \(\R\)) ^ (-(20 : \(\Z\))))
+
+theorem ramsey_k7_dyadic_record :
+    IsRamseyMultUpperBound 7 ((682530557 : \(\R\)) / 10 ^ 9 * (2 : \(\R\)) ^ (-(20 : \(\Z\))))
+\end{Verbatim}
+All four theorems depend strictly on the standard Lean~4 axioms \texttt{[propext, Classical.choice, Quot.sound]} with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and zero warnings. An independent zero-dependency exact-rational Python~3 verifier (\texttt{verify\_c7\_record.py}, runtime $\approx 19$\,s) is also included in the repository.
+
+\section*{Methodological Note and Acknowledgments}
+This research, including the discovery of the unified $(W, F, \beta_{K_3})$ boundary refinement, the Level-$4$ pure-kernel Lean~4 verification engine, and the complete formalization, was developed by the author in collaboration with Google Antigravity AI. Every mathematical claim and numerical certificate is independently machine-checked by the Lean~4 kernel (\texttt{v4.31.0}) and cross-verified by the standalone exact-arithmetic Python~3 script at \url{https://github.com/lluiseriksson/ramsey-multiplicity-k7} (tag \texttt{v1.0.0}).
+
+\begin{thebibliography}{99}\small\setlength{\itemsep}{2pt}
+\bibitem{Dem2026}
+A.~Demirbas, \emph{Step graphon for the Ramsey multiplicity of $K_7$}, \url{https://github.com/factory-ahmet-demirbas/ramsey-multiplicity-k7-certificate} (commit \texttt{96c3554}, November~29, 2026).
+
+\bibitem{Deza2012}
+A.~Deza, F.~Franek, and M.~J. Liu, \emph{On a conjecture of Erd\H{o}s for multiplicities of cliques}, J.~Discrete Algorithms \textbf{17} (2012), 9--14.
+
+\bibitem{Erdos1962}
+P.~Erd\H{o}s, \emph{On the number of complete subgraphs contained in certain graphs}, Magyar Tud. Akad. Mat. Kutat\'o Int. K\"ozl. \textbf{7} (1962), 459--464.
+
+\bibitem{Eriksson2026diag}
+L.~Eriksson, \emph{Sharp Upper Bounds and Complete Lean~4 Formalizations for the Diagonal Ramsey Multiplicity Constants $c_4$ and $c_5$}, AIRR.SCIENCE preprint \texttt{ARR-2026-2C4QWMJXCK971VNZ} (2026).
+
+\bibitem{Eriksson2026offdiag}
+L.~Eriksson, \emph{A New Upper Bound and Complete Lean~4 Formalization for the Off-Diagonal Ramsey Multiplicity Constant $c_{4,5}$}, AIRR.SCIENCE preprint \texttt{ARR-2026-5P6X8D80VJ80X8MM} (2026).
+
+\bibitem{Eriksson2026k6}
+L.~Eriksson, \emph{A New Upper Bound and Complete Lean~4 Formalization for the $K_6$ Ramsey Multiplicity Constant $c_6$ via a Rank-3 Bilinear Sign-Refinement of $VO^-(10,2)+F$}, AIRR.SCIENCE preprint \texttt{ARR-2026-50C65287ZR8CFSAK} (2026).
+
+\bibitem{EvenZohar2015}
+C.~Even-Zohar and N.~Linial, \emph{A note on the inducibility of $4$-vertex graphs}, Graphs Combin. \textbf{31} (2015), 1367--1380.
+
+\bibitem{Franek1993}
+F.~Franek and V.~R\"odl, \emph{$2$-colorings of complete graphs with a small number of monochromatic $K_4$ subgraphs}, Discrete Math. \textbf{114} (1993), 199--203.
+
+\bibitem{Franek2002}
+F.~Franek, \emph{On Erd\H{o}s's conjecture on multiplicities of complete subgraphs: lower upper bound for cliques of size $6$}, Combinatorica \textbf{22} (2002), 451--454.
+
+\bibitem{Goodman1959}
+A.~W. Goodman, \emph{On sets of acquaintances and strangers at any party}, Amer. Math. Monthly \textbf{66} (1959), 778--783.
+
+\bibitem{Jac2026}
+Jacob (\texttt{@Jac0xb}), \emph{Upper bound on $c_6$ via $VO^-(10,2)+F$}, \texttt{teorth/optimizationproblems} Pull Request~\#412 (November 2026).
+
+\bibitem{JST1996}
+C.~Jagger, P.~\v{S}\v{t}ov\'i\v{c}ek, and A.~Thomason, \emph{Multiplicities of subgraphs}, Combinatorica \textbf{16} (1996), 123--141.
+
+\bibitem{Parczyk2025}
+O.~Parczyk, S.~Pokutta, C.~Spiegel, and T.~Szab\'o, \emph{New Ramsey multiplicity bounds and search heuristics}, Found. Comput. Math. (2024), doi:10.1007/s10208-024-09675-6.
+
+\bibitem{TaoOpt}
+T.~Tao et~al., \emph{Optimization Problems in Mathematics} (\texttt{C89d}: Ramsey multiplicity constant of $K_7$), \url{https://github.com/teorth/optimizationproblems} (2026).
+
+\bibitem{Thomason1989}
+A.~Thomason, \emph{A disproof of a conjecture of Erd\H{o}s in Ramsey theory}, J.~London Math. Soc. (2) \textbf{39} (1989), 246--255.
+
+\bibitem{Thomason1997}
+A.~Thomason, \emph{Graph products and monochromatic multiplicities}, Combinatorica \textbf{17} (1997), 125--134.
+\end{thebibliography}
+
+\end{document}
