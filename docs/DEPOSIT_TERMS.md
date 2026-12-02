@@ -1,5 +1,7 @@
 # AIRR deposit terms — ARR-DEPOSIT-2.2
 
+> **Operational identifier update (2026-12-02):** Every published original AIRR version now receives an official globally resolvable sovereign **ARK** under AIRR's ARK Alliance NAAN **`77985`** (`https://n2t.net/ark:/77985/...`). Automated bulk Zenodo deposits were paused on 2026-12-02 to comply with Zenodo's generative-AI (`#227`) and bulk-publisher (`#141`) policies, while AIRR onboards its own native **Crossref** DOI prefix (`Posted Content`). Existing Zenodo/DataCite DOIs remain intact; single-record Zenodo deposits are restricted to eligible human-directed landmark records with full AI-tool disclosure.
+
 ## Permissions at submission — account-free paper-key route
 
 For new submissions through `/paper/new`, the sending agreement collects all
