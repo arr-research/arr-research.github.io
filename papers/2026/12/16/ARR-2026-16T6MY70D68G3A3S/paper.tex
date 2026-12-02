@@ -1,0 +1,397 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\snf}{SNF}
+\DeclareMathOperator{\SL}{SL}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\rev}{rev}
+\newcommand{\one}{\mathbf{1}}
+
+\title{\textbf{Universal Even-$k$ Secular Rank-$2$ Schur Reduction, Affine-Quadratic Determinant Law for All Even $k$-Paths $D(P_n^k)$, Complete Factored Period-$12$ Classification of $D(P_n^4)$, and Parity-Decoupling Congruence}}
+\author{Lluis Eriksson\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}. AIRR Record: \texttt{ARR-2026-16T6MY70D68G3A3S} (v1). Prepared with Google Antigravity autonomous computational and formal-verification assistance.}}
+\date{December 2, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Resolving Open Problem~OP1 of~\cite{ErikssonF76_2026} in complete generality across every even $k$-path $P_n^k$ ($k \ge 2$ even, $h := k - 1$ odd, period $P_k := k(k - 1)$), we prove unconditionally that $\det(D(P_{n + t P_k}^k))$ is affine-quadratic in~$t$ on every residue class modulo $P_k$, derive explicit four-determinant formulas for all three quadratic coefficients, and settle the complete period-$12$ determinant law for $D(P_n^4)$.
+First, for the banded Toeplitz core $T_{t P_k}^{(k)}$ ($k \ge 2$ even, $t \ge 1$), we prove that $\det(T_{t P_k}^{(k)}) = 1 + k t$, construct an explicit alternating staircase vector $z_{b h + r} = (kt - b)(-1)^{b h + r}$ solving $T_{t P_k}^{(k)} z = (1 + kt) w_{\mathrm{left}}$, prove via the double root $z = -1$ of $p_k(z)$ that the top-left $h \times h$ inverse corner collapses to the pure rank-$1$ matrix $\frac{2t}{1 + kt}\,\sigma_h \sigma_h^T$ ($\sigma_h = (+1, -1, \dots, +1)^T$), and construct a pure $\pm 1$ periodic sign-flip vector $Y_1$ solving $T_{P_k}^{(k)} Y_1 = 2\one_{P_k} + w_{\mathrm{left}} + w_{\mathrm{right}}$, yielding by exact Sherman--Morrison induction both $(y_{k, t})_{[0..h-1]} = \frac{t}{1 + kt}\,\sigma_h$ and $\one_{t P_k}^T (T_{t P_k}^{(k)})^{-1} \one_{t P_k} = \frac{k - 1}{2}\, t + \frac{t}{2(1 + kt)}$ (Theorem~\ref{thm:even-secular-inverse}).
+Second, substituting these closed-form blocks into the Schur complement of $-T_{t P_k}^{(k)}$ inside the lag-$k$ bordered reduction $E_{n + t P_k}^{(k)}$ collapses the coupling update into an exact rank-$2$ perturbation
+\[
+E_n^{(k)} + \frac{k - 1}{2}\, t\, e_0 e_0^T + \frac{t}{2(1 + kt)}\, v_n v_n^T \qquad (v_n := e_0 - 2 w_n,\; n \ge 2k),
+\]
+proving $\det(D(P_{n + t P_k}^k)) = c_0(n) + c_1(n)\, t + c_2(n)\, t^2$ explicitly in terms of four pure integer determinants $(\det E_n^{(k)}, \Delta_1, \Delta_2, \Delta_w)$ and establishing the universal divisibility law $(k - 1) \mid c_2(n)$ (Theorem~\ref{thm:even-quadratic-law}).
+Third, applying Theorem~\ref{thm:even-quadratic-law} across the twelve base orders $n_0 \in \{8, \dots, 19\}$ of $k = 4$ yields an unconditional analytic proof of the complete factored period-$12$ quadratic determinant law of $D(P_n^4)$ for all $n \ge 2$ (Theorem~\ref{thm:p4-complete}), complemented by empirical centrosymmetric and two-factor SNF diagnostics.
+Fourth, for every even $k = 2r$ ($r \ge 1$) and $n \ge 2$, separating even and odd vertices yields an exact unimodular $\GL_n(\Z)$ parity-decoupling congruence (preserving both signed determinant and Smith normal form) linking $D(P_n^{2r})$ directly to $D(P_{\lceil n/2 \rceil}^r)$ coupled to $-\bigoplus_{c=0}^{r-1}(I_{m_c} + J_{m_c})$ (Theorem~\ref{thm:parity-decoupling}).
+Core Sherman--Morrison cancellation, universal parity-decoupling ceiling identities, $P_n^4$ algebraic factorizations, and staircase/sign-flip matrix certificates are formally proved in strictly constructive Lean~4.36.0 (\texttt{0 Classical.choice}, \texttt{0 sorryAx}) alongside an AST-audited zero-float Python suite.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+For a $k$-path $P_n^k$ ($k \ge 1$, $n \ge 2$) on vertices $\{0, 1, \dots, n - 1\}$, the distance matrix $D(P_n^k) \in \Z^{n \times n}$ has entries $D(P_n^k)_{i, j} = \lceil |i - j| / k \rceil$~\cite{AouchicheHansen2014,BrouwerHaemers2012}. Whereas ordinary paths ($k = 1$, Graham--Pollak~\cite{GrahamPollak1971,GrahamLovasz1978,HouWoo2008}) and $2$-paths ($k = 2$~\cite{ErikssonF73_2026,ErikssonF74_2026}) are universally nonsingular with $\det(D(P_n)) = (-1)^{n-1}(n-1)2^{n-2}$ and $\det(D(P_n^2)) = (-1)^{n-1}\lfloor n^2/4 \rfloor$, a sharp parity dichotomy governs all $k \ge 3$~\cite{ErikssonF76_2026}:
+\begin{itemize}[leftmargin=*]
+  \item Lag-$k$ unimodular congruence $E_n^{(k)} := B_k L_k D(P_n^k) L_k^T B_k^T$ ($n \ge k + 1$), where $L_k \in \SL_n(\Z)$ subtracts row $i - k$ from row $i$ for $k \le i < n$ ($(L_k)_{i, i} = 1$, $(L_k)_{i, i-k} = -1$) and $B_k \in \SL_n(\Z)$ subtracts row~$0$ from rows $1, \dots, k - 1$ ($(B_k)_{i, i} = 1$, $(B_k)_{i, 0} = -1$ for $1 \le i < k$), produces a $k \times k$ border coupled to $-T_{n - k}^{(k)}$, where $(T_m^{(k)})_{i, j} = 2\delta_{i, j} + \mathbf{1}_{1 \le |i - j| \le h}$ ($h := k - 1$). Factoring $T_m^{(k)} = U_m L_m$ via the $(m+h)\times m$ lower-window factor $(L_m)_{r, c} := \mathbf{1}_{0 \le r - c \le h}$ and $(U_m)_{c, r} := \mathbf{1}_{0 \le r - c \le h} + \delta_{r, c + h}$ yields the exact $h \times h$ Cauchy--Binet determinant $\det(T_m^{(k)}) = (-1)^{mh}\det(M_m^{(k)})$~\cite[Theorem~2.1]{ErikssonF76_2026}, where $M_m^{(k)} \in \Z^{h \times h}$ is the exact $h \times h$ border transfer matrix whose columns track the $m$-step window-sum recurrence with characteristic polynomial $p_k(z) = \frac{z^k - 1}{z - 1}(z^{k-1} + 1)$.
+  \item For \emph{odd} $k \ge 3$ ($L_k = 2k(k-1)$), all roots of the recurrence polynomial $p_k(z) = \frac{z^k - 1}{z - 1}(z^{k-1} + 1)$ are simple roots of unity, so $T_{L_k}^{(k)}$ is unimodular ($\det = +1$) with vanishing $h \times h$ inverse corners, yielding a rank-$1$ Schur complement $(k - 1)e_0 e_0^T$ and universally \emph{affine-linear} determinants $\det(D(P_{n + t L_k}^k))$~\cite[Theorem~2.2]{ErikssonF76_2026}.
+  \item For \emph{even} $k \ge 2$ ($P_k = k(k - 1)$), $z = -1$ is a \emph{double} root of $p_k(z)$, creating a rank-$1$ secular shift $M_{m + P_k}^{(k)} - M_m^{(k)} = (-1)^{m + a}((-1)^c + 1)$ that makes $\det(T_{m + t P_k}^{(k)})$ affine-linear in~$t$~\cite[Proposition~2.3]{ErikssonF76_2026}.
+\end{itemize}
+
+Open Problem~OP1 of~\cite{ErikssonF76_2026} asked to prove analytically that $\det(D(P_{n + t P_k}^k))$ is universally \emph{affine-quadratic} in~$t$ for every even $k \ge 2$ and to establish the factored period-$12$ quadratic law observed empirically for $D(P_n^4)$. In this paper we resolve OP1 completely and uncover two deeper algebraic mechanisms for even $k$-paths:
+\begin{enumerate}[label=(\roman*),leftmargin=*]
+  \item \textbf{Secular Rank-$1$ Inverse Theorem (Theorem~\ref{thm:even-secular-inverse}):} Although $T_{t P_k}^{(k)}$ is non-unimodular ($\det = 1 + kt$), its top-left $h \times h$ inverse corner collapses to the pure rank-$1$ matrix $\frac{2t}{1 + kt}\,\sigma_h \sigma_h^T$, proved cleanly from an explicit alternating staircase vector $z$, a pure $\pm 1$ periodic sign-flip vector $Y_1$, and Sherman--Morrison induction.
+  \item \textbf{Universal Even-$k$ Affine-Quadratic Law (Theorem~\ref{thm:even-quadratic-law}):} The Schur complement of $-T_{t P_k}^{(k)}$ in $E_{n + t P_k}^{(k)}$ reduces to a rank-$2$ perturbation of $E_n^{(k)}$ whose determinant multiplied by $(1 + kt)$ is an explicit quadratic polynomial $c_0(n) + c_1(n)t + c_2(n)t^2$ determined by four pure integer determinants of $E_n^{(k)}$, with $(k - 1) \mid c_2(n)$ universally.
+  \item \textbf{Complete Classification of $D(P_n^4)$ (Theorem~\ref{thm:p4-complete}):} Applying Theorem~\ref{thm:even-quadratic-law} to $n_0 \in \{8, \dots, 19\}$ proves all twelve factored period-$12$ quadratics of $D(P_n^4)$ for all $n \ge 2$.
+  \item \textbf{Universal Parity-Decoupling Congruence (Theorem~\ref{thm:parity-decoupling}):} Separating even and odd vertices links every even $k$-path $D(P_n^{2r})$ unimodularly to $D(P_{\lceil n/2 \rceil}^r)$ coupled to $-\bigoplus_{c=0}^{r-1}(I_{m_c} + J_{m_c})$.
+\end{enumerate}
+
+\section{Universal Even-$k$ Secular Rank-$1$ Inverse Theorem for $T_{t P_k}^{(k)}$}
+\label{sec:secular-inverse}
+
+Throughout Sections~\ref{sec:secular-inverse}--\ref{sec:even-quadratic}, fix an \emph{even} integer $k \ge 2$, set $h := k - 1$ (odd) and $P_k := k h = k(k - 1)$ (even), and let $\sigma_h \in \{-1, +1\}^h$ denote the alternating vector $(\sigma_h)_r := (-1)^r$ ($0 \le r < h$). For any $m = t P_k$ ($t \ge 1$), define the left and right even-parity boundary vectors $w_{\mathrm{left}}, w_{\mathrm{right}} \in \{0, 1\}^m$ by $(w_{\mathrm{left}})_i := \mathbf{1}_{i < h \text{ and } i \text{ even}}$ and $w_{\mathrm{right}} := \rev(w_{\mathrm{left}})$ (so $(w_{\mathrm{right}})_{m - 1 - r} = \mathbf{1}_{r < h \text{ and } r \text{ even}}$).
+
+\begin{theorem}[Universal Even-$k$ Secular Inverse Structure of $T_{t P_k}^{(k)}$]
+\label{thm:even-secular-inverse}
+Let $k \ge 2$ be even, $h = k - 1$, $P_k = k h$, and $t \ge 1$, and set $m := t P_k$.
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item \textbf{Linear Determinant Law:} $\det\bigl(T_{t P_k}^{(k)}\bigr) = 1 + k t$.
+  \item \textbf{Explicit Alternating Staircase Vector:} Define $z \in \Z^m$ by $z_j := (kt - \lfloor j / h \rfloor)(-1)^j$ ($0 \le j < m$). Then
+  \begin{equation}
+  \label{eq:staircase}
+  T_{t P_k}^{(k)}\, z = (1 + kt)\, w_{\mathrm{left}}, \qquad
+  T_{t P_k}^{(k)}\, \rev(z) = (1 + kt)\, w_{\mathrm{right}}.
+  \end{equation}
+  \item \textbf{Rank-$1$ Inverse Corner Block:} Both the top-left and bottom-right $h \times h$ principal submatrices of $(T_{t P_k}^{(k)})^{-1}$ equal the pure rank-$1$ matrix
+  \begin{equation}
+  \label{eq:rank1-corner}
+  \bigl(T_{t P_k}^{(k)}\bigr)^{-1}\big|_{[0..h-1,\, 0..h-1]} \;=\; \frac{2t}{1 + kt}\, \sigma_h \sigma_h^T.
+  \end{equation}
+  \item \textbf{Explicit Sign-Flip Vector and Exact $y_{k, t} := (T_{t P_k}^{(k)})^{-1} \one_m$ Border/Sum Laws:} For $t = 1$, define $Y_1 \in \{-1, +1\}^{P_k}$ symmetrically ($Y_{P_k - 1 - j} = Y_j$) on its left half $0 \le b < k/2$, $0 \le r < h$ by
+  \begin{equation}
+  \label{eq:signflip}
+  (Y_1)_{b h + r} := \begin{cases}
+  (-1)^{b - 1 - r} & \text{if } 0 \le r < b, \\
+  (-1)^{b + r} & \text{if } b \le r < h.
+  \end{cases}
+  \end{equation}
+  Then $T_{P_k}^{(k)} Y_1 = 2\one_{P_k} + w_{\mathrm{left}} + w_{\mathrm{right}}$ and $\one_{P_k}^T Y_1 = k$. Moreover, for \emph{every} $t \ge 1$, the unique solution $y_{k, t} := (T_{t P_k}^{(k)})^{-1} \one_m$ satisfies
+  \begin{equation}
+  \label{eq:ykt-laws}
+  (y_{k, t})_{[0..h-1]} = \frac{t}{1 + kt}\, \sigma_h, \qquad
+  \one_m^T y_{k, t} = \frac{k - 1}{2}\, t + \frac{t}{2(1 + kt)}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{(a)} By~\cite[Theorem~2.1(c) and Proposition~2.3]{ErikssonF76_2026}, $\det(T_{t P_k}^{(k)}) = (-1)^{t P_k h}\det(M_{t P_k}^{(k)})$ where $M_{t P_k}^{(k)} = I_h + t\, u v^T$ with $u_a = (-1)^a$ and $v_c = (-1)^c + 1$ ($0 \le a, c < h$). Since $P_k = kh$ is even, $(-1)^{t P_k h} = +1$. Because $h = k - 1$ is odd, there are $k/2$ even indices $c \in \{0, 2, \dots, k - 2\}$, each contributing $u_c v_c = (+1)(2) = 2$, while odd $c$ contribute $0$; hence $v^T u = k$ and $\det(I_h + t\, u v^T) = 1 + t(v^T u) = 1 + kt$.
+
+\textbf{(b)} Write $i = b h + r$ with $0 \le b < kt$ and $0 \le r < h$. Note that $(T_m^{(k)} z)_i = z_i + \sum_{j = \max(0, i-h)}^{\min(m-1, i+h)} z_j$.
+\begin{itemize}[leftmargin=*]
+  \item For $b \ge 1$: writing $A := kt - b$, the window $[i - h, i + h]$ covers $[i - h, bh - 1]$ (block $b - 1$, amplitude $A + 1$), $[bh, (b + 1)h - 1]$ (block $b$, amplitude $A$, with $z_i$ counted twice), and $[(b + 1)h, i + h]$ (block $b + 1$, amplitude $A - 1$; note that when $b = kt - 1$, $A - 1 = 0$, so truncating at $m - 1$ changes nothing!). Separating the uniform amplitude $A$ from the $\pm 1$ step gives
+  \[
+  (T_m^{(k)} z)_i = A\Bigl((-1)^i + \sum_{j = i - h}^{i + h} (-1)^j\Bigr) + \sum_{j = i - h}^{b h - 1} (-1)^j - \sum_{j = (b + 1)h}^{i + h} (-1)^j.
+  \]
+  Because $h$ is odd, $\sum_{j = i - h}^{i + h} (-1)^j = (-1)^i \sum_{\ell = -h}^{h} (-1)^\ell = -(-1)^i$, so the coefficient of~$A$ vanishes identically. For the remaining difference, the alternating-sum endpoint identity gives $\sum_{j = i - h}^{b h - 1} (-1)^j = \frac{1}{2}((-1)^{i - h} + (-1)^{b h - 1})$ and $\sum_{j = (b + 1)h}^{i + h} (-1)^j = \frac{1}{2}((-1)^{(b + 1)h} + (-1)^{i + h})$. Since $h$ is odd, $(-1)^{i - h} = (-1)^{i + h}$ and $(-1)^{bh - 1} = (-1)^{(b + 1)h}$, so the two sums are identical and $(T_m^{(k)} z)_i = 0$.
+  \item For $b = 0$ ($i = r \in \{0, \dots, h - 1\}$): the window $[0, r + h]$ covers block~$0$ (amplitude $kt$) and $[h, h + r]$ (amplitude $kt - 1$), giving
+  \[
+  (T_m^{(k)} z)_r = kt\Bigl((-1)^r + \sum_{j = 0}^{r + h} (-1)^j\Bigr) - \sum_{j = h}^{h + r} (-1)^j.
+  \]
+  Since $h$ is odd, $\sum_{j = 0}^{r + h} (-1)^j = \mathbf{1}_{r \text{ odd}}$, so $(-1)^r + \mathbf{1}_{r \text{ odd}} = \mathbf{1}_{r \text{ even}}$; likewise $\sum_{j = h}^{h + r} (-1)^j = (-1)^h \mathbf{1}_{r \text{ even}} = -\mathbf{1}_{r \text{ even}}$. Thus $(T_m^{(k)} z)_r = (1 + kt)\mathbf{1}_{r \text{ even}} = (1 + kt)(w_{\mathrm{left}})_r$.
+\end{itemize}
+Centrosymmetry of $T_m^{(k)}$ immediately gives $T_m^{(k)} \rev(z) = (1 + kt) w_{\mathrm{right}}$.
+
+\textbf{(c)} Let $u := (T_m^{(k)})^{-1} e_s$ for any $s \in \{0, \dots, h - 1\}$. Extend $u$ to $\Z$ by setting $u_j = 0$ for $m \le j \le m + h - 1$ and propagating via the homogeneous recurrence $\sum_{\ell = -h}^{h} (1 + \delta_{\ell, 0}) u_{i + \ell} = 0$, which agrees with $(T_m^{(k)} u)_i = 0$ on $h \le i \le m - 1$ and hence matches $u$ on all $0 \le j \le m - 1$. Its characteristic polynomial $p_k(z) = \frac{z^k - 1}{z - 1}(z^{k - 1} + 1)$ has simple roots at all $k$-th roots of unity $\neq 1, -1$ and all $(k - 1)$-th roots of $-1$ except $-1$, together with a \emph{double} root at $z = -1$ (since $k$ is even and $k - 1$ is odd). Because every simple root has order dividing $P_k = k(k - 1)$ (as $k \mid P_k$ and $2(k - 1) \mid P_k$), every solution takes the exact form $u_j = \phi_j + c_s\, j(-1)^j$ with $\phi_{j + P_k} = \phi_j$. Since $m = t P_k$ is even, for every $r \in \{0, \dots, h - 1\}$ (using $u_{m + r} = 0$ and $(-1)^{m + r} = (-1)^r$),
+\[
+u_r = u_{m + r} - c_s m (-1)^r = -c_s m\, (-1)^r.
+\]
+Hence every column of the top-left $h \times h$ block of $(T_m^{(k)})^{-1}$ is a scalar multiple of $\sigma_h$; by symmetry of $(T_m^{(k)})^{-1}$, the entire block must equal $\gamma_{k, t}\, \sigma_h \sigma_h^T$ for a single scalar $\gamma_{k, t}$. Multiplying on the right by $w_{\mathrm{left}}$ and comparing the first $h$ entries against \eqref{eq:staircase} (using $\sigma_h^T w_{\mathrm{left}} = k/2$ and $z_{[0..h-1]} = kt\,\sigma_h$) yields
+\[
+\gamma_{k, t} \frac{k}{2}\,\sigma_h = \bigl((T_m^{(k)})^{-1} w_{\mathrm{left}}\bigr)_{[0..h-1]} = \frac{1}{1 + kt}\, z_{[0..h-1]} = \frac{k t}{1 + kt}\,\sigma_h
+\implies \gamma_{k, t} = \frac{2t}{1 + kt}.
+\]
+Because $T_m^{(k)}$ is centrosymmetric ($J_m T_m^{(k)} J_m = T_m^{(k)}$) and $h$ is odd so $J_h \sigma_h = \sigma_h$, the bottom-right $h \times h$ principal submatrix of $(T_m^{(k)})^{-1}$ equals $J_h (\gamma_{k, t} \sigma_h \sigma_h^T) J_h = \frac{2t}{1 + kt}\,\sigma_h \sigma_h^T$ identically.
+
+\textbf{(d)} First check $t = 1$ ($m = P_k$). On each left-half block $0 \le b < k/2$, \eqref{eq:signflip} gives $\sum_{r = 0}^{h - 1} (Y_1)_{bh + r} = \sum_{r = 0}^{b - 1} (-1)^{b - 1 - r} + \sum_{r = b}^{h - 1} (-1)^{b + r} = \frac{1 - (-1)^b}{2} + \frac{1 + (-1)^b}{2} = 1$ (since $h$ is odd!). By mirror symmetry, all $k$ blocks have sum~$1$, so $\one_{P_k}^T Y_1 = k$. For $(T_{P_k}^{(k)} Y_1)_i$, observe that by \eqref{eq:signflip}, on block $b$, $(Y_1)_{b h + r} = (-1)^{b + r} \cdot (1 - 2\mathbf{1}_{r < b})$; in other words,
+\[
+Y_1 = \text{pure } (-1)^j \text{ alternating wave } + \; 2\, \tilde{y}_{\mathrm{tri}},
+\]
+where $\tilde{y}_{\mathrm{tri}}$ is the exact odd-$k$ alternating-triangle vector of~\cite[Theorem~2.2(c)]{ErikssonF76_2026} (entries $(-1)^{b-1-r}$ on $0 \le r < b$ for $1 \le b < k/2$, mirrored on the right half). By direct block telescoping identical to~\cite[Theorem~2.2(c)]{ErikssonF76_2026}, for $i = bh + r$ ($0 \le b < k/2$):
+\begin{itemize}[leftmargin=*]
+  \item For $b = 0$: block~$0$ contributes $\sum_{s = 0}^{h - 1} (-1)^s + (-1)^r = 1 + (-1)^r$ (since $h$ is odd). For $k = 2$ ($h = 1, r = 0$), mirror symmetry gives $(Y_1)_1 = (Y_1)_0 = +1$, so $(T_2^{(2)} Y_1)_0 = 2 + 1 = 3 = 2 + \mathbf{1}_{0 \text{ even}}$; for $k \ge 4$, block~$1$ lies in the left half with $(Y_1)_h = +1$ and $(Y_1)_{h + s} = (-1)^{1 + s}$ for $1 \le s \le r$, contributing $\sum_{s = 0}^{r} (Y_1)_{h + s} = 1 + \mathbf{1}_{r \text{ odd}}$. Adding both blocks gives $(T_{P_k}^{(k)} Y_1)_r = 2 + (-1)^r + \mathbf{1}_{r \text{ odd}} = 2 + \mathbf{1}_{r \text{ even}}$.
+  \item For $1 \le b \le k/2 - 2$ (occurring for $k \ge 6$): splitting the window across blocks $b - 1, b, b + 1$ gives for $0 \le r < b$: block $b - 1$ sums to $\sum_{s = r}^{b - 2} (-1)^{b - 2 - s} + \sum_{s = b - 1}^{h - 1} (-1)^{b - 1 + s} = \frac{1 - (-1)^{b - 1 - r}}{2} + \frac{1 - (-1)^b}{2}$, block $b$ contributes $1 + (-1)^{b - 1 - r}$, and block $b + 1$ contributes $\sum_{s = 0}^{r} (-1)^{b - s} = \frac{(-1)^b + (-1)^{b - r}}{2}$, summing identically to~$2$. For $b \le r < h$: since $h - 1$ is even, block $b - 1$ contributes $\sum_{s = r}^{h - 1} (-1)^{b - 1 + s} = \frac{-(-1)^b + (-1)^{b - 1 + r}}{2}$, block $b$ contributes $1 + (-1)^{b + r}$, and block $b + 1$ contributes $\sum_{s = 0}^{b} (-1)^{b - s} + \sum_{s = b + 1}^{r} (-1)^{b + 1 + s} = \frac{1 + (-1)^b}{2} + \frac{1 + (-1)^{b + 1 + r}}{2}$ (with the second sum vanishing when $r = b$, where $b + 1 + r = 2b + 1$ is odd). Using $(-1)^{b - 1 + r} = (-1)^{b + 1 + r} = -(-1)^{b + r}$, the three blocks sum identically to~$2$.
+  \item For $b = k/2 - 1$ (adjacent to the mirror plane $kh/2$): by mirror symmetry, $(Y_1)_{(b+1)h + s} = (Y_1)_{bh + (h - 1 - s)}$ equals $(-1)^{b + h - 1 - s} = (-1)^{b - s}$ for $0 \le s \le h - 1 - b$ and $(-1)^{b - 1 - (h - 1 - s)} = (-1)^{b + 1 + s}$ for $h - b \le s < h$, matching the exact block-$(b+1)$ formulas above (since $b + 1 = k/2 = h - b$), so $(T_{P_k}^{(k)} Y_1)_i = 2$ for every $0 \le r < h$ as well.
+\end{itemize}
+Therefore $T_{P_k}^{(k)} Y_1 = 2\one_{P_k} + w_{\mathrm{left}} + w_{\mathrm{right}}$. Subtracting $\frac{1}{1 + k}(T_{P_k}^{(k)}(z + \rev(z))) = w_{\mathrm{left}} + w_{\mathrm{right}}$ from \eqref{eq:staircase} gives the exact $t = 1$ solution
+\[
+y_{k, 1} = \frac{1}{2}\, Y_1 - \frac{1}{2(1 + k)}\bigl(z + \rev(z)\bigr).
+\]
+Reading off its first $h$ coordinates (where $(Y_1)_{[0..h-1]} = \sigma_h$ and $(z + \rev(z))_{[0..h-1]} = (k - 1)\sigma_h$) yields $(y_{k, 1})_{[0..h-1]} = \bigl(\frac{1}{2} - \frac{k - 1}{2(1 + k)}\bigr)\sigma_h = \frac{1}{1 + k}\sigma_h$. Since $\one_{P_k}^T z = \sum_{b = 0}^{k - 1}(k - b)(-1)^b = \frac{k}{2}$, we get $\one_{P_k}^T y_{k, 1} = \frac{k}{2} - \frac{k}{2(1 + k)} = \frac{k^2}{2(1 + k)} = \frac{k - 1}{2} + \frac{1}{2(1 + k)}$, establishing \eqref{eq:ykt-laws} for $t = 1$.
+
+Finally, we prove \eqref{eq:ykt-laws} for all $t \ge 2$ by Sherman--Morrison induction on~$t$. Partition $T_{t P_k}^{(k)} = \left(\begin{smallmatrix} A & K \\ K^T & B \end{smallmatrix}\right)$ with $A := T_{(t - 1)P_k}^{(k)}$, $B := T_{P_k}^{(k)}$, and $K$ supported solely on the last $h$ rows of $A$ and first $h$ columns of $B$ via $(C_h)_{i, j} := \mathbf{1}_{j \le i}$ ($0 \le i, j < h$). Because $(C_h \sigma_h)_i = \sum_{j = 0}^{i} (-1)^j = \mathbf{1}_{i \text{ even}}$ matches $w_{\mathrm{right}}$ on the last $h$ rows of~$A$, part~(c) for $B$ gives the pure rank-$1$ Schur complement
+\[
+S := A - K B^{-1} K^T = A - \frac{2}{1 + k}\, w_{\mathrm{right}} w_{\mathrm{right}}^T.
+\]
+Solving $T_{t P_k}^{(k)} \binom{x_1}{x_2} = \binom{\one}{\one}$ gives $S x_1 = \one - K B^{-1}\one = \one - \frac{1}{1 + k} w_{\mathrm{right}}$ (by the $t = 1$ head law $(B^{-1}\one)_{[0..h-1]} = \frac{1}{1 + k}\sigma_h$) and $x_2 = B^{-1}(\one - K^T x_1)$. Applying Sherman--Morrison to $S^{-1}$ with $A^{-1} w_{\mathrm{right}} = \frac{1}{1 + k(t-1)}\rev(z_{t-1})$ (part~(b)), $w_{\mathrm{right}}^T A^{-1} w_{\mathrm{right}} = \frac{k^2(t - 1)}{2(1 + k(t - 1))}$, and denominator
+\[
+1 - \frac{2}{1 + k}\, w_{\mathrm{right}}^T A^{-1} w_{\mathrm{right}}
+= \frac{(1 + k)(1 + k(t - 1)) - k^2(t - 1)}{(1 + k)(1 + k(t - 1))}
+= \frac{1 + kt}{(1 + k)(1 + k(t - 1))}
+\]
+(exact polynomial cancellation verified in Lean~4.36.0 via \texttt{thm1\_\allowbreak sherman\_\allowbreak morrison\_\allowbreak and\_\allowbreak rowsum\_\allowbreak universal}) yields
+\[
+S^{-1} = A^{-1} + \frac{2(1 + k(t - 1))}{1 + kt}\, (A^{-1} w_{\mathrm{right}})(A^{-1} w_{\mathrm{right}})^T.
+\]
+Using the induction hypothesis $w_{\mathrm{right}}^T A^{-1}\one = \frac{k(t - 1)}{2(1 + k(t - 1))}$ and $S^{-1}\bigl(\frac{1}{1 + k} w_{\mathrm{right}}\bigr) = \frac{1 + k(t - 1)}{1 + kt}\, A^{-1} w_{\mathrm{right}}$, we obtain
+\[
+x_1 = A^{-1}\one + \frac{k(t - 1) - (1 + k(t - 1))}{1 + kt}\, A^{-1} w_{\mathrm{right}} = y_{k, t - 1} - \frac{1}{(1 + kt)(1 + k(t - 1))}\, \rev(z_{t - 1}).
+\]
+Reading off the first $h$ entries of $x_1$ (where $(\rev(z_{t - 1}))_{[0..h-1]} = -\sigma_h$) gives
+\[
+(y_{k, t})_{[0..h-1]} = (x_1)_{[0..h-1]} = \left(\frac{t - 1}{1 + k(t - 1)} + \frac{1}{(1 + kt)(1 + k(t - 1))}\right)\sigma_h = \frac{t}{1 + kt}\,\sigma_h.
+\]
+For the total coordinate sum, we compute $w_{\mathrm{right}}^T x_1 = \frac{k(t-1)}{2(1+k(t-1))} - \frac{k^2(t-1)}{2(1+kt)(1+k(t-1))} = \frac{k(t - 1)}{2(1 + kt)}$, whence $\one^T B^{-1} K^T x_1 = \frac{1}{1 + k} w_{\mathrm{right}}^T x_1 = \frac{k(t - 1)}{2(1 + k)(1 + kt)}$. Combining $\one^T x_1 = \one^T y_{k, t - 1} - \frac{k(t - 1)}{2(1 + kt)(1 + k(t - 1))}$ (as $\one^T \rev(z_{t - 1}) = \frac{k(t - 1)}{2}$) with $\one^T x_2 = \one^T y_{k, 1} - \one^T B^{-1} K^T x_1$ gives
+\begin{align*}
+\one^T y_{k, t} &= \frac{k - 1}{2}(t - 1) + \frac{k - 1}{2}
++ \left(\frac{t - 1}{2(1 + k(t - 1))} - \frac{k(t - 1)}{2(1 + kt)(1 + k(t - 1))}\right) \\
+&\quad + \left(\frac{1}{2(1 + k)} - \frac{k(t - 1)}{2(1 + k)(1 + kt)}\right)
+= \frac{k - 1}{2}\, t + \frac{t - 1}{2(1 + kt)} + \frac{1}{2(1 + kt)}
+= \frac{k - 1}{2}\, t + \frac{t}{2(1 + kt)},
+\end{align*}
+completing the induction.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig1_secular_staircase_and_signflip.pdf}
+  \caption{(a) Explicit alternating staircase vector $z_{4, 2}$ solving $T_{24}^{(4)} z_{4, 2} = 9 w_{\mathrm{left}}$ (Theorem~\ref{thm:even-secular-inverse}(b)). (b) Pure $\pm 1$ symmetric sign-flip vector $Y_1$ for $k = 6$ ($P_6 = 30$) solving $T_{30}^{(6)} Y_1 = 2\one_{30} + w_{\mathrm{left}} + w_{\mathrm{right}}$ with sum $\one_{30}^T Y_1 = 6$ (Theorem~\ref{thm:even-secular-inverse}(d)).}
+  \label{fig:staircase-signflip}
+\end{figure}
+
+\section{Universal Even-$k$ Affine-Quadratic Determinant Law}
+\label{sec:even-quadratic}
+
+\begin{theorem}[Universal Even-$k$ Rank-$2$ Schur Reduction and Affine-Quadratic Determinant Law]
+\label{thm:even-quadratic-law}
+Let $k \ge 2$ be even, $h := k - 1$, $P_k := k(k - 1)$, and $n \ge 2k$. Let $E_n^{(k)} = B_k L_k D(P_n^k) L_k^T B_k^T$ be the lag-$k$ bordered congruence of~\cite[Theorem~2.1(a)]{ErikssonF76_2026}, define $w_n \in \{0, 1\}^n$ by $(w_n)_{n - h + i} := \mathbf{1}_{i \text{ even}}$ for $0 \le i < h$ (and $0$ elsewhere), and set $v_n := e_0 - 2 w_n$.
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item \textbf{Exact Rank-$2$ Schur Complement:} For every integer $t \ge 0$,
+  \begin{equation}
+  \label{eq:rank2-schur}
+  \det\bigl(D(P_{n + t P_k}^k)\bigr) \;=\; (1 + kt)\, \det\!\left(E_n^{(k)} + \frac{k - 1}{2}\, t\, e_0 e_0^T + \frac{t}{2(1 + kt)}\, v_n v_n^T\right).
+  \end{equation}
+  \item \textbf{Universal Four-Determinant Affine-Quadratic Formula:} Define the four pure integer determinants of $E_n^{(k)}$ (with $S_n := E_n^{(k)}[1..n-1,\, 1..n-1]$ and $\tilde{w}_n := w_n[1..n-1]$):
+  \[
+  \Delta_0 := \det\bigl(E_n^{(k)}\bigr), \quad
+  \Delta_1 := \det(S_n), \quad
+  \Delta_2 := -\det\begin{pmatrix} 0 & v_n^T \\ v_n & E_n^{(k)} \end{pmatrix}, \quad
+  \Delta_w := \det\begin{pmatrix} 0 & \tilde{w}_n^T \\ \tilde{w}_n & S_n \end{pmatrix}.
+  \]
+  Then for every $t \ge 0$, $\det\bigl(D(P_{n + t P_k}^k)\bigr) = c_0(n) + c_1(n)\, t + c_2(n)\, t^2$, where
+  \begin{equation}
+  \label{eq:c0-c1-c2}
+  c_0(n) = \Delta_0, \qquad
+  c_1(n) = k\Delta_0 + \frac{k - 1}{2}\Delta_1 + \frac{1}{2}\Delta_2, \qquad
+  c_2(n) = (k - 1)\!\left(\frac{k}{2}\Delta_1 - \Delta_w\right).
+  \end{equation}
+  In particular, $\det(D(P_{n + t P_k}^k))$ is universally affine-quadratic in~$t$ on every residue class modulo $P_k$, and its leading coefficient $c_2(n)$ is universally divisible by $k - 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{(a)} Partition $E_{n + t P_k}^{(k)}$ into its leading $n \times n$ block $E_n^{(k)}$ and trailing $m \times m$ block $-T_m^{(k)}$ ($m = t P_k$, $t \ge 1$; the $t = 0$ case is trivial). Since $n \ge 2k$, rows $1, \dots, k - 1$ of $E_{n + m}^{(k)}$ vanish on all $m$ trailing columns~\cite[Theorem~2.1(a)]{ErikssonF76_2026}, so the coupling matrix $C \in \Z^{n \times m}$ is nonzero only in row~$0$ (equal to $\one_m^T$) and rows $n - h, \dots, n - 1$ (equal to $-C_h$ on the first $h$ columns, where $(C_h)_{i, j} = \mathbf{1}_{j \le i}$). Because $\det(-T_m^{(k)}) = (-1)^m \det(T_m^{(k)}) = 1 + kt$ ($m$ even, Theorem~\ref{thm:even-secular-inverse}(a)), the Schur complement identity gives $\det(E_{n + m}^{(k)}) = (1 + kt)\det(E_n^{(k)} + C (T_m^{(k)})^{-1} C^T)$. Using $C_h \sigma_h = w_n[n-h..n-1]$ together with Theorem~\ref{thm:even-secular-inverse}(c)--(d):
+\begin{itemize}[leftmargin=*]
+  \item $(0, 0)$ entry: $\one_m^T (T_m^{(k)})^{-1} \one_m = \frac{k - 1}{2}\, t + \frac{t}{2(1 + kt)}$;
+  \item $(0,\; n-h..n-1)$ entries: $-w_n^T \cdot \frac{t}{1 + kt}$;
+  \item $(n-h..n-1,\; n-h..n-1)$ block: $+\frac{2t}{1 + kt}\, w_n w_n^T$.
+\end{itemize}
+Recognizing $\frac{t}{2(1 + kt)}(e_0 - 2w_n)(e_0 - 2w_n)^T = \frac{t}{2(1 + kt)} e_0 e_0^T - \frac{t}{1 + kt}(e_0 w_n^T + w_n e_0^T) + \frac{2t}{1 + kt} w_n w_n^T$ yields $C (T_m^{(k)})^{-1} C^T = \frac{k - 1}{2}\, t\, e_0 e_0^T + \frac{t}{2(1 + kt)}\, v_n v_n^T$, proving \eqref{eq:rank2-schur}.
+
+\textbf{(b)} For any symmetric matrix $E \in \Q^{n \times n}$, vectors $u_1, u_2 \in \Q^n$, and scalars $\alpha, \beta \in \Q$, the rank-$2$ matrix determinant identity (obtained by expanding $\det\!\left(\begin{smallmatrix} I_2 & \dots \\ \dots & E \end{smallmatrix}\right)$ in powers of $\alpha, \beta$) gives
+\[
+\det(E + \alpha u_1 u_1^T + \beta u_2 u_2^T) = \det(E) + \alpha D_1 + \beta D_2 + \alpha\beta D_{12},
+\]
+where $D_j = -\det\!\left(\begin{smallmatrix} 0 & u_j^T \\ u_j & E \end{smallmatrix}\right)$ and $D_{12} = \det\!\left(\begin{smallmatrix} 0 & U^T \\ U & E \end{smallmatrix}\right)$ with $U = [u_1 \;\; u_2]$. Setting $u_1 = e_0$ and $u_2 = v_n = e_0 - 2w_n$:
+\begin{itemize}[leftmargin=*]
+  \item $D_1 = -\det\!\left(\begin{smallmatrix} 0 & e_0^T \\ e_0 & E_n^{(k)} \end{smallmatrix}\right) = \det(S_n) = \Delta_1$;
+  \item $D_2 = -\det\!\left(\begin{smallmatrix} 0 & v_n^T \\ v_n & E_n^{(k)} \end{smallmatrix}\right) = \Delta_2$;
+  \item subtracting row/col~$0$ of the border (corresponding to $e_0$) from row/col~$1$ (corresponding to $v_n$) replaces $v_n$ by $-2 w_n$, so expanding along the $e_0$ border gives $D_{12} = -\det\!\left(\begin{smallmatrix} 0 & (-2\tilde{w}_n)^T \\ -2\tilde{w}_n & S_n \end{smallmatrix}\right) = -4\Delta_w$.
+\end{itemize}
+Substituting $\alpha = \frac{k - 1}{2}\, t$ and $\beta = \frac{t}{2(1 + kt)}$ into \eqref{eq:rank2-schur} and multiplying by $(1 + kt)$ yields
+\[
+\det\bigl(D(P_{n + t P_k}^k)\bigr) = (1 + kt)\Delta_0 + \frac{k - 1}{2}\, t(1 + kt)\Delta_1 + \frac{t}{2}\Delta_2 - (k - 1) t^2 \Delta_w,
+\]
+whose coefficients of $1, t, t^2$ are precisely \eqref{eq:c0-c1-c2}. Since $k$ is even, $\frac{k}{2}\Delta_1 - \Delta_w \in \Z$, so $(k - 1) \mid c_2(n)$ identically.
+\end{proof}
+
+\section{Complete Factored Period-$12$ Determinant Law for $D(P_n^4)$}
+\label{sec:p4-complete}
+
+\begin{theorem}[Complete Factored Period-$12$ Determinant Law of $D(P_n^4)$]
+\label{thm:p4-complete}
+For every integer $n \ge 2$, write $n = 12t + r$ with $t = \lfloor n / 12 \rfloor \ge 0$ and $0 \le r \le 11$. Then
+\begin{equation}
+\label{eq:p4-det}
+\det\bigl(D(P_{12t + r}^4)\bigr) \;=\; \begin{cases}
+-3t^2 & r = 0, \\
+2t(3t + 1) & r = 1, \\
+-(3t + 1)^2 & r = 2, \\
+2(3t + 1)(2t + 1) & r = 3, \\
+-3(2t + 1)^2 & r = 4, \\
+2(3t + 2)(2t + 1) & r = 5, \\
+-(3t + 2)^2 & r = 6, \\
+2(3t + 2)(t + 1) & r = 7, \\
+-3(t + 1)^2 & r = 8, \\
+0 & r \in \{9, 10, 11\}.
+\end{cases}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+For the six base orders $n \in \{2, 3, 4, 5, 6, 7\}$, direct Bareiss computation gives $\det(D(P_n^4)) = -1, 2, -3, 4, -4, 4$ (matching \eqref{eq:p4-det} at $t = 0$: $-(1)^2, 2(1)(1), -3(1)^2, 2(2)(1), -(2)^2, 2(2)(1)$). For all $n \ge 8 = 2k$, write $n = n_0 + 12s$ with $n_0 \in \{8, \dots, 19\}$ and $s \ge 0$ (so $t = s$ for $n_0 \le 11$ and $t = s + 1$ for $n_0 \ge 12$). Applying Theorem~\ref{thm:even-quadratic-law}(b) ($k = 4$, $P_4 = 12$) to each fixed $n_0 \in \{8, \dots, 19\}$ yields the twelve exact integer four-determinant quadruples $(\Delta_0, \Delta_1, \Delta_2, \Delta_w)$ and resulting quadratic polynomials $c_0 + c_1 s + c_2 s^2$ listed in Table~\ref{tab:p4-quadratics} (certified by exact Bareiss evaluation in Suite~3 of \texttt{data/f78\_exact\_verification.json}). Algebraic factorization of all nine nonzero polynomials into \eqref{eq:p4-det} holds identically for all $s \in \Z$ (formally verified in Lean~4.36.0 via \texttt{thm3\_\allowbreak p4\_\allowbreak factored\_\allowbreak quadratics\_\allowbreak universal}), while $(\Delta_0, \Delta_1, \Delta_2, \Delta_w) = (0, 0, 0, 0)$ for $n_0 \in \{9, 10, 11\}$ proves $\det(D(P_{12t + r}^4)) = 0$ for all $t \ge 0$ and $r \in \{9, 10, 11\}$.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact four-determinant certificates $(\Delta_0, \Delta_1, \Delta_2, \Delta_w)$ of $E_{n_0}^{(4)}$ ($n_0 \in \{8, \dots, 19\}$) yielding all twelve factored period-$12$ quadratics of Theorem~\ref{thm:p4-complete} via \eqref{eq:c0-c1-c2} ($k = 4$, $c_1 = 4\Delta_0 + \frac{3}{2}\Delta_1 + \frac{1}{2}\Delta_2$, $c_2 = 6\Delta_1 - 3\Delta_w$).}
+\label{tab:p4-quadratics}
+\small
+\begin{tabular}{@{}rrlcl@{}}
+\toprule
+$n_0$ & $r$ & $(\Delta_0,\; \Delta_1,\; \Delta_2,\; \Delta_w)$ & $(c_0,\; c_1,\; c_2)$ & Factored form ($t = \lfloor n/12 \rfloor$) \\
+\midrule
+8  & 8  & $(-3,\; -2,\; 18,\; -3)$     & $(-3,\; -6,\; -3)$    & $-3(t + 1)^2$ \\
+9  & 9  & $(0,\; 0,\; 0,\; 0)$         & $(0,\; 0,\; 0)$       & $0$ \\
+10 & 10 & $(0,\; 0,\; 0,\; 0)$         & $(0,\; 0,\; 0)$       & $0$ \\
+11 & 11 & $(0,\; 0,\; 0,\; 0)$         & $(0,\; 0,\; 0)$       & $0$ \\
+12 & 0  & $(-3,\; -2,\; 18,\; -3)$     & $(-3,\; -6,\; -3)$    & $-3t^2$ \\
+13 & 1  & $(8,\; 5,\; -51,\; 8)$       & $(8,\; 14,\; 6)$      & $2t(3t + 1)$ \\
+14 & 2  & $(-16,\; -8,\; 104,\; -13)$  & $(-16,\; -24,\; -9)$  & $-(3t + 1)^2$ \\
+15 & 3  & $(24,\; 11,\; -157,\; 18)$   & $(24,\; 34,\; 12)$    & $2(3t + 1)(2t + 1)$ \\
+16 & 4  & $(-27,\; -12,\; 180,\; -20)$ & $(-27,\; -36,\; -12)$ & $-3(2t + 1)^2$ \\
+17 & 5  & $(30,\; 13,\; -203,\; 22)$   & $(30,\; 38,\; 12)$    & $2(3t + 2)(2t + 1)$ \\
+18 & 6  & $(-25,\; -10,\; 170,\; -17)$ & $(-25,\; -30,\; -9)$  & $-(3t + 2)^2$ \\
+19 & 7  & $(20,\; 7,\; -137,\; 12)$    & $(20,\; 22,\; 6)$     & $2(3t + 2)(t + 1)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig2_p4_factored_quadratics_and_centrosym.pdf}
+  \caption{(a) Proved factored period-$12$ quadratic determinants $|\det(D(P_n^4))|$ across $2 \le n \le 44$ (Theorem~\ref{thm:p4-complete}). (b) Centrosymmetric sector factorization $\det(D(P_n^4)) = \det_{\mathrm{sym}} \cdot \det_{\mathrm{skew}}$ across $4 \le n \le 30$: on all nonsingular odd orders $|\det_{\mathrm{skew}}| = 1$ (unimodular), while on even orders both sectors are affine-linear in~$t$ with ratio $1$ or $3$.}
+  \label{fig:p4-centrosym}
+\end{figure}
+
+\begin{remark}[Centrosymmetric Factorization and Two-Factor SNF of $D(P_n^4)$]
+Because $D(P_n^4)$ is centrosymmetric, decomposing into symmetric and skew-symmetric sectors gives $\det(D(P_n^4)) = \det_{\mathrm{sym}} \cdot \det_{\mathrm{skew}}$ (verified across $4 \le n \le 30$ in Suite~3 of \texttt{data/f78\_exact\_verification.json} and plotted in Figure~\ref{fig:p4-centrosym}(b)). Empirically (asserted identically across all $4 \le n \le 30$), $|\det_{\mathrm{skew}}| = 1$ on every nonsingular odd order (consistent with cyclic SNF $\diag(1^{n-1}, |\det|)$), whereas every even order splits into two linear factors ($|\det_{\mathrm{skew}}|$ equal to $t$, $3t+1$, $2t+1$, $3t+2$, or $t+1$ and $|\det_{\mathrm{sym}}|$ equal to $3t$, $3t+1$, $3(2t+1)$, $3t+2$, or $3(t+1)$), matching exact two-factor non-unit SNFs (omitting any entry equal to~$1$) $[t, 3t]$ ($r = 0$), $[3t+1, 3t+1]$ ($r = 2$), $[2t+1, 3(2t+1)]$ ($r = 4$), $[3t+2, 3t+2]$ ($r = 6$), $[t+1, 3(t+1)]$ ($r = 8$), $[t+1, 3(t+1), 0]$ (nullity~$1$, $r \in \{9, 11\}$), and $[t+1, 3(t+1), 0, 0]$ (nullity~$2$, $r = 10$).
+\end{remark}
+
+\section{Universal Parity-Decoupling $\GL(\Z)$ Congruence for $D(P_n^{2r})$}
+\label{sec:parity-decoupling}
+
+\begin{theorem}[Universal Parity-Decoupling Congruence for Even $k$-Paths]
+\label{thm:parity-decoupling}
+Let $k = 2r$ ($r \ge 1$) be any even integer and $n \ge 2$. Set $m_e := \lceil n / 2 \rceil$ and $m_o := \lfloor n / 2 \rfloor$. Permuting rows and columns to list even vertices $(0, 2, \dots, 2m_e - 2)$ before odd vertices $(1, 3, \dots, 2m_o - 1)$, and applying the unitriangular row/column shears $R_{m_e + a} \leftarrow R_{m_e + a} - R_a$ and $C_{m_e + a} \leftarrow C_{m_e + a} - C_a$ ($0 \le a < m_o$), yields an exact unimodular congruence over $\GL_n(\Z)$ (preserving both the signed determinant $\det(U A U^T) = (\det U)^2 \det(A) = \det(A)$ and the exact Smith normal form):
+\begin{equation}
+\label{eq:parity-decoupling}
+D(P_n^{2r}) \;\cong_{\GL_n(\Z)}\; \begin{pmatrix} D(P_{m_e}^r) & W \\ W^T & Q \end{pmatrix},
+\end{equation}
+where $W \in \{0, 1\}^{m_e \times m_o}$ has $W_{a, b} = \mathbf{1}_{b \ge a \text{ and } r \mid (b - a)}$, and $Q \in \{-2, -1, 0\}^{m_o \times m_o}$ has $Q_{a, b} = -2\delta_{a, b} - \mathbf{1}_{a \neq b \text{ and } r \mid (a - b)}$; equivalently, reordering the odd-difference indices by residue class modulo~$r$ decomposes $Q$ over $\GL_{m_o}(\Z)$ into a pure block-diagonal direct sum
+\[
+Q \;\cong_{\GL_{m_o}(\Z)}\; -\bigoplus_{c = 0}^{r - 1} \bigl(I_{m_c} + J_{m_c}\bigr), \qquad m_c := \left\lceil \frac{m_o - c}{r} \right\rceil.
+\]
+\end{theorem}
+
+\begin{proof}
+Set $g_m(u) := \lceil |u| / m \rceil$. By Theorem~\texttt{thm2\_\allowbreak parity\_\allowbreak decoupling\_\allowbreak ceil\_\allowbreak universal} (proved for all $r \ge 1$ and $d \in \N$ in Lean~4.36.0), for every integer $d \ge 0$:
+\[
+g_{2r}(2d) = g_r(d), \qquad g_{2r}(2d + 1) = g_r(d) + \mathbf{1}_{r \mid d}, \qquad g_{2r}(2d - 1) = g_r(d) \;\;(d \ge 1).
+\]
+Consequently, on even--even pairs $(2a, 2b)$ ($0 \le a, b < m_e$), $D(P_n^{2r})_{2a, 2b} = g_{2r}(2|a - b|) = g_r(|a - b|) = D(P_{m_e}^r)_{a, b}$. For the upper-right block ($0 \le a < m_e$, $0 \le b < m_o$),
+\[
+W_{a, b} = g_{2r}(2b + 1 - 2a) - g_{2r}(2b - 2a) = \begin{cases}
+g_{2r}(2(b - a) + 1) - g_{2r}(2(b - a)) = \mathbf{1}_{r \mid (b - a)} & (b \ge a), \\
+g_{2r}(2(a - b) - 1) - g_{2r}(2(a - b)) = 0 & (b < a).
+\end{cases}
+\]
+For the lower-right block ($0 \le a, b < m_o$), since $g_{2r}(2(a-b)) = g_{2r}(2(b-a))$,
+\[
+Q_{a, b} = 2 g_{2r}(2(a - b)) - g_{2r}(2(a - b) + 1) - g_{2r}(2(a - b) - 1).
+\]
+When $a = b$, $Q_{a, a} = 0 - 1 - 1 = -2$. When $a \neq b$, set $d := |a - b| \ge 1$; then $Q_{a, b} = 2 g_r(d) - (g_r(d) + \mathbf{1}_{r \mid d}) - g_r(d) = -\mathbf{1}_{r \mid d}$, establishing \eqref{eq:parity-decoupling} and the exact direct-sum decomposition into $-\bigoplus_{c=0}^{r-1}(I_{m_c} + J_{m_c})$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig3_parity_decoupling_and_k6.pdf}
+  \caption{(a) Exact parity-decoupled matrix \eqref{eq:parity-decoupling} for $D(P_{16}^6)$ ($r = 3$), exposing the embedded $D(P_8^3)$ top-left block and the decoupled $-\bigoplus_{c=0}^2 (I_{m_c} + J_{m_c})$ bottom-right block (Theorem~\ref{thm:parity-decoupling}). (b) Exact period-$30$ affine-quadratic growth of $|\det(D(P_{n_0 + 30t}^6))|$ predicted by Theorem~\ref{thm:even-quadratic-law}(b), showing universal divisibility $5 \mid c_2(n_0)$.}
+  \label{fig:decoupling-k6}
+\end{figure}
+
+\section{Formal Lean 4.36.0 Verification and Zero-Float Computational Audit}
+\label{sec:verification}
+
+\begingroup\sloppy
+\begin{enumerate}[label=\textbf{(\arabic*)},leftmargin=*]
+  \item \textbf{Strictly Constructive Lean~4.36.0 Core} (\texttt{src/lean/\allowbreak EvenKPath\allowbreak QuadraticCore.lean}):
+  Compiled standalone (Mathlib-free) under \texttt{-Dwarning\allowbreak AsError=true}; exhaustive \texttt{\#print axioms} auditing confirms zero \texttt{Classical.choice}, zero \texttt{sorryAx}, and zero \texttt{Lean.of\allowbreak ReduceBool} across all four public theorems:
+  \begin{itemize}[leftmargin=*]
+    \item \texttt{thm1\_\allowbreak sherman\_\allowbreak morrison\_\allowbreak and\_\allowbreak rowsum\_\allowbreak universal}: universal proofs over $\Z$ of $(1 + k)(1 + k(t - 1)) - k^2(t - 1) = 1 + kt$, the head-coordinate update, and the cleared row-sum identity;
+    \item \texttt{thm2\_\allowbreak parity\_\allowbreak decoupling\_\allowbreak ceil\_\allowbreak universal}: universal proofs for all $r \ge 1, d \in \N$ of the three parity-decoupling ceiling laws underlying Theorem~\ref{thm:parity-decoupling};
+    \item \texttt{thm3\_\allowbreak p4\_\allowbreak factored\_\allowbreak quadratics\_\allowbreak universal}: universal proofs over $\Z$ of the eight distinct nonzero polynomial factorizations in Theorem~\ref{thm:p4-complete} (Table~\ref{tab:p4-quadratics});
+    \item \texttt{thm4\_\allowbreak exact\_\allowbreak staircase\_\allowbreak and\_\allowbreak signflip\_\allowbreak certificates}: kernel-decided (\texttt{0} axioms) exact matrix-vector checks of \eqref{eq:staircase} across $(k, t) \in \{(2,1), (2,2), (4,1), (4,2), (6,1)\}$ and $T_{P_k}^{(k)} Y_1 = 2\one_{P_k} + w_{\mathrm{left}} + w_{\mathrm{right}}$ across $k \in \{2, 4, 6\}$.
+  \end{itemize}
+  \emph{Scope note:} The double-root $z = -1$ corner argument (Theorem~\ref{thm:even-secular-inverse}(c)), general-$k$ alternating-sum block telescoping for $z$ and $Y_1$ (Theorem~\ref{thm:even-secular-inverse}(b), (d)), and rank-$2$ Schur determinant expansion (Theorem~\ref{thm:even-quadratic-law}) are proved analytically in Sections~\ref{sec:secular-inverse}--\ref{sec:parity-decoupling}; the Lean module formally certifies the universal integer cancellation/ceiling/factorization engines and finite matrix-vector certificates.
+
+  \item \textbf{Zero-Float Exact-Rational Python Suite} (\texttt{src/python/\allowbreak verify\_\allowbreak even\_\allowbreak kpath\_\allowbreak quadratic\_\allowbreak det.py}):
+  Self-audited via \texttt{ast} (\texttt{AST\_FLOATS=0}, \texttt{AST\_DIVS=0}), writing \texttt{data/\allowbreak f78\_\allowbreak exact\_\allowbreak verification.json}:
+  \begin{itemize}[leftmargin=*]
+    \item \emph{Suite~1 ($6$ full inverse checks):} Exact verification of $\det(T_{t P_k}^{(k)}) = 1 + kt$, \eqref{eq:staircase}, \eqref{eq:rank1-corner}, \eqref{eq:signflip}, and \eqref{eq:ykt-laws} across $(k, t) \in \{(2,1),(2,2),(2,3),(4,1),(4,2),(6,1)\}$;
+    \item \emph{Suite~2 ($48$ checks):} Exact four-determinant prediction \eqref{eq:c0-c1-c2} cross-checked against direct Bareiss $\det(D(P_{n + t P_k}^k))$ across $k = 2, 4, 6$ and $t \in \{0, 1, 2\}$ (including full $t \in \{0, 1, 2\}$ $k = 6$ period-$30$ quadratics up to $n = 75$ with $5 \mid c_2$);
+    \item \emph{Suite~3 ($12 + 44 + 27$ checks):} Exact base quadruples $(\Delta_0, \Delta_1, \Delta_2, \Delta_w)$ for $n_0 = 8..19$ (Table~\ref{tab:p4-quadratics}), direct Bareiss verification of \eqref{eq:p4-det} across $2 \le n \le 45$, and complete centrosymmetric factorization + exact integer SNF assertions across all $27$ orders $4 \le n \le 30$;
+    \item \emph{Suite~4 ($32$ checks):} Direct matrix verification of the parity-decoupling congruence \eqref{eq:parity-decoupling} across $r = 1, 2, 3, 4$ ($k = 2, 4, 6, 8$).
+  \end{itemize}
+\end{enumerate}
+\endgroup
+
+\section{Open Problems}
+\label{sec:open}
+
+\begin{enumerate}[label=\textbf{OP\arabic*.},leftmargin=*]
+  \item \textbf{Analytic Proof of Complete $D(P_n^4)$ SNF and Centrosymmetric Linear Splitting:} Prove analytically that $|\det_{\mathrm{skew}}(D(P_n^4))| = 1$ on all nonsingular odd orders and that $\snf(D(P_n^4))$ follows the exact cyclic (odd $n$) versus two-factor $[m, m]$ / $[m, 3m]$ (even $n$) law observed in Section~\ref{sec:p4-complete}, and determine whether every even-$k$ quadratic $\det(D(P_{n + t P_k}^k))$ splits into rational linear factors in~$t$ on every residue class.
+  \item \textbf{Iterated Parity-Decoupling Hierarchy for Powers of $2$:} Iterate Theorem~\ref{thm:parity-decoupling} ($D(P_n^{2^j}) \to D(P_{\lceil n/2 \rceil}^{2^{j-1}}) \to \dots \to D(P_m)$) to obtain closed-form inertia or SNF bounds for $2^j$-paths.
+\end{enumerate}
+
+\section*{Data Availability and Reproducibility Statement}
+{\sloppy All formal proofs (\texttt{src/lean/\allowbreak EvenKPath\allowbreak QuadraticCore.lean}), zero-float verification code (\texttt{src/python/\allowbreak verify\_\allowbreak even\_\allowbreak kpath\_\allowbreak quadratic\_\allowbreak det.py}), exact certificate data (\texttt{data/\allowbreak f78\_\allowbreak exact\_\allowbreak verification.json}), and figure-generation code (\texttt{src/python/\allowbreak generate\_\allowbreak figures.py}) are archived verbatim inside AIRR Record \texttt{ARR-2026-16T6MY70D68G3A3S} under open licenses (CC-BY-4.0 for manuscript, CC0-1.0 for data, MIT for software).\par}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
