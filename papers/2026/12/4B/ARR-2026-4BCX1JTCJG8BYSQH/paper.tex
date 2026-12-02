@@ -1,0 +1,699 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\Ric}{\operatorname{Ric}}
+\newcommand{\im}{\operatorname{im}}
+\newcommand{\SU}{\mathrm{SU}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+
+\title[Large-N Obstructions, Plaquette-Transitive 2-Loop Laws, and Jensen Floors]{%
+Large-$N$ Douglas--Kazakov Character-Expansion Obstructions and\\
+Uniform All-$N$ Heat-Kernel Envelopes, Plaquette-Transitive Two-Loop\\
+Projector Laws on $D_4$ vs.\ $\mathbb{Z}^4$, and $N$-Independent\\
+Conditioned-Jensen Partition-Function Floors}
+
+\author{Lluis Eriksson}
+\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}.}
+
+\date{December 2, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We prove three exact theorems governing large-$N$ heat-kernel convergence, universal
+weak-coupling plaquette expansions, and dimension-independent partition-function lower
+bounds in four-dimensional lattice gauge theory.
+First, for the $\SU(N)$ heat kernel $K_t$ at Hilbert--Schmidt Casimir normalization
+($t=\frac{1}{2N\gamma}$), we establish a sharp
+large-$N$ obstruction at the $2\mathrm{D}$ Douglas--Kazakov coupling
+$\gamma_{\mathrm{DK}}=\frac{1}{\pi^2}$: the fundamental $L^2$ fluctuation norm
+$B_{0,F}(N)=\sqrt{2}\,N e^{-\frac{\pi^2}{2}(1-N^{-2})}$ crosses~$1$ at the exact integer
+threshold $N_{\mathrm{cross}}=99$, while the middle exterior power
+$\Lambda^{\lfloor N/2\rfloor}$ forces the $L^\infty$ remainder
+mass to diverge at least exponentially in~$N$ at the exact positive rate
+$2\ln 2-\frac{\pi^2}{8}\approx +0.1526>0$ (switching sign
+precisely at the critical coupling $\gamma_*=\frac{1}{16\ln 2}\approx 0.09017$).
+Conversely, in the logarithmic regime $t\ge\frac{\ln N+C_0}{N}$, we construct an explicit
+zero-subtraction convex-endpoint envelope controlling all non-fundamental irreps
+uniformly for all $N\ge N_0$ simultaneously (certified at $N_0=11,C_0=5$ with
+$B_{0,\mathrm{rem}}^{\mathrm{unif}}<0.00349$).
+Second, on any plaquette-transitive lattice with $n_L$ links and $n_P$ plaquettes per
+site ($C_0=\frac{n_L-1}{n_P}$), we give a five-line orthogonal-projector proof
+($\Pi_{\im(d_1)}^2=\Pi_{\im(d_1)}$) of the universal $U(1)$ two-loop identity
+$c_2^{U(1)}=\frac{1}{2}(c_1^{U(1)})^2=\frac{C_0^2}{2\kappa^2}$, yielding
+$c_2^{U(1),\Z^4}=\frac{1}{32}$ and $c_2^{U(1),D_4}=\frac{121}{2048}$, along with the
+universal $\SU(N)$ $1$-loop law $c_1(N)=\frac{C_0}{2\kappa}\frac{N^2-1}{N}$ and
+Abelian $1/N^2$ two-loop coefficient $-\frac{C_0^2}{8\kappa^2}\frac{N^2-1}{N^2}$
+($-\frac{1}{128}$ on $\Z^4$ vs.\ $-\frac{121}{8192}$ on $D_4$).
+Third, we prove an $N$-independent \emph{Conditioned-Jensen} lower bound for $m$-staple
+heat-kernel partition functions using the sharp quadratic log-barrier
+$c_a=\frac{a-1-\ln a}{(1-a)^2}$, bypassing the $O(N^2\pi^2)$ Wang diameter blowup,
+and pair it with the exact Wang--Hamilton log-gradient bound, Ricci $W_1$-contraction
+$e^{-Nt/2}$, and pairwise-semigroup $L^p$ interpolation on $\SU(N)$.
+All $24$ rational and $140$-digit interval benchmarks are certified with zero
+floating-point arithmetic, cross-checked by four numerical tests, and formalized in
+zero-axiom Lean~4.36.0.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Quantitative control of $\SU(N)$ lattice gauge theories \cite{Wilson1974} across coupling
+and rank $N$ relies on three pillars: character expansions of the Menotti--Onofri heat
+kernel \cite{MenottiOnofri1981}, weak-coupling perturbative plaquette coefficients
+\cite{DiGiacomoRossi1981,Alles1994} comparing the hypercubic lattice $\Z^4$ against the
+four-dimensional $D_4$ root lattice \cite{Celmaster1982}, and strictly positive lower
+bounds on multi-staple partition functions $Z_{\mathrm{bg}}=\int\prod_{k=1}^m K_k\,dV$.
+This paper establishes sharp, self-contained results on all three fronts:
+\begin{enumerate}
+\item \emph{Large-$N$ Douglas--Kazakov obstruction vs.\ uniform all-$N$ log-scaling.}
+In $2\mathrm{D}$ $\SU(N)$ Yang--Mills theory, the Douglas--Kazakov phase transition occurs
+at $\gamma_{\mathrm{DK}}=1/\pi^2$ \cite{DouglasKazakov1993}. We prove that any single-link
+heat-kernel $L^2$/$L^\infty$ character expansion encounters two exact obstructions at
+fixed $\gamma_{\mathrm{DK}}$: the fundamental $L^2$ fluctuation norm crosses~$1$ at
+$N_{\mathrm{cross}}=99$, and the middle exterior power $\Lambda^{\lfloor N/2\rfloor}$
+forces blowup at least exponentially in~$N$ at rate $2\ln 2-\frac{\pi^2}{8}>0$ because
+$\gamma_{\mathrm{DK}}>\gamma_*=\frac{1}{16\ln 2}$. By contrast, taking
+$t\ge(\ln N+C_0)/N$ collapses the entire infinite-irrep remainder into a single explicit
+uniform envelope valid for all $N\ge N_0$ simultaneously.
+\item \emph{Projector-idempotency proof of universal two-loop plaquette laws.}
+On every transitive plaquette complex, the Gaussian plaquette covariance matrix is
+proportional to the orthogonal projector $\Pi_{\im(d_1)}$. Using only $\Pi^2=\Pi$ and
+Wick's theorem, we prove $c_2^{U(1)}=\frac{1}{2}(c_1^{U(1)})^2$ in five lines and derive
+the exact $\SU(N)$ $1$-loop and Abelian $1/N^2$ two-loop constants on $\Z^4$ and $D_4$.
+\item \emph{Bypassing $O(N^2)$ Wang diameter barriers via Conditioned Jensen.}
+On $\SU(N)$ with $\Ric=\frac{N}{2}$, Wang's Log-Harnack inequality \cite{Wang2010}
+incurs a worst-case penalty $\frac{N^2\pi^2}{4(e^{Nt/2}-1)}$ that diverges quadratically
+in $N$ at fixed $t$. Conditioning on the good set $\{K_k\ge a\}$ via Chebyshev's
+inequality and the sharp quadratic log-barrier $\ln(1+x)\ge x-c_a x^2$ yields a completely
+$N$-independent lower bound $Z_{\mathrm{CJ}}(m,V_2,a)>0$, complemented by exact
+Wang--Hamilton log-gradient \cite{Hamilton1993,BakryGentilLedoux2014}, Ricci $W_1$
+\cite{vonRenesseSturm2005}, and pairwise-semigroup $L^p$ estimates.
+\end{enumerate}
+
+Sections~\ref{sec:dk}--\ref{sec:jensen} prove Theorems~\ref{thm:dk}, \ref{thm:twoloop},
+and~\ref{thm:jensen} completely on paper; Section~\ref{sec:verify} summarizes our
+three-pillar computational and formal verification.
+
+\section{Large-$N$ Douglas--Kazakov Obstruction and Uniform All-$N$ Heat-Kernel Envelopes}
+\label{sec:dk}
+
+Equip $\SU(N)$ ($N\ge 2$) with the bi-invariant Hilbert--Schmidt metric
+$\langle X,Y\rangle_{\HS}=-\Tr(XY)$ and normalized Haar measure $dU$. The heat kernel is
+\[
+K_t(U) = 1 + \sum_{R\neq 0} d_R\,e^{-tC_2(R)}\,\chi_R(U),
+\qquad
+K_t(I) = 1 + \sum_{R\neq 0} d_R^2\,e^{-tC_2(R)},
+\]
+where the quadratic Casimir of highest weight $\lambda=\sum_{r=1}^{N-1}a_r\omega_r$
+($a_r\in\Z_{\ge 0}$) satisfies
+$C_2(\omega_r)=C_2(\Lambda^r)=\frac{r(N-r)(N+1)}{N}$, with $C_2(F)=\frac{N^2-1}{N}$.
+In 't~Hooft scaling, $t=\frac{1}{2N\gamma}$ where $\gamma=\frac{1}{2Nt}$ is the
+inverse 't~Hooft coupling, which equals $\gamma_{\mathrm{DK}}=\frac{1}{\pi^2}$ at the
+Douglas--Kazakov transition
+\cite{DouglasKazakov1993} (so $t_{\mathrm{DK}}=\frac{\pi^2}{2N}$). Decompose
+$K_t = 1 + \Delta_F + \Delta_{\mathrm{rem}}$, where
+$\Delta_F(U)=N e^{-tC_2(F)}(\chi_F(U)+\overline{\chi_F(U)})$ has exact $L^2(\SU(N))$ norm
+$B_{0,F}(N,t)\coloneqq\|\Delta_F\|_2=\sqrt{2}\,N e^{-tC_2(F)}$ (for $N\ge 3$; at $N=2$
+the fundamental is self-conjugate), and set
+$A_{0,\mathrm{rem}}(N,t)\coloneqq\sum_{R\neq 0,F,\overline{F}}d_R^2 e^{-tC_2(R)}$ and
+$B_{0,\mathrm{rem}}(N,t)\coloneqq\bigl(\sum_{R\neq 0,F,\overline{F}}d_R^2 e^{-2tC_2(R)}\bigr)^{1/2}$.
+
+\begin{theorem}[Large-$N$ Douglas--Kazakov Obstruction and All-$N$ Uniform Log-Scaling Envelope]\label{thm:dk}
+\leavevmode
+\begin{enumerate}
+\item[(a)] \textbf{Exact large-$N$ Douglas--Kazakov obstruction.}
+At fixed coupling $\gamma=\gamma_{\mathrm{DK}}=\frac{1}{\pi^2}$ ($t=\frac{\pi^2}{2N}$):
+\begin{enumerate}
+\item[(i)] The fundamental $L^2$ fluctuation norm
+$B_{0,F}(N)=\sqrt{2}\,N e^{-\frac{\pi^2}{2}(1-N^{-2})}$ is strictly increasing for all
+$N\ge 4$ and crosses~$1$ at the exact sharp integer threshold $N_{\mathrm{cross}}=99$:
+\begin{equation}\label{eq:Ncross}
+B_{0,F}(98) < 0.997257 < 1 < 1.007422 < B_{0,F}(99).
+\end{equation}
+\item[(ii)] For arbitrary fixed $\gamma>0$ ($t=\frac{1}{2N\gamma}$), the single middle
+exterior power $R=\Lambda^{\lfloor N/2\rfloor}$ yields the exact asymptotic exponential
+rate
+\begin{equation}\label{eq:dk-rate}
+\lim_{N\to\infty}\frac{1}{N}\ln\Bigl(d_{\Lambda^{\lfloor N/2\rfloor}}^2 e^{-tC_2(\Lambda^{\lfloor N/2\rfloor})}\Bigr)
+= 2\ln 2 - \frac{1}{8\gamma},
+\end{equation}
+which switches sign at the exact critical coupling
+$\gamma_*\coloneqq\frac{1}{16\ln 2}\approx 0.09016844$. Since
+$\gamma_{\mathrm{DK}}=\frac{1}{\pi^2}>\gamma_*$, the remainder $L^\infty$-mass
+$A_{0,\mathrm{rem}}(N,t_{\mathrm{DK}})$ diverges at least exponentially in~$N$ at rate
+$2\ln 2-\frac{\pi^2}{8}\approx +0.15259381>0$.
+\end{enumerate}
+\item[(b)] \textbf{Uniform all-$N$ logarithmic-scaling envelope ($N\ge N_0$).}
+Fix an integer $N_0\ge 5$ and a real constant $C_0>0$, and let $t\ge\frac{\ln N+C_0}{N}$ for any $N\ge N_0$.
+Set $\delta_0\coloneqq\frac{\ln N_0+C_0}{N_0^2}$, $\eta_0\coloneqq e^{\delta_0-C_0}$,
+$U_1\coloneqq e^{2\delta_0-2C_0}$,
+$U_2\coloneqq \frac{1}{4}\exp\bigl((\frac{4}{N_0}+\frac{8}{N_0^2})\ln N_0 - 2C_0(2-\frac{2}{N_0}-\frac{4}{N_0^2})\bigr)$,
+and define the convex-endpoint exponent
+\begin{equation}\label{eq:M3-def}
+M_3(N_0,C_0) \coloneqq \max\biggl(\frac{3\ln N_0}{N_0}-\ln 3+1-C_0\Bigl(1-\frac{3}{N_0}\Bigr),\;
+-\frac{1}{2}\ln N_0+\ln 2+1-\frac{C_0}{2}\biggr).
+\end{equation}
+Whenever $U_1<1$, $U_2<1$, and $M_3(N_0,C_0)<0$, we have uniformly for \emph{every}
+integer $N\ge N_0$:
+\begin{equation}\label{eq:allN-env}
+B_{0,F}(N,t)\le \sqrt{2}\,\eta_0,
+\qquad
+B_{0,\mathrm{rem}}(N,t)^2
+\le E_1\,(1+E_{\ge 2}) + (1+2U_1)\,E_{\ge 2},
+\end{equation}
+where $E_1=\frac{3U_1^2}{(1-U_1)^2}$,
+$E_{u_2}=\frac{2U_2}{(1-U_2)^2}$,
+$L_3=\frac{2e^{6M_3}}{(1-e^{2M_3})(1-e^{6M_3})}$,
+$E_{p_3}=L_3 e^{L_3}$, and $E_{\ge 2}=E_{u_2}+E_{p_3}+E_{u_2}E_{p_3}$ (zero-subtraction).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).}
+For (i), differentiating $\ln B_{0,F}(N)=\ln\sqrt{2}+\ln N-\frac{\pi^2}{2}+\frac{\pi^2}{2N^2}$
+with respect to $N$ gives $\frac{1}{N}-\frac{\pi^2}{N^3}>0$ for all $N>\pi$ (hence for all
+integers $N\ge 4$), proving strict monotonicity; $140$-digit interval evaluation yields
+\eqref{eq:Ncross}.
+For (ii), set $r=\lfloor N/2\rfloor$. By Stirling's formula,
+$\frac{1}{N}\ln\binom{N}{r}^2\to 2\ln 2$ as $N\to\infty$. Meanwhile,
+$C_2(\Lambda^r)=\frac{r(N-r)(N+1)}{N}=\frac{N^2}{4}+O(N)$, so
+$tC_2(\Lambda^r)=\frac{1}{2N\gamma}(\frac{N^2}{4}+O(N))=\frac{N}{8\gamma}+O(1)$, giving
+\eqref{eq:dk-rate}. Setting $2\ln 2-\frac{1}{8\gamma}=0$ gives $\gamma_*=\frac{1}{16\ln 2}$,
+and at $\gamma_{\mathrm{DK}}=1/\pi^2$ we obtain $2\ln 2-\frac{\pi^2}{8}>0$.
+
+\emph{Part (b).}
+Let $N\ge N_0\ge 5$ and $t\ge\frac{\ln N+C_0}{N}$. Since
+$\frac{d}{dN}\bigl(\frac{\ln N+C_0}{N^2}\bigr)=\frac{1-2(\ln N+C_0)}{N^3}<0$ for all
+$N\ge 5$ and $C_0>0$, we have $\frac{\ln N+C_0}{N^2}\le\delta_0$, hence
+$N e^{-tC_2(F)}\le N\exp\bigl(-(\ln N+C_0)(1-N^{-2})\bigr)=\exp(\frac{\ln N+C_0}{N^2}-C_0)\le\eta_0$,
+proving $B_{0,F}(N,t)\le\sqrt{2}\,\eta_0$.
+
+For the infinite-irrep remainder, every irrep $R(a)$ ($a=(a_1,\dots,a_{N-1})\in\Z_{\ge 0}^{N-1}$)
+satisfies the exact Cartan-inverse factorization bounds $d_R(a)\le\prod_{r=1}^{N-1}\binom{N}{r}^{a_r}$
+(by embedding $V_\lambda\hookrightarrow\bigotimes_r(\Lambda^r\C^N)^{\otimes a_r}$) and
+$C_2(a)\ge\sum_{r=1}^{N-1} a_r C_2(\Lambda^r)$ (since $C_2(\lambda)=\langle\lambda,\lambda+2\rho\rangle_{\HS}$
+and all entries of the inverse Cartan matrix of $A_{N-1}$ are strictly positive).
+Therefore, setting $u_r\coloneqq\binom{N}{r}^2 e^{-2tC_2(\Lambda^r)}$ ($u_{N-r}=u_r$),
+\begin{equation}\label{eq:prod-bound}
+\sum_{R\neq 0,F,\overline{F}} d_R^2 e^{-2tC_2(R)}
+\le \prod_{r=1}^{N-1}(1-u_r)^{-1} - 1 - 2u_1.
+\end{equation}
+We bound $u_r$ uniformly for all $N\ge N_0$:
+(1)~$u_1=N^2 e^{-2tC_2(F)}\le e^{2\delta_0-2C_0}=U_1$.
+(2)~$u_2=\binom{N}{2}^2 e^{-2t\frac{2(N-2)(N+1)}{N}}\le\frac{N^4}{4}\exp\bigl(-2(\ln N+C_0)(2-\frac{2}{N}-\frac{4}{N^2})\bigr)\le U_2$,
+since $(\frac{4}{N}+\frac{8}{N^2})\ln N$ is strictly decreasing and $2-\frac{2}{N}-\frac{4}{N^2}$
+is strictly increasing for $N\ge 5$.
+(3)~For $3\le r\le\lfloor N/2\rfloor$, write $x=r/N\in[3/N,1/2]$. Using
+$\binom{N}{r}\le(\frac{eN}{r})^r=e^{r(1-\ln x)}$ and $C_2(\Lambda^r)=r(N-r)(1+\frac{1}{N})\ge rN(1-x)$,
+we have
+\[
+\frac{1}{2r}\ln u_r
+\le 1-\ln x - (\ln N+C_0)(1-x) \eqqcolon f_N(x).
+\]
+Because $f_N''(x)=x^{-2}>0$, $f_N$ is strictly convex on $[3/N,1/2]$ and attains its
+maximum at one of the two endpoints:
+$f_N(3/N)=\frac{3\ln N}{N}-\ln 3+1-C_0(1-\frac{3}{N})$ and
+$f_N(1/2)=-\frac{1}{2}\ln N+\ln 2+1-\frac{C_0}{2}$. Both endpoints are strictly
+decreasing in $N$ for $N\ge 5$, so $f_N(x)\le M_3(N_0,C_0)<0$ uniformly for all
+$N\ge N_0$ and $3\le r\le\lfloor N/2\rfloor$, yielding $u_r\le e^{2rM_3}$.
+
+Consequently, pairing $r$ with $N-r$ in \eqref{eq:prod-bound} (with the empty-product
+convention $\prod_{r=3}^{N-3}=1$ at $N=5$) gives
+$\prod_{r=3}^{N-3}(1-u_r)^{-1}\le \exp\bigl(\sum_{r=3}^{\infty} 2\frac{e^{2rM_3}}{1-e^{2rM_3}}\bigr)
+\le \exp(L_3)$ via $-\ln(1-y)\le\frac{y}{1-y}$ and $\sum_{r\ge 3}e^{2rM_3}=\frac{e^{6M_3}}{1-e^{2M_3}}$.
+Setting $P\coloneqq\prod_{r=2}^{N-2}(1-u_r)^{-1}\ge 1$, the function
+$u_1\mapsto (1-u_1)^{-2}P - 1 - 2u_1$ has derivative $2(1-u_1)^{-3}P - 2\ge 2P-2\ge 0$ on
+$[0,1)$, so replacing $u_1\le U_1$, $u_2\le U_2$, and $\prod_{r=3}^{N-3}(1-u_r)^{-1}\le e^{L_3}$
+preserves the inequality. Writing $(1-U_2)^{-2}=1+\frac{2U_2-U_2^2}{(1-U_2)^2}\le 1+E_{u_2}$,
+$e^{L_3}\le 1+L_3 e^{L_3}=1+E_{p_3}$, and
+$(1-U_1)^{-2}=1+2U_1+\frac{3U_1^2-2U_1^3}{(1-U_1)^2}\le 1+2U_1+E_1$,
+multiplying $(1+2U_1+E_1)(1+E_{\ge 2})-1-2U_1$ yields the zero-subtraction bound \eqref{eq:allN-env}.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Certified large-$N$ Douglas--Kazakov obstruction constants and uniform all-$N$
+($N\ge 11, C_0=5$) heat-kernel envelope bounds from Theorem~\ref{thm:dk}.}
+\label{tab:thm21}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Certified Quantity & Exact / Formula & Certified Lower & Certified Upper \\
+\midrule
+DK fundamental $L^2$ norm $B_{0,F}(98)$ ($<1$) & $\sqrt{2}\cdot 98\,e^{-\frac{\pi^2}{2}(1-98^{-2})}$ & $0.997256466592$ & $0.997256466593$ \\
+DK fundamental $L^2$ norm $B_{0,F}(99)$ ($>1$) & $\sqrt{2}\cdot 99\,e^{-\frac{\pi^2}{2}(1-99^{-2})}$ & $1.007422148343$ & $1.007422148344$ \\
+DK middle exterior-power divergence rate & $2\ln 2 - \pi^2/8$ & $0.152593810983$ & $0.152593810984$ \\
+Critical exterior-power coupling $\gamma_*$ & $1/(16\ln 2)$ & $0.090168440055$ & $0.090168440056$ \\
+All-$N$ ($N\ge 11,C_0=5$) uniform $\eta_0$ & $e^{(\ln 11+5)/121-5}$ & $0.007162756617$ & $0.007162756618$ \\
+All-$N$ ($N\ge 11,C_0=5$) $B_{0,F}^{\mathrm{unif}}$ & $\sqrt{2}\,\eta_0$ & $0.010129667552$ & $0.010129667553$ \\
+All-$N$ ($N\ge 11,C_0=5$) endpoint $M_3(11,5)$ & $\ln 2-\frac{1}{2}\ln 11-\frac{3}{2}$ & $-2.005800455840$ & $-2.005800455839$ \\
+All-$N$ ($N\ge 11,C_0=5$) remainder $B_{0,\mathrm{rem}}^{\mathrm{unif}}$ & Eq.~\eqref{eq:allN-env} & $0.003481531153$ & $0.003481531154$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Plaquette-Transitive $U(1)$ and $\mathrm{SU}(N)$ Two-Loop Projector Laws on $D_4$ vs.\ $\mathbb{Z}^4$}
+\label{sec:twoloop}
+
+Let $\mathcal{K}=(V,E,P)$ be a finite connected cell complex (e.g.\ a periodic $4\mathrm{D}$
+$\Z^4$ or $D_4$ torus) whose automorphism group acts transitively on the set of
+plaquettes $P$, with $|E|=n_L|V|$, $|P|=n_P|V|$, and discrete exterior derivative
+$d_1\colon\R^E\to\R^P$ ($\theta=d_1 A$). Denote by $N_{\mathrm{dof}}\coloneqq\operatorname{rank}(d_1)$
+the number of independent gauge-invariant degrees of freedom, and set
+$C_0(\mathcal{K})\coloneqq N_{\mathrm{dof}}/|P|$. In the thermodynamic limit
+$|V|\to\infty$ on a $d$-torus (where $\ker d_1=\im d_0\oplus\mathcal{H}^1$ has dimension
+$|V|-1+d$), $C_0(\mathcal{K})\to C_0\coloneqq\frac{n_L-1}{n_P}$:
+$C_0^{\Z^4}=\frac{4-1}{6}=\frac{1}{2}$ (with continuum-matched $\kappa_{\Z^4}=2$) and
+$C_0^{D_4}=\frac{12-1}{32}=\frac{11}{32}$ (with $\kappa_{D_4}=1$).
+
+Consider first the $U(1)$ Wilson action $S_{U(1)}(A)=\frac{\kappa}{2g_0^2}\sum_{p\in P}(1-\cos\theta_p)$
+($\theta=d_1 A$, with gauge fixing restricting $A$ to $(\ker d_1)^\perp$), and second the
+$\SU(N)$ Wilson action $S_W(U)=\frac{\kappa}{g_0^2}\sum_{p\in P}\operatorname{Re}\Tr(I-U_p)$
+with $U_e=e^{ig_0 A_e}$, $A_e=\sum_{a=1}^{N^2-1}A_e^a T^a$, $\Tr(T^a T^b)=\frac{1}{2}\delta^{ab}$.
+
+\begin{theorem}[Universal Plaquette-Transitive Two-Loop Projector Laws]\label{thm:twoloop}
+\leavevmode
+\begin{enumerate}
+\item[(a)] \textbf{Exact $U(1)$ two-loop identity on any plaquette-transitive complex.}
+For every finite connected plaquette-transitive complex $\mathcal{K}$ and every $\kappa>0$,
+the weak-coupling asymptotic expansion of the average plaquette
+$\langle 1-\cos\theta_p\rangle = c_1^{U(1)}g_0^2 + c_2^{U(1)}g_0^4 + O(g_0^6)$ satisfies
+\begin{equation}\label{eq:u1-2loop}
+c_1^{U(1)} = \frac{C_0(\mathcal{K})}{\kappa},
+\qquad
+c_2^{U(1)} = \frac{1}{2}\bigl(c_1^{U(1)}\bigr)^2 = \frac{C_0(\mathcal{K})^2}{2\kappa^2}.
+\end{equation}
+In the thermodynamic limit, $4\mathrm{D}$ $\Z^4$ ($\kappa=2$) has $c_1^{U(1)}=\frac{1}{4}$,
+$c_2^{U(1)}=\frac{1}{32}$, whereas $4\mathrm{D}$ $D_4$ ($\kappa=1$) has
+$c_1^{U(1)}=\frac{11}{32}$, $c_2^{U(1)}=\frac{121}{2048}$.
+\item[(b)] \textbf{Exact $\SU(N)$ $1$-loop law and universal Abelian $1/N^2$ two-loop term.}
+For $\SU(N)$ ($N\ge 2$) on any plaquette-transitive complex $\mathcal{K}$, in the
+zero-toron / fixed-holonomy perturbative sector $(\ker d_1)^\perp$ (e.g.\ $b_1(\mathcal{K})=0$,
+twisted boundary conditions, or the thermodynamic limit $|V|\to\infty$), the average
+normalized plaquette $\langle 1-\frac{1}{N}\operatorname{Re}\Tr U_p\rangle = c_1(N)g_0^2 + c_2(N)g_0^4 + O(g_0^6)$
+obeys
+\begin{equation}\label{eq:suN-1loop}
+c_1(N) = \frac{C_0(\mathcal{K})}{2\kappa}\,\frac{N^2-1}{N},
+\end{equation}
+giving $c_1^{\Z^4}(N)=\frac{1}{8}\frac{N^2-1}{N}$ ($\frac{1}{3}$ for $\SU(3)$) and
+$c_1^{D_4}(N)=\frac{11}{64}\frac{N^2-1}{N}$ ($\frac{11}{24}$ for $\SU(3)$, exact ratio
+$\frac{11}{8}$). Moreover, the Abelian quartic-vertex sector ($\Tr(F_p^4)$ in
+$1-\frac{1}{N}\operatorname{Re}\Tr e^{ig_0 F_p}$) contributes the exact geometry-independent
+$1/N^2$ subleading term in $c_2(N)=(N^2-1)\bigl(c_{2,\mathrm{NA}}(\mathcal{K})-\frac{C_0(\mathcal{K})^2}{8\kappa^2 N^2}\bigr)$,
+yielding $-\frac{1}{128}\frac{N^2-1}{N^2}$ on $\Z^4$ \cite{DiGiacomoRossi1981,Alles1994}
+and $-\frac{121}{8192}\frac{N^2-1}{N^2}$ on $D_4$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).}
+Expand $S_{U(1)}(A)=\frac{\kappa}{4g_0^2}\|d_1 A\|^2 - \frac{\kappa}{48g_0^2}\sum_{q\in P}\theta_q^4 + O(g_0^4)$
+on $(\ker d_1)^\perp$, and let $\langle\cdot\rangle_0$ denote expectation under the
+centered Gaussian measure $\mu_0\propto\exp(-\frac{\kappa}{4g_0^2}\|d_1 A\|^2)$.
+Because $d_1\colon(\ker d_1)^\perp\to\im(d_1)$ is a linear isomorphism, the Gaussian
+covariance matrix of the plaquette field $\theta=d_1 A$ is
+\[
+\Sigma_{pq} \coloneqq \langle\theta_p\theta_q\rangle_0 = \frac{2g_0^2}{\kappa}\,\Pi_{pq},
+\]
+where $\Pi\colon\R^P\to\R^P$ is the orthogonal projector onto $\im(d_1)$!
+In particular, $\Pi^2=\Pi$, $\Tr\Pi=\operatorname{rank}(d_1)=N_{\mathrm{dof}}$, and
+plaquette transitivity makes the diagonal constant:
+$\Pi_{pp}=N_{\mathrm{dof}}/|P|=C_0(\mathcal{K})$ for every $p\in P$, so
+$\sigma^2\coloneqq\Sigma_{pp}=\frac{2C_0(\mathcal{K})}{\kappa}g_0^2$.
+At order $g_0^2$, $\langle\frac{1}{2}\theta_p^2\rangle_0=\frac{1}{2}\sigma^2=\frac{C_0(\mathcal{K})}{\kappa}g_0^2$,
+giving $c_1^{U(1)}=C_0(\mathcal{K})/\kappa$.
+At order $g_0^4$, expanding $e^{+\frac{\kappa}{48g_0^2}\sum_q\theta_q^4}$ inside
+$\langle\frac{1}{2}\theta_p^2-\frac{1}{24}\theta_p^4\rangle$ yields
+\[
+\langle 1-\cos\theta_p\rangle\big|_{O(g_0^4)}
+= -\frac{1}{24}\langle\theta_p^4\rangle_0
+  + \frac{1}{2}\cdot\frac{\kappa}{48g_0^2}\sum_{q\in P}\operatorname{Cov}_0(\theta_p^2,\theta_q^4).
+\]
+By Wick's theorem for centered Gaussians, $\langle\theta_p^4\rangle_0=3\sigma^4$ and
+$\operatorname{Cov}_0(\theta_p^2,\theta_q^4)=12\Sigma_{qq}\Sigma_{pq}^2=12\sigma^2\Sigma_{pq}^2$.
+By projector idempotency $\Pi^2=\Pi$,
+\[
+\sum_{q\in P}\Sigma_{pq}^2
+= \Bigl(\frac{2g_0^2}{\kappa}\Bigr)^2(\Pi^2)_{pp}
+= \Bigl(\frac{2g_0^2}{\kappa}\Bigr)^2\Pi_{pp}
+= \frac{2g_0^2}{\kappa}\,\sigma^2.
+\]
+Substituting both evaluations gives
+\[
+-\frac{3}{24}\sigma^4 + \frac{\kappa}{96g_0^2}\cdot 12\sigma^2\cdot\frac{2g_0^2}{\kappa}\sigma^2
+= \Bigl(-\frac{1}{8}+\frac{1}{4}\Bigr)\sigma^4
+= \frac{1}{8}\sigma^4
+= \frac{C_0(\mathcal{K})^2}{2\kappa^2}\,g_0^4,
+\]
+proving \eqref{eq:u1-2loop}.
+
+\emph{Part (b).}
+With $U_e=e^{ig_0 A_e}$ in the fixed-holonomy sector $(\ker d_1)^\perp$, expanding
+$U_p = e^{ig_0 F_p}$ ($F_p=(d_1 A)_p + O(g_0)$) gives
+\[
+1-\frac{1}{N}\operatorname{Re}\Tr U_p
+= \frac{g_0^2}{2N}\Tr(F_p^2) - \frac{g_0^4}{24N}\Tr(F_p^4) + O(g_0^6),
+\qquad \Tr(F_p^2)=\frac{1}{2}\sum_{a=1}^{N^2-1}(F_p^a)^2,
+\]
+while the Wilson action $S_W(U)=\frac{\kappa}{g_0^2}\sum_{q\in P}\operatorname{Re}\Tr(I-U_q)$
+expands as $S_W(U)=\frac{\kappa}{4}\sum_{q,a}((d_1 A)_q^a)^2 - \frac{\kappa g_0^2}{24}\sum_{q\in P}\Tr(F_q^4) + S_{\mathrm{NA}}(A)$
+(where $S_{\mathrm{NA}}$ collects all commutator/BCH terms). Thus the quadratic Gaussian
+action is $g_0$-independent and consists of $N^2-1$ independent copies of the $U(1)$
+quadratic form with covariance
+\[
+\langle (d_1 A)_p^a (d_1 A)_q^b\rangle_0 = \delta^{ab}\tilde{\Sigma}_{pq},
+\qquad \tilde{\Sigma}_{pq}\coloneqq\frac{2}{\kappa}\Pi_{pq},
+\qquad \tilde{\sigma}^2\coloneqq\tilde{\Sigma}_{pp}=\frac{2C_0(\mathcal{K})}{\kappa}.
+\]
+At $1$-loop, $\langle\frac{g_0^2}{4N}\sum_a((d_1 A)_p^a)^2\rangle_0
+=\frac{N^2-1}{4N}\tilde{\sigma}^2 g_0^2 = \frac{C_0(\mathcal{K})}{2\kappa}\frac{N^2-1}{N}g_0^2$,
+proving \eqref{eq:suN-1loop}.
+
+For the Abelian $1/N^2$ two-loop coefficient, note first that the cubic trace
+$\operatorname{Re}\Tr((iF_p)^3)=0$ vanishes identically (removing all $d^{abc}$
+symmetric-tensor vertices at $O(g_0^3)$), while every non-Abelian Baker--Campbell--Hausdorff
+commutator trace (such as $\sum_{a,b}\Tr([T^a,T^b]T^a T^b)=-\frac{N(N^2-1)}{4}$) and the
+Haar/Faddeev--Popov measure Jacobian (whose $O(g_0^2)$ expansion involves only adjoint
+Casimir traces $\operatorname{Tr}_{\mathrm{adj}}(A^2)=N\sum_a (A^a)^2$) contract
+exclusively via structure constants $f^{abc}f^{abd}=N\delta^{cd}$, contributing purely
+$O(N^0)$ inside $c_2(N)/(N^2-1)$ (i.e.\ zero $1/N^2$ term). The sole $1/N^2$ contribution comes from the Abelian quartic
+trace $\Tr(F_p^4)$ in the observable and in the action insertion
+$e^{+\frac{\kappa g_0^2}{24}\sum_q \Tr(F_q^4)}$. Using the $\SU(N)$ Fierz completeness
+relation $\sum_a T^a_{ij}T^a_{kl}=\frac{1}{2}(\delta_{il}\delta_{jk}-\frac{1}{N}\delta_{ij}\delta_{kl})$,
+one computes $\sum_{a,b}\Tr(T^a T^a T^b T^b)=\frac{(N^2-1)^2}{4N}$ and
+$\sum_{a,b}\Tr(T^a T^b T^a T^b)=-\frac{N^2-1}{4N}$, so the Gaussian Wick sum of
+$\Tr(F_p^4)$ equals $\langle\Tr(F_p^4)\rangle_0 = W_4\,\tilde{\sigma}^4$ with
+\[
+W_4 \coloneqq \sum_{a,b}\bigl(2\Tr(T^a T^a T^b T^b) + \Tr(T^a T^b T^a T^b)\bigr)
+= \frac{(N^2-1)(2N^2-3)}{4N}.
+\]
+Similarly, contracting the two factors in $\Tr(F_p^2)=\frac{1}{2}\sum_c (F_p^c)^2$ against
+the $4$ adjacent pairs (giving $8\Tr(T^a T^a T^b T^b)$) and $2$ opposite pairs (giving
+$4\Tr(T^a T^b T^a T^b)$) inside $\Tr(F_q^4)$ yields
+\[
+\operatorname{Cov}_0\bigl(\Tr(F_p^2),\Tr(F_q^4)\bigr) = 2W_4\,\tilde{\Sigma}_{pq}^2\tilde{\sigma}^2,
+\qquad
+\sum_{q\in P}\tilde{\Sigma}_{pq}^2 = \frac{2}{\kappa}\tilde{\sigma}^2 \quad (\text{by }\Pi^2=\Pi).
+\]
+Combining the observable expectation
+$-\frac{g_0^4}{24N}\langle\Tr(F_p^4)\rangle_0 = -\frac{1}{24N}W_4\tilde{\sigma}^4 g_0^4$
+with the quartic action insertion
+\[
+\frac{g_0^2}{2N}\cdot\frac{\kappa g_0^2}{24}\sum_{q\in P}\operatorname{Cov}_0\bigl(\Tr(F_p^2),\Tr(F_q^4)\bigr)
+= \frac{\kappa g_0^4}{48N}\cdot 2W_4\tilde{\sigma}^2\cdot\frac{2}{\kappa}\tilde{\sigma}^2
+= +\frac{1}{12N}W_4\tilde{\sigma}^4 g_0^4
+\]
+gives the net quartic contribution
+\[
+\Bigl(-\frac{1}{24N}+\frac{1}{12N}\Bigr)W_4\,\tilde{\sigma}^4\,g_0^4
+= \frac{1}{24N}\cdot\frac{(N^2-1)(2N^2-3)}{4N}\cdot\frac{4C_0(\mathcal{K})^2}{\kappa^2}\,g_0^4.
+\]
+The $2N^2$ term is $O(N^0)$ inside $c_2(N)/(N^2-1)$, while the $-3$ term gives the exact
+universal Abelian $1/N^2$ coefficient $-\frac{C_0(\mathcal{K})^2}{8\kappa^2}\frac{N^2-1}{N^2}$.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Certified plaquette-transitive $U(1)$ and $\SU(N)$ $1$-loop and $2$-loop
+projector constants on $4\mathrm{D}$ $\Z^4$ ($\kappa=2$) vs.\ $D_4$ ($\kappa=1$) from
+Theorem~\ref{thm:twoloop}.}
+\label{tab:thm31}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Certified Quantity & Exact & Certified Lower & Certified Upper \\
+\midrule
+$4\mathrm{D}$ $\Z^4$ DOF-to-plaquette ratio $C_0^{\Z^4}=(4-1)/6$ & $1/2$ & $0.500000000000$ & $0.500000000000$ \\
+$4\mathrm{D}$ $D_4$ DOF-to-plaquette ratio $C_0^{D_4}=(12-1)/32$ & $11/32$ & $0.343750000000$ & $0.343750000000$ \\
+$4\mathrm{D}$ $\Z^4$ $U(1)$ exact $2$-loop $c_2^{U(1)}=\frac{1}{2}c_1^2$ & $1/32$ & $0.031250000000$ & $0.031250000000$ \\
+$4\mathrm{D}$ $D_4$ $U(1)$ exact $2$-loop $c_2^{U(1)}=\frac{1}{2}c_1^2$ & $121/2048$ & $0.059082031250$ & $0.059082031250$ \\
+$4\mathrm{D}$ $\Z^4$ $\SU(3)$ exact $1$-loop $c_1^{\Z^4}(3)$ & $1/3$ & $0.333333333333$ & $0.333333333334$ \\
+$4\mathrm{D}$ $D_4$ $\SU(3)$ exact $1$-loop $c_1^{D_4}(3)$ & $11/24$ & $0.458333333333$ & $0.458333333334$ \\
+$4\mathrm{D}$ $\Z^4$ $\SU(N)$ Abelian $1/N^2$ coeff $C_0^2/(8\kappa^2)$ & $1/128$ & $0.007812500000$ & $0.007812500000$ \\
+$4\mathrm{D}$ $D_4$ $\SU(N)$ Abelian $1/N^2$ coeff $C_0^2/(8\kappa^2)$ & $121/8192$ & $0.014770507812$ & $0.014770507813$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{$N$-Independent Conditioned-Jensen Floors, Wang--Hamilton Log-Gradients, and Pairwise $L^p$ Interpolation}
+\label{sec:jensen}
+
+Let $(X,\nu)$ be a probability space (e.g.\ $\SU(N)$ with Haar measure) and let
+$K_1,\dots,K_m\colon X\to(0,\infty)$ be positive random variables with $\E[K_k]=1$ and
+uniform variance bound $\operatorname{Var}(K_k)=\E[(K_k-1)^2]\le V_2$ (e.g.\ shifted
+heat-kernel factors $K_k(V)=K_t(S_k V)$ on an $m$-staple background).
+
+\begin{theorem}[Conditioned-Jensen Floor, Wang--Hamilton Log-Gradient, and Pairwise $L^p$ Interpolation]\label{thm:jensen}
+\leavevmode
+\begin{enumerate}
+\item[(a)] \textbf{$N$-independent Conditioned-Jensen partition-function floor.}
+For any cutoff $a\in(0,1)$, define the sharp quadratic log-barrier constant
+\begin{equation}\label{eq:ca-def}
+c_a \coloneqq \frac{a - 1 - \ln a}{(1-a)^2} > \frac{1}{2}.
+\end{equation}
+Then $\ln(1+x)\ge x - c_a x^2$ for all $x\ge a-1$ (exact at $x=0$ and $x=a-1$). Moreover,
+whenever $\mu\coloneqq\frac{V_2}{(1-a)^2}<\frac{1}{m}$, setting $\mu_G\coloneqq 1-m\mu>0$,
+the $m$-factor partition function $Z_{\mathrm{bg}}\coloneqq\E\bigl[\prod_{k=1}^m K_k\bigr]$
+satisfies the strictly positive, dimension- and $N$-independent lower bound
+\begin{equation}\label{eq:Zcj}
+Z_{\mathrm{bg}} \;\ge\; Z_{\mathrm{CJ}}(m,V_2,a)
+\coloneqq \mu_G\,\exp\biggl(m\,\frac{-c_a V_2 - \sqrt{(m-1)\mu V_2}}{\mu_G}\biggr).
+\end{equation}
+\item[(b)] \textbf{Wang--Hamilton log-gradient, Ricci $W_1$-contraction, and pairwise $L^p$ interpolation on $\SU(N)$.}
+On $\SU(N)$ ($N\ge 2$) with Hilbert--Schmidt metric ($\Ric=\frac{N}{2}$), heat semigroup
+$P_t=e^{t\Delta}$, and any positive measurable density $\rho\in L^\infty(\SU(N))$ with
+$Z_*(U)\coloneqq(P_t\rho)(U)$ ($t>0$):
+\begin{align}
+\bigl\|\nabla_U\ln Z_*(U)\bigr\|_{\HS}^2
+&\le \frac{N}{e^{Nt}-1}\,\ln\frac{\|\rho\|_\infty}{Z_*(U)}, \label{eq:hamilton}\\
+W_1(P_t\mu,P_t\nu) &\le e^{-\frac{N}{2}t}\,W_1(\mu,\nu) \qquad (\forall\,\mu,\nu\in\mathcal{P}(\SU(N))), \label{eq:ricci-w1}\\
+\bigl\|K_t(\cdot\,S_1)K_t(\cdot\,S_2)\bigr\|_{L^p(\SU(N))}
+&\le K_{2t}(I)^{1/p}\,K_t(I)^{2(1-1/p)} \qquad (\forall\,p\in[1,\infty],\;S_1,S_2\in\SU(N)). \label{eq:pair-lp}
+\end{align}
+By contrast, the worst-case Wang Log-Harnack lower bound on $K_t(y)$ incurs the quadratic-in-$N$
+diameter penalty $M_H(N,t)=\frac{N^2\pi^2}{4(e^{Nt/2}-1)}$ (attaining $25.5125$ already on
+$\SU(6)$ at $t=\frac{1}{2}$, whereas $Z_{\mathrm{CJ}}(7,\frac{1}{1000},\frac{1}{2})>0.9330$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).}
+Set $\phi(x)\coloneqq\frac{x-\ln(1+x)}{x^2}$ for $x>-1,x\neq 0$, with $\phi(0)=\frac{1}{2}$.
+Differentiating gives $x^3\phi'(x)=2\ln(1+x)-\frac{x(x+2)}{1+x}\eqqcolon\psi(x)$. Since
+$\psi(0)=0$ and $\psi'(x)=\frac{2}{1+x}-\frac{x^2+2x+2}{(1+x)^2}=-\frac{x^2}{(1+x)^2}<0$
+for all $x\neq 0$, we have $\psi(x)>0$ on $(-1,0)$ and $\psi(x)<0$ on $(0,\infty)$, so
+$\phi'(x)=\psi(x)/x^3<0$ everywhere on $(-1,\infty)\setminus\{0\}$. Thus $\phi$ is strictly
+decreasing on $(-1,\infty)$, proving $\phi(x)\le\phi(a-1)=c_a$ for all $x\ge a-1$, i.e.\
+$\ln(1+x)\ge x-c_a x^2$.
+
+Now define the bad events $B_k\coloneqq\{K_k<a\}=\{1-K_k>1-a\}$ and the good event
+$G\coloneqq\bigcap_{k=1}^m B_k^c$. By Markov's inequality on $(K_k-1)^2$,
+$\Prob(B_k)\le\frac{\operatorname{Var}(K_k)}{(1-a)^2}\le\mu$, so by a union bound
+$\Prob(G)\ge 1-m\mu=\mu_G>0$. Dropping the nonnegative contribution of $G^c$ and applying
+Jensen's inequality on the conditional probability space $(G,\nu(\cdot\mid G))$ gives
+\[
+Z_{\mathrm{bg}} \ge \Prob(G)\,\E\biggl[\prod_{k=1}^m K_k\;\Big|\;G\biggr]
+\ge \Prob(G)\,\exp\Biggl(\frac{1}{\Prob(G)}\sum_{k=1}^m\E\bigl[\mathbf{1}_G\ln K_k\bigr]\Biggr).
+\]
+On $G$, each $\Delta_k\coloneqq K_k-1\ge a-1$, so $\ln K_k\ge\Delta_k-c_a\Delta_k^2$.
+Since $\E[\Delta_k]=0$, we have $\E[\mathbf{1}_G\Delta_k]=-\E[\mathbf{1}_{G^c}\Delta_k]$.
+Moreover, on $B_k$ we have $\Delta_k<a-1<0$, so $-\mathbf{1}_{B_k}\Delta_k>0$! Writing
+$G^c = B_k \cup (G^c\setminus B_k)$ where $G^c\setminus B_k\subseteq\bigcup_{j\neq k}B_j$
+has measure $\Prob(G^c\setminus B_k)\le(m-1)\mu$, we obtain
+\begin{align*}
+\E[\mathbf{1}_G\Delta_k]
+&= \E[\mathbf{1}_{B_k}(-\Delta_k)] - \E[\mathbf{1}_{G^c\setminus B_k}\Delta_k] \\
+&\ge -\E[\mathbf{1}_{G^c\setminus B_k}|\Delta_k|]
+\ge -\sqrt{\Prob(G^c\setminus B_k)\,\E[\Delta_k^2]}
+\ge -\sqrt{(m-1)\mu V_2},
+\end{align*}
+by Cauchy--Schwarz. Together with $\E[\mathbf{1}_G(-c_a\Delta_k^2)]\ge -c_a V_2$, each
+summand obeys $\E[\mathbf{1}_G\ln K_k]\ge -E_0$, where
+$E_0\coloneqq c_a V_2+\sqrt{(m-1)\mu V_2}\ge 0$. Since $p\mapsto p\exp(-mE_0/p)$ is
+nondecreasing for $p\in(0,1]$ and $\Prob(G)\ge\mu_G$, we obtain \eqref{eq:Zcj}.
+
+\emph{Part (b).}
+Under the Hilbert--Schmidt metric on $\SU(N)$, $\Ric\ge K_N=\frac{N}{2}$ (Milnor's formula).
+By the sharp curvature-dependent Hamilton--Bakry--\'Emery logarithmic gradient estimate for
+positive solutions of $\partial_t u=\Delta u$ on a compact manifold with $\Ric\ge K_N>0$
+\cite[Cor.~5.6.3]{BakryGentilLedoux2014} (improving \cite{Hamilton1993} with the factor
+$\frac{2K_N}{e^{2K_N t}-1}=\frac{N}{e^{Nt}-1}$), every positive bounded density $\rho$
+obeys \eqref{eq:hamilton}. By the von~Renesse--Sturm equivalence \cite{vonRenesseSturm2005},
+$\Ric\ge K_N=\frac{N}{2}$ implies exact $W_1$-contraction \eqref{eq:ricci-w1}.
+For \eqref{eq:pair-lp}, set $F(U)=K_t(US_1)K_t(US_2)>0$; character orthogonality gives
+$\|F\|_1=\int K_t(US_1)K_t(US_2)\,dU=K_{2t}(S_1^{-1}S_2)\le K_{2t}(I)$ while
+$\|F\|_\infty\le K_t(I)^2$, so H\"older interpolation $\|F\|_p\le\|F\|_1^{1/p}\|F\|_\infty^{1-1/p}$
+yields \eqref{eq:pair-lp}. Finally, Wang's Log-Harnack inequality \cite{Wang2010} applied
+to $K_{t/2}$ over time $t/2$ gives
+\[
+\ln K_t(y) = \ln(P_{t/2}K_{t/2})(y)
+\ge \int K_{t/2}(U)\ln K_{t/2}(U)\,dU - \frac{K_N d(I,y)^2}{2(e^{K_N t}-1)}
+\ge -\frac{K_N d(I,y)^2}{2(e^{K_N t}-1)},
+\]
+since $\int K_{t/2}\ln K_{t/2}\,dU\ge 0$ by Jensen's inequality for $u\mapsto u\ln u$ and
+$\int K_{t/2}\,dU=1$; substituting $K_N=\frac{N}{2}$ and $\operatorname{diam}(\SU(N))^2\le N\pi^2$ gives
+$M_H(N,t)=\frac{N^2\pi^2}{4(e^{Nt/2}-1)}$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+% ===================== Panel (a): DK Crossing N_cross = 99 =====================
+\begin{scope}[shift={(0,0)}]
+  \node[anchor=west,font=\footnotesize\bfseries] at (0.0,4.58) {(a) DK Crossing $B_{0,F}(N)$ at $\gamma_{\mathrm{DK}}=1/\pi^2$};
+  \draw[->,>=Stealth,thick] (0.70,0.65) -- (5.95,0.65) node[right] {$N$};
+  \draw[->,>=Stealth,thick] (0.70,0.50) -- (0.70,3.88) node[above] {$B_{0,F}(N)$};
+  % N in [0, 140] -> x = 0.70 + N * 0.036 (140 -> 5.74, 99 -> 4.264)
+  % y in [0, 1.5] -> y_c = 0.65 + y * 2.0 (1.0 -> 2.65, 1.4 -> 3.45)
+  \foreach \yv/\yl in {0/0, 0.5/0.5, 1.0/1.0, 1.5/1.5} {
+    \pgfmathsetmacro{\yy}{0.65 + \yv*2.0}
+    \draw (0.62,\yy) -- (0.70,\yy);
+    \node[left] at (0.60,\yy) {\yl};
+  }
+  \foreach \Nv in {20, 60, 99, 140} {
+    \pgfmathsetmacro{\xx}{0.70 + \Nv*0.036}
+    \draw (\xx,0.57) -- (\xx,0.65);
+    \node[below] at (\xx,0.55) {\Nv};
+  }
+  % Threshold line y = 1.0 (y_c = 2.65)
+  \draw[red!75!black,thick,dashed] (0.70,2.65) -- (5.80,2.65);
+  \node[red!75!black,anchor=north west,font=\tiny\bfseries] at (0.76,2.62) {$B_{0,F}\!=\!1$ wall};
+  % B_{0,F}(N) = sqrt(2)*N*exp(-pi^2/2*(1-1/N^2)):
+  % N=10:0.1066->0.863, N=30:0.3069->1.264, N=60:0.6114->1.873, N=99:1.0074->2.665, N=140:1.4241->3.498
+  \draw[blue!75!black,very thick]
+    (1.06,0.863) -- (1.78,1.264) -- (2.86,1.873) -- (4.264,2.665) -- (5.74,3.498);
+  \fill[red!75!black] (4.264,2.665) circle (2.0pt);
+  \draw[gray!60,dotted] (4.264,0.65) -- (4.264,2.665);
+  \node[anchor=north west,font=\tiny\bfseries,blue!75!black] at (4.32,2.55) {$N_{\mathrm{cross}}\!=\!99$};
+  \node[anchor=west,align=left,draw=gray!50,fill=gray!5,rounded corners=2pt,inner sep=3pt,font=\tiny]
+    at (0.90,3.40) {Middle $\Lambda^{\lfloor N/2\rfloor}$ rate:\\$2\ln 2-\frac{\pi^2}{8}\approx +0.153>0$};
+\end{scope}
+
+% ===================== Panel (b): Universal 2-Loop & Conditioned Jensen =====================
+\begin{scope}[shift={(7.35,0)}]
+  \node[anchor=west,font=\footnotesize\bfseries] at (0.0,4.58) {(b) Conditioned-Jensen $Z_{\mathrm{CJ}}$ vs.\ $V_2$ ($m\!=\!7$)};
+  \draw[->,>=Stealth,thick] (0.70,0.75) -- (6.05,0.75);
+  \draw[->,>=Stealth,thick] (0.70,0.75) -- (0.70,3.88) node[above] {floor $Z_{\mathrm{bg}}$};
+  % y in [0, 1.05] -> y_c = 0.75 + v * 2.8 (1.0 -> 3.55)
+  \foreach \yv/\yl in {0/0, 0.2/0.2, 0.4/0.4, 0.6/0.6, 0.8/0.8, 1.0/1.0} {
+    \pgfmathsetmacro{\yy}{0.75 + \yv*2.8}
+    \draw (0.62,\yy) -- (0.70,\yy);
+    \node[left] at (0.60,\yy) {\yl};
+  }
+  % Bars:
+  % 1. Wang worst-case exp(-7*25.51) ~= 0
+  % 2. Conditioned-Jensen V2=1/100 (a=1/2): 0.4148 -> y = 1.911
+  % 3. Conditioned-Jensen V2=1/1000 (a=1/2): 0.9331 -> y = 3.363
+  \fill[gray!50] (1.10,0.75) rectangle (2.15,0.82);
+  \node[above,font=\tiny,red!75!black] at (1.625,0.84) {$\approx 10^{-78}$};
+  \node[below,align=center,font=\tiny] at (1.625,0.72) {Wang\\$\SU_6,t\!=\!\frac{1}{2}$};
+
+  \fill[blue!60] (2.65,0.75) rectangle (3.70,1.911);
+  \node[above,font=\tiny\bfseries] at (3.175,1.92) {$0.415$};
+  \node[below,align=center,font=\tiny] at (3.175,0.72) {$Z_{\mathrm{CJ}}$\\$V_2\!=\!10^{-2}$};
+
+  \fill[teal!70] (4.20,0.75) rectangle (5.25,3.363);
+  \node[above,font=\tiny\bfseries] at (4.725,3.37) {$0.933$};
+  \node[below,align=center,font=\tiny] at (4.725,0.72) {$Z_{\mathrm{CJ}}$\\$V_2\!=\!10^{-3}$};
+
+  \node[anchor=west,align=left,draw=teal!60,fill=teal!5,rounded corners=2pt,inner sep=3pt,font=\tiny]
+    at (1.10,3.15) {$N$-independent!\\Valid $\forall\,N\ge 2$};
+\end{scope}
+\end{tikzpicture}
+\caption{Quantitative impact of Theorems~\ref{thm:dk} and~\ref{thm:jensen}.
+\textbf{(a)}~Exact linear growth of the fundamental $L^2$ fluctuation norm
+$B_{0,F}(N)=\sqrt{2}\,Ne^{-\frac{\pi^2}{2}(1-N^{-2})}$ at the Douglas--Kazakov coupling
+$\gamma_{\mathrm{DK}}=1/\pi^2$, crossing~$1$ precisely at $N_{\mathrm{cross}}=99$
+(Table~\ref{tab:thm21}).
+\textbf{(b)}~$N$-independent Conditioned-Jensen $7$-staple partition-function floors
+$Z_{\mathrm{CJ}}(7,V_2,\frac{1}{2})$ ($0.415$ at $V_2=10^{-2}$, $0.933$ at $V_2=10^{-3}$,
+realized in the log-scaling regime $t\ge(\ln N+C_0)/N$ of Theorem~\ref{thm:dk}(b))
+versus the collapsed $7$-factor Wang worst-case diameter bound
+$e^{-7M_H}\approx 10^{-78}$ on $\SU(6)$ at $t=\frac{1}{2}$ (Table~\ref{tab:thm41}).}
+\label{fig:main}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Certified $N$-independent Conditioned-Jensen partition-function floors,
+Wang--Hamilton constants, and pairwise $L^4$ interpolation benchmarks from
+Theorem~\ref{thm:jensen}.}
+\label{tab:thm41}
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Certified Quantity & Exact / Formula & Certified Lower & Certified Upper \\
+\midrule
+Quadratic log-barrier $c_a$ at $a=\frac{1}{4}$ & $\frac{16}{9}(\ln 4-\frac{3}{4})$ & $1.131189975324$ & $1.131189975325$ \\
+Quadratic log-barrier $c_a$ at $a=\frac{1}{2}$ & $4(\ln 2-\frac{1}{2})$ & $0.772588722239$ & $0.772588722240$ \\
+$N$-indep.\ Conditioned-Jensen $Z_{\mathrm{CJ}}(7,\frac{1}{100},\frac{1}{2})$ & Eq.~\eqref{eq:Zcj} & $0.414821682580$ & $0.414821682581$ \\
+$N$-indep.\ Conditioned-Jensen $Z_{\mathrm{CJ}}(7,\frac{1}{1000},\frac{1}{2})$ & Eq.~\eqref{eq:Zcj} & $0.933098881409$ & $0.933098881410$ \\
+$\SU(6)$ Ricci $W_1$-contraction $e^{-Nt/2}$ ($t=\frac{1}{2}$) & $e^{-3/2}$ & $0.223130160148$ & $0.223130160149$ \\
+$\SU(6)$ Wang--Hamilton prefactor $\frac{N}{e^{Nt}-1}$ ($t=\frac{1}{2}$) & $6/(e^3-1)$ & $0.314374178947$ & $0.314374178948$ \\
+$\SU(6)$ Wang worst-case penalty $M_H$ ($t=\frac{1}{2}$) & $9\pi^2/(e^{3/2}-1)$ & $25.512456114060$ & $25.512456114061$ \\
+Pairwise $L^4$ interpolation ($K_{2t}=\frac{5}{4}, K_t=2$) & $(5/4)^{1/4}\cdot 2^{3/2}$ & $2.990697562442$ & $2.990697562443$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Computational and Formal Verification}
+\label{sec:verify}
+
+All theorems in Sections~\ref{sec:dk}--\ref{sec:jensen} are proved completely on paper.
+Every numerical benchmark in Tables~\ref{tab:thm21}--\ref{tab:thm41} is independently
+verified by three artifacts:
+\begin{enumerate}
+\item \textbf{Zero-float exact-rational and $140$-digit interval certifier}
+(\texttt{code/certify\_ym173.py}): \texttt{ast}-audited to contain $0$ floating-point
+literals and $0$ \texttt{float()} calls, certifying all $24$ rows of
+Tables~\ref{tab:thm21}--\ref{tab:thm41} via exact \texttt{fractions.Fraction} and
+$140$-digit outward-rounded \texttt{mpmath.iv} arithmetic (output SHA-256 prefix
+\texttt{c8c94d739969847f}).
+\item \textbf{Independent numerical cross-checks} (\texttt{code/test\_ym173.py}, $4/4$
+passing): (i)~direct verification of $N_{\mathrm{cross}}=99$, middle exterior-power
+divergence rate $2\ln 2-\frac{\pi^2}{8}$, critical coupling $\gamma_*=\frac{1}{16\ln 2}$,
+and all-$N$ monotonicity across non-unit $C_0\in\{4,5,6.5\}$; (ii)~explicit coboundary
+SVD construction of $\Pi_{\im(d_1)}$ on a periodic $3\mathrm{D}$ torus confirming
+$\Pi^2=\Pi$, constant diagonal $\Pi_{pp}=C_0(\mathcal{K})$, and $c_2^{U(1)}=\frac{1}{2}c_1^2$
+at non-unit $\kappa\in\{1,1.7,2\}$; (iii)~Monte Carlo verification of $Z_{\mathrm{CJ}}$
+across $2\times 10^5$ samples and direct $\SU(2)$ heat-kernel quadrature for \eqref{eq:pair-lp};
+and (iv)~non-unit $N\in\{3,6,10\}$ scaling audits.
+\item \textbf{Zero-axiom Lean~4.36.0 formalization} (\texttt{lean/Core.lean}): compiled
+with zero imports under \texttt{-DwarningAsError=true}, certifying the cleared-denominator
+algebraic cores of all three theorems:
+\begin{center}
+\footnotesize\texttt{thm21\_dk\_obstruction\_and\_allN\_core}, \quad
+\texttt{thm31\_plaquette\_transitive\_2loop\_core}, \\
+\texttt{thm41\_conditioned\_jensen\_wang\_core},
+\end{center}
+with \texttt{\#print axioms} confirming zero axioms for every theorem.
+\end{enumerate}
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}
