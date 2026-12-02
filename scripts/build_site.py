@@ -21,6 +21,8 @@ from donationlib import load_donation_url as load_verified_donation_url
 from citationlib import citation_exports, version_path
 from subjectlib import vocabulary, public_vocabulary, subject_counts, record_subject_ids
 from texlib import plain_text, summary
+import arklib
+import oai_pmh
 
 from arrlib import (
     ROOT,
@@ -55,6 +57,7 @@ SITE_DIR = ROOT / "site"
 OUTPUT_DIR = ROOT / "_site"
 AUTHORS_FILE = ROOT / "registry" / "authors.json"
 SITE_NAME = "AIRR.SCIENCE"
+ARK_CONFIG: dict[str, str] = arklib.load_ark_config()
 # An empty collection in the menu reads as an abandoned section; main() sets this.
 NOTES_PUBLISHED = False
 PUBLIC_INTAKE_URL = ""
@@ -687,9 +690,14 @@ def scholarly_head(metadata: dict, *, canonical: str, release_url: str = "", pdf
         meta.append(("citation_pdf_url", pdf_url))
     if online_date:
         meta.append(("citation_online_date", online_date[:10].replace("-", "/")))
+    ark = "" if isinstance(metadata.get("archival_source"), dict) else arklib.ark_for(metadata["id"], metadata["version"], ARK_CONFIG)
+    ark_url = arklib.ark_global_url(ark, ARK_CONFIG) if ark else ""
     if metadata.get("doi"):
         meta.append(("citation_doi", metadata["doi"]))
         meta.append(("DC.identifier", f"https://doi.org/{metadata['doi']}"))
+    if ark:
+        meta.append(("citation_ark", ark))
+        meta.append(("DC.identifier", ark_url))
     meta_tags = "\n  ".join(f'<meta name="{esc(name)}" content="{esc(value)}">' for name, value in meta)
 
     article_type = "TechArticle" if record_type(metadata) == "technical_note" else "ScholarlyArticle"
@@ -722,6 +730,8 @@ def scholarly_head(metadata: dict, *, canonical: str, release_url: str = "", pdf
         structured["sameAs"] = release_url
     if metadata.get("doi"):
         structured["identifier"].append(f"https://doi.org/{metadata['doi']}")
+    if ark_url:
+        structured["identifier"].append(ark_url)
     if pdf_url:
         structured["encoding"] = {
             "@type": "MediaObject",
@@ -759,6 +769,8 @@ def scholarly_head(metadata: dict, *, canonical: str, release_url: str = "", pdf
     signposting: list[str] = []
     if metadata.get("doi"):
         signposting.append(f'<link rel="cite-as" href="https://doi.org/{esc(metadata["doi"])}">')
+    elif ark_url:
+        signposting.append(f'<link rel="cite-as" href="{esc(ark_url)}">')
     if pdf_url:
         signposting.append(f'<link rel="item" type="application/pdf" href="{esc(pdf_url)}">')
     if site_root and canonical:
@@ -1962,11 +1974,22 @@ def build_paper_page(
             f'<button class="button secondary" type="button" hidden data-copy-target="paper-doi" data-copy-label="DOI">Copy DOI</button>'
             f'<a class="button secondary" href="{esc(doi_url)}" rel="external noopener">Open DOI ↗</a></div>'
         )
+    ark_block = ""
+    ark_id = "" if isinstance(metadata.get("archival_source"), dict) else arklib.ark_for(metadata["id"], metadata["version"], ARK_CONFIG)
+    if ark_id:
+        ark_global = arklib.ark_global_url(ark_id, ARK_CONFIG)
+        ark_block = (
+            f'<label class="permalink-label" for="paper-ark">Permanent ARK Identifier (n2t.net global resolver)</label>'
+            f'<div class="permalink-row ark-row"><input id="paper-ark" type="url" readonly value="{esc(ark_global)}">'
+            f'<button class="button secondary" type="button" hidden data-copy-target="paper-ark" data-copy-label="ARK">Copy ARK</button>'
+            f'<a class="button secondary" href="{esc(ark_global)}" rel="external noopener">Open ARK ↗</a></div>'
+        )
     citation_section = f'''<section class="citation-panel" id="cite" aria-labelledby="cite-heading">
       <div class="section-heading"><div><span>Reference this work</span><h2 id="cite-heading">Cite this paper</h2></div><span class="citation-version">{esc(metadata['version'])} · {esc(metadata['date'])}</span></div>
       <p class="citation-text" id="citation-text" tabindex="-1">{esc(exports['txt'].strip())}</p>
       <div class="citation-actions"><button class="button" type="button" hidden data-copy-target="citation-text" data-copy-label="Citation">Copy citation</button>{export_links}</div>
       {doi_block}
+      {ark_block}
       <label class="permalink-label" for="paper-permalink">Permanent link to this version</label><div class="permalink-row"><input id="paper-permalink" type="url" readonly value="{esc(permanent_url)}"><button class="button secondary" type="button" hidden data-copy-target="paper-permalink" data-copy-label="Version link">Copy link</button></div>
       <p class="citation-help">Use the DOI (when listed) or permanent version link to cite the exact manuscript you read. A DOI is a persistent citation identifier, not journal peer review. A Working paper label means the version has not completed AIRR screening. Import BibTeX, RIS or CSL JSON into your reference manager to apply a citation style.</p>
       <p class="copy-status" role="status" aria-live="polite" data-copy-status></p>
@@ -2406,6 +2429,7 @@ def write_catalogue_exports(papers: list, groups: dict, timestamps: dict) -> Non
         ]
         catalogue.append(item)
     write(OUTPUT_DIR / "catalog.json", json.dumps(catalogue, ensure_ascii=False, indent=2) + "\n")
+    oai_pmh.write_static_oai_snapshots(OUTPUT_DIR, catalogue, ark_config=ARK_CONFIG)
     write(OUTPUT_DIR / "catalog.ndjson", "".join(json.dumps(item, ensure_ascii=False) + "\n" for item in catalogue))
 
     partitions: dict[tuple[str, str], list[dict]] = defaultdict(list)
@@ -2894,6 +2918,14 @@ def main() -> int:
             ),
         )
         for version in groups[paper.id]:
+            if not isinstance(version.metadata.get("archival_source"), dict) and arklib.is_ark_enabled(ARK_CONFIG):
+                ark_id = arklib.ark_for(version.id, version.version, ARK_CONFIG)
+                ark_rel = arklib.ark_local_path(version.id, version.version, ARK_CONFIG)
+                target_url = (canonical_url + version_path(version.metadata)) if canonical_url else (base + version_path(version.metadata))
+                write(
+                    OUTPUT_DIR / ark_rel / "index.html",
+                    arklib.ark_redirect_html(ark_id, target_url, plain_text(version.metadata["title"])),
+                )
             write(
                 OUTPUT_DIR / record_route(paper.metadata) / paper.id / "versions" / version.version / "index.html",
                 build_paper_page(
