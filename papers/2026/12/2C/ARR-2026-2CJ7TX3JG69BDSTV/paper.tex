@@ -1,0 +1,321 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{definition}{Definition}[section]
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\K}{\mathbb{K}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\Nm}{\operatorname{Nm}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\spec}{\operatorname{spec}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\sq}{\mathrm{sq}}
+\newcommand{\nsq}{\mathrm{nsq}}
+
+\title{\textbf{Explicit Sparse Ternary Inversion, Exact Three-Eigenvalue Gram Spectrum, and Rational L\"owdin Orthonormalization of Optimal-Eigenfunction Bases in Square-Order Paley Graphs}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 2, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+De Bruyn, Goryainov, Xie, Yan, and Zullo (\texttt{arXiv:2611.25727}, November 2026) proved via multiplicative Fourier analysis that multiplicative translates of the shifted optimal $(q+1)$-support eigenfunction $h(x) = f_1(x + 1)$ of the square-order Paley graph $P(q^2)$ ($q = p^r$ an odd prime power) form a basis of $\C^{\F_{q^2}^\times}$ whose square- and nonsquare-indexed halves form bases of the two nonprincipal eigenspaces.
+Using an elementary affine-line inversion identity $y = x^{-1}$ that maps $\supp(h_\alpha) \setminus \{0\}$ onto the affine $\F_q$-line $\Tr_{\F_{q^2}/\F_q}(\alpha y) = -1$, we obtain three sharp structural theorems that both simplify and substantially strengthen their framework.
+First, letting $T_{\alpha, x} := \mathbf{1}_{\{\Tr(\alpha x^{-1}) = 0\}}$ be the disjoint trace-zero line indicator, we prove that the basis matrix $H_{\mathrm{nz}}$ on $\F_{q^2}^\times$ obeys the exact sparse ternary inversion identity
+\[
+(H_{\mathrm{nz}}^T - T)\,H_{\mathrm{nz}} \;=\; q\, I_{q^2 - 1}
+\]
+for every odd prime power $q = p^r$, yielding an explicit Fourier-free proof of linear independence, an explicit ternary inverse $H_{\mathrm{nz}}^{-1} = \frac{1}{q}(H_{\mathrm{nz}}^T - T) \in \{-1/q, 0, +1/q\}^{(q^2-1) \times (q^2-1)}$ with exactly $2q - 1$ nonzeros per row, and an exact modular invertibility criterion: the translates form a basis over an arbitrary field $\K$ if and only if $\operatorname{char}(\K) \neq p$.
+Second, we determine the exact Bose--Mesner Gram matrices $G_{\mathrm{nz}} = q I_{q^2-1} - \widetilde{B} + s s^T$ on $\F_{q^2}^\times$ and $G_{\sq} = G_{\nsq} = q I_m - B + 2 J_m$ ($m = (q^2 - 1)/2$) on $P(q^2)$, yielding exact three-eigenvalue spectra $\{1, q, q^2\}$, exact determinants $|\det(H_{\mathrm{nz}})| = q^{\binom{q}{2}}$ and $\det(G_{\sq}) = q^{(q^2 - q + 2)/2}$, exact $\ell_2$-condition number $\kappa_2 = q$, and exact multiplicative Fourier magnitudes $|\widehat{h}(\psi)| \in \{1, \sqrt{q}, q\}$ for every character $\psi \in \widehat{\F_{q^2}^\times}$.
+Third, we derive closed-form Bose--Mesner formulas for the $3$-valued biorthogonal dual basis $D_{\sq} = H_{\sq} G_{\sq}^{-1}$ (entries in $\{1/q^2, -(q-1)/q^2, (q+1)/q^2\}$) and for the canonical L\"owdin orthonormalization $Q_{\sq} = H_{\sq} G_{\sq}^{-1/2}$, proving that $Q_{\sq}$ is purely rational over $\Q$ whenever $q = r^2$ is an odd square.
+All universal Bose--Mesner identities, rational L\"owdin factorizations, and concrete finite-field certificates ($P(9)$ through $P(169)$ including $\F_{81}$) are verified in standalone constructive Lean 4.36.0 (zero \texttt{sorryAx}, zero \texttt{Classical.choice}) and zero-float exact rational Python.
+\end{abstract}
+
+\section{Introduction}
+
+Let $q = p^r$ be an odd prime power ($p$ an odd prime, $r \ge 1$), and let $\F_{q^2}$ be the finite field of order $q^2$~\cite{Lidl1997}. The \emph{Paley graph of square order} $P(q^2)$ has vertex set $\F_{q^2}$, with distinct vertices $x, y \in \F_{q^2}$ adjacent if and only if $x - y$ is a nonzero square in $\F_{q^2}^\times$. It is a self-complementary strongly regular graph with parameters $(q^2, (q^2-1)/2, (q^2-5)/4, (q^2-1)/4)$ and adjacency eigenvalues $k = (q^2-1)/2$ (multiplicity $1$), $r_+ = (q-1)/2$, and $r_- = -(q+1)/2$ (each of multiplicity $m := (q^2-1)/2$)~\cite{Brouwer2012}.
+
+Goryainov, Kabanov, Shalaginov, and Valyuzhenich~\cite{Goryainov2018} established that the minimum possible support size of any nonzero nonprincipal eigenfunction of $P(q^2)$ is $q + 1$, achieved by an explicit \emph{optimal eigenfunction} $f_1 : \F_{q^2} \to \{-1, 0, 1\}$ supported on the norm-one subgroup
+\[
+N_1 \;:=\; \bigl\{u \in \F_{q^2}^\times : \Nm(u) = u^{q+1} = 1\bigr\}
+\]
+and taking alternating values $+1$ and $-1$ on the two cosets of the index-$2$ subgroup of $N_1$: fixing a generator $g$ of $\F_{q^2}^\times$, $N_1 = \{g^{k(q-1)} : 0 \le k \le q\}$, and $\eta_{N_1}(g^{k(q-1)}) := (-1)^k$ defines the unique quadratic character of $N_1$ (independent of the choice of $g$). Very recently, De Bruyn, Goryainov, Xie, Yan, and Zullo~\cite{DeBruyn2026} shifted $f_1$ additively to $h(x) := f_1(x + 1)$ and considered the $q^2 - 1$ multiplicative translates $h_\alpha(x) := h(\alpha^{-1} x)$ ($\alpha \in \F_{q^2}^\times$). Using multiplicative Fourier analysis over $\C$, they proved that $\{h_\alpha|_{\F_{q^2}^\times} : \alpha \in \F_{q^2}^\times\}$ forms a basis of $\C^{\F_{q^2}^\times}$, and that the square- and nonsquare-indexed translates $\{h_\alpha : \alpha \in S\}$ and $\{h_\alpha : \alpha \in \F_{q^2}^\times \setminus S\}$ form bases of the two nonprincipal eigenspaces of $P(q^2)$.
+
+Despite establishing basisness, multiplicative Fourier analysis leaves open several fundamental algebraic and spectral questions: What is the explicit inverse of the basis matrix? Over which fields $\K$ of positive characteristic does basisness persist? What are the exact Gram matrix, determinant, Riesz bounds, and $\ell_2$-condition number of these optimal-eigenfunction bases? Can an arbitrary Paley eigenfunction be expanded or orthonormalized in closed algebraic form without dense matrix inversion? In this paper we resolve all of these questions completely via a short affine-line incidence argument.
+
+\begin{definition}[Shifted Optimal Eigenfunctions, Basis Matrices, and Trace-Zero Indicator]\label{def:matrices}
+Let $q = p^r$ be an odd prime power, $m := (q^2-1)/2$, and let $\chi : \F_{q^2}^\times \to \{\pm 1\}$ denote the quadratic character of $\F_{q^2}^\times$, with $S := \{x \in \F_{q^2}^\times : \chi(x) = +1\}$ the subgroup of squares and $N := \F_{q^2}^\times \setminus S$ the coset of nonsquares. Write $\Tr(z) := z + z^q \in \F_q$ and $\Nm(z) := z^{q+1} \in \F_q$ for the relative trace and norm of $\F_{q^2}/\F_q$. Define $f_1(u) := \eta_{N_1}(u)$ for $u \in N_1$ and $0$ otherwise, $h(x) := f_1(x + 1)$, and $h_\alpha(x) := h(\alpha^{-1} x)$ for $\alpha \in \F_{q^2}^\times$. We define:
+\begin{enumerate}
+\item[\textup{(i)}] the $(q^2-1) \times (q^2-1)$ basis matrix $H_{\mathrm{nz}}$ on $\F_{q^2}^\times$ with $(H_{\mathrm{nz}})_{x, \alpha} := h_\alpha(x)$;
+\item[\textup{(ii)}] the $q^2 \times m$ eigenspace basis matrices $H_{\sq}$ and $H_{\nsq}$ on $\F_{q^2}$ with columns $\{h_\alpha : \alpha \in S\}$ and $\{h_\alpha : \alpha \in N\}$;
+\item[\textup{(iii)}] the $(q^2-1) \times (q^2-1)$ trace-zero line indicator $T$ with $T_{\alpha, x} := 1$ if $\Tr(\alpha x^{-1}) = 0$ and $0$ otherwise;
+\item[\textup{(iv)}] the $\F_q^\times$-coset block-ones matrices $\widetilde{B}_{\alpha,\beta} := \mathbf{1}_{\{\alpha\beta^{-1} \in \F_q^\times\}}$ on $\F_{q^2}^\times$ (isomorphic to $I_{q+1} \otimes J_{q-1}$) and $B_{\alpha,\beta} := \mathbf{1}_{\{\alpha\beta^{-1} \in \F_q^\times\}}$ on $S$ (isomorphic to $I_{(q+1)/2} \otimes J_{q-1}$), together with the quadratic-character vector $s \in \{\pm 1\}^{\F_{q^2}^\times}$ defined by $s_\alpha := \chi(\alpha)$.
+\end{enumerate}
+\end{definition}
+
+\subsection{Main Results}
+
+\begin{theorem}[Explicit Sparse Ternary Inversion and Exact Modular Criterion]\label{thm:sparse_inverse}
+For every odd prime power $q = p^r$:
+\begin{enumerate}
+\item[\textup{(a)}] \textbf{Disjoint-Support Sparse Ternary Inverse:} The matrices $H_{\mathrm{nz}}^T$ and $T$ have completely disjoint supports, every entry of $H_{\mathrm{nz}}^T - T$ lies in $\{-1, 0, +1\}$ with exactly $2q - 1$ nonzeros per row ($\frac{q-1}{2}$ entries $+1$ and $\frac{3q-1}{2}$ entries $-1$), and
+\begin{equation}\label{eq:sparse_inv}
+\bigl(H_{\mathrm{nz}}^T - T\bigr)\,H_{\mathrm{nz}} \;=\; H_{\mathrm{nz}}\,\bigl(H_{\mathrm{nz}}^T - T\bigr) \;=\; q\, I_{q^2 - 1}.
+\end{equation}
+Consequently $H_{\mathrm{nz}}^{-1} = \frac{1}{q}(H_{\mathrm{nz}}^T - T) \in \{-\frac{1}{q}, 0, +\frac{1}{q}\}^{(q^2-1) \times (q^2-1)}$.
+\item[\textup{(b)}] \textbf{Exact Sign Identification of Eigenspaces:} Every column of $H_{\sq}$ is an eigenfunction of $P(q^2)$ for eigenvalue $\theta_{\sq} = \frac{q-1}{2}$ if $q \equiv 3 \pmod 4$ and $\theta_{\sq} = -\frac{q+1}{2}$ if $q \equiv 1 \pmod 4$, while every column of $H_{\nsq}$ is an eigenfunction for $\theta_{\nsq} = -1 - \theta_{\sq}$. Moreover, $H_{\sq}^T H_{\nsq} = 0$.
+\item[\textup{(c)}] \textbf{Exact Modular Invertibility Criterion:} Over any field $\K$, the translates $\{h_\alpha|_{\F_{q^2}^\times} : \alpha \in \F_{q^2}^\times\}$ form a basis of $\K^{\F_{q^2}^\times}$ if and only if $\operatorname{char}(\K) \neq p$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Exact Bose--Mesner Gram Matrix, Spectrum, Determinant, and Fourier Magnitudes]\label{thm:gram_spectrum}
+For every odd prime power $q$ with $m = (q^2 - 1)/2$:
+\begin{enumerate}
+\item[\textup{(a)}] \textbf{Exact Gram Matrices:} The Gram matrices on $\F_{q^2}^\times$ and on both eigenspaces of $P(q^2)$ lie in $3$-dimensional Bose--Mesner algebras:
+\[
+G_{\mathrm{nz}} := H_{\mathrm{nz}}^T H_{\mathrm{nz}} = q I_{q^2-1} - \widetilde{B} + s s^T, \qquad
+G_{\sq} := H_{\sq}^T H_{\sq} = G_{\nsq} = q I_m - B + 2 J_m.
+\]
+\item[\textup{(b)}] \textbf{Exact Three-Eigenvalue Spectra, Determinants, and Condition Numbers:}
+\begin{align*}
+\spec(G_{\mathrm{nz}}) &= \bigl\{ 1^{(q)},\, q^{(q^2 - q - 2)},\, q^{2\,(1)} \bigr\}, &
+|\det(H_{\mathrm{nz}})| &= q^{\binom{q}{2}}, \\
+\spec(G_{\sq}) = \spec(G_{\nsq}) &= \bigl\{ 1^{((q-1)/2)},\, q^{((q^2 - q - 2)/2)},\, q^{2\,(1)} \bigr\}, &
+\det(G_{\sq}) &= q^{(q^2 - q + 2)/2},
+\end{align*}
+with exact $\ell_2$-condition numbers $\kappa_2(H_{\mathrm{nz}}) = \kappa_2(H_{\sq}) = \kappa_2(H_{\nsq}) = q$.
+\item[\textup{(c)}] \textbf{Exact Multiplicative Fourier Magnitudes:} For every multiplicative character $\psi \in \widehat{\F_{q^2}^\times}$, the multiplicative Fourier transform $\widehat{h}(\psi) := \sum_{x \in \F_{q^2}^\times} h(x)\psi(x)$ satisfies
+\[
+|\widehat{h}(\psi)| \;=\;
+\begin{cases}
+q & \text{if } \psi = \chi \quad (\text{explicitly } \widehat{h}(\chi) = (-1)^{(q+1)/2} q), \\
+1 & \text{if } \psi \neq \chi \text{ and } \psi|_{\F_q^\times} \equiv 1 \quad (q \text{ characters}), \\
+\sqrt{q} & \text{if } \psi|_{\F_q^\times} \not\equiv 1 \quad (q^2 - q - 2 \text{ characters}).
+\end{cases}
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Closed-Form Dual Basis, Rational L\"owdin Orthonormalization, and Weight Conditioning]\label{thm:dual_lowdin}
+For every odd prime power $q$ with $m = (q^2 - 1)/2$:
+\begin{enumerate}
+\item[\textup{(a)}] \textbf{Closed-Form Biorthogonal Dual Basis:} The exact Gram inverses are
+\[
+G_{\mathrm{nz}}^{-1} = \frac{1}{q} I_{q^2-1} + \frac{1}{q} \widetilde{B} - \frac{1}{q^2} s s^T, \qquad
+G_{\sq}^{-1} = \frac{1}{q} I_m + \frac{1}{q} B - \frac{2}{q^2} J_m.
+\]
+Consequently, every eigenfunction $f \in E_{\theta_{\sq}}$ has the exact $O(1)$-formula expansion $f = \sum_{\alpha \in S} c_\alpha h_\alpha$ with
+\[
+c_\alpha \;=\; \frac{1}{q}\langle h_\alpha, f \rangle + \frac{1}{q}\sum_{\beta \in \alpha \F_q^\times} \langle h_\beta, f \rangle - \frac{2}{q^2}\sum_{\beta \in S} \langle h_\beta, f \rangle,
+\]
+and the dual biorthogonal basis $D_{\sq} := H_{\sq} G_{\sq}^{-1}$ is strictly $3$-valued with entries in $\{1/q^2,\; -(q-1)/q^2,\; (q+1)/q^2\}$.
+\item[\textup{(b)}] \textbf{Closed-Form Canonical L\"owdin Orthonormalization and Odd-Square Rationality:} The canonical symmetric L\"owdin orthonormalization~\cite{Lowdin1950} $Q_{\sq} := H_{\sq} G_{\sq}^{-1/2}$ is given explicitly without matrix diagonalization by
+\[
+G_{\sq}^{-1/2} \;=\; \frac{1}{\sqrt{q}}\, I_m \;+\; \frac{1 - 1/\sqrt{q}}{q - 1}\, B \;-\; \frac{2}{q(q + 1)}\, J_m.
+\]
+In particular, whenever $q = r^2$ is an odd square ($r = p^s$, e.g.\ $q = 9, 25, 49, \dots$), $\sqrt{q} = r \in \Z$ simplifies $\frac{1 - 1/r}{r^2 - 1} = \frac{1}{r(r+1)}$, so $Q_{\sq} \in \Q^{q^2 \times m}$ is a \emph{purely rational} orthonormal eigenbasis of $P(r^4)$!
+\item[\textup{(c)}] \textbf{Origin-Weight Conditioning:} Weighting the origin $x = 0$ by $w_0 \ge 0$ yields the weighted Gram matrix $G_{\sq}(w_0) = q I_m - B + (1 + w_0^2) J_m$, whose eigenvalues are $1$ (multiplicity $(q-1)/2$), $q$ (multiplicity $(q^2-q-2)/2$), and $1 + (1 + w_0^2)m$ (multiplicity $1$), giving condition number $\kappa_2(w_0) = \sqrt{1 + (1 + w_0^2)(q^2-1)/2}$. Because the $\F_q^\times$-coset eigenvalue $\lambda = 1$ is independent of $w_0$, $\kappa_2(w_0)$ is uniquely minimized at $w_0 = 0$ ($\kappa_2(0) = \sqrt{(q^2+1)/2} \approx q/\sqrt{2}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_sparse_ternary_inverse.pdf}
+\caption{Visual verification of Theorem~\ref{thm:sparse_inverse}(a) on $P(25)$ ($q = 5$, order $24$). \textbf{(a)} The multiplicative circulant basis matrix $H_{\mathrm{nz}}$ on $\F_{25}^\times$ ($q = 5$ nonzeros per column). \textbf{(b)} Its exact scaled sparse ternary inverse $5 H_{\mathrm{nz}}^{-1} = H_{\mathrm{nz}}^T - T \in \{-1, 0, +1\}^{24 \times 24}$ ($2q - 1 = 9$ nonzeros per row: $2$ entries $+1$ and $7$ entries $-1$, disjointly combining $H_{\mathrm{nz}}^T$ with $-T$).}
+\label{fig:sparse_inv}
+\end{figure}
+
+\section{Affine-Line Inversion and Proofs of Theorems~\ref{thm:sparse_inverse} and~\ref{thm:gram_spectrum}}
+
+Everything flows from two elementary identities in $\F_{q^2}^\times$ under multiplicative inversion $y = x^{-1}$.
+
+\begin{lemma}[Affine-Line Support and Quadratic-Character Sign Identity]\label{lem:affine_line}
+Let $\alpha, x \in \F_{q^2}^\times$. Then:
+\begin{enumerate}
+\item[\textup{(i)}] $x \in \supp(h_\alpha) \setminus \{0\}$ if and only if $\Tr(\alpha x^{-1}) = -1$.
+\item[\textup{(ii)}] Whenever $\Tr(\alpha x^{-1}) = -1$, we have $\alpha^{-1} x + 1 = -\alpha^{q-1} x^{1-q} \in N_1$ and
+\begin{equation}\label{eq:h_sign_chi}
+h_\alpha(x) \;=\; \eta_{N_1}(\alpha^{-1} x + 1) \;=\; (-1)^{(q+1)/2}\,\chi(\alpha^{-1} x).
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+By definition, $x \in \supp(h_\alpha) \setminus \{0\}$ iff $\alpha^{-1} x + 1 \in N_1 \setminus \{1\}$, i.e., $(\alpha^{-1} x + 1)(\alpha^{-q} x^q + 1) = 1$. Expanding and cancelling $1$ gives $\alpha^{-(q+1)} x^{q+1} + \alpha^{-1} x + \alpha^{-q} x^q = 0$. Since $x \neq 0$, multiplying by $\alpha^{q+1} x^{-(q+1)}$ gives $1 + \alpha^q x^{-q} + \alpha x^{-1} = 0$, i.e., $\Tr(\alpha x^{-1}) = -1$. This proves~(i).
+
+For~(ii), write $\alpha x^{-1} + \alpha^q x^{-q} = -1$ and multiply by $\alpha^{-1} x$: we obtain $1 + \alpha^{q-1} x^{1-q} = -\alpha^{-1} x$, hence $\alpha^{-1} x + 1 = -\alpha^{q-1} x^{1-q}$. Notice that for any $z = g^k \in \F_{q^2}^\times$, $z^{q-1} = g^{k(q-1)} \in N_1$ obeys $\eta_{N_1}(z^{q-1}) = (-1)^k = \chi(z)$; in particular, $-1 = g^{\frac{q+1}{2}(q-1)}$ obeys $\eta_{N_1}(-1) = (-1)^{(q+1)/2}$. Applying the homomorphism $\eta_{N_1}$ to $\alpha^{-1} x + 1 = (-1) \cdot (\alpha x^{-1})^{q-1}$ yields
+\[
+h_\alpha(x) \;=\; \eta_{N_1}(-1)\,\eta_{N_1}\bigl((\alpha x^{-1})^{q-1}\bigr)
+\;=\; (-1)^{(q+1)/2}\,\chi(\alpha x^{-1})
+\;=\; (-1)^{(q+1)/2}\,\chi(\alpha^{-1} x),
+\]
+since $\chi(z^{-1}) = \chi(z)$.
+\end{proof}
+
+\begin{lemma}[Pairwise Intersection of Affine and Homogeneous $\F_q$-Lines]\label{lem:intersections}
+For every pair $\alpha, \beta \in \F_{q^2}^\times$:
+\begin{align}
+(H_{\mathrm{nz}}^T H_{\mathrm{nz}})_{\alpha, \beta} &= q\,\delta_{\alpha, \beta} + \mathbf{1}_{\{\alpha\beta^{-1} \notin \F_q^\times\}}\,\chi(\alpha\beta), \label{eq:gram_nz_entry} \\
+(T H_{\mathrm{nz}})_{\alpha, \beta} &= \mathbf{1}_{\{\alpha\beta^{-1} \notin \F_q^\times\}}\,\chi(\alpha\beta). \label{eq:T_H_entry}
+\end{align}
+\end{lemma}
+
+\begin{proof}
+Identify $\F_{q^2}$ with the $2$-dimensional $\F_q$-vector space $\F_q^2$. For each $\gamma \in \F_{q^2}^\times$, the linear functional $y \mapsto \Tr(\gamma y)$ is nonzero, so $L_\gamma := \{y \in \F_{q^2} : \Tr(\gamma y) = -1\}$ is an affine $\F_q$-line of cardinality $q$ (not passing through $0$, hence $L_\gamma \subset \F_{q^2}^\times$), and $L_\gamma^0 := \{y \in \F_{q^2}^\times : \Tr(\gamma y) = 0\}$ is the punctured homogeneous line of cardinality $q - 1$ strictly parallel to $L_\gamma$.
+
+For~\eqref{eq:gram_nz_entry}: if $\alpha = \beta$, $(H_{\mathrm{nz}}^T H_{\mathrm{nz}})_{\alpha,\alpha} = |L_\alpha| = q$. If $\alpha \neq \beta$ and $\alpha\beta^{-1} \in \F_q^\times$, then $\Tr(\beta y) = (\beta\alpha^{-1})\Tr(\alpha y)$ so $L_\alpha$ and $L_\beta$ are distinct parallel affine lines with $L_\alpha \cap L_\beta = \emptyset$, giving inner product $0$. If $\alpha\beta^{-1} \notin \F_q^\times$, then $\alpha$ and $\beta$ are $\F_q$-linearly independent, so $L_\alpha \cap L_\beta = \{y_0\}$ is a singleton ($x_0 := y_0^{-1} \in \F_{q^2}^\times$). By Lemma~\ref{lem:affine_line}(ii),
+\[
+h_\alpha(x_0)\,h_\beta(x_0)
+\;=\; \bigl((-1)^{(q+1)/2}\bigr)^2\,\chi(\alpha^{-1} x_0)\,\chi(\beta^{-1} x_0)
+\;=\; \chi(\alpha^{-1}\beta^{-1} x_0^2)
+\;=\; \chi(\alpha\beta).
+\]
+This proves~\eqref{eq:gram_nz_entry}.
+
+For~\eqref{eq:T_H_entry}: $(T H_{\mathrm{nz}})_{\alpha,\beta} = \sum_{y \in L_\alpha^0 \cap L_\beta} h_\beta(y^{-1})$. If $\alpha\beta^{-1} \in \F_q^\times$, then $L_\alpha^0$ and $L_\beta$ are parallel and disjoint, giving $0$. If $\alpha\beta^{-1} \notin \F_q^\times$, then $L_\alpha^0 \cap L_\beta = \{y_0\}$ is a singleton ($x_0 := y_0^{-1} \in \F_{q^2}^\times$). Since $\Tr(\alpha y_0) = 0$, we have $\alpha x_0^{-1} + \alpha^q x_0^{-q} = 0$, whence $x_0^{1-q} = -\alpha^{1-q}$. Substituting into Lemma~\ref{lem:affine_line}(ii) gives
+\[
+\beta^{-1} x_0 + 1 \;=\; -\beta^{q-1} x_0^{1-q} \;=\; -\beta^{q-1}(-\alpha^{1-q}) \;=\; (\beta\alpha^{-1})^{q-1}.
+\]
+Applying $\eta_{N_1}$ directly (with no factor of $-1$!) yields
+\[
+h_\beta(x_0) \;=\; \eta_{N_1}\bigl((\beta\alpha^{-1})^{q-1}\bigr) \;=\; \chi(\beta\alpha^{-1}) \;=\; \chi(\alpha\beta),
+\]
+establishing~\eqref{eq:T_H_entry}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:sparse_inverse}]
+\textbf{(a)} Because $L_\alpha$ and $L_\alpha^0$ are disjoint for every $\alpha \in \F_{q^2}^\times$, $H_{\mathrm{nz}}^T$ and $T$ have disjoint supports; thus every entry of $H_{\mathrm{nz}}^T - T$ lies in $\{-1, 0, +1\}$. In each row $\alpha$, $T$ contributes $q - 1$ entries equal to $-1$, while $H_{\mathrm{nz}}^T$ contributes $q$ entries from $N_1 \setminus \{1\}$ (since $\eta_{N_1}$ takes $+1$ on $(q+1)/2$ elements of $N_1$ including $1$, $N_1 \setminus \{1\}$ has $(q-1)/2$ entries $+1$ and $(q+1)/2$ entries $-1$). In total, row $\alpha$ of $H_{\mathrm{nz}}^T - T$ has $\frac{q-1}{2}$ entries $+1$, $\frac{q+1}{2} + (q-1) = \frac{3q-1}{2}$ entries $-1$, and $2q - 1$ nonzeros. Subtracting~\eqref{eq:T_H_entry} from~\eqref{eq:gram_nz_entry} gives $(H_{\mathrm{nz}}^T - T) H_{\mathrm{nz}} = q I_{q^2 - 1}$ immediately, and since both factors are square over $\Q$, left and right inverses coincide: $H_{\mathrm{nz}}(H_{\mathrm{nz}}^T - T) = q I_{q^2 - 1}$.
+
+\textbf{(b)} Since $h_\alpha(0) = f_1(1) = +1$ for all $\alpha \in \F_{q^2}^\times$, adding the $x = 0$ coordinate adds $+1$ to every entry of~\eqref{eq:gram_nz_entry}. Because every element of $\F_q^\times$ is a square in $\F_{q^2}^\times$ ($\F_q^\times \subset S$), any $\alpha \in S$ and $\beta \in N$ automatically satisfy $\alpha\beta^{-1} \notin \F_q^\times$ and $\chi(\alpha\beta) = -1$, so $\langle h_\alpha, h_\beta \rangle = 1 + (-1) = 0$; hence $H_{\sq}^T H_{\nsq} = 0$. To identify the eigenvalue of $f_1$ (and hence of every translate $h_\alpha$, $\alpha \in S$, since $x \mapsto \alpha x - \alpha$ is an automorphism of $P(q^2)$), evaluate $(A f_1)(1)$: by Lemma~\ref{lem:affine_line}(ii) with $\alpha = 1$, $u - 1 \in S$ iff $\chi(u - 1) = +1$, in which case $f_1(u) = h(u - 1) = (-1)^{(q+1)/2}$. When $q \equiv 3 \pmod 4$, $(-1)^{(q+1)/2} = +1$, so the $(q-1)/2$ elements of $N_1 \setminus \{1\}$ with $f_1(u) = +1$ are precisely the neighbors of $1$ in $N_1$, giving $\theta_{\sq} = (q-1)/2$. When $q \equiv 1 \pmod 4$, $(-1)^{(q+1)/2} = -1$, so the $(q+1)/2$ elements of $N_1 \setminus \{1\}$ with $f_1(u) = -1$ are precisely the neighbors of $1$ in $N_1$, giving $\theta_{\sq} = -(q+1)/2$. Multiplying by $\alpha \in N$ swaps $P(q^2)$ with its complement, sending $\theta_{\sq}$ to $\theta_{\nsq} = -1 - \theta_{\sq}$.
+
+\textbf{(c)} If $\operatorname{char}(\K) \neq p$, then $q = p^r$ is invertible in $\K$, so~\eqref{eq:sparse_inv} exhibits an explicit inverse $q^{-1}(H_{\mathrm{nz}}^T - T)$ over $\K$. Conversely, by Theorem~\ref{thm:gram_spectrum}(b) below, $|\det(H_{\mathrm{nz}})| = q^{\binom{q}{2}} = p^{r\binom{q}{2}}$ in $\Z$; hence $\det(H_{\mathrm{nz}}) \equiv 0 \pmod p$, so $H_{\mathrm{nz}}$ is singular over every field of characteristic $p$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_gram_spectrum_and_conditioning.pdf}
+\caption{\textbf{(a)} Exact three-eigenvalue multiplicity distribution of $G_{\sq} = q I_m - B + 2 J_m$ across odd prime powers $q \in [3, 25]$ (Theorem~\ref{thm:gram_spectrum}(b)). \textbf{(b)} Exact $\ell_2$-condition numbers $\kappa_2(H_{\sq}) = q$ ($w_0 = 1$), $\kappa_2(0) = \sqrt{(q^2+1)/2}$ ($w_0 = 0$), and $\kappa_2(Q_{\sq}) = 1$ via closed-form L\"owdin orthonormalization, highlighting the purely rational odd-square instances $q = r^2 \in \{9, 25, \dots\}$ (Theorem~\ref{thm:dual_lowdin}(b)--(c)).}
+\label{fig:gram_cond}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gram_spectrum}]
+\textbf{(a)} Because $\F_q^\times \subset S$, the vector $s_\alpha = \chi(\alpha)$ is constant on every coset of $\F_q^\times$, so $s_\alpha s_\beta = +1$ whenever $\alpha\beta^{-1} \in \F_q^\times$. Thus $\mathbf{1}_{\{\alpha\beta^{-1} \notin \F_q^\times\}}\chi(\alpha\beta) = s_\alpha s_\beta - \widetilde{B}_{\alpha,\beta}$, turning~\eqref{eq:gram_nz_entry} into $G_{\mathrm{nz}} = q I_{q^2-1} - \widetilde{B} + s s^T$. Restricting to $\alpha, \beta \in S$ (where $s_\alpha s_\beta = +1$) and adding $+1$ from $x = 0$ yields $G_{\sq} = q I_m - B + 2 J_m$, and identically $G_{\nsq} = q I_m - B + 2 J_m$ on $N$ (where $s_\alpha s_\beta = (-1)(-1) = +1$).
+
+\textbf{(b)} In $\R^{q^2-1}$, the commuting symmetric matrices $I_{q^2-1}$, $\widetilde{B} \cong I_{q+1} \otimes J_{q-1}$, and $s s^T$ share three orthogonal eigenspaces:
+\begin{itemize}
+\item $\mathrm{span}(s)$ (dim $1$): $\widetilde{B} s = (q-1)s$ and $(s s^T)s = (q^2-1)s$, giving $\lambda = q - (q-1) + (q^2-1) = q^2$;
+\item $\{v \text{ constant on }\F_q^\times\text{-cosets},\, s^T v = 0\}$ (dim $(q+1) - 1 = q$): $\widetilde{B} v = (q-1)v$ and $(s s^T)v = 0$, giving $\lambda = q - (q-1) = 1$;
+\item $\{v \text{ zero-sum on each }\F_q^\times\text{-coset}\}$ (dim $(q+1)(q-2) = q^2 - q - 2$): $\widetilde{B} v = (s s^T)v = 0$, giving $\lambda = q$.
+\end{itemize}
+Hence $\det(G_{\mathrm{nz}}) = 1^q \cdot q^{q^2 - q - 2} \cdot q^2 = q^{q(q-1)}$, so $|\det(H_{\mathrm{nz}})| = \sqrt{\det(G_{\mathrm{nz}})} = q^{\binom{q}{2}}$ and $\kappa_2(H_{\mathrm{nz}}) = \sqrt{q^2 / 1} = q$. Identically, on $\R^m$ with $B \cong I_{(q+1)/2} \otimes J_{q-1}$ and $J_m$: $\mathrm{span}(\mathbf{1}_m)$ (dim $1$) has $\lambda = q - (q-1) + 2m = q^2$; coset-constant vectors orthogonal to $\mathbf{1}_m$ (dim $(q+1)/2 - 1 = (q-1)/2$) have $\lambda = 1$; and coset-zero-sum vectors (dim $\frac{q+1}{2}(q-2) = \frac{q^2-q-2}{2}$) have $\lambda = q$. Thus $\det(G_{\sq}) = q^{(q^2-q-2)/2} \cdot q^2 = q^{(q^2-q+2)/2}$ and $\kappa_2(H_{\sq}) = \sqrt{q^2/1} = q$.
+
+\textbf{(c)} Since $H_{\mathrm{nz}}$ is a multiplicative group-circulant on $\F_{q^2}^\times$, $G_{\mathrm{nz}} = H_{\mathrm{nz}}^T H_{\mathrm{nz}}$ is diagonalized by the multiplicative characters $\psi \in \widehat{\F_{q^2}^\times}$, with eigenvalue $|\widehat{h}(\psi)|^2$ on eigenvector $\psi$. Matching $\psi$ against the three eigenspaces of $G_{\mathrm{nz}}$ in~(b): $\psi = \chi$ spans $\mathrm{span}(s)$ (eigenvalue $q^2$, and by Lemma~\ref{lem:affine_line}(ii), $\widehat{h}(\chi) = \sum_{x \in \supp(h)\setminus\{0\}} (-1)^{(q+1)/2}\chi(x)^2 = (-1)^{(q+1)/2} q$); the $q$ characters $\psi \neq \chi$ trivial on $\F_q^\times$ are constant on $\F_q^\times$-cosets and orthogonal to $\chi$ (eigenvalue $1$); and the remaining $q^2 - q - 2$ characters nontrivial on $\F_q^\times$ sum to zero on every $\F_q^\times$-coset (eigenvalue $q$).
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:dual_lowdin}: Dual Basis and Rational L\"owdin Orthonormalization}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_multiplicative_fourier_spectrum.pdf}
+\caption{\textbf{(a)} Exact multiplicative Fourier magnitudes $|\widehat{h}(\psi_k)| \in \{1, \sqrt{7}, 7\}$ across all $48$ characters of $\F_{49}^\times$ ($q = 7$; Theorem~\ref{thm:gram_spectrum}(c)). \textbf{(b)} Exact modular rank of $H_{\mathrm{nz}}$ over $\F_\ell$ ($\ell \in \{2, 3, 5, 7, 11\}$) on $P(9)$ ($p=3$, rank drops $8 \to 5$ uniquely at $\F_3$) and $P(25)$ ($p=5$, rank drops $24 \to 14$ uniquely at $\F_5$), confirming Theorem~\ref{thm:sparse_inverse}(c).}
+\label{fig:fourier_mod}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:dual_lowdin}]
+\textbf{(a)} Using the Bose--Mesner multiplication rules $B^2 = (q-1)B$, $BJ = JB = (q-1)J$, and $J^2 = mJ$ (with $2m = q^2 - 1$), compute directly:
+\begin{align*}
+(q I_m - B + 2 J_m)(q I_m + q B - 2 J_m)
+&= q^2 I_m + \bigl(q^2 - q - q(q-1)\bigr) B \\
+&\quad + \bigl(-2q + 2q + 2(q-1) + 2q(q-1) - 4m\bigr) J_m \\
+&= q^2 I_m + 0\cdot B + \bigl(2(q^2 - 1) - 2(q^2 - 1)\bigr) J_m \;=\; q^2 I_m,
+\end{align*}
+and identically $(q I - \widetilde{B} + s s^T)(q I + q \widetilde{B} - s s^T) = q^2 I_{q^2-1}$. For any $f = H_{\sq} c \in E_{\theta_{\sq}}$, multiplying on the left by $G_{\sq}^{-1} H_{\sq}^T$ gives $c = G_{\sq}^{-1} H_{\sq}^T f$, yielding the stated $O(1)$ expansion formula. To establish the exact $3$-valued structure of the dual basis $D_{\sq} = H_{\sq} G_{\sq}^{-1}$, fix $\alpha \in S$ and define $v_\alpha \in \R^{q^2}$ directly by
+\[
+v_\alpha(0) \;:=\; 1, \qquad
+v_\alpha(x) \;:=\; q\bigl(h_\alpha(x) - T_{\alpha, x}\bigr) + 1 \;\in\; \{-(q-1),\; 1,\; q+1\} \quad (x \in \F_{q^2}^\times).
+\]
+For every $\beta \in \F_{q^2}^\times$, note that $\sum_{x \in \F_{q^2}^\times} h_\beta(x) = \sum_{u \in N_1 \setminus \{1\}} \eta_{N_1}(u) = -\eta_{N_1}(1) = -1$. Combining this with the sparse ternary inversion identity~\eqref{eq:sparse_inv} yields
+\[
+\langle h_\beta, v_\alpha \rangle \;=\; 1 + q\underbrace{\sum_{x \in \F_{q^2}^\times} \bigl(h_\alpha(x) - T_{\alpha,x}\bigr) h_\beta(x)}_{=\, q\,\delta_{\alpha,\beta}} + \underbrace{\sum_{x \in \F_{q^2}^\times} h_\beta(x)}_{=\, -1} \;=\; q^2 \delta_{\alpha, \beta}.
+\]
+In particular, $\langle h_\beta, v_\alpha \rangle = q^2 \delta_{\alpha, \beta}$ for every $\beta \in S$ and $\langle h_\beta, v_\alpha \rangle = 0$ for every $\beta \in N$. Moreover, by Theorem~\ref{thm:sparse_inverse}(a), $\sum_{x \in \F_{q^2}} v_\alpha(x) = 1 + q\bigl(\frac{q-1}{2} - \frac{3q-1}{2}\bigr) + (q^2 - 1) = q^2 - q^2 = 0$, so $v_\alpha \perp \mathbf{1}_{q^2}$ and $v_\alpha \perp E_{\theta_{\nsq}}$. Since $\R^{q^2} = \mathrm{span}(\mathbf{1}_{q^2}) \oplus E_{\theta_{\sq}} \oplus E_{\theta_{\nsq}}$, it follows that $v_\alpha \in E_{\theta_{\sq}}$. By uniqueness of the biorthogonal dual basis in $E_{\theta_{\sq}}$, we conclude $q^2 (D_{\sq})_{\cdot, \alpha} = v_\alpha$ identically!
+
+\textbf{(b)} In the orthogonal idempotent basis $E_{q^2} = \frac{1}{m} J_m$, $E_1 = \frac{1}{q-1} B - \frac{1}{m} J_m$, $E_q = I_m - \frac{1}{q-1} B$ of $G_{\sq} = q^2 E_{q^2} + 1 \cdot E_1 + q E_q$, the unique positive-definite inverse square root is
+\begin{align*}
+G_{\sq}^{-1/2}
+&= \frac{1}{q} E_{q^2} + 1 \cdot E_1 + \frac{1}{\sqrt{q}} E_q \\
+&= \frac{1}{\sqrt{q}} I_m + \frac{1 - 1/\sqrt{q}}{q - 1} B + \left(\frac{1}{q} - 1\right)\frac{1}{m} J_m
+\;=\; \frac{1}{\sqrt{q}} I_m + \frac{1 - 1/\sqrt{q}}{q - 1} B - \frac{2}{q(q + 1)} J_m,
+\end{align*}
+using $\frac{1 - q}{q m} = \frac{2(1 - q)}{q(q^2 - 1)} = -\frac{2}{q(q+1)}$. Setting $Q_{\sq} := H_{\sq} G_{\sq}^{-1/2}$ yields $Q_{\sq}^T Q_{\sq} = G_{\sq}^{-1/2} G_{\sq} G_{\sq}^{-1/2} = I_m$. When $q = r^2$ ($r$ an odd prime power), $\sqrt{q} = r \in \Z$ and $\frac{1 - 1/r}{r^2 - 1} = \frac{1}{r(r+1)} \in \Q$, so every entry of $G_{r^2}^{-1/2}$ and $Q_{\sq}$ is rational!
+
+\textbf{(c)} With origin weight $w_0 \ge 0$, the weighted Gram matrix is $G_{\sq}(w_0) = q I_m - B + (1 + w_0^2) J_m$. On the same three orthogonal subspaces of Theorem~\ref{thm:gram_spectrum}(b), its eigenvalues are $1$ (multiplicity $(q-1)/2$, independent of $w_0$), $q$ (multiplicity $(q^2-q-2)/2$), and $1 + (1 + w_0^2)m$ (multiplicity $1$). Hence $\kappa_2(w_0) = \sqrt{1 + (1 + w_0^2)(q^2-1)/2}$, which is strictly increasing in $w_0 \ge 0$ and uniquely minimized at $w_0 = 0$.
+\end{proof}
+
+\section{Constructive Lean 4.36.0 and Zero-Float Exact-$\Q$ Verification}\label{sec:verification}
+
+\begin{table}[t]
+\centering
+\caption{Zero-float exact verification across prime and prime-power square-order Paley graphs $P(q^2)$ ($q \in \{3, 5, 7, 9, 11, 13\}$), including modular ranks and purely rational L\"owdin orthonormalization on $\F_{81}$ ($q = 9$).}
+\label{tab:verify}
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+$q$ & $n$ & $m$ & $(\theta_{\sq}, \theta_{\nsq})$ & $\mathrm{nnz}$ & $\spec(G_{\sq})$ & $\kappa_2$ & $\log_q|\det|$ & Extra Certificate \\
+\midrule
+$3$ & $9$ & $4$ & $(1, -2)$ & $5$ & $\{1^{(1)}, 3^{(2)}, 9^{(1)}\}$ & $3$ & $3$ & Lean \texttt{thm4}; $\rank_{\F_3}=5$ \\
+$5$ & $25$ & $12$ & $(-3, 2)$ & $9$ & $\{1^{(2)}, 5^{(9)}, 25^{(1)}\}$ & $5$ & $10$ & Lean \texttt{thm5}; $\rank_{\F_5}=14$ \\
+$7$ & $49$ & $24$ & $(3, -4)$ & $13$ & $\{1^{(3)}, 7^{(20)}, 49^{(1)}\}$ & $7$ & $21$ & Full $48\times 48$ $(H^T-T)H=7I$ \\
+$9$ & $81$ & $40$ & $(-5, 4)$ & $17$ & $\{1^{(4)}, 9^{(35)}, 81^{(1)}\}$ & $9$ & $36$ & Rational L\"owdin $Q_{\sq}^T Q_{\sq}=I_{40}$ \\
+$11$ & $121$ & $60$ & $(5, -6)$ & $21$ & $\{1^{(5)}, 11^{(54)}, 121^{(1)}\}$ & $11$ & $55$ & Exact $3$-valued dual $D_{\sq}$ \\
+$13$ & $169$ & $84$ & $(-7, 6)$ & $25$ & $\{1^{(6)}, 13^{(77)}, 169^{(1)}\}$ & $13$ & $78$ & Exact $3$-valued dual $D_{\sq}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All universal parametric algebraic identities and concrete finite-field certificates are machine-verified by two independent strictly constructive artifacts:
+\begin{enumerate}
+\item \textbf{Standalone Constructive Lean 4.36.0 (\nolinkurl{PaleyFourierBasisInversionCore.lean}):} Compiles under \nolinkurl{lean -DwarningAsError=true} with zero Mathlib imports, zero \texttt{sorryAx}, zero \texttt{Classical.choice}, and zero \texttt{Lean.ofReduceBool} (audited via \texttt{\#print axioms} on all six theorems). Theorems \texttt{thm1} and \texttt{thm2} prove the universal parametric Bose--Mesner inverses and cubic minimal polynomials for $G_{\sq}$ (all odd $q = 2t+1$) and $G_{\mathrm{nz}}$ (all $q \in \Z$); \texttt{thm3} proves the universal zero-denominator rational L\"owdin square-root identity $G_{r^2} S_r^2 = L^2 I$ for ALL odd squares $q = r^2$; \texttt{thm4} and \texttt{thm5} verify the exact sparse ternary inverses, disjoint supports, Gram matrices, orthogonality, and Paley eigenspaces on $P(9)$ ($q \equiv 3 \pmod 4$) and $P(25)$ ($q \equiv 1 \pmod 4$); and \texttt{thm6} proves the universal multiplicity, trace, and determinant-exponent identities.
+\item \textbf{Zero-Float Exact Rational Python (\nolinkurl{verify_paley_fourier_basis_inversion.py}):} Passes an AST self-audit with \texttt{AST\_FLOATS=0} and \texttt{AST\_DIVS=0}. Suite~1 verifies all identities of Theorems~\ref{thm:sparse_inverse}--\ref{thm:dual_lowdin} across $P(9), P(25), P(49), P(81), P(121), P(169)$, including exact $\F_{81} = \F_3[x]/(x^4 + x + 2)$ arithmetic and exact rational L\"owdin orthonormality $Q_{\sq}^T Q_{\sq} = I_{40}$ over $\Q$ (via Python \texttt{Fraction}). Suite~2 verifies exact modular ranks over $\F_\ell$ ($\ell \in \{2, 3, 5, 7, 11\}$) on $P(9)$ ($\rank_{\F_3} = 5 < 8$) and $P(25)$ ($\rank_{\F_5} = 14 < 24$).
+\end{enumerate}
+
+\section{Discussion and Open Problems}
+
+The sparse ternary identity $(H_{\mathrm{nz}}^T - T) H_{\mathrm{nz}} = q I_{q^2-1}$ reveals that De Bruyn et al.'s optimal-eigenfunction basis of $P(q^2)$ is governed not by mysterious multiplicative Gauss sums, but by elementary affine-line incidence geometry in $\F_q^2$. Two concrete open problems arise naturally:
+\begin{enumerate}
+\item \textbf{Exact $p$-rank of $H_{\mathrm{nz}}$ in characteristic $p$:} Our exact modular audit finds $\rank_{\F_3}(H_{\mathrm{nz}}) = 5$ on $P(9)$ (nullity $3$) and $\rank_{\F_5}(H_{\mathrm{nz}}) = 14$ on $P(25)$ (nullity $10$), both agreeing with $\frac{q^2 + q - 2}{2}$ (nullity $\binom{q}{2}$). Determining whether $\rank_{\F_p}(H_{\mathrm{nz}}) = \frac{q^2 + q - 2}{2}$ holds for every odd prime $p$ (and determining the exact $p$-rank for proper odd prime powers $q = p^r$, $r \ge 2$) remains an intriguing open problem.
+\item \textbf{Extension to generalized Paley and Peisert graphs:} Do multiplicative translates of shifted norm-subgroup eigenfunctions in cubic- or higher-order Paley graphs $P(q^k)$ ($k \ge 3$) admit analogous sparse hyperplane-indicator inverses $(H^T - T) H = c I$ and low-dimensional Bose--Mesner Gram algebras?
+\end{enumerate}
+
+\section*{Declaration and Data Availability}
+
+This manuscript was prepared by Lluis Eriksson using Google Antigravity autonomous research tooling under the \texttt{AIRR-FOUNDER-1.0} protocol. All proofs, the standalone Lean 4.36.0 file (\nolinkurl{PaleyFourierBasisInversionCore.lean}), the zero-float verification script (\nolinkurl{verify_paley_fourier_basis_inversion.py}), and exact JSON results (\nolinkurl{f70_exact_verification.json}) are deposited publicly in AIRR.SCIENCE record \texttt{ARR-2026-2CJ7TX3JG69BDSTV} under CC-BY-4.0 (manuscript), CC0-1.0 (data), and MIT (code) licenses.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
