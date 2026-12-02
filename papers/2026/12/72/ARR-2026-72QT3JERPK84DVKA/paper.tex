@@ -1,0 +1,651 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{placeins}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\orb}{\operatorname{orb}}
+\newcommand{\HS}{\mathrm{HS}}
+
+\title[Zero-IMS Schur Patch Bounds, Polar Parallelogram Law, and $D_4$ $N_{\mathrm{tri}}$ Law]{%
+Exact Schur-Complement Zero-IMS Overlapping-Patch Spectral Bounds and
+Zero-Slack Converse, the All-$\mathrm{SU}(N)$ Polar-Averaging Parallelogram
+Law, and the Exact $4\mathrm{D}$ $D_4$ Radial-Tree Triangle-Depth Law}
+
+\author{Lluis Eriksson}
+\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}.}
+
+\date{December 2, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We prove three analytical theorems targeting small-field coercivity,
+block-spin holonomy fluctuation bounds, and local spanning-tree gauge control in
+four-dimensional lattice Yang--Mills theory.
+First (Theorem~\ref{thm:schur-zeroims}), for any translation-invariant Hermitian
+operator $H = \sum_{c \in \Lambda_c} H_{P_c}^{(w)}$ decomposed over congruent
+overlapping patches $P_c = C_c \sqcup B_c$ using orbit-normalized nonnegative term
+weights (producing an exact decomposition with zero IMS commutator error), we prove
+that for every diagonal boundary shift $\Delta_B$ satisfying $A_{BB} + \Delta_B \succ 0$,
+a single finite core-cell Schur complement yields the volume-uniform infinite-lattice
+spectral lower bound
+$\lambda_{\min}(H) \ge \lambda_{\min}\bigl(S(\Delta_B) - \diag_{f \in C_0}(\sum_{e \in B_0:\,\orb(e)=f}\delta_e)\bigr)$.
+On staggered two-site chains with strictly positive ground state $v = (v_a, v_b)^\top$,
+we prove an exact zero-slack converse: choosing $\delta_* = J_2(v_b/v_a - 1)$ recovers
+$100\%$ of the exact infinite-volume gap from a single $1$-cell patch ($6 - \sqrt{13}$
+vs.\ naive Neumann $5 - 2\sqrt{2}$, a $+10.26\%$ gain; and $9 - 4\sqrt{2}$ vs.\
+$7 - 2\sqrt{5}$, a $+32.25\%$ gain).
+Second (Theorem~\ref{thm:polar}), for any $M \ge 2$ unitary matrices
+$U_1,\dots,U_M \in \mathrm{U}(N)$ (in particular $\mathrm{SU}(N)$) with sum
+$S = \sum_{a=1}^M U_a = W|S|$ ($W \in \mathrm{U}(N)$) and relative holonomies
+$M_a := U_a W^\dagger$, we prove the exact Polar-Averaging Parallelogram Identity
+$\sum_{a=1}^M \|M_a - I_N\|_{\HS}^2 \equiv 2\bigl(MN - \Tr(|S|)\bigr)$ (specializing
+on $\mathrm{SU}(2) \cong S^3(1)$ to $\sum_{a=1}^M \|M_a - I\|_2^2 \equiv 2(M - r)$),
+establishing an exact $(M-1)$-fold small-angle improvement over naive
+$M \max_a \|M_a - I\|_2^2$ bounds ($3\times$ for $M=4$ OS-RP spatial, $5\times$ for
+$M=6$ $4\mathrm{D}$ $D_4$, $7\times$ for $M=8$ $4\mathrm{D}$ $\Z^4$) and closed-form
+finite-angle gains $R_{\mathrm{orth}}(M) = M(1 - 1/r)/(M - r)$ at $\theta = \pi/2$.
+Third (Theorem~\ref{thm:ntri}), for every radial spanning tree on the $4\mathrm{D}$
+$D_4$ Euclidean balls $B_{\sqrt{2}}(0)$ ($25$ sites, $120$ edges) and $B_2(0)$
+($49$ sites, $264$ edges), we prove that the Bellman--Ford triangle-closing depth
+$N_{\mathrm{tri}}(e)$ has an invariant, parent-independent distribution:
+$\{0:24,\, 1:96\}$ (mean $4/5$) on $B_{\sqrt{2}}(0)$, and
+$\{0:48,\, 1:96,\, 2:96,\, 3:0,\, 4:24\}$ on $B_2(0)$ (mean $16/11$ over all edges,
+$16/9$ over off-tree edges, exact octahedral gap at depth~$3$, max depth~$4$).
+All $24$ quantitative entries across Tables~1--3 are certified by a zero-float
+exact rational and $140$-digit interval certifier, cross-checked by four
+\texttt{pytest} tests and a zero-axiom Lean~4.36.0 kernel certificate.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+In Balaban's multi-scale renormalization-group (RG) framework for four-dimensional
+pure lattice Yang--Mills theory \cite{Wilson1974,Balaban1984,Balaban1985,Balaban1989},
+volume-uniform lower bounds on covariant fluctuation Hessians require three distinct
+local-to-global control tools:
+(i)~decomposing an infinite-volume operator into finite patches without losing excessive
+positivity to Ismagilov--Morgan--Sigal (IMS) localization commutators
+\cite{CyconFroeseKirschSimon1987},
+(ii)~bounding the squared fluctuation of $M$-path block-spin parallel-transport
+averages around their polar unitary factor in $\mathrm{SU}(N)$, and
+(iii)~bounding the number of elementary plaquettes $N_{\mathrm{tri}}(e)$ needed to
+express every off-tree link in local spanning-tree axial gauge on a finite Euclidean
+ball of $4\mathrm{D}$ $D_4$ \cite{ConwaySloane1999}.
+
+Section~\ref{sec:schur} introduces a zero-IMS Schur-complement overlapping-patch
+theorem together with an exact zero-slack converse on staggered two-site chains.
+Section~\ref{sec:polar} proves the all-$\mathrm{SU}(N)$ Polar-Averaging Parallelogram
+Identity and its sharp $(M-1)$-fold outlier gain. Section~\ref{sec:ntri} proves the
+exact parent-independent radial-tree triangle-depth law on $B_{\sqrt{2}}(0)$ and
+$B_2(0) \subset D_4$. Section~\ref{sec:verif} records the three-tier verification
+protocol and explicit scope (Remark~\ref{rem:scope}).
+
+\section{Schur-Complement Zero-IMS Overlapping-Patch Theorem and Zero-Slack Converse}
+\label{sec:schur}
+
+Let $\Lambda$ be a finite periodic or infinite lattice with translation group
+$\Lambda_c$ and fundamental core cell $C_0$ carrying $m_C$ scalar (or vector-block)
+degrees of freedom. Suppose a translation-invariant Hermitian operator $H$ on
+$\ell^2(\Lambda)$ is written as an exact sum of congruent finite-patch operators
+\begin{equation}
+  \label{eq:zero-ims-sum}
+  H \;=\; \sum_{c \in \Lambda_c} H_{P_c}^{(w)},
+\end{equation}
+where each patch operator $H_{P_c}^{(w)} = \Pi_c^\dagger H_{P_0}^{(w)} \Pi_c$ is
+the pullback from a formal reference patch $P_0 = C_0 \sqcup B_0$ (with disjoint
+core $C_0$ of scalar dimension $m_C$ and outer boundary $B_0$; so
+\eqref{eq:zero-ims-sum} holds even on minimal periodic lattices where $C_c$ and
+$B_c$ overlap modulo the period) obtained by assigning nonnegative orbit-normalized
+weights $\sum_{t' \in \orb(t) \cap P_0} w_{t'} = 1$ to complete local interaction
+terms $t$ (incurring \emph{zero} IMS commutator error).
+For each boundary index $e \in B_0$, let $\orb(e) \in C_0$ denote its unique
+$\Lambda_c$-equivalent core index. Partition the Hermitian patch operator
+$H_{P_0}^{(w)}$ on $C_0 \sqcup B_0$ as
+\begin{equation}
+  \label{eq:patch-block}
+  H_{P_0}^{(w)} = \begin{pmatrix} A_{CC} & A_{CB} \\ A_{BC} & A_{BB} \end{pmatrix},
+  \qquad A_{CC} = A_{CC}^\dagger,\quad A_{BB} = A_{BB}^\dagger,\quad A_{BC} = A_{CB}^\dagger.
+\end{equation}
+
+\begin{theorem}[Schur-Complement Zero-IMS Patch Lower Bound and Zero-Slack Converse]
+  \label{thm:schur-zeroims}
+  \leavevmode
+  \begin{enumerate}
+    \item[\textnormal{(a)}] \emph{One-shot volume-uniform Schur lower bound.}
+      For any real diagonal boundary shift $\Delta_B = \diag(\delta_e : e \in B_0)$
+      such that $A_{BB} + \Delta_B \succ 0$, define the $m_C \times m_C$ Schur
+      complement $S(\Delta_B) := A_{CC} - A_{CB}(A_{BB} + \Delta_B)^{-1} A_{BC}$.
+      Then on $P_0$,
+      \begin{equation}
+        \label{eq:patch-loewner}
+        H_{P_0}^{(w)} \;\succeq\; \operatorname{block\_diag}\bigl(S(\Delta_B),\, -\Delta_B\bigr),
+      \end{equation}
+      and summing over $c \in \Lambda_c$ yields the exact volume-uniform lower bound
+      \begin{equation}
+        \label{eq:global-schur-lb}
+        \lambda_{\min}(H)
+        \;\ge\;
+        \lambda_{\min}\!\left(
+          S(\Delta_B) - \diag_{f \in C_0}\!\Bigl(\sum_{e \in B_0:\,\orb(e)=f} \delta_e\Bigr)
+        \right)
+        \qquad (\forall\, |\Lambda| \le \infty).
+      \end{equation}
+    \item[\textnormal{(b)}] \emph{Exact zero-slack converse on staggered two-site chains.}
+      Consider the $2$-site periodic/infinite staggered chain ($m_C = 2$,
+      $C_c = \{a_c, b_c\}$) with $\mu_a, \mu_b, J_1, J_2 > 0$:
+      \begin{equation}
+        \label{eq:staggered-H}
+        \langle \psi, H \psi \rangle
+        = \sum_{c} \Bigl[
+            \mu_a |\psi_{a_c}|^2 + \mu_b |\psi_{b_c}|^2
+            + J_1 |\psi_{a_c} - \psi_{b_c}|^2
+            + J_2 |\psi_{b_c} - \psi_{a_{c+1}}|^2
+          \Bigr],
+      \end{equation}
+      decomposed without IMS error into $1$-cell patches $P_c = \{a_c, b_c\} \sqcup \{a_{c+1}\}$
+      with $A_{CC} = \bigl(\begin{smallmatrix} \mu_a + J_1 & -J_1 \\ -J_1 & \mu_b + J_1 + J_2 \end{smallmatrix}\bigr)$,
+      $A_{CB} = (0, -J_2)^\top$, and $A_{BB} = (J_2)$.
+      Let $\lambda_* := \lambda_{\min}(H(0))$ and $v = (v_a, v_b)^\top > 0$ be the
+      Perron--Frobenius ground eigenvalue and eigenvector of the $k=0$ Bloch matrix
+      $H(0) = \bigl(\begin{smallmatrix} \mu_a + J_1 + J_2 & -(J_1 + J_2) \\ -(J_1 + J_2) & \mu_b + J_1 + J_2 \end{smallmatrix}\bigr)$.
+      Then $\lambda_{\min}(H) = \lambda_*$, and choosing the exact boundary shift
+      $\delta_* := J_2(v_b/v_a - 1)$ satisfies $A_{BB} + \delta_* = J_2(v_b/v_a) > 0$
+      and achieves \emph{exact zero slack} in \eqref{eq:global-schur-lb}:
+      \begin{equation}
+        \label{eq:zero-slack}
+        \lambda_{\min}\bigl(S(\delta_*) - \diag(\delta_*, 0)\bigr) \;\equiv\; \lambda_* \;=\; \lambda_{\min}(H).
+      \end{equation}
+      In contrast, naive Neumann decoupling ($\delta = 0$) incurs strictly positive
+      slack whenever $\mu_a \ne \mu_b$: e.g., at $(\mu_a,\mu_b,J_1,J_2) = (1,5,2,1)$,
+      $\lambda_* = 6 - \sqrt{13}$ beats naive Neumann $5 - 2\sqrt{2}$ by $+10.26\%$
+      ($\delta_* = (\sqrt{13}-5)/3$), and at $(1,9,2,2)$, $\lambda_* = 9 - 4\sqrt{2}$
+      beats naive Neumann $7 - 2\sqrt{5}$ by $+32.25\%$ (Table~\ref{tab:t1}).
+  \end{enumerate}
+\end{theorem}
+
+\begin{proof}
+  \emph{Part (a).} Since $A_{BB} + \Delta_B \succ 0$, let $R := (A_{BB} + \Delta_B)^{1/2}$.
+  Direct block multiplication \cite{HornJohnson2013} gives
+  \[
+    H_{P_0}^{(w)} - \operatorname{block\_diag}\bigl(S(\Delta_B),\, -\Delta_B\bigr)
+    = \begin{pmatrix} A_{CB} R^{-1} \\ R \end{pmatrix}
+      \begin{pmatrix} R^{-1} A_{BC} & R \end{pmatrix}
+    \;\succeq\; 0,
+  \]
+  proving \eqref{eq:patch-loewner}. Because $H$ is a translation-invariant sum of
+  congruent finite-range patch operators, $H$ is a bounded self-adjoint operator on
+  $\ell^2(\Lambda)$ with $\lambda_{\min}(H) := \inf \sigma(H)$. For any finitely
+  supported vector $\psi$ (when $|\Lambda| = \infty$) or any vector
+  $\psi \in \ell^2(\Lambda)$ (when $|\Lambda| < \infty$), substituting
+  \eqref{eq:patch-loewner} into \eqref{eq:zero-ims-sum} yields
+  \[
+    \langle \psi, H \psi \rangle
+    \;\ge\; \sum_{c \in \Lambda_c} \Bigl(
+      \langle \psi_{C_c}, S(\Delta_B)\psi_{C_c} \rangle
+      - \sum_{e \in B_c} \delta_e |\psi_e|^2
+    \Bigr).
+  \]
+  By $\Lambda_c$-translation invariance, each core index $f \in C_c$ receives exactly
+  the sum $-\sum_{e \in B_0:\,\orb(e)=f} \delta_e$ from neighboring patches whose
+  boundaries cover $f$. Regrouping cell by cell produces a block-diagonal operator
+  whose blocks are all identical to
+  $M(\Delta_B) := S(\Delta_B) - \diag_{f \in C_0}(\sum_{e \in B_0:\,\orb(e)=f}\delta_e)$,
+  establishing \eqref{eq:global-schur-lb} by density of finitely supported vectors
+  in $\ell^2(\Lambda)$.
+
+  \emph{Part (b).} The Bloch fiber at momentum $k \in [-\pi, \pi)$ is
+  $H(k) = \bigl(\begin{smallmatrix} \mu_a + J_1 + J_2 & -(J_1 + J_2 e^{-ik}) \\ -(J_1 + J_2 e^{ik}) & \mu_b + J_1 + J_2 \end{smallmatrix}\bigr)$.
+  Since $|J_1 + J_2 e^{ik}| \le J_1 + J_2$ with equality at $k = 0$ and the trace is
+  independent of $k$, the smaller eigenvalue is minimized uniquely at $k = 0$, so
+  $\lambda_{\min}(H) = \lambda_*$. Because $H(0)$ has strictly negative off-diagonal
+  entries $-(J_1 + J_2) < 0$, its ground eigenvector $v = (v_a, v_b)^\top$ has
+  strictly positive entries. Setting $\delta_* := J_2(v_b/v_a - 1)$ gives
+  $J_2 + \delta_* = J_2(v_b/v_a) > 0$, and the shifted core matrix is
+  \[
+    M(\delta_*) := S(\delta_*) - \diag(\delta_*, 0)
+    = \begin{pmatrix} \mu_a + J_1 - \delta_* & -J_1 \\ -J_1 & \mu_b + J_1 + J_2 - \frac{J_2^2}{J_2 + \delta_*} \end{pmatrix}.
+  \]
+  Multiplying $M(\delta_*) v$ explicitly gives:
+  \begin{align*}
+    (M(\delta_*) v)_a &= (\mu_a + J_1 + J_2 - J_2 v_b/v_a) v_a - J_1 v_b
+                       = (\mu_a + J_1 + J_2) v_a - (J_1 + J_2) v_b = \lambda_* v_a, \\
+    (M(\delta_*) v)_b &= -J_1 v_a + \bigl(\mu_b + J_1 + J_2 - J_2 v_a/v_b\bigr) v_b
+                       = -(J_1 + J_2) v_a + (\mu_b + J_1 + J_2) v_b = \lambda_* v_b.
+  \end{align*}
+  Since $M(\delta_*)$ has strictly negative off-diagonal entries $-J_1 < 0$ and
+  strictly positive eigenvector $v > 0$, Perron--Frobenius guarantees that $\lambda_*$
+  is the minimum eigenvalue of $M(\delta_*)$, proving \eqref{eq:zero-slack}.
+  For naive Neumann decoupling ($\delta = 0$), direct subtraction yields
+  $M(0) = S(0) = H(0) - J_2 \bigl(\begin{smallmatrix} 1 & -1 \\ -1 & 1 \end{smallmatrix}\bigr)$,
+  so testing on the ground eigenvector $v = (v_a, v_b)^\top > 0$ of $H(0)$ gives
+  $\lambda_{\min}(M(0)) \le \langle v, M(0) v \rangle / \|v\|^2 = \lambda_* - J_2 (v_a - v_b)^2 / (v_a^2 + v_b^2)$.
+  Since $H(0)(1, 1)^\top = (\mu_a, \mu_b)^\top$, $v_a = v_b$ holds if and only if
+  $\mu_a = \mu_b$; thus whenever $\mu_a \ne \mu_b$ (with $J_2 > 0$), $v_a \ne v_b$ and
+  $\lambda_{\min}(M(0)) < \lambda_*$ incurs strictly positive slack.
+  Direct evaluation at $(1,5,2,1)$ and $(1,9,2,2)$ certifies Table~\ref{tab:t1}.
+\end{proof}
+
+\section{All-$\mathrm{SU}(N)$ Polar-Averaging Parallelogram Law and Outlier Gains}
+\label{sec:polar}
+
+In Balaban block-spin averaging \cite{Balaban1985}, $M$ parallel-transport paths
+$U_1,\dots,U_M \in \mathrm{U}(N)$ (in particular $\mathrm{SU}(N)$) are averaged by
+forming their matrix sum $S := \sum_{a=1}^M U_a$ and projecting $S$ onto its unitary
+polar factor $W \in \mathrm{U}(N)$ via the polar decomposition $S = W|S|$, where
+$|S| := (S^\dagger S)^{1/2} \succeq 0$ \cite{Bhatia1997}. Let
+$M_a := U_a W^\dagger \in \mathrm{U}(N)$ denote the relative holonomy of path $a$
+around the polar average. On $\mathrm{SU}(2) \cong S^3(1)$ (identifying
+$U = q_0 I + i\mathbf{q}\cdot\boldsymbol{\sigma}$ with unit quaternion
+$q \in S^3(1) \subset \R^4$), $S = r W$ with $r := \|\sum_{a=1}^M q_a\|_2$,
+$\Tr(|S|) = 2r$, and $\|M_a - I_2\|_{\HS}^2 = 2\|M_a - I\|_2^2$.
+
+\begin{theorem}[All-$\mathrm{SU}(N)$ Polar-Averaging Parallelogram Law and Outlier Gains]
+  \label{thm:polar}
+  \leavevmode
+  \begin{enumerate}
+    \item[\textnormal{(a)}] \emph{Exact Polar-Averaging Parallelogram Identity.}
+      Let $U_1,\dots,U_M \in \mathrm{U}(N)$ ($M \ge 2$) have polar decomposition
+      $S = \sum_{a=1}^M U_a = W|S|$ ($W \in \mathrm{U}(N)$) and relative holonomies
+      $M_a := U_a W^\dagger$. Then
+      \begin{align}
+        \label{eq:polar-par}
+        \sum_{a=1}^M \|M_a - I_N\|_{\HS}^2 &\equiv 2\bigl(M N - \Tr(|S|)\bigr),
+        \\
+        \sum_{a=1}^M \|M_a - I_N\|_{\HS} &\le \sqrt{2 M \bigl(M N - \Tr(|S|)\bigr)}.
+        \notag
+      \end{align}
+      On $\mathrm{SU}(2) \cong S^3(1)$ with $r = \|\sum_{a=1}^M q_a\|_2 > 0$,
+      \eqref{eq:polar-par} reduces to the exact $S^3$ identity
+      \begin{equation}
+        \label{eq:s3-polar-par}
+        \sum_{a=1}^M \|M_a - I\|_2^2 \;\equiv\; 2(M - r).
+      \end{equation}
+    \item[\textnormal{(b)}] \emph{Exact $(M-1)$-fold small-angle and orthogonal outlier gains.}
+      Consider the $1$-outlier family on $\mathrm{SU}(2) \cong S^3(1)$ with
+      $U_1 = \dots = U_{M-1} = I$ and $U_M = (\cos\theta, \sin\theta, 0, 0)$
+      ($\theta \in (0, \pi/2]$). Then $r(\theta) = \sqrt{M^2 - 4(M-1)\sin^2(\theta/2)}$,
+      the exact polar fluctuation sum is $\Sigma(M,\theta) = 2(M - r(\theta))$, and
+      the naive uniform bound $N_{\mathrm{naive}}(M,\theta) := M \max_a \|M_a - I\|_2^2$
+      satisfies $\max_a \|M_a - I\|_2^2 = 2(1 - \cos\phi_M)$ with
+      $\cos\phi_M = ((M-1)\cos\theta + 1)/r(\theta)$. Their ratio obeys
+      \begin{equation}
+        \label{eq:outlier-limit}
+        \lim_{\theta \to 0^+} \frac{N_{\mathrm{naive}}(M, \theta)}{\Sigma(M, \theta)}
+        \;=\; M - 1
+      \end{equation}
+      ($3\times$ for $M=4$ OS-RP spatial paths, $5\times$ for $M=6$ $4\mathrm{D}$ $D_4$
+      paths, $7\times$ for $M=8$ $4\mathrm{D}$ $\Z^4$ staple paths). At the orthogonal
+      angle $\theta = \pi/2$, $r = \sqrt{(M-1)^2 + 1}$ and $\cos\phi_M = 1/r$, giving
+      the exact closed-form finite-angle gain
+      \begin{equation}
+        \label{eq:orth-ratio}
+        R_{\mathrm{orth}}(M)
+        := \frac{N_{\mathrm{naive}}(M, \pi/2)}{\Sigma(M, \pi/2)}
+        = \frac{M(1 - 1/r)}{M - r}
+        \begin{cases}
+          = 1 = M - 1, & M = 2, \\
+          > M - 1,     & M \ge 3
+        \end{cases}
+      \end{equation}
+      ($3.2649\times, 5.3534\times, 7.3941\times$ at $M = 4, 6, 8$; Table~\ref{tab:t2}).
+      Similarly, for a symmetric pair $U_{1,2} = e^{\pm i(\theta/2)\sigma_3}$ at
+      $\theta = \pi/2$, the pairwise diameter bound
+      $2\|U_1 - U_2\|_2^2 = 4$ (which upper-bounds $\Sigma(2,\pi/2)$ since
+      $\|M_a - I\|_2 = \|U_a - W\|_2 \le \|U_1 - U_2\|_2$ when $U_1 \cdot U_2 \ge 0$)
+      exceeds $\Sigma(2,\pi/2) = 4 - 2\sqrt{2}$ by the exact factor $2 + \sqrt{2} \approx 3.4142\times$.
+  \end{enumerate}
+\end{theorem}
+
+\begin{proof}
+  \emph{Part (a).} Since $M_a \in \mathrm{U}(N)$,
+  $\|M_a - I_N\|_{\HS}^2 = \Tr((M_a^\dagger - I_N)(M_a - I_N)) = 2N - 2\operatorname{Re}\Tr(M_a)$.
+  Summing over $a = 1,\dots,M$ yields
+  $\sum_{a=1}^M \|M_a - I_N\|_{\HS}^2 = 2MN - 2\operatorname{Re}\Tr(S W^\dagger)$.
+  Because $S = W|S|$, $S W^\dagger = W |S| W^\dagger$ is unitarily similar to the
+  positive-semidefinite matrix $|S|$, so $\operatorname{Re}\Tr(S W^\dagger) = \Tr(|S|)$,
+  proving the identity in \eqref{eq:polar-par}. Cauchy--Schwarz over $a = 1,\dots,M$
+  gives the $\ell_1$ inequality, and substituting $\|M_a - I_2\|_{\HS}^2 = 2\|M_a - I\|_2^2$
+  and $\Tr(|S|) = 2r$ gives \eqref{eq:s3-polar-par}.
+
+  \emph{Part (b).} For $S = (M - 1 + \cos\theta,\, \sin\theta,\, 0,\, 0)$,
+  $r(\theta)^2 = (M-1)^2 + 2(M-1)\cos\theta + 1 = M^2 - 4(M-1)\sin^2(\theta/2)$,
+  whence $\Sigma(M,\theta) = 2(M - r) = 8(M-1)\sin^2(\theta/2)/(M + r) = \frac{M-1}{M}\theta^2 + O(\theta^4)$.
+  The angle $\phi_M$ between $U_M$ and $W = S/r$ satisfies
+  $\cos\phi_M = (U_M \cdot S)/r = ((M-1)\cos\theta + 1)/r$ and
+  $\sin\phi_M = ((M-1)/r)\sin\theta$ (which strictly exceeds the angle of $U_1=\dots=U_{M-1}$
+  whenever $M \ge 3$, and equals it at $M = 2$), giving
+  $1 - \cos\phi_M = \frac{1}{2}\phi_M^2 + O(\theta^4) = \frac{(M-1)^2}{2M^2}\theta^2 + O(\theta^4)$.
+  Thus $N_{\mathrm{naive}}(M,\theta) = 2M(1 - \cos\phi_M) = \frac{(M-1)^2}{M}\theta^2 + O(\theta^4)$,
+  proving \eqref{eq:outlier-limit}. Setting $\theta = \pi/2$ yields
+  $r = \sqrt{k^2+1}$ with $k := M - 1 \ge 1$ and $\cos\phi_M = 1/r$, giving
+  $R_{\mathrm{orth}}(M) = \frac{(k+1)(r-1)}{r(k+1-r)}$. At $k = 1$ ($M=2$),
+  $r = \sqrt{2}$ yields $R_{\mathrm{orth}}(2) = 1 = M - 1$. For $k \ge 2$ ($M \ge 3$),
+  since $r < k + 1$, $R_{\mathrm{orth}}(M) > k$ is equivalent to
+  $k^3 - 1 > (k^2 - 1)\sqrt{k^2 + 1}$, which holds strictly because $k^3 - 1 > 0$ and
+  $(k^3 - 1)^2 - (k^2 - 1)^2(k^2 + 1) = k^2(k - 1)^2 > 0$, proving \eqref{eq:orth-ratio}.
+  For $M=2$ with $U_{1,2} = e^{\pm i(\pi/4)\sigma_3} = (\cos\frac{\pi}{4}, 0, 0, \pm\sin\frac{\pi}{4})$,
+  $r = \sqrt{2}$, $\Sigma = 4 - 2\sqrt{2}$, and $\|U_1 - U_2\|_2^2 = 2$, giving
+  $4/(4 - 2\sqrt{2}) = 2 + \sqrt{2}$.
+\end{proof}
+
+\section{Exact $4\mathrm{D}$ $D_4$ Radial-Cone Spanning-Tree Triangle-Depth Law}
+\label{sec:ntri}
+
+In local spanning-tree axial gauge on a finite Euclidean ball $B_R(0) \subset D_4$
+rooted at the origin $0$, a tree gauge sets $U_e = I$ on every edge $e \in T_{\mathrm{rad}}$
+of a radial spanning tree $T_{\mathrm{rad}}$ (connecting every $x \in B_R(0)\setminus\{0\}$
+to a nearest neighbor $p(x) \in B_R(0)$ with $\|p(x)\|^2 < \|x\|^2$). Every off-tree
+link holonomy $U_e$ is then controlled by $N_{\mathrm{tri}}(e)$ elementary triangular
+plaquettes via the exact Bellman--Ford triangle-closing recursion over all $3$-edge
+triangles $\Delta = \{e, e', e''\}$ in the nearest-neighbor graph of $B_R(0)$:
+\begin{equation}
+  \label{eq:ntri-def}
+  N_{\mathrm{tri}}(e) = 0 \quad (e \in T_{\mathrm{rad}}),
+  \qquad
+  N_{\mathrm{tri}}(e) = \min_{\Delta = \{e, e', e''\} \subset B_R(0)} \bigl(1 + N_{\mathrm{tri}}(e') + N_{\mathrm{tri}}(e'')\bigr)
+  \quad (e \notin T_{\mathrm{rad}}).
+\end{equation}
+Because every triangle step adds $+1 > 0$ and every edge of $B_2(0)$ is
+triangle-reachable from $T_{\mathrm{rad}}$, \eqref{eq:ntri-def} admits a unique
+finite nonnegative solution (the Bellman--Ford least fixed point).
+
+\begin{theorem}[Parent-Independent $N_{\mathrm{tri}}$ Law on $B_{\sqrt{2}}(0)$ and $B_2(0) \subset D_4$]
+  \label{thm:ntri}
+  Let $T_{\mathrm{rad}}$ be \emph{any} radial spanning tree on the $4\mathrm{D}$ $D_4$
+  balls $B_{\sqrt{2}}(0)$ or $B_2(0)$ (where each shell-$2$ vertex
+  $u \in \Phi^*(2D_4^*) = \{\pm 2e_\mu\} \cup \{(\pm 1,\pm 1,\pm 1,\pm 1)\}$ independently
+  selects any one of its $6$ shell-$1$ nearest neighbors $p(u) \in \Phi(D_4)$ as parent).
+  \begin{enumerate}
+    \item[\textnormal{(a)}] \emph{Shell-$1$ ball $B_{\sqrt{2}}(0)$ ($25$ sites, $120$ edges).}
+      Every radial spanning tree has $24$ tree edges ($N_{\mathrm{tri}} = 0$) and $96$
+      equatorial shell-$1$ edges, every one of which satisfies $N_{\mathrm{tri}}(e) = 1$,
+      giving exact mean depth $96/120 = 4/5$.
+    \item[\textnormal{(b)}] \emph{Shell-$2$ ball $B_2(0)$ ($49$ sites, $264$ edges).}
+      Independent of the $6^{24}$ possible choices of radial spanning tree $T_{\mathrm{rad}}$,
+      the exact triangle-closing depth histogram on $B_2(0)$ is
+      \begin{equation}
+        \label{eq:b2-ntri-hist}
+        \bigl\{0 : 48,\;\; 1 : 96,\;\; 2 : 96,\;\; 3 : 0,\;\; 4 : 24\bigr\},
+      \end{equation}
+      with an exact octahedral depth gap at depth~$3$ (zero edges with
+      $N_{\mathrm{tri}} = 3$), maximum depth $\max_{e \in B_2(0)} N_{\mathrm{tri}}(e) = 4$,
+      exact overall mean depth $384/264 = 16/11$, and exact off-tree mean depth
+      $384/216 = 16/9$ (Table~\ref{tab:t3}).
+  \end{enumerate}
+\end{theorem}
+
+\begin{proof}
+  \emph{Part (a).} The ball $B_{\sqrt{2}}(0) = \{0\} \cup \Phi(D_4)$ has $1 + 24 = 25$
+  vertices. Every $r \in \Phi(D_4)$ has unique radial parent $0$ (giving $24$ tree
+  edges with $N_{\mathrm{tri}} = 0$) and $8$ nearest neighbors in $\Phi(D_4)$
+  (giving $\frac{1}{2}\cdot 24\cdot 8 = 96$ shell-$1$ edges, totaling $120$ edges).
+  Each shell-$1$ edge $e = \{r_1, r_2\}$ closes the triangle $\{0, r_1, r_2\}$ with two
+  tree edges, so $N_{\mathrm{tri}}(e) = 1 + 0 + 0 = 1$, giving mean $96/120 = 4/5$.
+
+  \emph{Part (b).} The ball $B_2(0) = \{0\} \cup \Phi(D_4) \cup \Phi^*(2D_4^*)$ has
+  $1 + 24 + 24 = 49$ vertices. For any two distinct shell-$2$ vertices
+  $u, u' \in \Phi^*(2D_4^*)$, $\|u - u'\|^2 \in \{4, 8, 12, 16\} \ne 2$, so there are
+  \emph{zero} edges inside shell-$2$. Each $u \in \Phi^*(2D_4^*)$ has exactly $6$
+  shell-$1$ neighbors $N_1(u) = \{r \in \Phi(D_4) : u - r \in \Phi(D_4)\}$ (forming a
+  regular $3$-dimensional octahedron inside $\Phi(D_4)$), contributing
+  $24 \times 6 = 144$ shell-$2$--to--shell-$1$ edges and $120 + 144 = 264$ total edges.
+  Choosing any parent $p(u) \in N_1(u)$ for each $u \in \Phi^*(2D_4^*)$ gives
+  $24 + 24 = 48$ tree edges ($N_{\mathrm{tri}} = 0$), leaves all $96$ shell-$1$ edges
+  at $N_{\mathrm{tri}} = 1$, and partitions the $5$ remaining off-tree edges from $u$
+  to $N_1(u) \setminus \{p(u)\}$ into two octahedral classes:
+  \begin{itemize}
+    \item \emph{$4$ equatorial neighbors $r' \in N_1(u)$ adjacent to $p(u)$:}
+      Since $r' - p(u) \in \Phi(D_4)$, the triangle $\{u, p(u), r'\}$ gives
+      $N_{\mathrm{tri}}(\{u, r'\}) \le 1 + N_{\mathrm{tri}}(\{u, p(u)\}) + N_{\mathrm{tri}}(\{p(u), r'\}) = 1 + 0 + 1 = 2$.
+      Conversely, $N_{\mathrm{tri}}(\{u, r'\}) = 1$ would require a triangle on
+      $\{u, r'\}$ whose other two edges are both tree edges; the sole tree edge
+      incident to $u$ is $\{u, p(u)\}$, while $\{p(u), r'\}$ is a shell-$1$ off-tree
+      edge. Hence $N_{\mathrm{tri}}(\{u, r'\}) = 2$ for all $24 \times 4 = 96$ such edges.
+    \item \emph{$1$ antipodal neighbor $r_{\mathrm{opp}} := u - p(u) \in N_1(u)$:}
+      We have $\|r_{\mathrm{opp}} - p(u)\|^2 = \|u - 2p(u)\|^2 = 4 + 8 - 8 = 4 \ne 2$,
+      so $r_{\mathrm{opp}}$ is not adjacent to $p(u)$. Because shell-$2$ has no internal
+      edges, every triangle in $B_2(0)$ containing $\{u, r_{\mathrm{opp}}\}$ has its
+      third vertex $r'$ among the $4$ equatorial neighbors in $N_1(u) \setminus \{p(u), r_{\mathrm{opp}}\}$.
+      For every such $r'$, $N_{\mathrm{tri}}(\{u, r'\}) = 2$ and
+      $N_{\mathrm{tri}}(\{r_{\mathrm{opp}}, r'\}) = 1$, forcing
+      $N_{\mathrm{tri}}(\{u, r_{\mathrm{opp}}\}) = 1 + 2 + 1 = 4$ for all
+      $24 \times 1 = 24$ antipodal edges.
+  \end{itemize}
+  This proves \eqref{eq:b2-ntri-hist} identically for all $6^{24}$ radial spanning trees,
+  with weighted sum $0\cdot 48 + 1\cdot 96 + 2\cdot 96 + 4\cdot 24 = 384$, overall mean
+  $384/264 = 16/11$, and off-tree mean $384/216 = 16/9$. (Note that exact
+  parent-independence relies on shell-$2$ having zero internal edges and need not
+  persist for larger balls $R > 2$ where outer shells contain internal links.)
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \begin{tikzpicture}[scale=0.74, every node/.style={font=\scriptsize}]
+    % Panel (a): B_2(0) octahedral N_tri histogram & Staggered Schur vs Neumann
+    \begin{scope}[xshift=0cm]
+      \node[font=\footnotesize\bfseries] at (4.2,4.65) {(a) $B_2(0)$ $N_{\mathrm{tri}}$ Histogram \& Schur Boost};
+      \draw[->,thick] (0,0) -- (8.6,0);
+      \draw[->,thick] (0,0) -- (0,4.20);
+      % y-scale: 1 unit = 30 edges -> 30(1.0), 60(2.0), 90(3.0), 120(4.0)
+      \foreach \y/\lab in {1.0/30, 2.0/60, 3.0/90, 4.0/120} {
+        \draw (-0.08,\y) -- (0.08,\y);
+        \node[left] at (-0.1,\y) {\lab};
+      }
+      % Bars for N_tri = 0 (48 -> 1.60), 1 (96 -> 3.20), 2 (96 -> 3.20), 3 (0), 4 (24 -> 0.80)
+      \fill[gray!35,draw=gray!75!black] (0.30,0) rectangle (0.95,1.60);
+      \node[above] at (0.625,1.60) {$48$};
+      \node[below] at (0.625,-0.08) {$0$};
+
+      \fill[blue!30,draw=blue!75!black] (1.25,0) rectangle (1.90,3.20);
+      \node[above] at (1.575,3.20) {$96$};
+      \node[below] at (1.575,-0.08) {$1$};
+
+      \fill[teal!38,draw=teal!75!black] (2.20,0) rectangle (2.85,3.20);
+      \node[above] at (2.525,3.20) {$96$};
+      \node[below] at (2.525,-0.08) {$2$};
+
+      \node[above,red!75!black] at (3.475,0.08) {$\mathbf{0}$};
+      \node[below] at (3.475,-0.08) {$3$};
+
+      \fill[purple!35,draw=purple!75!black] (4.10,0) rectangle (4.75,0.80);
+      \node[above,purple!75!black] at (4.425,0.80) {$24$};
+      \node[below] at (4.425,-0.08) {$4$};
+
+      \node[below,font=\scriptsize] at (2.52,-0.52) {Depth $N_{\mathrm{tri}}(e)$ on $B_2(0)$};
+
+      \draw[densely dashed,gray] (5.20,0) -- (5.20,4.10);
+
+      % Right sub-panel: Staggered chain #2 gap (rescaled x25: Neu 2.528*25/30 = 2.107, Exact 3.343*25/30 = 2.786)
+      \fill[orange!32,draw=orange!75!black] (5.65,0) rectangle (6.45,2.107);
+      \node[above] at (6.05,2.107) {$2.53$};
+      \node[below,align=center] at (6.05,-0.08) {Neum.\\$\delta{=}0$};
+
+      \fill[teal!48,draw=teal!75!black] (6.95,0) rectangle (7.75,2.786);
+      \node[above,teal!65!black] at (7.35,2.786) {$\mathbf{3.34}$};
+      \node[below,align=center] at (7.35,-0.08) {Schur\\$\delta_*$};
+
+      \draw[<->,thick,teal!70!black] (6.05,3.45) -- (7.35,3.45) node[midway,above] {$+32.3\%$};
+    \end{scope}
+
+    % Panel (b): Polar-Averaging Outlier Gain R(M) vs M (small-angle M-1 vs orthogonal pi/2)
+    % M in [2, 8] -> [0.5, 6.5]; R in [1, 8] -> [0.60, 3.82] (y = 0.60 + 0.46*(R - 1))
+    \begin{scope}[xshift=10.1cm]
+      \node[font=\footnotesize\bfseries] at (3.5,4.65) {(b) Polar-Averaging Outlier Gain $R(M)$};
+      \draw[->,thick] (0,0) -- (7.2,0) node[right] {$M$};
+      \draw[->,thick] (0,0) -- (0,4.25);
+      \foreach \m/\xv in {2/0.5, 4/2.5, 6/4.5, 8/6.5} {
+        \draw (\xv,-0.08) -- (\xv,0.08);
+        \node[below] at (\xv,-0.08) {\m};
+      }
+      \foreach \r/\yv in {1/0.60, 3/1.52, 5/2.44, 7/3.36} {
+        \draw (-0.08,\yv) -- (0.08,\yv);
+        \node[left] at (-0.1,\yv) {\r};
+      }
+      \draw[dashed,gray,thick] (0,0.60) -- (6.8,0.60);
+      \node[gray!80!black,left] at (6.75,0.28) {Naive uniform ($1\times$)};
+
+      % Small-angle exact M - 1 line:
+      \draw[very thick,teal!75!black] (0.5,0.60) -- (6.5,3.36);
+      \node[teal!70!black,below right] at (4.55,2.30) {Small-$\theta$: $M{-}1$};
+
+      % Orthogonal theta=pi/2 curve:
+      \draw[very thick,blue!75!black,domain=2:8,samples=40]
+        plot ({0.5 + (\x - 2)},{0.60 + 0.46*((\x*(1 - 1/sqrt((\x-1)^2 + 1))/(\x - sqrt((\x-1)^2 + 1))) - 1)});
+      \node[blue!75!black,left] at (3.65,3.55) {Orth.\ ($\theta{=}\frac{\pi}{2}$)};
+
+      % Certified dots at M = 4, 6, 8:
+      \fill[teal!75!black] (2.5,1.52) circle (2.2pt);
+      \fill[teal!75!black] (4.5,2.44) circle (2.2pt);
+      \fill[teal!75!black] (6.5,3.36) circle (2.2pt);
+
+      \fill[blue!75!black] (2.5,1.642) circle (2.2pt);
+      \node[above left,blue!75!black] at (2.45,1.68) {$3.26\times$};
+      \fill[blue!75!black] (4.5,2.603) circle (2.2pt);
+      \node[above left,blue!75!black] at (4.45,2.64) {$5.35\times$};
+      \fill[blue!75!black] (6.5,3.541) circle (2.2pt);
+      \node[above,blue!75!black] at (6.45,3.62) {$7.39\times$};
+    \end{scope}
+  \end{tikzpicture}
+  \caption{(a) Exact parent-independent $N_{\mathrm{tri}}$ histogram on $B_2(0) \subset D_4$
+  ($48, 96, 96, 0, 24$, exact gap at depth~$3$), alongside staggered chain~\#2
+  Schur-complement zero-slack recovery ($3.34$ vs.\ naive Neumann $2.53$, $+32.3\%$;
+  right bars plotted at $25\times$ vertical scale). (b) Exact polar-averaging outlier
+  gain $R(M)$ vs.\ path count $M$ in the small-angle limit ($M-1$) and at
+  $\theta = \pi/2$ ($3.26\times, 5.35\times, 7.39\times$ for $M = 4, 6, 8$).}
+  \label{fig:overview}
+\end{figure}
+
+\section{Certified Tables, Three-Tier Verification, and Scope}
+\label{sec:verif}
+
+All analytical proofs in Sections~2--4 are completely self-contained; in addition,
+all $24$ quantitative rows across Tables~\ref{tab:t1}--\ref{tab:t3} are certified by
+a three-tier companion verification suite:
+\begin{enumerate}
+  \item \emph{Zero-float exact rational + $140$-digit interval certifier}
+    (\texttt{code/certify\_ym165.py}): AST self-audited for $0$ float literals and
+    $0$ \texttt{float()} calls, outputting exact \texttt{Fraction} and strict
+    outward-rounded $12$-decimal \texttt{mpmath.iv} enclosures at $140$-digit precision.
+  \item \emph{Independent \texttt{pytest} cross-check} (\texttt{code/test\_ym165.py},
+    $4/4$ passing): diagonalizes $48$-site periodic rings (including non-unit parameters
+    $(\mu_a,\mu_b,J_1,J_2) = (1.3,6.7,2.4,1.5)$) verifying zero-slack Schur recovery
+    to $<10^{-12}$; checks \eqref{eq:polar-par} on random $\mathrm{U}(N)$ ensembles
+    ($N = 2, 3, 5$; $M = 6, 8$) to $<10^{-12}$ and the small-angle $(M-1)$ limit;
+    verifies invariance of \eqref{eq:b2-ntri-hist} across $20$ independent random radial
+    spanning trees on $B_2(0) \subset D_4$; and checks the AST audit and $24$-row JSON.
+  \item \emph{Zero-import, zero-axiom Lean~4.36.0 kernel certificate}
+    (\texttt{lean/Core.lean}, compiled with \texttt{lean} \texttt{-DwarningAsError=true}):
+    certifies the integer and cross-multiplied rational and combinatorial cores of
+    Theorems~\ref{thm:schur-zeroims}--\ref{thm:ntri} via pure \texttt{Nat} reduction
+    (\texttt{\#print axioms} confirms zero axioms for all three rational and
+    combinatorial core certificates, while the full analytical proofs are proved in
+    Sections~2--4).
+\end{enumerate}
+
+\begin{table}[t]
+  \centering
+  \caption{Certified Zero-IMS Schur-complement patch lower bounds and zero-slack converse benchmarks (Theorem~\ref{thm:schur-zeroims}).}
+  \label{tab:t1}
+  \footnotesize
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Quantity & Exact Formula & Certified Lower & Certified Upper \\
+    \midrule
+    Staggered chain \#1 exact gap & $6 - \sqrt{13}$ & $2.394448724536$ & $2.394448724537$ \\
+    Staggered chain \#1 naive Neumann ($\delta=0$) & $5 - 2\sqrt{2}$ & $2.171572875253$ & $2.171572875254$ \\
+    Staggered chain \#1 rational shift ($\delta=-1/2$) & $(19 - \sqrt{89})/4$ & $2.391504716985$ & $2.391504716986$ \\
+    Staggered chain \#1 optimal shift $\delta_*$ & $(\sqrt{13} - 5)/3$ & $-0.464816241513$ & $-0.464816241512$ \\
+    Staggered chain \#1 Schur-to-Neumann boost & $(6 - \sqrt{13})/(5 - 2\sqrt{2})$ & $1.102633373174$ & $1.102633373175$ \\
+    Staggered chain \#1 Neumann relative slack & $1 - (5 - 2\sqrt{2})/(6 - \sqrt{13})$ & $0.093080234710$ & $0.093080234711$ \\
+    Staggered chain \#2 exact gap & $9 - 4\sqrt{2}$ & $3.343145750507$ & $3.343145750508$ \\
+    Staggered chain \#2 Schur-to-Neumann boost & $(9 - 4\sqrt{2})/(7 - 2\sqrt{5})$ & $1.322518019558$ & $1.322518019559$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Certified $\mathrm{SU}(N)$ / $S^3$ Polar-Averaging Parallelogram Law and outlier gain benchmarks (Theorem~\ref{thm:polar}).}
+  \label{tab:t2}
+  \footnotesize
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Quantity & Exact Formula & Certified Lower & Certified Upper \\
+    \midrule
+    Small-angle outlier gain ($M=4$, OS-RP spatial) & $4 - 1 = 3$ & $3.000000000000$ & $3.000000000000$ \\
+    Small-angle outlier gain ($M=6$, $4\mathrm{D}$ $D_4$) & $6 - 1 = 5$ & $5.000000000000$ & $5.000000000000$ \\
+    Small-angle outlier gain ($M=8$, $4\mathrm{D}$ $\Z^4$) & $8 - 1 = 7$ & $7.000000000000$ & $7.000000000000$ \\
+    Exact sum $2(M - r)$ at $\theta=\pi/2, M=6$ & $12 - 2\sqrt{26}$ & $1.801960972814$ & $1.801960972815$ \\
+    Orthogonal outlier ratio $R_{\mathrm{orth}}(M=4)$ & $4(1 - 1/\sqrt{10})/(4 - \sqrt{10})$ & $3.264911064067$ & $3.264911064068$ \\
+    Orthogonal outlier ratio $R_{\mathrm{orth}}(M=6)$ & $6(1 - 1/\sqrt{26})/(6 - \sqrt{26})$ & $5.353393621658$ & $5.353393621659$ \\
+    Orthogonal outlier ratio $R_{\mathrm{orth}}(M=8)$ & $8(1 - 1/(5\sqrt{2}))/(8 - 5\sqrt{2})$ & $7.394112549695$ & $7.394112549696$ \\
+    Pairwise-vs-polar ratio ($M=2, \theta=\pi/2$) & $2 + \sqrt{2}$ & $3.414213562373$ & $3.414213562374$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[t]
+  \centering
+  \caption{Certified $4\mathrm{D}$ $D_4$ radial spanning-tree triangle-depth ($N_{\mathrm{tri}}$) constants on $B_{\sqrt{2}}(0)$ and $B_2(0)$ (Theorem~\ref{thm:ntri}).}
+  \label{tab:t3}
+  \footnotesize
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Quantity & Exact Formula & Certified Lower & Certified Upper \\
+    \midrule
+    $B_{\sqrt{2}}(0)$ total edges ($25$ sites) & $24 + 96 = 120$ & $120.000000000000$ & $120.000000000000$ \\
+    $B_{\sqrt{2}}(0)$ mean triangle depth $N_{\mathrm{tri}}$ & $96/120 = 4/5$ & $0.799999999999$ & $0.800000000000$ \\
+    $B_2(0)$ total edges ($49$ sites) & $48 + 96 + 96 + 24 = 264$ & $264.000000000000$ & $264.000000000000$ \\
+    $B_2(0)$ depth-$2$ equatorial off-tree edges & $24 \cdot 4 = 96$ & $96.000000000000$ & $96.000000000000$ \\
+    $B_2(0)$ depth-$3$ edges (octahedral gap) & $0$ & $0.000000000000$ & $0.000000000000$ \\
+    $B_2(0)$ depth-$4$ antipodal off-tree edges & $24 \cdot 1 = 24$ & $24.000000000000$ & $24.000000000000$ \\
+    $B_2(0)$ mean $N_{\mathrm{tri}}$ (all $264$ edges) & $384/264 = 16/11$ & $1.454545454545$ & $1.454545454546$ \\
+    $B_2(0)$ mean $N_{\mathrm{tri}}$ ($216$ off-tree edges) & $384/216 = 16/9$ & $1.777777777777$ & $1.777777777778$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{remark}[Scope and Non-Claims]
+  \label{rem:scope}
+  Theorems~\ref{thm:schur-zeroims}--\ref{thm:ntri} provide exact operator-theoretic,
+  matrix-analytic, and combinatorial building blocks for finite-patch spectral bounds,
+  block-spin polar averaging, and spanning-tree axial gauge control on $4\mathrm{D}$
+  $D_4$. They do not establish a four-dimensional continuum Yang--Mills mass gap or
+  close the nonperturbative multi-scale large-field remainder problem; rather, they
+  eliminate IMS commutator losses, sharpen multi-path holonomy bounds by exact
+  $(M-1)$ factors, and establish exact tree-depth laws for local small-field patches.
+\end{remark}
+
+\FloatBarrier
+
+\section{Conclusion}
+
+We have established three exact structural theorems for constructive lattice gauge
+theory: (1)~the Schur-Complement Zero-IMS Overlapping-Patch Lower Bound Theorem with
+an exact zero-slack ground-state converse on staggered chains ($+10.26\%$ and $+32.25\%$
+over naive Neumann decoupling), (2)~the All-$\mathrm{SU}(N)$ Polar-Averaging
+Parallelogram Identity $\sum_{a=1}^M \|M_a - I_N\|_{\HS}^2 \equiv 2(MN - \Tr(|S|))$
+with exact $(M-1)$-fold small-angle and closed-form orthogonal outlier gains, and
+(3)~the exact parent-independent radial-tree triangle-depth law
+$\{0:48, 1:96, 2:96, 3:0, 4:24\}$ (mean $16/11$, max $4$) on $B_2(0) \subset D_4$.
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
