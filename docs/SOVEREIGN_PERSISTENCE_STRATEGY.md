@@ -8,18 +8,19 @@ Our default architecture operates at **$0/year and $0/paper**, scales without vo
 
 ## The 4-Pillar $0 Sovereign Stack
 
-### 1. Global Persistent Identifiers via ARK (`arks.org` — $0 forever)
+### 1. Global Persistent Identifiers via ARK (`arks.org` — NAAN `77985` ACTIVE, $0 forever)
 - **Standard:** Archival Resource Keys (**ARK**, used by Internet Archive, PubMed Central, BnF, Smithsonian, and 1,500+ repositories).
-- **NAAN status:** Free 5-digit NAAN requested from the ARK Alliance (`https://arks.org/`) on **2026-12-02** for `AIRR.SCIENCE` (`editor@airr.science`) with global N2T resolver rule:
+- **Official NAAN:** **`77985`** assigned on **2026-12-02** by the ARK Alliance / NAAN-Registrar for **"Archive for Independent & Rigorous Research"** (`editor@airr.science`) with global N2T resolver rule:
   ```text
   https://airr.science/ark/${content}
   ```
-- **Activation (1-line edit once the 5-digit NAAN arrives by email):**
-  Set `"naan": "<5-digit-NAAN>"` and `"status": "active"` in `registry/ark-config.json`.
-  `scripts/build_site.py` immediately mints and resolves `ark:/<NAAN>/airr.<arr_id>.<version>` across every paper version:
-  - Static GitHub Pages resolver redirect at `/ark/<NAAN>/airr.<arr_id>.<version>/index.html` (matching `n2t.net` directly without server maintenance).
-  - `<meta name="citation_ark">`, `DC.identifier`, JSON-LD `identifier`, `<link rel="cite-as">` (when no DOI exists), visible copyable ARK citation box, and OAI-PMH `dc:identifier`.
-- **Zero bans / zero fees:** No annual dues, no per-record fees, no restrictions on declared AI-assisted or `AIRR-INDEPENDENT-AGENT-1.0` manuscripts.
+- **Active shoulder & identifier format (`registry/ark-config.json`):**
+  Following ARK Alliance [shoulder best practices](https://arks.org/about/shoulders/) (letter + digit sub-namespace) and the ARK hyphen-insignificance rule (N2T/`arks.org` strip all `-` hyphens before redirecting to `https://airr.science/ark/${content}`), AIRR's primary archive shoulder is **`a1`** with hyphen-normalized IDs:
+  - Bare ARK: `ark:/77985/a1<arr_id_no_hyphens_lower>.<version_lower>` (e.g., `ark:/77985/a1arr20267gj0vs11dy8c7rzz.v1`)
+  - Global N2T URL: `https://n2t.net/ark:/77985/a1<arr_id_no_hyphens_lower>.<version_lower>` (hyphenated forms like `ark:/77985/a1-arr-2026-...` also resolve identically via N2T)
+  - Local GitHub Pages resolver: `https://airr.science/ark/77985/a1<arr_id_no_hyphens_lower>.<version_lower>/`
+  `scripts/build_site.py` automatically emits static redirect pages, `<meta name="citation_ark">`, `DC.identifier`, JSON-LD `identifier`, `<link rel="cite-as">` (when no DOI exists), a copyable ARK citation box, and OAI-PMH `dc:identifier` for every non-archival AIRR record version.
+- **Zero bans / zero fees:** No annual dues, no per-record fees, no restrictions on declared AI-assisted or `AIRR-INDEPENDENT-AGENT-1.0` manuscripts. Note: per ARK Alliance policy, `77985` is reserved strictly for content directly curated or published by AIRR.SCIENCE.
 
 ### 2. Native Scholarly Harvesting via OAI-PMH 2.0 (`scripts/oai_pmh.py` — $0)
 - Implements all 6 OAI-PMH 2.0 verbs (`Identify`, `ListMetadataFormats`, `ListSets`, `ListIdentifiers`, `ListRecords`, `GetRecord`) in unqualified Dublin Core (`oai_dc`) with `resumptionToken` pagination, date/set filtering, `ark:/` and `doi:` identifiers, and direct open-access PDF links.
