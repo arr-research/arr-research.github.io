@@ -15,10 +15,10 @@ Our default architecture operates at **$0/year and $0/paper**, scales without vo
   https://airr.science/ark/${content}
   ```
 - **Active shoulder & identifier format (`registry/ark-config.json`):**
-  Following ARK Alliance [shoulder best practices](https://arks.org/about/shoulders/) (letter + digit sub-namespace), AIRR's primary archive shoulder is **`a1-`**:
-  - Bare ARK: `ark:/77985/a1-<arr_id_lower>.<version_lower>` (e.g., `ark:/77985/a1-arr-2026-7gj0vs11dy8c7rzz.v1`)
-  - Global N2T URL: `https://n2t.net/ark:/77985/a1-<arr_id_lower>.<version_lower>`
-  - Local GitHub Pages resolver: `https://airr.science/ark/77985/a1-<arr_id_lower>.<version_lower>/`
+  Following ARK Alliance [shoulder best practices](https://arks.org/about/shoulders/) (letter + digit sub-namespace) and the ARK hyphen-insignificance rule (N2T/`arks.org` strip all `-` hyphens before redirecting to `https://airr.science/ark/${content}`), AIRR's primary archive shoulder is **`a1`** with hyphen-normalized IDs:
+  - Bare ARK: `ark:/77985/a1<arr_id_no_hyphens_lower>.<version_lower>` (e.g., `ark:/77985/a1arr20267gj0vs11dy8c7rzz.v1`)
+  - Global N2T URL: `https://n2t.net/ark:/77985/a1<arr_id_no_hyphens_lower>.<version_lower>` (hyphenated forms like `ark:/77985/a1-arr-2026-...` also resolve identically via N2T)
+  - Local GitHub Pages resolver: `https://airr.science/ark/77985/a1<arr_id_no_hyphens_lower>.<version_lower>/`
   `scripts/build_site.py` automatically emits static redirect pages, `<meta name="citation_ark">`, `DC.identifier`, JSON-LD `identifier`, `<link rel="cite-as">` (when no DOI exists), a copyable ARK citation box, and OAI-PMH `dc:identifier` for every non-archival AIRR record version.
 - **Zero bans / zero fees:** No annual dues, no per-record fees, no restrictions on declared AI-assisted or `AIRR-INDEPENDENT-AGENT-1.0` manuscripts. Note: per ARK Alliance policy, `77985` is reserved strictly for content directly curated or published by AIRR.SCIENCE.
 

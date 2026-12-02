@@ -15,11 +15,16 @@ NAAN_RE = re.compile(r"^\d{5,9}$")
 DEFAULT_ARK_CONFIG: dict[str, str] = {
     "schema_version": "1.0",
     "naan": "",
-    "shoulder": "airr.",
+    "shoulder": "a1",
     "resolver_base": "https://airr.science",
     "global_resolver": "https://n2t.net",
     "status": "pending_naan_assignment",
 }
+
+
+def _normalize_ark_segment(value: str) -> str:
+    """Normalize an ARK segment per draft-kunze-ark (hyphens are insignificant and stripped by N2T/arks.org)."""
+    return value.strip().lower().replace("-", "")
 
 
 def load_ark_config(path: Path = ARK_CONFIG_PATH) -> dict[str, str]:
@@ -41,12 +46,14 @@ def is_ark_enabled(config: dict[str, str] | None) -> bool:
 
 
 def ark_for(paper_id: str, version: str, config: dict[str, str] | None) -> str:
-    """Return canonical bare ARK string (ark:/NAAN/airr.<id>.<version>) or empty string if inactive."""
+    """Return canonical hyphen-normalized bare ARK (ark:/NAAN/<shoulder><id>.<version>) or empty string if inactive."""
     if not is_ark_enabled(config):
         return ""
     naan = config["naan"]
-    shoulder = config.get("shoulder", "airr.")
-    return f"ark:/{naan}/{shoulder}{paper_id.strip().lower()}.{version.strip().lower()}"
+    shoulder = _normalize_ark_segment(config.get("shoulder", "a1"))
+    clean_id = _normalize_ark_segment(paper_id)
+    clean_ver = _normalize_ark_segment(version)
+    return f"ark:/{naan}/{shoulder}{clean_id}.{clean_ver}"
 
 
 def ark_global_url(ark: str, config: dict[str, str] | None = None) -> str:
@@ -57,12 +64,14 @@ def ark_global_url(ark: str, config: dict[str, str] | None = None) -> str:
 
 
 def ark_local_path(paper_id: str, version: str, config: dict[str, str] | None) -> str:
-    """Return filesystem-safe local resolver path (no ':' for Windows/GitHub Pages portability)."""
+    """Return filesystem-safe, hyphen-normalized local resolver path matching N2T/arks.org redirects."""
     if not is_ark_enabled(config):
         return ""
     naan = config["naan"]
-    shoulder = config.get("shoulder", "airr.")
-    return f"ark/{naan}/{shoulder}{paper_id.strip().lower()}.{version.strip().lower()}/"
+    shoulder = _normalize_ark_segment(config.get("shoulder", "a1"))
+    clean_id = _normalize_ark_segment(paper_id)
+    clean_ver = _normalize_ark_segment(version)
+    return f"ark/{naan}/{shoulder}{clean_id}.{clean_ver}/"
 
 
 def ark_redirect_html(ark: str, target_url: str, title: str) -> str:
