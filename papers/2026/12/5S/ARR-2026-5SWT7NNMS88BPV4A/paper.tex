@@ -1,0 +1,398 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Quantum Nikiforov A_alpha-PSD Threshold Collapse, Mod-4 Hadamard Obstructions, and Minimal A_alpha-Spectral Spread Conditioning Across R, C, and H},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\spec}{\operatorname{spec}}
+
+\title{\textbf{Quantum Nikiforov $A_\alpha$-PSD Threshold Collapse, Mod-$4$ Hadamard Obstructions, and Minimal $A_\alpha$-Spectral Spread Conditioning Across $\R$, $\C$, and $\HH$}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 1, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Motivated by Nikiforov's $A_\alpha$-spectral theory (\emph{Appl.\ Anal.\ Discrete Math.}\ 11 (2017), 81--107) and the recent analysis of Hermitian $A_\alpha$-matrices, spectral spread, and Richardson graph filtering by Kumar and Shekhawat (\texttt{arXiv:2610.02923}, October 2026), we determine the extremal positive-semidefiniteness (PSD) thresholds and minimal $A_\alpha$-spectral spreads of $\F$-unitary matrices $A_\alpha(G, \omega) = \alpha D(G) + (1 - \alpha) A(G, \omega)$ across the normed division algebras $\F \in \{\R, \C, \HH\}$. First, while every unsigned bipartite graph satisfies Nikiforov's rigid PSD threshold $\alpha_0^{\mathrm{u}}(G) = \frac{1}{2}$, we prove a universal inverse-Randi\'c lower bound $\alpha_0(G, \omega) \ge \bigl(1 + (\min(|U|,|W|)/R_{-1}(G))^{1/2}\bigr)^{-1}$ for bipartite graphs $G = (U \cup W, E)$ over $\HH$. On complete bipartite graphs $K_{p,q}$ ($1 \le p \le q$), this yields an unbounded $\Theta(\sqrt{p})$ collapse to $\alpha_0^{\C}(K_{p,q}) = \alpha_0^{\HH}(K_{p,q}) = (\sqrt{p} + 1)^{-1}$ via discrete Fourier submatrices, whereas real signings suffer Hadamard divisibility obstructions whenever $p \ge 2$ and $q$ is odd or $p \ge 3$ and $4 \nmid q$. For $K_{3,q}$ ($q \ge 3$), we establish a complete closed-form mod-$4$ theorem: $\min_{B \in \{\pm 1\}^{3 \times q}} \|B\|_{\mathrm{op}}$ equals $\sqrt{q}$ for $q \equiv 0 \pmod 4$, $\sqrt{q + 1}$ for $q \equiv 3 \pmod 4$, and $\sqrt{q + 2}$ for $q \equiv 1, 2 \pmod 4$. Second, we prove a sharp discrete Popoviciu sharpening for the minimal adjacency spread on $K_n$: $\underline{s}(K_n, \omega) \ge 2\sqrt{n - 1}$ for even $n$ (equality iff $A^2 = (n - 1)I_n$) and $\underline{s}(K_n, \omega) \ge 2n/\sqrt{n + 1}$ for odd $n = 2m + 1$ (equality iff $A$ yields an $\mathrm{ETF}(m, 2m+1)$ over $\F$). On $K_5$, the Bloch-sphere obstruction ($5 > 2 + 2$) and an explicit zero-denominator matrix $M_5 = 18 H_5 \in (\Z[\sqrt{6}] \otimes \HH)^{5 \times 5}$ certify strict quaternionic superiority $\underline{s}^{\HH}(K_5) = 5\sqrt{6}/3 < \underline{s}^{\C}(K_5) \le \underline{s}^{\R}(K_5) = 2\sqrt{5} < 5$, which directly lowers the Richardson filter condition number $\kappa(A_\alpha(K_5, \omega))$ for all $\alpha$ near $1$ (and explicitly at $\alpha = 3/4$). Third, we derive the exact closed-form $A_\alpha$-spread envelope on non-regular $K_{p,q}$ across all $\alpha \in [0, 1]$. All finite matrix identities, mod-$4$ parity theorems, and exhaustive switching-class audits are verified in standalone constructive Lean~4.36.0 and zero-float exact rational Python.
+\end{abstract}
+
+\noindent\textbf{Keywords:} $A_\alpha$-matrix, Nikiforov PSD threshold, Hadamard obstruction, spectral spread, Richardson graph filtering, quaternionic matrices, Lean~4 formal verification.
+
+\noindent\textbf{MSC 2020:} 05C50, 05C22, 15B33, 15B34, 65F10.
+
+\section{Introduction and Main Results}
+
+For a simple finite graph $G = (V, E)$ on $n = |V| \ge 2$ vertices with no isolated vertices, let $D(G) = \mathrm{diag}(d_u)_{u \in V}$ be its degree matrix and $A(G)$ its adjacency matrix. Nikiforov~\cite{Nikiforov2017} introduced the convex matrix family
+\[
+  A_\alpha(G) := \alpha D(G) + (1 - \alpha) A(G), \qquad \alpha \in [0, 1],
+\]
+interpolating between the adjacency matrix ($\alpha = 0$) and half the signless Laplacian ($\alpha = \frac{1}{2}$), and defined the \emph{positive-semidefiniteness (PSD) threshold} $\alpha_0^{\mathrm{u}}(G) := \min\{\alpha \in [0, 1] : A_\alpha(G) \succeq 0\}$. A foundational result of~\cite{Nikiforov2017} is that $\alpha_0^{\mathrm{u}}(G) \le \frac{1}{2}$ for every graph, with equality if and only if $G$ has a bipartite connected component.
+
+Recently, Kumar and Shekhawat~\cite{KumarShekhawat2026} extended $A_\alpha$-spectral analysis to Hermitian $A_\alpha$-matrices of mixed/gain graphs, proving local and global bounds for the largest eigenvalue and the spectral spread $s_\alpha(G, \omega) = \lambda_1(A_\alpha(G, \omega)) - \lambda_n(A_\alpha(G, \omega))$, with direct applications to convergence guarantees in Richardson graph filtering and stability certificates for residual graph neural networks. Following signed graph theory~\cite{Zaslavsky1982}, Hermitian adjacency matrices~\cite{GuoMohar2017}, and quaternionic matrix spectral theory~\cite{Zhang1997}, we investigate $A_\alpha(G, \omega)$ across all three real normed division algebras $\F \in \{\R, \C, \HH\}$ of real dimensions $d = \dim_{\R}(\F) \in \{1, 2, 4\}$.
+
+\begin{definition}[$\F$-Unitary $A_\alpha$-Matrix, PSD Threshold, and Minimal Spread]\label{def:a_alpha}
+Let $\vec{E}(G) = \{(u, v) \in V^2 : \{u, v\} \in E\}$ be the set of oriented edges of $G$, and let $S(\F) = \{q \in \F : |q| = 1\}$. Define the compact space of Hermitian $\F$-unitary gain assignments
+\[
+  \Omega_{\F}(G) := \bigl\{\omega : \vec{E}(G) \to S(\F) \;:\; \omega(v, u) = \overline{\omega(u, v)} \text{ for all } (u, v) \in \vec{E}(G)\bigr\}.
+\]
+For $\omega \in \Omega_{\F}(G)$, let $A(G, \omega) \in \F^{n \times n}$ have entries $A(G, \omega)_{u, v} = \omega(u, v)$ if $\{u, v\} \in E$ and $0$ otherwise, and set
+\[
+  A_\alpha(G, \omega) := \alpha D(G) + (1 - \alpha) A(G, \omega), \qquad \alpha \in [0, 1].
+\]
+Writing $H = A + B j \in \HH^{n \times n}$ ($A, B \in \C^{n \times n}$), its $2n \times 2n$ complex adjoint matrix $\chi_{\C}(H) = \begin{psmallmatrix} A & B \\ -\overline{B} & \overline{A} \end{psmallmatrix}$ (where the bottom blocks are the entrywise complex conjugates $-\overline{B}$ and $\overline{A}$) is complex Hermitian, and the $n$ real right eigenvalues $\lambda_1(H) \ge \lambda_2(H) \ge \dots \ge \lambda_n(H)$ of $H$ appear in $\spec(\chi_{\C}(H))$ with doubled multiplicity~\cite[Theorem~5.4]{Zhang1997}. We define:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=1pt]
+  \item the \emph{Nikiforov PSD threshold} $\alpha_0(G, \omega) := \min\{\alpha \in [0, 1] : A_\alpha(G, \omega) \succeq 0\}$ and its $\F$-optimum $\alpha_0^{\F}(G) := \min_{\omega \in \Omega_{\F}(G)} \alpha_0(G, \omega)$;
+  \item the \emph{$A_\alpha$-spectral spread} $s_\alpha(G, \omega) := \lambda_1(A_\alpha(G, \omega)) - \lambda_n(A_\alpha(G, \omega))$, its minimal value $\underline{s}_\alpha^{\F}(G) := \min_{\omega \in \Omega_{\F}(G)} s_\alpha(G, \omega)$, and its maximal value $\overline{s}_\alpha^{\F}(G) := \max_{\omega \in \Omega_{\F}(G)} s_\alpha(G, \omega)$ (with $\underline{s}^{\F}(G) := \underline{s}_0^{\F}(G)$).
+\end{enumerate}
+\end{definition}
+
+Because $\Omega_{\F}(G)$ is compact and ordered eigenvalues of $\chi_{\C}(A_\alpha(G, \omega))$ depend continuously on $\omega$, every minimum and maximum in Definition~\ref{def:a_alpha} is attained, and $\{1\} \subset S(\R) \subset S(\C) \subset S(\HH)$ yields the four-tier chains
+\begin{equation}\label{eq:chains}
+  \alpha_0^{\mathrm{u}}(G) \ge \alpha_0^{\R}(G) \ge \alpha_0^{\C}(G) \ge \alpha_0^{\HH}(G), \qquad
+  s_\alpha^{\mathrm{u}}(G) \ge \underline{s}_\alpha^{\R}(G) \ge \underline{s}_\alpha^{\C}(G) \ge \underline{s}_\alpha^{\HH}(G).
+\end{equation}
+
+Our first main result characterizes the dramatic collapse of Nikiforov's bipartite PSD threshold from $\frac{1}{2}$ down to $\Theta(p^{-1/2})$ and establishes an exact mod-$4$ real Hadamard theorem on $K_{3, q}$.
+
+\begin{theorem}[Bipartite PSD Collapse and Exact Mod-$4$ Theorem on $K_{3, q}$]\label{thm:bipartite_psd}
+Let $G$ be a graph without isolated vertices.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item \textbf{Normalized-adjacency formula and anti-balance:} Writing $\widehat{A} := D^{-1/2} A(G, \omega) D^{-1/2}$ and $\mu_{\min}(G, \omega) := \lambda_n(\widehat{A}) \in [-1, 0)$, one has
+  \[
+    \alpha_0(G, \omega) = \frac{|\mu_{\min}(G, \omega)|}{1 + |\mu_{\min}(G, \omega)|} \in \left(0, \frac{1}{2}\right],
+  \]
+  with $\alpha_0(G, \omega) = \frac{1}{2}$ if and only if some connected component of $(G, -\omega)$ is switching-equivalent to $+1$.
+  \item \textbf{Universal bipartite inverse-Randi\'c lower bound:} If $G = (U \cup W, E)$ is bipartite with inverse Randi\'c index $R_{-1}(G) := \sum_{\{u, w\} \in E} (d_u d_w)^{-1}$, then for every $\omega \in \Omega_{\HH}(G)$,
+  \[
+    \alpha_0(G, \omega) \ge \frac{1}{1 + \bigl(\min(|U|, |W|)/R_{-1}(G)\bigr)^{1/2}}.
+  \]
+  In particular, for every complete bipartite graph $K_{p, q}$ ($1 \le p \le q$), $R_{-1}(K_{p, q}) = 1$ and
+  \begin{equation}\label{eq:kpq_psd}
+    \alpha_0(K_{p, q}, \omega) \ge \frac{1}{\sqrt{p} + 1},
+  \end{equation}
+  with equality over $\F$ if and only if there exists $B \in S(\F)^{p \times q}$ with orthogonal rows ($B B^* = q I_p$). Consequently, $\alpha_0^{\C}(K_{p, q}) = \alpha_0^{\HH}(K_{p, q}) = (\sqrt{p} + 1)^{-1}$ for all $1 \le p \le q$ (attained by $p$ rows of the $q \times q$ DFT matrix $F_q$), whereas $\alpha_0^{\R}(K_{p, q}) > (\sqrt{p} + 1)^{-1}$ strictly whenever either $p \ge 2$ and $q$ is odd, or $p \ge 3$ and $4 \nmid q$.
+  \item \textbf{Exact mod-$4$ theorem for $K_{3, q}$ ($q \ge 3$):} Over $\R = \{\pm 1\}$,
+  \[
+    \min_{B \in \{\pm 1\}^{3 \times q}} \|B\|_{\mathrm{op}} = \begin{cases}
+      \sqrt{q} & \text{if } q \equiv 0 \pmod 4,\\
+      \sqrt{q + 1} & \text{if } q \equiv 3 \pmod 4,\\
+      \sqrt{q + 2} & \text{if } q \equiv 1, 2 \pmod 4.
+    \end{cases}
+  \]
+  Hence $\alpha_0^{\R}(K_{3, q}) = \mu_q/(1 + \mu_q)$ with $\mu_q = \min_{B \in \{\pm 1\}^{3 \times q}} \|B\|_{\mathrm{op}} / \sqrt{3q}$, giving exact strict three-tier separations for all $q \not\equiv 0 \pmod 4$; e.g., on $K_{3, 3}$, $\alpha_0^{\mathrm{u}} = \frac{1}{2} > \alpha_0^{\R} = \frac{2}{5} > \alpha_0^{\C} = \alpha_0^{\HH} = (\sqrt{3} - 1)/2$, and on $K_{2, 3}$, $\alpha_0^{\mathrm{u}} = \frac{1}{2} > \alpha_0^{\R} = \sqrt{6} - 2 > \alpha_0^{\C} = \alpha_0^{\HH} = \sqrt{2} - 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_bipartite_psd_collapse_and_mod4.png}
+  \caption{(a) Unbounded $\Theta(\sqrt{p})$ collapse of Nikiforov's bipartite PSD threshold on $K_{p,p}$ from $\alpha_0^{\mathrm{u}} = 1/2$ to $\alpha_0^{\C} = \alpha_0^{\HH} = (\sqrt{p}+1)^{-1}$, with real Hadamard obstructions whenever $p \ge 3$ and $4 \nmid p$. (b) Exact mod-$4$ real threshold $\alpha_0^{\R}(K_{3, q})$ across $q = 3, \dots, 12$ (Theorem~\ref{thm:bipartite_psd}c).}
+  \label{fig:bipartite_mod4}
+\end{figure}
+
+Our second main result establishes the sharp odd/even discrete Popoviciu lower bound for the minimal $A_\alpha$-spectral spread on $K_n$ and proves that quaternionic gains strictly beat all complex and real gains on $K_5$ for both minimal spread and high-$\alpha$ Richardson filter conditioning~\cite{KumarShekhawat2026}.
+
+\begin{theorem}[Odd/Even Popoviciu Spread Sharpening and Quaternionic Richardson Conditioning]\label{thm:popoviciu_spread}
+Let $n \ge 2$ and $\alpha \in [0, 1)$, so that $s_\alpha(K_n, \omega) = (1 - \alpha)\, s(A(K_n, \omega))$ for every $\omega \in \Omega_{\HH}(K_n)$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item \textbf{Universal odd/even discrete Popoviciu bound:} For every $\omega \in \Omega_{\HH}(K_n)$,
+  \begin{equation}\label{eq:popoviciu_kn}
+    s(A(K_n, \omega)) \ge \begin{cases}
+      2\sqrt{n - 1} & \text{if } n \text{ is even},\\[2pt]
+      \dfrac{2n}{\sqrt{n + 1}} & \text{if } n = 2m + 1 \text{ is odd}.
+    \end{cases}
+  \end{equation}
+  Equality holds over $\F$ for even $n$ if and only if $A(K_n, \omega)^2 = (n - 1) I_n$ (an $\F$-unitary Hermitian conference matrix of order $n$), and for odd $n = 2m + 1$ if and only if $A(K_n, \omega)$ has exactly two distinct eigenvalues with multiplicities $(m, m + 1)$ or $(m + 1, m)$ (equivalently, an equiangular tight frame $\mathrm{ETF}(m, 2m + 1)$ over $\F$).
+  \item \textbf{Strict separations on $K_4$ and $K_5$:}
+  \begin{align*}
+    s^{\mathrm{u}}(K_4) = \underline{s}^{\R}(K_4) = 4 &\;>\; \underline{s}^{\C}(K_4) = \underline{s}^{\HH}(K_4) = 2\sqrt{3}, \\
+    s^{\mathrm{u}}(K_5) = 5 \;>\; \underline{s}^{\R}(K_5) = 2\sqrt{5} &\;\ge\; \underline{s}^{\C}(K_5) \;>\; \underline{s}^{\HH}(K_5) = \frac{5\sqrt{6}}{3},
+  \end{align*}
+  where $\underline{s}^{\HH}(K_5) = 5\sqrt{6}/3$ is explicitly attained by $H_5 = \frac{1}{18} M_5$ with $M_5 \in (\Z[\sqrt{6}] \otimes \HH)^{5 \times 5}$ obeying $3 M_5^2 = 18\sqrt{6}\, M_5 + 3888 I_5$, while $\underline{s}^{\C}(K_5) > 5\sqrt{6}/3$ strictly by the Bloch-sphere obstruction ($5 > \dim_{\R}(\C) + 2 = 4$).
+  \item \textbf{Quaternionic Richardson conditioning advantage:} For every $\alpha \in (1/2, 1)$, the Richardson condition number $\kappa(A_\alpha(K_n, \omega)) = \lambda_1(A_\alpha)/\lambda_n(A_\alpha)$ satisfies
+  \[
+    \kappa(A_\alpha(K_n, \omega)) = 1 + \frac{1 - \alpha}{\alpha(n - 1)}\, s(A(K_n, \omega)) + O\bigl((1 - \alpha)^2\bigr) \qquad (\alpha \to 1^-).
+  \]
+  Consequently, there exists $\alpha_* \in (1/2, 1)$ such that
+  \[
+    \min_{\omega \in \Omega_{\HH}(K_5)} \kappa(A_\alpha(K_5, \omega)) \;<\; \min_{\omega \in \Omega_{\C}(K_5)} \kappa(A_\alpha(K_5, \omega))
+  \]
+  strictly for all $\alpha \in (\alpha_*, 1)$. Explicitly, at $\alpha = 3/4$,
+  \begin{align*}
+    \kappa(A_{3/4}(K_5, H_5)) &= \frac{36 + 3\sqrt{6}}{36 - 2\sqrt{6}} \approx 1.394
+    \;<\; \kappa(A_{3/4}(K_5, 1)) = \frac{16}{11} \approx 1.455 \\
+    &\;<\; \kappa(A_{3/4}(K_5, P_5)) = \frac{12 + \sqrt{5}}{12 - \sqrt{5}} \approx 1.458.
+  \end{align*}
+\end{enumerate}
+\end{theorem}
+
+Our third main result solves the non-regular $A_\alpha$-spread extremal problem completely on all complete bipartite graphs $K_{p, q}$ across the entire parameter range $\alpha \in [0, 1]$, directly complementing Kumar and Shekhawat's exact star bound ($p = 1$)~\cite{KumarShekhawat2026}.
+
+\begin{theorem}[Exact Non-Regular $A_\alpha$-Spread Envelope on $K_{p, q}$]\label{thm:kpq_spread}
+For every complete bipartite graph $K_{p, q}$ ($1 \le p \le q$), every $\alpha \in [0, 1]$, and every $\omega \in \Omega_{\HH}(K_{p, q})$ with inter-part block $B \in S(\HH)^{p \times q}$,
+\begin{equation}\label{eq:kpq_spread_exact}
+  s_\alpha(K_{p, q}, \omega) = \bigl(\alpha^2 (q - p)^2 + 4(1 - \alpha)^2 \|B\|_{\mathrm{op}}^2\bigr)^{1/2}.
+\end{equation}
+Consequently, for every $\alpha \in [0, 1)$:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item \textbf{Universal invariance on stars ($p = 1$) and maximal spread persistence:} On every tree (in particular $K_{1, q}$), all spectra are invariant across $\Omega_{\HH}$. For all $1 \le p \le q$, the maximal $A_\alpha$-spread persists identically across $\mathrm{u}, \R, \C, \HH$:
+  \[
+    \overline{s}_\alpha^{\mathrm{u}}(K_{p, q}) = \overline{s}_\alpha^{\HH}(K_{p, q}) = \bigl(\alpha^2 (q - p)^2 + 4(1 - \alpha)^2 p q\bigr)^{1/2}.
+  \]
+  \item \textbf{Exact minimal $A_\alpha$-spread and real Hadamard separation:} Over $\C$ and $\HH$,
+  \[
+    \underline{s}_\alpha^{\C}(K_{p, q}) = \underline{s}_\alpha^{\HH}(K_{p, q}) = \bigl(\alpha^2 (q - p)^2 + 4(1 - \alpha)^2 q\bigr)^{1/2},
+  \]
+  whereas $\underline{s}_\alpha^{\R}(K_{p, q}) > \underline{s}_\alpha^{\C}(K_{p, q})$ strictly for every $\alpha \in [0, 1)$ whenever $p \ge 2$ and $q$ is odd, or $p \ge 3$ and $4 \nmid q$ (with exact closed forms for all $K_{3, q}$ given by Theorem~\ref{thm:bipartite_psd}c).
+\end{enumerate}
+\end{theorem}
+
+\section{Bipartite PSD Collapse and Mod-$4$ Hadamard Obstructions (Proof of Theorem~\ref{thm:bipartite_psd})}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bipartite_psd}]
+\textbf{Part (a).} Since $D = D(G) \succ 0$ is real diagonal with positive entries, congruence by $D^{-1/2}$ preserves Hermitian positive semidefiniteness over $\HH$~\cite[Theorem~5.4]{Zhang1997}:
+\[
+  A_\alpha(G, \omega) \succeq 0 \iff \alpha I_n + (1 - \alpha) \widehat{A}(G, \omega) \succeq 0 \iff \alpha + (1 - \alpha) \mu_{\min}(G, \omega) \ge 0.
+\]
+Because $E \neq \emptyset$ and $\tr(\widehat{A}(G, \omega)) = 0$, we have $\mu_{\min}(G, \omega) < 0$. Moreover, for any unit $x \in \HH^n$,
+\[
+  x^* (I_n + \widehat{A}(G, \omega)) x = \sum_{\{u, v\} \in E} \left| \frac{x_u}{\sqrt{d_u}} + \omega(u, v) \frac{x_v}{\sqrt{d_v}} \right|^2 \ge 0,
+\]
+so $\mu_{\min}(G, \omega) \ge -1$, with equality if and only if there exists a non-zero $x \in \HH^n$ satisfying $x_u/\sqrt{d_u} = -\omega(u, v) x_v/\sqrt{d_v}$ along every edge $\{u, v\} \in E$. On any connected component where $x \not\equiv 0$, normalizing $y_u := x_u/\sqrt{d_u}$ gives constant modulus $|y_u| = c > 0$ and $(-\omega(u, v)) = (y_u/c)(y_v/c)^{-1}$, i.e., $(G, -\omega)$ is switching-equivalent to $+1$ on that component. Solving $\alpha + (1 - \alpha)\mu_{\min} \ge 0$ yields $\alpha_0(G, \omega) = |\mu_{\min}|/(1 + |\mu_{\min}|) \in (0, 1/2]$, equal to $1/2$ iff $\mu_{\min} = -1$.
+
+\textbf{Part (b).} Let $G = (U \cup W, E)$ be bipartite with $p := |U| \le |W| =: q$. Partitioning vertices into $U$ and $W$ gives
+\[
+  \widehat{A}(G, \omega) = \begin{pmatrix} 0 & \widehat{B} \\ \widehat{B}^* & 0 \end{pmatrix}, \qquad \widehat{B}_{u, w} = \frac{\omega(u, w)}{\sqrt{d_u d_w}} \quad (\{u, w\} \in E).
+\]
+By the quaternionic singular value decomposition~\cite[Theorem~7.2]{Zhang1997}, $\widehat{B} = U_1 \Sigma U_2^*$ with singular values $\sigma_1 \ge \dots \ge \sigma_p \ge 0$, and the non-zero eigenvalues of $\widehat{A}(G, \omega)$ are $\pm \sigma_1, \dots, \pm \sigma_p$. Hence $|\mu_{\min}(G, \omega)| = \sigma_1 = \|\widehat{B}\|_{\mathrm{op}}$. Since $|\omega(u, w)| = 1$,
+\[
+  p\, \|\widehat{B}\|_{\mathrm{op}}^2 \ge \sum_{k=1}^p \sigma_k^2 = \|\widehat{B}\|_F^2 = \sum_{\{u, w\} \in E} \frac{1}{d_u d_w} = R_{-1}(G).
+\]
+Thus $|\mu_{\min}(G, \omega)| \ge (R_{-1}(G)/p)^{1/2}$. Because $t \mapsto t/(1 + t)$ is strictly increasing on $[0, \infty)$,
+\[
+  \alpha_0(G, \omega) \ge \frac{(R_{-1}(G)/p)^{1/2}}{1 + (R_{-1}(G)/p)^{1/2}} = \frac{1}{1 + (p / R_{-1}(G))^{1/2}}.
+\]
+For $K_{p, q}$ ($p \le q$), every $u \in U$ has $d_u = q$ and every $w \in W$ has $d_w = p$, so $R_{-1}(K_{p, q}) = pq/(pq) = 1$, $\widehat{B} = (pq)^{-1/2} B$ with $B \in S(\F)^{p \times q}$, and $|\mu_{\min}(K_{p, q}, \omega)| = \|B\|_{\mathrm{op}}/\sqrt{pq} \ge 1/\sqrt{p}$, giving~\eqref{eq:kpq_psd}. Equality holds iff $\sigma_1 = \dots = \sigma_p = \sqrt{q}$, i.e., $B B^* = q I_p$.
+
+Over $\C$ (hence $\HH$), let $\zeta_q = e^{2\pi i / q}$ and define $B \in S(\C)^{p \times q}$ by $B_{a, b} = \zeta_q^{a b}$ ($0 \le a < p$, $0 \le b < q$). For $0 \le a \neq a' < p$, $\sum_{b=0}^{q-1} \zeta_q^{(a - a')b} = 0$, so $B B^* = q I_p$ holds for all $1 \le p \le q$. Over $\R = \{\pm 1\}$, let $r_1, \dots, r_p \in \{\pm 1\}^q$ be the rows of $B$. If $p \ge 2$ and $q$ is odd, then $\langle r_1, r_2 \rangle \equiv q \equiv 1 \pmod 2$, so $\langle r_1, r_2 \rangle \neq 0$. If $p \ge 3$ and $r_1, r_2, r_3 \in \{\pm 1\}^q$, then at every coordinate $c \in \{1, \dots, q\}$,
+\begin{equation}\label{eq:mod4_coord}
+  r_{1c} r_{2c} + r_{1c} r_{3c} + r_{2c} r_{3c} \in \{+3, -1\}, \quad \text{hence } \equiv -1 \pmod 4.
+\end{equation}
+Summing~\eqref{eq:mod4_coord} over $c = 1, \dots, q$ yields the exact Gram-entry congruence
+\begin{equation}\label{eq:mod4_gram}
+  g_{12} + g_{13} + g_{23} \equiv -q \pmod 4, \qquad g_{ij} := \langle r_i, r_j \rangle.
+\end{equation}
+If $B B^T = q I_p$, then $g_{12} = g_{13} = g_{23} = 0$, forcing $4 \mid q$. By compactness of $\{\pm 1\}^{p \times q}$ (a finite set), $\alpha_0^{\R}(K_{p, q}) > (\sqrt{p} + 1)^{-1}$ strictly whenever $p \ge 2$ and $q$ is odd or $p \ge 3$ and $4 \nmid q$.
+
+\textbf{Part (c).} Let $p = 3$, $q \ge 3$, and $B \in \{\pm 1\}^{3 \times q}$ with Gram matrix $G = B B^T = \begin{psmallmatrix} q & a & b \\ a & q & c \\ b & c & q \end{psmallmatrix}$, so $\|B\|_{\mathrm{op}}^2 = \lambda_{\max}(G)$. By~\eqref{eq:mod4_gram}, $a + b + c \equiv -q \pmod 4$, and $a \equiv b \equiv c \equiv q \pmod 2$.
+\begin{itemize}[leftmargin=1.8em, itemsep=2pt]
+  \item \emph{Case $q \equiv 0 \pmod 4$ ($q = 4m$):} Repeating the first three rows of the $4 \times 4$ Sylvester Hadamard matrix $m$ times gives $G = q I_3$, attaining $\|B\|_{\mathrm{op}} = \sqrt{q}$.
+  \item \emph{Case $q \equiv 3 \pmod 4$ ($q = 4m + 3$):} Since $a$ is odd, $|a| \ge 1$; Cauchy interlacing on the principal $2 \times 2$ submatrix $\begin{psmallmatrix} q & a \\ a & q \end{psmallmatrix}$ gives $\lambda_{\max}(G) \ge q + |a| \ge q + 1$. Equality is attained by concatenating $m$ copies of the $3 \times 4$ Hadamard block $B_{3, 4}$ with $B_{3, 3} = \begin{psmallmatrix} 1 & 1 & 1 \\ 1 & -1 & -1 \\ -1 & 1 & -1 \end{psmallmatrix}$, which satisfies $G = (q + 1) I_3 - J_3$ with eigenvalues $\{q + 1, q + 1, q - 2\}$.
+  \item \emph{Case $q \equiv 2 \pmod 4$ ($q = 4m + 2$):} Since $a, b, c$ are even and $a + b + c \equiv 2 \pmod 4$, at least one of $|a|, |b|, |c|$ is $\ge 2$, so $2 \times 2$ Cauchy interlacing gives $\lambda_{\max}(G) \ge q + 2$. Equality is attained by concatenating $m - 1$ copies of $B_{3, 4}$ with $B_{3, 6}$ (given in Section~\ref{sec:verification}), yielding $G = \mathrm{diag}(q) + \begin{psmallmatrix} 0 & 0 & 0 \\ 0 & 0 & -2 \\ 0 & -2 & 0 \end{psmallmatrix}$ with eigenvalues $\{q + 2, q, q - 2\}$.
+  \item \emph{Case $q \equiv 1 \pmod 4$ ($q = 4m + 1$, $m \ge 1$):} Here $a, b, c$ are all odd and $a + b + c \equiv -1 \pmod 4$. If $\max(|a|, |b|, |c|) \ge 3$, then $2 \times 2$ Cauchy interlacing gives $\lambda_{\max}(G) \ge q + 3 > q + 2$. Otherwise $a, b, c \in \{\pm 1\}$. Notice that $a + b + c \in \{-3, -1, +1, +3\}$; only $a + b + c \in \{-1, +3\}$ satisfies $\equiv -1 \pmod 4$. Both cases have $a b c = +1$, so flipping the signs of any negative rows maps $G$ by diagonal $\pm 1$ similarity to $(q - 1) I_3 + J_3$, whose largest eigenvalue is $q + 2$! Equality is attained by concatenating $m - 1$ copies of $B_{3, 4}$ with $B_{3, 5}$ (Section~\ref{sec:verification}), giving $G = (q - 1) I_3 + J_3$.
+\end{itemize}
+Finally, on $K_{2, 3}$, $g_{12}$ is odd so $|g_{12}| \ge 1$ and $\lambda_{\max}(B B^T) = 3 + |g_{12}| \ge 4$ (attained by $r_1 = (1, 1, 1)$, $r_2 = (1, 1, -1)$), yielding $\mu_{\min} = -2/\sqrt{6} = -\sqrt{2/3}$ and $\alpha_0^{\R}(K_{2, 3}) = \sqrt{2}/(\sqrt{3} + \sqrt{2}) = \sqrt{6} - 2$.
+\end{proof}
+
+\section{Odd/Even Popoviciu Spread Sharpening and Quaternionic Richardson Conditioning (Proof of Theorem~\ref{thm:popoviciu_spread})}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_odd_popoviciu_spread_and_richardson.png}
+  \caption{(a) Minimal adjacency spread separations on $K_4$ ($\underline{s}^{\C} = 2\sqrt{3} < 4 = \underline{s}^{\R}$) and $K_5$ ($\underline{s}^{\HH} = 5\sqrt{6}/3 < \underline{s}^{\C} \le 2\sqrt{5} = \underline{s}^{\R} < 5$). (b) Richardson condition number $\kappa(A_\alpha(K_5, \omega))$ across $\alpha \in [0.55, 0.98]$, showing quaternionic $H_5$ strictly outperforming both unsigned $K_5$ and real Paley $P_5$ in the high-$\alpha$ regime (explicitly certified at $\alpha = 3/4$).}
+  \label{fig:popoviciu_rich}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:popoviciu_spread}]
+Since $K_n$ is $(n - 1)$-regular, $A_\alpha(K_n, \omega) = \alpha(n - 1) I_n + (1 - \alpha) A(K_n, \omega)$, so $s_\alpha(K_n, \omega) = (1 - \alpha)\, s(A(K_n, \omega))$.
+
+\textbf{Part (a).} Let $\lambda_1 \ge \lambda_2 \ge \dots \ge \lambda_n$ be the $n$ real right eigenvalues of $A = A(K_n, \omega)$, so $\sum_{i=1}^n \lambda_i = 0$ and $\sum_{i=1}^n \lambda_i^2 = n(n - 1)$ (passing to $\chi_{\C}(A)$). Set $s := \lambda_1 - \lambda_n > 0$ and normalize $x_i := (\lambda_i - \lambda_n)/s \in [0, 1]$ ($x_1 = 1$, $x_n = 0$). Writing $S := \sum_{i=1}^n x_i = -n \lambda_n / s \in (0, n)$, we have
+\begin{equation}\label{eq:var_norm}
+  \frac{n(n - 1)}{s^2} = \frac{1}{s^2} \sum_{i=1}^n \lambda_i^2 = \sum_{i=1}^n x_i^2 - \frac{S^2}{n}.
+\end{equation}
+For fixed $S \in (0, n)$, strict convexity of $t \mapsto t^2$ on $[0, 1]$ implies that $\sum_{i=1}^n x_i^2$ is maximized over $\{x \in [0, 1]^n : \sum x_i = S\}$ uniquely (up to permutation) at the extreme point with $k := \lfloor S \rfloor$ coordinates equal to $1$, one coordinate equal to $r := S - k \in [0, 1)$, and $n - k - 1$ coordinates equal to $0$. At this point,
+\[
+  n \left( \sum_{i=1}^n x_i^2 - \frac{S^2}{n} \right) = n(k + r^2) - (k + r)^2 = (n - 1) r^2 - 2 k r + k(n - k) =: f_k(r).
+\]
+Because $n - 1 > 0$, $f_k(r)$ is strictly convex in $r \in [0, 1]$, so its maximum on $[0, 1]$ is attained exclusively at the endpoints $r = 0$ (value $k(n - k)$) or $r = 1$ (value $(k + 1)(n - k - 1)$). Therefore, for every integer $n \ge 2$,
+\[
+  \frac{n^2 (n - 1)}{s^2} \le \max_{0 \le k \le n} k(n - k) = \lfloor n/2 \rfloor \lceil n/2 \rceil = \begin{cases}
+    n^2/4 & \text{if } n \text{ is even},\\
+    (n^2 - 1)/4 & \text{if } n = 2m + 1 \text{ is odd}.
+  \end{cases}
+\]
+Rearranging gives $s \ge 2\sqrt{n - 1}$ for even $n$ (classical Popoviciu--Bhatia--Davis~\cite{Popoviciu1935,BhatiaDavis2000}) and $s \ge \bigl(4 n^2 (n - 1)/(n^2 - 1)\bigr)^{1/2} = 2n/\sqrt{n + 1}$ for odd $n$.
+
+Moreover, equality holds if and only if $r \in \{0, 1\}$ (so every $x_i \in \{0, 1\}$, i.e., $\lambda_i \in \{\lambda_1, \lambda_n\}$ for all $i$) and the multiplicity $k$ of $\lambda_1$ belongs to $\{\lfloor n/2 \rfloor, \lceil n/2 \rceil\}$.
+\begin{itemize}[leftmargin=1.8em, itemsep=1pt]
+  \item For even $n$, $k = n/2$ forces $\lambda_1 = -\lambda_n = \sqrt{n - 1}$, i.e., $A^2 = (n - 1) I_n$.
+  \item For odd $n = 2m + 1$, replacing $A$ by $-A$ if necessary, $A$ has eigenvalue $\alpha > 0$ (multiplicity $m$) and $-\beta < 0$ (multiplicity $m + 1$), with $m \alpha = (m + 1) \beta$ and $m \alpha^2 + (m + 1) \beta^2 = n(n - 1)$. Then $P := (A + \beta I_n)/(\alpha + \beta) \in \F^{n \times n}$ is a rank-$m$ Hermitian orthogonal projection ($P^2 = P = P^*$, $\tr(P) = m$) with constant diagonal $P_{aa} = \beta/(\alpha + \beta) = m/n$ and constant off-diagonal modulus $|P_{ab}| = 1/(\alpha + \beta) = \sqrt{n + 1}/(2n)$ for $a \neq b$; factorizing $P = \frac{m}{n} V^* V$ via~\cite[Theorem~5.4]{Zhang1997} yields an equiangular tight frame $\mathrm{ETF}(m, 2m + 1)$ in $\F^m$, and conversely any $\mathrm{ETF}(m, 2m + 1)$ reconstructs $A = (\alpha + \beta) P - \beta I_n$.
+\end{itemize}
+
+\textbf{Part (b).} On $K_4$, the $2^3 = 8$ real switching classes produce exactly three characteristic polynomials: $(x - 3)(x + 1)^3$, $(x + 3)(x - 1)^3$ (spread $4$), and $(x^2 - 5)(x^2 - 1)$ (spread $2\sqrt{5} > 4$), so $\underline{s}^{\R}(K_4) = 4 = s^{\mathrm{u}}(K_4)$. Over $\C$, the $\mu_4$-conference matrix
+\[
+  S_4 = \begin{pmatrix} 0 & 1 & 1 & 1 \\ 1 & 0 & i & -i \\ 1 & -i & 0 & i \\ 1 & i & -i & 0 \end{pmatrix} \in \Z[i]^{4 \times 4}
+\]
+obeys $S_4^2 = 3 I_4$, attaining $\underline{s}^{\C}(K_4) = \underline{s}^{\HH}(K_4) = 2\sqrt{3}$.
+
+On $K_5$, the $2^6 = 64$ real switching classes yield $7$ distinct integer characteristic polynomials. Exact Faddeev--LeVerrier and rational Sturm bisection (Section~\ref{sec:verification}) prove that the Paley signing $P_5$ ($+1$ on $C_5$, $-1$ on its complement; $P_5^3 = 5 P_5$, $\tr(P_5^2) = 20$, characteristic polynomial $x(x^2 - 5)^2$) attains spread $2\sqrt{5}$, while every one of the other $6$ polynomials has spread strictly exceeding $2\sqrt{5}$ (in fact $\ge 5$, verified by exact rational lower brackets $s_{\mathrm{lb}}^2 > 20$). Hence $\underline{s}^{\R}(K_5) = 2\sqrt{5}$.
+
+Over $\C$, equality in~\eqref{eq:popoviciu_kn} at $n = 5$ ($m = 2$) requires an $\mathrm{ETF}(2, 5)$ in $\C^2$. Mapping its five unit vectors $v_a \in \C^2$ via the Hopf--Bloch map $v_a v_a^* = \frac{1}{2}\begin{psmallmatrix} 1+z_a & w_a \\ \overline{w_a} & 1-z_a \end{psmallmatrix} \mapsto x_a = (z_a, w_a) \in S^2 \subset \R^3$ gives five unit vectors in $\R^3$ with Gram matrix $\frac{5}{4} I_5 - \frac{1}{4} J_5$ of rank $4 > 3$, a contradiction (see also~\cite{Waldron2025}). By compactness of $\Omega_{\C}(K_5)$, $\underline{s}^{\C}(K_5) > 5\sqrt{6}/3$ strictly. Over $\HH$, the explicit zero-denominator matrix $M_5 \in (\Z[\sqrt{6}] \otimes \HH)^{5 \times 5}$ given by
+\begin{equation}\label{eq:M5}
+M_5 = \begin{pmatrix}
+  0 & 18 & 18 & 18 & 18 \\
+  18 & 0 & \sqrt{6}(2 - 5j + 5k) & \sqrt{6}(2 + 5i - 5k) & \sqrt{6}(2 - 5i + 5j) \\
+  18 & \sqrt{6}(2 + 5j - 5k) & 0 & \sqrt{6}(2 - 5i - 5j) & \sqrt{6}(2 + 5i + 5k) \\
+  18 & \sqrt{6}(2 - 5i + 5k) & \sqrt{6}(2 + 5i + 5j) & 0 & \sqrt{6}(2 - 5j - 5k) \\
+  18 & \sqrt{6}(2 + 5i - 5j) & \sqrt{6}(2 - 5i - 5k) & \sqrt{6}(2 + 5j + 5k) & 0
+\end{pmatrix}
+\end{equation}
+is Hermitian, zero-diagonal, has uniform off-diagonal squared norm $324 = 18^2$, and satisfies $3 M_5^2 = 18\sqrt{6}\, M_5 + 3888 I_5$ (formally verified in Lean~4 Theorem~\ref{thm:lean_summary}). Thus $H_5 := \frac{1}{18} M_5 \in \Omega_{\HH}(K_5)$ satisfies $3 H_5^2 = \sqrt{6}\, H_5 + 12 I_5$ with $\tr(H_5) = 0$, giving spectrum $\{\sqrt{6}^{(2)}, (-2\sqrt{6}/3)^{(3)}\}$ and spread $\sqrt{6} - (-2\sqrt{6}/3) = 5\sqrt{6}/3 = \underline{s}^{\HH}(K_5)$.
+
+\textbf{Part (c).} For $K_n$ ($r = n - 1$) and any $\alpha \in (1/2, 1)$, $|\lambda_k(A(K_n, \omega))| \le r$ implies $A_\alpha(K_n, \omega) \succ 0$ uniformly over $\Omega_{\HH}(K_n)$, and setting $\varepsilon := (1 - \alpha)/(\alpha r) \to 0^+$ as $\alpha \to 1^-$ gives
+\[
+  \kappa(A_\alpha(K_n, \omega)) = \frac{1 + \varepsilon \lambda_1}{1 + \varepsilon \lambda_n} = 1 + \varepsilon(\lambda_1 - \lambda_n) + O(\varepsilon^2),
+\]
+with the $O(\varepsilon^2)$ error uniform over $\Omega_{\HH}(K_n)$ since $|\lambda_1|, |\lambda_n| \le r$. Because $\underline{s}^{\HH}(K_5) < \underline{s}^{\C}(K_5)$ strictly, there exists $\alpha_* \in (1/2, 1)$ such that $\min_{\omega \in \Omega_{\HH}(K_5)} \kappa(A_\alpha(K_5, \omega)) < \min_{\omega \in \Omega_{\C}(K_5)} \kappa(A_\alpha(K_5, \omega))$ for all $\alpha \in (\alpha_*, 1)$. Explicitly at $\alpha = 3/4$ ($A_{3/4} = 3 I_5 + \frac{1}{4} A$):
+\begin{itemize}[leftmargin=1.8em, itemsep=1pt]
+  \item Unsigned $K_5$ ($\lambda_1 = 4, \lambda_5 = -1$): $\kappa = 4/(11/4) = 16/11$.
+  \item Quaternionic $H_5$ ($\lambda_1 = \sqrt{6}, \lambda_5 = -2\sqrt{6}/3$): $\kappa = (36 + 3\sqrt{6})/(36 - 2\sqrt{6})$, and $\kappa < 16/11 \iff 65\sqrt{6} < 180 \iff 25350 < 32400$.
+  \item Real Paley $P_5$ ($\lambda_1 = \sqrt{5}, \lambda_5 = -\sqrt{5}$): $\kappa = (12 + \sqrt{5})/(12 - \sqrt{5})$, and $16/11 < \kappa \iff 60 < 27\sqrt{5} \iff 3600 < 3645$.\qedhere
+\end{itemize}
+\end{proof}
+
+\section{Exact Non-Regular $A_\alpha$-Spread Envelope on $K_{p, q}$ (Proof of Theorem~\ref{thm:kpq_spread})}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.80\textwidth]{figures/fig3_a_alpha_spread_K23_envelope.png}
+  \caption{Exact closed-form $A_\alpha$-spread envelope on the non-regular complete bipartite graph $K_{2, 3}$ across $\alpha \in [0, 1]$ (Theorem~\ref{thm:kpq_spread}), illustrating maximal spread persistence across all $\F$, exact real minimal spread $(\alpha^2 + 16(1-\alpha)^2)^{1/2}$, and the strict complex/quaternionic gap down to $(\alpha^2 + 12(1-\alpha)^2)^{1/2}$.}
+  \label{fig:k23_envelope}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:kpq_spread}]
+On $K_{p, q}$ ($1 \le p \le q$), the degree matrix is $D = \mathrm{diag}(q I_p, p I_q)$, so
+\[
+  A_\alpha(K_{p, q}, \omega) = \begin{pmatrix} \alpha q I_p & (1 - \alpha) B \\ (1 - \alpha) B^* & \alpha p I_q \end{pmatrix}, \qquad B \in S(\HH)^{p \times q}.
+\]
+Let $B = U_1 \Sigma U_2^*$ be a quaternionic singular value decomposition~\cite[Theorem~7.2]{Zhang1997} with singular values $\sigma_1 \ge \dots \ge \sigma_p \ge 0$. Conjugating $A_\alpha(K_{p, q}, \omega)$ by the $\HH$-unitary block matrix $\mathrm{diag}(U_1, U_2)$ decomposes it into $q - p$ copies of the $1 \times 1$ block $[\alpha p]$ together with $p$ real symmetric $2 \times 2$ blocks
+\[
+  \begin{pmatrix} \alpha q & (1 - \alpha) \sigma_k \\ (1 - \alpha) \sigma_k & \alpha p \end{pmatrix}, \qquad k = 1, \dots, p,
+\]
+whose eigenvalues are
+\[
+  \lambda_k^\pm = \frac{\alpha(p + q) \pm \bigl(\alpha^2 (q - p)^2 + 4(1 - \alpha)^2 \sigma_k^2\bigr)^{1/2}}{2}.
+\]
+Since $\sigma_1 = \|B\|_{\mathrm{op}} \ge \sigma_k \ge 0$ and $\alpha p \in [\lambda_1^-, \lambda_1^+]$ (as $\alpha p \le \frac{\alpha(p+q) + \alpha(q-p)}{2} = \alpha q$ and $\alpha p = \frac{\alpha(p+q) - \alpha(q-p)}{2} \ge \lambda_1^-$), the extreme eigenvalues of $A_\alpha(K_{p, q}, \omega)$ are precisely $\lambda_1^+$ and $\lambda_1^-$. Subtracting yields~\eqref{eq:kpq_spread_exact}:
+\[
+  s_\alpha(K_{p, q}, \omega) = \lambda_1^+ - \lambda_1^- = \bigl(\alpha^2 (q - p)^2 + 4(1 - \alpha)^2 \|B\|_{\mathrm{op}}^2\bigr)^{1/2}.
+\]
+
+\textbf{Part (a).} On any tree $T$ (including $K_{1, q}$), choosing a root $r$ and defining the diagonal switching matrix $S_{v, v} \in S(\HH)$ inductively along the unique $r$--$v$ path conjugates $A(T, \omega)$ to $A(T, 1)$, so $A_\alpha(T, \omega)$ is $\HH$-unitarily similar to $A_\alpha(T, 1)$ for every $\omega \in \Omega_{\HH}(T)$. For general $K_{p, q}$, $\|B\|_{\mathrm{op}} \le \|B\|_F = \sqrt{pq}$ with equality at $B = J_{p, q}$ ($\omega \equiv 1$); substituting $\|B\|_{\mathrm{op}}^2 = pq$ into~\eqref{eq:kpq_spread_exact} proves maximal spread persistence across $\mathrm{u}, \R, \C, \HH$.
+
+\textbf{Part (b).} For every $\alpha \in [0, 1)$,~\eqref{eq:kpq_spread_exact} is strictly increasing in $\|B\|_{\mathrm{op}}$. Since $\|B\|_{\mathrm{op}}^2 \ge \frac{1}{p}\|B\|_F^2 = q$ with equality iff $B B^* = q I_p$, the DFT construction and mod-$4$ Hadamard obstructions proved in Theorem~\ref{thm:bipartite_psd}(b)--(c) yield all claims in Part~(b).
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact Nikiforov PSD thresholds $\alpha_0^{\F}$ and minimal adjacency spreads $\underline{s}^{\F}$ across $\mathrm{u}, \R, \C, \HH$, showing both real Hadamard obstructions ($\C < \R$) and quaternionic Bloch-sphere separation ($\HH < \C$ on $K_5$).}
+\label{tab:summary}
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Graph & Quantity & Unsigned ($\mathrm{u}$) & Real ($\R$) & Complex ($\C$) & Quaternionic ($\HH$) \\
+\midrule
+$K_{2, 3}$ & $\alpha_0^{\F}$ & $1/2 = 0.500$ & $\sqrt{6}-2 \approx 0.449$ & $\sqrt{2}-1 \approx 0.414$ & $\sqrt{2}-1 \approx 0.414$ \\
+$K_{3, 3}$ & $\alpha_0^{\F}$ & $1/2 = 0.500$ & $2/5 = 0.400$ & $(\sqrt{3}-1)/2 \approx 0.366$ & $(\sqrt{3}-1)/2 \approx 0.366$ \\
+$K_{3, 5}$ & $\alpha_0^{\F}$ & $1/2 = 0.500$ & $\frac{\sqrt{7}}{\sqrt{15}+\sqrt{7}} \approx 0.406$ & $(\sqrt{3}-1)/2 \approx 0.366$ & $(\sqrt{3}-1)/2 \approx 0.366$ \\
+$K_{3, 6}$ & $\alpha_0^{\F}$ & $1/2 = 0.500$ & $2/5 = 0.400$ & $(\sqrt{3}-1)/2 \approx 0.366$ & $(\sqrt{3}-1)/2 \approx 0.366$ \\
+$K_4$ & $\underline{s}^{\F}$ & $4.000$ & $4.000$ & $2\sqrt{3} \approx 3.464$ & $2\sqrt{3} \approx 3.464$ \\
+$K_5$ & $\underline{s}^{\F}$ & $5.000$ & $2\sqrt{5} \approx 4.472$ & $(5\sqrt{6}/3,\, 2\sqrt{5}]$ & $5\sqrt{6}/3 \approx 4.082$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Constructive Lean~4.36.0 and Zero-Float Exact Verification}\label{sec:verification}
+
+All finite matrix identities, mod-$4$ parity lemmas, discrete Popoviciu inequalities, and exhaustive real switching-class audits are independently verified in two self-contained artifacts archived with this record.
+
+\subsection{Standalone Constructive Lean~4.36.0 Kernel}
+{\sloppy The file {\small\texttt{src/lean/QuantumNikiforovAAlphaCore.lean}} (zero Mathlib dependencies) compiles cleanly under {\small\texttt{lean -DwarningAsError=true}} (Lean~4.36.0) with strictly constructive axioms: zero \texttt{Classical.choice}, zero \texttt{sorryAx}, and zero \texttt{Lean.ofReduceBool}.\par}
+
+\begin{proposition}[Machine-Checked Lean~4.36.0 Certificate Summary]\label{thm:lean_summary}
+All seven theorems in {\small\texttt{QuantumNikiforovAAlphaCore.lean}} pass \texttt{\#print axioms} without classical choice or unverified axioms:
+\begin{enumerate}[label=\arabic*.,leftmargin=2em,itemsep=1pt]\sloppy
+  \item {\small\texttt{thm1\_hadamard\_mod4\_parity\_and\_odd\_popoviciu}}: exact verification of~\eqref{eq:mod4_coord} over all $8$ triples in $\{\pm 1\}^3$ and the universal integer inequality $4 k(2m + 1 - k) \le (2m + 1)^2 - 1$ for all $k, m \in \Z$.
+  \item {\small\texttt{thm2\_odd\_popoviciu\_and\_bipartite\_identities}}: algebraic identities $(2m + 1)^2 - 1 = 4m(m + 1)$, $pq \ge p^2$ for $1 \le p \le q$, and $K_5$ squared-spread separation inequalities.
+  \item {\small\texttt{thm3\_M5\_quaternion\_and\_S4\_conference\_certificates}} (kernel \texttt{rfl}): exact $\Z[\sqrt{6}] \otimes \HH$ check $3 M_5^2 = 18\sqrt{6}\, M_5 + 3888 I_5$ and $\Z[i]$ check $S_4^2 = 3 I_4$.
+  \item {\small\texttt{thm4\_K3q\_mod4\_real\_extremal\_grams}} (kernel \texttt{rfl}): exact Gram matrix verification $B B^T$ for $B_{3, 3}$ ($4 I_3 - J_3$), $B_{3, 4}$ ($4 I_3$), $B_{3, 5}$ ($4 I_3 + J_3$), and $B_{3, 6}$ ($\mathrm{diag}(6)$ plus off-diagonal $-2$).
+  \item {\small\texttt{thm5\_DFT3\_eisenstein\_and\_Paley5\_certificates}} (kernel \texttt{rfl}): exact Eisenstein $\Z[\omega_3]$ verification $F_3 F_3^* = 3 I_3$ and real Paley check $P_5^3 = 5 P_5$, $\tr(P_5^2) = 20$.
+  \item {\small\texttt{thm6\_bloch\_K5\_obstruction}} (kernel \texttt{rfl}): $4$-dimensional positive eigenspace check for $5 I_5 - J_5$ ($4 > 3$).
+  \item {\small\texttt{thm7\_strict\_separation\_inequalities}} (zero axioms, \texttt{decide}): strict integer ordering inequalities underlying Table~\ref{tab:summary}.
+\end{enumerate}
+\end{proposition}
+
+\emph{Scope statement.} Because {\small\texttt{QuantumNikiforovAAlphaCore.lean}} is standalone and Mathlib-free, it certifies the finite matrix identities, mod-$4$ parity lemma, discrete Popoviciu bound, and integer inequalities rather than the analytic quaternionic spectral/SVD theorems or compactness over $\Omega_{\F}(G)$, which are proved analytically in Sections~2--4.
+
+\subsection{Zero-Float Exact Rational Python Audit}
+{\sloppy The script {\small\texttt{src/python/verify\_quantum\_nikiforov\_a\_alpha.py}} enforces a self-introspecting AST check (\texttt{AST\_FLOATS=0}, \texttt{AST\_DIVS=0}) and archives its output in {\small\texttt{data/quantum\_nikiforov\_a\_alpha\_verification.json}}:\par}
+\begin{enumerate}[label=\arabic*.,leftmargin=2em,itemsep=1pt]
+  \item \emph{Exhaustive real bipartite switching-class audits:} exact Faddeev--LeVerrier characteristic polynomials and rational Sturm checks over all $4$ classes of $K_{2,3}$ ($\|B\|_{\mathrm{op}}^2 \ge 4$), all $16$ classes of $K_{3,3}$ ($\ge 4$), all $256$ classes of $K_{3,5}$ ($\ge 7$), and all $1024$ classes of $K_{3,6}$ ($\ge 8$), matching Theorem~\ref{thm:bipartite_psd}(c) with zero gap.
+  \item \emph{Exhaustive minimal spread audits on $K_4$ and $K_5$:} exact Faddeev--LeVerrier and rational Sturm bisection over all $8$ classes of $K_4$ ($\underline{s}^{\R}(K_4) = 4$) and all $64$ classes of $K_5$, certifying that $P_5$ uniquely attains $2\sqrt{5}$ while every non-Paley class satisfies an exact rational lower bound $s_{\mathrm{lb}}$ with $s_{\mathrm{lb}}^2 > 20$.
+  \item \emph{Exact algebraic certificates:} Eisenstein $\Z[\omega_3]$ check of $F_3 F_3^* = 3 I_3$, $\Z[\sqrt{6}] \otimes \HH$ check of $3 M_5^2 = 18\sqrt{6}\, M_5 + 3888 I_5$, and exact integer verification of the Richardson condition number ordering $\kappa(A_{3/4}(K_5, H_5)) < 16/11 < \kappa(A_{3/4}(K_5, P_5))$.
+\end{enumerate}
+
+\section{Open Problems}
+
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item \textbf{Higher-row real Hadamard defects ($p \ge 4$):} Theorem~\ref{thm:bipartite_psd}(c) determines $\min \|B\|_{\mathrm{op}}$ over $B \in \{\pm 1\}^{3 \times q}$ for all $q \ge 3$. Finding the exact mod-$4$ asymptotic formula for $\min_{B \in \{\pm 1\}^{p \times q}} \|B\|_{\mathrm{op}}$ when $p \ge 4$ and $4 \nmid q$ connects directly to maximal-determinant Hadamard matrices of orders $q \not\equiv 0 \pmod 4$.
+  \item \textbf{Exact complex minimal spread $\underline{s}^{\C}(K_5)$ and global threshold $\alpha_*$:} Theorem~\ref{thm:popoviciu_spread} pins $\underline{s}^{\C}(K_5)$ inside $(5\sqrt{6}/3,\; 2\sqrt{5}]$ and proves quaternionic dominance for $\kappa(A_\alpha(K_5, \omega))$ near $\alpha = 1$. Determining the exact minimum of $\kappa(A_\alpha(K_5, \omega))$ over $\Omega_{\C}(K_5)$ and the exact transition point $\alpha_* \in (1/2, 3/4)$ where $H_5$ first beats all complex signings remains open.
+\end{enumerate}
+
+\section*{Disclosure}
+This work was produced using Google Antigravity in an autonomous mathematical research, Lean~4.36.0 formalization, and exact rational verification workflow under the direction of Lluis Eriksson. All proofs, Lean~4 certificates, and zero-float Python verification scripts are openly archived under the AIRR record \texttt{ARR-2026-5SWT7NNMS88BPV4A}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
