@@ -1,0 +1,781 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\ReTr}{\operatorname{Re}\Tr}
+\newcommand{\Ad}{\operatorname{Ad}}
+\newcommand{\ad}{\operatorname{ad}}
+\newcommand{\SU}{\mathrm{SU}}
+\newcommand{\SO}{\mathrm{SO}}
+\newcommand{\su}{\mathfrak{su}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\FV}{\mathrm{FV}}
+\newcommand{\Vext}{V_{\mathrm{ext}}}
+
+\title[Commutator Equivalence, $K_4$ Two-Loop Duality, and Fricke--Vogt $16$-Cell Gaps]{%
+Universal All-$k$-Link $O(g^4)$ Commutator Equivalence, Exact All-$\mathrm{SU}(N)$
+Two-Loop Tree-Gauge Duality on $K_4$, and Fricke--Vogt Spectral Gaps on the
+Four-Dimensional $16$-Cell}
+
+\author{Lluis Eriksson}
+\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}.}
+
+\date{December 2, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish three exact structural theorems for non-Abelian $\SU(N)$ lattice gauge
+theories on finite simplicial complexes, connecting perturbative Baker--Campbell--Hausdorff
+(BCH) expansions, two-loop gauge-fixing invariance, and non-perturbative covariant
+Laplacian spectral gaps.
+First, we prove analytically that for every $N \ge 2$ the exterior-power plaquette
+density $\Vext(e^Z)$ has identically vanishing quartic single-trace coefficient
+$\Tr(Z^4)$ and equals $-\frac{1}{2N}\Tr(Z^2)-\frac{1}{48N}(\Tr Z^2)^2+O(\|Z\|^6)$.
+Consequently, for every ordered $k$-link loop $U=e^{gA_1}\cdots e^{gA_k}$ ($k\ge 2$),
+the Wilson action $S_W$ and $\Vext$ share the exact same $O(g^4)$ non-Abelian
+commutator correction; for $k=3$, we derive its closed $6$-term commutator-basis
+decomposition with Gram matrix eigenvalues $\{2,2,-1\}$, proving sign-indefiniteness
+(hardening when $A+B+C=0$).
+Second, we evaluate the exact all-$N$ two-loop free energy $F_2(N)$ on the tetrahedron
+$K_4$ in both non-isomorphic maximal spanning trees: the path tree $T_{\mathrm{path}}$
+eliminates the sunset diagram ($F_{2,\mathrm{sun}}=0$,
+$F_{2,\mathrm{Jac}}=-\frac{5}{48}N(N^2-1)$, $F_{2,\mathrm{qc}}=+\frac{1}{24}N(N^2-1)$),
+whereas the star tree $T_{\mathrm{star}}$ eliminates the quartic commutator diagram by an
+exact $S_3$-symmetric cancellation ($F_{2,\mathrm{qc}}=0$,
+$F_{2,\mathrm{Jac}}=-\frac{3}{32}N(N^2-1)$, $F_{2,\mathrm{sun}}=+\frac{1}{32}N(N^2-1)$).
+Both trees sum identically to $-\frac{1}{16}N(N^2-1)$, yielding the closed gauge-invariant
+free energies $F_2^{\Vext}(N)=\frac{(N^2-1)(3N^2-8N+3)}{128}$ and
+$F_2^{S_W}(N)=\frac{(N^2-1)(2N^2-9)}{64N}$, whose difference
+$\frac{3(N-1)(N+1)^2(N-2)(N-3)}{128N}$ vanishes identically for $N\in\{2,3\}$ and is
+strictly positive for all $N\ge 4$.
+Third, for $\SU(2)$ holonomy pairs $(W_1,W_2)$ we prove the exact Fricke--Vogt identity
+$2\|[W_1,W_2]\|_{\HS}^2 = 16 - 4(t_1^2+t_2^2+t_{12}^2-t_1t_2t_{12})$ and the sharp
+two-sided adjoint frustration gap sandwich
+$\frac{\FV}{8-t_1^2-t_2^2} \le \kappa_{\mathrm{nc}}(W_1,W_2) \le \frac{2\,\FV}{8-t_1^2-t_2^2}$.
+Combining this with an explicit Steiner $8$-triangle edge-disjoint ($m_e=1$) partition of
+the four-dimensional $16$-cell $K_{2,2,2,2}$, we obtain the explicit gauge-invariant
+covariant adjoint Laplacian floor
+$\lambda_0(\Delta_U^{\mathrm{adj}}) \ge \frac{1}{9}\min_{v}\lambda_{\min}(F_v(U))$.
+All $24$ rational benchmarks are certified with zero floating-point arithmetic,
+cross-checked by four independent numerical tests (including exact $\SU(2)$
+Migdal--Witten Bessel summation on $K_4$), and formalized in zero-axiom Lean~4.36.0.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Understanding how perturbative loop expansions, gauge-fixing choices, and non-perturbative
+covariant spectral gaps interlock on finite simplicial complexes is a recurring theme in
+constructive four-dimensional Yang--Mills theory \cite{Wilson1974,Creutz1977}.
+In simplicial or root-lattice formulations—such as the four-dimensional $D_4$ lattice,
+whose minimal plaquettes are equilateral triangles and whose Delaunay cells are
+four-dimensional $16$-cells $K_{2,2,2,2}$ bounded by tetrahedral $K_4$ $3$-faces (with
+vertex figure the $24$-cell) \cite{ConwaySloane1999}—three concrete structural questions
+arise directly:
+\begin{enumerate}
+\item \emph{Action universality of non-Abelian BCH commutators.}
+Besides the standard Wilson density $S_W(U)=1-\frac{1}{N}\ReTr(U)$ \cite{Wilson1974},
+the exterior-power density $\Vext(U)=\sum_{m=1}^{N-1}\frac{\binom{N}{m}-\Re e_m(U)}{m(N-m)\binom{N}{m}}$
+is a natural class-function alternative whose $O(Z^4)$ Abelian structure differs from
+$S_W$ for $N\ge 4$. How do their $O(g^4)$ non-Abelian commutator corrections compare on
+arbitrary $k$-link loops $U=e^{gA_1}\cdots e^{gA_k}$, and what is the exact quadratic form
+for triangular ($k=3$) plaquettes?
+\item \emph{Exact two-loop tree-gauge duality on $K_4$.}
+The tetrahedron $K_4$ has Euler characteristic $\chi(K_4)=4-6+4=2$ (a triangulated $S^2$,
+where the $\SU(2)$ partition function is exactly soluble by Migdal--Witten character
+expansion \cite{Migdal1975,Witten1991}) and admits exactly two non-isomorphic maximal
+spanning trees: the path tree $T_{\mathrm{path}}$ and the star tree $T_{\mathrm{star}}$.
+How do the Jacobian, quartic-commutator, and cubic sunset diagrams redistribute between
+$T_{\mathrm{path}}$ and $T_{\mathrm{star}}$ for all $N\ge 2$, and when do $S_W$ and
+$\Vext$ separate at two loops?
+\item \emph{Gauge-invariant spectral gaps on the $4\mathrm{D}$ $16$-cell.}
+Non-Abelian frustration gaps of the covariant adjoint Laplacian $\Delta_U^{\mathrm{adj}}$
+govern local coercivity in multiscale renormalization-group steps. Can the two-loop
+adjoint frustration eigenvalue $\kappa_{\mathrm{nc}}(W_1,W_2)$ for $\SU(2)$ be bounded
+purely in terms of gauge-invariant Wilson-loop traces $(t_1,t_2,t_{12})$ via the
+Fricke--Vogt character variety \cite{FrickeKlein1897,Goldman2009}, and lifted without
+edge-overlap loss to the $24$-edge $4\mathrm{D}$ $16$-cell?
+\end{enumerate}
+
+Sections~\ref{sec:comm}--\ref{sec:fricke} answer these three questions completely by
+self-contained analytical proofs (Theorems~\ref{thm:comm}, \ref{thm:k4}, and
+\ref{thm:fricke}). Section~\ref{sec:verify} summarizes our three-pillar computational and
+formal verification (zero-float exact-rational plus $140$-digit interval certification,
+four independent numerical tests, and zero-axiom Lean~4.36.0 formalization).
+
+\subsection*{Notation and Conventions}
+Throughout, $G=\SU(N)$ ($N\ge 2$) has Lie algebra
+$\su(N)=\{X\in\C^{N\times N} : X^\dagger=-X,\; \Tr(X)=0\}$ equipped with the
+Hilbert--Schmidt inner product $\langle X,Y\rangle_{\HS}=\Tr(X^\dagger Y)=-\Tr(XY)$ and
+norm $\|X\|_{\HS}^2=-\Tr(X^2)$. We fix an $\HS$-orthonormal basis $\{T^a\}_{a=1}^{N^2-1}$
+of $\su(N)$, $\langle T^a,T^b\rangle_{\HS}=\delta^{ab}$ (so $T^a=i\sqrt{2}\,t^a_{\mathrm{phys}}$
+in physics normalization $\Tr(t^a t^b)=\frac{1}{2}\delta^{ab}$). The structure constants
+$[T^a,T^b]=\sum_c \tilde{f}^{abc}T^c$ are real, totally antisymmetric, and satisfy
+$\sum_{b,c}(\tilde{f}^{abc})^2=2N$, hence $\sum_{a,b,c}(\tilde{f}^{abc})^2=2N(N^2-1)$
+and $\Tr_{\su(N)}(\ad_A^2)=-2N\|A\|_{\HS}^2$.
+
+\section{Universal All-$k$-Link $O(g^4)$ Commutator Equivalence and the Three-Link Gram Matrix}
+\label{sec:comm}
+
+For $U\in\SU(N)$ with eigenvalues $\{e^{i\theta_j}\}_{j=1}^N$, let
+$e_m(U)=\Tr(\Lambda^m U)=\sum_{|S|=m}\exp(i\sum_{j\in S}\theta_j)$ ($1\le m\le N-1$) denote
+the elementary symmetric polynomials. We compare the Wilson and exterior-power densities:
+\begin{equation}\label{eq:densities}
+S_W(U) \coloneqq 1 - \frac{1}{N}\ReTr(U), \qquad
+\Vext(U) \coloneqq \sum_{m=1}^{N-1} \frac{\binom{N}{m}-\operatorname{Re} e_m(U)}{m(N-m)\binom{N}{m}}.
+\end{equation}
+
+\begin{theorem}[All-$k$-Link $O(g^4)$ Commutator Equivalence and Three-Link Basis]\label{thm:comm}
+Let $N\ge 2$.
+\begin{enumerate}
+\item[(a)] \textbf{Vanishing of $\Tr(Z^4)$ in $\Vext$ and universal commutator equivalence.}
+For every $Z\in\su(N)$,
+\begin{align}\label{eq:z4-expansions}
+S_W(e^Z) &= -\frac{1}{2N}\Tr(Z^2) - \frac{1}{24N}\Tr(Z^4) + O(\|Z\|_{\HS}^6), \notag\\
+\Vext(e^Z) &= -\frac{1}{2N}\Tr(Z^2) - \frac{1}{48N}\bigl(\Tr(Z^2)\bigr)^2 + O(\|Z\|_{\HS}^6),
+\end{align}
+with identically vanishing $\Tr(Z^4)$ term in $\Vext(e^Z)$. Moreover, for any $k\ge 2$ and
+any $A_1,\dots,A_k\in\su(N)$ with ordered product
+$U(g)=e^{gA_1}\cdots e^{gA_k}=\exp(gZ_1+g^2Z_2+g^3Z_3+g^4Z_4+O(g^5))$
+($Z_1=\sum_{j=1}^k A_j$, $Z_2=\frac{1}{2}\sum_{1\le i<j\le k}[A_i,A_j]$), the $O(g^4)$
+coefficients of $S_W(U(g))$ and $\Vext(U(g))$ split into an Abelian ($Z_1$-only) quartic
+piece plus an \emph{identical} non-Abelian commutator correction:
+\begin{align}
+\bigl[g^4\bigr]\,S_W(U(g)) &= -\frac{1}{24N}\Tr(Z_1^4) + \mathcal{C}_k(A_1,\dots,A_k), \label{eq:sw-g4}\\
+\bigl[g^4\bigr]\,\Vext(U(g)) &= -\frac{1}{48N}\|Z_1\|_{\HS}^4 + \mathcal{C}_k(A_1,\dots,A_k), \label{eq:vext-g4}
+\end{align}
+where $\mathcal{C}_k(A_1,\dots,A_k) \coloneqq \frac{1}{2N}\bigl(\|Z_2\|_{\HS}^2 + 2\langle Z_1,Z_3\rangle_{\HS}\bigr)$.
+\item[(b)] \textbf{Exact $6$-term three-link commutator decomposition.}
+For $k=3$ with $(A_1,A_2,A_3)=(A,B,C)$ and commutators $u=[A,B]$, $v=[A,C]$, $w=[B,C]$,
+\begin{align}\label{eq:3link-6term}
+\mathcal{C}_3(A,B,C) &= \frac{1}{N}\biggl(
+  -\frac{1}{24}\|u\|_{\HS}^2 - \frac{1}{24}\|v\|_{\HS}^2 - \frac{1}{24}\|w\|_{\HS}^2 \notag\\
+  &\qquad\quad - \frac{1}{12}\langle u,v\rangle_{\HS} + \frac{1}{12}\langle u,w\rangle_{\HS}
+  - \frac{1}{12}\langle v,w\rangle_{\HS}
+\biggr)
+= -\frac{1}{24N}\,\mathbf{c}^\top M_3 \mathbf{c},
+\end{align}
+where $\mathbf{c}=(u,v,w)^\top$ and the symmetric $3\times 3$ Gram matrix
+\begin{equation}\label{eq:M3}
+M_3 = \begin{pmatrix} 1 & 1 & -1 \\ 1 & 1 & 1 \\ -1 & 1 & 1 \end{pmatrix}
+\end{equation}
+has exact spectrum $\{2,2,-1\}$, trace $3$, and determinant $-4$. In particular, unlike
+the two-link correction $\mathcal{C}_2(A,B)=-\frac{1}{24N}\|[A,B]\|_{\HS}^2 \le 0$,
+$\mathcal{C}_3$ is sign-indefinite: on the zero-sum configuration $C=-A-B$
+($u=[A,B]$, $v=-u$, $w=u$), $\mathcal{C}_3(A,B,-A-B)=+\frac{1}{8N}\|[A,B]\|_{\HS}^2 > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).}
+Because $Z\in\su(N)$ is anti-Hermitian, $Z^{2r+1}$ is anti-Hermitian for every $r\ge 0$,
+so $\ReTr(Z^{2r+1})=0$ identically. Hence
+$S_W(e^Z)=1-\frac{1}{N}\sum_{r\ge 0}\frac{1}{(2r)!}\Tr(Z^{2r})=-\frac{1}{2N}\Tr(Z^2)-\frac{1}{24N}\Tr(Z^4)+O(\|Z\|_{\HS}^6)$.
+
+For $\Vext(e^Z)$, write the eigenvalues of $Z$ as $\{i\theta_j\}_{j=1}^N$ with
+$\theta_j\in\R$, $\sum_{j=1}^N\theta_j=0$, $p_2=\sum_j\theta_j^2=-\Tr(Z^2)=\|Z\|_{\HS}^2$,
+and $p_4=\sum_j\theta_j^4=\Tr(Z^4)$. Expanding
+$\operatorname{Re}e_m(e^Z)=\sum_{|S|=m}\cos(\sum_{j\in S}\theta_j)
+=\binom{N}{m}-\frac{1}{2}Q_{m,2}+\frac{1}{24}Q_{m,4}+O(\|\theta\|^6)$
+with $Q_{m,2r}=\sum_{|S|=m}(\sum_{j\in S}\theta_j)^{2r}$, let
+$c_r(m)\coloneqq \binom{N-r}{m-r}/\binom{N}{m}=m^{\underline{r}}/N^{\underline{r}}$
+($1\le r\le 4$, $c_r(m)=0$ for $r>m$). From $\sum_j\theta_j=0$, Newton's identities yield
+the elementary symmetric sums over ordered distinct tuples:
+$\sum_{i\neq j}\theta_i\theta_j=-p_2$, $\sum_{i\neq j}\theta_i^3\theta_j=-p_4$,
+$\sum_{i\neq j}\theta_i^2\theta_j^2=p_2^2-p_4$,
+$\sum_{\text{dist}}\theta_i^2\theta_j\theta_k=-p_2^2+2p_4$, and
+$\sum_{\text{dist}}\theta_i\theta_j\theta_k\theta_\ell=3p_2^2-6p_4$.
+Therefore
+\[
+\frac{Q_{m,2}}{\binom{N}{m}} = (c_1-c_2)p_2 = \frac{m(N-m)}{N(N-1)}p_2,
+\]
+and summing over $1\le m\le N-1$ gives
+$\sum_{m=1}^{N-1}\frac{Q_{m,2}}{2m(N-m)\binom{N}{m}}=\frac{1}{2N}p_2=-\frac{1}{2N}\Tr(Z^2)$.
+At quartic order, expanding $(\sum_{j\in S}\theta_j)^4$ gives
+\[
+\frac{Q_{m,4}}{\binom{N}{m}}
+= (c_1 - 7c_2 + 12c_3 - 6c_4)p_4 + 3(c_2 - 2c_3 + c_4)p_2^2.
+\]
+For $N\in\{2,3\}$ we already have $p_4=\frac{1}{2}p_2^2$ (since $\sum_j\theta_j=0$) and
+direct evaluation yields $-\frac{1}{48N}p_2^2$. For all $N\ge 4$, let $M=N-2$ and $k=m-1\in\{0,\dots,M\}$;
+explicit factorization gives
+\begin{align*}
+c_2 - 2c_3 + c_4 &= \frac{m(N-m)\,k(M-k)}{N(N-1)(N-2)(N-3)}, \\
+c_1 - 7c_2 + 12c_3 - 6c_4 &= \frac{m(N-m)\bigl[M(M-1) - 6k(M-k)\bigr]}{N(N-1)(N-2)(N-3)}.
+\end{align*}
+Using the finite sum $\sum_{k=0}^M k(M-k)=\frac{1}{6}(M+1)M(M-1)$, we obtain
+\begin{align*}
+\sum_{m=1}^{N-1}\frac{3(c_2-2c_3+c_4)}{m(N-m)}
+&= \frac{3\cdot\frac{1}{6}(M+1)M(M-1)}{N(M+1)M(M-1)} = \frac{1}{2N}, \\
+\sum_{m=1}^{N-1}\frac{c_1-7c_2+12c_3-6c_4}{m(N-m)}
+&= \frac{(M+1)M(M-1) - 6\cdot\frac{1}{6}(M+1)M(M-1)}{N(M+1)M(M-1)} = 0.
+\end{align*}
+Multiplying by $-\frac{1}{24}$ proves \eqref{eq:z4-expansions}. Now substitute
+$Z=gZ_1+g^2Z_2+g^3Z_3+g^4Z_4+O(g^5)\in\su(N)$ into \eqref{eq:z4-expansions}. Because
+$\ReTr(Z^3)\equiv 0$ (in particular $3\ReTr(Z_1^2Z_2)=0$), the only $O(g^4)$
+contributions to $-\frac{1}{2N}\Tr(Z^2)$ are
+$\frac{1}{2N}(-\Tr(Z_2^2)-2\Tr(Z_1Z_3))=\mathcal{C}_k$, while the quartic terms
+$-\frac{1}{24N}\Tr(Z^4)$ and $-\frac{1}{48N}(\Tr Z^2)^2$ contribute solely through $Z_1$,
+proving \eqref{eq:sw-g4}--\eqref{eq:vext-g4}.
+
+\emph{Part (b).}
+Applying the Dynkin BCH formula \cite{Dynkin1947} first to $e^{gA}e^{gB}$ and then to
+$(e^{gA}e^{gB})e^{gC}$ gives $Z_1=A+B+C$, $Z_2=\frac{1}{2}(u+v+w)$, and
+\[
+Z_3 = \frac{1}{12}[A,u] - \frac{1}{12}[B,u] + \frac{1}{12}[A+B,v+w] - \frac{1}{12}[C,v+w] + \frac{1}{4}[u,C].
+\]
+By ad-invariance of $\langle\cdot,\cdot\rangle_{\HS}$ on $\su(N)$,
+$\langle X,[Y,W]\rangle_{\HS}=\langle[X,Y],W\rangle_{\HS}$, whence:
+\begin{align*}
+\langle Z_1,[A,u]\rangle_{\HS} &= \langle -u-v,u\rangle_{\HS} = -\|u\|_{\HS}^2-\langle u,v\rangle_{\HS}, \\
+-\langle Z_1,[B,u]\rangle_{\HS} &= -\langle u-w,u\rangle_{\HS} = -\|u\|_{\HS}^2+\langle u,w\rangle_{\HS}, \\
+\langle Z_1,[A+B,v+w]\rangle_{\HS} &= \langle -v-w,v+w\rangle_{\HS} = -\|v\|_{\HS}^2-\|w\|_{\HS}^2-2\langle v,w\rangle_{\HS}, \\
+-\langle Z_1,[C,v+w]\rangle_{\HS} &= -\langle v+w,v+w\rangle_{\HS} = -\|v\|_{\HS}^2-\|w\|_{\HS}^2-2\langle v,w\rangle_{\HS}, \\
+\langle Z_1,[u,C]\rangle_{\HS} &= -\langle Z_1,[C,u]\rangle_{\HS} = -\langle v+w,u\rangle_{\HS} = -\langle u,v\rangle_{\HS}-\langle u,w\rangle_{\HS}.
+\end{align*}
+Combining $\frac{1}{2}\|Z_2\|_{\HS}^2=\frac{1}{8}\|u+v+w\|_{\HS}^2$ with $\langle Z_1,Z_3\rangle_{\HS}$
+yields the coefficients
+$\frac{1}{8}-\frac{1}{6}=-\frac{1}{24}$ for $\|u\|^2,\|v\|^2,\|w\|^2$,
+$\frac{1}{4}-\frac{1}{12}-\frac{1}{4}=-\frac{1}{12}$ for $\langle u,v\rangle$,
+$\frac{1}{4}+\frac{1}{12}-\frac{1}{4}=+\frac{1}{12}$ for $\langle u,w\rangle$, and
+$\frac{1}{4}-\frac{1}{3}=-\frac{1}{12}$ for $\langle v,w\rangle$, establishing
+\eqref{eq:3link-6term}--\eqref{eq:M3}. For $M_3$, $(1,-1,1)^\top$ is an eigenvector with
+eigenvalue $-1$, and the orthogonal subspace $\{x_1-x_2+x_3=0\}$ satisfies
+$M_3x=2x$, giving spectrum $\{2,2,-1\}$, trace $3$, and $\det(M_3)=-4$. Setting $C=-A-B$
+gives $Z_1=0$, $u=[A,B]$, $v=-u$, $w=u$, and $\mathcal{C}_3=+\frac{1}{8N}\|u\|_{\HS}^2$
+(matching $e^{gA}e^{gB}e^{-g(A+B)}=\exp(\frac{1}{2}g^2[A,B]+O(g^3))$).
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Certified $3$-link $O(g^4)$ commutator-basis coefficients and Gram matrix
+invariants from Theorem~\ref{thm:comm} (exact rationals and outward-rounded $12$-decimal
+enclosures from $140$-digit interval arithmetic).}
+\label{tab:thm21}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Certified Quantity & Exact & Certified Lower & Certified Upper \\
+\midrule
+$3$-link $O(g^4)$ $\|[A,B]\|_{\HS}^2/N$ coeff & $-1/24$ & $-0.041666666667$ & $-0.041666666666$ \\
+$3$-link $O(g^4)$ $\|[A,C]\|_{\HS}^2/N$ coeff & $-1/24$ & $-0.041666666667$ & $-0.041666666666$ \\
+$3$-link $O(g^4)$ $\|[B,C]\|_{\HS}^2/N$ coeff & $-1/24$ & $-0.041666666667$ & $-0.041666666666$ \\
+$3$-link $O(g^4)$ $\langle[A,B],[A,C]\rangle_{\HS}/N$ coeff & $-1/12$ & $-0.083333333334$ & $-0.083333333333$ \\
+$3$-link $O(g^4)$ $\langle[A,B],[B,C]\rangle_{\HS}/N$ coeff & $1/12$ & $0.083333333333$ & $0.083333333334$ \\
+$3$-link $O(g^4)$ $\langle[A,C],[B,C]\rangle_{\HS}/N$ coeff & $-1/12$ & $-0.083333333334$ & $-0.083333333333$ \\
+$3$-link Gram matrix trace $\Tr(M_3)=2+2-1$ & $3$ & $3.000000000000$ & $3.000000000000$ \\
+$3$-link Gram matrix max eigenvalue $\lambda_{\max}(M_3)$ & $2$ & $2.000000000000$ & $2.000000000000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact All-$\mathrm{SU}(N)$ Two-Loop Free Energy and Tree-Gauge Duality on $K_4$}
+\label{sec:k4}
+
+Let $K_4$ be the complete graph on vertices $\{0,1,2,3\}$ with four oriented triangular
+plaquettes $t_0=(0,1,2)$, $t_1=(0,1,3)$, $t_2=(0,2,3)$, $t_3=(1,2,3)$. For
+$\mathcal{A}\in\{S_W,\Vext\}$ and gauge coupling $g>0$, consider the normalized Haar
+partition function
+\begin{equation}\label{eq:ZK4}
+Z_{K_4}^{\mathcal{A}}(g^2) \coloneqq \int_{\SU(N)^6} \exp\!\biggl(-\frac{2N}{g^2}\sum_{r=0}^3 \mathcal{A}(U_{t_r})\biggr)\prod_{e\in E(K_4)} dU_e.
+\end{equation}
+Fixing any maximal spanning tree $T\subset E(K_4)$ ($|T|=3$) sets $U_e=I$ for $e\in T$
+without changing $Z_{K_4}^{\mathcal{A}}$ and leaves three free link variables
+$U_i=e^{gA_i}$ ($i=1,2,3$, $A_i\in\su(N)$). Up to isomorphism there are exactly two
+maximal spanning trees in $K_4$: the path tree $T_{\mathrm{path}}=\{(0,1),(1,2),(2,3)\}$
+(free links $A_1=A_{02}, A_2=A_{13}, A_3=A_{03}$) and the star tree
+$T_{\mathrm{star}}=\{(0,1),(0,2),(0,3)\}$ (free links $A_1=A_{12}, A_2=A_{13}, A_3=A_{23}$).
+Expanding $\ln Z_{K_4}^{\mathcal{A}}(g^2) = \text{const} + \frac{3(N^2-1)}{2}\ln(g^2) + F_2^{\mathcal{A}}(N)\,g^2 + O(g^4)$
+defines the exact two-loop free-energy coefficient
+$F_2^{\mathcal{A}}(N) = F_{2,\mathrm{Jac}} + F_{2,\mathrm{qc}} + F_{2,\mathrm{sun}} + F_{2,\mathrm{Ab}}^{\mathcal{A}}$.
+
+\begin{theorem}[All-$N$ Two-Loop Free Energy and $T_{\mathrm{path}}$ vs.\ $T_{\mathrm{star}}$ Duality on $K_4$]\label{thm:k4}
+For every $N\ge 2$ and $\mathcal{A}\in\{S_W,\Vext\}$:
+\begin{enumerate}
+\item[(a)] \textbf{Exact diagrammatic redistribution across maximal trees.}
+Under $T_{\mathrm{path}}$ and $T_{\mathrm{star}}$, the quadratic Hessian matrices
+$H_{\mathrm{path}}, H_{\mathrm{star}}$ and their inverses $G=H^{-1}$ satisfy
+$\det(H_{\mathrm{path}})=\det(H_{\mathrm{star}})=4$,
+$\Tr(G_{\mathrm{path}})=\frac{5}{2}$, $\Tr(G_{\mathrm{star}})=\frac{9}{4}$, and the
+three non-Abelian two-loop contributions take the exact values
+\begin{alignat}{4}
+T_{\mathrm{path}}:\quad & F_{2,\mathrm{Jac}} = -\frac{5}{48}\,N(N^2-1), &\quad
+  & F_{2,\mathrm{qc}} = +\frac{1}{24}\,N(N^2-1), &\quad
+  & F_{2,\mathrm{sun}} = 0, \label{eq:tpath-split}\\
+T_{\mathrm{star}}:\quad & F_{2,\mathrm{Jac}} = -\frac{3}{32}\,N(N^2-1), &\quad
+  & F_{2,\mathrm{qc}} = 0, &\quad
+  & F_{2,\mathrm{sun}} = +\frac{1}{32}\,N(N^2-1). \label{eq:tstar-split}
+\end{alignat}
+In both gauges the non-Abelian sum is identically gauge-invariant and action-independent:
+\begin{equation}\label{eq:nonab-inv}
+F_{2,\mathrm{nonAb}}(N) \coloneqq F_{2,\mathrm{Jac}}+F_{2,\mathrm{qc}}+F_{2,\mathrm{sun}}
+= -\frac{1}{16}\,N(N^2-1).
+\end{equation}
+\item[(b)] \textbf{Exact all-$N$ free energies and $N\ge 4$ action separation.}
+Combining \eqref{eq:nonab-inv} with the gauge-invariant Abelian quartic contribution yields
+\begin{equation}\label{eq:F2-closed}
+F_2^{\Vext}(N) = \frac{(N^2-1)(3N^2-8N+3)}{128}, \qquad
+F_2^{S_W}(N) = \frac{(N^2-1)(2N^2-9)}{64N},
+\end{equation}
+and the exact action difference
+\begin{equation}\label{eq:F2-diff}
+F_2^{\Vext}(N) - F_2^{S_W}(N) = \frac{3(N-1)(N+1)^2(N-2)(N-3)}{128N},
+\end{equation}
+which vanishes identically at $N=2$ ($F_2=-3/128$) and $N=3$ ($F_2=3/8$), and is strictly
+positive for every $N\ge 4$ (with $F_2^{\Vext}(4)-F_2^{S_W}(4)=\frac{225}{256}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $K_4$ triangulates the simply connected $2$-sphere ($\pi_1(K_4)=0$), every flat
+connection on $K_4$ is pure gauge; in maximal-tree gauge the unique global minimum of both
+$S_W$ and $\Vext$ on $\SU(N)^3$ is the identity $(U_1,U_2,U_3)=(I,I,I)$ (since both
+densities vanish only at $I$), and the quadratic Hessians $H_{\mathrm{path}},H_{\mathrm{star}}$
+below satisfy $\det(H)=4>0$. By standard Laplace-method localization around $I$ as
+$g\to 0^+$, expanding the gauge-fixed action in powers of $g$,
+$S[g\mathbf{A}] = S_2[\mathbf{A}] + g S_3[\mathbf{A}] + g^2 S_4[\mathbf{A}] + O(g^3)$
+with $S_2[\mathbf{A}]=\sum_{r=0}^3 \|F_{t_r}\|_{\HS}^2 = \sum_{i,j=1}^3 H_{ij}\langle A_i,A_j\rangle_{\HS}$,
+the normalized Gaussian expectation $\langle\cdot\rangle_0$ with weight $e^{-S_2[\mathbf{A}]}$
+has component covariance $\langle \phi_i^a \phi_j^b\rangle_0 = \frac{1}{2} G_{ij}\delta^{ab}$
+($A_i=\sum_a \phi_i^a T^a$, $G=H^{-1}$). By standard cumulant expansion of
+$\ln\int e^{-S_2-gS_3-g^2S_4}\prod_{i=1}^3 J(gA_i)\,d\mathbf{A}$,
+$F_2 = \langle \ln J|_{g^2}\rangle_0 - \langle S_4\rangle_0 + \frac{1}{2}\langle S_3^2\rangle_0$.
+
+\emph{Haar Jacobian.}
+On $\SU(N)$, the exponential-map Jacobian is
+$J(gA)=\det\bigl(\frac{\sinh(\frac{1}{2}\ad_{gA})}{\frac{1}{2}\ad_{gA}}\bigr)
+=\exp\bigl(\frac{g^2}{24}\Tr_{\su(N)}(\ad_A^2)+O(g^4)\bigr)
+=\exp\bigl(-\frac{g^2 N}{12}\|A\|_{\HS}^2+O(g^4)\bigr)$.
+Summing over $i=1,2,3$ gives
+$F_{2,\mathrm{Jac}}=-\frac{N}{12}\sum_{i=1}^3 \frac{1}{2}G_{ii}(N^2-1)=-\frac{1}{24}\Tr(G)\,N(N^2-1)$.
+
+\emph{Wick commutator contraction.}
+For any vectors $u,v,p,q\in\R^3$ and $U=u\cdot\mathbf{A}$ etc., antisymmetry of $\tilde{f}^{abe}$
+eliminates self-contractions, leaving two Wick pairings:
+\begin{align}\label{eq:wick-comm}
+\bigl\langle \langle [U,V],[P,Q]\rangle_{\HS}\bigr\rangle_0
+&= \frac{1}{4}\sum_{a,b,e}(\tilde{f}^{abe})^2\bigl[(u^\top G p)(v^\top G q)-(u^\top G q)(v^\top G p)\bigr] \notag\\
+&= \frac{1}{2}N(N^2-1)\bigl[(u^\top G p)(v^\top G q)-(u^\top G q)(v^\top G p)\bigr].
+\end{align}
+
+\emph{Path tree $T_{\mathrm{path}}$.}
+The four holonomies are $U_{t_0}=e^{-gA_1}$, $U_{t_3}=e^{-gA_2}$,
+$U_{t_1}=e^{gA_2}e^{-gA_3}$, and $U_{t_2}=e^{gA_1}e^{-gA_3}$. Because every plaquette has
+at most two free links, $\langle Z_1,Z_2\rangle_{\HS}=0$ for every plaquette, so
+$S_3\equiv 0$ and $F_{2,\mathrm{sun}}=0$. The quadratic Hessian and its exact inverse are
+\[
+H_{\mathrm{path}} = \begin{pmatrix} 2 & 0 & -1 \\ 0 & 2 & -1 \\ -1 & -1 & 2 \end{pmatrix}, \qquad
+G_{\mathrm{path}} = H_{\mathrm{path}}^{-1} = \frac{1}{4}\begin{pmatrix} 3 & 1 & 2 \\ 1 & 3 & 2 \\ 2 & 2 & 4 \end{pmatrix},
+\]
+with $\det(H_{\mathrm{path}})=4$ and $\Tr(G_{\mathrm{path}})=\frac{5}{2}$, giving
+$F_{2,\mathrm{Jac}}=-\frac{5}{48}N(N^2-1)$. By Theorem~\ref{thm:comm}(a), $t_1$ and $t_2$
+each contribute $2N\cdot(-\frac{1}{24N})\|[A_i,A_3]\|_{\HS}^2$ to $S_4$; by
+\eqref{eq:wick-comm}, each determinant equals $G_{ii}G_{33}-G_{i3}^2=\frac{3}{4}\cdot 1-\frac{1}{4}=\frac{1}{2}$,
+so $F_{2,\mathrm{qc}}=+\frac{1}{12}\bigl(\frac{1}{4}+\frac{1}{4}\bigr)N(N^2-1)=+\frac{1}{24}N(N^2-1)$.
+This proves \eqref{eq:tpath-split}.
+
+\emph{Star tree $T_{\mathrm{star}}$.}
+The four holonomies are $U_{t_0}=e^{gA_1}$, $U_{t_1}=e^{gA_2}$, $U_{t_2}=e^{gA_3}$, and
+the $3$-link plaquette $U_{t_3}=e^{gA_1}e^{gA_3}e^{-gA_2}$. Hence
+\[
+H_{\mathrm{star}} = \begin{pmatrix} 2 & -1 & 1 \\ -1 & 2 & -1 \\ 1 & -1 & 2 \end{pmatrix}, \qquad
+G_{\mathrm{star}} = H_{\mathrm{star}}^{-1} = \frac{1}{4}\begin{pmatrix} 3 & 1 & -1 \\ 1 & 3 & 1 \\ -1 & 1 & 3 \end{pmatrix},
+\]
+with $\det(H_{\mathrm{star}})=4$ and $\Tr(G_{\mathrm{star}})=\frac{9}{4}$, giving
+$F_{2,\mathrm{Jac}}=-\frac{3}{32}N(N^2-1)$. Setting $(A,B,C)=(A_1,A_3,-A_2)$ for $t_3$,
+the $G_{\mathrm{star}}$-Gram matrix of $(u_A,u_B,u_C)=(e_1,e_3,-e_2)$ is completely
+$S_3$-symmetric: diagonal entries $\frac{3}{4}$ and all off-diagonal entries $-\frac{1}{4}$.
+By \eqref{eq:wick-comm}, the six commutator contractions take the exact values
+\begin{align*}
+\frac{\langle\|u\|_{\HS}^2\rangle_0}{N(N^2-1)} &= \frac{\langle\|v\|_{\HS}^2\rangle_0}{N(N^2-1)}=\frac{\langle\|w\|_{\HS}^2\rangle_0}{N(N^2-1)}=\frac{1}{4}, \\
+\frac{\langle\langle u,v\rangle\rangle_0}{N(N^2-1)} &= -\frac{1}{8},\qquad
+\frac{\langle\langle u,w\rangle\rangle_0}{N(N^2-1)} = +\frac{1}{8},\qquad
+\frac{\langle\langle v,w\rangle\rangle_0}{N(N^2-1)} = -\frac{1}{8}.
+\end{align*}
+Substituting into $-2N\langle\mathcal{C}_3(A,B,C)\rangle_0$ via Theorem~\ref{thm:comm}(b) yields
+\[
+\frac{F_{2,\mathrm{qc}}}{N(N^2-1)}
+= -2\biggl(-\frac{3}{24}\cdot\frac{1}{4} - \frac{1}{12}\Bigl(-\frac{1}{8}\Bigr)
+  + \frac{1}{12}\Bigl(+\frac{1}{8}\Bigr) - \frac{1}{12}\Bigl(-\frac{1}{8}\Bigr)\biggr)
+= -2\biggl(-\frac{3}{96}+\frac{1}{96}+\frac{1}{96}+\frac{1}{96}\biggr) = 0.
+\]
+For the cubic vertex of $t_3$, $S_3 = 2\langle Z_1,Z_2\rangle_{\HS} = \langle A+B+C,[A,B]+[A,C]+[B,C]\rangle_{\HS}$.
+By cyclicity, $\langle C,[A,B]\rangle_{\HS}=\langle A,[B,C]\rangle_{\HS}=-\langle B,[A,C]\rangle_{\HS}$,
+so $S_3=\langle C,[A,B]\rangle_{\HS}=\sum_{a,b,c}\tilde{f}^{abc}\phi_A^a\phi_B^b\phi_C^c$.
+Only the $6$ cross-permutations between $(A,B,C)$ and $(A',B',C')$ survive by total
+antisymmetry of $\tilde{f}^{abc}$, giving
+$\langle S_3^2\rangle_0 = \frac{1}{8}\sum_{a,b,c}(\tilde{f}^{abc})^2\det(G_{\mathrm{star}})
+=\frac{1}{8}\cdot 2N(N^2-1)\cdot\frac{1}{4}=\frac{1}{16}N(N^2-1)$, hence
+$F_{2,\mathrm{sun}}=\frac{1}{2}\langle S_3^2\rangle_0=+\frac{1}{32}N(N^2-1)$. Both
+\eqref{eq:tpath-split} and \eqref{eq:tstar-split} sum to $-\frac{1}{16}N(N^2-1)$.
+
+\emph{Abelian quartic terms and part (b).}
+By symmetry of $K_4$ (and directly from $G_{\mathrm{star}}$), every linearized curvature
+$F_{t_r}$ ($r=0,1,2,3$) is a centered Gaussian with $\langle F_{t_r}^a F_{t_r}^b\rangle_0 = \frac{3}{8}\delta^{ab}$.
+For $\Vext$, $S_{4,\mathrm{Ab}}^{\Vext}=-\frac{1}{24}\sum_{r=0}^3 \|F_{t_r}\|_{\HS}^4$ and
+$\langle\|F_{t_r}\|_{\HS}^4\rangle_0=(N^2-1)(N^2+1)(\frac{3}{8})^2$, giving
+$F_{2,\mathrm{Ab}}^{\Vext}=\frac{4}{24}\cdot\frac{9}{64}(N^2-1)(N^2+1)=\frac{3}{128}(N^2-1)(N^2+1)$;
+adding \eqref{eq:nonab-inv} gives the first formula in \eqref{eq:F2-closed}.
+For $S_W$, $S_{4,\mathrm{Ab}}^{S_W}=-\frac{1}{12}\sum_{r=0}^3 \Tr(F_{t_r}^4)$. Using the
+$\su(N)$ Fierz completeness identity $\sum_a (T^a)_{ij}(T^a)_{k\ell}=-\delta_{i\ell}\delta_{jk}+\frac{1}{N}\delta_{ij}\delta_{k\ell}$,
+we have $\sum_a(T^a)^2=-\frac{N^2-1}{N}I_N$ and $\sum_a T^a T^b T^a=\frac{1}{N}T^b$, so
+$\sum_{a,b}\Tr(T^a T^a T^b T^b)=\frac{(N^2-1)^2}{N}$ and $\sum_{a,b}\Tr(T^a T^b T^a T^b)=-\frac{N^2-1}{N}$.
+By Wick's theorem,
+$\langle\Tr(F_{t_r}^4)\rangle_0=(\frac{3}{8})^2\bigl(2\frac{(N^2-1)^2}{N}-\frac{N^2-1}{N}\bigr)=\frac{9(N^2-1)(2N^2-3)}{64N}$,
+so $F_{2,\mathrm{Ab}}^{S_W}=\frac{4}{12}\cdot\frac{9(N^2-1)(2N^2-3)}{64N}=\frac{3(N^2-1)(2N^2-3)}{64N}$.
+Adding \eqref{eq:nonab-inv} gives the second formula in \eqref{eq:F2-closed}, and
+subtracting yields
+\[
+F_2^{\Vext}(N) - F_2^{S_W}(N)
+= \frac{(N^2-1)(3N^3-12N^2+3N+18)}{128N}
+= \frac{3(N-1)(N+1)^2(N-2)(N-3)}{128N}. \qedhere
+\]
+\end{proof}
+
+\begin{remark}[Exact $\SU(2)$ Migdal--Witten Cross-Check]
+At $N=2$, the exact character expansion on $K_4\cong S^2$ \cite{Migdal1975,Witten1991}
+gives $Z_{K_4}^{S_W}(g^2) = e^{-16/g^2}\sum_{d=1}^\infty d^2\bigl(\frac{g^2}{2}I_d(4/g^2)\bigr)^4$,
+whose Richardson-extrapolated $O(g^2)$ slope independently confirms $F_2^{S_W}(2)=-3/128$
+to better than $10^{-7}$ in \texttt{code/test\_ym169.py}.
+\end{remark}
+
+\begin{table}[t]
+\centering
+\caption{Certified $K_4$ two-loop tree-gauge duality coefficients and all-$N$ free
+energies from Theorem~\ref{thm:k4}.}
+\label{tab:thm31}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Certified Quantity & Exact & Certified Lower & Certified Upper \\
+\midrule
+$T_{\mathrm{path}}$ Jacobian coeff $F_{2,\mathrm{Jac}}/[N(N^2-1)]$ & $-5/48$ & $-0.104166666667$ & $-0.104166666666$ \\
+$T_{\mathrm{path}}$ quartic comm.\ coeff $F_{2,\mathrm{qc}}/[N(N^2-1)]$ & $1/24$ & $0.041666666666$ & $0.041666666667$ \\
+$T_{\mathrm{star}}$ sunset coeff $F_{2,\mathrm{sun}}/[N(N^2-1)]$ & $1/32$ & $0.031250000000$ & $0.031250000000$ \\
+Gauge-invariant total non-Abelian coeff & $-1/16$ & $-0.062500000000$ & $-0.062500000000$ \\
+$\SU(2)$ $K_4$ $2$-loop free energy $F_2$ ($\Vext=S_W$) & $-3/128$ & $-0.023437500000$ & $-0.023437500000$ \\
+$\SU(3)$ $K_4$ $2$-loop free energy $F_2$ ($\Vext=S_W$) & $3/8$ & $0.375000000000$ & $0.375000000000$ \\
+$\SU(4)$ $K_4$ $2$-loop free energy $F_2^{\Vext}(4)$ & $285/128$ & $2.226562500000$ & $2.226562500000$ \\
+$\SU(4)$ $K_4$ $2$-loop difference $F_2^{\Vext}(4)-F_2^{S_W}(4)$ & $225/256$ & $0.878906250000$ & $0.878906250000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fricke--Vogt $\mathrm{SU}(2)$ Adjoint Gap Bridge and Steiner Partition of the $4\mathrm{D}$ $16$-Cell}
+\label{sec:fricke}
+
+For any pair $W_1,W_2\in\SU(2)$, let $t_1=\Tr(W_1)$, $t_2=\Tr(W_2)$, and
+$t_{12}=\Tr(W_1W_2)\in[-2,2]$, and define the Fricke--Vogt polynomial
+\cite{FrickeKlein1897,Goldman2009}
+\begin{equation}\label{eq:FV}
+\FV(t_1,t_2,t_{12}) \coloneqq 16 - 4\bigl(t_1^2 + t_2^2 + t_{12}^2 - t_1 t_2 t_{12}\bigr).
+\end{equation}
+For any $N\ge 2$ and any pair $W_1,W_2\in\SU(N)$, denote by $A_j=\Ad(W_j)\in\mathrm{O}(\su(N))$
+the orthogonal adjoint operator on $(\su(N),\langle\cdot,\cdot\rangle_{\HS})$ (so
+$A_j\in\SO(3)$ on $\su(2)\cong\R^3$ for $N=2$), and define the two-loop adjoint frustration
+operator and its non-commutativity spectral gap by
+\begin{equation}\label{eq:M-kappanc}
+M(W_1,W_2) \coloneqq (I-A_1)^\top(I-A_1) + (I-A_2)^\top(I-A_2), \qquad
+\kappa_{\mathrm{nc}}(W_1,W_2) \coloneqq \lambda_{\min}\bigl(M(W_1,W_2)\bigr).
+\end{equation}
+
+On the four-dimensional $16$-cell (cross-polytope) $K_{2,2,2,2}$, label the $8$ vertices
+$\{\pm e_0,\pm e_1,\pm e_2,\pm e_3\}$ by $v=2p+b\in\{0,\dots,7\}$ ($p\in\{0,1,2,3\}$,
+$b\in\{0,1\}$ representing $(-1)^b e_p$), so the $24$ edges $E$ are all pairs $\{u,v\}$
+with $u\oplus 1\neq v$ (where $\oplus$ denotes bitwise XOR, pairing antipodes $2p$ and
+$2p+1$). For an $\SU(N)$ link configuration $U=(U_e)_{e\in E}$, the
+covariant adjoint Laplacian $\Delta_U^{\mathrm{adj}}$ on $\ell^2(V;\su(N))$ has quadratic
+form
+\begin{equation}\label{eq:adj-lap}
+\mathcal{E}_U(\psi) \coloneqq \langle\psi,\Delta_U^{\mathrm{adj}}\psi\rangle
+= \sum_{e=(u,v)\in E} \|\psi_v - \Ad(U_e)\psi_u\|_{\HS}^2, \qquad
+\lambda_0(\Delta_U^{\mathrm{adj}}) \coloneqq \inf_{\|\psi\|_2=1} \mathcal{E}_U(\psi).
+\end{equation}
+
+\begin{theorem}[Fricke--Vogt Adjoint Gap Bridge and $16$-Cell Steiner Floor]\label{thm:fricke}
+\leavevmode
+\begin{enumerate}
+\item[(a)] \textbf{Exact Fricke--Vogt commutator identity and sharp gap sandwich.}
+For every $W_1,W_2\in\SU(2)$ with traces $(t_1,t_2,t_{12})$,
+\begin{equation}\label{eq:fv-comm}
+2\|[W_1,W_2]\|_{\HS}^2 = (4-t_1^2)(4-t_2^2) - (2t_{12}-t_1 t_2)^2 = \FV(t_1,t_2,t_{12}) \ge 0.
+\end{equation}
+Moreover, with the convention $0/0\coloneqq 0$ when $t_1^2=t_2^2=4$ (both $W_j\in\{\pm I\}$),
+\begin{equation}\label{eq:fv-sandwich}
+\frac{\FV(t_1,t_2,t_{12})}{8 - t_1^2 - t_2^2} \;\le\; \kappa_{\mathrm{nc}}(W_1,W_2)
+\;\le\; \frac{2\,\FV(t_1,t_2,t_{12})}{8 - t_1^2 - t_2^2}.
+\end{equation}
+\item[(b)] \textbf{Steiner $8$-triangle partition of $K_{2,2,2,2}$ and covariant gap floor.}
+The $8$-triangle family $\mathcal{T}_8\subset\binom{V}{3}$ given by
+\begin{equation}\label{eq:steiner8}
+\mathcal{T}_8 = \bigl\{(0,2,4),(1,3,5),(0,3,6),(1,2,7),(0,5,7),(1,4,6),(2,5,6),(3,4,7)\bigr\}
+\end{equation}
+partitions all $24$ edges of $K_{2,2,2,2}$ with uniform edge multiplicity $m_e\equiv 1$ and
+uniform vertex degree $3$. Consequently, for every $N\ge 2$ and every $U\in\SU(N)^{24}$,
+denoting by $W_1(v),W_2(v),W_3(v)$ the oriented holonomies of the three triangles in
+$\mathcal{T}_8$ incident to $v\in V$ and setting
+$F_v(U)\coloneqq \sum_{r=1}^3 (I-\Ad(W_r(v)))^\top(I-\Ad(W_r(v)))$, we have
+\begin{equation}\label{eq:16cell-gap}
+\lambda_0(\Delta_U^{\mathrm{adj}}) \;\ge\; \frac{1}{9}\min_{v\in V}\lambda_{\min}\bigl(F_v(U)\bigr)
+\;\ge\; \frac{1}{9}\min_{v\in V}\max_{1\le r<s\le 3}\kappa_{\mathrm{nc}}\bigl(W_r(v),W_s(v)\bigr).
+\end{equation}
+For $G=\SU(2)$, combining \eqref{eq:fv-sandwich} and \eqref{eq:16cell-gap} yields the
+purely gauge-invariant trace floor
+\begin{equation}\label{eq:16cell-trace-floor}
+\lambda_0(\Delta_U^{\mathrm{adj}}) \;\ge\;
+\frac{1}{9}\min_{v\in V}\max_{1\le r<s\le 3}\frac{\FV\bigl(t_r(v),t_s(v),t_{rs}(v)\bigr)}{8 - t_r(v)^2 - t_s(v)^2}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).}
+Write $W_j=\cos\alpha_j\,I+i\sin\alpha_j(\hat{n}_j\cdot\boldsymbol{\sigma})$ with
+$\alpha_j\in[0,\pi]$, $\hat{n}_j\in S^2$, and $\cos\phi=\hat{n}_1\cdot\hat{n}_2$. Then
+$t_j=2\cos\alpha_j$, $c_j\coloneqq 4-t_j^2=4\sin^2\alpha_j$, and
+$t_{12}=2(\cos\alpha_1\cos\alpha_2-\sin\alpha_1\sin\alpha_2\cos\phi)$, whence
+$2t_{12}-t_1 t_2=-4\sin\alpha_1\sin\alpha_2\cos\phi$. On the other hand,
+$[W_1,W_2]=-2i\sin\alpha_1\sin\alpha_2\bigl((\hat{n}_1\times\hat{n}_2)\cdot\boldsymbol{\sigma}\bigr)$,
+so $\|[W_1,W_2]\|_{\HS}^2=8\sin^2\alpha_1\sin^2\alpha_2\sin^2\phi$ and
+\begin{align*}
+2\|[W_1,W_2]\|_{\HS}^2 &= 16\sin^2\alpha_1\sin^2\alpha_2(1-\cos^2\phi)
+= c_1c_2 - (2t_{12}-t_1t_2)^2 \\
+&= 16 - 4(t_1^2+t_2^2+t_{12}^2-t_1t_2t_{12}) = \FV(t_1,t_2,t_{12}),
+\end{align*}
+proving \eqref{eq:fv-comm}. In the adjoint representation, $A_j=\Ad(W_j)\in\SO(3)$ is the
+rotation by angle $2\alpha_j$ about axis $\hat{n}_j$, so
+$(I-A_j)^\top(I-A_j)=2(1-\cos 2\alpha_j)P_{\hat{n}_j^\perp}=c_j(I-\hat{n}_j\hat{n}_j^\top)$
+and $M(W_1,W_2)=c_1 P_{\hat{n}_1^\perp}+c_2 P_{\hat{n}_2^\perp}$. If $c_1+c_2=0$ then
+$M=0$, $\FV=0$, and \eqref{eq:fv-sandwich} holds trivially. Assume $c_1+c_2>0$. On
+$\operatorname{span}(\hat{n}_1,\hat{n}_2)^\perp$, $M$ acts as multiplication by $c_1+c_2$.
+On the $2\mathrm{D}$ plane $P=\operatorname{span}(\hat{n}_1,\hat{n}_2)$ (choosing any
+plane containing $\hat{n}_1$ if $\hat{n}_1\parallel\hat{n}_2$), each $P_{\hat{n}_j^\perp}|_P$
+is a rank-$1$ orthogonal projector onto a unit vector $\hat{u}_j\in P$ orthogonal to
+$\hat{n}_j$, with $|\hat{u}_1\wedge\hat{u}_2|=\sin\phi$. Thus $M|_P$ has trace $c_1+c_2$
+and determinant $c_1c_2\sin^2\phi=\FV(t_1,t_2,t_{12})$, giving the exact smallest eigenvalue
+\[
+\kappa_{\mathrm{nc}}(W_1,W_2)
+= \frac{(c_1+c_2) - \sqrt{(c_1+c_2)^2 - 4\,\FV}}{2}
+= \frac{2\,\FV}{(c_1+c_2) + \sqrt{(c_1+c_2)^2 - 4\,\FV}}.
+\]
+Because $0 \le \sqrt{(c_1+c_2)^2-4\,\FV} \le c_1+c_2$ and $c_1+c_2=8-t_1^2-t_2^2$, this
+immediately implies \eqref{eq:fv-sandwich}.
+
+\emph{Part (b).}
+Direct inspection of \eqref{eq:steiner8} verifies that none of the $8$ triples contains an
+antipodal pair $\{2p,2p+1\}$, that the $8\times 3=24$ unordered pairs are all distinct
+(covering all $24$ edges of $K_{2,2,2,2}$ with $m_e\equiv 1$), and that each vertex
+$0,\dots,7$ appears in exactly $3$ triangles. Therefore
+$\mathcal{E}_U(\psi)=\sum_{T\in\mathcal{T}_8}\sum_{e\in E(T)}\|\psi_v-\Ad(U_e)\psi_u\|_{\HS}^2$
+with no overlap loss. In this section we compose parallel-transport operators right-to-left
+to match $\psi_v-\Ad(U_{uv})\psi_u$ in \eqref{eq:adj-lap}: on any oriented triangle
+$T=(v_0,v_1,v_2)$ with holonomy $W_T(v_0)=U_{v_2v_0}U_{v_1v_2}U_{v_0v_1}$, telescoping around
+$T$ and applying Cauchy--Schwarz to the three edge terms (using $\Ad$-isometry) yields
+$\|(I-\Ad(W_T(v_0)))\psi_{v_0}\|_{\HS}^2 \le 3\sum_{e\in E(T)}\|\psi_v-\Ad(U_e)\psi_u\|_{\HS}^2$.
+Note that reversing a triangle's orientation replaces $W_r\mapsto W_r^{-1}$, leaving
+$(I-\Ad(W_r))^\top(I-\Ad(W_r))$ unchanged (since $\Ad(W_r)$ is orthogonal) and hence
+leaving $F_v(U)$, $\kappa_{\mathrm{nc}}$, and $\FV(t_r,t_s,t_{rs})=2\|[W_r,W_s]\|_{\HS}^2$
+invariant (for $\SU(2)$, $t_{rs}\mapsto t_r t_s - t_{rs}$ leaves $\FV$ invariant).
+Averaging the same bound over all three vertices $v\in V(T)$ gives
+\[
+\sum_{e\in E(T)}\|\psi_v-\Ad(U_e)\psi_u\|_{\HS}^2
+\;\ge\; \frac{1}{9}\sum_{v\in V(T)}\|(I-\Ad(W_T(v)))\psi_v\|_{\HS}^2.
+\]
+Summing over $T\in\mathcal{T}_8$ yields
+$\mathcal{E}_U(\psi)\ge\frac{1}{9}\sum_{v\in V}\langle\psi_v,F_v(U)\psi_v\rangle_{\HS}
+\ge \frac{1}{9}\bigl(\min_{v\in V}\lambda_{\min}(F_v(U))\bigr)\|\psi\|_2^2$.
+Since each summand $(I-\Ad(W_r(v)))^\top(I-\Ad(W_r(v)))\succeq 0$, dropping one of the
+three terms preserves the operator inequality $F_v(U)\succeq M(W_r(v),W_s(v))$ for every
+pair $1\le r<s\le 3$, proving \eqref{eq:16cell-gap} and \eqref{eq:16cell-trace-floor}.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+% ===================== Panel (a): K_4 2-loop free energy =====================
+\begin{scope}[shift={(0,0)}]
+  \node[anchor=west,font=\footnotesize\bfseries] at (0.0,4.25) {(a) $K_4$ $2$-Loop $F_2(N)$ \& Tree Duality};
+  % Axes: x in [0.7, 6.2], y in [0.35, 3.85]; y_map(v) = 0.60 + v * 0.175
+  \draw[->,>=Stealth,thick] (0.7,0.60) -- (6.15,0.60) node[below] {$N$};
+  \draw[->,>=Stealth,thick] (0.7,0.35) -- (0.7,3.85) node[left] {$F_2$};
+  \foreach \yval/\ylab in {0/0, 5/5, 10/10, 15/15} {
+    \pgfmathsetmacro{\yy}{0.60 + \yval*0.175}
+    \draw (0.62,\yy) -- (0.7,\yy);
+    \node[left] at (0.60,\yy) {\ylab};
+  }
+  \foreach \N/\xx in {2/1.25, 3/2.35, 4/3.45, 5/4.55, 6/5.65} {
+    \draw (\xx,0.52) -- (\xx,0.60);
+    \node[below] at (\xx,0.50) {\N};
+  }
+  % V_ext exact values: N=2:-0.0234, N=3:0.375, N=4:2.2266, N=5:7.125, N=6:17.2266
+  \draw[blue!75!black,very thick]
+    (1.25,0.596) -- (2.35,0.666) -- (3.45,0.990) -- (4.55,1.847) -- (5.65,3.615);
+  \foreach \x/\y in {1.25/0.596, 2.35/0.666, 3.45/0.990, 4.55/1.847, 5.65/3.615} {
+    \fill[blue!75!black] (\x,\y) circle (1.7pt);
+  }
+  % S_W exact values: N=2:-0.0234, N=3:0.375, N=4:1.3477, N=5:3.075, N=6:5.7422
+  \draw[red!75!black,very thick,dashed]
+    (1.25,0.596) -- (2.35,0.666) -- (3.45,0.836) -- (4.55,1.138) -- (5.65,1.605);
+  \foreach \x/\y in {1.25/0.596, 2.35/0.666, 3.45/0.836, 4.55/1.138, 5.65/1.605} {
+    \fill[red!75!black] (\x,\y) rectangle +(-1.6pt,-1.6pt) rectangle +(1.6pt,1.6pt);
+  }
+  % Inset box for T_path vs T_star (drawn cleanly on upper-left)
+  \node[draw=gray!60,fill=gray!6,rounded corners=2pt,inner sep=2.2pt,anchor=north west,align=left,font=\tiny] at (0.82,3.70) {%
+    \textbf{Non-Abelian split $/N(N^2\!-\!1)$:}\\
+    $T_{\mathrm{path}}$: $-\frac{5}{48}+\frac{1}{24}+0 = -\frac{1}{16}$\\
+    $T_{\mathrm{star}}$: $-\frac{3}{32}+0+\frac{1}{32} = -\frac{1}{16}$%
+  };
+  % Labels cleanly separated from inset box
+  \node[blue!75!black,anchor=west] at (5.28,2.85) {$F_2^{\Vext}(N)$};
+  \node[red!75!black,anchor=south east] at (6.05,1.66) {$F_2^{S_W}(N)$};
+  \draw[->,>=Stealth,thin,gray!70!black] (2.20,1.25) -- (2.35,0.73);
+  \node[gray!35!black,align=center] at (2.15,1.52) {Exact match\\$N=2,3$};
+\end{scope}
+
+% ===================== Panel (b): Fricke-Vogt & 16-cell =====================
+\begin{scope}[shift={(7.35,0)}]
+  \node[anchor=west,font=\footnotesize\bfseries] at (0.0,4.25) {(b) Fricke--Vogt Gap ($\alpha_1=\alpha_2=\frac{\pi}{3}$) \& $16$-Cell};
+  \draw[->,>=Stealth,thick] (0.70,0.60) -- (4.25,0.60) node[below] {$\phi$};
+  \draw[->,>=Stealth,thick] (0.70,0.35) -- (0.70,3.80) node[left] {$\kappa$};
+  \foreach \yval/\ylab in {0/0, 1/1, 2/2, 3/3} {
+    \pgfmathsetmacro{\yy}{0.60 + \yval*0.90}
+    \draw (0.62,\yy) -- (0.70,\yy);
+    \node[left] at (0.60,\yy) {\ylab};
+  }
+  \foreach \xx/\xlab in {0.70/0, 1.82/$\frac{\pi}{6}$, 2.94/$\frac{\pi}{3}$, 4.06/$\frac{\pi}{2}$} {
+    \draw (\xx,0.52) -- (\xx,0.60);
+    \node[below] at (\xx,0.50) {\xlab};
+  }
+  % Exact curve: 3(1-cos phi)
+  \draw[blue!75!black,very thick]
+    (0.70,0.600) -- (1.26,0.692) -- (1.82,0.962) -- (2.38,1.391) -- (2.94,1.950) -- (3.50,2.601) -- (4.06,3.300);
+  % Lower bound: 1.5 sin^2(phi)
+  \draw[teal!70!black,very thick,dashed]
+    (0.70,0.600) -- (1.26,0.690) -- (1.82,0.938) -- (2.38,1.275) -- (2.94,1.613) -- (3.50,1.859) -- (4.06,1.950);
+  % Upper bound: 3 sin^2(phi)
+  \draw[orange!80!black,thick,dotted]
+    (0.70,0.600) -- (1.26,0.781) -- (1.82,1.275) -- (2.38,1.950) -- (2.94,2.625) -- (3.50,3.119) -- (4.06,3.300);
+  \fill[teal!70!black] (2.94,1.613) circle (1.7pt);
+  \fill[teal!70!black] (4.06,1.950) circle (1.7pt);
+  \fill[blue!75!black] (2.94,1.950) circle (1.7pt);
+  \fill[blue!75!black] (4.06,3.300) circle (1.7pt);
+  \node[blue!75!black,anchor=south east] at (4.02,3.32) {$\kappa_{\mathrm{nc}}$ (exact)};
+  \node[teal!70!black,anchor=north] at (3.55,1.56) {$\frac{\FV}{8-t_1^2-t_2^2}$};
+  \node[orange!75!black,anchor=south east] at (2.80,2.52) {$\frac{2\,\FV}{8-t_1^2-t_2^2}$};
+
+  % Mini schematic of 16-cell Steiner partition on right side
+  \begin{scope}[shift={(5.70,2.15)}]
+    \node[font=\scriptsize\bfseries,align=center] at (0,1.55) {$K_{2,2,2,2}$\\$|\mathcal{T}_8|=8,\,m_e=1$};
+    \foreach \k/\ang in {0/90, 2/45, 4/0, 6/-45, 1/-90, 3/-135, 5/180, 7/135} {
+      \coordinate (v\k) at (\ang:0.78);
+    }
+    \fill[blue!15] (v0) -- (v2) -- (v4) -- cycle;
+    \fill[teal!15] (v1) -- (v3) -- (v5) -- cycle;
+    \foreach \a/\b/\c in {0/3/6, 1/2/7, 0/5/7, 1/4/6, 2/5/6, 3/4/7} {
+      \draw[gray!55,thin] (v\a) -- (v\b) -- (v\c) -- cycle;
+    }
+    \draw[blue!75!black,thick] (v0) -- (v2) -- (v4) -- cycle;
+    \draw[teal!70!black,thick] (v1) -- (v3) -- (v5) -- cycle;
+    \foreach \k/\ang in {0/90, 2/45, 4/0, 6/-45, 1/-90, 3/-135, 5/180, 7/135} {
+      \fill[black] (v\k) circle (1.3pt);
+      \node at (\ang:0.98) {\tiny \k};
+    }
+    \node[align=center,font=\tiny] at (0,-1.48) {$24$ edges, deg $3$/vtx\\$\lambda_0 \ge \frac{1}{9}\min_v \lambda_{\min}(F_v)$};
+  \end{scope}
+\end{scope}
+\end{tikzpicture}
+\caption{Exact perturbative and non-perturbative benchmarks.
+\textbf{(a)}~Two-loop free energy $F_2(N)$ on $K_4$ (Theorem~\ref{thm:k4}): $\Vext$ and
+$S_W$ agree identically at $N=2$ ($-3/128$) and $N=3$ ($3/8$) and separate strictly for
+$N\ge 4$; the inset displays the exact $T_{\mathrm{path}}$ vs.\ $T_{\mathrm{star}}$
+redistribution summing to $-\frac{1}{16}N(N^2-1)$.
+\textbf{(b)}~Exact $\SU(2)$ adjoint gap $\kappa_{\mathrm{nc}}$ (solid blue) sandwiched
+between $\FV/(8-t_1^2-t_2^2)$ (dashed teal) and $2\,\FV/(8-t_1^2-t_2^2)$ (dotted orange)
+for $\alpha_1=\alpha_2=\pi/3$ ($t_1=t_2=1$), together with the $K_{2,2,2,2}$ Steiner
+$8$-triangle edge-disjoint partition ($m_e=1$, Theorem~\ref{thm:fricke}).}
+\label{fig:main}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Certified Fricke--Vogt $\SU(2)$ benchmarks and $4\mathrm{D}$ $16$-cell Steiner
+partition constants from Theorem~\ref{thm:fricke}.}
+\label{tab:thm41}
+\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Certified Quantity & Exact & Certified Lower & Certified Upper \\
+\midrule
+Fricke--Vogt $2\|[W_1,W_2]\|_{\HS}^2$ at $(t_1,t_2,t_{12})=(0,0,0)$ & $16$ & $16.000000000000$ & $16.000000000000$ \\
+Fricke--Vogt $\kappa_{\mathrm{nc}}$ lower bound at $(0,0,0)$ & $2$ & $2.000000000000$ & $2.000000000000$ \\
+Fricke--Vogt $2\|[W_1,W_2]\|_{\HS}^2$ at $(1,1,1/2)$ & $9$ & $9.000000000000$ & $9.000000000000$ \\
+Fricke--Vogt $\kappa_{\mathrm{nc}}$ lower bound at $(1,1,1/2)$ & $3/2$ & $1.500000000000$ & $1.500000000000$ \\
+Fricke--Vogt $2\|[W_1,W_2]\|_{\HS}^2$ at $(1,1,-1/4)$ & $27/4$ & $6.750000000000$ & $6.750000000000$ \\
+Fricke--Vogt $\kappa_{\mathrm{nc}}$ lower bound at $(1,1,-1/4)$ & $9/8$ & $1.125000000000$ & $1.125000000000$ \\
+$4\mathrm{D}$ $16$-cell Steiner edge-disjoint triangle count & $8$ & $8.000000000000$ & $8.000000000000$ \\
+$4\mathrm{D}$ $16$-cell Steiner frustration gap prefactor & $1/9$ & $0.111111111111$ & $0.111111111112$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Computational and Formal Verification}
+\label{sec:verify}
+
+All mathematical proofs in Sections~\ref{sec:comm}--\ref{sec:fricke} are complete and
+self-contained on paper. In addition, every numerical benchmark in
+Tables~\ref{tab:thm21}--\ref{tab:thm41} and every underlying algebraic identity is
+independently verified by three complementary artifacts:
+\begin{enumerate}
+\item \textbf{Zero-float exact-rational and $140$-digit interval certifier}
+(\texttt{code/certify\_ym169.py}): audited by Python's \texttt{ast} module to contain
+$0$ floating-point literals and $0$ \texttt{float()} calls, executing exact noncommutative
+word-algebra BCH expansion in \texttt{fractions.Fraction}, exact $K_4$ inverse/Wick
+contractions, exact $16$-cell Steiner edge-multiplicity verification, and $140$-digit
+outward-rounded \texttt{mpmath.iv} enclosures for all $24$ rows of
+Tables~\ref{tab:thm21}--\ref{tab:thm41} (output SHA-256 prefix \texttt{226fa4a7c9c49e24}).
+\item \textbf{Independent numerical cross-checks} (\texttt{code/test\_ym169.py}, $4/4$
+passing): (i)~direct matrix-exponential $O(g^4)$ Richardson extraction of
+$S_W(e^{gA}e^{gB}e^{gC})$ and $\Vext(e^{gA}e^{gB}e^{gC})$ across random
+$\SU(2)$, $\SU(3)$, $\SU(4)$ generators matching \eqref{eq:sw-g4}--\eqref{eq:3link-6term}
+to $<10^{-9}$; (ii)~exact $\SU(2)$ Migdal--Witten Bessel summation on $K_4$ confirming
+$F_2^{S_W}(2)=-3/128$ to $<10^{-7}$; (iii)~Monte Carlo verification of
+\eqref{eq:fv-comm}--\eqref{eq:fv-sandwich} over $100$ random $\SU(2)$ pairs and exact
+eigenvalue assembly of $\Delta_U^{\mathrm{adj}}$ on $K_{2,2,2,2}$ for random $\SU(2)$ and
+$\SU(3)$ link fields confirming \eqref{eq:16cell-gap}--\eqref{eq:16cell-trace-floor}; and
+(iv)~non-unit coupling scaling checks.
+\item \textbf{Zero-axiom Lean~4.36.0 formalization} (\texttt{lean/Core.lean}): compiled
+with zero imports under \texttt{-DwarningAsError=true}, certifying the cleared-denominator
+identities for all three theorems:
+\begin{center}
+\footnotesize\texttt{thm21\_3link\_comm\_gram\_core}, \quad
+\texttt{thm31\_k4\_2loop\_duality\_core}, \\
+\texttt{thm41\_fricke\_vogt\_16cell\_core},
+\end{center}
+with \texttt{\#print axioms} confirming zero axioms for every theorem.
+\end{enumerate}
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}
