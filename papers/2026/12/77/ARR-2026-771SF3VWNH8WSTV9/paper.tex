@@ -1,0 +1,785 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=teal!60!black,
+  urlcolor=blue!70!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\snf}{\operatorname{SNF}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\one}{\mathbf{1}}
+
+\title{\bfseries Universal Odd-$k$ Nonsingular $2$-Elementary Torsion Pyramids and Complete Closed-Form Integral Smith Normal Forms of $D(P_n^5)$ and $D(P_n^6)$}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 2, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We resolve both open problems of Frontier~F83~\cite{ErikssonF83_2026} concerning the integral Smith Normal Form (SNF) of the $n \times n$ distance matrix $D(P_n^k)$ of the $k$-th power of a path $P_n^k$, using the self-contained $k \times k$ unimodular-equivalent kernel $M_{\mathrm{full}}^{\mathrm{uni}}(n - 1, k) = \diag(I_h, 0) + \sum_{s = 0}^{n - 2} u_s v_s^T$ ($h := k - 1$, proved in Appendix~\ref{app:collapse}).
+First (\textbf{Theorem~\ref{thm:2torsion-pyramid}}), we completely settle Open Problem~2 of~\cite{ErikssonF83_2026} for \emph{all} odd $k \ge 3$ in the nonsingular $2$-adic regime $v_2(q + 1) \le v_2(h)$ with $g := \gcd(q + 1, h) \ge 2$ and orbit length $d_0 := h / g$.
+Via an exact dual orbit-weight identity $c^- + c^+ = 2$ (where $c^- := \sum_{t = 0}^{d_0 - 1} \tau_t^{(1)}$ and $c^+ := \sum_{t = 0}^{d_0 - 1} \tau_t^{(h - g + 1)}$), a universal column-vector identity $M_{\mathrm{full}}^{\mathrm{uni}}(N, k)(-1, \dots, -1, 2)^T = (-1, \dots, -1, 0)^T + \sum_{s = 0}^{N - 1} u_s$, and a unified orbit-telescoping proof, we derive exact $(g + 1) \times (g + 1)$ templates $S_q(k, \pm d)$ across the entire window $|\delta| \le g - 1$. Setting $c := c^-$, $\Lambda_+(d) := (1 + c d)(q + 1) + d$, and $\Lambda_-(d) := (1 + (2 - c)d)(q + 1) - d$, we prove that $\Lambda_\pm(d) \ne 0$ universally for $1 \le d \le g - 1$ and that every nonsingular peak sits atop a symmetric, nonsingular width-$(2g - 1)$ $2$-elementary torsion pyramid:
+\[
+\snf_{\ne 1}\bigl(D(P_{qk + 2 + \delta}^k)\bigr) \;=\;
+\begin{cases}
+\bigl[2^{(g - 2) - |\delta|},\; 2|\Lambda_{\mathrm{sgn}(\delta)}(|\delta|)|\bigr], & |\delta| \le g - 2,\\[3pt]
+\bigl[|\Lambda_{\mathrm{sgn}(\delta)}(g - 1)|\bigr] \ (\text{omitting } 1), & |\delta| = g - 1.
+\end{cases}
+\]
+At $g = h$ ($d_0 = 1$, $c = 1$), this yields a universal half-period width-$(2k - 3)$ $2$-torsion pyramid (\textbf{Corollary~\ref{cor:half-period-2torsion}}) situated at exact half-period distance from the terminal nullity pyramid of~\cite{ErikssonF83_2026}.
+Second (\textbf{Theorems~\ref{thm:k5-complete} and~\ref{thm:k6-complete}}), we completely resolve Open Problem~1 of~\cite{ErikssonF83_2026} by establishing the complete closed-form integral SNF of $D(P_n^5)$ across all $40$ residues modulo $L_5 = 40$ and of $D(P_n^6)$ across all $30$ residues modulo $P_6 = 30$, valid for \emph{all} $n \ge 2$ with zero GCD splitting: every residue is proved unconditionally in $t \ge 0$ by combining the universal pyramid theorems, constant-minor $\gcd = 1$ certificates ($20$ residues for $k = 5$; $14$ for $k = 6$), and explicit two-pivot $\GL(\Z)$ reductions for the remaining special residues ($r \in \{6, 9, 23, 26\}$ for $k = 5$; $r \in \{5, 10, 15\}$ for $k = 6$), including the exact sporadic nullity law $5t^2 + 3t = 0 \iff t = 0$ at $k = 6, r = 12$ ($n = 13$).
+The universal arithmetic cores are formalized constructively in standalone Lean~4.36.0 (zero \texttt{Classical.choice}, zero \texttt{sorryAx}, \texttt{-DwarningAsError=true}), and all templates, printed single-minor $\pm 1$ witnesses, explicit $\GL(\Z)$ reductions, and direct $n \times n$ matrix SNFs are certified across $1{,}307$ exact integer checks in a zero-float Python suite.
+\end{abstract}
+
+\section{Introduction}
+The integral Smith Normal Form $\snf(D(G))$ of the distance matrix $D(G) = (\operatorname{dist}_G(i, j))_{0 \le i, j < n}$ refines the Graham--Pollak determinant~\cite{GrahamPollak1971}, distance polynomials~\cite{GrahamLovasz1978}, and distance spectra~\cite{BrouwerHaemers2012,AouchicheHansen2014} into the complete isomorphism class of the cokernel $\Z^n / D(G)\Z^n$ (distance unimodular equivalence~\cite{HouWoo2008}).
+For the $k$-th power of a path $P_n^k$ ($k \ge 2$, $n \ge 2$), whose distance matrix has entries $D(P_n^k)_{i, j} = \lceil |i - j|/k \rceil$, earlier centrosymmetric reductions~\cite{CantoniButler1976,ErikssonF78_2026,ErikssonF81_2026} separated symmetric and skew sectors at the cost of a $2$-primary obstruction.
+Frontier~F82~\cite{ErikssonF82_2026} eliminated that obstruction completely by proving an exact $\SL_n(\Z)$ congruence to a bordered banded Toeplitz matrix and collapsing the full $n \times n$ matrix to an explicit $k \times k$ integer kernel $M_{\mathrm{full}}^{\mathrm{uni}}(n - 1, k)$:
+\begin{equation}\label{eq:f82-collapse}
+\snf_{\ne 1}\bigl(D(P_n^k)\bigr) \;=\; \snf_{\ne 1}\bigl(M_{\mathrm{full}}^{\mathrm{uni}}(n - 1, k)\bigr) \qquad (k \ge 2,\ n \ge 2),
+\end{equation}
+where $\snf_{\ne 1}(A)$ lists the non-unit invariant factors of $A$ in divisibility order, retaining trailing zeros. To keep the present paper entirely self-contained, Appendix~\ref{app:collapse} includes a complete proof of~\eqref{eq:f82-collapse}.
+
+Using~\eqref{eq:f82-collapse}, Frontier~F82~\cite{ErikssonF82_2026} classified $D(P_n^4)$ across all $12$ residues modulo $12$ and proved the universal even-$k$ terminal SNF pyramid, while Frontier~F83~\cite{ErikssonF83_2026} established the universal odd-$k$ terminal SNF pyramid of width $2k - 1$, the universal even-$k$ composite-$h$ interior sub-pyramids of width $2g - 1$, and the sharp odd-$k$ $2$-adic dichotomy at $n = qk + 2$:
+for odd $k \ge 3$ ($h := k - 1$ even) and $g := \gcd(q + 1, h)$, when $v_2(q + 1) > v_2(h)$ the matrix $D(P_{qk + 2 + \delta}^k)$ forms a singular width-$(2g + 1)$ sub-pyramid $[(q + 1)/2,\, 0^{g - |\delta|}]$ ($|\delta| \le g$), whereas when $v_2(q + 1) \le v_2(h)$ the center $n = qk + 2$ is nonsingular with $2$-elementary torsion $[2^{g - 2},\, 2(q + 1)]$ ($g \ge 2$) or $[q + 1]$ ($g = 1$).
+Frontier~F83 left open two concrete problems:
+\begin{enumerate}
+\item (\emph{F83 Open Problem~2}) For odd $k \ge 3$ in the nonsingular $2$-adic regime $v_2(q + 1) \le v_2(h)$ with $g \ge 2$, determine the exact SNF and $\mathbb{F}_2$-rank behavior of the off-center slices $D(P_{qk + 2 + \delta}^k)$ for $1 \le |\delta| \le g - 1$.
+\item (\emph{F83 Open Problem~1}) Establish complete, closed-form, finite-residue integral SNF classifications of $D(P_n^5)$ (modulo $L_5 = 40$) and $D(P_n^6)$ (modulo $P_6 = 30$) for all $n \ge 2$.
+\end{enumerate}
+
+We solve both problems completely:
+\begin{itemize}
+\item \textbf{Section~2 (Theorem~\ref{thm:2torsion-pyramid} \& Corollary~\ref{cor:half-period-2torsion}):} We prove that every odd-$k$ nonsingular $2$-adic peak ($g \ge 2$) sits atop an exact, symmetric width-$(2g - 1)$ nonsingular $2$-elementary torsion pyramid whose $2$-multiplicity decays linearly as $(g - 2) - |\delta|$ for $|\delta| \le g - 2$, whose factor of $2$ drops off cleanly at the boundary $|\delta| = g - 1$, and whose last invariant factor is governed by the dual orbit weights $c^- + c^+ = 2$. At $g = h$, this produces a universal half-period width-$(2k - 3)$ $2$-torsion pyramid for every odd $k \ge 3$.
+\item \textbf{Section~3 (Theorem~\ref{thm:k5-complete}):} We derive the complete $40$-residue closed-form SNF of $D(P_n^5)$ for all $n \ge 2$, proving that every residue is strictly affine-linear in $t = \lfloor (n - 2)/40 \rfloor$ with zero GCD splitting.
+\item \textbf{Section~4 (Theorem~\ref{thm:k6-complete}):} We derive the complete $30$-residue closed-form SNF of $D(P_n^6)$ for all $n \ge 2$ with zero GCD splitting, combining F82's terminal pyramid and direct-sum families, $14$ constant $5 \times 5$ minor $\gcd = 1$ quadratic cyclic residues (including the sporadic nullity $5t^2 + 3t$ at $r = 12, t = 0$), and explicit two-pivot $\GL_6(\Z)$ reductions for $r \in \{5, 10, 15\}$.
+\item \textbf{Section~5 \& Appendices~\ref{app:collapse}--\ref{app:witnesses}:} We document our standalone constructive Lean~4.36.0 core, our $1{,}307$-check zero-float Python verification suite, the self-contained proof of~\eqref{eq:f82-collapse} (Appendix~\ref{app:collapse}), and all printed $\pm 1$ minor witnesses and explicit $U_4, V_4 \in \GL_4(\Z)$ transforms (Appendix~\ref{app:witnesses}).
+\end{itemize}
+
+\subsection*{Notation and the Universal $z$-Vector Identity}
+Fix $k \ge 2$ and set $h := k - 1$. All $k \times k$ matrices are indexed $0$-based by $\{0, 1, \dots, h\}$, with standard basis vectors $e_0, \dots, e_h \in \Z^k$. For each $s \ge 0$, define $u_s, v_s \in \Z^k$ by
+\begin{equation}\label{eq:uv-def}
+u_s \;:=\;
+\begin{cases}
+\sum_{i = 0}^{h - 1} e_i - e_h, & k \mid s,\\
+-e_{h - (s \bmod k)}, & k \nmid s,
+\end{cases}
+\qquad
+v_s \;:=\;
+(-1)^{\lfloor s / h \rfloor} e_{h - 1 - (s \bmod h)} + \mathbf{1}_{2 \mid \lfloor s / h \rfloor}\, e_h,
+\end{equation}
+and define the $k \times k$ kernel
+\begin{equation}\label{eq:M-outer}
+M_{\mathrm{full}}^{\mathrm{uni}}(N, k) \;:=\; \diag(I_h, 0) + \sum_{s = 0}^{N - 1} u_s v_s^T \qquad (N \ge 1).
+\end{equation}
+A key structural tool throughout Section~2 is an elementary universal column-vector identity satisfied by $M_{\mathrm{full}}^{\mathrm{uni}}(N, k)$ for all $N$ and $k$.
+
+\begin{lemma}[Universal $z$-Vector Identity]\label{lem:z-vector}
+Let $z := (-1, -1, \dots, -1, 2)^T \in \Z^k$. Then $v_s^T z = 1$ for every $s \ge 0$, and hence for every $k \ge 2$ and every $N \ge 1$,
+\begin{equation}\label{eq:Mz-id}
+M_{\mathrm{full}}^{\mathrm{uni}}(N, k)\, z \;=\; (-1, \dots, -1, 0)^T + \sum_{s = 0}^{N - 1} u_s.
+\end{equation}
+\end{lemma}
+\begin{proof}
+From~\eqref{eq:uv-def}, if $\lfloor s / h \rfloor$ is even then $v_s = e_j + e_h$ for some $0 \le j < h$, giving $v_s^T z = -1 + 2 = 1$; if $\lfloor s / h \rfloor$ is odd then $v_s = -e_j$, giving $v_s^T z = (-1)(-1) = 1$. Multiplying~\eqref{eq:M-outer} on the right by $z$ yields~\eqref{eq:Mz-id}.
+\end{proof}
+
+\section{Universal Odd-$k$ Nonsingular $2$-Elementary Torsion Pyramids}\label{sec:2torsion}
+
+Throughout this section, fix an odd integer $k \ge 3$ (so $h := k - 1$ is even) and an integer $q \ge 0$ in the nonsingular $2$-adic regime
+\[
+v_2(q + 1) \;\le\; v_2(h), \qquad g \;:=\; \gcd(q + 1, h) \;\ge\; 2, \qquad d_0 \;:=\; \frac{h}{g}, \qquad m \;:=\; \frac{q + 1}{g} \equiv 1 \pmod 2.
+\]
+Write $q + 1 = a_0 h + r_0$ with $0 \le r_0 < h$ (note $g \mid r_0$), and also write $q = Q h + R$ with $0 \le R < h$ (so $Q = a_0$ and $R = r_0 - 1$ when $r_0 \ge 1$, while $Q = a_0 - 1$ and $R = h - 1$ when $r_0 = 0$).
+
+\subsection{Pre-Collapsed Structure, Dual Orbit Weights, and Universal Oddness}
+For any integer offset $\delta \in \{-(g - 1), \dots, g - 1\}$, let $A_\delta := T\, M_{\mathrm{full}}^{\mathrm{uni}}(qk + 1 + \delta, k)$, where $T \in \SL_k(\Z)$ is the fixed three-step row transform of~\cite{ErikssonF83_2026}:
+(i) add row $h$ to rows $0, \dots, h - 1$;
+(ii) add row $h - 1$ to row $h$;
+(iii) for $i = h - 1$ down to $1$, add row $i - 1$ to row $i$.
+Under $T$, each generator vector transforms as
+\begin{equation}\label{eq:T-u}
+T u_s \;=\;
+\begin{cases}
+-e_h, & s \equiv 0 \pmod k,\\
+-(e_0 + e_1), & s \equiv k - 1 \pmod k,\\
+-(e_{h - r} + e_{h - r + 1}), & 1 \le r := s \bmod k \le h - 1,
+\end{cases}
+\end{equation}
+where for $r = 1$ we interpret $e_{h - 1} + e_h$.
+Applying Lemma~\ref{lem:z-vector} at $\delta = 0$ gives $M_{\mathrm{full}}^{\mathrm{uni}}(qk + 1, k) z = (0, \dots, 0, -(q + 1))^T$ (since $\sum_{s = 0}^{qk} u_s = (1, \dots, 1, -(q + 1))^T$), and applying $T$ yields
+\begin{equation}\label{eq:A0-z}
+A_0 z \;=\; \bigl(-(q + 1),\; -2(q + 1),\; -2(q + 1),\; \dots,\; -2(q + 1)\bigr)^T.
+\end{equation}
+Define $w_i := a_0$ if $i \ge r_0$ and $w_i := a_0 + 1$ if $i < r_0$, together with the sign $\sigma_i := (-1)^{q + 1 - w_i}$ for all $0 \le i \le h - 1$.
+For each $i \in \{1, \dots, h - 1\}$, we derive row~$i$ of $A_0$ directly from~\eqref{eq:uv-def}--\eqref{eq:T-u}: by~\eqref{eq:T-u}, row~$i$ receives $-v_s^T$ for all $s \in \{0, \dots, qk\}$ with $s \bmod k \in \{h - i,\, h - i + 1\}$ (i.e.\ pairs $s_m = mk + h - i$ and $s_m' = mk + h - i + 1$ for $m = 0, \dots, q - 1$).
+For $m = 0, \dots, q - 1$, $s_m' = s_m + 1$ and $s_{m + 1} = s_m + k = s_m + h + 1$, so $s_{m + 1} = s_m' + h$ shifts $\lfloor s / h \rfloor$ by $+1$ while keeping the remainder modulo $h$ identical; thus every inner pair $v_{s_m'} + v_{s_{m + 1}}$ cancels identically in columns $0, \dots, h - 1$ for $0 \le m \le q - 2$, leaving only the two boundary terms $-v_{h - i}^T - v_{(q - 1)k + h - i + 1}^T$ on top of $e_i^T + e_{i - 1}^T$ from $T\diag(I_h, 0)$.
+Since $v_{h - i} = e_{i - 1} + e_h$ cancels $e_{i - 1}^T$ identically, and $(q - 1)k + h - i + 1 = qk - i = (q + a_0)h + (r_0 - 1 - i)$ satisfies $\lfloor (qk - i)/h \rfloor = q + a_0 = q + w_i - 1$ if $i < r_0$ and $q + a_0 - 1 = q + w_i - 1$ if $i \ge r_0$ (with parity $(-1)^{q + w_i - 1} = (-1)^{q + 1 - w_i} = \sigma_i$, and column index $h - 1 - ((q - i) \bmod h) = (i - (q + 1)) \bmod h$), every row $i \in \{1, \dots, h - 1\}$ of $A_0$ takes the exact two-term cyclic-shift form
+\begin{equation}\label{eq:A0-rows}
+(A_0)_i \;=\; e_i^T - \sigma_i\, e_{(i - (q + 1)) \bmod h}^T + \Bigl(-(q + 1) + \frac{1 - \sigma_i}{2}\Bigr) e_h^T \qquad (1 \le i \le h - 1),
+\end{equation}
+while the bottom row is $(A_0)_h = -(q + 1) e_h^T$ (since $T u_{mk} = -e_h$ and $T u_{mk + 1} = -(e_{h - 1} + e_h)$ telescope in columns $0, \dots, h - 1$ with $e_{h - 1}^T$ from $T\diag(I_h, 0)$ and sum to $-(q + 1)e_h^T$ via $(A_0)_h z = -2(q + 1)$).
+(The column-$h$ entry of~\eqref{eq:A0-rows} likewise follows immediately from $(A_0)_i z = -1 + \sigma_i + 2(A_0)_{i, h} = -2(q + 1)$.)
+Note that~\eqref{eq:A0-rows} applies to $1 \le i \le h - 1$, whereas $\sigma_0$ is used solely as the formal $t = 0$ factor in $\tau_t^{(0)}$ below; orbit elimination on orbit~$0$ uses only the non-representative rows $v_t^{(0)}$ with $1 \le t \le d_0 - 1$.
+
+Along each of the $g$ orbits $C_r := \bigl\{v_t^{(r)} := (r - t(q + 1)) \bmod h : 0 \le t \le d_0 - 1\bigr\}$ ($0 \le r < g$), define the cumulative sign product
+\[
+\tau_0^{(r)} := 1, \qquad \tau_t^{(r)} := \prod_{u = 0}^{t - 1} \sigma_{v_u^{(r)}} \quad (1 \le t \le d_0).
+\]
+As $u$ runs over $0, \dots, d_0 - 1$, the number of indices $v_u^{(r)} < r_0$ is exactly $r_0 / g$, so the full-orbit product is
+\[
+\tau_{d_0}^{(r)} \;=\; (-1)^{d_0(q + 1) - d_0 a_0 - r_0 / g} \;=\; (-1)^{d_0(q + 1) - (q + 1)/g} \;=\; (-1)^{m(h - 1)} \;=\; -1
+\]
+because $h$ is even and $m = (q + 1)/g$ is odd.
+Now define the two fundamental \emph{dual orbit weights} (for the low-representative orbit starting at $v_0 = 1$ and the high-representative orbit starting at $v_0 = h - g + 1$):
+\begin{equation}\label{eq:dual-weights}
+c^- \;:=\; \sum_{t = 0}^{d_0 - 1} \tau_t^{(1)}, \qquad c^+ \;:=\; \sum_{t = 0}^{d_0 - 1} \tau_t^{(h - g + 1)},
+\end{equation}
+together with the coupling entries
+\begin{equation}\label{eq:wu-def}
+w^- \;:=\; 1 - c^-(q + 1), \quad w^+ \;:=\; 1 - c^+(q + 1), \quad u^+ \;:=\; -1 - c^-(q + 1), \quad u^- \;:=\; 1 - c^+(q + 1).
+\end{equation}
+
+\begin{lemma}[Dual Orbit-Weight Identity and Universal Oddness]\label{lem:dual-weights}
+Under $v_2(q + 1) \le v_2(h)$ and $g = \gcd(q + 1, h) \ge 2$:
+\begin{enumerate}
+\item[(a)] $\tau_t^{(r)} = \tau_t^{(1)}$ for all $0 \le r \le g - 1$, and $\tau_t^{(h - g + r)} = \tau_t^{(h - g + 1)}$ for all $1 \le r \le g - 1$.
+\item[(b)] (\emph{Dual Orbit-Weight Identity}) $c^- + c^+ = 2$.
+\item[(c)] (\emph{Universal Oddness}) Both $w^-$ and $w^+$ are odd integers.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) Since $g \mid h$ and $g \mid r_0$, every orbit element $v_u^{(r)}$ ($0 \le r \le g - 1$) satisfies $v_u^{(r)} = v_u^{(0)} + r$ with $g \mid v_u^{(0)}$ and $0 \le r < g$. Hence $v_u^{(r)} < r_0 \iff v_u^{(0)} < r_0$, making $\sigma_{v_u^{(r)}}$ independent of $r \in \{0, \dots, g - 1\}$. The identical argument applies to $h - g + r$ ($1 \le r \le g - 1$) since $v_u^{(h - g + r)} = v_u^{(h - g)} + r$.
+
+(b) If $d_0 = 1$ then $c^- = c^+ = 1$ and $c^- + c^+ = 2$. Assume $d_0 \ge 2$ (so $g \le r_0 \le h - g$). By part~(a), orbit $h - 1$ has the same $\tau$-sequence as orbit $h - g + 1$, so it suffices to compare orbit~$1$ with orbit $h - 1$ under the reflection $x \mapsto h - x$ on $\{1, \dots, h - 1\}$.
+For every $1 \le t \le d_0 - 1$,
+\[
+v_t^{(h - 1)} \;=\; \bigl(-1 - t(q + 1)\bigr) \bmod h \;=\; h - v_{d_0 - t}^{(1)}.
+\]
+Since $r_0$ is a multiple of $g$ and $v_{d_0 - t}^{(1)} \equiv 1 \pmod g$, we have for all $1 \le t \le d_0 - 1$:
+\[
+v_t^{(h - 1)} < r_0 \;\iff\; h - v_{d_0 - t}^{(1)} \le r_0 - 1 \;\iff\; v_{d_0 - t}^{(1)} \ge h - r_0 + 1 \;\iff\; v_{d_0 - t - 1}^{(1)} < r_0,
+\]
+because $v_{d_0 - t}^{(1)} = (v_{d_0 - t - 1}^{(1)} - r_0) \bmod h$ wraps into $[h - r_0 + 1, h - 1]$ if and only if $v_{d_0 - t - 1}^{(1)} < r_0$.
+At $t = 0$, $v_0^{(h - 1)} = h - 1 \ge r_0$ and $v_{d_0 - 1}^{(1)} = 1 + r_0 \ge r_0$ (as $r_0 \le h - g$ implies $1 + r_0 < h$), so $\sigma_{v_0^{(h - 1)}} = \sigma_{v_{d_0 - 1}^{(1)}}$ as well.
+Hence $\sigma_{v_t^{(h - 1)}} = \sigma_{v_{d_0 - 1 - t}^{(1)}}$ for all $0 \le t \le d_0 - 1$.
+Multiplying over $0 \le u < t$ and using $\tau_{d_0}^{(1)} = \prod_{j = 0}^{d_0 - 1} \sigma_{v_j^{(1)}} = -1$ yields, for every $1 \le t \le d_0 - 1$,
+\[
+\tau_t^{(h - 1)} \;=\; \prod_{u = 0}^{t - 1} \sigma_{v_{d_0 - 1 - u}^{(1)}} \;=\; \frac{\tau_{d_0}^{(1)}}{\tau_{d_0 - t}^{(1)}} \;=\; -\tau_{d_0 - t}^{(1)}.
+\]
+Summing over $t = 0, 1, \dots, d_0 - 1$ (with $\tau_0^{(h - 1)} = \tau_0^{(1)} = 1$) gives
+\[
+c^+ \;=\; 1 + \sum_{t = 1}^{d_0 - 1} \tau_t^{(h - 1)} \;=\; 1 - \sum_{s = 1}^{d_0 - 1} \tau_s^{(1)} \;=\; 1 - (c^- - 1) \;=\; 2 - c^-.
+\]
+
+(c) If $q + 1$ is even, then $c^\pm(q + 1)$ is even and $w^\pm = 1 - c^\pm(q + 1)$ is odd. If $q + 1$ is odd, then $g = \gcd(q + 1, h)$ is odd while $h$ is even, so $d_0 = h / g$ is even; hence $c^\pm$ is a sum of an even number of $\pm 1$'s, therefore even, and again $w^\pm$ is odd.
+\end{proof}
+
+\subsection{Exact Row-$0$ Telescoping Lemma}
+Before proving the full width-$(2g - 1)$ template theorem, we establish the exact collapsed row~$0$ of $S_q(k, 0)$ (where the kept representatives are $\mathrm{reps}^- := (0, 1, \dots, g - 1)$ and $\mathrm{keep}^- := \mathrm{reps}^- \cup \{h\}$).
+Eliminating each non-representative column $v_t^{(r)}$ ($1 \le t \le d_0 - 1$) from any kept row using row $v_t^{(r)}$ of $A_0$ (which has $+1$ at $v_t^{(r)}$ and $-\sigma_{v_t^{(r)}}$ at $v_{t + 1}^{(r)}$) replaces a unit entry $e_{v_t^{(r)}}^T$ by:
+\begin{equation}\label{eq:chain-elim}
+e_{v_t^{(r)}}^T \;\equiv\; \Biggl(\prod_{u = t}^{d_0 - 1} \sigma_{v_u^{(r)}}\Biggr) e_r^T \;=\; -\tau_t^{(r)} e_r^T \pmod{\text{rows } \{v_t^{(r)}, \dots, v_{d_0 - 1}^{(r)}\}\text{ and col } h},
+\end{equation}
+with sum of row-elimination multipliers $\sum_{u = t}^{d_0 - 1} \prod_{j = t}^{u - 1} \sigma_{v_j^{(r)}} = \tau_t^{(r)} \sum_{u = t}^{d_0 - 1} \tau_u^{(r)}$ (since $\tau_j^{(r)} \in \{\pm 1\}$).
+
+\begin{lemma}[Exact Collapsed Row~$0$ of $S_q(k, 0)$]\label{lem:row0-S0}
+Let $S_q(k, 0)$ be the $(g + 1) \times (g + 1)$ orbit-collapsed matrix of $A_0$ on $\mathrm{keep}^- = (0, 1, \dots, g - 1, h)$, and let $z_{\mathrm{keep}} := (-1, \dots, -1, 2)^T \in \Z^{g + 1}$. Then
+\begin{equation}\label{eq:S0-row0}
+S_q(k, 0)_0 \;=\; \bigl(1,\; +1,\; -1,\; +1,\; \dots,\; (-1)^{g - 2},\; \alpha_0\bigr),
+\end{equation}
+where $\alpha_0 \in \Z$ is uniquely determined by
+\begin{equation}\label{eq:S0-row0-z}
+S_q(k, 0)_0 \cdot z_{\mathrm{keep}} \;=\; \bigl((c^+ - 1) - c^-((g - 1) \bmod 2)\bigr)(q + 1),
+\end{equation}
+or equivalently $2\alpha_0 - w^-((g - 1) \bmod 2) = (c^+ - 1)(q + 1) + 1$.
+\end{lemma}
+\begin{proof}
+By~\eqref{eq:uv-def} and Step~(i) of $T$, row~$0$ of $A_0$ receives contributions only from $s \equiv k - 1 \pmod k$, i.e.\ $s_m = mk - 1 = m h + (m - 1)$ for $m = 1, \dots, q$:
+\[
+(A_0)_0 \;=\; e_0^T - \sum_{m = 1}^{q} v_{m h + (m - 1)}^T.
+\]
+Since $h$ is even, $s_{m + h} = s_m + h(h + 1)$ shifts $\lfloor s_m / h \rfloor$ by the odd integer $h + 1$, so consecutive full blocks of $h$ terms cancel identically in columns $0, \dots, h - 1$. Writing $q = Q h + R$ ($0 \le R < h$), we obtain
+\[
+(A_0)_{0, j} \;=\; \delta_{j, 0} + \mathbf{1}_{j \in J}\,(-1)^{j - 1} \qquad (0 \le j < h),
+\]
+where $J = \{h - R, \dots, h - 1\}$ if $Q$ is even and $J = \{0, \dots, h - R - 1\}$ if $Q$ is odd (noting $(-1)^{h - j - 1} = (-1)^{j - 1}$ because $h$ is even).
+
+If $d_0 = 1$ (so $g = h$, $c^- = c^+ = 1$, $Q$ is even since $m = (q + 1)/h = Q + 1$ is odd, and $R = h - 1$), no orbit elimination occurs: $S_q(k, 0)_0 = (A_0)_0$ directly has entries $(1, +1, -1, \dots, +1, \alpha_0)$ with $(S_q(k, 0)_0 \cdot z_{\mathrm{keep}}) = -(q + 1) = (0 - 1 \cdot 1)(q + 1)$, verifying~\eqref{eq:S0-row0}--\eqref{eq:S0-row0-z}.
+
+Assume now $d_0 \ge 2$ (so $r_0 \ge g \ge 2$, $Q = a_0$, $R = r_0 - 1$).
+Let $\tau_t := \tau_t^{(0)} = \tau_t^{(1)}$ (by Lemma~\ref{lem:dual-weights}(a)) and set $c_t^{(r)} := (A_0)_{0, v_t^{(r)}}$.
+Since $v_t^{(r)} = v_t^{(0)} + r$ and $g \mid (h - r_0)$, for every $1 \le r \le g - 1$ and $1 \le t \le d_0 - 1$ we have $v_t^{(r)} \in J \iff v_t^{(1)} \in J$ with alternating sign $c_t^{(r)} = (-1)^{r - 1} c_t^{(1)}$.
+Hence by~\eqref{eq:chain-elim}, the collapsed column-$r$ entry and total elimination multiplier $m_r := \sum_{t = 1}^{d_0 - 1} c_t^{(r)} \tau_t \sum_{u = t}^{d_0 - 1} \tau_u$ satisfy
+\begin{equation}\label{eq:mr-alt}
+S_q(k, 0)_{0, r} \;=\; (-1)^{r - 1} S_q(k, 0)_{0, 1}, \qquad m_r \;=\; (-1)^{r - 1} m_1 \qquad (1 \le r \le g - 1),
+\end{equation}
+so $\sum_{r = 1}^{g - 1} m_r = ((g - 1) \bmod 2) m_1$.
+Moreover, $v_t^{(0)} \in J$ and $v_t^{(1)} \in J$ agree for all $t \ge 2$ with exact opposite signs $c_t^{(1)} = -c_t^{(0)}$, and differ \emph{only} at $t = 1$ (where $v_1^{(0)} = h - r_0$ and $v_1^{(1)} = h - r_0 + 1$).
+
+Set $\psi_t := (-1)^{t g} \tau_t$ ($0 \le t \le d_0 - 1$). We claim that in \emph{all} parity cases ($g$ even or odd, $Q$ even or odd),
+\begin{equation}\label{eq:psi-telescope}
+2 c_t^{(0)} \tau_t \;=\; \psi_{t - 1} - \psi_t \qquad (2 \le t \le d_0 - 1).
+\end{equation}
+Indeed, $v_t^{(0)} \equiv -t r_0 \pmod h$ has parity $(-1)^{t g}$ (even when $g$ is even; $(-1)^t$ when $g$ is odd, since $g$ odd implies $q + 1$ and $r_0$ are odd), so $c_t^{(0)} = -(-1)^{t g} \mathbf{1}_{v_t^{(0)} \in J}$ and $c_t^{(0)} \tau_t = -\psi_t \mathbf{1}_{v_t^{(0)} \in J}$.
+On the other hand, for $t \ge 2$:
+if $Q$ is even then $v_t^{(0)} \in J \iff v_{t - 1}^{(0)} < r_0 \iff \sigma_{v_{t - 1}^{(0)}} = -(-1)^g \iff \psi_t = -\psi_{t - 1}$, while $v_t^{(0)} \notin J \iff \psi_t = +\psi_{t - 1}$;
+if $Q$ is odd then $v_t^{(0)} \in J \iff v_{t - 1}^{(0)} \ge r_0 \iff \sigma_{v_{t - 1}^{(0)}} = -(-1)^g \iff \psi_t = -\psi_{t - 1}$, while $v_t^{(0)} \notin J \iff \psi_t = +\psi_{t - 1}$.
+In both cases $\psi_{t - 1} - \psi_t = -2\psi_t \mathbf{1}_{v_t^{(0)} \in J} = 2 c_t^{(0)} \tau_t$, proving~\eqref{eq:psi-telescope}.
+
+Summing~\eqref{eq:psi-telescope} from $t = 2$ to $u$ immediately gives both~\eqref{eq:S0-row0} and~\eqref{eq:S0-row0-z}:
+\begin{itemize}
+\item At $t = d_0 - 1$, $v_{d_0 - 1}^{(0)} = r_0 \ge r_0$, so $\tau_{d_0 - 1} = -\sigma_{r_0} = -(-1)^{q + 1 - Q}$. Evaluating the telescoping sum $P(d_0 - 1) := \sum_{t = 1}^{d_0 - 1} c_t^{(0)} \tau_t = c_1^{(0)} \tau_1 + \frac{\psi_1 - \psi_{d_0 - 1}}{2}$ gives $P(d_0 - 1) = 0$ if $Q$ is even (where $c_0^{(0)} = 1$, $c_1^{(0)} = 0$, $c_1^{(1)} = (-1)^{h - r_0} = (-1)^g$, $\tau_1 = -(-1)^g$, and $\psi_1 = \psi_{d_0 - 1}$) and $P(d_0 - 1) = -1$ if $Q$ is odd (where $c_0^{(0)} = 0$, $c_1^{(0)} = -(-1)^g$, $\tau_1 = (-1)^g$, $c_0^{(1)} = 1$, $c_1^{(1)} = 0$, and $\psi_1 = \psi_{d_0 - 1}$). Hence $S_q(k, 0)_{0, 0} = c_0^{(0)} - P(d_0 - 1) = 1$ and $S_q(k, 0)_{0, 1} = c_0^{(1)} - c_1^{(1)} \tau_1 + \frac{\psi_1 - \psi_{d_0 - 1}}{2} = +1$ in all cases, proving~\eqref{eq:S0-row0} via~\eqref{eq:mr-alt}.
+\item For the multiplier sum $M_{\mathrm{tot}} := \sum_{r = 0}^{g - 1} m_r = m_0 + ((g - 1) \bmod 2) m_1$:
+if $g$ is even, then $m_0 + m_1$ cancels completely for all $t \ge 2$ (since $c_t^{(1)} = -c_t^{(0)}$), leaving only the $t = 1$ term: $m_0 + m_1 = -(c^- - 1) = 1 - c^-$ (whether $Q$ is even or odd);
+if $g$ is odd, then $M_{\mathrm{tot}} = m_0 = \sum_{u = 1}^{d_0 - 1} \tau_u P(u)$ with $P(u) = \frac{-1 - \psi_u}{2}$ in both parities of $Q$, so
+\[
+2 m_0 \;=\; -\sum_{u = 1}^{d_0 - 1} \tau_u - \sum_{u = 1}^{d_0 - 1} (-1)^u \;=\; -(c^- - 1) - (-1) \;=\; 2 - c^- \;=\; c^+
+\]
+(because $d_0 = h / g$ is even when $g$ is odd).
+In both parities of $g$, $2 M_{\mathrm{tot}} - 1 = (c^+ - 1) - c^-((g - 1) \bmod 2)$.
+Since every non-representative row $v$ satisfies $(A_0)_v z = -2(q + 1)$ and $(A_0)_0 z = -(q + 1)$ by~\eqref{eq:A0-z}, subtracting the orbit-elimination rows from $(A_0)_0$ yields
+\[
+S_q(k, 0)_0 \cdot z_{\mathrm{keep}} \;=\; -(q + 1) + 2(q + 1) M_{\mathrm{tot}} \;=\; (2 M_{\mathrm{tot}} - 1)(q + 1),
+\]
+establishing~\eqref{eq:S0-row0-z}. Finally, $S_q(k, 0)_0 \cdot z_{\mathrm{keep}} = 2\alpha_0 - 1 - ((g - 1) \bmod 2)$ and $w^- = 1 - c^-(q + 1)$ immediately rearrange~\eqref{eq:S0-row0-z} to $2\alpha_0 - w^-((g - 1) \bmod 2) = (c^+ - 1)(q + 1) + 1$.
+\end{itemize}
+\end{proof}
+
+\subsection{The Universal Width-$(2g - 1)$ $2$-Torsion Pyramid Theorem}
+Define the positive- and negative-wing affine invariants (for $c := c^-$, so $2 - c = c^+$):
+\begin{equation}\label{eq:lambda-pm}
+\Lambda_+(d) \;:=\; (1 + c d)(q + 1) + d, \qquad \Lambda_-(d) \;:=\; (1 + (2 - c) d)(q + 1) - d \qquad (0 \le d \le g - 1).
+\end{equation}
+
+\begin{theorem}[Universal Odd-$k$ Nonsingular Width-$(2g - 1)$ $2$-Elementary Torsion Pyramids]\label{thm:2torsion-pyramid}
+Let $k \ge 3$ be odd ($h := k - 1$ even), let $q \ge 0$ satisfy $v_2(q + 1) \le v_2(h)$ with $g := \gcd(q + 1, h) \ge 2$, and let $c := c^-$ be the orbit weight~\eqref{eq:dual-weights}. Then:
+\begin{enumerate}
+\item[(a)] (\emph{Strict Nonsingularity}) For every $1 \le d \le g - 1$, both $\Lambda_+(d) \ne 0$ and $\Lambda_-(d) \ne 0$; hence $D(P_{qk + 2 + \delta}^k)$ is strictly nonsingular across the entire window $|\delta| \le g - 1$.
+\item[(b)] (\emph{Exact Width-$(2g - 1)$ $2$-Torsion Pyramid}) For every $|\delta| \le g - 1$,
+\begin{equation}\label{eq:thm-2torsion-snf}
+\snf_{\ne 1}\bigl(D(P_{qk + 2 + \delta}^k)\bigr) \;=\;
+\begin{cases}
+\bigl[2^{(g - 2) - |\delta|},\; 2|\Lambda_{\mathrm{sgn}(\delta)}(|\delta|)|\bigr], & |\delta| \le g - 2,\\[3pt]
+\bigl[|\Lambda_{\mathrm{sgn}(\delta)}(g - 1)|\bigr] \ (\text{omitting } 1 \text{ if } |\Lambda| = 1), & |\delta| = g - 1,
+\end{cases}
+\end{equation}
+where $\Lambda_{\mathrm{sgn}(0)}(0) := \Lambda_+(0) = q + 1$.
+In particular, $\operatorname{corank}_{\mathbb{F}_2}(D(P_{qk + 2 + \delta}^k)) = (g - 1) - |\delta|$ for all $|\delta| \le g - 2$, and the factor of $2$ drops off cleanly at the wing tips $|\delta| = g - 1$ (giving a purely cyclic cokernel).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (a).} Since $1 \le d \le g - 1 < g \le q + 1$, reducing~\eqref{eq:lambda-pm} modulo $q + 1$ gives $\Lambda_\pm(d) \equiv \pm d \not\equiv 0 \pmod{q + 1}$, so $\Lambda_\pm(d) \ne 0$ unconditionally.
+
+\textbf{Part (b).} For the center $\delta = 0$, collapsing $A_0$ on $\mathrm{keep}^- = (0, 1, \dots, g - 1, h)$ yields row~$0$ with leading entry $1$ (Lemma~\ref{lem:row0-S0}), rows $1 \le r \le g - 1$ equal to $2 e_r^T + w^- e_g^T$ (since eliminating $-\sigma_r e_{v_1^{(r)}}^T$ adds $+\tau_t^{(r)} (A_0)_{v_t^{(r)}}$ for $1 \le t \le d_0 - 1$, giving diagonal entry $1 - \tau_{d_0}^{(r)} = 2$ and $z_{\mathrm{keep}}$-product $-2(q + 1) - 2(q + 1)(c^- - 1) = -2 c^-(q + 1) \implies (S_q(k, 0))_{r, g} = 1 - c^-(q + 1) = w^-$), and row~$g$ equal to $-(q + 1) e_g^T$. Because column~$0$ is $e_0$, row~$0$ and column~$0$ decouple immediately via unit pivot $+1$, leaving $\bigl(\begin{smallmatrix} 2 I_{g - 1} & w^- \one_{g - 1} \\ 0 & -(q + 1) \end{smallmatrix}\bigr)$. Since $g - 1 \ge 1$ and $w^-$ is odd (Lemma~\ref{lem:dual-weights}(c)), clearing $w^-$ against $2$ in the first row gives $\gcd(2, w^-) = 1$ and reduces the block over $\Z$ to $\diag(1, 2^{g - 2}, 2(q + 1))$, proving~\eqref{eq:thm-2torsion-snf} at $\delta = 0$. Fix now $1 \le d \le g - 1$.
+
+\emph{Case 1: Positive wing $\delta = +d$.}
+Choose the high-representative index set $\mathrm{reps}^+ := (0, h - g + 1, \dots, h - 1)$ and $\mathrm{keep}^+ := \mathrm{reps}^+ \cup \{h\}$ (indexed $0, 1, \dots, g$).
+Advancing from $N = qk + 1$ to $qk + 1 + d$ adds $s = qk + 1, \dots, qk + d$.
+By~\eqref{eq:T-u}, each added term $T u_{qk + j} = -(e_{h - j} + e_{h - j + 1})$ ($1 \le j \le d$) modifies \emph{only} rows $h - d, \dots, h - 1, h$ — all of which lie in $\mathrm{keep}^+$.
+Thus every non-representative row $v \notin \mathrm{keep}^+$ of $A_{+d}$ is completely untouched and equals $(A_0)_v$, so the exact orbit-elimination step along the $g$ chains starting at $\mathrm{reps}^+$ applies verbatim and produces the $(g + 1) \times (g + 1)$ matrix $S_q(k, +d)$ unimodularly equivalent to $A_{+d}$ (up to unit factors).
+
+We read off every row of $S_q(k, +d)$ directly:
+\begin{itemize}
+\item \textbf{Row~$0$ and Column~$0$:} Row~$0$ is untouched by $s = qk + 1, \dots, qk + d$, and its col-$0$ entry is $1$ (by the same $0$-orbit collapse as Lemma~\ref{lem:row0-S0}). Each added vector $v_{qk + j}$ ($1 \le j \le d$) is supported at column $h - 1 - ((q + j) \bmod h) = (h - j - (q + 1)) \bmod h = v_1^{(h - j)}$, which lies on orbit $h - j \in \{h - d, \dots, h - 1\}$ and never enters orbit~$0$. Consequently, column~$0$ of $S_q(k, +d)$ is literally $e_0$, eliminating row~$0$ and column~$0$ immediately.
+\item \textbf{Rows $1 \le r \le g - d - 1$:} Untouched by the added terms; orbit collapse of $(A_0)_{h - g + r}$ along orbit $h - g + r$ (whose $\tau$-sum is $c^+$ by Lemma~\ref{lem:dual-weights}(a)) adds $+\tau_t^+ (A_0)_{v_t^{(h - g + r)}}$ for $1 \le t \le d_0 - 1$, giving diagonal entry $1 - \tau_{d_0}^+ = 2$ and $z_{\mathrm{keep}}$-product
+\[
+S_q(k, +d)_r \cdot z_{\mathrm{keep}} \;=\; -2(q + 1) - 2(q + 1)(c^+ - 1) \;=\; -2 c^+(q + 1),
+\]
+whence $2(S_q(k, +d))_{r, g} - 2 = -2 c^+(q + 1)$ and $(S_q(k, +d))_{r, g} = 1 - c^+(q + 1) = w^+$, yielding $2 e_r^T + w^+ e_g^T$.
+\item \textbf{Row $r = g - d$ (index $h - d$):} Receives a single term $-v_{qk + d}^T$. Because $r_0 \le h - g < h - d$, we have $w_{h - d} = a_0$ and $\sigma_{h - d} = (-1)^{q + 1 - a_0}$. Meanwhile $qk + d = q h + (q + d)$ satisfies $q + d = a_0 h + (r_0 + d - 1)$ with $0 \le r_0 + d - 1 < h$ (both when $r_0 \ge g$ and when $r_0 = 0$), so $\lfloor (qk + d)/h \rfloor = q + a_0$ and the leading sign of $v_{qk + d}$ is $(-1)^{q + a_0} = -\sigma_{h - d}$. Hence $-v_{qk + d}^T$ has leading entry $+\sigma_{h - d}$ at $v_1^{(h - d)}$, cancelling $-\sigma_{h - d} e_{v_1^{(h - d)}}^T$ in $(A_0)_{h - d}$ identically (for both $d_0 \ge 2$ and $d_0 = 1$) and leaving row $g - d$ already collapsed as $e_{g - d}^T - (q + 1) e_g^T$ (verified by $(A_{+d})_{h - d} z = -2(q + 1) - 1 = -1 + 2(-(q + 1))$).
+\item \textbf{Rows $g - d + 1 \le r \le g - 1$ (index $h - j$, $1 \le j \le d - 1$):} Receive $-v_{qk + j}^T - v_{qk + j + 1}^T$. By the identical calculation, $-v_{qk + j}^T$ cancels $(A_0)_{h - j}$'s own non-representative entry, while $-v_{qk + j + 1}^T$ has leading entry $+\sigma_{h - j - 1} = +\tau_1^+$ at $v_1^{(h - j - 1)}$ (on orbit $h - j - 1$, representative $r - 1$). When $d_0 \ge 2$,~\eqref{eq:chain-elim} reduces $+\tau_1^+ e_{v_1^{(h - j - 1)}}^T$ to $(+\tau_1^+)(-\tau_1^+) e_{r - 1}^T = -e_{r - 1}^T$ with elimination multiplier sum $\tau_1^+ \cdot \tau_1^+(c^+ - 1) = c^+ - 1$; checking via $z_{\mathrm{keep}}$ gives $(A_{+d})_{h - j} z = -2(q + 1) - 2$, hence
+\begin{align*}
+S_q(k, +d)_r \cdot z_{\mathrm{keep}}
+&\;=\; -2(q + 1) - 2 + 2(q + 1)(c^+ - 1) \\
+&\;=\; 2(c^+ - 2)(q + 1) - 2 \;=\; -2 c^-(q + 1) - 2 \;=\; 2 u^+,
+\end{align*}
+and since $(-e_{r - 1}^T + e_r^T) \cdot z_{\mathrm{keep}} = 0$, the column-$g$ entry is $u^+ = -1 - c^-(q + 1)$.
+When $d_0 = 1$, $v_1^{(h - j - 1)} = h - j - 1$ directly with $c^+ = c^- = 1$ and $\sigma_{h - j - 1} = -1$, yielding the same row $-e_{r - 1}^T + e_r^T + u^+ e_g^T$.
+\item \textbf{Row $g$ (index $h$):} Receives $-v_{qk + 1}^T$ on top of $(A_0)_h = -(q + 1) e_h^T$. By the exact same computation on orbit $h - 1$ (representative $g - 1$), this collapses to $-e_{g - 1}^T + u^+ e_g^T$.
+\end{itemize}
+Now drop row~$0$ and column~$0$ (pivot $+1$), leaving a $g \times g$ block on rows/columns $1, \dots, g$.
+Adding row $j$ to row $j + 1$ sequentially for $j = g - d, g - d + 1, \dots, g - 1$ clears every subdiagonal $-1$ and accumulates the column-$g$ entry in row~$g$ to
+\[
+-(q + 1) + d\, u^+ \;=\; -(q + 1) + d(-1 - c^-(q + 1)) \;=\; -\bigl((1 + c d)(q + 1) + d\bigr) \;=\; -\Lambda_+(d),
+\]
+leaving $I_d$ in rows/columns $g - d, \dots, g - 1$ (decoupled from rows $1, \dots, g - d - 1$ and row~$g$) and the remaining $(g - d) \times (g - d)$ block
+\[
+\begin{pmatrix} 2 I_{g - 1 - d} & w^+ \one_{g - 1 - d} \\ 0 & -\Lambda_+(d) \end{pmatrix}.
+\]
+If $d = g - 1$, this is the $1 \times 1$ matrix $[-\Lambda_+(g - 1)]$, whose non-unit SNF is $[|\Lambda_+(g - 1)|]$ (omitting $1$ if $|\Lambda_+(g - 1)| = 1$).
+If $1 \le d \le g - 2$, then $g - 1 - d \ge 1$ and $w^+$ is \emph{odd} by Lemma~\ref{lem:dual-weights}(c): clearing $w^+$ against $2$ in the first row produces $\gcd(2, w^+) = 1$, reducing the $(g - d) \times (g - d)$ block over $\Z$ to $\diag(1, 2^{g - 2 - d}, 2|\Lambda_+(d)|)$. This proves~\eqref{eq:thm-2torsion-snf} on the positive wing.
+
+\emph{Case 2: Negative wing $\delta = -d$.}
+Choose the low-representative set $\mathrm{reps}^- = (0, 1, \dots, g - 1)$ and $\mathrm{keep}^- = \mathrm{reps}^- \cup \{h\}$.
+Retreating from $N = qk + 1$ to $qk + 1 - d$ removes $s = qk$ (with $T u_{qk} = -e_h$) and, for $d \ge 2$, removes $s = qk - 1, \dots, qk - (d - 1)$ (with $T u_{qk - j} = -(e_{j - 1} + e_j)$ for $1 \le j \le d - 1$).
+Thus every modified row lies in $\{0, 1, \dots, d - 1, h\} \subset \mathrm{keep}^-$, leaving all non-representative rows $v \notin \mathrm{keep}^-$ untouched.
+Reading off every row of the collapsed $(g + 1) \times (g + 1)$ matrix $S_q(k, -d)$ via the same $z_{\mathrm{keep}}$-verified orbit collapse:
+\begin{itemize}
+\item \textbf{Row~$g$ (index $h$):} Receives $+v_{qk}^T$ on top of $(A_0)_h = -(q + 1) e_h^T$. When $d_0 \ge 2$, $q = a_0 h + r_0 - 1$ gives $\lfloor qk / h \rfloor = q + a_0$ and $\sigma_0 = (-1)^{q + 1 - (a_0 + 1)} = (-1)^{q + a_0} = \tau_1^-$, so $+v_{qk}^T$ has $+\tau_1^-$ at $v_1^{(0)}$; eliminating along orbit~$0$ maps it to $(+\tau_1^-)(-\tau_1^-) e_0^T = -e_0^T$ with multiplier sum $c^- - 1$, and $(A_{-d})_h z = -2(q + 1) + 1$ yields $S_q(k, -d)_g z_{\mathrm{keep}} = 1 - 2(q + 1) + 2(q + 1)(c^- - 1) = 1 - 2 c^+(q + 1)$, so $S_q(k, -d)_g = -e_0^T - c^+(q + 1) e_g^T$. When $d_0 = 1$ ($r_0 = 0$, $a_0$ odd, $q$ odd), $\lfloor qk/h \rfloor = q + a_0 - 1$ is odd so $+v_{qk}^T = -e_0^T$ directly with $c^+ = 1$, giving the same $-e_0^T - (q + 1) e_g^T$.
+\item \textbf{Rows $d \le r \le g - 1$:} Untouched, hence $2 e_r^T + w^- e_g^T$.
+\item \textbf{Row $r = d - 1$ (when $d \ge 2$):} Receives $+v_{qk - (d - 1)}^T$, which cancels $-\sigma_{d - 1} e_{v_1^{(d - 1)}}^T$ in $(A_0)_{d - 1}$ identically (for $d_0 \ge 2$, since $r_0 - 1 - (d - 1) \ge 0$ gives leading sign $\sigma_{d - 1}$; for $d_0 = 1$, $+v_{qk - (d - 1)}^T = -e_{d - 1}^T$ reduces $2 e_{d - 1}^T$ to $e_{d - 1}^T$), yielding $e_{d - 1}^T + (1 - (q + 1)) e_g^T$ (verified by $(A_{-d})_{d - 1} z = -2(q + 1) + 1 = -1 + 2(1 - (q + 1))$).
+\item \textbf{Rows $1 \le r \le d - 2$ (when $d \ge 3$):} Receive $+v_{qk - r}^T + v_{qk - r - 1}^T$; the first cancels $(A_0)_r$'s own non-representative term, and the second eliminates along orbit $r + 1$ to $-e_{r + 1}^T$ with multiplier sum $c^- - 1$, yielding $e_r^T - e_{r + 1}^T + u^- e_g^T$ (since $(A_{-d})_r z = -2(q + 1) + 2$ gives $S_q(k, -d)_r z_{\mathrm{keep}} = 2 - 2(q + 1) + 2(q + 1)(c^- - 1) = 2(1 - c^+(q + 1)) = 2 u^-$).
+\item \textbf{Row~$0$:} For $d = 1$, row~$0$ is untouched, so $S_q(k, -1)_0 = S_q(k, 0)_0$ from Lemma~\ref{lem:row0-S0}. For $d \ge 2$, row~$0$ receives only $+v_{qk - 1}^T$, whose elimination along orbit~$1$ adds $-e_1^T$ and shifts $S_q(k, -d)_0 z_{\mathrm{keep}}$ by $+1 + 2(c^- - 1)(q + 1) = 1 + 2(1 - c^+)(q + 1)$; since $-e_1^T \cdot z_{\mathrm{keep}} = +1$, column~$g$ shifts by $\Delta \alpha = (1 - c^+)(q + 1)$. Thus for $d \ge 2$:
+\[
+S_q(k, -d)_0 \;=\; \bigl(1,\; 0,\; -1,\; +1,\; \dots,\; (-1)^{g - 2},\; \alpha_0 + (1 - c^+)(q + 1)\bigr).
+\]
+\end{itemize}
+Now perform exact elimination on row~$0$ of $S_q(k, -d)$:
+first add row~$g$ ($-e_0^T - c^+(q + 1) e_g^T$) to row~$0$ to clear column~$0$ (decoupling row~$g$ and column~$0$ via unit pivot $-1$);
+next, for $r = 1, \dots, d - 1$ sequentially, clear column~$r$ of row~$0$ using row~$r$ (decoupling rows/columns $1, \dots, d - 1$ via unit pivots $+1$).
+Let $m := g - d \ge 1$. Because rows $g, 1, \dots, d - 1$ vanish on columns $d, \dots, g - 1$, the remaining $(m + 1) \times (m + 1)$ block on rows $\{0, d, \dots, g - 1\}$ and columns $\{d, \dots, g - 1, g\}$ is
+\[
+R_d \;:=\; \begin{pmatrix} s_d & s_{d + 1} & \cdots & s_{g - 1} & \beta_d \\ & & 2 I_m & & w^- \one_m \end{pmatrix},
+\qquad s_r = (-1)^{r - 1} \quad (d \le r \le g - 1).
+\]
+We evaluate the exact scalar $\Delta_d := 2\beta_d - w^- \sum_{r = d}^{g - 1} s_r$ directly:
+\begin{itemize}
+\item For $d = 1$: only row~$g$ was added, so $\beta_1 = \alpha_0 - c^+(q + 1)$ and $\sum_{r = 1}^{g - 1} s_r = (g - 1) \bmod 2$. Using Lemma~\ref{lem:row0-S0} ($2\alpha_0 - w^-((g - 1) \bmod 2) = (c^+ - 1)(q + 1) + 1$),
+\[
+\Delta_1 \;=\; 2\alpha_0 - 2 c^+(q + 1) - w^-((g - 1) \bmod 2) \;=\; -(1 + c^+)(q + 1) + 1 \;=\; -\Lambda_-(1).
+\]
+\item For $d \ge 2$: after adding row~$g$, row~$0$ has entry $0$ in column~$1$, entry $(-1)^{r - 1}$ in columns $2 \le r \le g - 1$, and entry $\alpha_0 + (1 - 2c^+)(q + 1)$ in column~$g$.
+When $d = 2$, column~$1$ is already $0$, so no further elimination occurs: $\beta_2 = \alpha_0 + (1 - 2 c^+)(q + 1)$ and $\sum_{r = 2}^{g - 1} s_r = ((g - 1) \bmod 2) - 1$, whence $c^- + c^+ = 2$ gives
+\begin{align*}
+\Delta_2 &\;=\; 2\alpha_0 + 2(1 - 2c^+)(q + 1) - w^-((g - 1)\bmod 2) + w^- \\
+&\;=\; (1 - 3c^+ + 1 - c^-)(q + 1) + 2 \;=\; -\bigl((1 + 2c^+)(q + 1) - 2\bigr) \;=\; -\Lambda_-(2).
+\end{align*}
+For $d \ge 3$, eliminating columns $2, 3, \dots, d - 1$ sequentially using $e_r^T - e_{r + 1}^T + u^- e_g^T$ ($2 \le r \le d - 2$) and $e_{d - 1}^T + (1 - (q + 1)) e_g^T$ produces cumulative pivots $a_2 = -1$, $a_3 = +1 - 1 = 0$, $a_4 = -1$, $a_5 = 0$, \dots, i.e.\ $a_r = -1$ for even $r$ and $a_r = 0$ for odd $r$:
+\begin{itemize}
+\item For even $d = 2\ell$ ($\ell \ge 2$), only the even rows $r = 2, 4, \dots, 2\ell - 2$ are added (adding $(\ell - 1) u^-$ to $\beta_2$), while $\sum_{r = 2\ell}^{g - 1} s_r = \sum_{r = 2}^{g - 1} s_r$ is unchanged because pairs $s_{2j} + s_{2j + 1} = 0$ cancel; hence
+\[
+\Delta_{2\ell} \;=\; \Delta_2 + 2(\ell - 1)(1 - c^+(q + 1)) \;=\; -\bigl((1 + 2\ell c^+)(q + 1) - 2\ell\bigr) \;=\; -\Lambda_-(2\ell).
+\]
+\item For odd $d = 2\ell + 1$ ($\ell \ge 1$), the additional even row $r = 2\ell = d - 1$ adds $1 - (q + 1)$ to $\beta_{2\ell}$ while dropping $s_{2\ell} = -1$ increases $\sum_{r = d}^{g - 1} s_r$ by $+1$ (subtracting $w^- = 1 - c^-(q + 1)$ from $\Delta$); hence
+\[
+\Delta_{2\ell + 1} \;=\; \Delta_{2\ell} + 2(1 - (q + 1)) - (1 - c^-(q + 1)) \;=\; \Delta_{2\ell} - c^+(q + 1) + 1 \;=\; -\Lambda_-(2\ell + 1).
+\]
+\end{itemize}
+\end{itemize}
+Finally, we compute $\snf_{\ne 1}(R_d)$:
+if $m = 1$ ($d = g - 1$), then $R_{g - 1} = \bigl(\begin{smallmatrix} s_{g - 1} & \beta_{g - 1} \\ 2 & w^- \end{smallmatrix}\bigr)$ has unit pivot $s_{g - 1} = \pm 1$ and determinant $s_{g - 1} w^- - 2\beta_{g - 1} = -\Delta_{g - 1} = \Lambda_-(g - 1)$, so $\snf_{\ne 1}(R_{g - 1}) = [|\Lambda_-(g - 1)|]$ (omitting $1$).
+If $m \ge 2$ ($1 \le d \le g - 2$), then the top-left entry $s_d = \pm 1$ is a unit pivot; eliminating row~$0$ and column~$0$ of $R_d$ leaves an $m \times m$ matrix whose rows $1, \dots, m - 1$ are $2 e_j^T + w^- e_m^T$ ($1 \le j \le m - 1$) and whose bottom row is $-2 s_d \sum_{j = 1}^{m - 1} s_{d + j} e_j^T + (w^- - 2 s_d \beta_d) e_m^T$.
+Adding $s_d s_{d + j}$ times row~$j$ ($1 \le j \le m - 1$) to the bottom row clears all columns $1, \dots, m - 1$ and sets the $(m, m)$ entry to
+\[
+w^- - 2 s_d \beta_d + s_d w^- \sum_{j = 1}^{m - 1} s_{d + j} \;=\; -s_d\Bigl(2\beta_d - w^- \sum_{r = d}^{g - 1} s_r\Bigr) \;=\; s_d \Lambda_-(d),
+\]
+leaving $\bigl(\begin{smallmatrix} 2 I_{m - 1} & w^- \one_{m - 1} \\ 0 & s_d \Lambda_-(d) \end{smallmatrix}\bigr)$. Since $m - 1 = g - 1 - d \ge 1$ and $w^-$ is odd (Lemma~\ref{lem:dual-weights}(c)), this reduces over $\Z$ to $\diag(1, 2^{g - 2 - d}, 2|\Lambda_-(d)|)$, completing the proof of Theorem~\ref{thm:2torsion-pyramid}.
+\end{proof}
+
+\begin{corollary}[Universal Half-Period Width-$(2k - 3)$ $2$-Torsion Pyramid]\label{cor:half-period-2torsion}
+For every odd $k \ge 3$ ($h := k - 1$, $L_k := 2 k h$) and every $t \ge 0$, set $q + 1 := (2t + 1) h$ (so $g = h$, $d_0 = 1$, $c^- = c^+ = 1$, centered at $n_0(t) := qk + 2 = t L_k + L_k / 2 - h + 1$, exact half-period distance $L_k / 2$ from the terminal nullity apex of~\cite{ErikssonF83_2026}). Then for every $|\delta| \le h - 1 = k - 2$,
+\[
+\snf_{\ne 1}\bigl(D(P_{n_0(t) + \delta}^k)\bigr) \;=\;
+\begin{cases}
+\bigl[2^{(h - 2) - |\delta|},\; 2\bigl((|\delta| + 1)(2t + 1)h + \delta\bigr)\bigr], & |\delta| \le h - 2,\\[3pt]
+\bigl[h(2t + 1)h + \delta\bigr], & |\delta| = h - 1.
+\end{cases}
+\]
+\end{corollary}
+\begin{proof}
+At $g = h$, $d_0 = 1$ forces $c^- = c^+ = 1$, so $\Lambda_\pm(|\delta|) = (|\delta| + 1)(2t + 1)h \pm |\delta| = (|\delta| + 1)(2t + 1)h + \delta > 1$ for all $t \ge 0$ and $|\delta| \le h - 1$. Substituting into Theorem~\ref{thm:2torsion-pyramid}(b) yields the formula immediately.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_odd_2torsion_pyramids.pdf}
+\caption{Theorem~\ref{thm:2torsion-pyramid} and Corollary~\ref{cor:half-period-2torsion}: (a)~symmetric width-$(2g - 1)$ $2$-elementary torsion multiplicity $(g - 2) - |\delta|$ for $k = 5, 9, 13$; (b)~dual-weight wing slopes $2|\Lambda_\pm(|\delta|)|$ and the exact factor-$2$ drop at the wing tips $|\delta| = g - 1$.}
+\label{fig:2torsion}
+\end{figure}
+
+\section{Complete $40$-Residue Closed-Form SNF of $D(P_n^5)$}\label{sec:k5}
+
+For $k = 5$ ($h = 4$, $L_5 = 2 k h = 40$), every integer $n \ge 2$ writes uniquely as $n = 40 t + r + 1$ ($N = n - 1 = 40 t + r$) with $t \ge 0$ and $r \in \{1, 2, \dots, 40\}$.
+Because $u_s$ has period $5$, $v_s$ has period $2h = 8$, and $\gcd(5, 8) = 1$, summing~\eqref{eq:M-outer} over one period $s = r, \dots, r + 39$ gives by CRT factorization
+\begin{equation}\label{eq:k5-shift}
+\Delta_{\mathrm{full}}^{(5)} \;:=\; M_{\mathrm{full}}^{\mathrm{uni}}(r + 40, 5) - M_{\mathrm{full}}^{\mathrm{uni}}(r, 5)
+\;=\; \Biggl(\sum_{a = 0}^{4} u_a\Biggr)\Biggl(\sum_{b = 0}^{7} v_b^T\Biggr)
+\;=\; (-e_4)(4 e_4^T) \;=\; -4 e_4 e_4^T,
+\end{equation}
+so $M_{\mathrm{full}}^{\mathrm{uni}}(40 t + r, 5) = M_{\mathrm{full}}^{\mathrm{uni}}(r, 5) - 4 t\, e_4 e_4^T$ for \emph{all} $t \ge 0$ and $1 \le r \le 40$.
+In particular, every $4 \times 4$ minor of $M_{\mathrm{full}}^{\mathrm{uni}}(40 t + r, 5)$ that avoids the $(4, 4)$ entry is \emph{strictly independent of $t$}, and $\det M_{\mathrm{full}}^{\mathrm{uni}}(40 t + r, 5)$ is affine-linear in $t$.
+
+\begin{theorem}[Complete Closed-Form Integral SNF of $D(P_n^5)$ for All $n \ge 2$]\label{thm:k5-complete}
+Write $n = 40 t + r + 1$ with $t \ge 0$ and $r \in \{1, \dots, 40\}$. For every residue $r$, $\snf_{\ne 1}(D(P_n^5))$ is given unconditionally for all $t \ge 0$ by Table~\ref{tab:k5-all40} (omitting the entry $1$ when $r = 1, t = 0$, i.e.\ $n = 2$). In particular, every single residue modulo $40$ is strictly affine-linear in $t$ with zero GCD splitting across $t \ge 0$.
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\caption{Complete $40$-residue closed-form integral SNF of $D(P_{40t + r + 1}^5)$ for all $t \ge 0$ (Theorem~\ref{thm:k5-complete}; omit $1$ at $r = 1, t = 0$). Proof regimes: \textbf{C} = constant $4 \times 4$ minor $\gcd = 1$ ($20$ residues); \textbf{S} = explicit two-pivot $\GL_5(\Z)$ reduction ($4$ residues); \textbf{2T} = Corollary~\ref{cor:half-period-2torsion} ($7$ residues); \textbf{TP} = F83 terminal pyramid ($9$ residues).}
+\label{tab:k5-all40}
+\begin{tabular}{@{}rll@{\qquad}rll@{}}
+\toprule
+$r$ & $\snf_{\ne 1}(D(P_{40t + r + 1}^5))$ & Regime & $r$ & $\snf_{\ne 1}(D(P_{40t + r + 1}^5))$ & Regime \\
+\midrule
+1  & $[8t + 1]$ & C  & 21 & $[8t + 5]$ & C \\
+2  & $[12t + 2]$ & C  & 22 & $[4t + 2]$ & C \\
+3  & $[16t + 3]$ & C  & 23 & $[4t + 2,\; 0]$ & S \\
+4  & $[20t + 4]$ & C  & 24 & $[4t + 2]$ & C \\
+5  & $[24t + 5]$ & C  & 25 & $[8t + 5]$ & C \\
+6  & $[16t + 4]$ & S  & 26 & $[16t + 12]$ & S \\
+7  & $[8t + 3]$ & C  & 27 & $[24t + 19]$ & C \\
+8  & $[4t + 2]$ & C  & 28 & $[20t + 16]$ & C \\
+9  & $[4t + 2,\; 0]$ & S  & 29 & $[16t + 13]$ & C \\
+10 & $[4t + 2]$ & C  & 30 & $[12t + 10]$ & C \\
+11 & $[8t + 3]$ & C  & 31 & $[8t + 7]$ & C \\
+12 & $[20t + 8]$ & C  & 32 & $[4t + 4]$ & TP \\
+13 & $[32t + 13]$ & 2T & 33 & $[4t + 4,\; 0]$ & TP \\
+14 & $[48t + 20]$ & 2T & 34 & $[4t + 4,\; 0^2]$ & TP \\
+15 & $[2,\; 32t + 14]$ & 2T & 35 & $[4t + 4,\; 0^3]$ & TP \\
+16 & $[2,\; 2,\; 16t + 8]$ & 2T & 36 & $[4t + 4,\; 0^4]$ & TP \\
+17 & $[2,\; 32t + 18]$ & 2T & 37 & $[4t + 4,\; 0^3]$ & TP \\
+18 & $[48t + 28]$ & 2T & 38 & $[4t + 4,\; 0^2]$ & TP \\
+19 & $[32t + 19]$ & 2T & 39 & $[4t + 4,\; 0]$ & TP \\
+20 & $[20t + 12]$ & C  & 40 & $[4t + 4]$ & TP \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}
+We partition the $40$ residues into four disjoint classes, proving each unconditionally for all $t \ge 0$ directly from~\eqref{eq:k5-shift} without external unproved lemmas:
+\begin{enumerate}
+\item \textbf{Terminal Pyramid ($9$ residues, $r = 32, \dots, 40$):} Write $r = 36 + \delta$ ($|\delta| \le 4$). Diagonalizing the $t$-independent leading $4 \times 4$ block of $M_{\mathrm{full}}^{\mathrm{uni}}(r, 5)$ via $U_4, V_4 \in \GL_4(\Z)$ and conjugating by $U_4 \oplus [1]$, $V_4 \oplus [1]$ leaves $-4t\, e_4 e_4^T$ invariant and yields leading diagonal $\diag(1^{|\delta|}, 0^{4 - |\delta|})$ with zeros in entries $(i, 4)$ and $(4, j)$ for all $|\delta| \le i, j \le 3$ (certified entrywise in Suite~2 of Section~\ref{sec:verify}). Eliminating the $|\delta|$ unit pivots leaves the exact $(4, 4)$ Schur complement $B_r(0)_{4, 4} - \sum_{i = 0}^{|\delta| - 1} B_r(0)_{4, i} B_r(0)_{i, 4} - 4t = -4 - 4t = -4(t + 1)$, proving $\snf_{\ne 1}(D(P_n^5)) = [4(t + 1),\, 0^{4 - |\delta|}]$ for all $t \ge 0$ (consistent with~\cite[Theorem~2.1]{ErikssonF83_2026}).
+\item \textbf{Half-Period $2$-Torsion Pyramid ($7$ residues, $r = 13, \dots, 19$):} Here $N = 40t + 16 + \delta$ ($q = 8t + 3$, $q + 1 = 4(2t + 1)$, $|\delta| \le 3$). Corollary~\ref{cor:half-period-2torsion} directly gives $[2, 2, 16t + 8]$ at $\delta = 0$ ($r = 16$), $[2, 32t + 16 + 2\delta]$ at $\delta = \pm 1$ ($r = 15, 17$), $[48t + 24 + 2\delta]$ at $\delta = \pm 2$ ($r = 14, 18$), and $[32t + 16 + \delta]$ at $\delta = \pm 3$ ($r = 13, 19$).
+\item \textbf{Generic Cyclic Residues ($20$ residues):} For $r \in \{1..5, 7, 8, 10..12\} \cup \{20..22, 24, 25, 27..31\}$, because $\Delta_{\mathrm{full}}^{(5)} = -4 e_4 e_4^T$, every $4 \times 4$ minor of $M_{\mathrm{full}}^{\mathrm{uni}}(40t + r, 5)$ avoiding $(4, 4)$ is independent of $t$. For each of these $20$ residues, Table~\ref{tab:witnesses} (Appendix~\ref{app:witnesses}) exhibits an explicit $t$-independent $4 \times 4$ submatrix of $M_{\mathrm{full}}^{\mathrm{uni}}(r, 5)$ whose determinant equals $\pm 1$ (certified in Suite~2). Consequently, the fourth determinantal divisor is $D_4(t) = 1$ for \emph{all} $t \ge 0$. Since $\det M_{\mathrm{full}}^{\mathrm{uni}}(40t + r, 5)$ is affine-linear in $t$ and equals $\pm(b_r t + a_r)$ with $b_r > 0$ and $a_r > 0$ (verified from $t = 0, 1$), we have $b_r t + a_r > 0$ for all $t \ge 0$, forcing $\snf_{\ne 1}(M_{\mathrm{full}}^{\mathrm{uni}}(40t + r, 5)) = [b_r t + a_r]$ (omitting $1$ at $r = 1, t = 0$).
+\item \textbf{Four Special Residues ($r \in \{6, 9, 23, 26\}$):} For each $r$, applying the explicit matrices $U_4, V_4 \in \GL_4(\Z)$ printed in Appendix~\ref{app:witnesses} via $U_5 := U_4 \oplus [1]$, $V_5 := V_4 \oplus [1]$ leaves $-4t\, e_4 e_4^T$ invariant and transforms $M_{\mathrm{full}}^{\mathrm{uni}}(40t + r, 5)$ into $B_r(t) := U_5 M_{\mathrm{full}}^{\mathrm{uni}}(40t + r, 5) V_5$:
+\begin{itemize}
+\item \emph{$r = 9$:} $B_9(t)$ has rows $(1, 0, 0, 0, 1)$, $(0, 1, 0, 0, 0)$, $(0, 0, 1, 0, 1)$, $(0, 0, 0, 0, 0)$, $(0, 0, 1, 0, -1 - 4t)$. Subtracting row~$2$ from row~$4$ leaves $(0, 0, 0, 0, -(4t + 2))$, giving $\snf_{\ne 1} = [4t + 2,\, 0]$ for all $t \ge 0$.
+\item \emph{$r = 23$:} $B_{23}(t)$ has rows $(1, 0, 0, 0, 0)$, $(0, 1, 0, 0, 0)$, $(0, 0, 1, 0, -1)$, $(0, 0, 0, 0, 0)$, $(1, 1, 0, 0, -2 - 4t)$. Subtracting rows~$0$ and~$1$ from row~$4$ gives $\snf_{\ne 1} = [4t + 2,\, 0]$ for all $t \ge 0$.
+\item \emph{$r = 6$:} Rows $0, 1$ of $B_6(t)$ are $(1, 0, 0, 0, 1)$ and $(0, 1, 0, 0, 1)$ with zeros in rows $2..4$, cols $0..1$, isolating the $3 \times 3$ block
+\[
+K_6(t) \;=\; \begin{pmatrix} 2 & 0 & -1 \\ 0 & 2 & 1 \\ 1 & 1 & -1 - 4t \end{pmatrix}.
+\]
+Pivoting on $(0, 2) = -1$ (adding row~$0$ to row~$1$ and subtracting $(1 + 4t)$ times row~$0$ from row~$2$) reduces the remaining $2 \times 2$ block to $\bigl(\begin{smallmatrix} 2 & 2 \\ -1 - 8t & 1 \end{smallmatrix}\bigr)$, which has unit pivot $+1$ and determinant $16t + 4$; hence $\snf_{\ne 1} = [16t + 4]$ for all $t \ge 0$.
+\item \emph{$r = 26$:} Clearing columns $0, 1$ from row~$4$ using rows $0, 1$ ($(1, 0, 0, 0, 0)$ and $(0, 1, 0, 0, 0)$) isolates
+\[
+K_{26}(t) \;=\; \begin{pmatrix} 2 & 0 & 1 \\ 0 & 2 & 1 \\ 1 & -1 & -3 - 4t \end{pmatrix}.
+\]
+Pivoting on $(0, 2) = 1$ yields $\bigl(\begin{smallmatrix} -2 & 2 \\ 7 + 8t & -1 \end{smallmatrix}\bigr)$, which has unit pivot $-1$ and determinant $-(16t + 12)$; hence $\snf_{\ne 1} = [16t + 12]$ for all $t \ge 0$. \qedhere
+\end{itemize}
+\end{enumerate}
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_k5_40_residue_landscape.pdf}
+\caption{Complete $40$-residue SNF landscape of $D(P_n^5)$ (Theorem~\ref{thm:k5-complete}): (a)~exact affine slopes $b_r$ in $d_{\max} = b_r t + a_r$ across all $40$ residues; (b)~exact nullity peaks (terminal pyramid $r = 32..40$ and special residues $r = 9, 23$) alongside the half-period $2$-torsion pyramid ($r = 15, 16, 17$).}
+\label{fig:k5}
+\end{figure}
+
+\section{Complete $30$-Residue Closed-Form SNF of $D(P_n^6)$}\label{sec:k6}
+
+For $k = 6$ ($h = 5$, $P_6 = k h = 30$), write $n = 30 t + r + 1$ ($N = n - 1 = 30 t + r$) with $t \ge 0$ and $r \in \{1, \dots, 30\}$.
+Because $u_s$ has period $6$, $v_s$ has period $2h = 10$, and $\operatorname{lcm}(6, 10) = 30$ with $\gcd(6, 10) = 2$, splitting $s \in \{0, \dots, 29\}$ into even and odd indices shows that the period shift $\Delta_{\mathrm{full}}^{(6)} := M_{\mathrm{full}}^{\mathrm{uni}}(r + 30, 6) - M_{\mathrm{full}}^{\mathrm{uni}}(r, 6)$ is independent of $r$ and has exact rank~$2$, so $M_{\mathrm{full}}^{\mathrm{uni}}(30 t + r, 6) = M_{\mathrm{full}}^{\mathrm{uni}}(r, 6) + t \Delta_{\mathrm{full}}^{(6)}$.
+Explicitly, the fixed unimodular matrices $U_\Delta, V_\Delta \in \GL_6(\Z)$ given by
+\begin{equation}\label{eq:k6-UV}
+U_\Delta = \begin{pmatrix}
+-1 & 0 & 1 & 0 & 0 & 0 \\
+ 0 & 0 & 0 & 1 & 0 & 0 \\
+-1 & 0 & 0 & 0 & 1 & 0 \\
+ 0 & 1 & 0 & 0 & 0 & 0 \\
+ 1 & 0 & 0 & 0 & 0 & 0 \\
+-3 & 0 & 0 & 0 & 0 & -1
+\end{pmatrix}, \qquad
+V_\Delta = \begin{pmatrix}
+0 &  0 & 0 & 1 & 0 & 0 \\
+1 & -1 & 1 & 1 & 0 & 1 \\
+1 &  0 & 0 & 0 & 0 & 0 \\
+0 &  1 & 0 & 0 & 0 & 0 \\
+0 &  0 & 1 & 0 & 0 & 0 \\
+0 &  0 & 0 & 0 & 1 & 2
+\end{pmatrix}
+\end{equation}
+satisfy $|\det U_\Delta| = |\det V_\Delta| = 1$ and align the period shift identically to
+\begin{equation}\label{eq:k6-aligned-shift}
+U_\Delta \Delta_{\mathrm{full}}^{(6)} V_\Delta \;=\; \diag(0, 0, 0, 0, 1, 5).
+\end{equation}
+Thus every $5 \times 5$ minor of $B_r^{(6)}(t) := U_\Delta M_{\mathrm{full}}^{\mathrm{uni}}(30 t + r, 6) V_\Delta$ that avoids both $(4, 4)$ and $(5, 5)$ is \emph{strictly independent of $t$}, and $\det B_r^{(6)}(t)$ is at most quadratic in $t$.
+
+\begin{theorem}[Complete Closed-Form Integral SNF of $D(P_n^6)$ for All $n \ge 2$]\label{thm:k6-complete}
+Write $n = 30 t + r + 1$ with $t \ge 0$ and $r \in \{1, \dots, 30\}$. For every residue $r$, $\snf_{\ne 1}(D(P_n^6))$ is given unconditionally for all $t \ge 0$ by Table~\ref{tab:k6-all30} (omitting any entry equal to $1$, which occurs at $t = 0$ for $r \in \{1, 5, 9, 10, 11, 21..29\}$, and retaining the sporadic $0$ at $r = 12, t = 0$, i.e.\ $n = 13$). In particular, every single residue modulo $30$ has zero GCD splitting across all $t \ge 0$.
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.6pt}
+\caption{Complete $30$-residue closed-form integral SNF of $D(P_{30t + r + 1}^6)$ for all $t \ge 0$ (Theorem~\ref{thm:k6-complete}; omit $1$'s at $t = 0$; retain $0$ at $r = 12, t = 0$). Regimes: \textbf{C} = constant $5 \times 5$ minor $\gcd = 1$ ($14$ residues); \textbf{S} = explicit two-pivot $\GL_6(\Z)$ reduction ($3$ residues); \textbf{DS} = F82 direct-sum GCD-circulant ($4$ residues); \textbf{TP} = F82 even-$k$ terminal pyramid ($9$ residues).}
+\label{tab:k6-all30}
+\begin{tabular}{@{}rll@{\qquad}rll@{}}
+\toprule
+$r$ & $\snf_{\ne 1}(D(P_{30t + r + 1}^6))$ & Regime & $r$ & $\snf_{\ne 1}(D(P_{30t + r + 1}^6))$ & Regime \\
+\midrule
+1  & $[5t + 1,\; 5t + 1]$ & DS & 16 & $[45t^2 + 63t + 22]$ & C \\
+2  & $[35t^2 + 17t + 2]$ & C  & 17 & $[40t^2 + 58t + 21]$ & C \\
+3  & $[40t^2 + 22t + 3]$ & C  & 18 & $[35t^2 + 53t + 20]$ & C \\
+4  & $[45t^2 + 27t + 4]$ & C  & 19 & $[5t + 4,\; 5t + 4]$ & DS \\
+5  & $[3t + 1,\; 15t + 5]$ & S  & 20 & $[15t^2 + 27t + 12]$ & C \\
+6  & $[45t^2 + 33t + 6]$ & C  & 21 & $[t + 1,\; 5(t + 1)]$ & TP \\
+7  & $[5t + 2,\; 5t + 2]$ & DS & 22 & $[t + 1,\; 5(t + 1),\; 0]$ & TP \\
+8  & $[5t^2 + 7t + 2]$ & C  & 23 & $[t + 1,\; 5(t + 1),\; 0^2]$ & TP \\
+9  & $[2t + 1]$ & C  & 24 & $[t + 1,\; 5(t + 1),\; 0^3]$ & TP \\
+10 & $[2t + 1,\; 0]$ & S  & 25 & $[t + 1,\; 5(t + 1),\; 0^4]$ & TP \\
+11 & $[2t + 1]$ & C  & 26 & $[t + 1,\; 5(t + 1),\; 0^3]$ & TP \\
+12 & $[5t^2 + 3t]$ & C  & 27 & $[t + 1,\; 5(t + 1),\; 0^2]$ & TP \\
+13 & $[5t + 3,\; 5t + 3]$ & DS & 28 & $[t + 1,\; 5(t + 1),\; 0]$ & TP \\
+14 & $[45t^2 + 57t + 18]$ & C  & 29 & $[t + 1,\; 5(t + 1)]$ & TP \\
+15 & $[3t + 2,\; 15t + 10]$ & S  & 30 & $[15t^2 + 33t + 18]$ & C \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}
+We partition the $30$ residues into four disjoint classes, proving each unconditionally for all $t \ge 0$ directly from~\eqref{eq:k6-UV}--\eqref{eq:k6-aligned-shift} without external unproved lemmas:
+\begin{enumerate}
+\item \textbf{Terminal Pyramid ($9$ residues, $r = 21, \dots, 29$):} Write $r = 25 + \delta$ ($|\delta| \le 4$). Diagonalizing the $t$-independent leading $4 \times 4$ block of $B_r^{(6)}(0)$ via $U_4, V_4 \in \GL_4(\Z)$ and conjugating by $U_4 \oplus I_2$, $V_4 \oplus I_2$ leaves $\diag(0, 0, 0, 0, t, 5t)$ invariant and produces leading diagonal $\diag(1^{|\delta|}, 0^{4 - |\delta|})$ with zero coupling on rows/columns $|\delta|, \dots, 3$ against columns/rows $4, 5$ (certified in Suite~3). Eliminating the $|\delta|$ unit pivots yields the exact lower-right $2 \times 2$ Schur complement $\diag(t + 1,\, 5(t + 1))$ in all $9$ cases, proving $\snf_{\ne 1}(D(P_n^6)) = [t + 1,\, 5(t + 1),\, 0^{4 - |\delta|}]$ (omitting $1$ at $t = 0$) for all $t \ge 0$ (consistent with~\cite[Theorem~4.1]{ErikssonF82_2026}).
+\item \textbf{Direct-Sum GCD-Circulant Family ($4$ residues, $r \in \{1, 7, 13, 19\}$):} For $r = 6j - 5$ ($j \in \{1, 2, 3, 4\}$), conjugating $B_r^{(6)}(t)$ by $U_4 \oplus I_2$, $V_4 \oplus I_2$ diagonalizes the leading $4 \times 4$ block to $\diag(1, 1, 1, 5)$. Eliminating the three unit pivots $0, 1, 2$ isolates an exact $3 \times 3$ Schur block $S_j(t)$ (certified entrywise in Suite~3):
+\begin{align*}
+S_1(t) &= \begin{pmatrix} 5 & 2 & 5 \\ 2 & t + 1 & 2 \\ -5 & -2 & 5t - 4 \end{pmatrix}, &
+S_2(t) &= \begin{pmatrix} 5 & 2 & 5 \\ -1 & t & -1 \\ 5 & 2 & 5t + 7 \end{pmatrix}, \\
+S_3(t) &= \begin{pmatrix} 5 & 2 & 5 \\ 1 & t + 1 & 1 \\ -5 & -2 & 5t - 2 \end{pmatrix}, &
+S_4(t) &= \begin{pmatrix} 5 & 2 & 5 \\ -2 & t & -2 \\ 5 & 2 & 5t + 9 \end{pmatrix}.
+\end{align*}
+Applying $R_2 \leftarrow R_2 + (-1)^{j - 1} R_0$ and $C_2 \leftarrow C_2 - C_0$ decouples each $S_j(t)$ immediately into $\bigl(\begin{smallmatrix} 5 & 2 \\ a_j & t + b_j \end{smallmatrix}\bigr) \oplus [5t + j]$ with $(a_j, b_j) \in \{(2, 1), (-1, 0), (1, 1), (-2, 0)\}$. Since $\gcd(5, 2) = 1$ and $\det\bigl(\begin{smallmatrix} 5 & 2 \\ a_j & t + b_j \end{smallmatrix}\bigr) = 5t + j$ in all four cases, each block reduces over $\Z$ to $\diag(1,\, 5t + j,\, 5t + j)$ for all $t \ge 0$ (consistent with~\cite[Theorem~4.2]{ErikssonF82_2026}).
+\item \textbf{Generic Quadratic/Linear Cyclic Residues ($14$ residues):} For $r \in \{2..4, 6, 8, 9, 11, 12\} \cup \{14, 16..18, 20, 30\}$, by~\eqref{eq:k6-aligned-shift}, every $5 \times 5$ minor of $B_r^{(6)}(t)$ avoiding $(4, 4)$ and $(5, 5)$ is independent of $t$. For each of these $14$ residues, Table~\ref{tab:witnesses} (Appendix~\ref{app:witnesses}) exhibits an explicit $t$-independent $5 \times 5$ submatrix of $B_r^{(6)}(0)$ whose determinant equals $\pm 1$ (certified in Suite~3). Hence the fifth determinantal divisor is $D_5(t) = 1$ for all $t \ge 0$. Because $\det B_r^{(6)}(t)$ is at most quadratic in $t$ and equals $\pm(c_2 t^2 + c_1 t + c_0)$ with $c_2 \ge 0$, $c_1 > 0$, $c_0 \ge 0$ (determined uniquely from $t = 0, 1, 2$), we have $c_2 t^2 + c_1 t + c_0 \ge 0$ for all $t \ge 0$ (vanishing exclusively at $r = 12, t = 0$, where $5t^2 + 3t = 0$ produces the unique sporadic nullity $n = 13$), forcing $\snf_{\ne 1}(B_r^{(6)}(t)) = [c_2 t^2 + c_1 t + c_0]$ (omitting $1$).
+\item \textbf{Three Special Residues ($r \in \{5, 10, 15\}$):} Applying the explicit matrices $U_4, V_4 \in \GL_4(\Z)$ printed in Appendix~\ref{app:witnesses} via $U_4 \oplus I_2$, $V_4 \oplus I_2$ leaves $\diag(0, 0, 0, 0, t, 5t)$ invariant and yields $C_r(t)$:
+\begin{itemize}
+\item \emph{$r = 10$:} $C_{10}(t)$ has rows $(1, 0, 0, 0, -1, -3)$, $(0, 1, 0, 0, -2, -5)$, $(0, 0, 0, 0, -1, -2)$, $(0, 0, 0, 0, 0, 0)$, $(-1, 0, 0, 0, t + 1, 2)$, $(2, 0, -1, -1, -2, 5t - 4)$.
+Adding row~$0$ to row~$4$ gives $(0, 0, 0, 0, t, -1)$, and subtracting $2$ times row~$0$ from row~$5$ gives $(0, 0, -1, -1, 0, 5t + 2)$, which decouples via the unique column-$2$ pivot $-1$ (leaving column~$3$ identically zero). What remains on rows $\{2, 4\}$ and columns $\{4, 5\}$ is $\bigl(\begin{smallmatrix} -1 & -2 \\ t & -1 \end{smallmatrix}\bigr) \oplus [0]$, which has unit pivot $-1$ and determinant $2t + 1$; hence $\snf_{\ne 1} = [2t + 1,\, 0]$ (omitting $1$ at $t = 0$) for all $t \ge 0$.
+\item \emph{$r = 5$:} Rows $0, 1$ of $C_5(t)$ decouple immediately, leaving the lower-right $4 \times 4$ block
+\[
+Q_5(t) \;=\; \begin{pmatrix}
+ 3 &  0 &     2 &      5 \\
+ 0 &  3 &     0 &      1 \\
+ 1 &  1 & t + 1 &      2 \\
+-3 & -2 &    -2 & 5t - 4
+\end{pmatrix}.
+\]
+Pivoting on $(1, 3) = 1$ (clearing column~$3$ from rows $0, 2, 3$) yields the $3 \times 3$ block
+\[
+\begin{pmatrix}
+ 3 &     -15 &     2 \\
+ 1 &      -5 & t + 1 \\
+-3 & 10 - 15t &    -2
+\end{pmatrix}.
+\]
+Pivoting next on $(1, 0) = 1$ (subtracting $3$ times row~$1$ from row~$0$, and adding $3$ times row~$1$ to row~$2$) reduces the remaining $2 \times 2$ block directly to
+\[
+\begin{pmatrix} 0 & -(3t + 1) \\ -(15t + 5) & 3t + 1 \end{pmatrix} \;\sim_{\GL_2(\Z)}\; \diag(3t + 1,\; 15t + 5),
+\]
+proving $\snf_{\ne 1} = [3t + 1,\, 15t + 5]$ (omitting $1$ at $t = 0$) for all $t \ge 0$.
+\item \emph{$r = 15$:} Clearing columns $0, 1$ from rows $4, 5$ of $C_{15}(t)$ using rows $0, 1$ ($(1, 0, 0, 0, 0, 1)$ and $(0, 1, 0, 0, 0, -1)$) isolates the $4 \times 4$ block
+\[
+Q_{15}(t) \;=\; \begin{pmatrix}
+ 3 &  0 &     1 &  4 \\
+ 0 &  3 &     1 &  3 \\
+ 0 &  1 & t + 1 &  1 \\
+-1 & -2 &    -1 & 5t
+\end{pmatrix}.
+\]
+Pivoting on $(3, 0) = -1$ (adding $3$ times row~$3$ to row~$0$) leaves $\left(\begin{smallmatrix} -6 & -2 & 15t + 4 \\ 3 & 1 & 3 \\ 1 & t + 1 & 1 \end{smallmatrix}\right)$.
+Pivoting next on $(2, 0) = 1$ (adding $6$ times row~$2$ to row~$0$, and subtracting $3$ times row~$2$ from row~$1$) yields
+\begin{align*}
+\begin{pmatrix} 6t + 4 & 15t + 10 \\ -(3t + 2) & 0 \end{pmatrix}
+&\;\xrightarrow{\;R_0 \leftarrow R_0 + 2 R_1\;}\;
+\begin{pmatrix} 0 & 15t + 10 \\ -(3t + 2) & 0 \end{pmatrix} \\
+&\;\sim_{\GL_2(\Z)}\; \diag(3t + 2,\; 15t + 10),
+\end{align*}
+proving $\snf_{\ne 1} = [3t + 2,\, 15t + 10]$ for all $t \ge 0$. \qedhere
+\end{itemize}
+\end{enumerate}
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_k6_30_residue_landscape.pdf}
+\caption{Complete $30$-residue SNF landscape of $D(P_n^6)$ (Theorem~\ref{thm:k6-complete}): (a)~leading $t^2$ coefficient of $|\det D(P_{30t + r + 1}^6)|$ across nonsingular ($t \ge 1$) cyclic quadratic residues ($c_2$, teal) and $2$-factor linear families ($d_1 d_2$ lead coefficient: $25$ for $r \in \{1, 7, 13, 19\}$, $45$ for $r \in \{5, 15\}$, $5$ for $r \in \{21, 29\}$, amber); (b)~terminal nullity pyramid ($r = 21..29$), persistent interior nullity ($r = 10$), and the unique sporadic nullity at $r = 12, t = 0$ ($n = 13$).}
+\label{fig:k6}
+\end{figure}
+
+\section{Constructive Lean~4.36.0 Formalization and Zero-Float Verification}\label{sec:verify}
+
+\subsection{Standalone Constructive Lean~4.36.0 Core}
+The module {\small\texttt{src/lean/TwoTorsionPyramidsAndP5P6Core.lean}} compiles cleanly under Lean~4.36.0 with {\small\texttt{-DwarningAsError=true}}, zero Mathlib dependencies, zero \texttt{Classical.choice}, zero \texttt{sorryAx}, and zero \texttt{Lean.ofReduceBool} (exhaustive \texttt{\#print axioms} audit):
+\begin{itemize}
+\item {\small\texttt{thm1\_odd\_2torsion\_wing\_and\_nonsingularity\_universal}} ({\small\texttt{[propext, Quot.sound]}}): proves the dual-weight sum $c + (2 - c) = 2$, universal oddness of $w^-$ and $w^+$ whenever $2 \mid (q + 1)$ or $2 \mid c$, strict non-vanishing $\Lambda_+(q, c, d) \ne 0$ and $\Lambda_-(q, c, d) \ne 0$ for all $1 \le d < g \mid (q + 1)$ via constructive Euclidean case analysis, and the half-period specialization $c = 1$ (Corollary~\ref{cor:half-period-2torsion}).
+\item {\small\texttt{thm2\_k5\_halfperiod\_and\_special\_universal}} ({\small\texttt{[propext, Quot.sound]}}): proves the universal $t \in \N$ half-period pyramid formulas ($r = 13..19$) and exact $3 \times 3$ Schur determinants $-(16t + 4)$ ($r = 6$) and $-(16t + 12)$ ($r = 26$) for $D(P_n^5)$.
+\item {\small\texttt{thm3\_k6\_special\_and\_sporadic\_universal}} ({\small\texttt{[propext, Quot.sound]}}): proves the universal $t \in \N$ identities for $D(P_n^6)$: $\det\bigl(\begin{smallmatrix} -1 & -2 \\ t & -1 \end{smallmatrix}\bigr) = 2t + 1$ ($r = 10$), $(3t + 1) \mid (15t + 5)$ ($r = 5$), $(3t + 2) \mid (15t + 10)$ ($r = 15$), and the sporadic nullity equivalence $5t^2 + 3t = 0 \iff t = 0$ ($r = 12$).
+\item {\small\texttt{thm4\_finite\_exact\_certificates}} (\emph{zero axioms}, \texttt{decide}): verifies concrete wing-invariant and boundary certificates for $k = 9$ and $k = 13$.
+\end{itemize}
+\emph{Honest scope statement:} The Lean module formally certifies these scalar universal arithmetic, parity, non-vanishing, divisibility, and polynomial-determinant identities; the $\GL_k(\Z)$ orbit-collapse matrix reductions, single-minor $\pm 1$ certificates, and full SNF diagonalizations of Theorems~\ref{thm:2torsion-pyramid}, \ref{thm:k5-complete}, and~\ref{thm:k6-complete} and Appendices~\ref{app:collapse}--\ref{app:witnesses} are proved analytically in this paper and independently certified across $1{,}307$ exact integer matrix checks in Python below.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Summary of standalone Lean~4.36.0 axiom audit and zero-float Python exact verification ({\small\texttt{data/f84\_exact\_verification.json}}).}
+\label{tab:verify}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Component / Suite & Scope Certified & Checks & Status \\
+\midrule
+Lean~4.36.0 \texttt{thm1}--\texttt{thm3} & Scalar arithmetic core (Thms.~2.3, 3.1, 4.1) & 3 univ. & \texttt{[propext, Quot.sound]} \\
+Lean~4.36.0 \texttt{thm4} & Concrete finite arithmetic certificates & 1 \texttt{decide} & 0 axioms \\
+Python Suite~1 & Lem.~2.2, Thm.~2.3, Cor.~2.4: dual wts (52), templ. (340), SNFs (340) & 732 & 100\% passed \\
+Python Suite~2 & Thm.~3.1 ($k=5$): $\pm 1$ minors (20), $\GL_5$ (4), TP (9), SNFs (240) & 273 & 100\% passed \\
+Python Suite~3 & Thm.~4.1 ($k=6$): $\pm 1$ minors (14), $\GL_6$ (3), TP/DS (13), SNFs (180) & 210 & 100\% passed \\
+Python Suite~4 & Direct full $n \times n$ $D(P_n^k)$ SNFs ($k = 5, 6, 7, 9$) & 92 & 100\% passed \\
+\midrule
+\textbf{Total Python} & \textbf{AST audit: \texttt{floats=0}, \texttt{true\_divs=0}} & \textbf{1,307} & \textbf{ALL PASSED} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Zero-Float Exact Integer Verification Suite}
+The script {\small\texttt{src/python/verify\_2torsion\_pyramids\_p5\_p6.py}} audits its own abstract syntax tree (\texttt{float\_literals = 0}, \texttt{true\_divisions = 0}) and certifies $1{,}307$ exact integer assertions recorded in {\small\texttt{data/f84\_exact\_verification.json}} (Table~\ref{tab:verify}):
+\begin{itemize}
+\item \textbf{Suite~1 (Lemma~\ref{lem:row0-S0}, Theorem~\ref{thm:2torsion-pyramid} \& Corollary~\ref{cor:half-period-2torsion}):} $52$ dual orbit-weight identities $c^- + c^+ = 2$ and oddness checks, $340$ entrywise $(g + 1) \times (g + 1)$ template verifications of $S_q(k, 0)$ and $S_q(k, \pm d)$ (including full entrywise checks of row~$0$ via $\alpha_0$ and $\Delta\alpha = (1 - c^+)(q + 1)$), and $340$ exact SNF verifications across odd $k \in \{5, 7, 9, 11, 13, 15\}$ and $1 \le q \le 20$ with $v_2(q + 1) \le v_2(h)$, $g \ge 2$.
+\item \textbf{Suite~2 (Theorem~\ref{thm:k5-complete}):} $20$ hard-coded printed $\pm 1$ minor witnesses (Table~\ref{tab:witnesses}), $4$ hard-coded printed $U_4, V_4 \in \GL_4(\Z)$ and exact entrywise $B_r(0)$ checks ($r \in \{6, 9, 23, 26\}$), $9$ direct TP Schur checks ($r = 32..40$), and $240$ residue SNF checks ($r = 1..40$, $t = 0..5$).
+\item \textbf{Suite~3 (Theorem~\ref{thm:k6-complete}):} hard-coded printed~\eqref{eq:k6-UV}--\eqref{eq:k6-aligned-shift} check, $14$ hard-coded printed $\pm 1$ minor witnesses (Table~\ref{tab:witnesses}), $3$ hard-coded printed $U_4, V_4 \in \GL_4(\Z)$ and exact entrywise $C_r(0)$ checks ($r \in \{5, 10, 15\}$), $13$ direct TP and DS Schur checks ($r = 21..29$ and $r \in \{1, 7, 13, 19\}$), and $180$ residue SNF checks ($r = 1..30$, $t = 0..5$).
+\item \textbf{Suite~4 (Direct Full $n \times n$ $D(P_n^k)$ Ground Truth):} $45$ direct full-matrix integer SNFs of $D(P_n^5)$ ($n = 2..46$, full period $40$ plus overlap), $35$ direct full-matrix SNFs of $D(P_n^6)$ ($n = 2..36$, full period $30$ plus overlap, explicitly confirming the sporadic nullity at $n = 13$), and $12$ direct full-matrix cross-checks of Theorem~\ref{thm:2torsion-pyramid} for $k = 7$ ($q = 2$, $n = 14..18$) and $k = 9$ ($q = 3$, $n = 26..32$).
+\end{itemize}
+
+\section{Conclusion and Open Problems}
+Theorems~\ref{thm:2torsion-pyramid}, \ref{thm:k5-complete}, and~\ref{thm:k6-complete} completely resolve both open problems of Frontier~F83~\cite{ErikssonF83_2026}, closing the exact integral SNF architecture of $D(P_n^k)$ across all odd-$k$ $2$-adic pyramids and providing complete closed-form classifications for $D(P_n^5)$ and $D(P_n^6)$ (alongside $D(P_n^4)$ in~\cite{ErikssonF82_2026}). Two compelling directions remain open:
+\begin{enumerate}
+\item \textbf{Universal Even-$k$ Sporadic Nullity and Complete $D(P_n^7)$, $D(P_n^8)$ Classifications:} Does the sporadic $t = 0$ nullity observed at $k = 6, r = 12$ ($n = 13$, where $5t^2 + 3t = 0 \iff t = 0$) belong to a universal infinite family of sporadic $t = 0$ roots across all even $k \ge 6$? And does every residue of $D(P_n^7)$ (modulo $L_7 = 84$) exhibit zero GCD splitting, or does genuine $t$-dependent GCD splitting first appear at $k = 7$ or $k = 8$?
+\item \textbf{Exact Inertia and Secular Collapse of $D(P_n^k)$:} Since $-P_n^{(k)} D(P_n^k) (P_n^{(k)})^T = B_{n - 1}^{(k)}$ is a \emph{congruence} over $\Z$ (Sylvester's Law of Inertia), determine the exact eigenvalue signature $(n_+, n_0, n_-)$ of $D(P_n^k)$ for all $k \ge 2$ and $n \ge 2$ — in particular, characterizing when $D(P_n^k)$ has strictly one positive eigenvalue $(1, n_0, n - 1 - n_0)$ (generalizing the Graham--Pollak inertia theorem for trees~\cite{GrahamPollak1971}) versus higher positive inertia.
+\end{enumerate}
+
+\appendix
+\section{Self-Contained Proof of the $k \times k$ Full-Matrix SNF Collapse}\label{app:collapse}
+For completeness, we reproduce in condensed self-contained form the proof of~\eqref{eq:f82-collapse} and~\eqref{eq:M-outer} from~\cite{ErikssonF82_2026}, ensuring that Theorems~\ref{thm:2torsion-pyramid}, \ref{thm:k5-complete}, and~\ref{thm:k6-complete} require no external unproved lemmas.
+
+\begin{proposition}[Self-Contained $k \times k$ Full-Matrix SNF Collapse~\cite{ErikssonF82_2026}]\label{prop:app-collapse}
+For all integers $k \ge 2$ and $n \ge 2$ ($N := n - 1$, $h := k - 1$),
+\[
+\snf_{\ne 1}\bigl(D(P_n^k)\bigr) \;=\; \snf_{\ne 1}\bigl(M_{\mathrm{full}}^{\mathrm{uni}}(N, k)\bigr),
+\]
+where $M_{\mathrm{full}}^{\mathrm{uni}}(N, k) = \diag(I_h, 0) + \sum_{s = 0}^{N - 1} u_s v_s^T$ as in~\eqref{eq:uv-def}--\eqref{eq:M-outer}.
+\end{proposition}
+
+\begin{proof}
+\textbf{Step 1 (Bordered Toeplitz Congruence).}
+Define the $N \times N$ banded Toeplitz matrix $(T_N^{(k)})_{i, j} := 2\delta_{i, j} + \mathbf{1}_{0 < |i - j| \le h}$, the bordered matrix $B_N^{(k)} := \bigl(\begin{smallmatrix} T_N^{(k)} & -\one_N \\ -\one_N^T & 0 \end{smallmatrix}\bigr)$, and the upper-unitriangular matrix $P_n^{(k)} \in \SL_n(\Z)$ by $(P_n^{(k)})_{i, j} := \delta_{i, j} - \mathbf{1}_{i < N}\,\delta_{j,\, \min(i + k,\, N)}$ ($0 \le i, j < n$).
+Setting $f(x) := \lceil |x|/k \rceil$ ($x \in \Z$) gives $f(x) - f(x - k) = 1$ ($x \ge k$), $0$ ($0 < x < k$), and $-1$ ($x \le 0$).
+Let $E := P_n^{(k)} D(P_n^k) (P_n^{(k)})^T$ and $\alpha(i) := \min(i + k, N)$. Then $E_{N, N} = f(0) = 0$ and $E_{i, N} = E_{N, i} = f(N - i) - f(N - \alpha(i)) = 1$ ($0 \le i < N$).
+For $0 \le i \le j < N$, $E_{i, j} = f(j - i) - f(\alpha(i) - j) - f(\alpha(j) - i) + f(\alpha(j) - \alpha(i))$ evaluates to $-(2\delta_{i, j} + \mathbf{1}_{0 < j - i \le h})$ in all three cases ($j < N - k$; $i < N - k \le j$; $N - k \le i \le j$).
+Hence $-P_n^{(k)} D(P_n^k) (P_n^{(k)})^T = B_N^{(k)}$, so $\snf_{\ne 1}(D(P_n^k)) = \snf_{\ne 1}(B_N^{(k)})$.
+
+\textbf{Step 2 ($k \times k$ Banded-Toeplitz Unimodular Collapse).}
+Factor $T_N^{(k)} = U_N L_N$ with $(U_N)_{i, r} := \delta_{r, i} + \delta_{r, i + h}$ and $(L_N)_{r, j} := \mathbf{1}_{0 \le r - j \le h}$ ($0 \le i, j < N$, $0 \le r < N + h$), and partition $U_N = [U_1\;\; U_2]$ ($U_1 \in \Z^{N \times N}$, $U_2 \in \Z^{N \times h}$) and $L_N = \binom{L_1}{L_2}$ ($L_1 \in \Z^{N \times N}$, $L_2 \in \Z^{h \times N}$).
+Then $U_1, L_1 \in \SL_N(\Z)$ with inverses $(U_1^{-1})_{c, i} = (-1)^{(i - c)/h}\mathbf{1}_{i \ge c,\, h \mid (i - c)}$ and $(L_1^{-1})_{j, c} = \mathbf{1}_{j \ge c,\, k \mid (j - c)} - \mathbf{1}_{j \ge c + 1,\, k \mid (j - c - 1)}$.
+Setting $A := U_1^{-1} U_2$, $B := L_2 L_1^{-1}$, $u := U_1^{-1}\one_N$, and $v^T := \one_N^T L_1^{-1}$ gives
+\[
+\begin{pmatrix} U_1^{-1} & 0 \\ 0 & 1 \end{pmatrix} B_N^{(k)} \begin{pmatrix} L_1^{-1} & 0 \\ 0 & 1 \end{pmatrix}
+\;=\; \begin{pmatrix} I_N + AB & -u \\ -v^T & 0 \end{pmatrix}.
+\]
+Block-unitriangular elimination on $\left(\begin{smallmatrix} I_N & -A & -u \\ B & I_h & 0 \\ -v^T & 0 & 0 \end{smallmatrix}\right)$ yields the $\SL_{N + h + 1}(\Z)$ equivalence
+\[
+\begin{pmatrix} I_N + AB & -u \\ -v^T & 0 \end{pmatrix} \oplus I_h
+\;\sim_{\SL(\Z)}\;
+I_N \oplus \begin{pmatrix} I_h + BA & Bu \\ -v^T A & -v^T u \end{pmatrix}.
+\]
+At index $c = N - 1 - s$ ($0 \le s < N$), telescoping $(L_1^{-1})_{j, c}$ over $L_2$ and $\one_N^T$ yields $\binom{B_{\cdot, c}}{-(v^T)_c} = u_s$, while row~$c$ of $[A\;\; u]$ is $v_s^T$ from~\eqref{eq:uv-def}. Summing over $s = 0, \dots, N - 1$ gives $\bigl(\begin{smallmatrix} I_h + BA & Bu \\ -v^T A & -v^T u \end{smallmatrix}\bigr) = \diag(I_h, 0) + \sum_{s = 0}^{N - 1} u_s v_s^T = M_{\mathrm{full}}^{\mathrm{uni}}(N, k)$.
+\end{proof}
+
+\section{Explicit Minor Witnesses and Unimodular Transforms for Theorems~\ref{thm:k5-complete} and~\ref{thm:k6-complete}}\label{app:witnesses}
+Table~\ref{tab:witnesses} lists a single $t$-independent $\pm 1$ minor witness for every generic cyclic residue of Theorem~\ref{thm:k5-complete} ($4 \times 4$ submatrices of $M_{\mathrm{full}}^{\mathrm{uni}}(r, 5)$ avoiding $(4, 4)$) and Theorem~\ref{thm:k6-complete} ($5 \times 5$ submatrices of $B_r^{(6)}(0)$ avoiding $(4, 4)$ and $(5, 5)$).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Explicit single-minor $\pm 1$ witnesses ($0$-based row/column index sets) for all $20$ generic $k = 5$ residues and all $14$ generic $k = 6$ residues (certified in Suites~2--3).}
+\label{tab:witnesses}
+\begin{tabular}{@{}rllr@{\qquad}rllr@{}}
+\toprule
+\multicolumn{4}{c}{$k = 5$ ($4 \times 4$ minors of $M_{\mathrm{full}}^{\mathrm{uni}}(r, 5)$)} &
+\multicolumn{4}{c}{$k = 6$ ($5 \times 5$ minors of $B_r^{(6)}(0)$)} \\
+\cmidrule(r){1-4} \cmidrule(l){5-8}
+$r$ & Rows & Cols & $\det$ & $r$ & Rows & Cols & $\det$ \\
+\midrule
+1--5 & $(0,1,2,3)$ & $(0,1,2,4)$ & $+1$ & 2 & $(0,1,2,3,4)$ & $(0,1,2,3,5)$ & $-1$ \\
+7    & $(0,1,2,3)$ & $(1,2,3,4)$ & $-1$ & 3 & $(0,1,2,3,5)$ & $(0,1,2,3,4)$ & $+1$ \\
+8    & $(0,1,2,3)$ & $(0,1,2,3)$ & $+1$ & 4 & $(0,1,2,3,4)$ & $(0,1,2,3,5)$ & $-1$ \\
+10   & $(0,1,2,3)$ & $(0,1,2,3)$ & $-1$ & 6 & $(0,1,2,3,4)$ & $(0,1,2,3,5)$ & $-1$ \\
+11   & $(0,1,2,3)$ & $(0,1,2,4)$ & $+1$ & 8 & $(0,1,2,3,4)$ & $(0,1,2,3,5)$ & $-1$ \\
+12   & $(0,1,2,3)$ & $(0,1,2,4)$ & $+1$ & 9 & $(0,1,2,3,5)$ & $(0,1,2,3,4)$ & $+1$ \\
+20   & $(0,1,2,3)$ & $(0,1,2,4)$ & $+1$ & 11 & $(0,1,2,3,5)$ & $(0,1,2,3,4)$ & $-1$ \\
+21   & $(0,1,2,3)$ & $(0,1,2,4)$ & $+1$ & 12 & $(0,1,2,3,4)$ & $(0,1,2,3,5)$ & $-1$ \\
+22   & $(0,1,2,3)$ & $(0,1,2,3)$ & $-1$ & 14 & $(0,1,2,3,4)$ & $(0,1,2,3,5)$ & $-1$ \\
+24   & $(0,1,2,3)$ & $(0,1,2,3)$ & $+1$ & 16 & $(0,1,2,3,4)$ & $(0,1,2,3,5)$ & $-1$ \\
+25   & $(0,1,2,3)$ & $(0,1,2,4)$ & $+1$ & 17 & $(0,1,2,3,5)$ & $(0,1,2,3,4)$ & $-1$ \\
+27   & $(0,1,3,4)$ & $(0,1,2,3)$ & $+1$ & 18 & $(0,1,2,3,4)$ & $(0,1,2,3,5)$ & $-1$ \\
+28--31 & $(0,1,2,3)$ & $(0,1,2,4)$ & $+1$ & 20 & $(0,1,2,3,4)$ & $(0,1,2,3,5)$ & $-1$ \\
+     &             &             &      & 30 & $(0,1,2,3,4)$ & $(0,1,2,3,5)$ & $-1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For the four special residues of $D(P_n^5)$ ($r \in \{6, 9, 23, 26\}$), the exact matrices $U_4, V_4 \in \GL_4(\Z)$ yielding $B_r(t) = (U_4 \oplus [1]) M_{\mathrm{full}}^{\mathrm{uni}}(40t + r, 5) (V_4 \oplus [1])$ in Theorem~\ref{thm:k5-complete} are:
+\begin{align*}
+r = 6:\quad
+U_4 &= \begin{pmatrix} 1&0&0&0\\ 1&1&0&0\\ -1&-1&-1&0\\ 1&1&1&-1 \end{pmatrix}, &
+V_4 &= \begin{pmatrix} 1&0&1&0\\ 0&1&2&1\\ 0&0&1&2\\ 0&0&0&1 \end{pmatrix}, \\
+r = 9:\quad
+U_4 &= \begin{pmatrix} 1&0&0&0\\ 1&1&0&0\\ 0&-1&-1&0\\ -1&-1&0&1 \end{pmatrix}, &
+V_4 &= \begin{pmatrix} 1&0&1&-1\\ 0&1&2&0\\ 0&0&1&1\\ 0&0&0&1 \end{pmatrix}, \\
+r = 23:\quad
+U_4 &= \begin{pmatrix} -1&0&0&0\\ 0&0&1&0\\ -2&1&3&0\\ 0&-1&-1&1 \end{pmatrix}, &
+V_4 &= \begin{pmatrix} 1&2&0&-1\\ 0&1&1&-1\\ 0&0&1&0\\ 0&0&0&1 \end{pmatrix}, \\
+r = 26:\quad
+U_4 &= \begin{pmatrix} -1&0&0&0\\ 1&-1&0&0\\ -1&1&1&0\\ -1&-1&1&1 \end{pmatrix}, &
+V_4 &= \begin{pmatrix} 1&2&3&-2\\ 0&1&2&-1\\ 0&0&1&0\\ 0&0&0&1 \end{pmatrix}.
+\end{align*}
+For the three special residues of $D(P_n^6)$ ($r \in \{5, 10, 15\}$), the exact matrices $U_4, V_4 \in \GL_4(\Z)$ yielding $C_r(t) = (U_4 \oplus I_2) B_r^{(6)}(t) (V_4 \oplus I_2)$ in Theorem~\ref{thm:k6-complete} are:
+\begin{align*}
+r = 5:\quad
+U_4 &= \begin{pmatrix} 1&0&0&0\\ 1&-1&0&0\\ -1&0&-1&0\\ 0&1&0&1 \end{pmatrix}, &
+V_4 &= \begin{pmatrix} 0&1&2&2\\ 1&0&2&1\\ 0&0&0&1\\ 0&0&1&0 \end{pmatrix}, \\
+r = 10:\quad
+U_4 &= \begin{pmatrix} 1&0&0&0\\ 1&0&1&0\\ 1&1&0&0\\ 1&0&-1&1 \end{pmatrix}, &
+V_4 &= \begin{pmatrix} 0&1&2&2\\ 1&0&2&1\\ 0&0&1&0\\ 0&0&0&1 \end{pmatrix}, \\
+r = 15:\quad
+U_4 &= \begin{pmatrix} -1&0&0&0\\ 0&-1&0&0\\ 2&3&-1&0\\ 2&1&-1&1 \end{pmatrix}, &
+V_4 &= \begin{pmatrix} 0&0&0&1\\ 0&1&2&-1\\ 0&0&1&-1\\ 1&2&2&0 \end{pmatrix}.
+\end{align*}
+
+\section*{Acknowledgments and AI Disclosure}
+This work was produced in collaboration with Google Antigravity, an agentic AI research assistant, which assisted with algebraic exploration, Lean~4.36.0 formalization, zero-float Python verification, figure generation, and manuscript drafting. All mathematical statements, formal proofs, and exact computational certificates were verified and are owned by the author.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
