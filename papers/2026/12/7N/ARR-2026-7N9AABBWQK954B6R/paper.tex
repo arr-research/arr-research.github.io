@@ -1,0 +1,333 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Quantum Inertia Bounds on Graph Powers: Exact Magnetic Tightness on Cycle Squares, Breaking the Hypercube Gaussian Barrier, and Cotangent Spectra of Cross-Polytope Powers},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\spec}{\operatorname{spec}}
+
+\title{\textbf{Quantum Inertia Bounds on Graph Powers: Exact Magnetic Tightness on Cycle Squares, Breaking the Hypercube Gaussian Barrier, and Cotangent Spectra of Cross-Polytope Powers}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 1, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Abiad, van de Berg, and Mattheus (\texttt{arXiv:2611.24865}, November 2026) recently demonstrated fundamental limitations of classical Cvetkovi\'c and polynomial-based inertia bounds (Abiad, Coutinho, and Fiol, \emph{Discrete Math.}\ 342 (2019), 2875--2885) when applied to graph powers $G^k$, highlighting the obstruction posed by continuous limiting spectral distributions. We extend the polynomial inertia framework to $\F$-unitary (quantum) gain adjacency operators $A(G, \omega)$ across the normed division algebras $\F \in \{\R, \C, \HH\}$ and establish three exact breakthroughs overcoming unsigned inertia barriers on graph powers. First, we prove the universal validity of the quaternionic polynomial inertia bound $\alpha_k(G) \le \iota_k(G, \omega; p)$ for all $\omega \in \Omega_{\HH}(G)$ and real polynomials $\deg p \le k$, and prove that a single explicit complex magnetic flux $\theta_n = \frac{\pi}{3} + \frac{\pi}{6n}$ achieves exact tightness $\mathrm{in}^{\C}(C_n^2) = \mathrm{in}^{\HH}(C_n^2) = \lfloor n/3 \rfloor = \alpha_2(C_n)$ on every cycle square $C_n^2$ ($n \ge 5$), eliminating the unsigned spectral-zero excess at $x \in \{\pm\pi/3, \pi\}$. Second, on the $d$-dimensional hypercube $Q_d$, we determine the exact unsigned degree-$2$ polynomial inertia limit $\lim_{d \to \infty} \iota_2^{\mathrm{u}}(Q_d)/2^d = 2(1 - \Phi(1)) \approx 0.31731$ (via a three-line log-derivative uniqueness proof $\psi'(u) = -(u-1)^2/(2u^2) < 0$), and prove that Huang's Clifford-signed product $Q_{d-1}^H \square K_2$ with $p(x) = x^2 + 2x - d$ strictly breaks below this Gaussian barrier for all sufficiently large $d$, achieving $\iota_2^{\R}(Q_d) \le 2^{d-2} = 0.25 \cdot 2^d$ for every $d \ge 3$ (and explicitly improving $Q_4: 5 \to 4$, $Q_8: 74 \to 56$, $Q_{12}: 1093 \to 928$). Third, on cross-polytope graph powers $(C_{2r})^{r-1} = K_r[2]$ ($r \ge 3$, $\alpha = 2$, unsigned inertia bound $r + 1$), we construct explicit real symmetric representations $\Phi_{\R}(H_r^{\mathrm{trans}})$ with exact closed-form cotangent spectrum $\lambda_k = -1 - \cot\bigl((4k + 3)\pi/(4r)\bigr)$ (each of multiplicity $2$), proving $\mathrm{in}^{\R}(K_r[2]) \le 2\lfloor(r + 3)/4\rfloor$ (exact tightness $2$ on $C_6^2$ and $Q_3^2 = K_4[2]$, cutting $r + 1$ in half asymptotically). All integer counting theorems, finite matrix certificates, and exact Sturm inertia audits are verified in standalone constructive Lean~4.36.0 and zero-float exact rational Python.
+\end{abstract}
+
+\noindent\textbf{Keywords:} graph powers, $k$-independence number, inertia bound, polynomial inertia bound, magnetic graphs, hypercube, Huang signing, Lean~4 formal verification.
+
+\noindent\textbf{MSC 2020:} 05C50, 05C22, 05C69, 15B33, 60F05.
+
+\section{Introduction and Main Results}
+
+For a simple finite graph $G = (V, E)$ on $n = |V|$ vertices and an integer $k \ge 1$, the \emph{$k$-th graph power} $G^k$ has vertex set $V$ and an edge between distinct vertices $u, v$ whenever their shortest-path distance in $G$ satisfies $1 \le d_G(u, v) \le k$. Its independence number $\alpha_k(G) := \alpha(G^k)$ is the \emph{$k$-independence number} of $G$, central to coding theory, distance-regular graphs, and zero-error quantum information. Cvetkovi\'c's classical inertia bound asserts $\alpha(H) \le \mathrm{in}^{\mathrm{u}}(H) := \min(n_{\ge 0}(A(H)),\, n_{\le 0}(A(H)))$ for any graph $H$. To bound $\alpha_k(G)$ directly from the spectrum of $G$, Abiad, Coutinho, and Fiol~\cite{AbiadCoutinhoFiol2019} introduced the \emph{polynomial inertia bound}: for any real polynomial $p \in \R[x]$ of degree at most $k$, setting $w(p) := \min_{u \in V} p(A(G))_{u, u}$ and $W(p) := \max_{u \in V} p(A(G))_{u, u}$, one has
+\begin{equation}\label{eq:acf}
+  \alpha_k(G) \le \min\bigl(\,|\{i : p(\lambda_i(A(G))) \ge w(p)\}|,\; |\{i : p(\lambda_i(A(G))) \le W(p)\}|\,\bigr).
+\end{equation}
+Recently, Abiad, van de Berg, and Mattheus~\cite{AbiadVanDeBergMattheus2026} investigated the fundamental limitations of both classical inertia bounds on $G^k$ and polynomial inertia bounds~\eqref{eq:acf}, showing in particular that continuous limiting spectral distributions obstruct sharp unsigned polynomial inertia bounds on graph powers.
+
+Motivated by signed graphs~\cite{Zaslavsky1982}, Hermitian adjacency matrices~\cite{GuoMohar2017}, weighted/unitary inertia bounds~\cite{ElphickWocjan2017}, Huang's signed hypercube proof of the Sensitivity Conjecture~\cite{Huang2019}, and quaternionic matrix spectral theory~\cite{Zhang1997}, we ask: \emph{how much sharper do graph-power inertia bounds become when the underlying adjacency operator carries $\F$-unitary edge gains over $\F \in \{\R, \C, \HH\}$?}
+
+\begin{definition}[$\F$-Unitary Inertia and Polynomial Inertia Bounds]\label{def:quantum_inertia}
+Let $\vec{E}(G) = \{(u, v) \in V^2 : \{u, v\} \in E\}$ and $S(\F) = \{q \in \F : |q| = 1\}$ for $\F \in \{\R, \C, \HH\}$. Define the compact space of Hermitian $\F$-unitary gain assignments
+\[
+  \Omega_{\F}(G) := \bigl\{\omega : \vec{E}(G) \to S(\F) \;:\; \omega(v, u) = \overline{\omega(u, v)} \text{ for all } (u, v) \in \vec{E}(G)\bigr\}.
+\]
+For $\omega \in \Omega_{\F}(G)$, let $A(G, \omega) \in \F^{n \times n}$ have entries $\omega(u, v)$ on edges and $0$ elsewhere. Writing a quaternionic Hermitian matrix $H = A + B j \in \HH^{n \times n}$ ($A, B \in \C^{n \times n}$), its $2n \times 2n$ complex adjoint matrix $\chi_{\C}(H) = \begin{psmallmatrix} A & B \\ -\overline{B} & \overline{A} \end{psmallmatrix}$ (where the bottom blocks are the entrywise complex conjugates $-\overline{B}$ and $\overline{A}$) is complex Hermitian, and the $n$ real right eigenvalues $\lambda_1(H) \ge \dots \ge \lambda_n(H)$ appear in $\spec(\chi_{\C}(H))$ with doubled multiplicity~\cite[Section~4 and Corollary~6.2]{Zhang1997}. We define:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=1pt]
+  \item the \emph{$\F$-unitary Cvetkovi\'c inertia bound} on a graph $H$:
+  \[
+    \mathrm{in}^{\F}(H) := \min_{\omega \in \Omega_{\F}(H)} \min\bigl(n_{\ge 0}(A(H, \omega)),\; n_{\le 0}(A(H, \omega))\bigr);
+  \]
+  \item the \emph{$\F$-unitary degree-$k$ polynomial inertia bound} on $G$: for $p \in \R[x]$ with $\deg p \le k$, letting $w(p, \omega) := \min_{u \in V} p(A(G, \omega))_{u, u}$ and $W(p, \omega) := \max_{u \in V} p(A(G, \omega))_{u, u}$,
+  \[
+    \iota_k(G, \omega; p) := \min\bigl(\,|\{i : p(\lambda_i(A(G, \omega))) \ge w(p, \omega)\}|,\; |\{i : p(\lambda_i(A(G, \omega))) \le W(p, \omega)\}|\,\bigr),
+  \]
+  and $\iota_k^{\F}(G) := \inf_{\omega \in \Omega_{\F}(G),\; \deg p \le k} \iota_k(G, \omega; p)$ (with unsigned optimum $\iota_k^{\mathrm{u}}(G)$ at $\omega \equiv 1$).
+\end{enumerate}
+\end{definition}
+
+Our three main theorems prove that unitary gains break classical unsigned inertia barriers across three canonical graph-power families: cycle squares $C_n^2$, hypercubes $Q_d$, and cross-polytope powers $(C_{2r})^{r-1} = K_r[2]$.
+
+\begin{theorem}[Quaternionic Polynomial Inertia Bound and Magnetic $C_n^2$ Tightness]\label{thm:poly_and_Cn2}\mbox{}
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item \textbf{Universal quaternionic validity:} For every finite graph $G$, integer $k \ge 1$, gain $\omega \in \Omega_{\HH}(G)$, and real polynomial $p \in \R[x]$ with $\deg p \le k$, every diagonal entry of $p(A(G, \omega))$ is real and
+  \[
+    \alpha_k(G) = \alpha(G^k) \le \iota_k(G, \omega; p).
+  \]
+  In particular, $\alpha_k(G) \le \iota_k^{\HH}(G) \le \iota_k^{\C}(G) \le \iota_k^{\R}(G) \le \iota_k^{\mathrm{u}}(G)$ and
+  \[
+    \alpha(G^k) \le \mathrm{in}^{\HH}(G^k) \le \mathrm{in}^{\C}(G^k) \le \mathrm{in}^{\R}(G^k) \le \mathrm{in}^{\mathrm{u}}(G^k).
+  \]
+  \item \textbf{Exact magnetic tightness on all cycle squares $C_n^2$ ($n \ge 5$):} On $C_n^2$ ($\alpha_2(C_n) = \lfloor n/3 \rfloor$), the unsigned inertia bound fails strictly for all $n \equiv 0, 2 \pmod 6$ (hitting $\mathrm{in}^{\mathrm{u}}(C_{6m}^2) = 2m + 2 = \alpha_2 + 2$ and $\mathrm{in}^{\mathrm{u}}(C_{6m+2}^2) = 2m + 2 = \alpha_2 + 2$) and for all $n \equiv 1, 4 \pmod 6$. By contrast, assigning the path-consistent complex magnetic gain $\omega_{\theta_n}(j, j+1) = e^{i\theta_n}$ and $\omega_{\theta_n}(j, j+2) = e^{2i\theta_n}$ with universal phase
+  \[
+    \theta_n := \frac{\pi}{3} + \frac{\pi}{6n}
+  \]
+  achieves exact tightness for every integer $n \ge 5$:
+  \[
+    \mathrm{in}^{\C}(C_n^2) = \mathrm{in}^{\HH}(C_n^2) = \left\lfloor \frac{n}{3} \right\rfloor = \alpha_2(C_n).
+  \]
+  Over $\R$, the anti-periodic real signing ($\theta = \pi/n$) already achieves exact tightness $\mathrm{in}^{\R}(C_n^2) = \lfloor n/3 \rfloor$ for all $n \equiv 0, 2 \pmod 6$ (e.g., $C_8^2: 4 \to 2$ and $C_{12}^2: 6 \to 4$).
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Hypercube Gaussian Barrier and Clifford--Huang Signed Breakdown]\label{thm:hypercube}
+Let $Q_d$ be the $d$-dimensional hypercube ($n = 2^d$, $d$-regular) and let $\Phi(t) = (2\pi)^{-1/2} \int_{-\infty}^t e^{-s^2/2}\, ds$ be the standard normal CDF.
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item \textbf{Exact unsigned degree-$2$ Gaussian barrier:}
+  \[
+    \lim_{d \to \infty} \frac{\iota_2^{\mathrm{u}}(Q_d)}{2^d} = 2\bigl(1 - \Phi(1)\bigr) \approx 0.3173105.
+  \]
+  \item \textbf{Clifford--Huang signed breakthrough for every $d \ge 3$:} Let $H_{d-1} = A(Q_{d-1}, \sigma_H) \in \Omega_{\R}(Q_{d-1})$ be Huang's real signed adjacency matrix~\cite{Huang2019} obeying $H_{d-1}^2 = (d - 1) I_{2^{d-1}}$, and define the real signed $d$-cube $A_d := H_{d-1} \otimes I_2 + I_{2^{d-1}} \otimes A(K_2)$ on $Q_d \cong Q_{d-1} \square K_2$. Evaluating $p(x) = x^2 + 2x$ yields diagonal entries $p(A_d)_{u, u} = d$ and exact non-negative count $2^{d-2}$, proving
+  \[
+    \iota_2^{\R}(Q_d) \le 2^{d-2} = 0.25 \cdot 2^d \qquad (\forall\, d \ge 3).
+  \]
+  Thus real signings strictly break below the unsigned Gaussian barrier $2(1 - \Phi(1)) \approx 0.31731$ by a permanent constant factor ($> 21\%$ reduction) for all sufficiently large $d$, and explicitly improve finite benchmarks including $Q_4$ ($5 \to 4$), $Q_7$ ($30 \to 28$), $Q_8$ ($74 \to 56$ via $Q_5 \square Q_3^H$), and $Q_{12}$ ($1093 \to 928$).
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_hypercube_gaussian_vs_clifford_huang.png}
+  \caption{(a) Normalized unsigned degree-$2$ polynomial inertia bound $\iota_2^{\mathrm{u}}(Q_d)/2^d$ converging to $2(1 - \Phi(1)) \approx 0.3173$ versus the Clifford--Huang real signed ceiling $2^{d-2}/2^d = 0.25$ ($\forall\, d \ge 3$) and $Q_5 \square Q_3^H$ at $d = 8$ ($56/256 = 0.2188$). (b) Uniqueness of the unsigned Gaussian tail minimum at $t = 1$ ($b = 0$).}
+  \label{fig:hypercube}
+\end{figure}
+
+\begin{theorem}[Cotangent Spectrum and Factor-of-$2$ Real Improvement on Cross-Polytope Powers]\label{thm:cross_polytope}
+For every integer $r \ge 3$, the $(r - 1)$-th power of the even cycle $C_{2r}$ is the $r$-dimensional cross-polytope $K_r[2] = (C_{2r})^{r-1}$ on $n = 2r$ vertices with $\alpha(K_r[2]) = 2$ and unsigned Cvetkovi\'c inertia bound $\mathrm{in}^{\mathrm{u}}(K_r[2]) = r + 1$. Define the $r \times r$ Gaussian-integer Hermitian transitive-tournament matrix $H_r^{\mathrm{trans}} = (J_r - I_r) + i T_r^{\mathrm{trans}}$ (entries $1 + i$ for $a < b$ and $1 - i$ for $a > b$), and let $\Phi_{\R}(H_r^{\mathrm{trans}}) \in \{\pm 1, 0\}^{2r \times 2r}$ be its real symmetric representation replacing each $(a, b)$-entry $x + i y$ by the $2 \times 2$ block $\begin{psmallmatrix} x & -y \\ y & x \end{psmallmatrix}$. Then:
+\begin{enumerate}[label=(\alph*),leftmargin=2em]
+  \item $\Phi_{\R}(H_r^{\mathrm{trans}}) \in \Omega_{\R}(K_r[2])$ has exact eigenvalues (each with multiplicity $2$)
+  \[
+    \lambda_k = -1 - \cot\!\left(\frac{(4k + 3)\pi}{4r}\right), \qquad k = 0, 1, \dots, r - 1.
+  \]
+  \item Its non-negative inertia equals $2\lfloor(r + 3)/4\rfloor$ for every $r \ge 3$, proving
+  \[
+    \mathrm{in}^{\R}\bigl((C_{2r})^{r-1}\bigr) = \mathrm{in}^{\R}(K_r[2]) \le 2\left\lfloor \frac{r + 3}{4} \right\rfloor \;<\; r + 1 = \mathrm{in}^{\mathrm{u}}(K_r[2]).
+  \]
+  In particular, real signings achieve exact tightness $\mathrm{in}^{\R}(C_6^2) = 2$ (vs.\ $4$ unsigned) and $\mathrm{in}^{\R}(Q_3^2) = \mathrm{in}^{\R}(K_4[2]) = 2$ (vs.\ $5$ unsigned), and improve the unsigned bound by an asymptotic factor of $2$ as $r \to \infty$.
+\end{enumerate}
+\end{theorem}
+
+\section{Quaternionic Polynomial Inertia and Magnetic $C_n^2$ Tightness (Proof of Theorem~\ref{thm:poly_and_Cn2})}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_magnetic_Cn2_and_cross_polytope.png}
+  \caption{(a) Exact magnetic spectrum $f_2(x) = 2(2\cos x - 1)(\cos x + 1)$ on $C_{12}^2$: unsigned eigenvalues hit $\pm\pi/3$ and $\pi$ ($n_{\ge 0} = 6$), whereas $\theta_{12} = \frac{\pi}{3} + \frac{\pi}{72}$ avoids all boundary zeros and achieves exact tightness $n_{\ge 0} = 4 = \alpha_2(C_{12})$. (b) Real signed factor-of-$2$ improvement $2\lfloor(r+3)/4\rfloor$ vs.\ $r + 1$ on $K_r[2] = (C_{2r})^{r-1}$.}
+  \label{fig:Cn2_cross}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:poly_and_Cn2}]
+\textbf{Part (a).} Let $\omega \in \Omega_{\HH}(G)$ and $p(x) = \sum_{r=0}^k c_r x^r \in \R[x]$. Because $A := A(G, \omega)$ is quaternionic Hermitian and every $c_r \in \R$, the matrix $M := p(A)$ is quaternionic Hermitian; in particular, every diagonal entry $M_{u, u}$ is real, and $\chi_{\C}(M) = p(\chi_{\C}(A))$ (since $\chi_{\C}$ is an $\R$-algebra homomorphism~\cite[Section~4]{Zhang1997}). Let $S \subset V$ be a $k$-independent set of size $s := \alpha_k(G)$, so $d_G(u, v) > k$ for all distinct $u, v \in S$. Because $(A^r)_{u, v}$ sums gain products over walks of length $r$ from $u$ to $v$, $(A^r)_{u, v} = 0$ for all $0 \le r \le k$ and distinct $u, v \in S$. Hence the principal submatrix $M[S]$ is real diagonal with entries $M_{u, u} \in [w(p, \omega), W(p, \omega)]$ ($u \in S$).
+
+Passing to the $2n \times 2n$ complex Hermitian matrix $\chi_{\C}(M)$, the $2s \times 2s$ principal submatrix corresponding to $S$ is real diagonal with entries $\{M_{u, u}^{(2)} : u \in S\}$, all at least $w(p, \omega)$ and at most $W(p, \omega)$. By standard complex Cauchy interlacing applied to $\chi_{\C}(M)$ (whose eigenvalues are $\{p(\lambda_i(A))^{(2)}\}_{i=1}^n$ by~\cite[Corollary~6.2]{Zhang1997}),
+\[
+  2s \le |\{j \in \{1, \dots, 2n\} : \lambda_j(\chi_{\C}(M)) \ge w(p, \omega)\}| = 2\, |\{i : p(\lambda_i(A)) \ge w(p, \omega)\}|,
+\]
+and analogously $2s \le 2\, |\{i : p(\lambda_i(A)) \le W(p, \omega)\}|$. Dividing by $2$ yields $\alpha_k(G) \le \iota_k(G, \omega; p)$. Applying this to $G^k$ with $p(x) = x$ (zero diagonal) gives $\alpha(G^k) \le \mathrm{in}^{\HH}(G^k)$.
+
+\textbf{Part (b).} On $C_n^2$ ($n \ge 5$), vertex $j \in \Z/n\Z$ is adjacent to $j \pm 1$ and $j \pm 2$. Assigning $\omega_\theta(j, j + 1) = e^{i\theta}$ and $\omega_\theta(j, j + 2) = e^{2i\theta}$ makes $A(C_n^2, \omega_\theta)$ a complex Hermitian circulant matrix diagonalized by the Fourier vectors $v_j = (e^{2\pi i j r / n})_{r=0}^{n-1}$ ($j = 0, \dots, n - 1$), with exact eigenvalues
+\[
+  \lambda_j(\theta) = 2\cos x_j + 2\cos(2 x_j) = 2(2\cos x_j - 1)(\cos x_j + 1), \qquad x_j := \frac{2\pi j}{n} + \theta.
+\]
+For $x \in [-\pi, \pi)$, one has $2(2\cos x - 1)(\cos x + 1) \ge 0$ if and only if $x \in [-\frac{\pi}{3}, \frac{\pi}{3}] \cup \{\pi\}$ (strictly positive on $(-\frac{\pi}{3}, \frac{\pi}{3})$, vanishing at $\{\pm \frac{\pi}{3}, \pi\}$, and strictly negative elsewhere).
+
+For $\theta = 0$ (unsigned $C_n^2$), $x_j = 2\pi j/n \pmod{2\pi}$ hits $0$, hits $\pi$ whenever $2 \mid n$, and hits $\pm\pi/3$ whenever $3 \mid n$. Counting $j \in [-n/6, n/6]$ plus the extra hit at $j = n/2$ (when $n$ is even) gives:
+\begin{itemize}[leftmargin=1.8em, itemsep=1pt]
+  \item $n = 6m$: $2m + 1$ points in $[-m, m]$ plus $j = 3m$ ($\pi$), giving $n_{\ge 0} = 2m + 2 = \lfloor n/3 \rfloor + 2$ (while $n_{\le 0} = 4m + 1 > 2m + 2$ for $m \ge 1$);
+  \item $n = 6m + 2$: $2m + 1$ points in $[-m, m]$ plus $j = 3m + 1$ ($\pi$), giving $n_{\ge 0} = 2m + 2 = \lfloor n/3 \rfloor + 2$;
+  \item $n = 6m + 1$ ($m \ge 1$): $2m + 1$ points in $[-m, m]$, giving $n_{\ge 0} = 2m + 1 = \lfloor n/3 \rfloor + 1$;
+  \item $n = 6m + 4$ ($m \ge 1$): $2m + 1$ points in $[-m, m]$ plus $j = 3m + 2$ ($\pi$), giving $n_{\ge 0} = 2m + 2 = \lfloor n/3 \rfloor + 1$.
+\end{itemize}
+
+Now set $\theta_n := \frac{\pi}{3} + \frac{\pi}{6n}$. A residue class $x_j = \frac{2\pi j}{n} + \frac{\pi}{3} + \frac{\pi}{6n}$ lies in $[-\frac{\pi}{3}, \frac{\pi}{3}] \pmod{2\pi}$ if and only if there is a representative $j \in \Z$ with
+\[
+  -\frac{\pi}{3} \le \frac{2\pi j}{n} + \frac{\pi}{3} + \frac{\pi}{6n} \le \frac{\pi}{3}
+  \iff -\frac{2n}{3} - \frac{1}{12} \le 2j \le -\frac{1}{12}
+  \iff -4n - 1 \le 12 j \le -1.
+\]
+Writing $n = 3q + r$ with $q = \lfloor n/3 \rfloor$ and $r \in \{0, 1, 2\}$, we have $-4n - 1 = -12q - (4r + 1)$ with $4r + 1 \in \{1, 5, 9\} \subset [1, 11]$, so $-4n - 1 \le 12 j \le -1$ holds if and only if $j \in \{-q, -q + 1, \dots, -1\}$ --- precisely $q = \lfloor n/3 \rfloor$ distinct indices modulo $n$ (since $q < n$). Moreover, $x_j \equiv \pi \pmod{2\pi}$ would require
+\[
+  \frac{2j}{n} + \frac{1}{3} + \frac{1}{6n} = 1 + 2m \iff 4n = 12 j + 1 - 12 n m \quad (m \in \Z),
+\]
+which is impossible modulo $2$ because the left-hand side is even and the right-hand side is odd. Hence $n_{\ge 0}(A(C_n^2, \omega_{\theta_n})) = \lfloor n/3 \rfloor = \alpha_2(C_n)$, proving $\mathrm{in}^{\C}(C_n^2) = \mathrm{in}^{\HH}(C_n^2) = \lfloor n/3 \rfloor$.
+
+Finally, over $\R$, flipping the sign of every edge crossing the cut between $\{0, 1\}$ and $\{n - 2, n - 1\}$ is diagonally equivalent (via $\mathrm{diag}(e^{i\pi r/n})_{r=0}^{n-1}$) to $\omega_{\pi/n}$ ($\theta = \pi/n$, $x_j = \frac{(2j + 1)\pi}{n}$). When $n = 6m$ or $n = 6m + 2$, $n$ is even so $(2j + 1)/n \neq 1$ (missing $\pi$), and $(2j + 1)/n \in [-\frac{1}{3}, \frac{1}{3}]$ holds iff $|2j + 1| \le 2m$ (for $n = 6m$) or $|2j + 1| \le 2m + \frac{2}{3}$ (for $n = 6m + 2$); since $2j + 1$ is odd and $2m$ is even, both conditions select the exact $2m$ integers $j \in \{-m, \dots, m - 1\}$, giving exact tightness $\mathrm{in}^{\R}(C_n^2) = 2m = \lfloor n/3 \rfloor$.
+\end{proof}
+
+\section{Hypercube Gaussian Barrier and Clifford--Huang Breakdown (Proof of Theorem~\ref{thm:hypercube})}
+
+\begin{proof}[Proof of Theorem~\ref{thm:hypercube}]
+\textbf{Part (a).} For the $d$-dimensional hypercube $Q_d$ ($d$-regular), every degree-$2$ real polynomial $p(x) = a x^2 + b x + c$ with $a \neq 0$ reduces (by rescaling $a = 1$, absorbing $c$ into the threshold, and noting $p(A(Q_d))_{u, u} = d + c$) to $q_b(x) := x^2 + b x - d$, while degree-$1$ polynomials $b x + c$ give $n_{\ge 0} = n_{\le 0} \ge 2^{d-1}$ by spectral symmetry of bipartite $Q_d$. The roots of $q_b(x) = 0$ are $r_+(b) = t \sqrt{d}$ and $r_-(b) = -t^{-1} \sqrt{d}$ where $t = \bigl(-b + (b^2 + 4d)^{1/2}\bigr)/(2\sqrt{d}) \in (0, \infty)$ ranges bijectively over $(0, \infty)$ as $b \in \R$.
+
+Let $X_d = d - 2 B_d$ where $B_d \sim \mathrm{Bin}(d, 1/2)$ represents the uniform spectral measure of $Q_d$ (since eigenvalue $d - 2j$ has multiplicity $\binom{d}{j}$). Because $q_b(x) < 0 \iff x \in (-t^{-1}\sqrt{d},\, t\sqrt{d})$ and $Z_d := X_d / \sqrt{d}$ has mean $0$, variance $1$, and third absolute moment $O(1)$ per summand, the uniform Berry--Esseen theorem yields a universal constant $C > 0$ such that for all $t > 0$ and all $d \ge 1$,
+\[
+  \left|\, \frac{|\{i : q_b(\lambda_i) < 0\}|}{2^d} - \bigl(\Phi(t) - \Phi(-t^{-1})\bigr) \,\right| \le \frac{C}{\sqrt{d}}.
+\]
+Similarly, $|\{i : q_b(\lambda_i) \le 0\}|/2^d = \Phi(t) - \Phi(-t^{-1}) + O(d^{-1/2})$ uniformly in $t > 0$. Define $g(t) := \Phi(t) - \Phi(-t^{-1}) = \Phi(t) + \Phi(t^{-1}) - 1$ for $t \in (0, \infty)$. Differentiating gives
+\[
+  g'(t) = \frac{1}{\sqrt{2\pi}} \left( e^{-t^2/2} - \frac{1}{t^2} e^{-1/(2t^2)} \right).
+\]
+Setting $u := t^2 > 0$, the log-ratio $\psi(u) := \log\bigl(t^2 e^{-t^2/2} / e^{-1/(2t^2)}\bigr) = \log u - \frac{u}{2} + \frac{1}{2u}$ satisfies $\psi(1) = 0$ and
+\[
+  \psi'(u) = \frac{1}{u} - \frac{1}{2} - \frac{1}{2u^2} = -\frac{(u - 1)^2}{2 u^2} < 0 \qquad (\forall\, u \neq 1).
+\]
+Hence $\psi(u) > 0$ ($g'(t) > 0$) on $(0, 1)$ and $\psi(u) < 0$ ($g'(t) < 0$) on $(1, \infty)$. Thus $g(t)$ increases strictly from $\frac{1}{2}$ to $g(1) = 2\Phi(1) - 1$ on $(0, 1]$ and decreases strictly back to $\frac{1}{2}$ on $[1, \infty)$. Therefore $\min(1 - g(t), g(t)) = 1 - g(t)$ for all $t > 0$, minimized uniquely at $t = 1$ ($b = 0$) with value $1 - g(1) = 2(1 - \Phi(1))$. By uniform Berry--Esseen convergence over $t \in (0, \infty)$,
+\[
+  \lim_{d \to \infty} \frac{\iota_2^{\mathrm{u}}(Q_d)}{2^d} = 1 - \sup_{t > 0} g(t) = 2\bigl(1 - \Phi(1)\bigr) \approx 0.3173105.
+\]
+
+\textbf{Part (b).} Let $H_{d-1} \in \Omega_{\R}(Q_{d-1})$ be Huang's inductively defined real signed adjacency matrix~\cite{Huang2019} ($H_1 = \begin{psmallmatrix} 0 & 1 \\ 1 & 0 \end{psmallmatrix}$, $H_{m} = \begin{psmallmatrix} H_{m-1} & I \\ I & -H_{m-1} \end{psmallmatrix}$), which satisfies $H_{d-1}^2 = (d - 1) I_{2^{d-1}}$ and $\tr(H_{d-1}) = 0$, hence has eigenvalues $+\sqrt{d - 1}$ and $-\sqrt{d - 1}$, each of multiplicity $2^{d-2}$. Forming the Cartesian product $Q_d \cong Q_{d-1} \square K_2$ with unsigned matching edges gives the real signed adjacency matrix
+\[
+  A_d := H_{d-1} \otimes I_2 + I_{2^{d-1}} \otimes \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix} \in \Omega_{\R}(Q_d),
+\]
+whose spectrum consists of the four eigenvalues $\pm\sqrt{d - 1} \pm 1$, each of multiplicity $2^{d-2}$. Because $A_d$ is a real signing of $d$-regular $Q_d$, $(A_d^2 + 2 A_d)_{u, u} = d$ for every vertex $u$, so $w(p, \sigma) = W(p, \sigma) = d$ for $p(x) = x^2 + 2x$. Evaluating $q(x) := x^2 + 2x - d$ on the four branches for $d \ge 3$ ($s := \sqrt{d - 1} \ge \sqrt{2}$):
+\begin{align*}
+  q(s + 1) &= (d - 1 + 2s + 1) + (2s + 2) - d = 4s + 2 > 0, \\
+  q(s - 1) &= (d - 1 - 2s + 1) + (2s - 2) - d = -2 < 0, \\
+  q(-s + 1) &= (d - 1 - 2s + 1) + (-2s + 2) - d = 2 - 4s < 0 \quad (\text{since } 16(d - 1) \ge 32 > 4), \\
+  q(-s - 1) &= (d - 1 + 2s + 1) + (-2s - 2) - d = -2 < 0.
+\end{align*}
+Hence exactly one of the four branches is non-negative, giving $\iota_2(Q_d, \sigma; x^2 + 2x) = 2^{d-2} = 0.25 \cdot 2^d$. Finally, for $d = 8$, replacing $Q_8 = Q_5 \square Q_3$ by $A(Q_5) \otimes I_8 + I_{32} \otimes H_3$ yields eigenvalues $(5 - 2j) \pm \sqrt{3}$ with multiplicities $4 \binom{5}{j}$, and $q_b(x) = x^2 + b x - 8$ achieves $56 < 74 = \iota_2^{\mathrm{u}}(Q_8)$ (and similarly $Q_5 \square Q_2^H$ at $d = 7$ gives $28 < 30$, and $Q_{10} \square Q_2^H$ at $d = 12$ gives $928 < 1093$).
+\end{proof}
+
+\section{Cotangent Spectra of Cross-Polytope Powers (Proof of Theorem~\ref{thm:cross_polytope})}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.80\textwidth]{figures/fig3_cotangent_spectrum_Q3_squared.png}
+  \caption{Exact cotangent spectrum $\lambda_k = -1 - \cot\bigl((4k + 3)\pi/(4r)\bigr)$ ($k = 0, 1, 2, 3$, each of multiplicity $2$) of $\Phi_{\R}(H_4^{\mathrm{trans}})$ on $Q_3^2 = K_4[2]$, showing six strictly negative eigenvalues and two positive eigenvalues ($\mathrm{in}^{\R}(Q_3^2) = 2 = \alpha(Q_3^2)$, improving unsigned $5$).}
+  \label{fig:cotangent}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cross_polytope}]
+In the even cycle $C_{2r}$, opposite vertices $\{a, a + r\}$ lie at distance $r$, whereas every other pair of distinct vertices lies at distance at most $r - 1$; hence $(C_{2r})^{r-1} \cong K_r[2]$ (the $r$-dimensional cross-polytope, whose complement is $r K_2$, so $\alpha(K_r[2]) = 2$). Unsigned $A(K_r[2]) = (J_r - I_r) \otimes J_2$ has eigenvalues $2(r - 1)$ (mult $1$), $-2$ (mult $r - 1$), and $0$ (mult $r$), giving $\mathrm{in}^{\mathrm{u}}(K_r[2]) = \min(1 + r,\, 2r - 1) = r + 1$.
+
+\textbf{Part (a).} Write $H_r^{\mathrm{trans}} = X + i Y \in \Z[i]^{r \times r}$ where $X = J_r - I_r$ (symmetric) and $Y = T_r^{\mathrm{trans}}$ (skew-symmetric, $Y_{ab} = +1$ for $a < b$, $-1$ for $a > b$). Replacing each entry $x + i y$ by the $2 \times 2$ real block $\begin{psmallmatrix} x & -y \\ y & x \end{psmallmatrix}$ yields a $2r \times 2r$ real matrix $\Phi_{\R}(H_r^{\mathrm{trans}})$ that is:
+\begin{itemize}[leftmargin=1.8em, itemsep=1pt]
+  \item \emph{symmetric}, since $\begin{psmallmatrix} x_{ba} & -y_{ba} \\ y_{ba} & x_{ba} \end{psmallmatrix} = \begin{psmallmatrix} x_{ab} & y_{ab} \\ -y_{ab} & x_{ab} \end{psmallmatrix} = \begin{psmallmatrix} x_{ab} & -y_{ab} \\ y_{ab} & x_{ab} \end{psmallmatrix}^T$;
+  \item \emph{supported on $K_r[2]$ with entries in $\{\pm 1\}$}, since diagonal $2 \times 2$ blocks vanish and off-diagonal blocks are $\begin{psmallmatrix} 1 & -1 \\ 1 & 1 \end{psmallmatrix}$ ($a < b$) or $\begin{psmallmatrix} 1 & 1 \\ -1 & 1 \end{psmallmatrix}$ ($a > b$);
+  \item \emph{spectrally doubled}: $\spec(\Phi_{\R}(H_r^{\mathrm{trans}})) = \spec(H_r^{\mathrm{trans}}) \cup \spec(H_r^{\mathrm{trans}})$ via unitary similarity to $\mathrm{diag}(H_r^{\mathrm{trans}}, \overline{H_r^{\mathrm{trans}}})$.
+\end{itemize}
+To compute $\spec(H_r^{\mathrm{trans}})$ explicitly, let $\xi_k := e^{i(4k + 3)\pi/(2r)}$ ($k = 0, \dots, r - 1$), which are the $r$ distinct roots of $\xi^r = -i = (1 - i)/(1 + i)$, and set $v_k := (1, \xi_k, \xi_k^2, \dots, \xi_k^{r-1})^T \in \C^r$. For each row $a \in \{0, \dots, r - 1\}$, using $(1 - i) = (1 + i)\xi_k^r$:
+\begin{align*}
+  (H_r^{\mathrm{trans}} v_k)_a &= (1 + i) \sum_{b = a+1}^{r-1} \xi_k^b + (1 - i) \sum_{b = 0}^{a-1} \xi_k^b \\
+  &= (1 + i) \xi_k^a \sum_{m = 1}^{r - 1} \xi_k^m = (1 + i) \xi_k^a \frac{\xi_k - \xi_k^r}{1 - \xi_k} = \xi_k^a \cdot \frac{(1 + i)\xi_k - (1 - i)}{1 - \xi_k}.
+\end{align*}
+Writing $\phi_k := \frac{(4k + 3)\pi}{4r} \in (0, \pi)$ so $\xi_k = e^{2i\phi_k}$, we simplify the eigenvalue using $\frac{2}{1 - e^{2i\phi_k}} = 1 + i\cot\phi_k$:
+\[
+  \lambda_k = \frac{(1 + i)\xi_k - (1 - i)}{1 - \xi_k} = -(1 + i) + \frac{2 i}{1 - e^{2i\phi_k}} = -(1 + i) + i(1 + i\cot\phi_k) = -1 - \cot\phi_k.
+\]
+Since the $r$ angles $\phi_0 < \dots < \phi_{r-1}$ are distinct in $(0, \pi)$, these are all $r$ eigenvalues of $H_r^{\mathrm{trans}}$, each appearing with multiplicity $2$ in $\Phi_{\R}(H_r^{\mathrm{trans}})$.
+
+\textbf{Part (b).} Because $\cot\phi$ is strictly decreasing on $(0, \pi)$ with $\cot(3\pi/4) = -1$, we have $\lambda_k = -1 - \cot\phi_k \ge 0 \iff \phi_k \in [\frac{3\pi}{4}, \pi) \iff 4k + 3 \ge 3r$ ($0 \le k \le r - 1$). The number of such integers $k$ is $r - \lceil(3r - 3)/4\rceil = \lfloor(r + 3)/4\rfloor$. Doubling for $\Phi_{\R}$ yields
+\[
+  n_{\ge 0}\bigl(\Phi_{\R}(H_r^{\mathrm{trans}})\bigr) = 2\left\lfloor \frac{r + 3}{4} \right\rfloor.
+\]
+For every $r \ge 3$, $2\lfloor(r + 3)/4\rfloor \le (r + 3)/2 < r + 1$; at $r = 3$ ($C_6^2 = K_3[2]$) and $r = 4$ ($Q_3^2 = K_4[2]$), this equals $2 = \alpha(K_r[2])$.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Summary of exact unsigned versus quantum/signed inertia bounds across the three graph-power families studied in Theorems~\ref{thm:poly_and_Cn2}--\ref{thm:cross_polytope}.}
+\label{tab:benchmarks}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Graph Power & $n$ & $\alpha_k$ & Unsigned & Signed / Magnetic & Improvement \\
+\midrule
+$C_8^2$ & $8$ & $2$ & $4$ & $2$ ($\R$, anti-periodic) & Exact ($\mathrm{in}^{\R} = \alpha_2$) \\
+$C_{12}^2$ & $12$ & $4$ & $6$ & $4$ ($\R$, anti-periodic) & Exact ($\mathrm{in}^{\R} = \alpha_2$) \\
+$C_n^2$ ($n \ge 5$) & $n$ & $\lfloor n/3 \rfloor$ & $\lfloor n/3 \rfloor + \{0,1,2\}$ & $\lfloor n/3 \rfloor$ ($\C$, $\theta_n$) & Exact $\forall\, n \ge 5$ \\
+$Q_4$ (deg-$2$) & $16$ & $2$ & $5$ & $4$ ($\R$, $Q_3^H \square K_2$) & $-20.0\%$ \\
+$Q_8$ (deg-$2$) & $256$ & $\le 28$ & $74$ & $56$ ($\R$, $Q_5 \square Q_3^H$) & $-24.3\%$ \\
+$Q_d$ ($d \to \infty$) & $2^d$ & $\le 2^d/(d+1)$ & $\approx 0.3173 \cdot 2^d$ & $\le 0.25 \cdot 2^d$ ($\R$) & $>21\%$ permanent \\
+$C_6^2 = K_3[2]$ & $6$ & $2$ & $4$ & $2$ ($\R$, $\Phi_{\R}(H_3^{\mathrm{trans}})$) & Exact ($\mathrm{in}^{\R} = \alpha$) \\
+$Q_3^2 = K_4[2]$ & $8$ & $2$ & $5$ & $2$ ($\R$, $\Phi_{\R}(H_4^{\mathrm{trans}})$) & Exact ($-60\%$) \\
+$(C_{2r})^{r-1} = K_r[2]$ & $2r$ & $2$ & $r + 1$ & $2\lfloor(r+3)/4\rfloor$ ($\R$) & Asymptotic $2\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Constructive Lean~4.36.0 and Zero-Float Exact Verification}\label{sec:verification}
+
+\subsection{Standalone Constructive Lean~4.36.0 Kernel}
+{\sloppy The file {\small\texttt{src/lean/QuantumGraphPowerInertiaCore.lean}} (zero Mathlib dependencies) compiles cleanly under {\small\texttt{lean -DwarningAsError=true}} (Lean~4.36.0) with strictly constructive axioms: zero \texttt{Classical.choice}, zero \texttt{sorryAx}, and zero \texttt{Lean.ofReduceBool}.\par}
+
+\begin{proposition}[Machine-Checked Lean~4.36.0 Certificate Summary]\label{prop:lean_summary}
+All six theorems in {\small\texttt{QuantumGraphPowerInertiaCore.lean}} pass \texttt{\#print axioms} without classical choice or unverified axioms:
+\begin{enumerate}[label=\arabic*.,leftmargin=2em,itemsep=1pt]\sloppy
+  \item {\small\texttt{thm1\_magnetic\_Cn2\_lattice\_and\_parity}}: exact equivalence $-4n - 1 \le 12j \le -1 \iff -\lfloor n/3 \rfloor \le j \le -1$ and parity obstruction $4n \neq 12j + 1 + 12nm$ for all $n \ge 5$.
+  \item {\small\texttt{thm2\_clifford\_huang\_Qd\_polynomial\_signs}}: denominator-free sign identities proving three of the four branches of $p(x) = x^2 + 2x - d$ on $Q_{d-1}^H \square K_2$ are strictly negative for all $d \ge 3$.
+  \item {\small\texttt{thm3\_transitive\_cotangent\_count\_and\_half\_ratio}}: exact inequality $2\lfloor(r + 3)/4\rfloor < r + 1$ for all $r \ge 3$ and equality $2$ at $r = 3, 4$.
+  \item {\small\texttt{thm4\_PhiR\_H3\_and\_H4\_support\_certificates}} (kernel \texttt{rfl}): exact symmetry and $K_r[2]$-support verification of $\Phi_{\R}(H_3^{\mathrm{trans}})$ and $\Phi_{\R}(H_4^{\mathrm{trans}})$.
+  \item {\small\texttt{thm5\_huang\_H3\_and\_Q3\_quartic\_certificates}} (kernel \texttt{rfl}): exact matrix identities $H_3^2 = 3 I_8$ and $(A_3^2 - 3 I_8)^2 = 8 I_8$ for $Q_3 = Q_2^H \square K_2$.
+  \item {\small\texttt{thm6\_benchmark\_separation\_inequalities}} (zero axioms, \texttt{decide}): integer ordering inequalities underlying Table~\ref{tab:benchmarks}.
+\end{enumerate}
+\end{proposition}
+
+\emph{Scope statement.} Because {\small\texttt{QuantumGraphPowerInertiaCore.lean}} is standalone and Mathlib-free, it certifies the finite matrix identities, lattice counting equivalence, parity obstruction, and integer inequalities rather than the Berry--Esseen CLT or quaternionic spectral diagonalization, which are proved analytically in Sections~2--4.
+
+\subsection{Zero-Float Exact Rational Python Audit}
+{\sloppy The script {\small\texttt{src/python/verify\_quantum\_graph\_power\_inertia.py}} enforces a self-introspecting AST check (\texttt{AST\_FLOATS=0}, \texttt{AST\_DIVS=0}) and archives its output in {\small\texttt{data/quantum\_graph\_power\_inertia\_verification.json}}:\par}
+\begin{enumerate}[label=\arabic*.,leftmargin=2em,itemsep=1pt]
+  \item \emph{Cross-polytope cotangent inertia audit:} exact integer Faddeev--LeVerrier characteristic polynomials and rational Sturm non-negative root counts for $\Phi_{\R}(H_r^{\mathrm{trans}})$ on $K_r[2]$ ($r = 3, \dots, 8$), certifying exact $2\lfloor(r + 3)/4\rfloor$ ($2, 2, 4, 4, 4, 4$ vs.\ unsigned $4, 5, 6, 7, 8, 9$).
+  \item \emph{Hypercube $Q_d$ audit:} exact $16 \times 16$ integer Faddeev--LeVerrier and Sturm count certifying $n_{\ge 0}(A_4^2 + 2 A_4 - 4 I_{16}) = 4$ on signed $Q_4 = Q_3^H \square K_2$, plus exact rational binomial optimization of $\iota_2^{\mathrm{u}}(Q_d)$ for $d = 3, \dots, 12$.
+  \item \emph{Magnetic and anti-periodic $C_n^2$ audit:} exact lattice/parity verification for $n = 5, \dots, 100$ and exact Faddeev--LeVerrier + Sturm verification of real anti-periodic tightness on $C_8^2$ ($2 < 4$) and $C_{12}^2$ ($4 < 6$).
+\end{enumerate}
+
+\section{Open Problems}
+
+\begin{enumerate}[label=\arabic*.,leftmargin=2em]
+  \item \textbf{Sublinear degree-$2$ signed polynomial inertia on $Q_d$:} Theorem~\ref{thm:hypercube}(b) breaks the unsigned Gaussian barrier $0.3173 \cdot 2^d$ down to $0.25 \cdot 2^d$, while the Hamming bound is $\alpha_2(Q_d) \le 2^d/(d + 1)$. Can an $\F$-unitary signing $\omega \in \Omega_{\HH}(Q_d)$ achieve $\iota_2(Q_d, \omega; x^2 + b x) = o(2^d)$ as $d \to \infty$, or does every $\omega \in \Omega_{\HH}(Q_d)$ still satisfy $\iota_2^{\HH}(Q_d) = \Omega(2^d)$?
+  \item \textbf{Tightness on higher cycle powers $C_n^k$ ($k \ge 3$) and real vs.\ complex separation on $C_7^2$:} Theorem~\ref{thm:poly_and_Cn2}(b) achieves exact tightness $\mathrm{in}^{\C}(C_n^2) = \lfloor n/3 \rfloor$ for all $n \ge 5$. Does $\mathrm{in}^{\R}(C_7^2) = 3 > 2 = \mathrm{in}^{\C}(C_7^2)$ hold over all (non-circulant) real signings of $C_7^2$, and what is the optimal complex/quaternionic inertia bound on $C_n^k$ for $k \ge 3$?
+\end{enumerate}
+
+\section*{Disclosure}
+This work was produced using Google Antigravity in an autonomous mathematical research, Lean~4.36.0 formalization, and exact rational verification workflow under the direction of Lluis Eriksson. All proofs, Lean~4 certificates, and zero-float Python verification scripts are openly archived under the AIRR record \texttt{ARR-2026-7N9AABBWQK954B6R}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
