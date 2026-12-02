@@ -87,9 +87,29 @@ class SovereignPersistenceTests(unittest.TestCase):
         active = {**inactive, "naan": "67890"}
         self.assertTrue(arklib.is_ark_enabled(active))
         ark = arklib.ark_for("ARR-2026-3DZWZGWQZV9N681W", "v1", active)
-        self.assertEqual(ark, "ark:/67890/airr.arr-2026-3dzwzgwqzv9n681w.v1")
-        self.assertEqual(arklib.ark_global_url(ark, active), "https://n2t.net/ark:/67890/airr.arr-2026-3dzwzgwqzv9n681w.v1")
-        self.assertEqual(arklib.ark_local_path("ARR-2026-3DZWZGWQZV9N681W", "v1", active), "ark/67890/airr.arr-2026-3dzwzgwqzv9n681w.v1/")
+        self.assertEqual(ark, "ark:/67890/a1arr20263dzwzgwqzv9n681w.v1")
+        self.assertEqual(arklib.ark_global_url(ark, active), "https://n2t.net/ark:/67890/a1arr20263dzwzgwqzv9n681w.v1")
+        self.assertEqual(arklib.ark_local_path("ARR-2026-3DZWZGWQZV9N681W", "v1", active), "ark/67890/a1arr20263dzwzgwqzv9n681w.v1/")
+
+        # Hyphens in configured shoulder or ID must normalize identically to N2T/arks.org
+        hyphen_cfg = {**inactive, "naan": "77985", "shoulder": "a1-"}
+        self.assertEqual(
+            arklib.ark_for("ARR-2026-7GJ0VS11DY8C7RZZ", "v1", hyphen_cfg),
+            "ark:/77985/a1arr20267gj0vs11dy8c7rzz.v1",
+        )
+        self.assertEqual(
+            arklib.ark_local_path("ARR-2026-7GJ0VS11DY8C7RZZ", "v1", hyphen_cfg),
+            "ark/77985/a1arr20267gj0vs11dy8c7rzz.v1/",
+        )
+
+        # Live registry/ark-config.json must load NAAN 77985 with hyphen-free resolution
+        live_cfg = arklib.load_ark_config()
+        self.assertEqual(live_cfg["naan"], "77985")
+        self.assertEqual(live_cfg["shoulder"], "a1")
+        self.assertEqual(
+            arklib.ark_local_path("ARR-2026-7GJ0VS11DY8C7RZZ", "v1", live_cfg),
+            "ark/77985/a1arr20267gj0vs11dy8c7rzz.v1/",
+        )
 
         redir = arklib.ark_redirect_html(ark, "https://airr.science/papers/ARR-2026-3DZWZGWQZV9N681W/versions/v1/", "Title")
         self.assertIn('http-equiv="refresh"', redir)
@@ -140,8 +160,8 @@ class SovereignPersistenceTests(unittest.TestCase):
         recs = lr_xml.findall("oai:ListRecords/oai:record", namespaces=ns)
         self.assertEqual(len(recs), 1)
         dc_ids = [el.text for el in recs[0].findall("oai:metadata/oai_dc:dc/dc:identifier", namespaces=ns)]
-        self.assertIn("ark:/67890/airr.arr-2026-3dzwzgwqzv9n681w.v1", dc_ids)
-        self.assertIn("https://n2t.net/ark:/67890/airr.arr-2026-3dzwzgwqzv9n681w.v1", dc_ids)
+        self.assertIn("ark:/67890/a1arr20263dzwzgwqzv9n681w.v1", dc_ids)
+        self.assertIn("https://n2t.net/ark:/67890/a1arr20263dzwzgwqzv9n681w.v1", dc_ids)
         self.assertIn("https://doi.org/10.5281/zenodo.24669129", dc_ids)
 
         # 6. GetRecord for withdrawn record returns deleted header with no metadata block
@@ -188,8 +208,8 @@ class SovereignPersistenceTests(unittest.TestCase):
                 canonical="https://airr.science/papers/ARR-2026-4B5F6CXKBE9649S2/",
                 site_root="https://airr.science",
             )
-            self.assertIn('name="citation_ark" content="ark:/67890/airr.arr-2026-4b5f6cxkbe9649s2.v1"', head_active)
-            self.assertIn('rel="cite-as" href="https://n2t.net/ark:/67890/airr.arr-2026-4b5f6cxkbe9649s2.v1"', head_active)
+            self.assertIn('name="citation_ark" content="ark:/67890/a1arr20264b5f6cxkbe9649s2.v1"', head_active)
+            self.assertIn('rel="cite-as" href="https://n2t.net/ark:/67890/a1arr20264b5f6cxkbe9649s2.v1"', head_active)
 
     def test_static_oai_snapshots_and_software_heritage_dry_run(self):
         with tempfile.TemporaryDirectory() as td:
