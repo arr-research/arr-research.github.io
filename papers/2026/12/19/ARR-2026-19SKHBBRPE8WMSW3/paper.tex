@@ -1,0 +1,313 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{definition}{Definition}[section]
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\HH}{\mathbb{H}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\RePart}{\operatorname{Re}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\spec}{\operatorname{spec}}
+\newcommand{\MUB}{\mathrm{MUB}}
+
+\title{\textbf{Mutually Unbiased Bases, Quaternionic Elevation of the Cameron--Goethals--Seidel--Shult $-2$ Threshold, and Exact Bloch-Sphere Dichotomy on Complete Multipartite Blowups Across $\R, \C, \HH$}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 2, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The classical theorem of Cameron, Goethals, Seidel, and Shult (1976) classifies connected unweighted graphs with least adjacency eigenvalue $\lambda_{\min}(G) \ge -2$ via generalized line graphs and root-system representations in $E_8$, and recent work by Chen, Liu, Shan, and Stani\'c (2026) extends this classification to real marked and signed graphs. Motivated by these structural barriers, we determine the exact maximal least eigenvalue $\lambda_{\min}^{\F,\max}(G) := \max_{\omega \in \Omega_{\F}(G)} \lambda_{\min}(A(G,\omega))$ achievable by unit-modulus $\F$-Hermitian edge-gain adjacency matrices across all three associative normed division algebras $\F \in \{\R, \C, \HH\}$ on complete multipartite blowups $K_k[a]$ and hypercubes $Q_d$.
+First, we prove a universal Cauchy-interlacing ceiling $\lambda_{\min}(A(K_k[a], \omega)) \le -\sqrt{a}$ over $\HH$ and establish an exact if-and-only-if characterization: $\lambda_{\min}^{\F,\max}(K_k[a]) = -\sqrt{a}$ if and only if there exist $k$ mutually unbiased bases ($\MUB(k,a)$) in $\F^a$, in which case every attaining matrix has the exact two-eigenvalue spectrum $\{(k-1)\sqrt{a}^{(a)},\, -\sqrt{a}^{((k-1)a)}\}$.
+Second, via the right-$\HH$-invariant Hopf--Bloch map $\Phi : S(\F^2) \to S^d \subset \R^{d+1}$ ($d = \dim_{\R}\F \in \{1,2,4\}$), we prove the exact Bloch-sphere dichotomy on cross-polytopes $K_k[2]$: $\lambda_{\min}^{\F,\max}(K_k[2]) = -\sqrt{2}$ if and only if $k \le \dim_{\R}(\F) + 1$ ($k \le 2$ over $\R$, $k \le 3$ over $\C$, $k \le 5$ over $\HH$). Combined with an exhaustive zero-float Faddeev--LeVerrier and Sturm audit of all $128$ real switching classes of $K_3[2]$, this proves exact real collapse $\lambda_{\min}^{\R,\max}(K_k[2]) = -2$ for all $k \ge 3$ and yields strict division-algebra separations $\R < \C$ on $K_3[2]$ and $\C < \HH$ on both $K_4[2]$ and $K_5[2]$, realized by explicit zero-denominator matrices in $(\Z[\sqrt{2}] \otimes \HH)^{2k \times 2k}$.
+Third, we demonstrate sharp elevation across the $-2$ barrier on claw-rich non-line graphs: on $K_4[3]$ ($\lambda_{\min}^{\mathrm{u}} = -3$), a real $K_{3,3}$ parity obstruction enforces $\lambda_{\min}^{\R,\max}(K_k[3]) \le -2$, whereas a $\Z[\zeta_{12}]$ four-MUB construction elevates $\lambda_{\min}^{\C,\max}(K_4[3]) = -\sqrt{3} > -2$ strictly; on $K_5[4]$ ($\lambda_{\min}^{\mathrm{u}} = -4$), we prove $\max\MUB_{\R}(4) = 3$ so $\lambda_{\min}^{\R,\max}(K_k[4]) < -2$ ($k \ge 4$), whereas a pure $\{\pm 1, \pm i\}$-gain five-MUB construction satisfies $A_{20}^2 = 6 A_{20} + 16 I_{20}$ and hits $\lambda_{\min}^{\C,\max}(K_5[4]) = -2$; and on hypercubes $Q_d$, Huang's real signings saturate the universal $\HH$-ceiling $-\sqrt{d}$, lifting $Q_3$ and $Q_4$ into the $\lambda_{\min} \ge -2$ regime while obstructing $d \ge 5$ even over $\HH$.
+Core algebraic identities and finite certificates are machine-checked in standalone constructive Lean 4.36.0 (zero \texttt{sorryAx}, zero \texttt{Classical.choice}) and zero-float exact rational Python.
+\end{abstract}
+
+\section{Introduction}
+
+The celebrated Cameron--Goethals--Seidel--Shult (CGSS) theorem~\cite{Cameron1976} characterizes connected unweighted simple graphs whose adjacency matrix satisfies $\lambda_{\min}(A(G)) \ge -2$: every such graph is either a generalized line graph (whose adjacency matrix arises as a Gram matrix in the root system $D_n$) or one of finitely many exceptional graphs embedded in the root lattice $E_8$ (having at most $36$ vertices and maximum degree at most $28$). Extending this spectral threshold beyond unweighted graphs, Chen, Liu, Shan, and Stani\'c~\cite{Chen2026} recently established a CGSS-type theorem for marked and signed graphs, where each edge carries a real sign in $\{\pm 1\}$~\cite{Zaslavsky1982}.
+
+A natural algebraic and spectral question immediately arises: when the edge weights are promoted from real signs $\{\pm 1\} = S(\R)$ to complex unit phases $S(\C) = U(1)$~\cite{Guo2017} or unit quaternions $S(\HH) = \mathrm{Sp}(1)$~\cite{Zhang1997,Waldron2025}, which graphs can be spectrally \emph{elevated} above their unweighted or real-signed least eigenvalue---and in particular, when can claw-rich non-line graphs with $\lambda_{\min}^{\mathrm{u}}(G) \le -2$ cross strictly above or onto the CGSS $-2$ barrier?
+
+\begin{definition}[$\F$-Hermitian Gain Adjacency Matrices and Maximal Least Eigenvalue]\label{def:gain}
+Let $G = (V, E)$ be a finite simple graph on $n = |V|$ vertices, and let $\F \in \{\R, \C, \HH\}$ with real dimension $d = \dim_{\R}(\F) \in \{1, 2, 4\}$ and unit sphere $S(\F) = \{z \in \F : |z| = 1\}$. An \emph{$\F$-unitary gain function} on $G$ assigns to each oriented edge $(u,v)$ a weight $\omega(u,v) \in S(\F)$ obeying $\omega(v,u) = \overline{\omega(u,v)}$; denote the compact space of all such gains by $\Omega_{\F}(G) \cong S(\F)^{|E|}$. The associated \emph{$\F$-Hermitian gain adjacency matrix} $A(G,\omega) \in \mathcal{H}_n(\F)$ has entries $A(G,\omega)_{uv} = \omega(u,v)$ if $\{u,v\} \in E$ and $0$ otherwise. By Zhang~\cite[Section~4 and Corollary~6.2]{Zhang1997}, the real-algebra embedding $\chi_{\C} : \HH^{n \times n} \to \C^{2n \times 2n}$ maps $\mathcal{H}_n(\HH)$ to complex Hermitian matrices whose eigenvalues come in identical pairs; thus $A(G,\omega)$ has $n$ real right eigenvalues $\lambda_1 \ge \dots \ge \lambda_n = \lambda_{\min}(A(G,\omega))$ (matching the distinct multiplicities of $\chi_{\C}(A(G,\omega))$ halved). We define the \emph{$\F$-maximal least eigenvalue}
+\[
+\lambda_{\min}^{\F,\max}(G) \;:=\; \max_{\omega \in \Omega_{\F}(G)} \lambda_{\min}(A(G,\omega)),
+\]
+and write $\lambda_{\min}^{\mathrm{u}}(G) := \lambda_{\min}(A(G, +1))$ for the unweighted graph. Clearly $\lambda_{\min}^{\mathrm{u}}(G) \le \lambda_{\min}^{\R,\max}(G) \le \lambda_{\min}^{\C,\max}(G) \le \lambda_{\min}^{\HH,\max}(G)$.
+\end{definition}
+
+Let $K_k[a]$ denote the complete $k$-partite blowup graph with $k \ge 2$ independent parts of equal size $a \ge 1$ ($n = ka$ vertices, $(k-1)a$-regular, $\binom{k}{2}a^2$ edges, and unweighted spectrum $\{(k-1)a^{(1)},\, 0^{(k(a-1))},\, -a^{(k-1)}\}$, so $\lambda_{\min}^{\mathrm{u}}(K_k[a]) = -a$). When $a = 2$, $K_k[2]$ is the $k$-dimensional cross-polytope (cocktail-party) graph, which sits right on the CGSS boundary $\lambda_{\min}^{\mathrm{u}}(K_k[2]) = -2$. When $a \ge 3$, $K_k[a]$ contains induced claws $K_{1,3}$ and lies strictly below $-2$ ($\lambda_{\min}^{\mathrm{u}}(K_k[a]) = -a \le -3$). Recall that $k$ orthonormal bases represented by unitary matrices $U_1, \dots, U_k \in U(a, \F)$ (meaning $U_r^* U_r = I_a$) are \emph{mutually unbiased}---written $\MUB_{\F}(k, a)$---if every entry of $U_r^* U_s$ ($r \neq s$) has modulus $1/\sqrt{a}$~\cite{Wootters1989,Bandyopadhyay2002,Boykin2005}.
+
+\subsection{Main Results}
+
+\begin{theorem}[Universal MUB--CGSS Equivalence on Complete Multipartite Blowups]\label{thm:mub_equiv}
+Let $\F \in \{\R, \C, \HH\}$, $k \ge 2$, and $a \ge 1$.
+\begin{enumerate}
+\item[\textup{(a)}] \textbf{Universal $\HH$-Ceiling:} For every $\omega \in \Omega_{\HH}(K_k[a])$,
+\[
+\lambda_{\min}\bigl(A(K_k[a], \omega)\bigr) \;\le\; -\sqrt{a}.
+\]
+\item[\textup{(b)}] \textbf{Exact MUB Characterization:} Equality $\lambda_{\min}^{\F,\max}(K_k[a]) = -\sqrt{a}$ holds if and only if there exist $k$ mutually unbiased bases $\MUB_{\F}(k, a)$ in $\F^a$.
+\item[\textup{(c)}] \textbf{Exact Two-Eigenvalue Rigidity:} Whenever $\lambda_{\min}(A(K_k[a], \omega)) = -\sqrt{a}$, the matrix $A = A(K_k[a], \omega)$ has exact two-eigenvalue spectrum
+\[
+\spec(A) \;=\; \Bigl\{(k-1)\sqrt{a}^{(a)},\; -\sqrt{a}^{((k-1)a)}\Bigr\}
+\]
+and obeys the quadratic minimal polynomial $A^2 = (k-2)\sqrt{a}\,A + (k-1)a\, I_{ka}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[{Exact Bloch-Sphere Dichotomy on $K_k[2]$ and Strict $\R < \C < \HH$ Separations}]\label{thm:bloch_dichotomy}
+For every division algebra $\F \in \{\R, \C, \HH\}$ of real dimension $d = \dim_{\R}(\F) \in \{1, 2, 4\}$ and every integer $k \ge 2$:
+\begin{enumerate}
+\item[\textup{(a)}] \textbf{Exact Hopf--Bloch Threshold:}
+\[
+\lambda_{\min}^{\F,\max}(K_k[2]) = -\sqrt{2} \iff k \le \dim_{\R}(\F) + 1
+\quad (k \le 2/\R,\; k \le 3/\C,\; k \le 5/\HH),
+\]
+and whenever $k \ge \dim_{\R}(\F) + 2$, compactness forces the strict inequality $\lambda_{\min}^{\F,\max}(K_k[2]) < -\sqrt{2}$.
+\item[\textup{(b)}] \textbf{Exact Real Collapse for All $k \ge 3$:} An exhaustive zero-float Faddeev--LeVerrier and Sturm audit of all $2^7 = 128$ real switching classes of $K_3[2]$ proves $\lambda_{\min}^{\R,\max}(K_3[2]) = -2$. By Cauchy interlacing on induced $K_3[2]$ subgraphs,
+\[
+\lambda_{\min}^{\R,\max}(K_k[2]) \;=\; \lambda_{\min}^{\mathrm{u}}(K_k[2]) \;=\; -2 \qquad \text{for every } k \ge 3.
+\]
+\item[\textup{(c)}] \textbf{Strict Division-Algebra Hierarchy with Explicit Zero-Denominator Certificates:} Explicit scaled matrices $M_{2k} = \sqrt{2}\,A(K_k[2], \omega_{\MUB}) \in (\Z[\sqrt{2}] \otimes \HH)^{2k \times 2k}$ satisfy $M_6^2 = 2 M_6 + 8 I_6$ (over $\Z[\sqrt{2}, i]$), $M_8^2 = 4 M_8 + 12 I_8$, and $M_{10}^2 = 6 M_{10} + 16 I_{10}$, establishing strict separations:
+\begin{align*}
+\text{on } K_3[2]: &\quad -2 = \lambda_{\min}^{\R,\max}(K_3[2]) < -\sqrt{2} = \lambda_{\min}^{\C,\max}(K_3[2]) = \lambda_{\min}^{\HH,\max}(K_3[2]), \\
+\text{on } K_4[2], K_5[2]: &\quad -2 = \lambda_{\min}^{\R,\max}(K_k[2]) \le \lambda_{\min}^{\C,\max}(K_k[2]) < -\sqrt{2} = \lambda_{\min}^{\HH,\max}(K_k[2]).
+\end{align*}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Quantum Elevation Across the CGSS $-2$ Barrier on Non-Line Graphs]\label{thm:cgss_elevation}
+Non-line regular graphs with $\lambda_{\min}^{\mathrm{u}}(G) \le -3$ exhibit sharp division-algebra transitions across the CGSS $-2$ threshold:
+\begin{enumerate}
+\item[\textup{(a)}] \textbf{Strict $\R$-vs-$\C$ Crossing on $K_4[3]$:} Every matrix $B \in \{\pm 1\}^{3 \times 3}$ satisfies $\sigma_{\max}(B) \ge 2$, forcing $\lambda_{\min}^{\R,\max}(K_k[3]) \le -2$ for all $k \ge 2$. Over $\C$, four MUBs in $\C^3$ yield an explicit $12$th-root-of-unity gain matrix $A_{12} \in \Z[\zeta_{12}]^{12 \times 12}$ obeying $A_{12}^2 = 2\sqrt{3}\,A_{12} + 9 I_{12}$ and elevating $K_4[3]$ ($\lambda_{\min}^{\mathrm{u}} = -3$) strictly past $-2$:
+\[
+\lambda_{\min}^{\R,\max}(K_4[3]) \;\le\; -2 \;<\; -\sqrt{3} \;=\; \lambda_{\min}^{\C,\max}(K_4[3]) \;=\; \lambda_{\min}^{\HH,\max}(K_4[3]).
+\]
+\item[\textup{(b)}] \textbf{Real Obstruction vs.\ Gaussian-Unit Boundary Attainment on $K_5[4]$:} The maximum number of real MUBs in $\R^4$ is $3$ (only two normalized real Hadamard bases exist alongside $I_4$), so Theorem~\ref{thm:mub_equiv} forces $\lambda_{\min}^{\R,\max}(K_k[4]) < -2$ strictly for every $k \ge 4$. Over $\C$, five stabilizer MUBs in $\C^4$ produce a pure $\{\pm 1, \pm i\}$-gain matrix $A_{20} \in \mathcal{H}_{20}(\C)$ satisfying $A_{20}^2 = 6 A_{20} + 16 I_{20}$, elevating $K_5[4]$ ($\lambda_{\min}^{\mathrm{u}} = -4$) onto the CGSS boundary $\lambda_{\min}^{\C,\max}(K_5[4]) = -2$.
+\item[\textup{(c)}] \textbf{Prime-Power Wootters--Fields Family and Hypercubes $Q_d$:} For every prime power $q$ and $2 \le k \le q+1$, Wootters--Fields MUBs~\cite{Wootters1989} yield $\lambda_{\min}^{\C,\max}(K_k[q]) = -\sqrt{q}$, elevating $-q$ to $-\sqrt{q}$. On the $d$-dimensional hypercube $Q_d$ ($\lambda_{\min}^{\mathrm{u}}(Q_d) = -d$), bipartite symmetry and Frobenius trace force the universal ceiling $\lambda_{\min}(A(Q_d, \omega)) \le -\sqrt{d}$ over $\HH$, which is already saturated over $\R$ by Huang's recursive signing $H_d$ ($H_d^2 = d I_{2^d}$)~\cite{Huang2019}; hence $Q_3$ ($-3 \to -\sqrt{3} > -2$) and $Q_4$ ($-4 \to -2$) enter the CGSS regime over $\R$, whereas $Q_d$ ($d \ge 5$) remains strictly below $-2$ even over $\HH$.
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_bloch_mub_dichotomy.pdf}
+\caption{Exact Bloch-sphere MUB dichotomy on cross-polytopes $K_k[2]$ (Theorem~\ref{thm:bloch_dichotomy}). \textbf{(a)} Attainment of the universal $-\sqrt{2}$ ceiling occurs if and only if $k \le \dim_{\R}(\F)+1$, yielding strict separations $\R < \C$ at $k=3$ and $\C < \HH$ at $k=4,5$, while real signings collapse to $-2$ for all $k \ge 3$. \textbf{(b)} Exhaustive zero-float audit of all $128$ real switching classes of $K_3[2]$ ($14$ distinct characteristic polynomials; $19$ classes attaining $-2$ exactly and $109$ strictly below $-2$) compared with the complex MUB elevation to $-\sqrt{2}$.}
+\label{fig:bloch_dichotomy}
+\end{figure}
+
+\section{Proof of Theorem~\ref{thm:mub_equiv}: Universal MUB--CGSS Equivalence}
+
+We work directly through the injective $\R$-algebra homomorphism $\chi_{\C} : \HH^{m \times n} \to \C^{2m \times 2n}$ of Zhang~\cite[Section~4]{Zhang1997}, defined by writing $M = M_1 + M_2 j$ ($M_1, M_2 \in \C^{m \times n}$) and setting
+\[
+\chi_{\C}(M) \;=\; \begin{pmatrix} M_1 & M_2 \\ -\overline{M_2} & \overline{M_1} \end{pmatrix}.
+\]
+Crucially, $\chi_{\C}(XY) = \chi_{\C}(X)\chi_{\C}(Y)$, $\chi_{\C}(X^*) = \chi_{\C}(X)^*$, $\chi_{\C}(I_n) = I_{2n}$, and for every $H \in \mathcal{H}_n(\HH)$ the complex Hermitian matrix $\chi_{\C}(H) \in \mathcal{H}_{2n}(\C)$ has the same eigenvalues as $H$ with doubled multiplicities~\cite[Corollary~6.2]{Zhang1997}. In particular, $H \succeq 0$ over $\HH$ (all right eigenvalues nonnegative) is equivalent to $\chi_{\C}(H) \succeq 0$ in $\mathcal{H}_{2n}(\C)$, and Cauchy's interlacing theorem applies verbatim to principal submatrices of $H$ via $\chi_{\C}$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:mub_equiv}]
+Partition the vertex set of $K_k[a]$ into its $k$ independent parts of size $a$, so that $A = A(K_k[a], \omega) \in \mathcal{H}_{ka}(\F)$ has $a \times a$ block form $A_{rr} = 0$ and $A_{rs} = B_{rs} \in S(\F)^{a \times a}$ ($r \neq s$) with $B_{sr} = B_{rs}^*$.
+
+\textbf{(a) Universal ceiling.} Fix any distinct parts $r \neq s$. The induced subgraph on parts $r$ and $s$ is $K_{a,a}$, with principal submatrix $A_{rs}^{\mathrm{bip}} = \begin{psmallmatrix} 0 & B_{rs} \\ B_{rs}^* & 0 \end{psmallmatrix} \in \mathcal{H}_{2a}(\HH)$. By the quaternionic singular value decomposition~\cite[Theorem~7.2]{Zhang1997}, $B_{rs} = U \Sigma V^*$ with $U, V \in U(a, \HH)$ and $\Sigma = \diag(\sigma_1, \dots, \sigma_a) \ge 0$, so the eigenvalues of $A_{rs}^{\mathrm{bip}}$ are $\{\pm \sigma_m\}_{m=1}^a$. Computing the real trace of $B_{rs}^* B_{rs}$ gives
+\[
+\sum_{m=1}^a \sigma_m^2 \;=\; \RePart\tr(B_{rs}^* B_{rs}) \;=\; \sum_{p,q=1}^a |(B_{rs})_{pq}|^2 \;=\; a^2,
+\]
+because every entry of $B_{rs}$ lies on $S(\HH)$. Consequently $\sigma_{\max}(B_{rs}) \ge \sqrt{a}$, hence $\lambda_{\min}(A_{rs}^{\mathrm{bip}}) = -\sigma_{\max}(B_{rs}) \le -\sqrt{a}$. Applying Cauchy interlacing to the principal submatrix $\chi_{\C}(A_{rs}^{\mathrm{bip}})$ of $\chi_{\C}(A)$ yields $\lambda_{\min}(A) \le -\sqrt{a}$.
+
+\textbf{(b, $\Rightarrow$) Necessity of $\MUB_{\F}(k,a)$.} Assume $\lambda_{\min}(A) = -\sqrt{a}$, so $P := A + \sqrt{a}\, I_{ka} \succeq 0$, equivalently $\chi_{\C}(P) \succeq 0$. For each $r \neq s$, the $2a \times 2a$ principal submatrix $P_{rs} = \begin{psmallmatrix} \sqrt{a} I_a & B_{rs} \\ B_{rs}^* & \sqrt{a} I_a \end{psmallmatrix}$ satisfies $\chi_{\C}(P_{rs}) \succeq 0$. Taking the complex Schur complement of the positive-definite top-left block $\sqrt{a}\,I_{2a}$ yields
+\[
+\sqrt{a}\, I_{2a} - \frac{1}{\sqrt{a}}\,\chi_{\C}(B_{rs})^* \chi_{\C}(B_{rs}) \;\succeq\; 0
+\quad\Longrightarrow\quad
+\chi_{\C}\bigl(a I_a - B_{rs}^* B_{rs}\bigr) \;\succeq\; 0.
+\]
+However, $\tr\bigl(\chi_{\C}(a I_a - B_{rs}^* B_{rs})\bigr) = 2 a^2 - 2\RePart\tr(B_{rs}^* B_{rs}) = 2 a^2 - 2 a^2 = 0$. A positive semidefinite complex Hermitian matrix with zero trace vanishes identically, and injectivity of $\chi_{\C}$ forces
+\begin{equation}\label{eq:hadamard_block}
+B_{rs}^* B_{rs} \;=\; a I_a \qquad \text{for all } 1 \le r \neq s \le k.
+\end{equation}
+Next, partition $P$ into its first $a \times a$ block $\sqrt{a}\,I_a$, its top row block $C = [B_{12}, B_{13}, \dots, B_{1k}] \in \F^{a \times (k-1)a}$, and its trailing $(k-1)a \times (k-1)a$ principal submatrix $P_{\mathrm{rest}}$. Taking the Schur complement of $\chi_{\C}(\sqrt{a}\,I_a) = \sqrt{a}\,I_{2a} \succ 0$ inside $\chi_{\C}(P) \succeq 0$ gives
+\[
+\chi_{\C}(S) \;\succeq\; 0, \qquad \text{where } S := P_{\mathrm{rest}} - \frac{1}{\sqrt{a}}\, C^* C \in \mathcal{H}_{(k-1)a}(\F).
+\]
+For every $r \in \{2, \dots, k\}$, the $(r,r)$ diagonal $a \times a$ block of $S$ equals $\sqrt{a}\,I_a - a^{-1/2} B_{1r}^* B_{1r} = 0$ by~\eqref{eq:hadamard_block}. Thus $\chi_{\C}(S) \succeq 0$ has trace zero, forcing $\chi_{\C}(S) = 0$ and hence $S = 0$. Reading off the $(r,s)$ off-diagonal block ($2 \le r \neq s \le k$) of $S = 0$ yields the exact cocycle identity
+\[
+B_{rs} \;=\; \frac{1}{\sqrt{a}}\, B_{1r}^* B_{1s}.
+\]
+Set $U_1 := I_a \in U(a,\F)$ and $U_r := a^{-1/2} B_{1r}$ for $2 \le r \le k$. By~\eqref{eq:hadamard_block}, each $U_r$ satisfies $U_r^* U_r = I_a$, so $U_r \in U(a,\F)$. Moreover, for every $1 \le r \neq s \le k$, $U_r^* U_s = a^{-1/2} B_{rs}$ (for $r=1$, $U_1^* U_s = a^{-1/2} B_{1s}$; for $s=1$, $U_r^* U_1 = a^{-1/2} B_{1r}^* = a^{-1/2} B_{r1}$). Since every entry of $B_{rs}$ has modulus $1$, every entry of $U_r^* U_s$ has modulus $1/\sqrt{a}$. Thus $\{U_1, \dots, U_k\}$ is a $\MUB_{\F}(k,a)$ family in $\F^a$.
+
+\textbf{(b, $\Leftarrow$) Sufficiency and (c) Two-Eigenvalue Rigidity.} Conversely, suppose $U_1, \dots, U_k \in U(a,\F)$ form a $\MUB_{\F}(k,a)$ family. Define $B_{rs} := \sqrt{a}\, U_r^* U_s$ for $r \neq s$; then every entry of $B_{rs}$ lies in $S(\F)$ and $B_{sr} = B_{rs}^*$, defining $\omega \in \Omega_{\F}(K_k[a])$. Form the block row matrix $W := [U_1, U_2, \dots, U_k] \in \F^{a \times ka}$. Then $W^* W$ has $I_a$ on diagonal $a \times a$ blocks and $a^{-1/2} B_{rs}$ off-diagonal, so
+\[
+A + \sqrt{a}\,I_{ka} \;=\; \sqrt{a}\, W^* W.
+\]
+Hence $\chi_{\C}(A + \sqrt{a}\,I_{ka}) = \sqrt{a}\,\chi_{\C}(W)^* \chi_{\C}(W) \succeq 0$, proving $\lambda_{\min}(A) \ge -\sqrt{a}$ (and equality by part~(a)). Since each square matrix $U_r \in U(a,\F)$ obeys $\chi_{\C}(U_r)^* \chi_{\C}(U_r) = I_{2a}$, it also obeys $\chi_{\C}(U_r) \chi_{\C}(U_r)^* = I_{2a}$ and thus $U_r U_r^* = I_a$, giving $W W^* = \sum_{r=1}^k U_r U_r^* = k I_a$. Therefore,
+\[
+\bigl(A + \sqrt{a}\,I_{ka}\bigr)^2 \;=\; a\, W^* (W W^*) W \;=\; k a\, W^* W \;=\; k\sqrt{a}\,\bigl(A + \sqrt{a}\,I_{ka}\bigr).
+\]
+Expanding gives $A^2 = (k-2)\sqrt{a}\,A + (k-1)a\,I_{ka}$. Consequently every eigenvalue of $\chi_{\C}(A + \sqrt{a}\,I_{ka})$ is either $k\sqrt{a}$ or $0$; since $\tr(\chi_{\C}(A + \sqrt{a}\,I_{ka})) = 2 k a \sqrt{a}$, the multiplicity of $k\sqrt{a}$ in $\chi_{\C}(A + \sqrt{a}\,I_{ka})$ is $2a$ and that of $0$ is $2(k-1)a$. Halving multiplicities yields $\spec(A) = \{(k-1)\sqrt{a}^{(a)},\, -\sqrt{a}^{((k-1)a)}\}$, and the necessity proof shows every attaining matrix has the form $\sqrt{a}\,W^* W - \sqrt{a}\,I_{ka}$ and hence shares this exact spectrum.
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:bloch_dichotomy}: Hopf--Bloch Dichotomy and $\R < \C < \HH$ Separations}
+
+To specialize Theorem~\ref{thm:mub_equiv} to cross-polytopes $K_k[2]$ ($a = 2$), we require a right-$\HH$-invariant Hopf--Bloch map over all three division algebras $\F \in \{\R, \C, \HH\}$. Care with non-commutativity is essential: columns of $U \in U(2, \HH)$ are defined up to \emph{right} multiplication $u \mapsto u\alpha$ ($\alpha \in S(\HH)$), so the off-diagonal Bloch coordinate must be ordered as $2 u_1 \overline{u_2}$ rather than $2 \overline{u_1} u_2$.
+
+\begin{lemma}[Non-Commutative Quaternionic Hopf--Bloch Identity]\label{lem:hopf_bloch}
+Let $\F \in \{\R, \C, \HH\}$ with $d = \dim_{\R}(\F)$ and real Euclidean inner product $\langle x, y \rangle_{\R^d} := \RePart(x \overline{y})$ on $\F$. For any vector $u = (u_1, u_2)^T \in \F^2$, define
+\[
+\Phi(u) \;:=\; \bigl(|u_1|^2 - |u_2|^2,\; 2 u_1 \overline{u_2}\bigr) \;\in\; \R \times \F \cong \R^{d+1}.
+\]
+Then for every $u, v \in \F^2$ with $|u_1|^2 + |u_2|^2 = |v_1|^2 + |v_2|^2 = 1$:
+\begin{enumerate}
+\item[\textup{(i)}] $\Phi(u\alpha) = \Phi(u)$ for every $\alpha \in S(\F)$, and $\|\Phi(u)\|_{\R^{d+1}}^2 = 1$ (so $\Phi(u) \in S^d$).
+\item[\textup{(ii)}] The inner product $u^* v = \overline{u_1} v_1 + \overline{u_2} v_2 \in \F$ satisfies the exact identity
+\begin{equation}\label{eq:hopf_bloch}
+|u^* v|^2 \;=\; \frac{1 + \langle \Phi(u), \Phi(v) \rangle_{\R^{d+1}}}{2}.
+\end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Right invariance holds because $(u_1 \alpha)\overline{(u_2 \alpha)} = u_1 \alpha \overline{\alpha} \overline{u_2} = u_1 \overline{u_2}$ and $|u_m \alpha|^2 = |u_m|^2$. Likewise $\|\Phi(u)\|^2 = (|u_1|^2 - |u_2|^2)^2 + 4 |u_1|^2 |u_2|^2 = (|u_1|^2 + |u_2|^2)^2 = 1$. For~\eqref{eq:hopf_bloch}, expand $2|\overline{u_1} v_1 + \overline{u_2} v_2|^2$ using $|x + y|^2 = |x|^2 + |y|^2 + 2\RePart(x \overline{y})$, multiplicativity $|xy|^2 = |x|^2 |y|^2$, and the cyclic invariance $\RePart(pq) = \RePart(qp)$ in $\HH$:
+\begin{align*}
+\RePart\bigl((\overline{u_1} v_1)\overline{(\overline{u_2} v_2)}\bigr)
+&= \RePart\bigl(\overline{u_1} v_1 \overline{v_2} u_2\bigr)
+= \RePart\bigl(v_1 \overline{v_2} u_2 \overline{u_1}\bigr)
+= \RePart\bigl((u_2 \overline{u_1})(v_1 \overline{v_2})\bigr) \\
+&= \RePart\bigl(\overline{(u_1 \overline{u_2})(v_2 \overline{v_1})}\bigr)
+= \RePart\bigl((u_1 \overline{u_2})\overline{(v_1 \overline{v_2})}\bigr)
+= \langle u_1 \overline{u_2},\, v_1 \overline{v_2} \rangle_{\R^d}.
+\end{align*}
+Hence
+\begin{align*}
+2 |u^* v|^2
+&= 2|u_1|^2 |v_1|^2 + 2|u_2|^2 |v_2|^2 + 4 \langle u_1 \overline{u_2},\, v_1 \overline{v_2} \rangle_{\R^d} \\
+&= (|u_1|^2 + |u_2|^2)(|v_1|^2 + |v_2|^2) + (|u_1|^2 - |u_2|^2)(|v_1|^2 - |v_2|^2) + \langle 2 u_1 \overline{u_2},\, 2 v_1 \overline{v_2} \rangle_{\R^d} \\
+&= 1 + \langle \Phi(u), \Phi(v) \rangle_{\R^{d+1}}. \qedhere
+\end{align*}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:bloch_dichotomy}]
+\textbf{(a) Exact Hopf--Bloch threshold.} By Lemma~\ref{lem:hopf_bloch}(ii), two unit vectors $u, u^\perp \in \F^2$ are orthogonal ($|u^* u^\perp|^2 = 0$) if and only if $\Phi(u^\perp) = -\Phi(u)$. Thus each orthonormal basis $\{u_r, u_r^\perp\}$ of $\F^2$ maps to an antipodal pair $\{\pm x_r\} \subset S^d \subset \R^{d+1}$. Moreover, two orthonormal bases $\{u_r, u_r^\perp\}$ and $\{u_s, u_s^\perp\}$ are mutually unbiased ($|u_r^* u_s|^2 = |u_r^* u_s^\perp|^2 = 1/2$) if and only if $\langle x_r, x_s \rangle_{\R^{d+1}} = 0$. Since $\R^{d+1}$ admits at most $d+1$ pairwise orthogonal unit vectors, $\MUB_{\F}(k, 2)$ exists only if $k \le d + 1 = \dim_{\R}(\F) + 1$. Conversely, for $k \le d + 1$, let $e_1 = 1, e_2 = i, e_3 = j, e_4 = k$ be the standard $\R$-basis of $\HH$ (taking the first $d$ elements in $\F$), and define the $d+1$ explicit unitary matrices
+\begin{equation}\label{eq:five_mubs_H2}
+U_0 = I_2, \qquad
+U_r = \frac{1}{\sqrt{2}} \begin{pmatrix} 1 & 1 \\ e_r & -e_r \end{pmatrix} \in U(2, \F) \quad (1 \le r \le d).
+\end{equation}
+The first column of $U_0$ has Bloch vector $(1, 0) \in \R \times \F$, while the first column of $U_r$ ($1 \le r \le d$) has Bloch vector $(0, \overline{e_r}) \in \R \times \F$. These $d+1$ vectors form an orthonormal basis of $\R^{d+1}$, so $\{U_0, U_1, \dots, U_d\}$ is an explicit $\MUB_{\F}(d+1, 2)$ family. Theorem~\ref{thm:mub_equiv} therefore yields $\lambda_{\min}^{\F,\max}(K_k[2]) = -\sqrt{2} \iff k \le d + 1$. Since $\Omega_{\F}(K_k[2]) \cong S(\F)^{2k(k-1)}$ is compact and $\omega \mapsto \lambda_{\min}(A(K_k[2], \omega))$ is continuous, whenever $k \ge d + 2$ the maximum is attained and satisfies $\lambda_{\min}^{\F,\max}(K_k[2]) < -\sqrt{2}$ strictly.
+
+\textbf{(b) Exact real collapse for all $k \ge 3$.} The graph $K_3[2]$ has $6$ vertices, $12$ edges, and cycle rank $12 - 5 = 7$; fixing a spanning tree $T$ of $5$ edges, every real signing is switching-equivalent to one of $2^7 = 128$ chord signings on $E(K_3[2]) \setminus T$~\cite{Zaslavsky1982}. Our zero-float Python suite computes the exact integer characteristic polynomial of all $128$ switching classes via Faddeev--LeVerrier and tests $\lambda_{\min} \le -2$ via exact rational Sturm sequences (Section~\ref{sec:verification}): there are $14$ distinct characteristic polynomials, $19$ classes attain $\lambda_{\min} = -2$ exactly (including the unweighted graph with characteristic polynomial $(x-4)x^3(x+2)^2$), and $109$ classes have $\lambda_{\min} < -2$. Hence $\lambda_{\min}^{\R,\max}(K_3[2]) = -2$. For any $k \ge 3$ and any $\omega \in \Omega_{\R}(K_k[2])$, restricting to an induced $K_3[2]$ and applying Cauchy interlacing gives $\lambda_{\min}(A(K_k[2], \omega)) \le \lambda_{\min}^{\R,\max}(K_3[2]) = -2$, while the unweighted signing achieves $\lambda_{\min}^{\mathrm{u}}(K_k[2]) = -2$. Thus $\lambda_{\min}^{\R,\max}(K_k[2]) = -2$ for all $k \ge 3$.
+
+\textbf{(c) Explicit zero-denominator certificates.} Setting $W_r := \sqrt{2}\,U_r \in (\Z[\sqrt{2}] \otimes \HH)^{2 \times 2}$ from~\eqref{eq:five_mubs_H2}, the off-diagonal $2 \times 2$ blocks of $M_{2k} := \sqrt{2}\,A(K_k[2], \omega_{\MUB})$ are $2 U_r^* U_s = W_r^* W_s$ ($0 \le r \neq s < k$), which have zero denominators in $\Z[\sqrt{2}] \otimes \HH$ and squared quaternionic norm $2$ on every edge of $K_k[2]$. Multiplying Theorem~\ref{thm:mub_equiv}(c) by $2$ yields $M_{2k}^2 = 2(k-2) M_{2k} + 4(k-1) I_{2k}$, giving $M_6^2 = 2 M_6 + 8 I_6$ (purely in $\Z[\sqrt{2}, i]^{6 \times 6}$), $M_8^2 = 4 M_8 + 12 I_8$, and $M_{10}^2 = 6 M_{10} + 16 I_{10}$. Combining parts~(a) and~(b) immediately produces the strict inequalities on $K_3[2]$ ($\R < \C$) and on $K_4[2], K_5[2]$ ($\C < \HH$).
+\end{proof}
+
+\section{Proof of Theorem~\ref{thm:cgss_elevation}: Crossing the CGSS $-2$ Barrier}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_cgss_barrier_elevation.pdf}
+\caption{Quantum elevation across the Cameron--Goethals--Seidel--Shult $-2$ barrier (Theorem~\ref{thm:cgss_elevation}). Hatched orange bars denote proved real upper bounds ($\lambda_{\min}^{\R,\max}(K_4[3]) \le -2$ and $\lambda_{\min}^{\R,\max}(K_5[4]) < -2$), whereas solid blue and purple bars show exact $\C$- and $\HH$-MUB attainment. On $K_4[3]$, complex $12$th-root gains cross strictly above $-2$ to $-\sqrt{3}$ where all real signings are blocked; on $K_5[4]$, Gaussian-unit gains reach $-2$ where all real signings lie strictly below $-2$; on $Q_3$ and $Q_4$, Huang's real signings already saturate the universal $\HH$-ceiling $-\sqrt{d}$.}
+\label{fig:cgss_elevation}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cgss_elevation}]
+\textbf{(a) Strict $\R$-vs-$\C$ crossing on $K_4[3]$.} Let $B \in \{\pm 1\}^{3 \times 3}$ be any real $\pm 1$ matrix, and let $G = B^T B$. Every diagonal entry of $G$ is $3$, while every off-diagonal entry $g_{pq} = \sum_{t=1}^3 B_{tp} B_{tq}$ is a sum of three $\pm 1$'s and is therefore odd, hence $|g_{12}| \ge 1$. The $2 \times 2$ principal submatrix $\begin{psmallmatrix} 3 & g_{12} \\ g_{12} & 3 \end{psmallmatrix}$ of $G$ has largest eigenvalue $3 + |g_{12}| \ge 4$. By Cauchy interlacing, $\lambda_{\max}(B^T B) \ge 4$, so $\sigma_{\max}(B) \ge 2$. (Our zero-float Python suite also confirms directly across all $2^9 = 512$ matrices $B \in \{\pm 1\}^{3 \times 3}$ that every one satisfies $\lambda_{\max}(B^T B) \ge 4$, with $192$ hitting $4$ exactly.) Since $K_{3,3}$ is an induced subgraph of $K_k[3]$ for all $k \ge 2$, Cauchy interlacing yields $\lambda_{\min}^{\R,\max}(K_k[3]) \le -\min_{B \in \{\pm 1\}^{3 \times 3}} \sigma_{\max}(B) = -2$.
+
+Over $\C$, let $\zeta = e^{i\pi/6} \in \Z[\zeta_{12}]$ so that $\omega_3 = \zeta^4$, $i = \zeta^3$, and $\sqrt{3} = \zeta + \zeta^{-1} = 2\zeta - \zeta^3 \in \Z[\zeta_{12}]$. Define the four Wootters--Fields~\cite{Wootters1989} MUBs $U_r = 3^{-1/2} V_r \in U(3, \C)$ ($r = 0,1,2,3$) by $V_0 = \sqrt{3}\,I_3$ and
+\[
+V_1 = \begin{pmatrix} 1 & 1 & 1 \\ 1 & \omega_3 & \omega_3^2 \\ 1 & \omega_3^2 & \omega_3 \end{pmatrix}, \qquad
+V_2 = \begin{pmatrix} 1 & 1 & 1 \\ \omega_3 & \omega_3^2 & 1 \\ \omega_3 & 1 & \omega_3^2 \end{pmatrix}, \qquad
+V_3 = \begin{pmatrix} 1 & 1 & 1 \\ \omega_3^2 & 1 & \omega_3 \\ \omega_3^2 & \omega_3 & 1 \end{pmatrix}.
+\]
+Direct computation shows $V_r^* V_r = 3 I_3$ and every entry of $V_r^* V_s$ ($1 \le r < s \le 3$) is of the form $\pm(2\omega_3 + 1)\omega_3^t = \pm i\sqrt{3}\,\omega_3^t$ (squared modulus $3$). Hence every block $B_{rs} = \sqrt{3}\,U_r^* U_s = 3^{-1/2} V_r^* V_s$ has ALL entries in $\{\zeta^m : 0 \le m \le 11\} \subset S(\C)$. By Theorem~\ref{thm:mub_equiv}, the resulting Hermitian matrix $A_{12} \in \Z[\zeta_{12}]^{12 \times 12}$ obeys $A_{12}^2 = 2\sqrt{3}\,A_{12} + 9 I_{12}$ and achieves $\lambda_{\min}^{\C,\max}(K_4[3]) = \lambda_{\min}^{\HH,\max}(K_4[3]) = -\sqrt{3} > -2 \ge \lambda_{\min}^{\R,\max}(K_4[3])$.
+
+\textbf{(b) Real obstruction vs.\ Gaussian-unit attainment on $K_5[4]$.} Let $U_0, \dots, U_{k-1} \in O(4)$ form a real $\MUB_{\R}(k, 4)$ family. Left-multiplying all bases by $U_0^T$, we may assume $U_0 = I_4$. Every remaining basis $U_r$ ($r \ge 1$) has entries in $\{\pm 1/2\}$; scaling by $2$ and normalizing the first entry of each column to $+1$ maps every column into the $8$-element set $\{+1\} \times \{\pm 1\}^3$. An elementary parity check (verified constructively in Lean 4.36.0 and Python) shows that among all $70$ four-element subsets of $\{+1\} \times \{\pm 1\}^3$, there exist \emph{exactly two} mutually orthogonal $4$-tuples: the even-parity Hadamard basis $H_+$ (columns with $0$ or $2$ minus signs) and the odd-parity Hadamard basis $H_-$ (columns with $1$ or $3$ minus signs). Hence $\max\MUB_{\R}(4) = 3$ (agreeing with the upper bound $d/2 + 1$ of Boykin et al.~\cite{Boykin2005}), so $\MUB_{\R}(k, 4)$ does not exist for any $k \ge 4$. By Theorem~\ref{thm:mub_equiv} and compactness of $\Omega_{\R}(K_k[4])$, we obtain $\lambda_{\min}^{\R,\max}(K_k[4]) < -2$ strictly for every $k \ge 4$.
+
+Over $\C$, partition the $15$ non-identity two-qubit Pauli matrices into the five commuting triples $\{ZI, IZ, ZZ\}$, $\{XI, IX, XX\}$, $\{YI, IY, YY\}$, $\{XY, YZ, ZX\}$, and $\{XZ, YX, ZY\}$~\cite{Bandyopadhyay2002}. Their joint eigenbases, scaled by $2$, yield the five Gaussian-integer matrices $V_0 = 2 I_4$ and
+\[
+V_1 = \begin{psmallmatrix} 1 & 1 & 1 & 1 \\ 1 & -1 & 1 & -1 \\ 1 & 1 & -1 & -1 \\ 1 & -1 & -1 & 1 \end{psmallmatrix},\;
+V_2 = \begin{psmallmatrix} 1 & 1 & 1 & 1 \\ i & -i & i & -i \\ i & i & -i & -i \\ -1 & 1 & 1 & -1 \end{psmallmatrix},\;
+V_3 = \begin{psmallmatrix} 1 & 1 & 1 & 1 \\ -1 & 1 & 1 & -1 \\ i & -i & i & -i \\ i & i & -i & -i \end{psmallmatrix},\;
+V_4 = \begin{psmallmatrix} 1 & 1 & 1 & 1 \\ -i & i & i & -i \\ 1 & 1 & -1 & -1 \\ i & -i & i & -i \end{psmallmatrix}.
+\]
+Every $V_r$ satisfies $V_r^* V_r = 4 I_4$, and every entry of every cross-Gram matrix $V_r^* V_s$ ($r \neq s$) lies in $\{\pm 2, \pm 2i\}$. Consequently $B_{rs} = 2 U_r^* U_s = \frac{1}{2} V_r^* V_s$ has ALL entries in the four Gaussian units $\{\pm 1, \pm i\}$! Thus $A_{20} = A(K_5[4], \omega_{\MUB}) \in \{0, \pm 1, \pm i\}^{20 \times 20}$ has zero irrational entries, obeys $A_{20}^2 = 6 A_{20} + 16 I_{20}$ (exact spectrum $\{+8^{(4)}, -2^{(16)}\}$), and attains $\lambda_{\min}^{\C,\max}(K_5[4]) = -2$.
+
+\textbf{(c) Prime powers and hypercubes $Q_d$.} For every prime power $q$, Wootters and Fields~\cite{Wootters1989} construct $q+1$ mutually unbiased bases in $\C^q$; Theorem~\ref{thm:mub_equiv} immediately yields $\lambda_{\min}^{\C,\max}(K_k[q]) = -\sqrt{q}$ for every $2 \le k \le q+1$ (Figure~\ref{fig:mub_spectra}(b)). Finally, on the hypercube $Q_d$ ($n = 2^d$, $d$-regular, bipartite with bipartition $V = V_+ \sqcup V_-$), let $D = \diag(\pm 1)$ be $+1$ on $V_+$ and $-1$ on $V_-$. For every $\omega \in \Omega_{\HH}(Q_d)$, $D A(Q_d, \omega) D = -A(Q_d, \omega)$, so $\spec(A(Q_d, \omega))$ is symmetric about $0$ and $\lambda_{\min}(A) = -\lambda_{\max}(A)$. Moreover, $\sum_{m=1}^{2^d} \lambda_m(A)^2 = \RePart\tr(A^2) = 2|E(Q_d)| = d \cdot 2^d$, forcing $\lambda_{\max}(A)^2 \ge d$ and hence $\lambda_{\min}(A(Q_d, \omega)) \le -\sqrt{d}$. Defining $H_1 = \begin{psmallmatrix} 0 & 1 \\ 1 & 0 \end{psmallmatrix}$ and $H_d = \begin{psmallmatrix} H_{d-1} & I \\ I & -H_{d-1} \end{psmallmatrix} \in \Omega_{\R}(Q_d)$~\cite{Huang2019} gives $H_d^2 = d I_{2^d}$ by induction, so $\lambda_{\min}^{\R,\max}(Q_d) = \lambda_{\min}^{\HH,\max}(Q_d) = -\sqrt{d}$. Thus $Q_3$ ($-\sqrt{3} > -2$) and $Q_4$ ($-2$) enter the CGSS regime over $\R$, while for all $d \ge 5$, $-\sqrt{d} < -2$ obstructs crossing even over $\HH$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_mub_certificates_spectra.pdf}
+\caption{\textbf{(a)} Exact two-eigenvalue spectra of the five machine-verified MUB certificates on $K_3[2]$, $K_4[2]$, $K_5[2]$, $K_4[3]$, and $K_5[4]$ (Theorem~\ref{thm:mub_equiv}(c)). \textbf{(b)} Asymptotic elevation $q - \sqrt{q}$ across the infinite prime-power Wootters--Fields family $K_{q+1}[q]$ ($q \in \{2,3,4,5,7,8,9,11,13\}$).}
+\label{fig:mub_spectra}
+\end{figure}
+
+\section{Constructive Lean 4.36.0 and Zero-Float Exact-$\Q$ Verification}\label{sec:verification}
+
+All finite algebraic certificates and combinatorial obstructions in Theorems~\ref{thm:mub_equiv}--\ref{thm:cgss_elevation} are verified through two independent, strictly constructive artifacts:
+\begin{enumerate}
+\item \textbf{Standalone Constructive Lean 4.36.0 (\nolinkurl{QuantumMUBCGSSElevationCore.lean}):} Compiles under \nolinkurl{lean -DwarningAsError=true} using zero Mathlib imports, zero \texttt{sorryAx}, zero \texttt{Classical.choice}, and zero \texttt{Lean.ofReduceBool} (verified via \texttt{\#print axioms} on all seven theorems). Specifically, \texttt{thm1} proves the universal $16$-variable non-commutative quaternionic Hopf--Bloch identity (Lemma~\ref{lem:hopf_bloch}) over integer quaternions $\HH_{\Z}$; \texttt{thm2}--\texttt{thm4} verify Hermitian symmetry, exact $K_k[2]$ support, unit-modulus normalization, complex-subfield membership ($k=3$), and $M_{2k}^2 = 2(k-2) M_{2k} + 4(k-1) I_{2k}$ for $k = 3, 4, 5$ in $\Z[\sqrt{2}] \otimes \HH$; \texttt{thm5} verifies the real $K_{3,3}$ inner-product parity obstruction and the exact count of $2$ normalized real Hadamard bases in $\R^4$; \texttt{thm6} verifies the pairwise Eisenstein $\Z[\omega_3]$ Gram identities for $4$-$\MUB(\C^3)$ and Gaussian $\Z[i]$ Gram identities for $5$-$\MUB(\C^4)$; and \texttt{thm7} verifies Huang's $H_3^2 = 3 I_8$ with exact $Q_3$ edge support alongside the CGSS separation inequalities.
+\item \textbf{Zero-Float Exact Rational Python (\nolinkurl{verify_quantum_mub_cgss_elevation.py}):} Passes an AST self-audit with \texttt{AST\_FLOATS=0} and \texttt{AST\_DIVS=0} (no floating-point literals, calls, or \texttt{/} operators anywhere in the script). Suite~1 performs the exhaustive $128$-class real switching Faddeev--LeVerrier and Sturm audit of $K_3[2]$ ($14$ distinct polynomials; $19$ hitting $-2$, $109$ strictly below $-2$). Suite~2 independently verifies $M_{2k}^2 = 2(k-2) M_{2k} + 4(k-1) I_{2k}$ for $k \in \{2,3,4,5\}$ and minimal division-algebra membership ($\R, \C, \HH, \HH$). Suite~3 verifies all $512$ matrices $B \in \{\pm 1\}^{3 \times 3}$ ($\lambda_{\max}(B^T B) \ge 4$, $192$ equalities), the full $12 \times 12$ $\Z[\zeta_{12}]$ identity $A_{12}^2 = 2\sqrt{3}\,A_{12} + 9 I_{12}$ on $K_4[3]$, $\max\MUB_{\R}(4) = 3$, and the full $20 \times 20$ $\Z[i]$ identity $A_{20}^2 = 6 A_{20} + 16 I_{20}$ on $K_5[4]$. Suite~4 verifies Huang's $H_d^2 = d I_{2^d}$ and exact $Q_d$ edge support for $d = 1, 2, 3, 4, 5$.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Summary of exact maximal least eigenvalues $\lambda_{\min}^{\F,\max}(G)$ across $\F \in \{\R, \C, \HH\}$, CGSS $-2$ crossing status, and machine-verified algebraic certificates.}
+\label{tab:summary}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Graph $G$ & $(n, \text{deg})$ & $\lambda_{\min}^{\mathrm{u}}$ & $\lambda_{\min}^{\R,\max}$ & $\lambda_{\min}^{\C,\max}$ & $\lambda_{\min}^{\HH,\max}$ & Certificate Ring / Status \\
+\midrule
+$K_2[2] = C_4$ & $(4, 2)$ & $-2$ & $-\sqrt{2}$ & $-\sqrt{2}$ & $-\sqrt{2}$ & $\Z[\sqrt{2}]$; Thm~\ref{thm:bloch_dichotomy} \\
+$K_3[2]$ & $(6, 4)$ & $-2$ & $-2$ & $-\sqrt{2}$ & $-\sqrt{2}$ & $\Z[\sqrt{2}, i]$; strict $\R < \C$ \\
+$K_4[2]$ & $(8, 6)$ & $-2$ & $-2$ & $< -\sqrt{2}$ & $-\sqrt{2}$ & $\Z[\sqrt{2}] \otimes \HH$; strict $\C < \HH$ \\
+$K_5[2]$ & $(10, 8)$ & $-2$ & $-2$ & $< -\sqrt{2}$ & $-\sqrt{2}$ & $\Z[\sqrt{2}] \otimes \HH$; strict $\C < \HH$ \\
+$K_6[2]$ & $(12, 10)$ & $-2$ & $-2$ & $< -\sqrt{2}$ & $< -\sqrt{2}$ & Obstructed over $\HH$ ($6 > 5$) \\
+$K_4[3]$ & $(12, 9)$ & $-3$ & $\le -2$ & $-\sqrt{3}$ & $-\sqrt{3}$ & $\Z[\zeta_{12}]$; strict $\R \le -2 < \C$ \\
+$K_5[4]$ & $(20, 16)$ & $-4$ & $< -2$ & $-2$ & $-2$ & $\Z[i]$ ($\{\pm 1, \pm i\}$); strict $\R < -2 = \C$ \\
+$Q_3$ & $(8, 3)$ & $-3$ & $-\sqrt{3}$ & $-\sqrt{3}$ & $-\sqrt{3}$ & $H_3^2 = 3 I_8$; $\R$ crosses $-2$ \\
+$Q_4$ & $(16, 4)$ & $-4$ & $-2$ & $-2$ & $-2$ & $H_4^2 = 4 I_{16}$; $\R$ hits $-2$ \\
+$Q_5$ & $(32, 5)$ & $-5$ & $-\sqrt{5}$ & $-\sqrt{5}$ & $-\sqrt{5}$ & $H_5^2 = 5 I_{32}$; obstructed over $\HH$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Open Problems}
+
+Theorem~\ref{thm:mub_equiv} establishes a direct dictionary between mutually unbiased bases over $\R, \C, \HH$ and spectral extremality of Hermitian gain graphs on complete multipartite blowups. In particular, the longstanding open problem of whether $\MUB_{\C}(4, 6)$ exists is \emph{strictly equivalent} to whether $\lambda_{\min}^{\C,\max}(K_4[6]) = -\sqrt{6}$ or strictly smaller! Two concrete open questions stand out from Theorems~\ref{thm:bloch_dichotomy} and~\ref{thm:cgss_elevation}:
+\begin{enumerate}
+\item \textbf{Exact complex optimum on $K_4[2]$ and $K_5[2]$:} Theorem~\ref{thm:bloch_dichotomy} shows that $-2 \le \lambda_{\min}^{\C,\max}(K_k[2]) < -\sqrt{2}$ for $k \in \{4, 5\}$, whereas $\lambda_{\min}^{\HH,\max}(K_k[2]) = -\sqrt{2}$. Determining the exact algebraic value of $\lambda_{\min}^{\C,\max}(K_4[2])$ (and whether four tetrahedral Bloch lines in $S^2$ are optimal) remains open.
+\item \textbf{Quaternionic MUBs in dimension $a = 3$ and $K_5[3]$:} Over $\C$, at most $3 + 1 = 4$ MUBs exist in $\C^3$, so $\lambda_{\min}^{\C,\max}(K_5[3]) < -\sqrt{3}$ strictly. Does $\HH^3$ admit five mutually unbiased bases (cf.~\cite{Waldron2025}), which by Theorem~\ref{thm:mub_equiv} would yield a new strict $\C < \HH$ separation on $K_5[3]$ strictly above the CGSS $-2$ threshold?
+\end{enumerate}
+
+\section*{Declaration and Data Availability}
+
+This manuscript was prepared by Lluis Eriksson using Google Antigravity autonomous research tooling under the \texttt{AIRR-FOUNDER-1.0} protocol. All mathematical proofs, the standalone Lean 4.36.0 file (\nolinkurl{QuantumMUBCGSSElevationCore.lean}), the zero-float verification script (\nolinkurl{verify_quantum_mub_cgss_elevation.py}), and the exact JSON output (\nolinkurl{f69_exact_verification.json}) are deposited publicly in the AIRR.SCIENCE record \texttt{ARR-2026-19SKHBBRPE8WMSW3} under CC-BY-4.0 (manuscript), CC0-1.0 (data), and MIT (code) licenses.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
