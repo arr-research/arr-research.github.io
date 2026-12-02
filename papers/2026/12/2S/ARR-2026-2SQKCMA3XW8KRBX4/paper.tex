@@ -1,0 +1,504 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\one}{\mathbf{1}}
+\DeclareMathOperator{\SL}{SL}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\nullity}{null}
+\DeclareMathOperator{\snf}{SNF}
+
+\title{\textbf{Universal Half-Dimensional Smith Normal Form Collapse, Symmetric-Sector Bordered Toeplitz Congruence, and Unified Half-Period Linear--Quadratic Laws for All $k$-Path Distance Matrices $D(P_n^k)$}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 2, 2026}
+
+\begin{document}
+\sloppy
+\maketitle
+
+\begin{abstract}
+We completely resolve both Open Problems~OP1 and~OP2 of~\cite{ErikssonF80_2026} for the distance matrix $D(P_n^k)$ of the $k$-th power of the path graph $P_n$ across \emph{all} bandwidths $k \ge 2$ and \emph{all} orders $n \ge 2$ without any $n \ge 2k$ threshold. First, we establish an exact universal $\SL(\Z)$-congruence linking the Cantoni--Butler symmetric sector $D_+(n, k)$ directly to the symmetric restriction $(B_{n-1}^{(k)})_+$ of the $n \times n$ bordered Toeplitz matrix $B_{n-1}^{(k)} := \bigl(\begin{smallmatrix} T_{n-1}^{(k)} & -\one_{n-1} \\ -\one_{n-1}^T & 0 \end{smallmatrix}\bigr)$ in both parities: $-P_{\mathrm{odd}} D_+(2m + 1, k) Q_{\mathrm{odd}} = (B_{2m}^{(k)})_+$ for odd $n = 2m + 1$, and $S_2 S_1 B_{\mathrm{even}}(2m - 1, k) S_1^T S_2^T = (-L_k^{\mathrm{out}} D_+(2m, k) (L_k^{\mathrm{out}})^T) \oplus (1)$ for even $n = 2m$, yielding the parity-free identities $\det_{\mathrm{sym}}(D(P_n^k)) = (-1)^{\lceil n/2 \rceil}\det((B_{n-1}^{(k)})_+)$ and $(-1)^n \det(D(P_n^k)) = \det(B_{n-1}^{(k)})$ (Theorem~\ref{thm:bordered-sym}). Second, via an exact block-unitriangular $\SL(\Z)$-equivalence, we prove that the non-unit Smith Normal Form of \emph{both} sectors collapses from dimension $\lfloor n/2 \rfloor$ or $\lceil n/2 \rceil$ to explicit half-dimensional kernel matrices: $\snf_{\ne 1}(D_-(n, k)) = \snf_{\ne 1}(M_{\mathrm{skew}}(n - 1, k))$ of size $d_- \times d_-$ ($d_- = \lfloor(k - 1 + p)/2\rfloor$, $p := (n - 1) \bmod 2$) and $\snf_{\ne 1}(D_+(n, k)) = \snf_{\ne 1}(M_{\mathrm{sym}}^{\mathrm{uni}}(n - 1, k))$ of size $(d_+ + 1) \times (d_+ + 1)$ ($d_+ = \lfloor(k - p)/2\rfloor$) (Theorem~\ref{thm:snf-collapse}). This immediately yields universal rank bounds, universal half-period SNF periodicity of $D_-(n, k)$, and a complete computer-free closed-form SNF classification of $D_-(n, 4)$ for every $n \ge 2$---exposing an infinite non-cyclic singular family $\snf_{\ne 1}(D_-(12t + 10, 4)) = [t + 1, 0]$ with unbounded invariant-factor growth inside a $2 \times 2$ kernel (Corollary~\ref{cor:k4-snf}). Third, eliminating the non-periodic part of the border kernel reduces $M_{\mathrm{sym}}^{\mathrm{uni}}(N, k)$ to the pure-CRT matrix $\widetilde{M}_{\mathrm{sym}}(N, k)$ satisfying $\det_{\mathrm{sym}}(D(P_n^k)) = (-1)^{\lceil n/2 \rceil}\det(\widetilde{M}_{\mathrm{sym}}(n - 1, k))$ for all $k, n \ge 2$, and proves universal half-period matrix laws for every odd $k \ge 3$ (rank-$1$ corner update yielding exact degree $\le 1$ affine-linearity and the explicit full-matrix slope law $\det(D(P_{n + t L_k}^k)) = \det(D(P_n^k)) - t(-1)^n(k - 1)\det(T_{n - 1}^{(k)})$) and every even $k = 2r \ge 2$ (exact rank-$1$ update for even $n$, exact rank-$2$ update for odd $n$, yielding a unified half-dimensional proof of full-matrix even-$k$ quadraticity for all $n \ge 2$; Theorem~\ref{thm:sym-half-period}, Corollary~\ref{cor:full-quadratic}). All universal CRT, sign-parity, and $k = 4$ Bezout/determinant identities are constructively formalized in standalone Mathlib-free Lean~4.36.0 (\texttt{0 Classical.choice}, \texttt{0 sorryAx}, \texttt{0 Lean.ofReduceBool}, \texttt{-DwarningAsError=true}) and cross-checked across $916$ exact integer assertions in an AST-audited zero-float Python suite.
+\end{abstract}
+
+\noindent\textbf{Keywords:} $k$-path distance matrix; centrosymmetric splitting; Smith Normal Form; bordered Toeplitz congruence; Cauchy--Binet kernel; Chinese Remainder Theorem; Lean~4 formalization.
+
+\section{Introduction and Summary of Results}
+\label{sec:intro}
+
+For integers $k \ge 2$ and $n \ge 2$, the $k$-th power of the path graph $P_n$ on vertex set $\{0, 1, \dots, n - 1\}$ has graph distance matrix $D(P_n^k) \in \Z^{n \times n}$ with exact entries
+\begin{equation}
+\label{eq:dist-def}
+\bigl(D(P_n^k)\bigr)_{i, j} \;=\; \Bigl\lceil \frac{|i - j|}{k} \Bigr\rceil \qquad (0 \le i, j < n).
+\end{equation}
+Distance determinants and Smith Normal Forms (SNF) of structured graphs have a rich algebraic theory originating in the Graham--Pollak tree theorem~\cite{GrahamPollak1971} and Graham--Lov\'asz polynomials~\cite{GrahamLovasz1978}, surveyed in~\cite{AouchicheHansen2014,BrouwerHaemers2012}, with unimodular equivalence studied in~\cite{HouWoo2008}. Because $D(P_n^k)$ is symmetric and centrosymmetric ($J_n D(P_n^k) J_n = D(P_n^k)$, where throughout this paper $J_r \in \Z^{r \times r}$ denotes strictly the \emph{reversal matrix} $(J_r)_{i, j} := \delta_{i + j, r - 1}$, never the all-ones matrix), the Cantoni--Butler decomposition~\cite{CantoniButler1976} splits $D(P_n^k)$ over $\Q$ into its symmetric sector $D_+(n, k) \in \Z^{\lceil n/2 \rceil \times \lceil n/2 \rceil}$ and skew-symmetric sector $D_-(n, k) \in \Z^{\lfloor n/2 \rfloor \times \lfloor n/2 \rfloor}$, defined explicitly with $m := \lfloor n/2 \rfloor$ by
+\begin{equation}
+\label{eq:D-minus-def}
+\bigl(D_-(n, k)\bigr)_{i, j} := \Bigl\lceil\frac{|i - j|}{k}\Bigr\rceil - \Bigl\lceil\frac{n - 1 - i - j}{k}\Bigr\rceil \qquad (0 \le i, j < m),
+\end{equation}
+and for the symmetric sector by
+\begin{equation}
+\label{eq:D-plus-def}
+\bigl(D_+(2m, k)\bigr)_{i, j} := \Bigl\lceil\frac{|i - j|}{k}\Bigr\rceil + \Bigl\lceil\frac{2m - 1 - i - j}{k}\Bigr\rceil \qquad (0 \le i, j < m),
+\end{equation}
+while for odd $n = 2m + 1$, $D_+(2m + 1, k) \in \Z^{(m + 1) \times (m + 1)}$ is the representation of $D(P_{2m+1}^k)$ in the integer basis $\{e_0 + e_{2m}, \dots, e_{m-1} + e_{m+1}, e_m\}$ of $\mathrm{Sym}(\R^{2m+1})$:
+\begin{equation}
+\label{eq:D-plus-odd-def}
+\bigl(D_+(2m + 1, k)\bigr)_{i, j} :=
+\begin{cases}
+\lceil |i - j|/k \rceil + \lceil (2m - i - j)/k \rceil & (0 \le i, j < m), \\
+\lceil (m - i)/k \rceil & (0 \le i < m,\; j = m), \\
+2\lceil (m - j)/k \rceil & (i = m,\; 0 \le j < m), \\
+0 & (i = j = m).
+\end{cases}
+\end{equation}
+Write $\det_{\mathrm{sym}}(D(P_n^k)) := \det(D_+(n, k))$ and $\det_{\mathrm{skew}}(D(P_n^k)) := \det(D_-(n, k))$, so $\det(D(P_n^k)) = \det_{\mathrm{sym}}(D(P_n^k))\det_{\mathrm{skew}}(D(P_n^k))$ identically. Throughout, we set $h := k - 1$, $P_k := k(k - 1)$, $L_k := 2k(k - 1)$, $N := n - 1 \ge 1$, and $p := N \bmod 2 \in \{0, 1\}$.
+
+In~\cite{ErikssonF78_2026,ErikssonF79_2026,ErikssonF80_2026}, the skew sector $D_-(n, k)$ was linked via lag-$k$ differencing to the symmetric banded Toeplitz matrix $T_N^{(k)} \in \Z^{N \times N}$ with entries
+\begin{equation}
+\label{eq:T-def}
+\bigl(T_N^{(k)}\bigr)_{i, j} := 2\delta_{i, j} + \mathbf{1}_{0 < |i - j| \le h} = \delta_{i, j} + \mathbf{1}_{|i - j| \le h} \qquad (0 \le i, j < N),
+\end{equation}
+and reduced via a centrosymmetric factorization $T_N^{(k)} = U_N L_N$ to a $d_- \times d_-$ kernel matrix $M_{\mathrm{skew}}(N, k)$ ($d_- := \lfloor(h + p)/2\rfloor$), resolving half-period sign laws for $D_-(n, k)$. That work left open two major structural problems~\cite[Section~7]{ErikssonF80_2026}:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{OP1 (Symmetric-Sector Kernel Reduction):} Does the symmetric sector $D_+(n, k)$ admit an analogous half-dimensional Toeplitz-kernel reduction explaining its half-period linear and quadratic laws for all $k \ge 2$ and $n \ge 2$?
+  \item \textbf{OP2 (Half-Dimensional SNF Collapse):} Does the $\SL_m(\Z)$ reduction of $(T_N^{(k)})_-$ preserve the entire Smith Normal Form of $D_-(n, k)$ (and $D_+(n, k)$), collapsing invariant factors to dimension $\approx k/2$ and yielding a closed-form analytic SNF classification of $D_-(n, 4)$?
+\end{itemize}
+
+This paper resolves \emph{both} OP1 and OP2 completely and self-containedly across all $k \ge 2$ and $n \ge 2$:
+\begin{enumerate}[label=(\roman*),leftmargin=*]
+  \item \textbf{Universal Bordered Symmetric-Toeplitz Congruence (Theorem~\ref{thm:bordered-sym}):} Explicit unitriangular $\SL(\Z)$-congruences identify $D_+(n, k)$ (padded by $(1)$ for even $n$) directly with the symmetric sector $(B_{n-1}^{(k)})_+$ of the bordered Toeplitz matrix $B_N^{(k)} := \bigl(\begin{smallmatrix} T_N^{(k)} & -\one_N \\ -\one_N^T & 0 \end{smallmatrix}\bigr)$, giving $\det_{\mathrm{sym}}(D(P_n^k)) = (-1)^{\lceil n/2 \rceil}\det((B_{n-1}^{(k)})_+)$ and $(-1)^n \det(D(P_n^k)) = \det(B_{n-1}^{(k)})$ for all $k, n \ge 2$.
+  \item \textbf{Universal Half-Dimensional SNF Collapse of Both Sectors (Theorem~\ref{thm:snf-collapse} \& Corollary~\ref{cor:k4-snf}):} An exact block-unitriangular $\SL(\Z)$ equivalence proves $\snf_{\ne 1}(D_-(n, k)) = \snf_{\ne 1}(M_{\mathrm{skew}}(n - 1, k))$ ($d_- \times d_-$) and $\snf_{\ne 1}(D_+(n, k)) = \snf_{\ne 1}(M_{\mathrm{sym}}^{\mathrm{uni}}(n - 1, k))$ ($(d_+ + 1) \times (d_+ + 1)$) for all $k, n \ge 2$, yielding universal invariant-factor bounds, universal half-period SNF periodicity of $D_-$, and a complete computer-free closed-form SNF classification of $D_-(n, 4)$ for every $n \ge 2$.
+  \item \textbf{Unified Half-Period Symmetric Matrix, Linear, and Quadratic Laws (Theorem~\ref{thm:sym-half-period} \& Corollary~\ref{cor:full-quadratic}):} Eliminating the non-periodic part of the border kernel via a single column operation produces the pure-CRT matrix $\widetilde{M}_{\mathrm{sym}}(N, k)$ with $\det_{\mathrm{sym}}(D(P_n^k)) = (-1)^{\lceil n/2 \rceil}\det(\widetilde{M}_{\mathrm{sym}}(n - 1, k))$, proving exact degree $\le 1$ affine-linearity (with exact slope $-(-1)^{\lceil n/2 \rceil}(k - 1)\det((T_{n-1}^{(k)})_+)$) for all odd $k \ge 3$, exact degree $\le 1$ affine-linearity (rank-$1$ update) for even $k$ and even $n$, and exact degree $\le 2$ quadraticity (rank-$2$ update) for even $k$ and odd $n$---giving a completely new, half-dimensional proof of full-matrix even-$k$ quadraticity~\cite{ErikssonF78_2026} for all $n \ge 2$.
+\end{enumerate}
+
+\section{Universal Bordered Symmetric-Toeplitz Congruence}
+\label{sec:bordered}
+
+For any integer $r \ge 1$ and $k \ge 2$, define the upper-unitriangular lag-$k$ differencing matrix $L_k^{\mathrm{out}} \in \SL_r(\Z)$ by
+\begin{equation}
+\label{eq:Lout-def}
+\bigl(L_k^{\mathrm{out}}\bigr)_{i, j} := \delta_{i, j} - \mathbf{1}_{i + k < r}\,\delta_{j, i + k} \qquad (0 \le i, j < r).
+\end{equation}
+For any centrosymmetric matrix $M \in \Z^{R \times C}$ ($J_R M J_C = M$), let $m_R := \lceil R/2 \rceil$, $m_C := \lceil C/2 \rceil$, and let $M_+ \in \Z^{m_R \times m_C}$ denote its matrix representation in the integer symmetric bases $\{e_j + e_{C - 1 - j}\}_{0 \le j < \lfloor C/2 \rfloor}$ (plus $e_{(C-1)/2}$ if $C$ is odd) and $\{e_i + e_{R - 1 - i}\}_{0 \le i < \lfloor R/2 \rfloor}$ (plus $e_{(R-1)/2}$ if $R$ is odd):
+\begin{equation}
+\label{eq:sym-proj-def}
+(M_+)_{i, j} :=
+\begin{cases}
+M_{i, j} + M_{i, C - 1 - j} & (0 \le j < \lfloor C/2 \rfloor), \\
+M_{i, j} & (C \text{ odd},\; j = (C - 1)/2).
+\end{cases}
+\end{equation}
+Define the $(N + 1) \times (N + 1)$ bordered Toeplitz matrix $B_N^{(k)}$ and its symmetric restriction $(B_N^{(k)})_+ \in \Z^{(m_+ + 1) \times (m_+ + 1)}$ ($m_+ := \lceil N/2 \rceil = \lfloor n/2 \rfloor$) by
+\begin{equation}
+\label{eq:B-def}
+B_N^{(k)} := \begin{pmatrix} T_N^{(k)} & -\one_N \\ -\one_N^T & 0 \end{pmatrix},
+\qquad
+\bigl(B_N^{(k)}\bigr)_+ := \begin{pmatrix} (T_N^{(k)})_+ & -\one_{m_+} \\ -w_N^T & 0 \end{pmatrix},
+\end{equation}
+where $w_N := 2\one_{m_+} \in \Z^{m_+}$ if $N$ is even, and $w_N := (2, \dots, 2, 1)^T \in \Z^{m_+}$ if $N$ is odd (recording the action of $\one_N^T$ on the symmetric basis). For odd $N = 2m - 1$, row $m - 1$ of $(T_N^{(k)})_+$ is strictly even because $(T_N^{(k)})_{m - 1, j} = (T_N^{(k)})_{m - 1, 2m - 2 - j}$ for $j < m - 1$ and $(T_N^{(k)})_{m - 1, m - 1} = 2$; hence $\widetilde{T}_{N, +}^{(k)} := \mathrm{diag}(I_{m - 1}, \tfrac{1}{2})(T_N^{(k)})_+ \in \Z^{m \times m}$ is symmetric integer, and we define the symmetric integer bordered matrix
+\begin{equation}
+\label{eq:Beven-def}
+B_{\mathrm{even}}(2m - 1, k) := \begin{pmatrix} \widetilde{T}_{2m - 1, +}^{(k)} & -w_{2m - 1} \\ -w_{2m - 1}^T & 0 \end{pmatrix} \in \Z^{(m + 1) \times (m + 1)}.
+\end{equation}
+Note that multiplying row $m - 1$ of $B_{\mathrm{even}}(2m - 1, k)$ by $2$ and dividing column $m$ by $2$ yields $(B_{2m-1}^{(k)})_+$, so $\det(B_{\mathrm{even}}(2m - 1, k)) = \det((B_{2m - 1}^{(k)})_+)$.
+
+\begin{theorem}[Universal Exact Bordered Symmetric-Toeplitz Congruence for All $k \ge 2, n \ge 2$]
+\label{thm:bordered-sym}
+Let $k \ge 2$, $n \ge 2$, $N := n - 1$, and $m := \lfloor n/2 \rfloor$.
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item \textbf{Odd $n = 2m + 1$ ($N = 2m$):} Define unitriangular matrices $P_{\mathrm{odd}}, Q_{\mathrm{odd}} \in \SL_{m + 1}(\Z)$ by
+  \[
+  (P_{\mathrm{odd}})_{i, j} := \delta_{i, j} - \mathbf{1}_{i < m - k}\delta_{j, i + k} - \mathbf{1}_{m - k \le i < m}\delta_{j, m},
+  \qquad
+  (Q_{\mathrm{odd}})_{i, j} := \delta_{i, j} - \mathbf{1}_{j < m - k}\delta_{i, j + k} - 2\cdot\mathbf{1}_{m - k \le j < m}\delta_{i, m}.
+  \]
+  Then, entry-by-entry across all $k \ge 2$ and $m \ge 1$,
+  \begin{equation}
+  \label{eq:odd-bordered-cong}
+  -P_{\mathrm{odd}}\, D_+(2m + 1, k)\, Q_{\mathrm{odd}} \;=\; \bigl(B_{2m}^{(k)}\bigr)_+ \;=\; \begin{pmatrix} (T_{2m}^{(k)})_+ & -\one_m \\ -2\one_m^T & 0 \end{pmatrix}.
+  \end{equation}
+  \item \textbf{Even $n = 2m$ ($N = 2m - 1$):} Define unitriangular matrices $S_1, S_2 \in \SL_{m + 1}(\Z)$ by $(S_1)_{i, j} := \delta_{i, j} + \mathbf{1}_{\max(0, m - k) \le i < m}\delta_{j, m}$ and $(S_2)_{i, j} := \delta_{i, j} - \delta_{i, m}\delta_{j, m - 1}$. Then, entry-by-entry across all $k \ge 2$ and $m \ge 1$,
+  \begin{equation}
+  \label{eq:even-bordered-cong}
+  S_2 S_1\, B_{\mathrm{even}}(2m - 1, k)\, S_1^T S_2^T \;=\; \Bigl(-L_k^{\mathrm{out}}\, D_+(2m, k)\, (L_k^{\mathrm{out}})^T\Bigr) \oplus (1).
+  \end{equation}
+  \item \textbf{Unified Determinant and Nullity Identities:} For \emph{every} $k \ge 2$ and \emph{every} $n \ge 2$,
+  \begin{equation}
+  \label{eq:unified-det-B}
+  \det_{\mathrm{sym}}\bigl(D(P_n^k)\bigr) \;=\; (-1)^{\lceil n/2 \rceil}\det\bigl((B_{n-1}^{(k)})_+\bigr),
+  \qquad
+  (-1)^n \det\bigl(D(P_n^k)\bigr) \;=\; \det\bigl(B_{n-1}^{(k)}\bigr),
+  \end{equation}
+  and $\nullity(D_+(n, k)) = \nullity((B_{n-1}^{(k)})_+)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Define $f(x) := \lceil |x|/k \rceil$ for $x \in \Z$, which satisfies the universal two-sided lag-$k$ difference identity
+\begin{equation}
+\label{eq:f-lag-id}
+f(x) - f(x - k) - f(x + k) + f(x) \;=\; -\bigl(2\delta_{x, 0} + \mathbf{1}_{0 < |x| \le k - 1}\bigr)
+\quad\text{and}\quad
+f(x) - f(x - k) = \begin{cases} 1 & (x \ge k), \\ \mathbf{1}_{x > 0} & (0 \le x < k), \\ -1 & (x \le 0). \end{cases}
+\end{equation}
+More generally, for any integers $a, b \in \Z$, the second difference $\Delta_{a, b} := f(a - b) - f(a + k - b) - f(a - b - k) + f(a - b)$ equals $-(2\delta_{a, b} + \mathbf{1}_{0 < |a - b| \le k - 1})$ identically, and $f(x) = 1$ for $1 \le |x| \le k$, $f(0) = 0$.
+
+\textbf{(a) Odd $n = 2m + 1$:} Let $E := P_{\mathrm{odd}} D_+(2m + 1, k) Q_{\mathrm{odd}}$. For $0 \le i < m$:
+\begin{itemize}[leftmargin=*]
+  \item \emph{Border entries ($j = m$ or $i = m$):} Because $D_+(2m+1, k)_{m, m} = 0$ and $(Q_{\mathrm{odd}})_{*, m} = e_m$, we have $E_{i, m} = f(m - i) - \mathbf{1}_{i < m - k}f(m - i - k) = 1$ (by \eqref{eq:f-lag-id} since $m - i \ge k$ when $i < m - k$, and $1 \le m - i \le k$ when $m - k \le i < m$). Similarly $E_{m, j} = 2 f(m - j) - \mathbf{1}_{j < m - k}\cdot 2f(m - j - k) = 2$ for all $0 \le j < m$, and $E_{m, m} = 0$. Thus $-E_{i, m} = -1$, $-E_{m, j} = -2$, $-E_{m, m} = 0$.
+  \item \emph{Interior entries ($0 \le i, j < m$):} Notice that extending row $i$ to the reflected function $g_j(x) := f(x - j) + f(2m - x - j)$ satisfies $g_j(m) = 2f(m - j) = (D_+)_{m, j}$, and symmetrically in $j$ (where column $m$ carries coefficient $1$ so multiplying by $2$ reproduces $2f(m - i)$). Write $\alpha(i) := \min(i + k, m)$ and $\beta(j) := \min(j + k, m)$. Then
+  \begin{align*}
+  E_{i, j} &= \bigl[f(i - j) + f(2m - i - j)\bigr] - \bigl[f(\alpha(i) - j) + f(2m - \alpha(i) - j)\bigr] \\
+           &\quad - \bigl[f(i - \beta(j)) + f(2m - i - \beta(j))\bigr] + \bigl[f(\alpha(i) - \beta(j)) + f(2m - \alpha(i) - \beta(j))\bigr].
+  \end{align*}
+  We verify $-E_{i, j} = (T_{2m}^{(k)})_{i, j} + (T_{2m}^{(k)})_{i, 2m - 1 - j}$ in all three regimes:
+  \begin{enumerate}[label=\arabic*.,leftmargin=*]
+    \item $i, j < m - k$: $\alpha(i) = i + k$, $\beta(j) = j + k$, so $E_{i, j} = [f(i-j) - f(i+k-j) - f(i-j-k) + f(i-j)] + [f(2m-i-j) - f(2m-i-j-k) - f(2m-i-j-k) + f(2m-i-j-2k)]$. The first bracket equals $-(T_{2m}^{(k)})_{i, j}$ by \eqref{eq:f-lag-id}; in the second bracket, $2m - i - j - 2k \ge 2$ implies $f(2m-i-j) - f(2m-i-j-k) = 1 = f(2m-i-j-k) - f(2m-i-j-2k)$, so it vanishes, matching $(T_{2m}^{(k)})_{i, 2m - 1 - j} = 0$ (as $2m - 1 - j - i \ge 2k + 1 > h$).
+    \item $i < m - k \le j < m$ (and symmetrically $j < m - k \le i < m$): $\alpha(i) = i + k$, $\beta(j) = m$, so $E_{i, j} = [f(j - i) - f(j - i - k)] + [f(2m - i - j) - f(2m - i - j - k)] - 2[f(m - i) - f(m - i - k)] = [f(j - i) - f(j - i - k) - 1] + [f(2m - i - j) - f(2m - i - j - k) - 1]$. Since $j - i \ge 1$ and $2m - i - j \ge k + 1$, the second bracket is $0$ (matching $|2m - 1 - j - i| = 2m - 1 - i - j \ge k > h$), while the first bracket is $-\mathbf{1}_{j - i \le k - 1} = -(T_{2m}^{(k)})_{i, j}$ by \eqref{eq:f-lag-id}!
+    \item $m - k \le i, j < m$: $\alpha(i) = \beta(j) = m$, so $1 \le m - i, m - j \le k$ implies $f(m - i) = f(m - j) = 1$ and $f(0) = 0$. Hence $E_{i, j} = f(i - j) + f(2m - i - j) - 4$. Since $0 \le |i - j| \le k - 1$, $f(i - j) = 1 - \delta_{i, j}$; and since $2 \le 2m - i - j \le 2k$, $f(2m - i - j) = 1 + \mathbf{1}_{2m - i - j > k} = 2 - \mathbf{1}_{2m - 1 - i - j \le k - 1}$. Thus $-E_{i, j} = 4 - (1 - \delta_{i, j}) - (2 - \mathbf{1}_{2m - 1 - i - j \le k - 1}) = (1 + \delta_{i, j}) + \mathbf{1}_{|2m - 1 - j - i| \le k - 1} = (T_{2m}^{(k)})_{i, j} + (T_{2m}^{(k)})_{i, 2m - 1 - j}$!
+  \end{enumerate}
+\end{itemize}
+This proves \eqref{eq:odd-bordered-cong} entry-by-entry.
+
+\textbf{(b) Even $n = 2m$:} Write $E_0 := L_k^{\mathrm{out}} D_+(2m, k) (L_k^{\mathrm{out}})^T \in \Z^{m \times m}$ and $B_1 := S_1 B_{\mathrm{even}}(2m - 1, k) S_1^T$. By definition of $S_1$, for $0 \le i, j < m$ we have $(B_1)_{i, j} = (\widetilde{T}_{2m-1, +}^{(k)})_{i, j} - \mathbf{1}_{i \ge m - k} w_j - \mathbf{1}_{j \ge m - k} w_i$, where $w = (2, \dots, 2, 1)^T$, $(B_1)_{i, m} = (B_1)_{m, i} = -w_i$, and $(B_1)_{m, m} = 0$. We check $(B_1)_{i, j} = -(E_0)_{i, j}$ for all $0 \le i, j < m$ in the same three regimes (with $N = 2m - 1$, so $2m - 1 - i - j$ replaces $2m - i - j$):
+\begin{enumerate}[label=\arabic*.,leftmargin=*]
+  \item $i, j < m - k$: $(B_1)_{i, j} = (T_{2m-1}^{(k)})_{i, j} + (T_{2m-1}^{(k)})_{i, 2m - 2 - j}$, and $2m - 2 - i - j \ge 2k > h$ gives $(T_{2m-1}^{(k)})_{i, 2m - 2 - j} = 0$. Meanwhile $(E_0)_{i, j}$ applies the lag-$k$ second difference to $f(i - j) + f(2m - 1 - i - j)$, whose second term vanishes since $2m - 1 - i - j - 2k \ge 1$, giving $-(E_0)_{i, j} = (T_{2m-1}^{(k)})_{i, j} = (B_1)_{i, j}$.
+  \item $i < m - k \le j < m$: $(E_0)_{i, j} = [f(j - i) - f(j - i - k)] + [f(2m - 1 - i - j) - f(2m - 1 - i - j - k)]$. Since $2m - 1 - i - j \ge k$, the second bracket equals $+1$, while the first equals $1 - \mathbf{1}_{j - i \le k - 1}$ by \eqref{eq:f-lag-id}. Hence $-(E_0)_{i, j} = -2 + \mathbf{1}_{j - i \le k - 1}$ for $j < m - 1$ (matching $(B_1)_{i, j} = (T_{2m-1}^{(k)})_{i, j} + 0 - 2$, since $2m - 2 - i - j \ge k > h$); and for $j = m - 1$, $(T_{2m-1}^{(k)})_{i, m - 1} = \mathbf{1}_{m - 1 - i \le k - 1}$ while $w_i = 2$, so $(B_1)_{i, m - 1} = \mathbf{1}_{m - 1 - i \le k - 1} - 2 = -(E_0)_{i, m - 1}$!
+  \item $m - k \le i, j < m$: $(E_0)_{i, j} = f(i - j) + f(2m - 1 - i - j)$ with $0 \le |i - j| \le k - 1$ and $1 \le 2m - 1 - i - j \le 2k - 1$. Thus $f(i - j) = 1 - \delta_{i, j}$ and $f(2m - 1 - i - j) = 2 - \mathbf{1}_{2m - 1 - i - j \le k}$. For $i, j < m - 1$ ($w_i = w_j = 2$): $(B_1)_{i, j} = (1 + \delta_{i, j}) + \mathbf{1}_{2m - 2 - i - j \le k - 1} - 4 = -(1 - \delta_{i, j}) - (2 - \mathbf{1}_{2m - 1 - i - j \le k}) = -(E_0)_{i, j}$. For $i < m - 1, j = m - 1$ ($w_i = 2, w_{m-1} = 1$): $(\widetilde{T}_{2m-1,+}^{(k)})_{i, m-1} = (T_{2m-1}^{(k)})_{i, m-1} = 1$, so $(B_1)_{i, m-1} = 1 - 2 - 1 = -2 = -(1 + 1) = -(E_0)_{i, m-1}$. For $i = j = m - 1$: $(\widetilde{T}_{2m-1,+}^{(k)})_{m-1, m-1} = 1$, so $(B_1)_{m-1, m-1} = 1 - 1 - 1 = -1 = -(0 + 1) = -(E_0)_{m-1, m-1}$!
+\end{enumerate}
+Finally, for every $0 \le j < m$, $(B_1)_{m - 1, j} = -(E_0)_{m - 1, j} = -w_j = (B_1)_{m, j}$ (since $(E_0)_{m - 1, j} = 2$ for $j < m - 1$ and $1$ for $j = m - 1$), while $(B_1)_{m - 1, m} = -w_{m - 1} = -1$ and $(B_1)_{m, m} = 0$. Therefore subtracting row $m - 1$ from row $m$ and column $m - 1$ from column $m$ via $S_2$ zeros out $(B_2)_{m, j} = (B_2)_{j, m} = 0$ for all $0 \le j < m$ and produces $(B_2)_{m, m} = 0 - 2(-1) + (-1) = +1$, establishing \eqref{eq:even-bordered-cong} entry-by-entry!
+
+\textbf{(c)} Taking determinants and nullities of \eqref{eq:odd-bordered-cong} (size $m + 1 = \lceil n/2 \rceil$) and \eqref{eq:even-bordered-cong} (where $-E_0$ has size $m = \lceil n/2 \rceil$ and $\det B_{\mathrm{even}} = \det((B_{n-1}^{(k)})_+)$) immediately gives $\det_{\mathrm{sym}}(D(P_n^k)) = (-1)^{\lceil n/2 \rceil}\det((B_{n-1}^{(k)})_+)$ and $\nullity(D_+(n, k)) = \nullity((B_{n-1}^{(k)})_+)$. Because $\one_N$ is purely symmetric, $B_N^{(k)}$ splits orthogonally into $(B_N^{(k)})_+$ and $(B_N^{(k)})_- = (T_N^{(k)})_-$. Multiplying by the universal skew congruence $\det_{\mathrm{skew}}(D(P_n^k)) = (-1)^{\lfloor n/2 \rfloor}\det((T_{n-1}^{(k)})_-)$~\cite[Theorem~2.1]{ErikssonF80_2026} yields $(-1)^n \det(D(P_n^k)) = \det((B_{n-1}^{(k)})_+)\det((T_{n-1}^{(k)})_-) = \det(B_{n-1}^{(k)})$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig1_bordered_congruence_and_snf_collapse.pdf}
+  \caption{(a) Exact entrywise $\SL_9(\Z)$ congruence $-P_{\mathrm{odd}} D_+(17, 5) Q_{\mathrm{odd}} = (B_{16}^{(5)})_+$ (Theorem~\ref{thm:bordered-sym}(a)). (b) Universal half-dimensional SNF collapse bounds $d_-^{\max} = \lfloor k/2 \rfloor$ and $d_+^{\max} + 1 = \lfloor k/2 \rfloor + 1$ compared with observed maximum non-unit invariant factor counts across $2 \le n \le 31$ (Theorem~\ref{thm:snf-collapse}).}
+  \label{fig:bordered-snf}
+\end{figure}
+
+\section{Universal Half-Dimensional Smith Normal Form Collapse}
+\label{sec:snf-collapse}
+
+For an integer matrix $X \in \Z^{r \times r}$, let $\snf_{\ne 1}(X)$ denote the sorted tuple of non-unit invariant factors (entries strictly greater than $1$ or equal to $0$) in its Smith Normal Form. Recall the centrosymmetric rectangular factorization $T_N^{(k)} = U_N L_N$ ($U_N \in \Z^{N \times (N + h)}$, $L_N \in \Z^{(N + h) \times N}$)~\cite[Theorem~3.1]{ErikssonF80_2026}:
+\begin{equation}
+\label{eq:UL-def}
+(U_N)_{i, r} := \delta_{r, i} + \delta_{r, i + h},
+\qquad
+(L_N)_{r, j} := \mathbf{1}_{0 \le r - j \le h}
+\qquad (0 \le i, j < N,\; 0 \le r < N + h).
+\end{equation}
+Because $J_N U_N J_{N + h} = U_N$ and $J_{N + h} L_N J_N = L_N$, this factorization restricts identically to both the skew-symmetric subspace $(T_N^{(k)})_- = (U_N)_-(L_N)_-$ and the symmetric subspace $(T_N^{(k)})_+ = (U_N)_+(L_N)_+$.
+
+For the skew sector, let $m_- := \lfloor N/2 \rfloor$, $d_- := \lfloor(h + p)/2\rfloor$, and recall from~\cite[Theorem~3.1]{ErikssonF80_2026} the $d_- \times d_-$ kernel matrix $M_{\mathrm{skew}}(N, k)$ with entries
+\begin{equation}
+\label{eq:Mskew-def}
+\bigl(M_{\mathrm{skew}}(N, k)\bigr)_{a, b} := \delta_{a, b} + \sum_{s = 0}^{m_- - 1} \phi_a^-(s)\psi_b^-(s) \qquad (0 \le a, b < d_-),
+\end{equation}
+where $\phi_a^-(s) := \delta_{s \bmod k,\, a + 1 - p} - \delta_{s \bmod k,\, k - 1 - a}$ and $\psi_b^-(s) := (-1)^{\lfloor s/h \rfloor}(\delta_{s \bmod h,\, h - 1 - b} - \mathbf{1}_{b \ge p}\delta_{s \bmod h,\, b - p})$.
+
+For the symmetric sector, set $m_+ := \lceil N/2 \rceil$ and $d_+ := \lceil(N + h)/2\rceil - m_+ = \lfloor(k - p)/2\rfloor$. Define the explicit periodic/antiperiodic integer kernels for $s \ge 0$, $0 \le a, b < d_+$:
+\begin{align}
+\phi_a^+(s) &:= \begin{cases}
+2\delta_{s \bmod k,\, 0} - \delta_{s \bmod k,\, a + 1} - \delta_{s \bmod k,\, k - 1 - a} & (p = 0), \\
+\delta_{s \bmod k,\, 0} + \delta_{s \bmod k,\, 1} - \delta_{s \bmod k,\, a + 2} - \delta_{s \bmod k,\, k - 1 - a} & (p = 1),
+\end{cases} \label{eq:phi-plus-def}\\
+\psi_b^+(s) &:= (-1)^{\lfloor s/h \rfloor}\cdot
+\begin{cases}
+\delta_{s \bmod h,\, b} + \mathbf{1}_{2b < h - 1}\,\delta_{s \bmod h,\, h - 1 - b} & (p = 0), \\
+\delta_{s \bmod h,\, b + 1} + \mathbf{1}_{2b + 1 < h - 1}\,\delta_{s \bmod h,\, h - 1 - b} & (p = 1),
+\end{cases} \label{eq:psi-plus-def}\\
+v_w(s) &:= \delta_{s \bmod k,\, 0} + p\,\delta_{s \bmod k,\, 1},
+\qquad
+u_w(s) := \begin{cases}
+\tfrac{1}{2}\bigl(1 + (-1)^{\lfloor s/h \rfloor}\bigr) & (p = 0), \\
+1 + (-1)^{\lfloor s/h \rfloor}(1 - \delta_{s \bmod h,\, 0}) & (p = 1).
+\end{cases} \label{eq:vw-uw-def}
+\end{align}
+Note that $u_w(s) \in \{0, 1\}$ for $p = 0$ and $u_w(s) \in \{0, 1, 2\}$ for $p = 1$ (always integer!). Define the $(d_+ + 1) \times (d_+ + 1)$ unimodular symmetric kernel matrix $M_{\mathrm{sym}}^{\mathrm{uni}}(N, k)$ by
+\begin{equation}
+\label{eq:Msym-uni-def}
+M_{\mathrm{sym}}^{\mathrm{uni}}(N, k) :=
+\begin{pmatrix}
+\bigl(\delta_{a, b} + \sum_{s = 0}^{m_+ - 1}\phi_a^+(s)\psi_b^+(s)\bigr)_{0 \le a, b < d_+} & \bigl(\sum_{s = 0}^{m_+ - 1}\phi_a^+(s)u_w(s)\bigr)_{0 \le a < d_+} \\[6pt]
+\bigl(-(2 - p)\sum_{s = 0}^{m_+ - 1}v_w(s)\psi_b^+(s)\bigr)_{0 \le b < d_+} & -(2 - p)\sum_{s = 0}^{m_+ - 1}v_w(s)u_w(s)
+\end{pmatrix}.
+\end{equation}
+
+\begin{lemma}[Block-Unitriangular SNF Collapse]
+\label{lem:block-snf}
+Let $A \in \Z^{m \times d}$, $B \in \Z^{d \times m}$, and $u, v \in \Z^m$ be arbitrary integer matrices and vectors. Then:
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item $(I_m + AB) \oplus I_d \sim_{\SL_{m + d}(\Z)} I_m \oplus (I_d + BA)$, hence $\snf_{\ne 1}(I_m + AB) = \snf_{\ne 1}(I_d + BA)$.
+  \item $\bigl(\begin{smallmatrix} I_m + AB & -u \\ -v^T & 0 \end{smallmatrix}\bigr) \oplus I_d \sim_{\SL_{m + d + 1}(\Z)} I_m \oplus \bigl(\begin{smallmatrix} I_d + BA & Bu \\ -v^T A & -v^T u \end{smallmatrix}\bigr)$, hence their non-unit Smith Normal Forms are identical.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (b), consider the $(m + d + 1) \times (m + d + 1)$ integer matrix $W := \left(\begin{smallmatrix} I_m & -A & -u \\ B & I_d & 0 \\ -v^T & 0 & 0 \end{smallmatrix}\right)$. Left- and right-multiplying $W$ by block-unitriangular matrices in $\SL_{m + d + 1}(\Z)$ yields on one hand
+\[
+\begin{pmatrix} I_m & A & 0 \\ 0 & I_d & 0 \\ 0 & 0 & 1 \end{pmatrix} W \begin{pmatrix} I_m & 0 & 0 \\ -B & I_d & 0 \\ 0 & 0 & 1 \end{pmatrix}
+= \begin{pmatrix} I_m + AB & 0 & -u \\ 0 & I_d & 0 \\ -v^T & 0 & 0 \end{pmatrix},
+\]
+which is permutation-equivalent (preserving SNF) to $\bigl(\begin{smallmatrix} I_m + AB & -u \\ -v^T & 0 \end{smallmatrix}\bigr) \oplus I_d$; and on the other hand
+\[
+\begin{pmatrix} I_m & 0 & 0 \\ -B & I_d & 0 \\ v^T & 0 & 1 \end{pmatrix} W \begin{pmatrix} I_m & A & u \\ 0 & I_d & 0 \\ 0 & 0 & 1 \end{pmatrix}
+= \begin{pmatrix} I_m & 0 & 0 \\ 0 & I_d + BA & Bu \\ 0 & -v^T A & -v^T u \end{pmatrix}
+= I_m \oplus \begin{pmatrix} I_d + BA & Bu \\ -v^T A & -v^T u \end{pmatrix}.
+\]
+Setting the last row and column empty (deleting row/col $m + d + 1$) gives (a) identically.
+\end{proof}
+
+\begin{theorem}[Universal Half-Dimensional SNF Collapse of Both $D_-(n, k)$ and $D_+(n, k)$]
+\label{thm:snf-collapse}
+For \emph{every} $k \ge 2$ and \emph{every} $n \ge 2$ ($N := n - 1$, $p := N \bmod 2$):
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item \textbf{Skew Sector Collapse:}
+  \begin{equation}
+  \label{eq:snf-skew-collapse}
+  \snf_{\ne 1}\bigl(D_-(n, k)\bigr) \;=\; \snf_{\ne 1}\bigl(M_{\mathrm{skew}}(n - 1, k)\bigr).
+  \end{equation}
+  In particular, $D_-(n, k)$ has at most $d_- = \lfloor(k - 1 + p)/2\rfloor$ non-unit invariant factors (so $D_-(n, 3)$ for all $n \ge 2$ and $D_-(n, 4)$ for all odd $n \ge 3$ are strictly cyclic), and satisfies universal half-period SNF invariance:
+  \begin{align}
+  \snf_{\ne 1}\bigl(D_-(n + L_k, k)\bigr) &= \snf_{\ne 1}\bigl(D_-(n, k)\bigr) \qquad (\text{all odd } k \ge 3,\;\text{all } n \ge 2), \label{eq:snf-odd-per}\\
+  \snf_{\ne 1}\bigl(D_-(n + P_k, k)\bigr) &= \snf_{\ne 1}\bigl(D_-(n, k)\bigr) \qquad (\text{all even } k \ge 2,\;\text{all odd } n \ge 3). \label{eq:snf-even-per}
+  \end{align}
+  \item \textbf{Symmetric Sector Collapse:}
+  \begin{equation}
+  \label{eq:snf-sym-collapse}
+  \snf_{\ne 1}\bigl(D_+(n, k)\bigr) \;=\; \snf_{\ne 1}\bigl(M_{\mathrm{sym}}^{\mathrm{uni}}(n - 1, k)\bigr).
+  \end{equation}
+  In particular, $D_+(n, k)$ has at most $d_+ + 1 = \lfloor(k - p)/2\rfloor + 1$ non-unit invariant factors for all $k, n \ge 2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{(a)} By~\cite[Theorems~2.1 and~3.1]{ErikssonF80_2026}, $-L_k^{\mathrm{out}} D_-(n, k) (L_k^{\mathrm{out}})^T$ equals $(T_N^{(k)})_-$ (odd $n$) or $(T_N^{(k)})_- \oplus (1)$ (even $n$), with $L_k^{\mathrm{out}} \in \SL(\Z)$, and $(T_N^{(k)})_- = U_1(I_{m_-} + U_1^{-1}U_2 L_2 L_1^{-1})L_1$ with $U_1, L_1 \in \SL_{m_-}(\Z)$ and $I_{d_-} + L_2 L_1^{-1}U_1^{-1}U_2 = M_{\mathrm{skew}}(N, k)$. Applying Lemma~\ref{lem:block-snf}(a) immediately proves \eqref{eq:snf-skew-collapse}. Since $M_{\mathrm{skew}}(N + L_k, k) = -M_{\mathrm{skew}}(N, k)$ for odd $k \ge 3$ and $M_{\mathrm{skew}}(N + P_k, k) = (-1)^{r + 1} J_{d_-} M_{\mathrm{skew}}(N, k)$ for even $k = 2r$ and odd $n$ ($p = 0$)~\cite[Theorem~4.1]{ErikssonF80_2026}, and both $-I_{d_-}$ and $(-1)^{r+1}J_{d_-}$ lie in $\GL_{d_-}(\Z)$, \eqref{eq:snf-odd-per}--\eqref{eq:snf-even-per} follow at once.
+
+\textbf{(b)} Partition $(L_N)_+ = \binom{L_1}{L_2}$ ($L_1 \in \Z^{m_+ \times m_+}$, $L_2 \in \Z^{d_+ \times m_+}$). For $0 \le r, j < m_+$, if $j < \lfloor N/2 \rfloor$ then $N - 1 - j \ge m_+ > r$ implies $(L_N)_{r, N - 1 - j} = 0$, so $(L_1)_{r, j} = \mathbf{1}_{0 \le r - j \le h}$ is \emph{lower unitriangular} ($\det L_1 = +1$) in \emph{both} parities, with exact Toeplitz inverse $(L_1^{-1})_{j, c} = \mathbf{1}_{j \ge c,\, k \mid (j - c)} - \mathbf{1}_{j \ge c + 1,\, k \mid (j - c - 1)}$.
+
+For $(U_N)_+$, when $N = 2m_+$ is even, $(U_N)_{i, N + h - 1 - r} = 0$ for all $0 \le i, r < m_+$ because $N + h - 1 - r \ge m_+ + h > i + h$. When $N = 2m_+ - 1$ is odd, the same holds for all $0 \le i < m_+ - 1$, while in the single middle row $i = m_+ - 1$, the two nonzero entries of $U_N$ occur at $r = m_+ - 1$ and $r = m_+ - 1 + h = (N + h) - 1 - (m_+ - 1)$---an exact mirror pair! Hence row $m_+ - 1$ of $(U_N)_+$ equals $(0, \dots, 0, 2 \mid 0, \dots, 0)$ identically! Halving row $m_+ - 1$ produces an \emph{integer} matrix $\widetilde{U}_+ := \mathrm{diag}(I_{m_+ - 1}, \tfrac{1}{2})(U_N)_+ = [U_1 \;\; U_2]$ (taking $\widetilde{U}_+ := (U_N)_+$ for even $N$) satisfying $\widetilde{T}_{N, +}^{(k)} = \widetilde{U}_+ (L_N)_+$. Its leading $m_+ \times m_+$ block $U_1$ is strictly \emph{upper unitriangular} ($\det U_1 = +1$) in both parities:
+\begin{itemize}[leftmargin=*]
+  \item $(U_1)_{i, r} = \delta_{r, i} + \delta_{r, i + h}$ for all $0 \le i, r < m_+$ (note that for odd $N$, row $m_+ - 1$ has $i + h \ge m_+$, so the formula $(U_1)_{i, r} = \delta_{r, i} + \delta_{r, i + h}$ holds uniformly for \emph{all} $0 \le i, r < m_+$ without exception!), with exact inverse $(U_1^{-1})_{c, i} = (-1)^{(i - c)/h}\mathbf{1}_{i \ge c,\, h \mid (i - c)}$.
+\end{itemize}
+Therefore, by Theorem~\ref{thm:bordered-sym}(a)--(b), $D_+(n, k)$ (or $D_+(n, k) \oplus (1)$ for even $n$) is $\SL(\Z)$-equivalent to
+\[
+\begin{pmatrix} U_1^{-1} & 0 \\ 0 & 1 \end{pmatrix}
+\begin{pmatrix} \widetilde{U}_+ (L_N)_+ & -w_{\mathrm{col}} \\ -w_{\mathrm{row}}^T & 0 \end{pmatrix}
+\begin{pmatrix} L_1^{-1} & 0 \\ 0 & 1 \end{pmatrix}
+= \begin{pmatrix} I_{m_+} + A_+ B_+ & -U_1^{-1} w_{\mathrm{col}} \\ -w_{\mathrm{row}}^T L_1^{-1} & 0 \end{pmatrix},
+\]
+where $A_+ := U_1^{-1} U_2$, $B_+ := L_2 L_1^{-1}$, $w_{\mathrm{col}} = \one_{m_+}$, $w_{\mathrm{row}} = 2\one_{m_+}$ for $p = 0$, and $w_{\mathrm{col}} = w_{\mathrm{row}} = (2, \dots, 2, 1)^T$ for $p = 1$.
+
+Now compute the four kernel profiles at index $c = m_+ - 1 - s$ ($0 \le s < m_+$):
+\begin{enumerate}[label=\arabic*.,leftmargin=*]
+  \item \emph{Prefix sum identity for $L_1^{-1}$:} For any $0 \le t \le h$, $\sum_{j = \max(0, m_+ - t)}^{m_+ - 1} (L_1^{-1})_{j, m_+ - 1 - s} = \mathbf{1}_{t \ge 1}(\delta_{s \bmod k,\, 0} - \delta_{s \bmod k,\, t})$ (by telescoping $\delta_{u \bmod k, 0} - \delta_{u \bmod k, 1}$ over $u \in [\max(0, s - t + 1), s]$). Also $\sum_{j = 0}^{m_+ - 1} (L_1^{-1})_{j, m_+ - 1 - s} = \delta_{s \bmod k,\, 0}$, while $(L_1^{-1})_{m_+ - 1, m_+ - 1 - s} = \delta_{s \bmod k,\, 0} - \delta_{s \bmod k,\, 1}$. Thus for $p = 0$, $(w_{\mathrm{row}}^T L_1^{-1})_{m_+ - 1 - s} = 2\delta_{s \bmod k,\, 0} = 2 v_w(s)$; for $p = 1$, $w_{\mathrm{row}} = 2\one_{m_+} - e_{m_+ - 1}$ gives $2\delta_{s \bmod k, 0} - (\delta_{s \bmod k, 0} - \delta_{s \bmod k, 1}) = \delta_{s \bmod k, 0} + \delta_{s \bmod k, 1} = v_w(s)$!
+  \item \emph{Rows of $B_+ = L_2 L_1^{-1}$:} For $0 \le a < d_+$, row $r = m_+ + a$ of $L_2$ has $(L_2)_{a, j} = \mathbf{1}_{m_+ - (h - a) \le j \le m_+ - 1} + \mathbf{1}_{m_+ - (a + 1 + p) \le j \le m_+ - 1}$ for $j < \lfloor N/2 \rfloor$, and for odd $N$ ($p = 1$, $j = m_+ - 1$), $(L_2)_{a, m_+ - 1} = \mathbf{1}_{0 \le a + 1 \le h} = 1$. Writing this as two suffix indicators (subtracting $e_{m_+ - 1}$ when $p = 1$) and applying the prefix sum identity gives $(B_+)_{a, m_+ - 1 - s} = \phi_a^+(s)$ in \eqref{eq:phi-plus-def}!
+  \item \emph{Columns of $A_+ = U_1^{-1} U_2$:} For $0 \le b < d_+$, column $r = m_+ + b$ of $U_2$ has nonzero rows at $i = m_+ + b - h = m_+ - 1 - (h - 1 - b)$ and (provided $r$ is not the unique middle column of $U_N$, i.e., $2b + p < h - 1$) its mirror $i = (N + h - 1 - m_+ - b) - h = m_+ - 1 - (b + p)$. Left-multiplying by $(U_1^{-1})_{m_+ - 1 - s,\, i}$ gives $(A_+)_{m_+ - 1 - s,\, b} = \psi_b^+(s)$ in \eqref{eq:psi-plus-def}!
+  \item \emph{Border column $U_1^{-1} w_{\mathrm{col}}$:} For $p = 0$ ($w_{\mathrm{col}} = \one_{m_+}$), $(U_1^{-1} \one_{m_+})_{m_+ - 1 - s} = \sum_{q = 0}^{\lfloor s/h \rfloor} (-1)^q = \tfrac{1}{2}(1 + (-1)^{\lfloor s/h \rfloor}) = u_w(s)$. For $p = 1$ ($w_{\mathrm{col}} = 2\one_{m_+} - e_{m_+ - 1}$), $(U_1^{-1} w_{\mathrm{col}})_{m_+ - 1 - s} = (1 + (-1)^{\lfloor s/h \rfloor}) - (-1)^{\lfloor s/h \rfloor}\delta_{s \bmod h,\, 0} = 1 + (-1)^{\lfloor s/h \rfloor}(1 - \delta_{s \bmod h,\, 0}) = u_w(s)$!
+\end{enumerate}
+Summing over $s = m_+ - 1 - c \in \{0, \dots, m_+ - 1\}$ identifies $\bigl(\begin{smallmatrix} I_{d_+} + B_+ A_+ & B_+ U_1^{-1} w_{\mathrm{col}} \\ -w_{\mathrm{row}}^T L_1^{-1} A_+ & -w_{\mathrm{row}}^T L_1^{-1} U_1^{-1} w_{\mathrm{col}} \end{smallmatrix}\bigr)$ identically with $M_{\mathrm{sym}}^{\mathrm{uni}}(N, k)$ in \eqref{eq:Msym-uni-def}, and Lemma~\ref{lem:block-snf}(b) proves \eqref{eq:snf-sym-collapse}.
+\end{proof}
+
+\begin{corollary}[Complete Computer-Free Closed-Form SNF of $D_-(n, 4)$ for All $n \ge 2$]
+\label{cor:k4-snf}
+For \emph{every} integer $n \ge 2$:
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item \textbf{Odd $n \ge 3$:} $\snf_{\ne 1}(D_-(n, 4)) = [0]$ if $n \equiv 9, 11 \pmod{12}$, and $\snf_{\ne 1}(D_-(n, 4)) = [\;]$ (unimodular) if $n \equiv 1, 3, 5, 7 \pmod{12}$.
+  \item \textbf{Even $n = 12t + r$ ($t \ge 0$, $r \in \{2, 4, 6, 8, 10, 12\}$):}
+  \begin{equation}
+  \label{eq:k4-even-snf}
+  \snf_{\ne 1}\bigl(D_-(12t + r, 4)\bigr) \;=\;
+  \begin{cases}
+  [3t + 1] & (r = 2;\; \text{empty if } t = 0), \\
+  [2t + 1] & (r = 4;\; \text{empty if } t = 0), \\
+  [3t + 2] & (r = 6), \\
+  [t + 1] & (r \in \{8, 12\};\; \text{empty if } t = 0), \\
+  [t + 1,\; 0] & (r = 10;\; [0] \text{ if } t = 0).
+  \end{cases}
+  \end{equation}
+\end{enumerate}
+In particular, $D_-(n, 4)$ is strictly cyclic for all $n \not\equiv 10 \pmod{12}$ ($n \ge 22$), and strictly non-cyclic with unboundedly growing first invariant factor $t + 1$ at $n = 12t + 10$ ($t \ge 1$).
+\end{corollary}
+
+\begin{proof}
+By Theorem~\ref{thm:snf-collapse}(a), $\snf_{\ne 1}(D_-(n, 4)) = \snf_{\ne 1}(M_{\mathrm{skew}}(n - 1, 4))$. For odd $n$ ($p = 0$), $d_- = 1$ and $M_{\mathrm{skew}}(n - 1, 4)$ is $1 \times 1$ with value $(-1)^{\lfloor n/12 \rfloor}$ for $n \bmod 12 \in \{1, 3, 5, 7\}$ and $0$ for $n \bmod 12 \in \{9, 11\}$~\cite[Corollary~5.2]{ErikssonF80_2026}, giving (a). For even $n = 12t + r$ ($p = 1$), $d_- = 2$ and~\cite[Theorem~4.1(b)]{ErikssonF80_2026} gives $(-J_2)^{-t} M_{\mathrm{skew}}(12t + r - 1, 4) = M_{\mathrm{skew}}(r - 1, 4) + t\bigl(\begin{smallmatrix} 1 & -2 \\ -1 & 2 \end{smallmatrix}\bigr)$, which explicitly evaluates to
+\begin{align*}
+r &= 2:\; \begin{pmatrix} 1+t & -2t \\ -t & 1+2t \end{pmatrix}, &
+r &= 4:\; \begin{pmatrix} 1+t & -1-2t \\ -t & 1+2t \end{pmatrix}, &
+r &= 6:\; \begin{pmatrix} 1+t & -1-2t \\ -t & 2+2t \end{pmatrix}, \\
+r &= 8:\; \begin{pmatrix} 1+t & -1-2t \\ -1-t & 2+2t \end{pmatrix}, &
+r &= 10:\; (t+1)\begin{pmatrix} 1 & -2 \\ -1 & 2 \end{pmatrix}, &
+r &= 12:\; \begin{pmatrix} 1+t & -3-2t \\ -1-t & 2+2t \end{pmatrix}.
+\end{align*}
+Since $(-J_2)^t \in \GL_2(\Z)$ preserves SNF, for any $2 \times 2$ integer matrix $X$ we have $\snf_{\ne 1}(X) = [g, |\det X|/g]$ (with $g := \gcd$ of all four entries, omitting units and writing $[g, 0]$ when $\det X = 0$). For $r \in \{2, 4, 6\}$, $(1 + t) + (-t) = 1 \implies g = 1$; for $r = 8$, $(-1 - 2t) + (2 + 2t) = 1 \implies g = 1$; for $r = 12$, $(-3 - 2t) + (2 + 2t) = -1 \implies g = 1$; and the six exact determinants $3t+1, 2t+1, 3t+2, t+1, 0, -(t+1)$ together with the $(t+1)$ factorization at $r = 10$ are universally proved in Lean~4.36.0 (\texttt{thm3\_\allowbreak sign\_\allowbreak parities\_\allowbreak and\_\allowbreak k4\_\allowbreak snf\_\allowbreak universal}), establishing \eqref{eq:k4-even-snf}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig2_k4_snf_and_half_period_linear_quadratic.pdf}
+  \caption{(a) Complete closed-form leading non-unit invariant factors of $D_-(12t + r, 4)$ for all six even residues $r \in \{2, 4, 6, 8, 10, 12\}$ (Corollary~\ref{cor:k4-snf}). (b) Signed half-period symmetric determinants $\varepsilon^t \det_{\mathrm{sym}}(D(P_{n + t H}^k))$ illustrating exact rank-$1$ linearity for odd $k$ ($k = 3$) and even-$n$ even $k$ ($k = 4, n = 4 + 12t$) versus exact rank-$2$ quadraticity for odd-$n$ even $k$ ($k = 4, n = 3 + 12t, 5 + 12t$) (Theorem~\ref{thm:sym-half-period}).}
+  \label{fig:k4-snf-and-laws}
+\end{figure}
+
+\section{Reduced Symmetric Kernel and Universal Half-Period Laws}
+\label{sec:sym-half-period}
+
+The kernel $u_w(s)$ in \eqref{eq:vw-uw-def} is $2h$-periodic rather than $h$-antiperiodic, but its $h$-antiperiodic component is an \emph{exact sum} of the columns $\psi_b^+(s)$: directly from \eqref{eq:psi-plus-def}--\eqref{eq:vw-uw-def}, for \emph{every} $k \ge 2$, $p \in \{0, 1\}$, and $s \ge 0$,
+\begin{equation}
+\label{eq:uw-psi-cancel}
+(2 - p)\, u_w(s) \;-\; \sum_{b = 0}^{d_+ - 1} \psi_b^+(s) \;\equiv\; 1.
+\end{equation}
+(Indeed, for $p = 0$, $\sum_{b = 0}^{d_+ - 1}\psi_b^+(s) = (-1)^{\lfloor s/h \rfloor}$ while $2 u_w(s) = 1 + (-1)^{\lfloor s/h \rfloor}$; for $p = 1$, $\sum_{b = 0}^{d_+ - 1}\psi_b^+(s) = (-1)^{\lfloor s/h \rfloor}(1 - \delta_{s \bmod h,\, 0})$ while $u_w(s) = 1 + (-1)^{\lfloor s/h \rfloor}(1 - \delta_{s \bmod h,\, 0})$!)
+
+Accordingly, replacing column $d_+$ of $M_{\mathrm{sym}}^{\mathrm{uni}}(N, k)$ via right multiplication by $\bigl(\begin{smallmatrix} I_{d_+} & -\one_{d_+} \\ 0 & 2 - p \end{smallmatrix}\bigr)$ and dividing row $d_+$ by $(2 - p)$ (leaving the determinant \emph{strictly unchanged} in both parities!) produces the pure-CRT reduced symmetric kernel matrix $\widetilde{M}_{\mathrm{sym}}(N, k) \in \Z^{(d_+ + 1) \times (d_+ + 1)}$:
+\begin{equation}
+\label{eq:Mtilde-def}
+\widetilde{M}_{\mathrm{sym}}(N, k) :=
+\begin{pmatrix}
+\bigl(\delta_{a, b} + \sum_{s = 0}^{m_+ - 1}\phi_a^+(s)\psi_b^+(s)\bigr)_{0 \le a, b < d_+} & \bigl(-1 + \sum_{s = 0}^{m_+ - 1}\phi_a^+(s)\bigr)_{0 \le a < d_+} \\[6pt]
+\bigl(-\sum_{s = 0}^{m_+ - 1}v_w(s)\psi_b^+(s)\bigr)_{0 \le b < d_+} & -\sum_{s = 0}^{m_+ - 1}v_w(s)
+\end{pmatrix}.
+\end{equation}
+Notice that $\det(\widetilde{M}_{\mathrm{sym}}(N, k)) = \det(M_{\mathrm{sym}}^{\mathrm{uni}}(N, k))$ identically, so Theorem~\ref{thm:bordered-sym}(c) and Theorem~\ref{thm:snf-collapse}(b) give the unified, parity-free identity
+\begin{equation}
+\label{eq:det-Mtilde-unified}
+\det_{\mathrm{sym}}\bigl(D(P_n^k)\bigr) \;=\; (-1)^{\lceil n/2 \rceil}\det\bigl(\widetilde{M}_{\mathrm{sym}}(n - 1, k)\bigr) \qquad (\forall\, k \ge 2,\;\; \forall\, n \ge 2).
+\end{equation}
+Furthermore, for even $k = 2r \ge 2$, define the row-ordered matrix $C_{\mathrm{ord}}(N, k) \in \Z^{(d_+ + 1) \times (d_+ + 1)}$ by taking row $0$ to be $(2 - p)$ times the bottom row of $\widetilde{M}_{\mathrm{sym}}(N, k)$, and row $a + 1$ ($0 \le a < d_+$) to be row $a$ of $\widetilde{M}_{\mathrm{sym}}(N, k)$ plus row $0$:
+\begin{equation}
+\label{eq:Cord-def}
+\det\bigl(C_{\mathrm{ord}}(N, k)\bigr) \;=\; (-1)^{d_+}(2 - p)\det\bigl(\widetilde{M}_{\mathrm{sym}}(N, k)\bigr).
+\end{equation}
+Because $\phi_a^+(s) - (2 - p)v_w(s) = -\delta_{s \bmod k,\, a + 1 + p} - \delta_{s \bmod k,\, k - 1 - a}$, row $i$ of $C_{\mathrm{ord}}(N, k)$ has a \emph{uniform} two-spike $k$-periodic kernel for \emph{all} $0 \le i \le d_+$: $-\delta_{s \bmod k,\, (i + 1) \bmod 2r} - \delta_{s \bmod k,\, (2r - i) \bmod 2r}$ when $p = 1$ ($0 \le i < r$), and $-\delta_{s \bmod k,\, i} - \delta_{s \bmod k,\, (2r - i) \bmod 2r}$ when $p = 0$ ($0 \le i \le r$).
+
+\begin{theorem}[Universal Half-Period Matrix, Sign, Linear, and Quadratic Laws for $D_+(n, k)$]
+\label{thm:sym-half-period}
+Let $k \ge 2$, $h := k - 1$, $P_k := k(k - 1)$, $L_k := 2k(k - 1)$, and $N := n - 1 \ge 1$ ($p := N \bmod 2$).
+\begin{enumerate}[label=(\alph*),leftmargin=*]
+  \item \textbf{Odd $k \ge 3$ Entrywise Half-Period Matrix Law and Exact Slope:} Set $d_+ := (k - 1)/2$. For \emph{every} $N \ge 1$,
+  \begin{equation}
+  \label{eq:odd-Mtilde-law}
+  \widetilde{M}_{\mathrm{sym}}(N + L_k,\, k) \;=\; \widetilde{M}_{\mathrm{sym}}(N, k)\,\mathrm{diag}(-I_{d_+},\, 1) \;-\; (1 + p)(k - 1)\, e_{d_+} e_{d_+}^T.
+  \end{equation}
+  Consequently, for \emph{every} odd $k \ge 3$, \emph{every} $n \ge 2$, and \emph{every} integer $t \ge 0$,
+  \begin{align}
+  (-1)^{t(k - 1)/2}\det_{\mathrm{sym}}\bigl(D(P_{n + t L_k}^k)\bigr) &= \det_{\mathrm{sym}}\bigl(D(P_n^k)\bigr) \;-\; t\,(-1)^{\lceil n/2 \rceil}(k - 1)\det\bigl((T_{n - 1}^{(k)})_+\bigr), \label{eq:odd-sym-linear}\\
+  \det\bigl(D(P_{n + t L_k}^k)\bigr) &= \det\bigl(D(P_n^k)\bigr) \;-\; t\,(-1)^n (k - 1)\det\bigl(T_{n - 1}^{(k)}\bigr). \label{eq:odd-full-linear}
+  \end{align}
+  \item \textbf{Even $k = 2r \ge 2$ Exact Half-Period Matrix Laws (Rank-$1$ Even $n$, Rank-$2$ Odd $n$):} Set $\varepsilon_k := (-1)^{r(r + 1)/2}$. For \emph{every} $N \ge 1$ and \emph{every} $t \ge 0$:
+  \begin{itemize}[leftmargin=*]
+    \item \emph{Even $n \ge 2$ ($p = 1$, $C_{\mathrm{ord}} \in \Z^{r \times r}$):}
+    \begin{equation}
+    \label{eq:even-p1-law}
+    J_r^{-t}\, C_{\mathrm{ord}}(N + t P_k,\, k)\,\mathrm{diag}\bigl((-1)^{rt} I_{r - 1},\, 1\bigr) \;=\; C_{\mathrm{ord}}(N, k) \;-\; t(2r - 1)\,\one_r e_r^T.
+    \end{equation}
+    Hence $\varepsilon_k^t \det_{\mathrm{sym}}(D(P_{n + t P_k}^k))$ is exact degree $\le 1$ affine-linear in $t$.
+    \item \emph{Odd $n \ge 3$ ($p = 0$, $C_{\mathrm{ord}} \in \Z^{(r + 1) \times (r + 1)}$):} Define $w_r^+ \in \{-1, +1\}^{r + 1}$ by $(w_r^+)_i := (-1)^i$ ($0 \le i \le r$) and $z_r^+ \in \Z^{r + 1}$ by $(z_r^+)_b := 2(-1)^{b + 1}$ ($0 \le b \le r - 2$), $(z_r^+)_{r - 1} := (-1)^r$, $(z_r^+)_r := 0$. Then
+    \begin{equation}
+    \label{eq:even-p0-law}
+    J_{r + 1}^{-t}\, C_{\mathrm{ord}}(N + t P_k,\, k)\,\mathrm{diag}\bigl((-1)^{rt} I_r,\, 1\bigr) \;=\; C_{\mathrm{ord}}(N, k) \;+\; t\Bigl(w_r^+ (z_r^+)^T \;-\; (2r - 1)\,\one_{r + 1} e_{r + 1}^T\Bigr).
+    \end{equation}
+    Hence $\varepsilon_k^t \det_{\mathrm{sym}}(D(P_{n + t P_k}^k))$ is exact degree $\le 2$ quadratic in $t$.
+  \end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $\gcd(k, h) = 1$, the Chinese Remainder Theorem bijects $s \in \{0, \dots, P_k - 1\}$ onto $(u, v) = (s \bmod k,\, s \bmod h) \in \{0, \dots, k - 1\} \times \{0, \dots, h - 1\}$ with $q := \lfloor s/h \rfloor = (v - u) \bmod k$ (and for even $k = 2r$, $s \in \{0, \dots, P_k/2 - 1\}$ corresponds precisely to $0 \le q < r$).
+
+\textbf{(a) Odd $k = 2d_+ + 1$:} Advancing $N \mapsto N + L_k$ preserves $p$ and shifts $m_+ \mapsto m_+ + P_k$ ($P_k = k h$ even). Because $\phi_a^+$ and $v_w$ are $k$-periodic while $\psi_b^+$ is $h$-antiperiodic ($P_k$-antiperiodic since $k$ is odd):
+\begin{itemize}[leftmargin=*]
+  \item In the last column of $\widetilde{M}_{\mathrm{sym}}$: $\sum_{u = 0}^{k - 1}\phi_a^+(u) = 0$ identically, so the top-right $d_+$ entries are strictly invariant; and $\sum_{u = 0}^{k - 1} v_w(u) = 1 + p$, so the bottom-right entry $-\sum_{s = 0}^{m_+ - 1} v_w(s)$ shifts by $-(1 + p)(P_k/k) = -(1 + p)(k - 1)$.
+  \item In the left $d_+$ columns: $\sum_{s = 0}^{m_+ + P_k - 1} v_w(s)\psi_b^+(s) = G_b^+(P_k) - \sum_{s = 0}^{m_+ - 1} v_w(s)\psi_b^+(s)$, and $\sum_{s = 0}^{m_+ + P_k - 1} \phi_a^+(s)\psi_b^+(s) = F_{a, b}^+(P_k) - \sum_{s = 0}^{m_+ - 1} \phi_a^+(s)\psi_b^+(s)$. By CRT, $G_b^+(P_k)$ and $F_{a, b}^+(P_k) - (2 - p)G_b^+(P_k)$ evaluate to \texttt{oddBorderCrt} and \texttt{oddCoreCrt}, which vanish and equal $-2\delta_{a, b}$ respectively for \emph{all} $d_+ \ge 1, p \in \{0, 1\}, 0 \le a, b < d_+$ by \texttt{thm1\_\allowbreak odd\_\allowbreak k\_\allowbreak symmetric\_\allowbreak crt\_\allowbreak universal} (proved in Lean~4.36.0). Hence the bottom-left row negates, and the top-left $d_+ \times d_+$ block maps $I_{d_+} + F^+(m_+) \mapsto I_{d_+} + (-2 I_{d_+} - F^+(m_+)) = -(I_{d_+} + F^+(m_+))$, proving \eqref{eq:odd-Mtilde-law}.
+\end{itemize}
+Iterating \eqref{eq:odd-Mtilde-law} $t$ times multiplies the left $d_+$ columns by $(-1)^t$ and shifts only the bottom-right entry by $-t(1 + p)(k - 1)$. Expanding the determinant along that rank-$1$ corner update (whose cofactor is the top-left $d_+ \times d_+$ block $I_{d_+} + B_+ A_+$, with determinant $\det(\widetilde{T}_{N, +}^{(k)}) = \frac{1}{1 + p}\det((T_N^{(k)})_+)$!) cancels $(1 + p)$ identically and yields \eqref{eq:odd-sym-linear} (since $L_k/2 = P_k$ is even so $(-1)^{\lceil(n + t L_k)/2\rceil} = (-1)^{\lceil n/2 \rceil}$). Multiplying \eqref{eq:odd-sym-linear} by $(-1)^{t(k-1)/2}\det_{\mathrm{skew}}(D(P_{n + t L_k}^k)) = \det_{\mathrm{skew}}(D(P_n^k))$~\cite[Theorem~4.1(a)]{ErikssonF80_2026} and using $\det((T_N^{(k)})_+)\det((T_N^{(k)})_-) = \det(T_N^{(k)})$ gives \eqref{eq:odd-full-linear}.
+
+\textbf{(b) Even $k = 2r \ge 2$:} Advancing $N \mapsto N + P_k$ preserves $p$ and shifts $m_+ \mapsto m_+ + H$, where $H := P_k/2 = r(2r - 1) \equiv r \pmod{2r}$. Under $s \mapsto s + H$, we have $\psi_b^+(s + H) = (-1)^r \psi_b^+(s)$ (since $H = r h$). In the last column of $C_{\mathrm{ord}}$, for $p = 1$, row $i$ sums $-\delta_{s \bmod 2r, (i+1)\bmod 2r} - \delta_{s \bmod 2r, (2r-i)\bmod 2r}$ (plus the constant $-\mathbf{1}_{i \ge 1}$); shifting $s \mapsto s + H$ swaps the pair $\{(i+1)\bmod 2r, (2r-i)\bmod 2r\}$ with $\{((r-1-i)+1)\bmod 2r, (2r-(r-1-i))\bmod 2r\}$, and over the prefix $0 \le s < H = r(2r - 1)$ each residue class $u \in \{0, \dots, 2r - 1\}$ occurs $r$ times if $u < r$ and $r - 1$ times if $u \ge r$. For $0 \le i < r - 1$, row $r - 1 - i$ has $u_1 = r - i \in [1, r - 1]$ (if $i \ge 1$) and $u_2 = r + 1 + i \in [r + 1, 2r - 1]$, giving $r + (r - 1) = 2r - 1$ hits (and both rows $i$ and $r - 1 - i$ carry the same constant $-1$); for $i = 0$, $u_1 = r \ge r$ and $u_2 = r + 1 \ge r$ give $2(r - 1)$ hits while row $r - 1$ carries $-1$ and row $0$ carries $0$, yielding $-(2r - 2) - 1 = -(2r - 1)$; and for $i = r - 1$, $u_1 = 1 < r$ and $u_2 = 0 < r$ give $2r$ hits while row $0$ carries $0$ and row $r - 1$ carries $-1$, yielding $-2r + 1 = -(2r - 1)$! Thus the last column shifts by $-(2r - 1)$ in \emph{every} row $0 \le i < r$. The exact same prefix count gives net shift $-(2r - 1)$ in \emph{every} row $0 \le i \le r$ for $p = 0$ (for $1 \le i \le r - 1$: $u_1 = r - i < r \le r + i = u_2$ gives $r + (r - 1) = 2r - 1$ hits with identical constant $-1$; for $i = 0$: $u_1 = u_2 = r \ge r$ gives $2(r - 1)$ hits plus constant $-1$ from row $r$, total $-(2r - 1)$; for $i = r$: $u_1 = u_2 = 0 < r$ gives $2r$ hits minus constant $-1$ from row $r$, total $-(2r - 1)$).
+
+For the left $d_+$ columns of $C_{\mathrm{ord}}$, shifting $s \mapsto s + H$ maps the $k$-periodic kernel of row $d_+ - i$ identically to row $i$ and multiplies $\psi_b^+$ by $(-1)^r$. Hence for $t = 1$,
+\[
+(-1)^r \bigl(C_{\mathrm{ord}}(N + P_k, k)\bigr)_{d_+ - i,\, b} - \bigl(C_{\mathrm{ord}}(N, k)\bigr)_{i, b}
+= (-1)^r \delta_{d_+ - i,\, b + 1} - \delta_{i, b + 1} - (-1)^r S^{\mathrm{rev}}_{p}(r, i, b),
+\]
+where $S^{\mathrm{rev}}_p(r, i, b)$ is the half-period ($0 \le s < r h$) CRT sum of the two/four spikes. By \texttt{thm2a\_\allowbreak even\_\allowbreak k\_\allowbreak p1\_\allowbreak crt\_\allowbreak universal} (for $p = 1$, $r \ge 2$, vacuous for $r = 1$ since $d_+ = 0$) and \texttt{thm2b\_\allowbreak even\_\allowbreak k\_\allowbreak p0\_\allowbreak crt\_\allowbreak universal} (for $p = 0$, all $r \ge 1$), proved universally in Lean~4.36.0, the right-hand side equals $0$ identically for $p = 1$ and $(-1)^i (z_r^+)_b = (w_r^+)_i (z_r^+)_b$ identically for $p = 0$! Because both $\one e^T$ and $w_r^+ (z_r^+)^T$ are invariant under left multiplication by $J$ and right multiplication by $\mathrm{diag}((-1)^r I_{d_+}, 1)$ (since $J_{r + 1} w_r^+ = (-1)^r w_r^+$ and $(z_r^+)^T \mathrm{diag}((-1)^r I_r, 1) = (-1)^r (z_r^+)^T$), induction on $t \ge 0$ establishes \eqref{eq:even-p1-law} and \eqref{eq:even-p0-law}. Finally, $\det(J_r) = (-1)^{r(r - 1)/2}$, $\det(J_{r + 1}) = (-1)^{r(r + 1)/2}$, and $(-1)^{\lceil (n + P_k)/2 \rceil} = (-1)^r (-1)^{\lceil n/2 \rceil}$; by the sign-parity identities in \texttt{thm3\_\allowbreak sign\_\allowbreak parities\_\allowbreak and\_\allowbreak k4\_\allowbreak snf\_\allowbreak universal}, both parities carry the unified sign $\varepsilon_k = (-1)^{r(r + 1)/2}$. A rank-$1$ (resp.\ rank-$2$) linear pencil $C_0 + t\Delta$ has determinant of degree $\le 1$ (resp.\ $\le 2$) in $t$, completing the proof.
+\end{proof}
+
+\begin{corollary}[Unified Half-Dimensional Proof of Full-Matrix Even-$k$ Quadraticity for All $n \ge 2$]
+\label{cor:full-quadratic}
+For \emph{every} even $k = 2r \ge 2$ and \emph{every} $n \ge 2$ (without any $n \ge 2k$ threshold), $\det(D(P_{n + t P_k}^k))$ is an exact polynomial of degree $\le 2$ in $t \ge 0$, arising as $(\text{degree }\le 1)\times(\text{degree }\le 1)$ for even $n$ and $(\text{degree }\le 2)\times(\text{constant})$ for odd $n$.
+\end{corollary}
+
+\begin{proof}
+Multiply Theorem~\ref{thm:sym-half-period}(b) by the even-$k$ skew half-period law of~\cite[Theorem~4.1(b)]{ErikssonF80_2026} (where $\varepsilon_k^t \det_{\mathrm{skew}}(D(P_{n + t P_k}^k))$ is constant in $t$ for odd $n$ and degree $\le 1$ affine-linear in $t$ for even $n$); the sign factor $\varepsilon_k^{2t} = +1$ cancels identically!
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig3_symmetric_kernel_crt_structure.pdf}
+  \caption{(a) Exact $4 \times 4$ rank-$2$ half-period shift matrix $\Delta_6^{(0)} = w_3^+ (z_3^+)^T - 5\one_4 e_4^T$ for $k = 6$, odd $n$ (Theorem~\ref{thm:sym-half-period}(b)). (b) Exact odd-$k$ symmetric half-period slopes $\Delta_{40}\det_{\mathrm{sym}}(D(P_n^5)) = -(-1)^{\lceil n/2 \rceil} \cdot 4\det((T_{n - 1}^{(5)})_+)$ across $2 \le n \le 17$ (Theorem~\ref{thm:sym-half-period}(a)).}
+  \label{fig:crt-structure}
+\end{figure}
+
+\section{Formalization, Exact Verification, and Scope}
+\label{sec:verification}
+
+\begin{table}[t]
+\centering
+\caption{Constructive Lean~4.36.0 and zero-float Python verification summary for Frontier~F81 (\texttt{ARR-2026-2SQKCMA3XW8KRBX4}).}
+\label{tab:verification}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+Artifact / Suite & Verified Scope & Result / Axioms \\
+\midrule
+Lean~4.36.0 (\texttt{thm1}) & Universal odd-$k$ CRT $G_b^+(P_k)=0$, $F_{a,b}^+(P_k)=-2\delta_{a,b}$ & \texttt{[propext, Quot.sound]} \\
+Lean~4.36.0 (\texttt{thm2a}, \texttt{thm2b}) & Universal even-$k$ half-period CRT ($p=1$ and $p=0$, all $r, i, b$) & \texttt{[propext, Quot.sound]} \\
+Lean~4.36.0 (\texttt{thm3}) & Universal even-$k$ sign parities + all six $k=4$ even-$n$ SNF laws & \texttt{[propext, Quot.sound]} \\
+Lean~4.36.0 (\texttt{thm4}) & Finite CRT evaluation kernel certificates (\texttt{decide}) & \texttt{0 axioms} \\
+Python Suite~1 (Thm.~\ref{thm:bordered-sym}) & Entrywise $\SL(\Z)$ congruences ($144$) + unified dets ($102$) & $246/246$ exact (\texttt{0} floats) \\
+Python Suite~2 (Thm.~\ref{thm:snf-collapse}, Cor.~\ref{cor:k4-snf}) & $\snf(D_-)$ ($150$), $\snf(D_+)$ ($150$), periods ($55$), $k=4$ ($73$) & $428/428$ exact (\texttt{0} floats) \\
+Python Suite~3 (Thm.~\ref{thm:sym-half-period}(a)) & $\widetilde{M}_{\mathrm{sym}}$ dets ($144$) + odd-$k$ matrix/slope laws ($42$) & $186/186$ exact (\texttt{0} floats) \\
+Python Suite~4 (Thm.~\ref{thm:sym-half-period}(b), Cor.~\ref{cor:full-quadratic}) & Even-$k$ $C_{\mathrm{ord}}$ rank-$1$/rank-$2$ laws + full quadraticity & $56/56$ exact (\texttt{0} floats) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Lean~4.36.0 Constructive Scope.}
+The standalone Mathlib-free Lean~4.36.0 module \texttt{src/lean/\allowbreak SNFCollapseSymmetricKernelCore.lean} compiles cleanly under \texttt{-DwarningAsError=true} with \texttt{0 Classical.choice}, \texttt{0 sorryAx}, and \texttt{0 Lean.ofReduceBool}. To maintain strict transparency of formalization boundaries: Lean formally proves the universal 4-term CRT evaluations (\texttt{oddBorderCrt}, \texttt{oddCoreCrt}, \texttt{evenP1HalfCrt}, \texttt{evenP0HalfCrt}), the universal even-$k$ determinant sign-parity identities, and all six $k = 4$ even-$n$ $2 \times 2$ determinant and B\'ezout-unit identities (\texttt{thm1}--\texttt{thm3}, axioms \texttt{[propext, Quot.sound]} only) plus zero-axiom finite checks (\texttt{thm4}). The matrix congruences, block-unitriangular SNF collapse, and bijection from $\sum_s \phi^+(s)\psi^+(s)$ to the 4-term CRT expressions are proved analytically in Sections~\ref{sec:bordered}--\ref{sec:sym-half-period} and exhaustively verified across $916$ exact integer assertions (AST-audited: \texttt{AST\_FLOATS=0}, \texttt{AST\_DIVS=0}) in \texttt{src/python/\allowbreak verify\_snf\_collapse\_symmetric\_kernel.py} (saved in \texttt{data/f81\_exact\_verification.json}).
+
+\section{Open Problems}
+\label{sec:open}
+
+\begin{enumerate}[label=\textbf{OP\arabic*.},leftmargin=*]
+  \item \textbf{Complete Closed-Form SNF of $D_+(n, 4)$ and Full $D(P_n^4)$:} By Theorem~\ref{thm:snf-collapse}(b), $\snf_{\ne 1}(D_+(n, 4))$ collapses to a $2 \times 2$ matrix for even $n$ ($d_+ + 1 = 2$) and a $3 \times 3$ matrix for odd $n$ ($d_+ + 1 = 3$). Deriving the closed-form SNF of $D_+(n, 4)$ and combining it with Corollary~\ref{cor:k4-snf} (accounting for the $2$-primary Cantoni--Butler gluing factor between $D_+$ and $D_-$) will yield the complete analytic SNF of $D(P_n^4)$ for every $n \ge 2$.
+  \item \textbf{Unbounded Invariant-Factor Growth for General Even $k = 2r \ge 4$:} Corollary~\ref{cor:k4-snf} exhibits the singular family $n = 12t + 10$ with $\snf_{\ne 1}(D_-(12t + 10, 4)) = [t + 1, 0]$. Characterize all singular residue classes of $M_{\mathrm{skew}}(n - 1, 2r)$ and $M_{\mathrm{sym}}^{\mathrm{uni}}(n - 1, 2r)$ for $r \ge 3$ whose greatest common divisor grows linearly in $t$.
+\end{enumerate}
+
+\paragraph{AI Assistance and Licensing Disclosure.}
+This manuscript was prepared under the \texttt{AIRR-FOUNDER-1.0} open-science protocol with computational, formalization, and drafting assistance from Google Antigravity; all mathematical proofs, Lean~4.36.0 files, and zero-float Python verification suites were audited and certified by the author. Manuscript text and figures are licensed under CC-BY-4.0, verification data under CC0-1.0, and source code under MIT.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
