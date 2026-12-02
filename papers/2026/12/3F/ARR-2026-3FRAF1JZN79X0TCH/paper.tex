@@ -1,0 +1,659 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{example}[theorem]{Example}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\SNF}{\operatorname{SNF}}
+\newcommand{\coker}{\operatorname{coker}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\one}{\mathbf{1}}
+
+\title{\textbf{Exact Distance Spectrum, Universal Graham--Pollak Impossibility, Pell--Lucas Smith Normal Form, and $2$-Adic Cyclotomic Pseudodeterminant Laws of Generalized $k$-Power M\"obius Ladders $M_{2n}^{(k)}$}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 2, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine the complete distance spectral and integral-lattice structure of the generalized $k$-power M\"obius ladder $M_{2n}^{(k)} = \operatorname{Cay}(\Z_{2n}, \{\pm 1, \dots, \pm k, n\} \setminus \{0\})$ for all $k \ge 1$ and $n \ge 2$.
+First, via an exact symmetric layer-cake decomposition whose shell midpoint $(n+k)/2$ is independent of the layer index, we obtain unconditional closed-form expressions for every eigenvalue of the distance matrix $D(M_{2n}^{(k)})$.
+Notably, the odd Fourier modes exhibit a universal cancellation of $\sin(k\phi_j)$ and collapse to the single Dirichlet ratio $\lambda_j = -\sin((2Lk+1)\phi_j)/\sin(\phi_j)$ for all $k \ge 1$, where $L = \lfloor(n-2+k)/(2k)\rfloor$ for $n \ge k+2$ and $\phi_j = \pi j/(2n)$.
+Second, a four-line odd-mode trigonometric orthogonality identity proves a \emph{Universal Graham--Pollak Impossibility Theorem}: every non-complete $k$-power M\"obius ladder ($n \ge k+2$) has positive distance inertia $n_+(D(M_{2n}^{(k)})) \ge 2$, and this bound is sharp ($n_+ = 2$ at $M_6$ and $M_{10}^{(3)}$).
+Third, for all classical M\"obius ladders $M_{2n} = M_{2n}^{(1)}$ ($n \ge 2$), we resolve the exact inertia triple, determinant, and complete Smith Normal Form (SNF), uncovering a sharp parity bifurcation: odd half-order $n = 2m+1$ yields purely $2$-adic torsion $\SNF(D(M_{4m+2})) = \diag(1^2, 2^{4m-1}, 2\lambda_0)$ with $|\det| = 2^{4m}\lambda_0$, whereas even half-order $n = 2m$ yields odd determinant $|\det D(M_{4m})| = H_m^2\lambda_0$ governed by the half Pell--Lucas numbers $H_m = \frac{1}{2}((1+\sqrt{2})^m + (1-\sqrt{2})^m)$ and integral cokernel $\coker_{\Z}(D(M_{4m})) \cong (\Z/H_m\Z)^2 \oplus (\Z/\lambda_0\Z)$, whose invariant factors are $\diag(1^{4m-3}, \gcd(H_m,\lambda_0), H_m, \operatorname{lcm}(H_m,\lambda_0))$---proved via $\Z[\tfrac{1}{2}]$-localization, a sparse second-difference reduction to the anti-circulant $T_m(6)$, and the exact transfer-matrix factorization $M_6^m + I_2 = (-1)^{m-1} H_m(P_m M_6 + P_{m-2} I_2)$.
+Fourth, along the infinite family $n = 2Lk+1$ ($k, L \ge 1$, diameter $D = L+1$), we prove the exact cyclotomic nullity law $\dim\ker D(M_{2(2Lk+1)}^{(k)}) = g - 1$ with $g = \gcd(n, 2k-1) = \gcd(D, 2k-1)$ and the universal pseudodeterminant formula $\det^*(D(M_{2(2Lk+1)}^{(k)})) = 2^{2n-g-1}\lambda_0(n,k)(n/g)^{g-1}$.
+The infinite $2\times 2$ Pell--Lucas transfer-matrix factorization, non-complete layer-cake parameter bounds, classical Perron oddness, and six finite integer certificates are formally proved in standalone Mathlib-free Lean~4.36.0 (strictly constructive, zero \texttt{Classical.choice}, zero \texttt{sorryAx}), while spectral diagonalization and $\Z[\tfrac{1}{2}]$-localization are proved analytically and independently certified by an AST-enforced zero-float exact-$\Q$ Python suite across $735$ distance profiles (including exact integer eigenvector checks of the $n \mid rk$ and $j = n$ branches), $21$ classical SNFs up to $M_{44}$ (including the first nontrivial collision $\gcd(H_{10},\lambda_0)=3$ at $M_{40}$), $69$ exact-$\Q$ congruence inertias, and $19$ exact Faddeev--LeVerrier pseudodeterminants.
+\end{abstract}
+
+\noindent\textbf{Keywords:} distance matrix; M\"obius ladder; circulant graph; Graham--Pollak inertia; Smith normal form; Pell--Lucas numbers; pseudodeterminant; formal verification (Lean~4).
+
+\noindent\textbf{MSC 2020:} 05C50, 05C12, 15B36, 15A21, 11B39.
+
+\section{Introduction}
+
+Introduced by Guy and Harary~\cite{GuyHarary1967}, the classical M\"obius ladder $M_{2n}$ ($n \ge 2$) is the cubic circulant graph on vertex set $\Z_{2n}$ obtained from the even cycle $C_{2n}$ by adding all $n$ antipodal rungs $\{i, i+n\}$.
+Unlike its untwisted sibling, the circular ladder (prism) $C_n \square K_2$, the M\"obius ladder is a single-orbit Cayley graph of the cyclic group $\Z_{2n}$ with connection set $\{\pm 1, n\}$.
+Adding all chord powers up to step $k$ yields the natural two-parameter circulant family of \emph{generalized $k$-power M\"obius ladders}:
+\begin{equation}\label{eq:def-M2nk}
+  M_{2n}^{(k)} \;:=\; \operatorname{Cay}\Bigl(\Z_{2n},\; \bigl(\{\pm 1, \pm 2, \dots, \pm k, n\} \bmod 2n\bigr) \setminus \{0\}\Bigr), \qquad k \ge 1,\; n \ge 2,
+\end{equation}
+which interpolates continuously between classical M\"obius ladders ($k = 1$) and complete graphs $K_{2n}$ (attained whenever $n \le k+1$, since every residue modulo $2n$ is then either within $\pm k$ of $0$ or equal to $n$).
+
+The spectral theory of the distance matrix $D(G) = (d_G(u,v))_{u,v \in V(G)}$ originated with Graham and Pollak's celebrated loop-switching theorem~\cite{GrahamPollak1971}, which proved that every tree $T_N$ satisfies $\det D(T_N) = (-1)^{N-1}(N-1)2^{N-2}$ and has exactly one positive distance eigenvalue ($n_+(D(T_N)) = 1$).
+Subsequent work established exact distance spectra for cycles~\cite{GraovacJashariStrunje1985} and distance-regular families~\cite{AtikPanigrahi2015}, surveyed comprehensively by Aouchiche and Hansen~\cite{AouchicheHansen2014}.
+In parallel, the integral-lattice invariants of $D(G)$---specifically its Smith Normal Form $\SNF(D(G))$ and cokernel $\coker_{\Z}(D(G)) = \Z^N / D(G)\Z^N$~\cite{Newman1972}---were initiated by Hou and Woo~\cite{HouWoo2008} and extended through tree-metric and four-point techniques by Bapat and Sivasubramanian~\cite{BapatSivasubramanian2020}.
+
+Despite this extensive literature, the distance spectrum, inertia, integral cokernel, and singular pseudodeterminants of M\"obius ladders $M_{2n}$ and their $k$-powers $M_{2n}^{(k)}$ have remained largely uncharacterized in closed form.
+In this paper we resolve all four structural regimes completely and self-containedly:
+
+\begin{enumerate}
+  \item \textbf{Unconditional Closed-Form Spectrum (Theorem~\ref{thm:spectrum}).}
+  Decomposing the distance profile of $M_{2n}^{(k)}$ into concentric layer shells whose midpoint $(n+k)/2$ is invariant across layers yields explicit closed-form formulas for all $2n$ eigenvalues $\lambda_0, \dots, \lambda_{2n-1}$.
+  For every odd Fourier mode $j \in \{1, 3, \dots, 2n-1\}$, the factor $\sin(k\phi_j)$ cancels identically during telescoping, collapsing the odd spectrum to the universal single-ratio law $\lambda_j = -\sin((2Lk+1)\phi_j)/\sin(\phi_j)$ for all $k \ge 1$.
+
+  \item \textbf{Universal Graham--Pollak Impossibility (Theorem~\ref{thm:gp-impossibility}).}
+  Following the inertia criterion originating in Graham and Pollak~\cite{GrahamPollak1971} and surveyed in~\cite{AouchicheHansen2014}, we call a connected graph $G$ \emph{Graham--Pollak} (or of single positive distance inertia) if $n_+(D(G)) = 1$.
+  Using a four-line trigonometric orthogonality identity on the odd modes, we prove that \emph{no non-complete $k$-power M\"obius ladder is ever Graham--Pollak}: $n_+(D(M_{2n}^{(k)})) \ge 2$ for every $k \ge 1$ and $n \ge k+2$, with sharpness $n_+ = 2$ witnessed by $M_6 = M_6^{(1)}$ and $M_{10}^{(3)}$.
+
+  \item \textbf{Complete Pell--Lucas and $2$-Adic SNF Classification of Classical $M_{2n}$ (Theorem~\ref{thm:classical-snf}).}
+  For $k = 1$ and every $n \ge 2$, we prove exact closed formulas for the inertia triple $(n_+, n_0, n_-)$, the determinant $|\det D(M_{2n})|$, and the complete Smith Normal Form $\SNF(D(M_{2n}))$.
+  Odd half-order $n = 2m+1$ produces rank-$2$ modulo-$2$ checkerboard collapse, determinant $2^{4m}\lambda_0$, and $\SNF(D(M_{4m+2})) = \diag(1^2, 2^{4m-1}, 2\lambda_0)$.
+  Even half-order $n = 2m$ produces an odd determinant $|\det D(M_{4m})| = H_m^2\lambda_0$ governed by the half Pell--Lucas sequence $H_m$ ($H_0 = 1, H_1 = 1, H_{m+2} = 2H_{m+1} + H_m$), and integral cokernel
+  \[
+    \coker_{\Z}\bigl(D(M_{4m})\bigr) \;\cong\; (\Z/H_m\Z)^2 \;\oplus\; (\Z/\lambda_0\Z),
+  \]
+  giving $\SNF(D(M_{4m})) = \diag\bigl(1^{4m-3}, \gcd(H_m,\lambda_0), H_m, \operatorname{lcm}(H_m,\lambda_0)\bigr)$.
+  In particular, the first nontrivial collision between the Pell--Lucas torsion and the Perron eigenvalue occurs at $m = 10$ ($M_{40}$), where $\gcd(H_{10}, \lambda_0(20,1)) = \gcd(3363, 219) = 3$.
+
+  \item \textbf{Universal $2$-Adic Cyclotomic Nullity and Pseudodeterminant Law (Theorem~\ref{thm:cyclotomic-pdet}).}
+  Along the infinite two-parameter slice $n = 2Lk+1$ ($k \ge 1, L \ge 1$, diameter $D = L+1$), the even modes collapse to a single trigonometric ratio whose vanishing locus is governed by $g := \gcd(n, 2k-1) = \gcd(D, 2k-1)$.
+  We prove that $\dim\ker D(M_{2(2Lk+1)}^{(k)}) = g - 1$ and that the product of all nonzero eigenvalues (the pseudodeterminant) obeys the exact universal formula
+  \[
+    \det^*\!\bigl(D(M_{2(2Lk+1)}^{(k)})\bigr) \;=\; 2^{2n - g - 1}\,\lambda_0(n, k)\,\left(\frac{n}{g}\right)^{g - 1}.
+  \]
+\end{enumerate}
+
+The paper is organized as follows.
+Section~\ref{sec:spectrum} establishes the layer-cake distance profile and proves Theorem~\ref{thm:spectrum}.
+Section~\ref{sec:gp} proves the Universal Graham--Pollak Impossibility Theorem (Theorem~\ref{thm:gp-impossibility}).
+Section~\ref{sec:classical} develops the $\Z[\tfrac{1}{2}]$-localization, sparse second-difference reduction to $T_m(6)$, and transfer-matrix Pell--Lucas factorization to prove Theorem~\ref{thm:classical-snf}.
+Section~\ref{sec:cyclotomic} proves the cyclotomic nullity and pseudodeterminant law (Theorem~\ref{thm:cyclotomic-pdet}).
+Section~\ref{sec:verification} documents our standalone Lean~4.36.0 formalization and zero-float exact-$\Q$ computational verification suite.
+
+\section{Layer-Cake Distance Profile and Exact Spectrum}\label{sec:spectrum}
+
+Because $M_{2n}^{(k)} = \operatorname{Cay}(\Z_{2n}, \{\pm 1, \dots, \pm k, n\})$ is vertex-transitive, its distance matrix $D(M_{2n}^{(k)}) = (d_{(v-u)\bmod 2n})_{u,v \in \Z_{2n}}$ is a symmetric $2n \times 2n$ circulant matrix~\cite{Davis1979}, completely determined by its first row $d_0, d_1, \dots, d_{2n-1}$ satisfying $d_0 = 0$ and $d_{2n-u} = d_u$.
+
+\begin{lemma}[Exact Distance Profile and Layer-Cake Decomposition]\label{lem:layer-cake}
+Let $k \ge 1$ and $n \ge 2$, and set $N := 2n$. Define the layer count
+\begin{equation}\label{eq:L-def}
+  L \;:=\; \begin{cases}
+    0, & \text{if } n \le k + 1,\\
+    \left\lfloor \dfrac{n - 2 + k}{2k} \right\rfloor, & \text{if } n \ge k + 2.
+  \end{cases}
+\end{equation}
+Then:
+\begin{enumerate}
+  \item[\emph{(i)}] The shortest-path distance from $0$ to $u \in \Z_{2n}$ satisfies $d_0 = 0$, $d_n = 1$, and for $1 \le r \le n - 1$,
+  \begin{equation}\label{eq:dist-min}
+    d_r \;=\; d_{2n - r} \;=\; \min\!\left(\left\lceil \frac{r}{k} \right\rceil,\; 1 + \left\lceil \frac{n - r}{k} \right\rceil\right).
+  \end{equation}
+  \item[\emph{(ii)}] The diameter of $M_{2n}^{(k)}$ is $D = L + 1$, and the distance profile admits the exact layer-cake representation
+  \begin{equation}\label{eq:layer-cake}
+    d_u \;=\; \mathbf{1}_{u \ne 0} \;+\; \sum_{t=1}^{L} \Bigl(\mathbf{1}_{a_t \le u \le b_t} \;+\; \mathbf{1}_{2n - b_t \le u \le 2n - a_t}\Bigr),
+  \end{equation}
+  where $a_t := tk + 1$ and $b_t := n - 1 - (t - 1)k$ for $1 \le t \le L$. In particular, every shell $[a_t, b_t]$ has the $t$-independent midpoint $(a_t + b_t)/2 = (n + k)/2$ and cardinality $b_t - a_t + 1 = n - 1 - (2t - 1)k \ge 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(i) Every walk from $0$ to $u \in \Z_{2n}$ uses some number $c \ge 0$ of antipodal rung steps ($\pm n \equiv n \pmod{2n}$) and some chord steps in $\{\pm 1, \dots, \pm k\}$.
+Since $2n \equiv 0 \pmod{2n}$, any two rung steps cancel; thus a shortest path uses either $c = 0$ rungs or $c = 1$ rung.
+For $u = n$, a single rung gives $d_n = 1$.
+For $1 \le r \le n - 1$: with $c = 0$ rungs, the minimal chord displacement in $\Z_{2n}$ to reach $r$ is $r$ (as $2n - r > r$), requiring $\lceil r/k \rceil$ chord steps; with $c = 1$ rung, the remaining displacement from $n$ to $r$ is $\min(n - r, n + r) = n - r$, requiring $1 + \lceil (n - r)/k \rceil$ total steps.
+Taking the minimum yields~\eqref{eq:dist-min}, and $d_{2n - r} = d_r$ follows by negation symmetry.
+
+(ii) Since $d_u \ge 1$ for all $u \ne 0$, the identity $d_u = \mathbf{1}_{u \ne 0} + \sum_{t \ge 1} \mathbf{1}_{d_u \ge t + 1}$ holds unconditionally.
+For $1 \le r \le n - 1$ and $t \ge 1$, equation~\eqref{eq:dist-min} gives
+\[
+  d_r \ge t + 1 \;\Longleftrightarrow\; \left\lceil \frac{r}{k} \right\rceil \ge t + 1 \ \text{ and }\ 1 + \left\lceil \frac{n - r}{k} \right\rceil \ge t + 1
+  \;\Longleftrightarrow\; r \ge tk + 1 \ \text{ and }\ n - r \ge (t - 1)k + 1,
+\]
+which is precisely $a_t \le r \le b_t$.
+This interval is nonempty if and only if $tk + 1 \le n - 1 - (t - 1)k$, i.e., $(2t - 1)k \le n - 2$, or equivalently $2tk \le n - 2 + k$.
+When $n \le k + 1$, no $t \ge 1$ satisfies $k \le n - 2$, so $L = 0$ and $D = 1$ ($M_{2n}^{(k)} = K_{2n}$).
+When $n \ge k + 2$, the largest integer $t \ge 1$ satisfying $2tk \le n - 2 + k$ is precisely $L = \lfloor (n - 2 + k)/(2k) \rfloor \ge 1$, yielding $D = L + 1$, $a_t + b_t = n + k$, and $b_t - a_t + 1 = n - 1 - (2t - 1)k$.
+Combining $[a_t, b_t]$ with its mirror $[2n - b_t, 2n - a_t]$ gives~\eqref{eq:layer-cake}.
+\end{proof}
+
+By standard circulant diagonalization~\cite{Davis1979}, the eigenvalues of $D(M_{2n}^{(k)})$ are $\lambda_j = \sum_{u=0}^{2n-1} d_u \omega^{ju}$ for $0 \le j \le 2n - 1$, where $\omega := e^{2\pi i/(2n)} = e^{\pi i/n}$.
+Set $\phi_j := \frac{\pi j}{2n}$ and $\theta_r := \frac{\pi r}{n} = 2\phi_r$.
+
+\begin{theorem}[Unconditional Closed-Form Distance Spectrum of $M_{2n}^{(k)}$]\label{thm:spectrum}
+Let $k \ge 1$, $n \ge 2$, and let $L$ be given by~\eqref{eq:L-def}. Put $M := 2Lk + 1$. Then the $2n$ eigenvalues of $D(M_{2n}^{(k)})$ are given explicitly as follows:
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Perron eigenvalue ($j = 0$):}
+  \begin{equation}\label{eq:lam0}
+    \lambda_0(n, k) \;=\; (2n - 1) \;+\; 2L(n - 1 - Lk).
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Universal odd-mode collapse ($j \in \{1, 3, \dots, 2n - 1\}$):}
+  \begin{equation}\label{eq:lam-odd}
+    \lambda_j\bigl(M_{2n}^{(k)}\bigr) \;=\; -\frac{\sin(M\phi_j)}{\sin(\phi_j)} \;=\; -\frac{\sin\bigl((2Lk + 1)\phi_j\bigr)}{\sin(\phi_j)}.
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Even non-Perron modes ($j = 2r$, $1 \le r \le n - 1$):}
+  \begin{equation}\label{eq:lam-even}
+    \lambda_{2r}\bigl(M_{2n}^{(k)}\bigr) \;=\; \begin{cases}
+      -(2L + 1), & \text{if } n \mid rk,\\[4pt]
+      -1 \;-\; \dfrac{2\cos(k\theta_r)\,\sin(Lk\theta_r)\,\sin\bigl((Lk + 1)\theta_r\bigr)}{\sin(\theta_r)\,\sin(k\theta_r)}, & \text{if } n \nmid rk.
+    \end{cases}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Summing~\eqref{eq:layer-cake} over $u \in \Z_{2n}$ yields
+\[
+  \lambda_0(n, k) = (2n - 1) + 2\sum_{t=1}^{L} \bigl(n - 1 - (2t - 1)k\bigr) = (2n - 1) + 2L(n - 1) - 2kL^2,
+\]
+since $\sum_{t=1}^L (2t - 1) = L^2$.
+
+For $1 \le j \le 2n - 1$, note that $\omega^{ju} + \omega^{-ju} = 2\cos(2u\phi_j)$ and $\sum_{u=1}^{2n-1} \omega^{ju} = -1$.
+By the Dirichlet kernel identity $\sum_{u=a}^{b} 2\cos(2u\phi_j) = 2\cos((a+b)\phi_j)\sin((b-a+1)\phi_j)/\sin(\phi_j)$ applied to each shell $[a_t, b_t]$ in~\eqref{eq:layer-cake} with $a_t + b_t = n + k$ and $b_t - a_t + 1 = n - 1 - (2t - 1)k$, we obtain
+\begin{equation}\label{eq:dirichlet-shell}
+  \lambda_j \;=\; -1 \;+\; \frac{2\cos\bigl((n + k)\phi_j\bigr)}{\sin(\phi_j)} \sum_{t=1}^{L} \sin\Bigl(\bigl(n - 1 - (2t - 1)k\bigr)\phi_j\Bigr).
+\end{equation}
+
+(ii) Suppose $j$ is odd. Then $n\phi_j = \frac{\pi j}{2}$ is an odd multiple of $\pi/2$, so $\cos((n+k)\phi_j) = -\sin(n\phi_j)\sin(k\phi_j)$ and $\sin((n - 1 - (2t - 1)k)\phi_j) = \sin(n\phi_j)\cos(((2t - 1)k + 1)\phi_j)$.
+Using $\sin^2(n\phi_j) = 1$ and the product-to-sum identity $2\sin(k\phi_j)\cos(((2t - 1)k + 1)\phi_j) = \sin((2tk + 1)\phi_j) - \sin((2(t - 1)k + 1)\phi_j)$, the sum in~\eqref{eq:dirichlet-shell} telescopes unconditionally without dividing by $\sin(k\phi_j)$:
+\begin{align*}
+  \lambda_j &\;=\; -1 \;-\; \frac{1}{\sin(\phi_j)} \sum_{t=1}^{L} \Bigl(\sin\bigl((2tk + 1)\phi_j\bigr) - \sin\bigl((2(t - 1)k + 1)\phi_j\bigr)\Bigr)\\
+  &\;=\; -1 \;-\; \frac{\sin\bigl((2Lk + 1)\phi_j\bigr) - \sin(\phi_j)}{\sin(\phi_j)}
+  \;=\; -\frac{\sin(M\phi_j)}{\sin(\phi_j)}.
+\end{align*}
+
+(iii) Suppose $j = 2r$ ($1 \le r \le n - 1$), so $\phi_{2r} = \theta_r = \pi r / n$ and $n\theta_r = \pi r$.
+Then $\cos((n+k)\theta_r) = (-1)^r \cos(k\theta_r)$ and $\sin((n - 1 - (2t - 1)k)\theta_r) = -(-1)^r \sin(((2t - 1)k + 1)\theta_r)$.
+Substituting into~\eqref{eq:dirichlet-shell} gives
+\[
+  \lambda_{2r} \;=\; -1 \;-\; \frac{2\cos(k\theta_r)}{\sin(\theta_r)} \sum_{t=1}^{L} \sin\bigl(((2t - 1)k + 1)\theta_r\bigr).
+\]
+If $n \mid rk$, then $k\theta_r = m\pi$ ($m \in \Z$), so $\cos(k\theta_r) = (-1)^m$ and $\sin(((2t - 1)k + 1)\theta_r) = (-1)^m \sin(\theta_r)$ for every $t$; each of the $L$ terms equals $-2$, giving $\lambda_{2r} = -1 - 2L = -(2L + 1)$.
+If $n \nmid rk$, then $\sin(k\theta_r) \ne 0$, and multiplying numerator and denominator by $\sin(k\theta_r)$ yields the telescoping sum
+\begin{align*}
+  \sum_{t=1}^{L} 2\sin(k\theta_r)\sin\bigl(((2t - 1)k + 1)\theta_r\bigr)
+  &\;=\; \sum_{t=1}^{L} \Bigl(\cos\bigl((2(t - 1)k + 1)\theta_r\bigr) - \cos\bigl((2tk + 1)\theta_r\bigr)\Bigr)\\
+  &\;=\; \cos(\theta_r) - \cos\bigl((2Lk + 1)\theta_r\bigr).
+\end{align*}
+Applying $\cos(\theta_r) - \cos((2Lk + 1)\theta_r) = 2\sin(Lk\theta_r)\sin((Lk + 1)\theta_r)$ establishes~\eqref{eq:lam-even}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_mobius_spectrum_and_gp.pdf}
+  \caption{(a) Exact distance spectrum of $M_{30}^{(2)}$ ($n = 15, k = 2, L = 3, M = 13, \lambda_0 = 77$) showing the universal odd-mode envelope $-\sin(M\phi_j)/\sin(\phi_j)$ (Theorem~\ref{thm:spectrum}) with $n_+^{\mathrm{odd}} = 8$ positive odd eigenvalues ($j \in \{3, 7, 9, 13, 17, 21, 23, 27\}$), together with two positive even modes at $r = 6, 9$ ($j = 12, 18$, value $(\sqrt{5}-1)/2 \approx 0.618$) and total exact-$\Q$ inertia $(11, 0, 19)$. (b) Exact positive-inertia phase atlas $n_+(D(M_{2n}^{(k)}))$ across $1 \le k \le 8$, $2 \le n \le 22$, separating complete graphs ($n \le k + 1$, $n_+ = 1$) from the non-complete region ($n \ge k + 2$) where $n_+ \ge 2$ universally (Theorem~\ref{thm:gp-impossibility}); white dots mark sharp $n_+ = 2$ witnesses.}
+  \label{fig:spectrum-gp}
+\end{figure}
+
+\section{Universal Graham--Pollak Impossibility}\label{sec:gp}
+
+Recall that a connected graph $G$ satisfies the Graham--Pollak property if $D(G)$ has positive inertia $n_+(D(G)) = 1$.
+For complete graphs ($n \le k + 1$), $D(M_{2n}^{(k)}) = J_{2n} - I_{2n}$ has eigenvalues $2n - 1$ (multiplicity $1$) and $-1$ (multiplicity $2n - 1$), so $n_+ = 1$.
+Remarkably, every single non-complete graph in the entire two-parameter family $M_{2n}^{(k)}$ fails the Graham--Pollak property.
+
+\begin{theorem}[Universal Graham--Pollak Impossibility]\label{thm:gp-impossibility}
+For every $k \ge 1$ and every $n \ge k + 2$ (equivalently, every non-complete $k$-power M\"obius ladder $M_{2n}^{(k)} \ne K_{2n}$), the distance matrix $D(M_{2n}^{(k)})$ has at least two strictly positive eigenvalues:
+\[
+  n_+\!\bigl(D(M_{2n}^{(k)})\bigr) \;\ge\; 2.
+\]
+Moreover, this lower bound is sharp: $n_+(D(M_6^{(1)})) = 2$ and $n_+(D(M_{10}^{(3)})) = 2$.
+\end{theorem}
+
+\begin{proof}
+Since $n \ge k + 2$, we have $L = \lfloor (n - 2 + k)/(2k) \rfloor \ge 1$ and $2Lk \le n - 2 + k \le 2n - 4$ (as $k \le n - 2$).
+Therefore $M := 2Lk + 1$ is an odd integer satisfying $3 \le M \le 2n - 3$, so both $s_- := (M - 1)/2$ and $s_+ := (M + 1)/2$ are integers lying strictly in $\{1, 2, \dots, n - 1\}$.
+
+For any integer $s$ with $1 \le s \le n - 1$, let $\zeta := e^{i\pi s/n}$. Since $\zeta^2 = e^{2\pi i s/n} \ne 1$ and $\zeta^{2n} = 1$,
+\[
+  \sum_{\substack{1 \le j \le 2n - 1 \\ j \text{ odd}}} \cos(2s\phi_j)
+  \;=\; \operatorname{Re}\!\left(\sum_{r=0}^{n-1} \zeta^{2r+1}\right)
+  \;=\; \operatorname{Re}\!\left(\zeta\,\frac{\zeta^{2n} - 1}{\zeta^2 - 1}\right) \;=\; 0.
+\]
+Applying Theorem~\ref{thm:spectrum}(ii) and $2\sin(M\phi_j)\sin(\phi_j) = \cos((M - 1)\phi_j) - \cos((M + 1)\phi_j) = \cos(2s_-\phi_j) - \cos(2s_+\phi_j)$ yields the exact weighted odd-mode orthogonality identity
+\begin{equation}\label{eq:odd-orthogonality}
+\begin{aligned}
+  \sum_{\substack{1 \le j \le 2n - 1 \\ j \text{ odd}}} \sin^2(\phi_j)\,\lambda_j
+  &\;=\; -\sum_{\substack{1 \le j \le 2n - 1 \\ j \text{ odd}}} \sin(M\phi_j)\sin(\phi_j)\\
+  &\;=\; \frac{1}{2}\sum_{\substack{1 \le j \le 2n - 1 \\ j \text{ odd}}} \bigl(\cos(2s_+\phi_j) - \cos(2s_-\phi_j)\bigr)
+  \;=\; 0.
+\end{aligned}
+\end{equation}
+On the other hand, at $j = 1$ we have $\phi_1 = \frac{\pi}{2n} \in (0, \pi)$ and $M\phi_1 = \frac{M\pi}{2n} \in (0, \pi)$ because $3 \le M \le 2n - 3 < 2n$.
+Hence $\sin(\phi_1) > 0$ and $\sin(M\phi_1) > 0$, so $\lambda_1 = -\sin(M\phi_1)/\sin(\phi_1) < 0$ and $\sin^2(\phi_1)\lambda_1 < 0$.
+Because the sum~\eqref{eq:odd-orthogonality} vanishes while its $j = 1$ summand is strictly negative and $\sin^2(\phi_j) > 0$ for all odd $j$, there must exist at least one odd index $j^* \in \{3, 5, \dots, 2n - 3\}$ such that $\lambda_{j^*} > 0$.
+Together with the Perron eigenvalue $\lambda_0(n, k) > 0$, this forces $n_+(D(M_{2n}^{(k)})) \ge 2$.
+
+For sharpness, direct evaluation of Theorem~\ref{thm:spectrum} at $(n, k) = (3, 1)$ ($M_6$, $L = 1, M = 3$) gives spectrum $\{7, 1, -2, -2, -2, -2\}$ ($n_+ = 2$), and at $(n, k) = (5, 3)$ ($M_{10}^{(3)}$, $L = 1, M = 7$) gives $\lambda_0 = 11$, odd modes $\lambda_5 = +1$ and $\lambda_1 = \lambda_9 < 0$, $\lambda_3 = \lambda_7 < 0$, and all even non-Perron modes strictly negative ($n_+ = 2$; independently confirmed in exact-$\Q$ arithmetic in Section~\ref{sec:verification}).
+\end{proof}
+
+\begin{remark}
+Whenever the positive odd witness satisfies $j^* \ne n$, reflection symmetry $\lambda_{2n - j^*} = \lambda_{j^*}$ yields at least $n_+ \ge 3$ positive eigenvalues; thus $n_+ = 2$ can occur only when $n$ is odd and $j^* = n$ is the unique positive odd mode (and all non-Perron even modes are non-positive).
+Figure~\ref{fig:spectrum-gp}(b) displays the complete positive-inertia phase atlas across $1 \le k \le 8$ and $2 \le n \le 22$.
+\end{remark}
+
+\section{Complete Pell--Lucas and $2$-Adic SNF of Classical M\"obius Ladders $M_{2n}$}\label{sec:classical}
+
+We now specialize to the classical M\"obius ladders $M_{2n} = M_{2n}^{(1)}$ ($k = 1, n \ge 2$) and determine their exact spectral inertia, determinants, and complete Smith Normal Forms.
+Recall the Pell sequence $(P_m)_{m \ge 0}$ and the half Pell--Lucas sequence $(H_m)_{m \ge 0}$ defined by
+\begin{align*}
+  P_0 = 0,\quad P_1 = 1,\quad P_{m+2} &= 2P_{m+1} + P_m, &
+  P_m &= \frac{\alpha^m - \beta^m}{2\sqrt{2}},\\
+  H_0 = 1,\quad H_1 = 1,\quad H_{m+2} &= 2H_{m+1} + H_m, &
+  H_m &= \frac{\alpha^m + \beta^m}{2},
+\end{align*}
+where $\alpha := 1 + \sqrt{2}$ and $\beta := 1 - \sqrt{2}$ satisfy $\alpha + \beta = 2$ and $\alpha\beta = -1$.
+We extend $P_m$ backward one step by $P_{-1} := 1$ so that $P_1 = 2P_0 + P_{-1}$ remains valid.
+Notice immediately by induction on $m$ that $H_m \equiv 1 \pmod 2$ for every $m \ge 0$ ($H_m = 1, 1, 3, 7, 17, 41, 99, 239, 577, 1393, 3363, \dots$).
+
+\begin{lemma}[Transfer-Matrix Pell--Lucas Factorization]\label{lem:transfer-M6}
+Let $M_6 := \begin{psmallmatrix} 0 & 1 \\ -1 & -6 \end{psmallmatrix}$ and, for every $m \ge 1$, define $Q_m := P_m M_6 + P_{m-2} I_2 \in M_2(\Z)$. Then:
+\begin{equation}\label{eq:M6-factorization}
+  M_6^m + I_2 \;=\; (-1)^{m-1} H_m\, Q_m, \qquad \det(Q_m) \;=\; (-1)^m \cdot 4.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Define $(U_m)_{m \ge 0}$ by $U_0 = 0$, $U_1 = 1$, and $U_{m+2} = -6U_{m+1} - U_m$.
+An immediate induction on $m \ge 1$ shows $M_6^m = \begin{psmallmatrix} -U_{m-1} & U_m \\ -U_m & U_{m+1} \end{psmallmatrix}$.
+Because $\alpha^2 = 3 + 2\sqrt{2}$ and $\beta^2 = 3 - 2\sqrt{2}$ satisfy $\alpha^2 + \beta^2 = 6$ and $\alpha^2\beta^2 = 1$, the eigenvalues of $M_6$ are $-\alpha^2$ and $-\beta^2$, giving the closed form
+\[
+  U_m \;=\; (-1)^{m-1}\frac{\alpha^{2m} - \beta^{2m}}{\alpha^2 - \beta^2}
+      \;=\; (-1)^{m-1}\frac{(\alpha^m + \beta^m)(\alpha^m - \beta^m)}{4\sqrt{2}}
+      \;=\; (-1)^{m-1} H_m P_m
+\]
+for all $m \ge 0$ (also proved purely constructively by induction via $H_{k+1} = H_k + 2P_k$ and $P_{k+1} = H_k + P_k$ in our Lean~4 core, Section~\ref{sec:verification}).
+Next, since $H_j^2 - 2P_j^2 = (\alpha\beta)^j = (-1)^j$, we verify the $(1,1)$ entry of $M_6^m + I_2$: for $m = 1$, $1 - U_0 = 1 = (-1)^0 H_1 P_{-1}$; for $m = j + 2 \ge 2$, substituting $H_{j+1} = H_j + 2P_j$, $P_{j+1} = H_j + P_j$, and $H_{j+2} = 3H_j + 4P_j$ gives
+\[
+  H_{j+1}P_{j+1} - H_{j+2}P_j \;=\; (H_j + 2P_j)(H_j + P_j) - (3H_j + 4P_j)P_j \;=\; H_j^2 - 2P_j^2 \;=\; (-1)^j.
+\]
+Multiplying by $(-1)^j$ yields $(-1)^j H_{j+1} P_{j+1} - (-1)^j H_{j+2} P_j = 1$, and rearranging gives $1 - U_{j+1} = (-1)^{j+1} H_{j+2} P_j$, i.e.,
+\[
+  1 - U_{m-1} \;=\; (-1)^{m-1} H_m P_{m-2}
+\]
+for every $m \ge 1$.
+Finally, the $(2,2)$ entry satisfies $1 + U_{m+1} = (1 - U_{m-1}) - 6U_m = (-1)^{m-1} H_m (P_{m-2} - 6P_m)$, matching $M_6^m + I_2 = (-1)^{m-1} H_m (P_m M_6 + P_{m-2} I_2)$ entrywise.
+For the determinant, $Q_1 = \begin{psmallmatrix} 1 & 1 \\ -1 & -5 \end{psmallmatrix}$ has $\det(Q_1) = -4$, and for $m = k + 2 \ge 2$, writing $P_{k+2} = 2H_k + 3P_k$ gives
+\[
+  \det(Q_{k+2}) \;=\; P_k(P_k - 6P_{k+2}) + P_{k+2}^2 \;=\; 4(H_k^2 - 2P_k^2) \;=\; (-1)^k \cdot 4 \;=\; (-1)^{k+2}\cdot 4. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Unimodular Reduction of the Anti-Circulant $T_m(6)$]\label{lem:Tm6-unimodular}
+For every $m \ge 2$, let $S_m^- \in M_m(\Z)$ denote the anti-cyclic shift matrix satisfying $(S_m^-)_{i, i+1} = 1$ for $0 \le i \le m - 2$, $(S_m^-)_{m-1, 0} = -1$, and all other entries $0$ (so $(S_m^-)^m = -I_m$).
+Define $T_m(6) := (S_m^-)^{-1} + 6I_m + S_m^- \in M_m(\Z)$. Then
+\[
+  \coker_{\Z}\bigl(T_m(6)\bigr) \;\cong\; \coker_{\Z}\bigl(M_6^m + I_2\bigr),
+\]
+and hence $\SNF_{\Z}(T_m(6)) = \diag\bigl(1^{m-2},\, \SNF_{\Z}(M_6^m + I_2)\bigr)$.
+\end{lemma}
+
+\begin{proof}
+Consider the presentation of $\coker_{\Z}(T_m(6)) = \Z^m / T_m(6)\Z^m$ on generators $e_0, e_1, \dots, e_{m-1}$ subject to the $m$ row relations of $T_m(6)^T = T_m(6)$:
+\begin{align}
+  -e_{m-1} + 6e_0 + e_1 &= 0 \qquad (\text{row } 0), \label{eq:row0}\\
+  e_{i-1} + 6e_i + e_{i+1} &= 0 \qquad (\text{rows } 1 \le i \le m - 2), \label{eq:rowi}\\
+  e_{m-2} + 6e_{m-1} - e_0 &= 0 \qquad (\text{row } m - 1). \label{eq:rowm1}
+\end{align}
+(For $m = 2$, $S_2^- + (S_2^-)^{-1} = 0$, so $T_2(6) = 6I_2$ directly, while $M_6^2 + I_2 = \begin{psmallmatrix} 0 & -6 \\ 6 & 36 \end{psmallmatrix}$ satisfies $\SNF_{\Z}(M_6^2 + I_2) = \diag(6, 6) = \SNF_{\Z}(T_2(6))$.)
+For $m \ge 3$, define elements $e_i$ in the free module $\Z e_0 \oplus \Z e_1$ for all $i \ge 0$ recursively by $e_{i+1} := -6e_i - e_{i-1}$, i.e., $\binom{e_i}{e_{i+1}} = M_6^i \binom{e_0}{e_1}$.
+The $m - 2$ interior relations~\eqref{eq:rowi} eliminate $e_2, \dots, e_{m-1}$ unimodularly as exact $\Z$-linear combinations of $(e_0, e_1)$.
+Because $e_m = -6e_{m-1} - e_{m-2}$ and $e_{m+1} = -6e_m - e_{m-1}$, the boundary relation~\eqref{eq:rowm1} rewrites identically as $-(e_m + e_0) = 0$, while adding $6$ times~\eqref{eq:rowm1} to~\eqref{eq:row0} yields
+\[
+  (-e_{m-1} + 6e_0 + e_1) + 6(-e_m - e_0) \;=\; (-6e_m - e_{m-1}) + e_1 \;=\; e_{m+1} + e_1 \;=\; 0.
+\]
+Since the transformation $(r_0, r_{m-1}) \mapsto (-r_{m-1},\, r_0 + 6r_{m-1})$ is unimodular over $\Z$, the remaining two relations on $(e_0, e_1)$ are equivalent over $\Z$ to $\binom{e_m + e_0}{e_{m+1} + e_1} = (M_6^m + I_2)\binom{e_0}{e_1} = 0$.
+Because the row-relation quotient $\Z^2 / (M_6^m + I_2)^T \Z^2$ has the same Smith Normal Form (and hence isomorphic cokernel) as $\Z^2 / (M_6^m + I_2)\Z^2$ over the PID $\Z$, we conclude $\coker_{\Z}(T_m(6)) \cong \Z^2 / (M_6^m + I_2)\Z^2$.
+\end{proof}
+
+We can now state and prove the complete structural classification of all classical M\"obius ladders.
+
+\begin{theorem}[Complete Inertia, Determinant, and SNF of Classical M\"obius Ladders $M_{2n}$]\label{thm:classical-snf}
+Let $M_{2n} = M_{2n}^{(1)}$ ($n \ge 2$). The distance matrix $D(M_{2n})$ is always nonsingular and exhibits a complete parity bifurcation:
+\begin{enumerate}
+  \item[\emph{(A)}] \textbf{Odd half-order $n = 2m + 1$ ($m \ge 1$, $N = 4m + 2$):} Set $\lambda_0 = 2m^2 + 4m + 1$ (odd). Then:
+  \begin{align*}
+    (n_+, n_0, n_-) &= (m + 1,\; 0,\; 3m + 1),\\
+    |\det D(M_{4m + 2})| &= 2^{4m}\,\lambda_0,\\
+    \SNF\bigl(D(M_{4m + 2})\bigr) &= \diag\bigl(1^2,\; 2^{4m - 1},\; 2\lambda_0\bigr).
+  \end{align*}
+  \item[\emph{(B)}] \textbf{Even half-order $n = 2m$ ($m \ge 1$, $N = 4m$):} Set $\lambda_0 = 2m^2 + 2m - 1$ (odd) and let $H_m$ be the $m$-th half Pell--Lucas number (odd). Then:
+  \begin{align*}
+    (n_+, n_0, n_-) &= \bigl(2\lfloor m/2 \rfloor + 1,\; 0,\; 4m - 1 - 2\lfloor m/2 \rfloor\bigr),\\
+    |\det D(M_{4m})| &= H_m^2\,\lambda_0,\\
+    \coker_{\Z}\bigl(D(M_{4m})\bigr) &\cong (\Z / H_m\Z)^2 \;\oplus\; (\Z / \lambda_0\Z),\\
+    \SNF\bigl(D(M_{4m})\bigr) &= \diag\Bigl(1^{4m - 3},\; \gcd(H_m, \lambda_0),\; H_m,\; \operatorname{lcm}(H_m, \lambda_0)\Bigr).
+  \end{align*}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\textbf{Part (A): Odd $n = 2m + 1$ ($m \ge 1$).}
+Here $L = \lfloor (2m)/2 \rfloor = m$, $M = 2m + 1 = n$, and~\eqref{eq:lam0} gives $\lambda_0 = (4m + 1) + 2m(2m - m) = 2m^2 + 4m + 1$, which is odd.
+By Theorem~\ref{thm:spectrum}(ii), for every odd $j \in \{1, 3, \dots, 4m + 1\}$,
+\[
+  \lambda_j \;=\; -\frac{\sin(n\phi_j)}{\sin(\phi_j)} \;=\; -\frac{\sin(\pi j/2)}{\sin(\phi_j)} \;=\; \frac{(-1)^{(j+1)/2}}{\sin(\phi_j)}.
+\]
+Since $\sin(\phi_j) > 0$, $\lambda_j > 0$ precisely when $j \equiv 3 \pmod 4$; there are exactly $m$ such indices ($j = 3, 7, \dots, 4m - 1$).
+For every even mode $j = 2r$ ($1 \le r \le 2m$), $\theta_r = 2\phi_r$ and $m\theta_r = \frac{\pi r}{2} - \phi_r$, $(m+1)\theta_r = \frac{\pi r}{2} + \phi_r$, so $2\sin(m\theta_r)\sin((m+1)\theta_r) = \cos(\theta_r) - (-1)^r$.
+Theorem~\ref{thm:spectrum}(iii) therefore simplifies to
+\begin{equation}\label{eq:classical-odd-even-modes}
+  \lambda_{2r} \;=\; \begin{cases}
+    -\dfrac{1}{2\cos^2(\phi_r)}, & r \text{ even},\\[8pt]
+    -\dfrac{1}{2\sin^2(\phi_r)}, & r \text{ odd},
+  \end{cases}
+\end{equation}
+all of which are strictly negative. Hence $(n_+, n_0, n_-) = (m + 1, 0, 3m + 1)$.
+
+For the determinant, use the standard sine-product identity $\prod_{u=1}^{s-1} \sin(\pi u/s) = s/2^{s-1}$: dividing the $s = 2n$ product by the $s = n$ product gives
+\begin{equation}\label{eq:odd-sine-prod}
+  \prod_{\substack{1 \le j \le 2n - 1 \\ j \text{ odd}}} \sin\!\left(\frac{\pi j}{2n}\right) \;=\; \frac{2n / 2^{2n-1}}{n / 2^{n-1}} \;=\; \frac{1}{2^{n-1}}.
+\end{equation}
+Thus $\prod_{j \text{ odd}} |\lambda_j| = 2^{n-1}$.
+In~\eqref{eq:classical-odd-even-modes}, pairing $r \leftrightarrow n - r$ (which swaps even and odd $r$ and maps $\cos(\phi_r) \mapsto \sin(\phi_{n-r})$) shows that
+\[
+  \prod_{r=1}^{n-1} |\lambda_{2r}| \;=\; \frac{1}{2^{n-1}} \left(\prod_{\substack{1 \le r \le n - 1 \\ r \text{ odd}}} \sin(\phi_r)\right)^{-4}
+  \;=\; \frac{1}{2^{n-1}} \left(\prod_{\substack{1 \le j \le 2n - 1 \\ j \text{ odd}}} \sin(\phi_j)\right)^{-2}
+  \;=\; \frac{1}{2^{n-1}} \cdot 2^{2(n-1)} \;=\; 2^{n-1}.
+\]
+Multiplying by $\lambda_0$ yields $|\det D(M_{4m+2})| = \lambda_0 \cdot 2^{2(n-1)} = 2^{4m}\lambda_0$.
+
+For $\SNF(D(M_{4m+2}))$, observe from~\eqref{eq:dist-min} that for $1 \le r \le 2m$, $d_r = \min(r, 2m + 2 - r) \equiv r \pmod 2$ because $2m + 2$ is even; moreover $d_0 = 0$, $d_{2m+1} = 1 \equiv 2m + 1 \pmod 2$, and $d_{2n-r} = d_r \equiv 2n - r \pmod 2$.
+Consequently $d_u \equiv u \pmod 2$ for every $u \in \Z_{4m+2}$, so $D(M_{4m+2}) \bmod 2$ is the checkerboard matrix $((i + j) \bmod 2)_{i,j}$, whose $\F_2$-rank is exactly $2$.
+Therefore at most $2$ invariant factors $s_1 \mid s_2 \mid \dots \mid s_{4m+2}$ of $D(M_{4m+2})$ are odd, which forces $2 \mid s_i$ for all $3 \le i \le 4m + 2$ and hence $2^{4m} \mid \prod_{i=3}^{4m+2} s_i$.
+Meanwhile $D\one = \lambda_0\one$ with primitive $\one \in \Z^{4m+2}$ forces $\lambda_0 \mid s_{4m+2}$; since $\lambda_0$ is odd and $2 \mid s_{4m+2}$, we have $2\lambda_0 \mid s_{4m+2}$.
+Thus $\prod_{i=1}^{4m+2} s_i \ge 1^2 \cdot 2^{4m-1} \cdot (2\lambda_0) = 2^{4m}\lambda_0 = |\det D(M_{4m+2})|$, forcing equality at every index: $\SNF(D(M_{4m+2})) = \diag(1^2, 2^{4m-1}, 2\lambda_0)$.
+
+\medskip
+\noindent\textbf{Part (B): Even $n = 2m$ ($m \ge 1$).}
+Here $L = m - 1$, $M = 2m - 1 = n - 1$, and~\eqref{eq:lam0} gives $\lambda_0 = (4m - 1) + 2(m - 1)m = 2m^2 + 2m - 1$, which is odd.
+For every odd $j \in \{1, 3, \dots, 4m - 1\}$, $\sin((n - 1)\phi_j) = \sin(\frac{\pi j}{2} - \phi_j) = (-1)^{(j-1)/2}\cos(\phi_j)$, so Theorem~\ref{thm:spectrum}(ii) yields
+\[
+  \lambda_j \;=\; (-1)^{(j+1)/2}\cot(\phi_j).
+\]
+On $1 \le j \le 2m - 1$, $\cot(\phi_j) > 0$, so $\lambda_j > 0$ precisely when $j \equiv 3 \pmod 4$, giving $\lfloor m/2 \rfloor$ positive modes; by $\lambda_{4m - j} = \lambda_j$, the odd spectrum contributes $2\lfloor m/2 \rfloor$ positive eigenvalues.
+For even modes $j = 2r$ ($1 \le r \le 2m - 1$), Theorem~\ref{thm:spectrum}(iii) has $\theta_r = \frac{\pi r}{2m}$ and $\sin((m-1)\theta_r)\sin(m\theta_r) = \sin(\frac{\pi r}{2} - \theta_r)\sin(\frac{\pi r}{2})$:
+\begin{itemize}
+  \item If $r$ is even, $\sin(\pi r/2) = 0$, so $\lambda_{2r} = -1 < 0$.
+  \item If $r$ is odd, $\sin(\pi r/2) = (-1)^{(r-1)/2}$ and $\sin(\pi r/2 - \theta_r) = (-1)^{(r-1)/2}\cos(\theta_r)$, so
+  \[
+    \lambda_{2r} \;=\; -1 - \frac{2\cos^2(\theta_r)}{\sin^2(\theta_r)} \;=\; -\frac{1 + \cos^2(\theta_r)}{\sin^2(\theta_r)} \;=\; -\frac{3 + \cos(2\theta_r)}{1 - \cos(2\theta_r)} \;<\; 0.
+  \]
+\end{itemize}
+Hence all non-Perron even modes are strictly negative and $(n_+, n_0, n_-) = (2\lfloor m/2 \rfloor + 1, 0, 4m - 1 - 2\lfloor m/2 \rfloor)$.
+
+For the determinant, pairing $j \leftrightarrow 2m - j$ on $\{1, 3, \dots, 2m - 1\}$ gives $\cot(\phi_j)\cot(\phi_{2m - j}) = \cot(\phi_j)\tan(\phi_j) = 1$, so $\prod_{j \text{ odd}} |\lambda_j| = 1$.
+The even-$r$ modes contribute $|-1|^{m-1} = 1$.
+For odd $r = 2s + 1$ ($0 \le s \le m - 1$), set $x_s := \cos(2\theta_{2s+1}) = \cos(\frac{\pi(2s+1)}{m})$.
+These $m$ values are precisely the roots of $T_m(x) + 1 = 2^{m-1}\prod_{s=0}^{m-1}(x - x_s)$, where $T_m$ is the $m$-th Chebyshev polynomial of the first kind.
+Evaluating at $x = 1$ and $x = -3$ gives
+\begin{equation}\label{eq:chebyshev-pell-lucas}
+  \prod_{s=0}^{m-1} (1 - x_s) \;=\; \frac{T_m(1) + 1}{2^{m-1}} \;=\; \frac{2}{2^{m-1}}, \qquad
+  \prod_{s=0}^{m-1} (3 + x_s) \;=\; \frac{(-1)^m\bigl(T_m(-3) + 1\bigr)}{2^{m-1}} \;=\; \frac{T_m(3) + (-1)^m}{2^{m-1}}.
+\end{equation}
+Since $3 = \frac{\alpha^2 + \beta^2}{2}$, we have $T_m(3) = \frac{\alpha^{2m} + \beta^{2m}}{2}$, and therefore
+\[
+  T_m(3) + (-1)^m \;=\; \frac{\alpha^{2m} + \beta^{2m} + 2(\alpha\beta)^m}{2} \;=\; 2\left(\frac{\alpha^m + \beta^m}{2}\right)^2 \;=\; 2H_m^2.
+\]
+Dividing the two products in~\eqref{eq:chebyshev-pell-lucas} yields $\prod_{r \text{ odd}} |\lambda_{2r}| = (2H_m^2)/2 = H_m^2$, and thus $|\det D(M_{4m})| = H_m^2\lambda_0$.
+
+Finally, to determine $\SNF_{\Z}(D(M_{4m}))$, note that for $m = 1$, $M_4 = K_4$ has $\lambda_0 = 3$, $H_1 = 1$, and $\SNF(D(M_4)) = \diag(1, 1, 1, 3)$, matching the claimed formula.
+Assume now $m \ge 2$. Since $|\det D(M_{4m})| = H_m^2\lambda_0$ is odd, $D(M_{4m})$ has the exact same invariant factors over $\Z$ and over the principal ideal domain $R := \Z[\tfrac{1}{2}]$.
+Let $S$ be the $4m \times 4m$ cyclic shift matrix ($S^{4m} = I$).
+Because $2 \in R^\times$, the orthogonal idempotents $\frac{1}{2}(I - S^{2m})$, $\frac{1}{4}(I + S^{2m})(I + S^m)$, and $\frac{1}{4}(I + S^{2m})(I - S^m)$ decompose the free $R$-module $R^{4m}$ into three $D$-invariant direct summands:
+\[
+  R^{4m} \;=\; E_{\mathrm{odd}} \;\oplus\; E_{\mathrm{even}, +} \;\oplus\; E_{\mathrm{even}, -}
+\]
+of ranks $2m$, $m$, and $m$, characterized by $S^{2m} = -I$ on $E_{\mathrm{odd}}$, $(S^{2m} = I, S^m = I)$ on $E_{\mathrm{even}, +}$, and $(S^{2m} = I, S^m = -I)$ on $E_{\mathrm{even}, -}$.
+We compute the $R$-SNF of each summand:
+\begin{enumerate}
+  \item On $E_{\mathrm{odd}}$: $|\det(D|_{E_{\mathrm{odd}}})| = \prod_{j \text{ odd}} |\lambda_j| = 1 \in R^\times$, so $\SNF_R(D|_{E_{\mathrm{odd}}}) = I_{2m}$.
+  \item On $E_{\mathrm{even}, +}$: $|\det(D|_{E_{\mathrm{even}, +}})| = \lambda_0 \prod_{r \text{ even}} |\lambda_{2r}| = \lambda_0$. Since $\one \in E_{\mathrm{even}, +}$ is primitive over $R$ and $D\one = \lambda_0\one$, $\lambda_0$ divides the largest invariant factor of $D|_{E_{\mathrm{even}, +}}$, forcing $\SNF_R(D|_{E_{\mathrm{even}, +}}) = \diag(1^{m-1}, \lambda_0)$.
+  \item On $E_{\mathrm{even}, -}$: directly from the piecewise linear profile $d_r = r$ ($0 \le r \le m$), $d_r = 2m + 1 - r$ ($m + 1 \le r \le 2m$), and $d_{4m - r} = d_r$, the discrete second difference $\Delta_2 := S^{-1} - 2I + S$ satisfies the exact six-term sparse identity
+  \[
+    (S^{-1} - 2I + S)\,D(M_{4m}) \;=\; 2(I + S^{2m}) \;-\; (S^m + S^{3m}) \;-\; (S^{m+1} + S^{3m-1}).
+  \]
+  Restricting to $E_{\mathrm{even}, -}$ (where $S^{2m} = I$, $S^m = S^{3m} = -I$, $S^{m+1} = -S$, and $S^{3m-1} = -S^{-1}$) gives
+  \[
+    (S^{-1} - 2I + S)\,D|_{E_{\mathrm{even}, -}} \;=\; 4I + 2I + (S + S^{-1}) \;=\; 6I + S + S^{-1}.
+  \]
+  With respect to the explicit $R$-basis $w_i := e_i - e_{i+m} + e_{i+2m} - e_{i+3m}$ ($0 \le i \le m - 1$) of $E_{\mathrm{even}, -}$ (where $e_0, \dots, e_{4m-1}$ is the standard basis of $R^{4m}$ and $S e_r = e_{(r-1)\bmod 4m}$), we have $S w_i = w_{i-1}$ ($1 \le i \le m - 1$) and $S w_0 = -w_{m-1}$, so $S|_{E_{\mathrm{even}, -}}$ has matrix $S_m^-$ and $6I + S + S^{-1}$ is represented precisely by the symmetric anti-circulant $T_m(6) = (S_m^-)^{-1} + 6I_m + S_m^-$.
+  On $E_{\mathrm{even}, -}$, the eigenvalues of $S^{-1} - 2I + S$ are $2x_s - 2 = -2(1 - x_s)$ ($0 \le s \le m - 1$), whose determinant magnitude is $2^m \prod_{s=0}^{m-1}(1 - x_s) = 2^m \cdot 2^{2-m} = 4 \in R^\times$ by~\eqref{eq:chebyshev-pell-lucas}.
+  Therefore $D|_{E_{\mathrm{even}, -}}$ is $R$-equivalent to $T_m(6)$.
+  By Lemma~\ref{lem:Tm6-unimodular} and Lemma~\ref{lem:transfer-M6}, $\coker_R(T_m(6)) \cong \coker_R(M_6^m + I_2) = \coker_R((-1)^{m-1} H_m Q_m)$, and since $\det(Q_m) = (-1)^m \cdot 4 \in R^\times$, we obtain $\SNF_R(D|_{E_{\mathrm{even}, -}}) = \diag(1^{m-2}, H_m, H_m)$.
+\end{enumerate}
+Summing the three $R$-cokernels and descending back to $\Z$ (since $H_m$ and $\lambda_0$ are odd) yields $\coker_{\Z}(D(M_{4m})) \cong (\Z/H_m\Z)^2 \oplus (\Z/\lambda_0\Z)$.
+Writing the direct sum of $(\Z/H_m\Z) \oplus (\Z/\lambda_0\Z) \cong (\Z/\gcd(H_m,\lambda_0)\Z) \oplus (\Z/\operatorname{lcm}(H_m,\lambda_0)\Z)$ together with the remaining copy of $\Z/H_m\Z$ in invariant-factor order gives $\SNF(D(M_{4m})) = \diag(1^{4m-3}, \gcd(H_m,\lambda_0), H_m, \operatorname{lcm}(H_m,\lambda_0))$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_pell_lucas_snf_dichotomy.pdf}
+  \caption{(a) Parity bifurcation of $\log_{10}|\det D(M_{2n})|$ for classical M\"obius ladders $M_{2n}$ ($2 \le n \le 24$), contrasting the $2$-adic odd-$n$ branch $2^{4m}\lambda_0$ against the odd-determinant Pell--Lucas even-$n$ branch $H_m^2\lambda_0$ (Theorem~\ref{thm:classical-snf}). (b) Invariant-factor scale of $H_m$ and $\lambda_0(2m,1)$ across $1 \le m \le 12$, highlighting the first nontrivial collision at $M_{40}$ ($m = 10$), where $\gcd(H_{10}, \lambda_0) = \gcd(3363, 219) = 3$ and $\SNF(D(M_{40})) = \diag(1^{37}, 3, 3363, 245499)$.}
+  \label{fig:pell-lucas}
+\end{figure}
+
+\begin{example}[First Nontrivial Pell--Lucas / Perron Collision at $M_{40}$]
+For $1 \le m \le 9$, $\gcd(H_m, 2m^2 + 2m - 1) = 1$, so $\SNF(D(M_{4m})) = \diag(1^{4m-2}, H_m, H_m\lambda_0)$.
+At $m = 10$ ($M_{40}$), however, $H_{10} = 3363 = 3 \cdot 19 \cdot 59$ and $\lambda_0(20, 1) = 219 = 3 \cdot 73$ share the prime factor $3$, so the invariant-factor tail strictly splits into $(3, 3363, 245499)$ (Figure~\ref{fig:pell-lucas}(b)), matching our exact SNF verification on $D(M_{40}) \in M_{40}(\Z)$.
+\end{example}
+
+\section{Universal $2$-Adic Cyclotomic Nullity and Pseudodeterminant Law}\label{sec:cyclotomic}
+
+The odd-half-order classical family $M_{4m+2}$ ($k = 1, n = 2m + 1$) admits a sweeping two-parameter generalization: the \emph{full-shell} family
+\[
+  n \;=\; 2Lk + 1 \qquad (k \ge 1,\; L \ge 1),
+\]
+for which $M_{2n}^{(k)}$ has diameter $D = L + 1$, exact layer count $L = \lfloor (2Lk - 1 + k)/(2k) \rfloor = L$, odd-mode parameter $M = 2Lk + 1 = n$, and Perron eigenvalue
+\begin{equation}\label{eq:lam0-fullshell}
+  \lambda_0(2Lk + 1, k) \;=\; (4Lk + 1) + 2L(Lk) \;=\; 2L^2 k + 4Lk + 1 \;\equiv\; 1 \pmod 2.
+\end{equation}
+While $D(M_{4m+2})$ ($k = 1$) is always nonsingular, higher powers $k \ge 2$ develop exact cyclotomic kernels whose dimension is controlled purely by $\gcd(D, 2k - 1)$.
+
+\begin{theorem}[Universal $2$-Adic Cyclotomic Nullity and Pseudodeterminant Law]\label{thm:cyclotomic-pdet}
+Let $k \ge 1$, $L \ge 1$, $n := 2Lk + 1$, and $D := L + 1$ (the diameter of $M_{2n}^{(k)}$). Set
+\[
+  g \;:=\; \gcd(n, 2k - 1) \;=\; \gcd(D, 2k - 1),
+\]
+which is always odd, and let $\phi_r := \frac{\pi r}{2n}$. Then:
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Exact Mode Collapse:} Every odd mode ($j \in \{1, 3, \dots, 2n-1\}$) satisfies $\lambda_j = (-1)^{(j+1)/2}/\sin(\phi_j) \ne 0$, and every even non-Perron mode ($j = 2r$, $1 \le r \le n - 1$) satisfies $\sin(2k\phi_r) \ne 0$ and
+  \begin{equation}\label{eq:thm4-even}
+    \lambda_{2r}\bigl(M_{2n}^{(k)}\bigr) \;=\; \begin{cases}
+      -\dfrac{\sin\bigl((2k - 1)\phi_r\bigr)}{\cos(\phi_r)\,\sin(2k\phi_r)}, & r \text{ even},\\[10pt]
+      -\dfrac{\cos\bigl((2k - 1)\phi_r\bigr)}{\sin(\phi_r)\,\sin(2k\phi_r)}, & r \text{ odd}.
+    \end{cases}
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Exact Nullity:} The kernel dimension of $D(M_{2n}^{(k)})$ is
+  \[
+    \dim\ker D\bigl(M_{2n}^{(k)}\bigr) \;=\; g - 1 \;=\; \gcd(D, 2k - 1) - 1,
+  \]
+  attained precisely on the even modes $r = u(n/g)$ for $1 \le u \le g - 1$. In particular, $D(M_{2n}^{(k)})$ is nonsingular if and only if $\gcd(D, 2k - 1) = 1$.
+  \item[\emph{(iii)}] \textbf{Universal Pseudodeterminant:} The product $\det^*(D(M_{2n}^{(k)})) := \prod_{\lambda_j \ne 0} |\lambda_j|$ of all nonzero eigenvalues satisfies
+  \begin{equation}\label{eq:thm4-pdet}
+    \det^*\!\bigl(D(M_{2n}^{(k)})\bigr) \;=\; 2^{2n - g - 1}\,\lambda_0(n, k)\,\left(\frac{n}{g}\right)^{g - 1}.
+  \end{equation}
+  In particular, whenever $\gcd(D, 2k - 1) = 1$, $|\det D(M_{2n}^{(k)})| = 2^{2n - 2}\,\lambda_0(n, k)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+First observe that $n = 2Lk + 1 = L(2k - 1) + (L + 1) = L(2k - 1) + D$, so Euclid's algorithm yields $\gcd(n, 2k - 1) = \gcd(D, 2k - 1) = g$; since $n$ is odd, $g$ and $m_0 := n/g$ are both odd.
+Moreover, $\gcd(n, k) = \gcd(2Lk + 1, k) = 1$, and because $g \mid (2k - 1)$, we also have $\gcd(g, k) = 1$.
+
+(i) Since $M = 2Lk + 1 = n$, Theorem~\ref{thm:spectrum}(ii) immediately gives $\lambda_j = -\sin(\pi j/2)/\sin(\phi_j) = (-1)^{(j+1)/2}/\sin(\phi_j) \ne 0$ for all odd $j$.
+For even $j = 2r$ ($1 \le r \le n - 1$), $\gcd(n, k) = 1$ implies $n \nmid rk$, so $\sin(k\theta_r) = \sin(2k\phi_r) \ne 0$.
+Because $2Lk = n - 1$, we have $Lk\theta_r = \frac{\pi r}{2} - \phi_r$ and $(Lk + 1)\theta_r = \frac{\pi r}{2} + \phi_r$, whence
+\[
+  2\sin(Lk\theta_r)\sin\bigl((Lk + 1)\theta_r\bigr) \;=\; \cos(2\phi_r) - \cos(\pi r) \;=\; \cos(\theta_r) - (-1)^r.
+\]
+Substituting into Theorem~\ref{thm:spectrum}(iii) with $\sin(\theta_r) = 2\sin(\phi_r)\cos(\phi_r)$:
+\begin{itemize}
+  \item If $r$ is even, $\cos(\theta_r) - 1 = -2\sin^2(\phi_r)$, so
+  \[
+    \lambda_{2r} \;=\; -1 + \frac{\cos(2k\phi_r)\sin(\phi_r)}{\cos(\phi_r)\sin(2k\phi_r)} \;=\; -\frac{\sin\bigl((2k - 1)\phi_r\bigr)}{\cos(\phi_r)\sin(2k\phi_r)}.
+  \]
+  \item If $r$ is odd, $\cos(\theta_r) + 1 = 2\cos^2(\phi_r)$, so
+  \[
+    \lambda_{2r} \;=\; -1 - \frac{\cos(2k\phi_r)\cos(\phi_r)}{\sin(\phi_r)\sin(2k\phi_r)} \;=\; -\frac{\cos\bigl((2k - 1)\phi_r\bigr)}{\sin(\phi_r)\sin(2k\phi_r)}.
+  \]
+\end{itemize}
+
+(ii) Neither $\lambda_0$ nor any odd mode vanishes.
+In~\eqref{eq:thm4-even}, if $r$ is even ($r = 2s$), then $\lambda_{2r} = 0 \iff \sin(\frac{\pi(2k-1)s}{n}) = 0 \iff n \mid (2k-1)s \iff m_0 \mid s \iff m_0 \mid r$ (as $m_0$ is odd).
+If $r$ is odd, then $\lambda_{2r} = 0 \iff \cos(\frac{\pi(2k-1)r}{2n}) = 0 \iff (2k-1)r$ is an odd multiple of $n \iff m_0 \mid r$ (since both $(2k-1)/g$ and $r$ are odd).
+Thus $\lambda_{2r} = 0$ if and only if $r \in \{m_0, 2m_0, \dots, (g - 1)m_0\}$, proving $\dim\ker D(M_{2n}^{(k)}) = g - 1$.
+
+(iii) By~\eqref{eq:odd-sine-prod}, the product of all odd modes is $\prod_{j \text{ odd}} |\lambda_j| = 2^{n-1}$.
+For the nonzero even modes $r \in \mathcal{R}^* := \{1, \dots, n - 1\} \setminus \{u m_0 : 1 \le u \le g - 1\}$, we evaluate the numerator and the two denominator factors separately:
+\begin{enumerate}
+  \item \emph{Numerator product:} Because $n$ is odd, the involution $r \mapsto n - r$ preserves $\mathcal{R}^*$, swaps even and odd $r$, and satisfies $|\cos((2k-1)\phi_{n-r})| = |\sin((2k-1)\phi_r)|$. Writing even $r = 2s$ ($1 \le s \le (n-1)/2$, $m_0 \nmid s$) and combining with $n - 2s$, the full numerator over $\mathcal{R}^*$ equals
+  \[
+    \mathcal{N} \;=\; \prod_{\substack{1 \le s \le n - 1 \\ m_0 \nmid s}} \left|\sin\!\left(\frac{\pi(2k - 1)s}{n}\right)\right|
+    \;=\; \left(\prod_{u=1}^{m_0 - 1} \sin\!\left(\frac{\pi u}{m_0}\right)\right)^g
+    \;=\; \left(\frac{m_0}{2^{m_0 - 1}}\right)^g \;=\; \frac{(n/g)^g}{2^{n - g}},
+  \]
+  because as $s$ runs over $\{1, \dots, n - 1\}$ excluding multiples of $m_0$, the residue $((2k-1)/g)s \bmod m_0$ hits each nonzero residue modulo $m_0$ exactly $g$ times.
+  \item \emph{First denominator factor ($\cos\phi_r$ for even $r$, $\sin\phi_r$ for odd $r$):} Over all $1 \le r \le n - 1$, pairing $r \leftrightarrow n - r$ gives $\prod_{r=1}^{n-1} \mathrm{den}_1(r) = \prod_{j \text{ odd}} \sin(\pi j/(2n)) = 2^{-(n-1)}$ by~\eqref{eq:odd-sine-prod}.
+  Over the excluded zero modes $r = u m_0$ ($1 \le u \le g - 1$), since $m_0$ is odd, $u$ and $r$ share parity and $\phi_{u m_0} = \frac{\pi u}{2g}$, so the excluded factor is identically $\prod_{j \text{ odd}, 1 \le j \le 2g-1} \sin(\pi j/(2g)) = 2^{-(g-1)}$.
+  Dividing gives $\mathcal{D}_1 = 2^{-(n-1)} / 2^{-(g-1)} = 2^{-(n - g)}$.
+  \item \emph{Second denominator factor ($|\sin(2k\phi_r)| = |\sin(\pi k r/n)|$):} Since $\gcd(n, k) = 1$, the full product over $1 \le r \le n - 1$ is $\prod_{u=1}^{n-1} \sin(\pi u/n) = n / 2^{n-1}$.
+  Over the excluded zero modes $r = u m_0$, $|\sin(\pi k u m_0 / n)| = |\sin(\pi k u / g)|$; since $\gcd(g, k) = 1$, the excluded product equals $\prod_{u=1}^{g-1} \sin(\pi u/g) = g / 2^{g-1}$.
+  Dividing gives $\mathcal{D}_2 = (n/g) \cdot 2^{-(n - g)}$.
+\end{enumerate}
+Assembling all factors with $\lambda_0$ and the odd-mode product $2^{n-1}$ gives
+\[
+  \det^*\!\bigl(D(M_{2n}^{(k)})\bigr) \;=\; \lambda_0 \cdot 2^{n - 1} \cdot \frac{\mathcal{N}}{\mathcal{D}_1 \mathcal{D}_2}
+  \;=\; \lambda_0 \cdot 2^{n - 1} \cdot \frac{(n/g)^g / 2^{n - g}}{(n/g) / 2^{2n - 2g}}
+  \;=\; 2^{2n - g - 1}\,\lambda_0(n, k)\,\left(\frac{n}{g}\right)^{g - 1}. \qedhere
+\]
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_cyclotomic_pseudodet_law.pdf}
+  \caption{(a) Exact pure-integer Faddeev--LeVerrier verification of $\log_2 \det^*(D(M_{2n}^{(k)}))$ against Theorem~\ref{thm:cyclotomic-pdet} across all $19$ instances with $n = 2Lk + 1$ and $2n \le 44$, including three singular $g = 3$ witnesses ($(k,L) = (2,2), (2,5), (5,2)$). (b) Exact cyclotomic nullity map $\dim\ker D(M_{2(2Lk+1)}^{(k)}) = \gcd(D, 2k - 1) - 1$ over $(k, L) \in [1, 10] \times [1, 9]$, showing periodic singular stripes controlled solely by the diameter $D = L + 1$ and $2k - 1$.}
+  \label{fig:cyclotomic-pdet}
+\end{figure}
+
+\begin{remark}[$2$-Adic Torsion Shift for $k \ge 2$]
+While $|\det D(M_{2(2Lk+1)}^{(k)})| = 2^{2n - 2}\lambda_0$ whenever $\gcd(D, 2k - 1) = 1$, the distribution of the $2$-adic exponent $2n - 2$ across invariant factors changes qualitatively between $k = 1$ and $k \ge 2$.
+For $k = 1$, Theorem~\ref{thm:classical-snf}(A) shows $\rk_{\F_2}(D) = 2$ and pure $2$-torsion $\diag(1^2, 2^{2n-3}, 2\lambda_0)$.
+For $k \ge 2$, the circulant polynomial $f(x) = \sum_{u=0}^{2n-1} (d_u \bmod 2) x^u \in \F_2[x]$ modulo $x^{2n} - 1 = (x^n - 1)^2$ generically satisfies $\deg\gcd(f(x), (x^n - 1)^2) = n - 1$, giving $\rk_{\F_2}(D) = n + 1$ and $4$-torsion $\diag(1^{n+1}, 4^{n-2}, 4\lambda_0)$ (for example, $(k, L, n) = (2, 1, 5)$ gives $\SNF = \diag(1^6, 4^3, 52)$).
+However, $\rk_{\F_2}(D)$ drops strictly below $n + 1$ whenever a nontrivial irreducible factor of $(x^n - 1)/(x - 1)$ divides $f(x)$ in $\F_2[x]$ with multiplicity at least $2$.
+This phenomenon first occurs at $(k, L, n) = (4, 1, 9)$, where $f(x) \equiv \frac{x^9 - 1}{x - 1}(x^9 + x^5 + x) \pmod{x^{18} - 1}$ with $\gcd(x^9 + x^5 + x, x^9 - 1) = x^2 + x + 1$, giving $\gcd(f(x), (x^9 - 1)^2) = (x^2 + x + 1)(x^9 - 1)/(x - 1)$ of degree $10$, $\rk_{\F_2}(D) = 18 - 10 = 8$, and $\SNF(D(M_{18}^{(4)})) = \diag(1^8, 2^4, 4^5, 100)$.
+\end{remark}
+
+\section{Formal Verification in Lean~4.36.0 and Exact-$\Q$ Audit}\label{sec:verification}
+
+To eliminate algebraic and computational errors, our results are backed by two independent verification artifacts archived with this manuscript.
+
+\subsection{Standalone Constructive Lean~4.36.0 Core}
+The file \texttt{src/lean/MobiusLadderKPowerCore.lean} compiles under Lean~4.36.0 with zero Mathlib imports and strict \texttt{-DwarningAsError=true}.
+Its exact scope and audited axiom footprint (\texttt{\#print axioms}) are summarized in Table~\ref{tab:lean-audit}:
+\begin{itemize}
+  \item \texttt{thm1\_pell\_lucas\_transfer\_factorization}: formally proves for \emph{all} $m \in \mathbb{N}$ the Pell--Lucas transfer-matrix identity $M_6^{m+1} + I_2 = (-1)^m H_{m+1}(P_{m+1} M_6 + P_{m-1} I_2)$, the exact determinant $\det(P_{m+1} M_6 + P_{m-1} I_2) = (-1)^{m+1}\cdot 4$, and the unconditional oddness $H_{m+1} \equiv 1 \pmod 2$.
+  \item \texttt{thm2\_mobius\_gp\_bounds\_and\_transmission}: formally proves for \emph{all} $k \ge 1$ and $n \ge k + 2$ the exact layer-cake bounds $L \ge 1$, $3 \le M = 2Lk + 1 \le 2n - 3$, $M \equiv 1 \pmod 2$, and the unconditional oddness of both classical Perron eigenvalues $\lambda_0(2m, 1) = 2m^2 + 2m - 1$ and $\lambda_0(2m+1, 1) = 2m^2 + 4m + 1$.
+  \item \texttt{thm3\_finite\_exact\_certificates}: kernel-decided (\texttt{decide}, zero axioms) integer certificates for $H_{10} = 3363$, $\gcd(3363, 219) = 3$, $H_{12} = 19601$, $\gcd(19601, 311) = 1$, and the singular Theorem~\ref{thm:cyclotomic-pdet} pseudodeterminants $\det^*(D(M_{18}^{(2)})) = 2^{14}\cdot 33 \cdot 9 = 4{,}866{,}048$ and $\det^*(D(M_{42}^{(5)})) = 2^{38}\cdot 81 \cdot 49 = 1{,}090{,}990{,}412{,}660{,}736$.
+\end{itemize}
+Spectral diagonalization, trigonometric telescoping, Chebyshev/cyclotomic product evaluations, and PID localization over $\Z[\tfrac{1}{2}]$ are proved analytically in Sections~\ref{sec:spectrum}--\ref{sec:cyclotomic} and independently cross-checked in exact arithmetic below.
+
+\begin{table}[t]
+\centering
+\caption{Verification summary: standalone Lean~4.36.0 theorems (\texttt{-DwarningAsError=true}) and AST-enforced zero-float exact-$\Q$ Python suites (\texttt{AST\_FLOATS=0}, \texttt{AST\_DIVS=0}).}
+\label{tab:lean-audit}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Artifact / Suite} & \textbf{Verified Scope} & \textbf{Axioms / Result} \\
+\midrule
+\texttt{thm1\_pell\_lucas\_transfer\_factorization} & $\forall m \ge 1$: $M_6^m + I_2 = (-1)^{m-1}H_m Q_m$, $\det Q_m = (-1)^m 4$, $2 \nmid H_m$ & \texttt{[propext, Quot.sound]} \\
+\texttt{thm2\_mobius\_gp\_bounds\_and\_transmission} & $\forall k \ge 1, n \ge k+2$: $L \ge 1$, $3 \le M \le 2n-3$ odd, $2 \nmid \lambda_0(n,1)$ & \texttt{[propext, Quot.sound]} \\
+\texttt{thm3\_finite\_exact\_certificates} & $H_{10}, \gcd(3363,219)=3, H_{12}$, singular $\det^*$ at $M_{18}^{(2)}, M_{42}^{(5)}$ & \texttt{0 axioms} (\texttt{decide}) \\
+\midrule
+Python Suite 1 (BFS, Layer-Cake, Thm.~\ref{thm:spectrum}) & $735$ profiles ($1 \le k \le 15$, $2 \le n \le 50$), $279$ $n \mid rk$ \& $360$ $j=n$ exact eigenvectors & $735/735$ passed \\
+Python Suite 2 (Classical $M_{2n}$, $k=1$) & $21$ graphs ($4 \le 2n \le 44$): exact SNF, $\det$, $T_m(6)$, inertia & $21/21$ passed ($M_{40}$ $\gcd=3$) \\
+Python Suite 3 (GP Impossibility) & $69$ non-complete matrices ($1 \le k \le 6$, $k+2 \le n \le 16$): exact-$\Q$ inertia & $69/69$ passed ($\min n_+ = 2$) \\
+Python Suite 4 (Faddeev--LeVerrier $\det^*$) & $19$ graphs ($n=2Lk+1$, $2n \le 44$, incl.\ $3$ singular $g=3$ cases) & $19/19$ passed (exact) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\subsection{Zero-Float Exact-$\Q$ Computational Certification}
+The companion script \texttt{src/python/verify\_f89\_mobius\_ladder\_kpower.py} enforces at runtime via Python's \texttt{ast} module that the file contains zero floating-point literals (\texttt{AST\_FLOATS=0}) and zero true-division \texttt{/} operators (\texttt{AST\_DIVS=0}).
+All Smith Normal Forms are computed by exact arbitrary-precision Euclidean elimination over $\Z$; all symmetric inertias $(n_+, n_0, n_-)$ are computed by exact $1\times 1$ and $2\times 2$ Bunch--Kaufman congruence reduction over \texttt{fractions.Fraction}; and all singular pseudodeterminants and nullities are certified by exact pure-integer Faddeev--LeVerrier characteristic polynomials (Table~\ref{tab:lean-audit}, JSON output saved in \texttt{data/f89\_exact\_verification.json}).
+Representative classical and singular verification witnesses are listed in Table~\ref{tab:witnesses}.
+
+\begin{table}[t]
+\centering
+\caption{Selected exact integer witnesses certified by \texttt{verify\_f89\_mobius\_ladder\_kpower.py}.}
+\label{tab:witnesses}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcclcl@{}}
+\toprule
+\textbf{Graph} & $(n, k, L)$ & $\lambda_0$ & \textbf{Exact Inertia} $(n_+, n_0, n_-)$ & \textbf{Nullity} $g-1$ & \textbf{Exact SNF / Pseudodeterminant} \\
+\midrule
+$M_6$ & $(3, 1, 1)$ & $7$ & $(2, 0, 4)$ & $0$ & $\SNF = \diag(1^2, 2^3, 14)$ \\
+$M_8$ & $(4, 1, 1)$ & $11$ & $(3, 0, 5)$ & $0$ & $\SNF = \diag(1^5, 1, 3, 33)$ ($H_2 = 3$) \\
+$M_{10}$ & $(5, 1, 2)$ & $17$ & $(3, 0, 7)$ & $0$ & $\SNF = \diag(1^2, 2^7, 34)$ \\
+$M_{40}$ & $(20, 1, 9)$ & $219$ & $(11, 0, 29)$ & $0$ & $\SNF = \diag(1^{37}, 3, 3363, 245499)$ ($H_{10}=3363$) \\
+$M_{44}$ & $(22, 1, 10)$ & $263$ & $(11, 0, 33)$ & $0$ & $\SNF = \diag(1^{41}, 1, 8119, 2135297)$ ($H_{11}=8119$) \\
+\midrule
+$M_{10}^{(3)}$ & $(5, 3, 1)$ & $11$ & $(2, 0, 8)$ & $0$ & Sharp $n_+ = 2$ non-complete witness ($k > 1$) \\
+$M_{18}^{(2)}$ & $(9, 2, 2)$ & $33$ & $(5, 2, 11)$ & $2$ ($g=3$) & $\det^* = 2^{14}\cdot 33 \cdot 3^2 = 4{,}866{,}048$ \\
+$M_{42}^{(2)}$ & $(21, 2, 5)$ & $141$ & --- & $2$ ($g=3$) & $\det^* = 2^{38}\cdot 141 \cdot 7^2 = 1{,}899{,}131{,}459{,}076{,}096$ \\
+$M_{42}^{(5)}$ & $(21, 5, 2)$ & $81$ & --- & $2$ ($g=3$) & $\det^* = 2^{38}\cdot 81 \cdot 7^2 = 1{,}090{,}990{,}412{,}660{,}736$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+\section{Conclusion}
+
+We have established a complete, self-contained spectral and arithmetic-lattice theory for the generalized $k$-power M\"obius ladders $M_{2n}^{(k)}$: exact closed-form distance eigenvalues via a midpoint-invariant layer-cake decomposition, a universal four-line proof that no non-complete $M_{2n}^{(k)}$ is ever Graham--Pollak, a complete parity-bifurcated inertia, determinant, and Pell--Lucas Smith Normal Form classification for all classical M\"obius ladders $M_{2n}$, and an exact $2$-adic cyclotomic nullity and pseudodeterminant law along the infinite full-shell family $n = 2Lk + 1$.
+Two natural open problems emerge directly from our analysis: (i) classifying the exact $2$-adic invariant-factor multiplicities of $D(M_{2(2Lk+1)}^{(k)})$ for $k \ge 2$ in terms of the $\F_2[x]$-factorization of the distance polynomial modulo $x^n - 1$, and (ii) determining whether the even-half-order Pell--Lucas cokernel law of $M_{4m}$ generalizes to higher-order recurrence families for $M_{4mk}^{(k)}$ when $k \ge 2$.
+
+\medskip
+\noindent\textbf{AI Assistance \& Licensing Disclosure.}
+This work was produced by Lluis Eriksson using Google Antigravity for symbolic exploration, Lean~4.36.0 proof engineering, zero-float exact-$\Q$ verification, figure generation, and \LaTeX{} typesetting; every mathematical theorem, proof step, and computational certificate was independently audited and verified.
+The manuscript text is released under CC-BY-4.0, verification data under CC0-1.0, and Lean/Python verification scripts under the MIT License.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
