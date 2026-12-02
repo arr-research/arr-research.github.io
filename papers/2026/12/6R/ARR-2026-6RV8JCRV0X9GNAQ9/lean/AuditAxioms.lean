@@ -1,0 +1,22 @@
+import CanonicalStiefelLieSync
+
+open CanonicalStiefelLieSync
+
+#print axioms stiefel_canonical_master_beta1
+#print axioms stiefel_canonical_real_positivity
+#print axioms stiefel_canonical_real_so_failure
+#print axioms stiefel_canonical_master_beta4
+#print axioms stiefel_canonical_quaternionic_positivity
+#print axioms quaternion_noncommutativity_cancellation
+#print axioms stiefel_complex_euclidean_cs_bound
+#print axioms stiefel_complex_canonical_phase_obstruction
+#print axioms stiefel_canonical_norm_identities
+#print axioms su2_exact_identity_and_positivity
+#print axioms su3_exact_deltoid_reduction
+#print axioms su3_steiner_deltoid_cone_bound
+#print axioms su4_nine_term_sos_identity
+#print axioms su4_global_nonnegativity_and_exact_zeros
+#print axioms su4_cubic_saddle_witness
+#print axioms su_d_center_scalar_trace_formula
+#print axioms su5_center_trap_exact_quadratic_field
+#print axioms direct_matrix_witnesses_st_r_st_h_su
