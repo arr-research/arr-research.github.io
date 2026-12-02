@@ -1,0 +1,487 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools,stmaryrd}
+\usepackage[margin=1in]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{problem}[theorem]{Open Problem}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\Tord}{T_{\mathrm{ord}}}
+\newcommand{\Eord}{E_{\mathrm{ord}}}
+\newcommand{\unlab}[2]{\llbracket #1 \rrbracket_{#2}}
+
+\title{\textbf{Certified Lower Bounds on Triangle Degree Sums in Erd\H{o}s Problem \#1033 via Quadratic $K_3$-SOS Flag Algebras and Elementary Finite-$n$ Stability}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 2, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $h(n)$ denote the largest integer such that every simple graph $G$ on $n$ vertices with strictly more than $n^2/4$ edges contains a triangle $\{u,v,w\}$ whose vertices satisfy $d(u)+d(v)+d(w) \ge h(n)$ (Bollob\'as--Erd\H{o}s, 1982; Erd\H{o}s Problem \#1033). For nearly four decades the strongest published lower bound was Fan's (1988) theorem $h(n) \ge \frac{21}{16}n = 1.3125n$, while Erd\H{o}s and Laskar (1985) established $h(n) \le 2(\sqrt{3}-1)n + O(1) \approx 1.4641016n$. Recent community work (June--August 2026) disproved $2(\sqrt{3}-1)$ as a lower bound via an optimized butterfly blow-up giving $h(n) \le 1.463877226\ldots n$ (Wouter CvB, following \texttt{rickyc}) and reported an unformalized flag-algebra lower bound of approximately $1.4525n$ (\texttt{RealBelgian}).
+
+In this paper we establish three progressively stronger, fully effective, zero-float certified lower bounds:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Elementary Finite-$n$ Stability (Lean 4):} A 10-line, Regularity-free proof that if $e(G) > n^2/4$ and the ordered triangle count satisfies $\Tord(G) \le 36\eta^3 n^3$, then $G$ contains a triangle with degree sum at least $(\frac{3}{2}-9\eta)n$.
+  \item \textbf{End-to-End Lean 4 Kernel Proof ($N=4$):} A human-readable 4-square exact rational proof certified over all $2^6 = 64$ labeled $4$-vertex graphs inside Lean 4.31.0 (zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms only), proving $h(n) \ge \frac{663}{500}n = 1.326n$ for all $n \ge 42{,}000{,}000$, strictly improving Fan (1988) directly in the Lean kernel.
+  \item \textbf{Quadratic $K_3$-SOS Flag Algebra Certificates ($N=6,7$):} Applying constructive positive-semidefinite $K_3$-SOS multipliers $\unlab{v^\top R_\sigma v \cdot (c - D_{K_3})}{\sigma} \ge 0$ together with exact bipartite-nullspace projection onto $K_{n/2,n/2}^\perp$ and constructive $V^\top V$ integer rounding, we obtain exact rational certificates establishing $h(n) \ge \frac{2911}{2000}n = 1.4555n$ at $N=6$ ($156$ graphs; $n \ge 1{,}751{,}507{,}654{,}661$) and
+  \[
+    h(n) \;\ge\; \frac{117}{80}\,n \;=\; 1.4625\,n \qquad \text{for all } n \ge 13{,}321{,}129{,}315{,}438
+  \]
+  at $N=7$ ($1{,}044$ graphs), verified independently by two zero-float exact rational Python implementations (a pure-stdlib recursive generator and a cross-verifier built on Read and Wilson's Graph Atlas via \texttt{networkx.graph\_atlas\_g()}).
+\end{enumerate}
+The certified bound $\frac{117}{80} = \frac{21}{16} + \frac{3}{20} = 1.4625$ closes $99.09\%$ of the gap between Fan's (1988) published lower bound and the 2026 butterfly upper bound $1.463877226\ldots$, and improves the strongest prior unformalized forum report ($\approx 1.4525$) by $+0.0100$. (As unrounded numerical evidence only, our $N=7$ SDP remains feasible up to $c = 1.46330$, within $5.8 \times 10^{-4}$ of the butterfly bound.)
+\end{abstract}
+
+\section{Introduction and Frontier Calibration}
+
+By Mantel's theorem (1907), every simple graph $G = (V,E)$ on $n$ vertices with $e(G) > n^2/4$ edges contains at least one triangle. A natural extremal refinement posed by Bollob\'as and Erd\H{o}s \cite{Er82e,Er93} (cataloged as Erd\H{o}s Problem \#1033 \cite{Bloom1033}) asks for the largest guaranteed vertex degree sum of a triangle in such a graph:
+
+\begin{definition}
+For $n \ge 3$, let $h(n)$ be the largest integer such that every simple graph $G$ on $n$ vertices with $e(G) > n^2/4$ contains a triangle $\{u,v,w\}$ satisfying
+\[
+  d(u) + d(v) + d(w) \;\ge\; h(n).
+\]
+\end{definition}
+
+In \cite{Er82e}, Erd\H{o}s initially asked whether $h(n) \ge \frac{3}{2}n$. Erd\H{o}s and Laskar \cite{ErLa85} disproved $\frac{3}{2}n$ by taking a complete bipartite graph between parts of sizes $k = xn$ and $\ell = (1-x)n$ and placing $\lfloor n^2/4 \rfloor + 1 - k\ell$ triangle-free edges as regularly as possible inside the part of size $k$; optimizing over $x > 0$ yields
+\[
+  \min_{x > 0} \bigl(x^{-1} + 3x - 2\bigr) \;=\; 2(\sqrt{3} - 1) \;\approx\; 1.464101615,
+\]
+attained at $x = 1/\sqrt{3}$. Bollob\'as and Erd\H{o}s subsequently conjectured that $h(n) \ge (2(\sqrt{3}-1) - o(1))n$. On the lower-bound side, Fan \cite{Fa88} proved in 1988 that $h(n) \ge \frac{21}{16}n = 1.3125n$, which remained the strongest published lower bound for 38 years.
+
+In June--August 2026, discussion on the Erd\H{o}s Problems forum \cite{Bloom1033} shifted both sides of the problem:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item \texttt{rickyc} (June 2026) and \texttt{Wouter CvB} (July 2026) disproved the Bollob\'as--Erd\H{o}s conjecture $2(\sqrt{3}-1)$ using an optimized blow-up of the butterfly graph, yielding an algebraic upper bound $h(n) \le \beta_{\mathrm{but}} n + O(1)$ with $\beta_{\mathrm{but}} = 1.463877226\ldots$ (root of a degree-7 polynomial).
+  \item \texttt{RealBelgian} (August 2026) reported unformalized flag-algebra lower bounds of $\approx 1.45016n$ and $\approx 1.4525n$ on the forum, with no accompanying paper, certificate, or formal proof published to date.
+\end{itemize}
+
+Table~\ref{tab:frontier} summarizes the exact state of the art and our contributions.
+
+\begin{table}[ht]
+\centering
+\caption{Exact comparison of lower and upper bounds on $\liminf h(n)/n$ (and $\limsup h(n)/n$) for Erd\H{o}s Problem \#1033.}
+\label{tab:frontier}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcl@{}}
+\toprule
+\textbf{Source} & \textbf{Constant} & \textbf{Method and verification status} \\
+\midrule
+Fan (1988) \cite{Fa88} & $\ge \frac{21}{16} = 1.312500$ & Published analytical lower bound \\
+\textbf{This work ($N=4$)} & $\ge \frac{663}{500} = 1.326000$ & 4-square, \textbf{Lean 4 kernel} ($n \ge 4.2 \times 10^7$) \\
+\textbf{This work ($N=5$)} & $\gtrsim 1.434152$ & Unrounded SDP benchmark (diagnostic) \\
+\texttt{RealBelgian} (Aug 2026) \cite{Bloom1033} & $\gtrsim 1.4525\phantom{00}$ & Unformalized forum report (flag algebras) \\
+\textbf{This work ($N=6$)} & $\ge \frac{2911}{2000} = 1.455500$ & Quadratic $K_3$-SOS, \textbf{0-float} ($156$ graphs; $n \ge 1.75 \times 10^{12}$) \\
+\textbf{This work ($N=7$, exact)} & $\ge \frac{117}{80} = 1.462500$ & 4-block $K_3$-SOS, \textbf{0-float} ($1{,}044$ graphs; $n \ge 1.33 \times 10^{13}$) \\
+This work ($N=7$, unrounded) & $\gtrsim 1.463300$ & Unrounded Clarabel SDP ($\varepsilon = 3.6 \times 10^{-7}$; remark) \\
+\midrule
+\texttt{Wouter CvB} (Jul 2026) \cite{Bloom1033} & $\le 1.463877\ldots$ & Optimized butterfly blow-up (degree-7 root) \\
+Erd\H{o}s--Laskar (1985) \cite{ErLa85} & $\le 2(\sqrt{3}-1) \approx 1.464102$ & Bipartite + triangle-free internal graph \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Statement of Main Results}
+
+Throughout, for a simple graph $G = (V,E)$ on $n = |V|$ vertices, we write $\Eord(G) = \sum_{v \in V} d(v) = 2e(G)$ for the number of ordered edges and $\Tord(G) = \sum_{u \in V} \sum_{v \in N(u)} |N(u) \cap N(v)| = 6 T(G)$ for the number of ordered triangles. Thus $e(G) > n^2/4$ is equivalent to the integer inequality $n^2 < 2\Eord(G)$.
+
+\begin{theorem}[Elementary Finite-$n$ Degree-Sum Stability]\label{thm:stability}
+Let $G$ be a simple graph on $n \ge 1$ vertices with $e(G) > n^2/4$, and let $\eta \in \Q_{>0}$. If $\Tord(G) \le 36\eta^3 n^3$ (equivalently $T(G) \le 6\eta^3 n^3$), then $G$ contains a triangle $\{u,v,w\}$ satisfying
+\[
+  d(u) + d(v) + d(w) \;\ge\; \Bigl(\frac{3}{2} - 9\eta\Bigr) n.
+\]
+\end{theorem}
+
+Crucially, Theorem~\ref{thm:stability} uses \emph{neither} Szemer\'edi's Regularity Lemma \emph{nor} the Triangle Removal Lemma; its proof is 10 lines of elementary algebra and Mantel's theorem, producing polynomial (rather than tower-type) effective thresholds $n_0$ and formalizing cleanly in Lean~4 (\texttt{Erdos1033.stability\_triangle\_degree\_sum}).
+
+\begin{theorem}[In-Kernel Lean 4 Lower Bound at $N=4$]\label{thm:n4}
+For every simple graph $G$ on $n \ge 42{,}000{,}000$ vertices with $e(G) > n^2/4$, there exists a triangle $\{u,v,w\}$ in $G$ satisfying
+\[
+  d(u) + d(v) + d(w) \;\ge\; \frac{663}{500}\,n \;=\; 1.326\,n.
+\]
+\end{theorem}
+
+Theorem~\ref{thm:n4} is proved \emph{completely end-to-end inside the Lean 4.31.0 kernel} (via \texttt{erdos\_\allowbreak 1033\_\allowbreak n4\_\allowbreak end\_\allowbreak to\_\allowbreak end} in \texttt{Erdos1033}), relying only on the three standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}, with zero \texttt{sorry} and zero \texttt{native\_decide}.
+
+\begin{theorem}[Computer-Assisted Quadratic $K_3$-SOS Lower Bounds at $N=6$ and $N=7$]\label{thm:n7}
+\leavevmode
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item ($N=6$.) For every integer $n \ge 1{,}751{,}507{,}654{,}661$, every simple graph $G$ on $n$ vertices with $e(G) > n^2/4$ contains a triangle $\{u,v,w\}$ satisfying $d(u)+d(v)+d(w) \ge \frac{2911}{2000}n = 1.4555n$.
+  \item ($N=7$.) For every integer $n \ge 13{,}321{,}129{,}315{,}438$, every simple graph $G$ on $n$ vertices with $e(G) > n^2/4$ contains a triangle $\{u,v,w\}$ with
+  \[
+    d(u) + d(v) + d(w) \;\ge\; \frac{117}{80}\,n \;=\; 1.4625\,n.
+  \]
+\end{enumerate}
+\end{theorem}
+
+Theorem~\ref{thm:n7} combines our Lean-proved stability and transfer theorems (Theorems~\ref{thm:stability} and~\ref{thm:transfer}), the analytical decoupling bound (Proposition~\ref{prop:decoupling}), and two independent zero-float exact rational Python verifiers (\texttt{\small verify\_\allowbreak zero\_\allowbreak float.py} and \texttt{\small verify\_\allowbreak atlas\_\allowbreak crosscheck.py}; see Appendix~\ref{app:verifier}) checking the archived $N=6$ ($156$-graph) and $N=7$ ($1{,}044$-graph) certificates.
+
+\subsection{Conceptual Obstacles and Key Methodological Innovations}
+
+Formulating Erd\H{o}s Problem \#1033 in Razborov's flag algebras \cite{Raz07} presents three subtle obstacles:
+\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+  \item \textbf{The Degenerate $K_{n/2,n/2}$ Locus:} In the asymptotic limit, the balanced complete bipartite graph $K_{n/2,n/2}$ satisfies $p(K_2) = 1/2$ and $p(K_3) = 0$, so every triangle-conditioned inequality vanishes identically there. Any valid flag-algebra refutation must therefore produce a right-hand side $-\varepsilon\,p(K_3)$ (vanishing on $K_{n/2,n/2}$) rather than $-\varepsilon$, and must pair with a stability theorem ruling out $p(K_3) = o(1)$.
+  \item \textbf{Exact Rounding at the Tight Bipartite Boundary:} Because the four complete bipartite $N$-vertex graphs ($K_{6,0}, K_{5,1}, K_{4,2}, K_{3,3}$ at $N=6$; $K_{7,0}, K_{6,1}, K_{5,2}, K_{4,3}$ at $N=7$) are forced to have zero average slack in $K_{n/2,n/2}$, naive floating-point rounding destroys nonnegativity on those four graphs. We resolve this exactly by projecting every SOS block onto the exact integer orthogonal complement $B_b$ of the $K_{n/2,n/2}$ flag vectors, factoring each projected PSD matrix constructively as $V_b^\top V_b$, and solving an exact rank-3 rational linear system for the three complete-bipartite edge-density multipliers $\alpha_{\mathrm{bip}}$ so that all four complete bipartite graphs evaluate to \emph{exact} $0$ while all remaining graphs are strictly negative.
+  \item \textbf{Breaking the Linear $K_3$-Flag Plateau via Quadratic $K_3$-SOS:} Standard linear flag-algebra formulations multiply the triangle degree-sum hypothesis $c - D_{K_3} \ge 0$ only by individual nonnegative flags $F \in \F_{N-1}^{K_3}$. At $N=6$, this linear relaxation plateaus near $1.4525$. Applying the quadratic-module (Positivstellensatz) extension of flag algebras \cite{Raz07} to multiply $(c - D_{K_3})$ by \emph{constructive sums of squares} of triangle-rooted flags—one $8 \times 8$ PSD block $R$ on $\F_4^{K_3}$ at $N=6$, and four $16 \times 16$ PSD blocks $R_{\sigma_4}$ on the four $4$-vertex types containing $K_3$ at $N=7$—breaks the plateau and jumps directly to $1.4555$ ($N=6$) and $1.4625$ ($N=7$).
+\end{enumerate}
+
+\section{Elementary Finite-\texorpdfstring{$n$}{n} Stability (Proof of Theorem~\ref{thm:stability})}
+
+The foundation of our effective bounds is an exact integer variance formulation of the classical Goodman / Moon--Moser degree-square inequality relating ordered triangles to vertex degree deviations from $n/2$.
+
+\begin{lemma}[Exact Integer Variance Bound]\label{lem:variance}
+For every finite simple graph $G = (V,E)$ on $n = |V|$ vertices,
+\begin{equation}\label{eq:variance}
+  \sum_{v \in V} \bigl(2 d(v) - n\bigr)^2 \;+\; n\bigl(2\Eord(G) - n^2\bigr) \;\le\; 2\,\Tord(G).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For every ordered edge $(u,v)$ of $G$, inclusion--exclusion gives $|N(u) \cap N(v)| + |N(u) \cup N(v)| = d(u) + d(v)$, and $|N(u) \cup N(v)| \le n$, hence $d(u) + d(v) \le |N(u) \cap N(v)| + n$. Summing over all $\Eord(G)$ ordered edges yields
+\[
+  2\sum_{v \in V} d(v)^2 \;=\; \sum_{u \in V} \sum_{v \in N(u)} \bigl(d(u) + d(v)\bigr) \;\le\; \Tord(G) + n\,\Eord(G).
+\]
+Multiplying by $2$ and using $\sum_{v \in V} d(v) = \Eord(G)$, we expand the left-hand side of \eqref{eq:variance}:
+\begin{align*}
+  \sum_{v \in V} (2 d(v) - n)^2 + n(2\Eord(G) - n^2)
+  &= 4\sum_{v \in V} d(v)^2 - 4n\,\Eord(G) + n^3 + 2n\,\Eord(G) - n^3 \\
+  &= 4\sum_{v \in V} d(v)^2 - 2n\,\Eord(G)
+  \;\le\; 2\,\Tord(G). \qedhere
+\end{align*}
+\end{proof}
+
+\begin{corollary}[Mantel's Theorem]\label{cor:mantel}
+If $2\Eord(G) > n^2$, then $\Tord(G) > 0$, so $G$ contains a triangle.
+\end{corollary}
+\begin{proof}
+If $\Tord(G) = 0$, then $n \ge 1$ (since $2\Eord(G) > n^2 \ge 0$), so the left-hand side of \eqref{eq:variance} is strictly positive while the right-hand side is $0$, a contradiction.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:stability}]
+Let $S = \{v \in V : d(v) < (\frac{1}{2} - 3\eta)n\}$ and $s = |S|$. For every $v \in S$, $n - 2d(v) > 6\eta n > 0$, so $(2d(v)-n)^2 > 36\eta^2 n^2$. Since $2\Eord(G) > n^2$ and $n \ge 1$, Lemma~\ref{lem:variance} gives
+\[
+  36\eta^2 n^2 s \;\le\; \sum_{v \in S} (2d(v) - n)^2 \;<\; 2\,\Tord(G) \;\le\; 72\eta^3 n^3,
+\]
+whence $s < 2\eta n$. Now let $G' = G[V \setminus S]$ be the induced subgraph on $n' = n - s$ vertices. Every ordered edge of $G$ not lying inside $G'$ has at least one endpoint in $S$, so at most $2\sum_{u \in S} d(u)$ ordered edges are lost:
+\[
+  \Eord(G') \;\ge\; \Eord(G) - 2\sum_{u \in S} d(u) \;\ge\; \Eord(G) - 2s\Bigl(\frac{1}{2} - 3\eta\Bigr)n.
+\]
+Multiplying by $2$ and using $2\Eord(G) > n^2$ and $0 \le s < 2\eta n$, we obtain
+\[
+  2\Eord(G') \;>\; n^2 - 4s\Bigl(\frac{1}{2} - 3\eta\Bigr)n \;=\; (n - s)^2 + s(12\eta n - s) \;\ge\; (n')^2.
+\]
+By Corollary~\ref{cor:mantel}, $G'$ contains a triangle $\{u,v,w\}$. Since $u,v,w \notin S$, each has $d_G \ge (\frac{1}{2}-3\eta)n$, giving $d_G(u)+d_G(v)+d_G(w) \ge 3(\frac{1}{2}-3\eta)n = (\frac{3}{2}-9\eta)n$.
+\end{proof}
+
+\section{Finite-\texorpdfstring{$n$}{n} Flag Algebra Transfer with Favorable-Sign Correction}
+
+We now make completely explicit how a rational Flag Algebra certificate on $N$-vertex graphs lifts to a finite-$n$ lower bound on $h(n)$ with an explicit effective threshold $n_0$.
+
+\subsection{Favorable-Sign Correction on Triangle Degree Sums}
+
+In a graph $G$ on $n \ge 4$ vertices, for any ordered triangle $\phi = (x_1, x_2, x_3)$ and any fourth vertex $y \in V \setminus \{x_1,x_2,x_3\}$, let $d_\phi(y) = \mathbf{1}_{y x_1 \in E} + \mathbf{1}_{y x_2 \in E} + \mathbf{1}_{y x_3 \in E} \in \{0,1,2,3\}$. Because $x_1,x_2,x_3$ are pairwise adjacent, each has degree $2$ inside $\{x_1,x_2,x_3\}$, so
+\[
+  \E_{y \in V \setminus \{x_1,x_2,x_3\}} \bigl[c - d_\phi(y)\bigr]
+  \;=\; c - \frac{d(x_1) + d(x_2) + d(x_3) - 6}{n - 3}.
+\]
+A useful favorable-sign identity holds whenever $c \le 2$:
+
+\begin{lemma}[Favorable-Sign Triangle Correction]\label{lem:favorable}
+Let $c \le 2$ and $n \ge 4$. If a triangle $\{x_1,x_2,x_3\}$ in a graph on $n$ vertices satisfies $d(x_1) + d(x_2) + d(x_3) \le c n$, then
+\[
+  \E_{y \in V \setminus \{x_1,x_2,x_3\}} \bigl[c - d_\phi(y)\bigr]
+  \;\ge\; \frac{6 - 3c}{n - 3} \;\ge\; 0.
+\]
+\end{lemma}
+\begin{proof}
+$c(n-3) - (d(x_1)+d(x_2)+d(x_3)-6) \ge c(n-3) - (cn - 6) = 6 - 3c \ge 0$.
+\end{proof}
+
+Thus, for every $c \le 2$ (including all bounds in this paper), the finite-$n$ discrepancy between $d(x_1)+d(x_2)+d(x_3)$ and its $(n-3)$-vertex sample average has the \emph{favorable} sign—introducing zero negative error!
+
+\subsection{Constructive \texorpdfstring{$V^\top V$}{V\textasciicircum T V} SOS and Finite-\texorpdfstring{$n$}{n} Decoupling Bounds}
+
+For any finite set $S$ and weight function $w : S \to \Q$ satisfying $|w(x)| \le B$, the elementary identity
+\begin{equation}\label{eq:offdiag}
+  \sum_{x \in S} \sum_{y \in S \setminus \{x\}} w(x) w(y) \;=\; \Bigl(\sum_{x \in S} w(x)\Bigr)^2 - \sum_{x \in S} w(x)^2 \;\ge\; -|S|\,B^2
+\end{equation}
+(\texttt{Erdos1033.constructive\_sos\_finite\_n\_lower\_bound}) yields an immediate finite-$n$ lower bound for every constructive sum of squares $Q = V^\top V$ without invoking matrix eigenvalue theory.
+
+More generally, consider a finite-$n$ Flag Algebra certificate of order $N$ at rational constant $c < 3/2$ consisting of four nonnegative/constructive components evaluated on every unlabeled graph $H \in \F_N$:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Edge-density multipliers} $\alpha_{H_0} \ge 0$ ($H_0 \in \F_{N-2}$) multiplying $(p(K_2) - \frac{1}{2}) p(H_0)$.
+  \item \textbf{Linear $K_3$-flag multipliers} $y_F \ge 0$ ($F \in \F_{N-1}^{K_3}$) multiplying $\unlab{F \cdot (c - D_{K_3})}{K_3}$.
+  \item \textbf{Quadratic $K_3$-SOS multipliers} $R_{\sigma} = W_\sigma^\top W_\sigma$ on triangle-containing types $\sigma$ of size $t_\sigma = N-3$ (for $N=6$, $\sigma = K_3$ has $8$ flags of size $4$; for $N=7$, the four types $\sigma_4 \in \{K_3 + v\}$ with $d_{K_3}(v) \in \{0,1,2,3\}$ each have $16$ flags of size $5$) multiplying $(c - D_{K_3})$.
+  \item \textbf{Standard SOS blocks} $Q_\tau = V_\tau^\top V_\tau$ for types $\tau$ of size $t \in \{N \bmod 2, \dots, N-2\}$ with flag size $\ell = (N+t)/2$ and $m = \ell - t$.
+\end{enumerate}
+
+\begin{proposition}[Explicit Finite-$n$ Decoupling Error Budget for $N \in \{6,7\}$]\label{prop:decoupling}
+Fix $N \in \{6,7\}$, and let $G$ be a simple graph on $n \ge 50$ vertices with $e(G) > n^2/4$ such that every triangle in $G$ has degree sum $< c n$ (with $1 \le c < 3/2$). Let $\mathcal{L}(H)$ denote the exact normalized linear combination of the four certificate components above evaluated on $H \in \F_N$, namely
+\begin{align*}
+  \mathcal{L}(H) \;=\; &\sum_{b} \sum_{k} \E_{\phi, A, B}^{(N)}\!\bigl[\mathbf{1}_{\phi \cong \tau_b}\, v_{b,k}(\phi,A)\,v_{b,k}(\phi,B)\bigr]
+  \;+\; \sum_{H_0 \in \F_{N-2}} \alpha_{H_0}\,\E_{e, S}^{(N)}\!\bigl[(\mathbf{1}_{e \in E} - \tfrac{1}{2})\,\mathbf{1}_{S \cong H_0}\bigr] \\
+  &+\; \sum_{F \in \F_{N-1}^{K_3}} y_F\,\E_{\phi_3, y, Z}^{(N)}\!\bigl[\mathbf{1}_{\phi_3 \cong K_3}\,(c - d_{\phi_3}(y))\,\mathbf{1}_{F}(\phi_3, Z)\bigr] \\
+  &+\; \sum_{\sigma} \sum_{k} \E_{\psi, y, z_1, z_2}^{(N)}\!\bigl[\mathbf{1}_{\psi \cong \sigma}\,(c - d_{\phi_3(\psi)}(y))\,w_{\sigma,k}(\psi, z_1)\,w_{\sigma,k}(\psi, z_2)\bigr],
+\end{align*}
+where every expectation $\E^{(N)}$ is uniformly averaged over mutually disjoint tuples summing to $N$ vertices inside $H$. Then $\sum_{H \in \F_N} p(H,G)\,\mathcal{L}(H) \ge -C_{\mathrm{err}}/n$, where
+\begin{equation}\label{eq:Cerr}
+  C_{\mathrm{err}} \;=\; \sum_{b} 3 m_b^2 \sum_{k} \|v_{b,k}\|_\infty^2
+  \;+\; 10 \sum_{H_0 \in \F_{N-2}} \alpha_{H_0}
+  \;+\; 7 \sum_{F \in \F_{N-1}^{K_3}} y_F
+  \;+\; 10 \sum_{\sigma} \sum_{k} \|w_{\sigma,k}\|_\infty^2,
+\end{equation}
+where each $v_{b,k}$ denotes the $k$-th row of the \emph{reconstructed original-coordinate} factor $V_{b,\mathrm{orig}} = V_b B_b$ (never the projected factor $V_b$), so that $Q_b = V_{b,\mathrm{orig}}^\top V_{b,\mathrm{orig}}$.
+\end{proposition}
+
+\begin{proof}
+By the law of total expectation, averaging $\E^{(N)}[\cdot]$ over a uniformly random $N$-vertex injection $H \hookrightarrow G$ is identical to taking the uniform expectation $\E_{\mathrm{disj}}[\cdot]$ over mutually disjoint sub-tuples inside $V(G)$. For any bounded observable $|X| \le B$ defined on a product sample space $\Omega_{\mathrm{ind}} = \Omega_{\mathrm{disj}} \sqcup \Omega_{\mathrm{ov}}$ with overlap fraction $p_{\mathrm{ov}} = |\Omega_{\mathrm{ov}}|/|\Omega_{\mathrm{ind}}| \in [0,1)$ and nonnegative independent expectation $\E_{\mathrm{ind}}[X] \ge 0$, we have
+\[
+  0 \;\le\; \E_{\mathrm{ind}}[X] \;=\; (1 - p_{\mathrm{ov}})\,\E_{\mathrm{disj}}[X] + p_{\mathrm{ov}}\,\E_{\mathrm{ov}}[X]
+  \;\le\; (1 - p_{\mathrm{ov}})\,\E_{\mathrm{disj}}[X] + p_{\mathrm{ov}}\,B,
+\]
+and therefore $\E_{\mathrm{disj}}[X] \ge -\frac{p_{\mathrm{ov}}}{1 - p_{\mathrm{ov}}}\,B$ (formalized in Lean~4 as \texttt{\small decoupling\_\allowbreak overlap\_\allowbreak lower\_\allowbreak bound}). We apply this elementary decoupling inequality term by term for $n \ge 50$ (each rational budget below is also formalized in \texttt{\small Erdos1033/FlagTransfer.lean} as \texttt{\small decoupling\_\allowbreak budget\_\allowbreak *\_n50}):
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item \emph{Standard SOS ($m_b = (N - t_b)/2 \in \{1,2,3\}$, $t_b \le N-2 \le 5$):} Conditioning on any ordered $t_b$-tuple $\phi$ inducing $\tau_b$, let $A, B$ be independent uniform $m_b$-subsets of $V \setminus \phi$. Then $\E_{\mathrm{ind}}[v_{b,k}(\phi,A)v_{b,k}(\phi,B)] = (\E_A[v_{b,k}(\phi,A)])^2 \ge 0$ and $|v_{b,k}(\phi,A)v_{b,k}(\phi,B)| \le \|v_{b,k}\|_\infty^2$. By union bound over $m_b^2$ vertex pairs, $p_{\mathrm{ov}} = 1 - \binom{n-t_b-m_b}{m_b}/\binom{n-t_b}{m_b} \le \frac{m_b^2}{n - t_b - m_b + 1} \le \frac{m_b^2}{n - 6}$ (since $t_b + m_b \le 6$ for $N \le 7$). For $n \ge 50$ and $m_b \le 3$, $p_{\mathrm{ov}} \le \frac{9}{44}$, so $\frac{p_{\mathrm{ov}}}{1 - p_{\mathrm{ov}}} \le \frac{m_b^2}{n - 15} \le \frac{3 m_b^2}{n}$. Averaging over $\phi$ (weighted by $\mathbb{P}(\phi \cong \tau_b) \le 1$) gives error $\le \frac{3 m_b^2 \|v_{b,k}\|_\infty^2}{n}$.
+  \item \emph{Edge-density multipliers $\alpha_{H_0} \ge 0$ ($|V(H_0)| = N-2 \le 5$):} Sampling a $2$-set $e$ and an $(N-2)$-set $S$ independently in $V(G)$ gives $\E_{\mathrm{ind}} = (p(K_2,G) - \frac{1}{2}) p(H_0,G) \ge 0$ (since $e(G) > n^2/4 \implies p(K_2,G) > \frac{1}{2}$), with $B = \frac{1}{2}$ and $p_{\mathrm{ov}} = 1 - \binom{n-2}{N-2}/\binom{n}{N-2} \le \frac{2(N-2)}{n - (N-3)} \le \frac{10}{n - 4}$. For $n \ge 50$, $\frac{1}{2}\cdot\frac{p_{\mathrm{ov}}}{1-p_{\mathrm{ov}}} \le \frac{5}{n - 14} \le \frac{10}{n}$.
+  \item \emph{Linear $K_3$-flags $y_F \ge 0$ ($|Z| = N - 4 \in \{2,3\}$):} Here each $S_3$-symmetrized flag class $F \in \F_{N-1}^{K_3}$ is evaluated via its orbit indicator $\mathbf{1}_{F}(\phi_3, Z) = \mathbf{1}_{(\phi_3, Z) \in [F]} \in \{0,1\}$ (summing over $F$ to $1$, not $6$, since each pair $(\phi_3, Z)$ belongs to a unique $S_3$-orbit $[F]$; for $N=6$ the $72$ unsymmetrized labeled flags are likewise mutually exclusive indicators summing to $1$). Conditioning on any ordered triangle $\phi_3 = (x_0,x_1,x_2)$, sampling $y \in V \setminus \phi_3$ and an $(N-4)$-set $Z \subset V \setminus \phi_3$ independently gives $\E_{\mathrm{ind}} = \E_y[c - d_{\phi_3}(y)]\,\E_Z[\mathbf{1}_F(\phi_3, Z)] \ge 0$ by Lemma~\ref{lem:favorable}, with $|(c - d_{\phi_3}(y))\mathbf{1}_F(\phi_3,Z)| \le B = \max(c, 3-c) \le 2$ and exact $p_{\mathrm{ov}} = \frac{N-4}{n-3} \le \frac{3}{n-3}$. For $n \ge 50$, $2\cdot\frac{p_{\mathrm{ov}}}{1-p_{\mathrm{ov}}} \le \frac{6}{n-6} \le \frac{7}{n}$.
+  \item \emph{Quadratic $K_3$-SOS $R_\sigma = W_\sigma^\top W_\sigma$ ($t_\sigma = N-3 \in \{3,4\}$):} Conditioning on any ordered $t_\sigma$-tuple $\psi$ inducing $\sigma$ (with $\phi_3(\psi) = (x_0,x_1,x_2)$ a triangle), sampling $y \in V \setminus \phi_3(\psi)$ and $z_1, z_2 \in V \setminus \psi$ independently gives $\E_{\mathrm{ind}} = \E_y[c - d_{\phi_3}(y)]\,(\E_z[w_{\sigma,k}(\psi,z)])^2 \ge 0$ by Lemma~\ref{lem:favorable}, with $B = 2\|w_{\sigma,k}\|_\infty^2$. For $N=6$ ($t_\sigma = 3$), $(y,z_1,z_2) \in (V \setminus \psi)^3$ fails distinctness with $p_{\mathrm{ov}} = 1 - \frac{(n-4)(n-5)}{(n-3)^2} \le \frac{3}{n-3}$; for $N=7$ ($t_\sigma = 4$), $(y,z_1,z_2) \in (V \setminus \phi_3) \times (V \setminus \psi)^2$ fails distinctness in $V \setminus \psi$ with $p_{\mathrm{ov}} = 1 - \frac{(n-5)(n-6)}{(n-3)(n-4)} = \frac{4n-18}{(n-3)(n-4)} \le \frac{4}{n-4}$. For $n \ge 50$, $2\cdot\frac{p_{\mathrm{ov}}}{1-p_{\mathrm{ov}}} \le \frac{8}{n-8} \le \frac{10}{n}$.
+\end{itemize}
+Summing these four bounds yields \eqref{eq:Cerr}.
+\end{proof}
+
+\begin{theorem}[Master Transfer Theorem; Lean 4 \texttt{master\_flag\_stability\_transfer}]\label{thm:transfer}
+Suppose $c \in \Q$ with $c < 3/2$, $\varepsilon > 0$, $C_{\mathrm{err}} \ge 0$, and set $\eta = (\frac{3}{2} - c)/9 > 0$. Suppose that for a graph $G$ on $n$ vertices with $e(G) > n^2/4$, the assumption that every triangle has degree sum $< c n$ implies $\varepsilon\,\Tord(G) \le C_{\mathrm{err}}\,n^2$. Then whenever
+\[
+  n \;>\; \frac{C_{\mathrm{err}}}{36\,\eta^3\,\varepsilon},
+\]
+$G$ contains a triangle $\{u,v,w\}$ with $d(u)+d(v)+d(w) \ge c n$.
+\end{theorem}
+\begin{proof}
+If $\Tord(G) \le 36\eta^3 n^3$, Theorem~\ref{thm:stability} produces a triangle with degree sum $\ge (\frac{3}{2}-9\eta)n = cn$. Otherwise $\Tord(G) > 36\eta^3 n^3$; if no triangle has degree sum $\ge cn$, then $36\eta^3 \varepsilon n^3 < \varepsilon\,\Tord(G) \le C_{\mathrm{err}}\,n^2$, contradicting $n > C_{\mathrm{err}}/(36\eta^3 \varepsilon)$.
+\end{proof}
+
+Notice that when a certificate satisfies $\mathcal{L}(H) \le -\varepsilon\,p(K_3, H)$ for every $H \in \F_N$, averaging over $H \in \F_N$ gives
+\[
+  -\frac{C_{\mathrm{err}}}{n} \;\le\; \sum_{H \in \F_N} p(H,G)\,\mathcal{L}(H)
+  \;\le\; -\varepsilon\,p(K_3,G) \;=\; -\varepsilon\,\frac{\Tord(G)}{n(n-1)(n-2)} \;\le\; -\varepsilon\,\frac{\Tord(G)}{n^3},
+\]
+whence $\varepsilon\,\Tord(G) \le C_{\mathrm{err}}\,n^2$, directly feeding into Theorem~\ref{thm:transfer}!
+
+\section{A Human-Readable 4-Square Proof of \texorpdfstring{$h(n) \ge \frac{663}{500}n$}{h(n) >= (663/500)n} (Theorem~\ref{thm:n4})}
+
+Before presenting our $N=6$ and $N=7$ certificates, we exhibit a remarkably compact $N=4$ certificate that already beats Fan's (1988) $\frac{21}{16} = 1.3125$ and is verified \emph{completely end-to-end inside the Lean 4.31.0 kernel}.
+
+Fix $c = \frac{663}{500} = 1.326$. On any ordered pair of distinct vertices $(u,v)$ and a third vertex $w \notin \{u,v\}$, index the $2$-flag pattern of $w$ relative to $(u,v)$ by $f(u,v,w) = \mathbf{1}_{wu \in E} + 2\,\mathbf{1}_{wv \in E} \in \{0,1,2,3\}$. Define four integer weight vectors (scaled by $D = 1000$):
+\begin{align*}
+  v_{\mathrm{NE},1} &= (-705,\, 208,\, 208,\, 705), & v_{\mathrm{NE},2} &= (0,\, 580,\, -580,\, 0) && (\text{for } uv \notin E), \\
+  v_{\mathrm{E},1} &= (0,\, -10,\, 10,\, 0), & v_{\mathrm{E},2} &= (-1257,\, 0,\, 0,\, 1949) && (\text{for } uv \in E),
+\end{align*}
+together with edge-density weights $\alpha_{E_2} = \frac{19881}{20000}$, $\alpha_{K_2} = \frac{1}{5000}$, and triangle multiplier $y = \frac{2372}{1000}$. Multiplying by $10^6$, define on any ordered injective $4$-tuple $(u_0,u_1,u_2,u_3)$ of $G$:
+\begin{align*}
+  \mathrm{K2}(u_0,u_1,u_2,u_3) &= (2\mathbf{1}_{u_0 u_1 \in E} - 1)\cdot \bigl(100\,\mathbf{1}_{u_2 u_3 \in E} + 497025\,\mathbf{1}_{u_2 u_3 \notin E}\bigr), \\
+  \mathrm{K3}(u_0,u_1,u_2,u_3) &= \mathbf{1}_{\triangle(u_0,u_1,u_2)}\cdot \bigl(3145272 - 2372000\,(\mathbf{1}_{u_3 u_0 \in E}+\mathbf{1}_{u_3 u_1 \in E}+\mathbf{1}_{u_3 u_2 \in E})\bigr), \\
+  \mathrm{SOS}(u_0,u_1,u_2,u_3) &= \begin{cases}
+    \sum_{r=1}^2 v_{\mathrm{E},r}(f(u_0,u_1,u_2))\,v_{\mathrm{E},r}(f(u_0,u_1,u_3)) & \text{if } u_0 u_1 \in E,\\
+    \sum_{r=1}^2 v_{\mathrm{NE},r}(f(u_0,u_1,u_2))\,v_{\mathrm{NE},r}(f(u_0,u_1,u_3)) & \text{if } u_0 u_1 \notin E.
+  \end{cases}
+\end{align*}
+
+\begin{lemma}[Lean 4 \texttt{n4\_all\_64\_graphs\_le\_zero}, verified by \texttt{decide}]\label{lem:64}
+For every symmetric irreflexive adjacency relation on $\{0,1,2,3\}$ (all $2^6 = 64$ labeled $4$-vertex graphs), summing over all $24$ permutations $(i,j,k,l) \in S_4$ satisfies the exact integer inequality
+\[
+  3 \sum_{(i,j,k,l) \in S_4} \bigl(\mathrm{K2} + \mathrm{K3} + \mathrm{SOS}\bigr)(i,j,k,l)
+  \;+\; 3233 \sum_{(i,j,k,l) \in S_4} \mathbf{1}_{\triangle(i,j,k)} \;\le\; 0,
+\]
+with exact equality ($0 = 0$) on the three complete bipartite $4$-vertex graphs $K_{4,0}, K_{3,1}, K_{2,2}$ and also on the diamond $K_4 - e$ (where the first sum is $-12{,}932$ and the ordered triangle count is $12$, attaining the tight extremal ratio $-3233/(3\times 10^6) \approx -0.0010777$), while the first sum $\sum (\mathrm{K2}+\mathrm{K3}+\mathrm{SOS})$ is strictly negative on all $8$ non-complete-bipartite isomorphism classes.
+\end{lemma}
+
+\begin{proof}[Proof of Theorem~\ref{thm:n4}]
+Summing Lemma~\ref{lem:64} over all injective $4$-tuples $(u_0,u_1,u_2,u_3)$ of $G$ and dividing by $24$ (since every permutation $\pi \in S_4$ induces a bijection on injective $4$-tuples) gives
+\[
+  3\Bigl(\sum \mathrm{K2} + \sum \mathrm{K3} + \sum \mathrm{SOS}\Bigr) + 3233(n - 3)\Tord(G) \;\le\; 0.
+\]
+Suppose every triangle in $G$ has degree sum $< \frac{663}{500}n$. By Lemma~\ref{lem:favorable} (since $3145272 = 2372000 \cdot \frac{663}{500}$), $\sum \mathrm{K3} \ge 0$ \emph{exactly}. Applying \eqref{eq:offdiag} separately to each of the two squares on each ordered pair $(u_0,u_1)$—with per-square maxima $\|v_{\mathrm{E},1}\|_\infty = 10$, $\|v_{\mathrm{E},2}\|_\infty = 1949$ (sum of squares $10^2 + 1949^2 = 3{,}798{,}701$) and $\|v_{\mathrm{NE},1}\|_\infty = 705$, $\|v_{\mathrm{NE},2}\|_\infty = 580$ (sum of squares $705^2 + 580^2 = 833{,}425 < 3{,}798{,}701$)—yields $\sum \mathrm{SOS} \ge -3{,}798{,}701\,n^3$. Comparing disjoint pairs $(u_0,u_1), (u_2,u_3)$ against all pairs of distinct ordered pairs (at most $4n^3$ overlapping pairs, each bounded by $497{,}025$) gives $\sum \mathrm{K2} \ge -4 \cdot 497{,}025\,n^3 = -1{,}988{,}100\,n^3$. Hence
+\[
+  3233(n - 3)\Tord(G) \;\le\; 3(3{,}798{,}701 + 1{,}988{,}100)\,n^3 \;=\; 17{,}360{,}403\,n^3.
+\]
+For $n \ge 42{,}000{,}000$, we have $n - 3 \ge n/2$, so $3233\,\Tord(G) \le 34{,}720{,}806\,n^2$. Applying Theorem~\ref{thm:transfer} with $c = \frac{663}{500}$, $\eta = \frac{29}{1500}$, $\varepsilon = 3233$, and $C_{\mathrm{err}} = 34{,}720{,}806$ checks $36\eta^3\varepsilon \cdot 42{,}000{,}000 > 35{,}319{,}600 > 34{,}720{,}806$, completing the proof.
+\end{proof}
+
+\section{Quadratic \texorpdfstring{$K_3$}{K3}-SOS Flag Algebras at \texorpdfstring{$N=6$}{N=6} and \texorpdfstring{$N=7$}{N=7} (Theorem~\ref{thm:n7})}
+
+\subsection{Hierarchy of Flag Algebra Relaxations}
+
+Table~\ref{tab:hierarchy} documents the rapid convergence of our flag-algebra hierarchy across $N = 4, 5, 6, 7$. To validate all tensor constructions independently against a known extremal construction, we evaluated the exact induced subgraph density vector $d_{\mathrm{EL}}$ of the Erd\H{o}s--Laskar graphon ($x = 1/\sqrt{3}$, $p(K_2)=1/2$, $p(K_3) \approx 0.01517244$) on every tensor at $N=4,5,6,7$: all linear and quadratic $K_3$-constraints at $c = 2(\sqrt{3}-1)$ vanished to $< 3 \times 10^{-18}$, and every SOS moment matrix was positive semidefinite to $< 9 \times 10^{-17}$.
+
+\begin{table}[ht]
+\centering
+\caption{Flag Algebra relaxation hierarchy for Erd\H{o}s Problem \#1033.}
+\label{tab:hierarchy}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+\textbf{$N$} & $|\F_N|$ & \textbf{SOS blocks} & \textbf{$K_3$-SOS blocks} & \textbf{Unrounded SDP} & \textbf{Exact zero-float bound} \\
+\midrule
+$4$ & $11$ & $3$ ($2,4,4$) & --- & $1.32659$ & $\frac{663}{500} = 1.3260$ (Lean 4 kernel) \\
+$5$ & $34$ & $5$ ($6,8^4$) & --- & $1.43415$ & --- (diagnostic) \\
+$6$ & $156$ & $14$ ($4,20^2,16^{11}$) & $1$ ($8\times 8$) & $1.45590$ & $\frac{2911}{2000} = 1.4555$ (stdlib 0-float) \\
+$7$ & $1{,}044$ & $39$ ($20,72^4,32^{34}$) & $4$ ($16\times 16$) & $1.46330$ & $\frac{117}{80} = 1.4625$ (stdlib 0-float) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Exact Bipartite-Nullspace Projection and Constructive \texorpdfstring{$V^\top V$}{V\textasciicircum T V} Rounding}
+
+At $N=7$, scaling all flag-product tensors by $7! = 5040$ converts every entry of $p(K_3)$, $(p(K_2)-\frac{1}{2})p(H_0)$, $\unlab{F\cdot \mathbf{1}}{K_3}$, $\unlab{F\cdot D_{K_3}}{K_3}$, the four $K_3$-SOS tensors $(A_R^{(ti)}, B_R^{(ti)})$, and all $39$ standard SOS tensors ($t=1$: $1 \times 20$; $t=3$: $4 \times 72$; $t=5$: $34 \times 32$) into \emph{exact integers}.
+
+To achieve zero-error rational rounding despite exact tightness at $K_{n/2,n/2}$:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Exact nullspace projection:} For each SOS type $\tau$, we enumerate all proper $2$-colorings $\chi$ of $\tau$ induced by $K_{n/2,n/2}$ and form the exact integer flag-evaluation vectors $v_{\mathrm{bip}}(\tau,\chi)$. Using exact rational linear algebra, we compute a full-rank integer matrix $B_\tau$ whose rows span $\operatorname{span}\{v_{\mathrm{bip}}(\tau,\chi)\}^\perp$ and solve the interior-margin SDP in projected variables $\widetilde{Q}_\tau \succeq 0$, enforcing strict positive margin $s > 0$ on all $1{,}040$ non-complete-bipartite graphs and on the three complete-bipartite edge-density multipliers $\alpha_{K_{5,0}}, \alpha_{K_{4,1}}, \alpha_{K_{3,2}}$.
+  \item \textbf{Constructive $V^\top V$ factorization:} We eigendecompose each projected matrix $\widetilde{Q}_\tau$ (and each $K_3$-SOS matrix $R_{ti}$), round the square-root factors $\sqrt{\lambda_k} u_k$ to integer vectors at scale $D = 10^7$, and reconstruct the exact integer Gram matrices $Q_\tau = (V_\tau B_\tau)^\top (V_\tau B_\tau)$ in \emph{original} flag coordinates. Positivity is thus guaranteed constructively by \eqref{eq:offdiag} without relying on the nullspace projection matrix $B_\tau$ for PSD soundness during verification.
+  \item \textbf{Exact rank-3 bipartite closure:} On the four complete bipartite $7$-vertex graphs ordered as $\mathcal{B}_7 = (K_{7,0}, K_{6,1}, K_{5,2}, K_{4,3})$ (with $K_{n/2,n/2}$ weights $(2, 14, 42, 70)^\top$), every triangle term vanishes identically and the weighted sum of our projected SOS terms is \emph{identically zero}. The $3 \times 4$ integer incidence matrix of $(K_{5,0}, K_{4,1}, K_{3,2})$ against $(K_{7,0}, K_{6,1}, K_{5,2}, K_{4,3})$,
+  \[
+    \begin{pmatrix}
+      -2520 & 720 & -120 & 0 \\
+      0 & -1800 & 1200 & -360 \\
+      0 & 0 & -1200 & 720
+    \end{pmatrix},
+  \]
+  has exact rank $3$ and annihilates $(2,14,42,70)^\top$ on all three rows. Because the projected SOS terms satisfy the same linear relation $(2,14,42,70)\cdot \mathcal{L}_{\mathrm{SOS}}|_{\mathcal{B}_7} = 0$, the $4$-equation system reduces consistently to a $3 \times 3$ nonsingular rational linear system that uniquely determines rational weights $\alpha_{K_{5,0}}, \alpha_{K_{4,1}}, \alpha_{K_{3,2}}$—verified strictly positive in exact rational arithmetic—forcing all four complete bipartite $7$-vertex graphs to evaluate to \emph{exact} $0$.
+\end{enumerate}
+
+\subsection{Exact Verification Summary and Effective Threshold for \texorpdfstring{$c = 117/80$}{c = 117/80}}
+
+The resulting $N=7$ certificate (\texttt{certificates/erdos1033\_n7\_117\_80.json}, $447\,\mathrm{KB}$, SHA-256 \texttt{a2a787537c2c0394\allowbreak 7cdd6a5bccb030ed\allowbreak 0c086a09a742d80a\allowbreak eb1601acf1631b28}) comprises $1{,}366$ constructive SOS squares across $39$ types, $64$ constructive $K_3$-SOS squares across $4$ triangle-containing $4$-vertex types, $170$ active $S_3$-symmetrized linear $K_3$-flags, and $28$ active edge-density multipliers.
+
+Our independent pure-stdlib Python verifier (\texttt{verify/verify\_zero\_float.py}, AST-audited for $0$ float literals and $0$ calls to \texttt{float}) generates all $1{,}044$ unlabeled $7$-vertex graphs from scratch and verifies in $8$ seconds:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item All $4$ complete bipartite $7$-vertex graphs evaluate to \emph{exact} $0$.
+  \item All $103$ non-complete-bipartite triangle-free $7$-vertex graphs ($84$ non-complete bipartite and $19$ non-bipartite) satisfy $\mathcal{L}(H) \le -1.723966 \times 10^{-7} < 0$.
+  \item All $937$ triangle-containing $7$-vertex graphs satisfy $\mathcal{L}(H) \le -\varepsilon\,p(K_3, H)$ with exact rational
+  \[
+    \varepsilon \;=\; \frac{2{,}537{,}100{,}327}{4{,}000{,}000{,}000{,}000{,}000} \;\approx\; 6.342751 \times 10^{-7}.
+  \]
+  \item The exact finite-$n$ error constant \eqref{eq:Cerr} evaluates to $C_{\mathrm{err}} \approx 22.003282$ ($C_{\mathrm{SOS}} \approx 10.6689$, $C_{K_2} \approx 0.9964$, $C_{K_3\text{-lin}} \approx 8.8098$, $C_{K_3\text{-SOS}} \approx 1.5281$).
+  \item With $\eta = (\frac{3}{2} - \frac{117}{80})/9 = \frac{1}{240}$ and $36\eta^3 = \frac{1}{384{,}000}$, Theorem~\ref{thm:transfer} gives the explicit effective threshold
+  \[
+    n_0 \;=\; \left\lfloor \frac{C_{\mathrm{err}}}{36\eta^3\varepsilon} \right\rfloor + 1 \;=\; 13{,}321{,}129{,}315{,}438.
+  \]
+\end{itemize}
+Similarly, our $N=6$ certificate (\texttt{certificates/erdos1033\_n6\_2911\_2000.json}, $26.1\,\mathrm{KB}$, SHA-256 prefix \texttt{7abfac78956b692e}) passes both independent zero-float verifiers across all $156$ graphs with exact $\varepsilon = \frac{2{,}010{,}341{,}381}{750{,}000{,}000{,}000{,}000} \approx 2.680455 \times 10^{-6}$, exact finite-$n$ error constant $C_{\mathrm{err}} \approx 20.430339$ ($C_{\mathrm{SOS}} \approx 10.8373$, $C_{K_2} \approx 1.9961$, $C_{K_3\text{-lin}} \approx 6.3170$, $C_{K_3\text{-SOS}} \approx 1.2797$), and $\eta = \frac{89}{18{,}000}$, giving the explicit effective threshold
+\[
+  n_0(N=6) \;=\; \left\lfloor \frac{C_{\mathrm{err}}}{36\eta^3\varepsilon} \right\rfloor + 1 \;=\; 1{,}751{,}507{,}654{,}661,
+\]
+proving $h(n) \ge \frac{2911}{2000}n = 1.4555n$ for all $n \ge n_0(N=6)$.
+
+Finally, in \texttt{Erdos1033/UpperBounds.lean} we formally verify the exact gap closure:
+\[
+  \frac{\frac{117}{80} - \frac{21}{16}}{1.463877227 - \frac{21}{16}} \;>\; 0.9909,
+\]
+confirming that $\frac{117}{80} = 1.4625$ closes more than $99.0\%$ of the gap between Fan's (1988) published lower bound (38 years old) and Wouter CvB's 2026 butterfly upper bound (44 years after Bollob\'as and Erd\H{o}s posed \#1033).
+
+\section{Machine Verification, Scope, and Open Problems}
+
+\subsection{Formalization and Verification Artifacts}
+
+All code, certificates, and Lean~4.31.0 proofs are archived under the MIT license in the companion repository \href{https://github.com/lluiseriksson/erdos-1033-triangle-degree-sum}{\texttt{\small github.com/lluiseriksson/erdos-1033-triangle-degree-sum}} (tag \texttt{\small v1.0.2}, commit \texttt{\small 4f1aae6}; continuous integration green across Lean~4 compilation, axiom audit, and both independent zero-float certificate verifiers). The formalization comprises four Lean modules (\texttt{\small Stability.lean}, \texttt{\small FlagTransfer.lean}, \texttt{\small N4Certified.lean}, and \texttt{\small UpperBounds.lean}) together with \texttt{\small CheckAxioms.lean}, exporting 19 verified core theorems with zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and only the standard axioms \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound} (with \texttt{\small n4\_\allowbreak all\_\allowbreak 64\_\allowbreak graphs\_\allowbreak le\_\allowbreak zero} depending solely on \texttt{propext}).
+
+\subsection{Scope and Limitations}
+
+To ensure strict calibration between formal and computational evidence:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item Theorem~\ref{thm:stability} (stability), Lemma~\ref{lem:favorable}, \eqref{eq:offdiag}, Theorem~\ref{thm:transfer} (combining stability with an assumed $\varepsilon\,\Tord \le C_{\mathrm{err}} n^2$ bound), the abstract decoupling inequality and all four $n \ge 50$ overlap budgets of Proposition~\ref{prop:decoupling} (\texttt{\small decoupling\_overlap\_lower\_bound} and \texttt{\small decoupling\_budget\_*\_n50}), and Theorem~\ref{thm:n4} ($N=4$, $\frac{663}{500} = 1.326$) are verified \emph{100\% inside the Lean 4.31.0 kernel}.
+  \item Theorem~\ref{thm:n7} ($N=6$, $\frac{2911}{2000}$; and $N=7$, $\frac{117}{80} = 1.4625$) is a \emph{computer-assisted theorem} combining our Lean-verified stability, overlap-budget, and transfer theorems with the paper-proved combinatorial sampling step of Proposition~\ref{prop:decoupling}, the exact normalization equivalence of Appendix~\ref{app:verifier}, and dual-implementation zero-float exact rational verification of the archived $156$-graph and $1{,}044$-graph certificates (\texttt{\small verify\_zero\_float.py} and \texttt{\small verify\_atlas\_crosscheck.py}, both executed in continuous integration). Direct Lean-kernel reflection of the full sampling bridge and the $1{,}044$-graph $N=7$ evaluation remains open for future engineering; as with standard computer-assisted flag-algebra proofs \cite{Raz07}, independent confirmation of Theorem~\ref{thm:n7} requires executing a verifier on the archived certificates.
+  \item The unrounded $N=7$ SDP feasibility at $c = 1.46330$ is reported strictly as numerical diagnostic evidence and is not part of our certified theorem statements. Similarly, comparisons against the 2026 forum results (\texttt{rickyc}, \texttt{Wouter CvB}, \texttt{RealBelgian}) reflect community reports on \cite{Bloom1033} that have not yet appeared in peer-reviewed journals.
+\end{itemize}
+
+\subsection{Open Problems}
+
+We highlight three concrete open problems left by this work:
+\begin{problem}[Closing the Final $0.00138$ Gap and Optimality of the Butterfly]
+Does $\lim_{n \to \infty} h(n)/n$ equal Wouter CvB's butterfly constant $\beta_{\mathrm{but}} = 1.463877226\ldots$? Can an $N=8$ quadratic $K_3$-SOS flag algebra (or a stability analysis around the butterfly blow-up) push the certified lower bound past $1.4638$ or resolve the exact constant?
+\end{problem}
+
+\begin{problem}[In-Kernel Lean 4 Reflection of the $N=7$ Certificate]
+Can the $447\,\mathrm{KB}$ exact integer $V^\top V$ certificate for $c = 117/80$ be reflected directly inside Lean 4 (via chunked sparse integer evaluation without \texttt{native\_decide}) to yield a single kernel-checked proof of $h(n) \ge \frac{117}{80}n$?
+\end{problem}
+
+\begin{problem}[Higher Cliques $\Delta_r(n,m)$ via Quadratic $K_r$-SOS Flag Algebras]
+Extend the quadratic $K_3$-SOS framework and elementary variance stability to Erd\H{o}s's generalized clique degree-sum function $\Delta_r(n,m)$ for $r \ge 4$ just above the Tur\'an threshold $m > t_{r-1}(n)$ \cite{Fa88,BoNi05}.
+\end{problem}
+
+\appendix
+\section{Exact Zero-Float Verification Specification}\label{app:verifier}
+
+To allow any reader to audit the $N=6$ and $N=7$ rational verifications without opaque solver dependencies, we summarize the exact integer arithmetic checked independently by both verifiers (\texttt{\small verify\_zero\_float.py} using pure Python stdlib and \texttt{\small verify\_atlas\_\allowbreak crosscheck.py} using Read and Wilson's Graph Atlas via \texttt{\small networkx.\allowbreak graph\_atlas\_g()}).
+
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Graph Catalog Cross-Check:} \texttt{\small verify\_zero\_float.py} enumerates all unlabeled graphs up to order $7$ recursively from scratch ($|\F_1|=1, |\F_2|=2, |\F_3|=4, |\F_4|=11, |\F_5|=34, |\F_6|=156, |\F_7|=1{,}044$). \texttt{\small verify\_atlas\_\allowbreak crosscheck.py} loads all $156$ order-$6$ graphs and all $1{,}044$ order-$7$ graphs directly from Read and Wilson's standard catalog (\texttt{\small networkx.\allowbreak graph\_atlas\_g()}) with their native vertex labelings unmodified.
+  \item \textbf{Constructive Gram Matrix Assembly and $C_{\mathrm{err}}$ Normalization:} For each SOS block $b$ (with integer projection matrix $B_b$ and integer factor rows $V_b$ at scale $D = 10^6$ for $N=6$ or $D = 10^7$ for $N=7$), the verifier multiplies $V_{b,\mathrm{orig}} = V_b B_b$ in exact integer arithmetic, forms $Q_b = V_{b,\mathrm{orig}}^\top V_{b,\mathrm{orig}}$ (scaled by $D^2$), and computes every standard-SOS norm $\|v_{b,k}\|_\infty$ in \eqref{eq:Cerr} directly from the rows of $V_{b,\mathrm{orig}}/D$ (never from projected $V_b$). Every $K_3$-SOS block is formed directly as $R_\sigma = W_\sigma^\top W_\sigma$ (scaled by $D^2$) with $\|w_{\sigma,k}\|_\infty$ computed from $W_\sigma/D$. All $\alpha_{H_0} \in \Q_{\ge 0}$ and $y_F \in \Z_{\ge 0}/D$ are checked for nonnegativity.
+  \item \textbf{Exact Normalization Equivalence at $N=7$ (Scale $7! = 5040$):} For each host graph $H$ on $7$ vertices, we verify term by term that the verifier's integer accumulator divided by $5040$ equals $\mathcal{L}(H)$ in Proposition~\ref{prop:decoupling} identically:
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item $t=1$ SOS: $7\binom{6}{3} = 140$ ordered triples $(x_0; A, B)$ with $|A|=|B|=3$; summing $Q_{t=1}[f(x_0,A), f(x_0,B)]$ with multiplier $36$ gives weight $36/5040 = 1/140 = \E^{(7)}_{x_0,A,B}$.
+    \item $t=3$ SOS: $7\cdot 6\cdot 5\binom{4}{2} = 1260$ ordered triples $(\phi; A, B)$ with $|\phi|=3$, $|A|=|B|=2$; summing $Q_{t=3,\tau}[f(\phi,A), f(\phi,B)]$ with multiplier $4$ gives weight $4/5040 = 1/1260 = \E^{(7)}_{\phi,A,B}$.
+    \item $t=5$ SOS: $7\cdot 6\cdot 5\cdot 4\cdot 3 = 2520$ ordered $5$-tuples $\phi$ paired with the unique \emph{unordered} remaining pair $\{z_1, z_2\}$; since $Q_{t=5,\tau}$ is symmetric, accumulating $2\,Q_{t=5,\tau}[f(\phi,z_1), f(\phi,z_2)]$ sums over both orders $(z_1,z_2)$ and $(z_2,z_1)$, giving weight $1/5040 = \E^{(7)}_{\phi,z_1,z_2}$.
+    \item Linear $K_3$-flags: $7\cdot 6\cdot 5\cdot 4 = 840$ ordered tuples $(\phi_3, y)$ (determining the remaining $3$-set $Z = V(H)\setminus\{\phi_3, y\}$ and its unique $S_3$-orbit class $F \in \F_6^{K_3}$ out of $220$ orbits, with orbit indicator $\mathbf{1}_{(\phi_3,Z)\in[F]} \in \{0,1\}$ summing to $1$); accumulating $6\,y_F\,(c - d_{\phi_3}(y))$ gives weight $6/5040 = 1/840 = \E^{(7)}_{\phi_3, y, Z}$.
+    \item Quadratic $K_3$-SOS: $7\cdot 6\cdot 5\cdot 4\cdot 3 = 2520$ ordered tuples $(\psi, y)$ (where $\psi = (x_0,x_1,x_2,x_3)$ with $(x_0,x_1,x_2)$ an ordered triangle and $x_3$ matching canonical adjacency pattern $\{000,100,110,111\}$) paired with the unique \emph{unordered} remaining pair $\{z_1, z_2\}$; since $R_{ti}$ is symmetric, accumulating $2\,R_{ti}[f_1,f_2]\,(c - d_{\phi_3}(y))$ counts both orders $(z_1,z_2)$ and $(z_2,z_1)$, giving exact weight $1/5040 = \E^{(7)}_{\psi, y, z_1, z_2}$ with no factor-of-$2$ discrepancy.
+    \item Edge-density multipliers: $\binom{7}{2} = 21$ unordered pairs $\{u,v\}$ (determining the remaining $5$-graph $H_0$); accumulating $\pm 120\,\alpha_{H_0}$ (for $uv \in E$ vs.\ $uv \notin E$) gives weight $\pm 120/5040 = \pm\frac{1}{2}\cdot\frac{1}{21} = \E^{(7)}_{e,S}[(\mathbf{1}_{e\in E} - \frac{1}{2})\mathbf{1}_{S \cong H_0}]$.
+  \end{itemize}
+  \item \textbf{Exact Normalization Equivalence at $N=6$ (Scale $6! = 720$):} Identically, on each host graph $H$ on $6$ vertices, the integer multipliers divide $720$ to match $\E^{(6)}$: $t=0$ SOS ($\binom{6}{3}=20$ splits, mult.\ $36$); $t=2$ SOS ($6\cdot 5\binom{4}{2}=180$ splits, mult.\ $4$); $t=4$ SOS ($6\cdot 5\cdot 4\cdot 3\cdot 2 = 720$ ordered tuples $(\phi, z_1, z_2)$, mult.\ $1$); linear $K_3$-flags ($6\cdot 5\cdot 4\cdot 3 = 360$ ordered tuples $(\phi_3, y)$ with $72$ unsymmetrized labeled $5$-flags, mult.\ $2$); quadratic $K_3$-SOS ($360$ ordered tuples $(\phi_3, y)$ paired with the unique unordered pair $\{z_1, z_2\}$, accumulating $2\,R[f_1,f_2](c - d_{\phi_3}(y))$ for both orders, total $720$); and edge-density multipliers ($\binom{6}{2}=15$ unordered pairs, mult.\ $\pm 24 = \pm\frac{1}{2}\cdot\frac{720}{15}$). Here $p(K_3,H) = 36\,T(H)/720$.
+  \item \textbf{Bit-for-Bit Dual Verifier Agreement:} Dividing the exact rational sum by $N!$ yields $\mathcal{L}(H) \in \Q$. Both independent implementations agree bit-for-bit on all $156$ graphs ($N=6$) and all $1{,}044$ graphs ($N=7$): exact $0$ on the four complete bipartite graphs, strictly negative on all non-complete-bipartite triangle-free graphs, and $\max_{p(K_3,H)>0} \mathcal{L}(H)/p(K_3,H) = -\varepsilon$ with $\varepsilon = \frac{2{,}010{,}341{,}381}{750{,}000{,}000{,}000{,}000}$ ($N=6$) and $\varepsilon = \frac{2{,}537{,}100{,}327}{4{,}000{,}000{,}000{,}000{,}000}$ ($N=7$).
+  \item \textbf{Extremal Graphon Sanity Check:} On the exact Erd\H{o}s--Laskar graphon density vector $d_{\mathrm{EL}}$ ($x = 1/\sqrt{3}$, $p(K_2)=1/2$, $p(K_3)=0.01517244\ldots$) at $N=7$, all linear and quadratic $K_3$-constraints at $c = 2(\sqrt{3}-1)$ vanish to $< 2 \times 10^{-18}$, all edge-density multipliers vanish to $< 7 \times 10^{-18}$, and all $39$ SOS moment matrices are positive semidefinite to $< 9 \times 10^{-17}$.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{Bloom1033}
+T.~F. Bloom, \emph{Erd\H{o}s Problem \#1033} (problem page and discussion thread, including 2026 contributions by \texttt{rickyc}, \texttt{Wouter CvB}, and \texttt{RealBelgian}), \url{https://www.erdosproblems.com/1033}, accessed December 2, 2026.
+
+\bibitem{BoNi05}
+B.~Bollob\'as and V.~Nikiforov, \emph{Degree powers in graphs with forbidden subgraphs}, Electronic Journal of Combinatorics \textbf{11} (2004), \#R42.
+
+\bibitem{Er82e}
+P.~Erd\H{o}s, \emph{Some of my favourite problems in various branches of combinatorics}, Matematiche (Catania) \textbf{47} (1992), 231--240; see also \emph{Problems and results on graphs and hypergraphs: similarities and differences}, in \emph{Mathematics of Ramsey Theory}, 1982, p.~71.
+
+\bibitem{Er93}
+P.~Erd\H{o}s, \emph{Some of my favorite solved and unsolved problems in graph theory}, Quaestiones Mathematicae \textbf{16} (1993), 333--350 (p.~344).
+
+\bibitem{ErLa85}
+P.~Erd\H{o}s and R.~Laskar, \emph{A note on the size of a chordal subgraph}, Congressus Numerantium \textbf{48} (1985), 81--86.
+
+\bibitem{Fa88}
+G.~Fan, \emph{Degree sum for a triangle in a graph}, Journal of Graph Theory \textbf{12} (1988), 249--263.
+
+\bibitem{Raz07}
+A.~A. Razborov, \emph{Flag algebras}, Journal of Symbolic Logic \textbf{72} (2007), no.~4, 1239--1282.
+
+\end{thebibliography}
+
+\end{document}
