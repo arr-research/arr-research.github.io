@@ -1,0 +1,682 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{tikz}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\ImPart}{Im}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\osc}{osc}
+\DeclareMathOperator{\op}{op}
+\DeclareMathOperator{\HS}{HS}
+\DeclareMathOperator{\SU}{SU}
+
+\title[\texorpdfstring{$\mathrm{SU}(3)$ Multi-Block Heat-Bath Stein Certification on 4D $D_4$}{SU(3) Multi-Block Heat-Bath Stein Certification on 4D D4}]{%
+Physical \texorpdfstring{$\mathrm{SU}(3)$}{SU(3)} Multi-Block \texorpdfstring{($B_2, B_4, B_{16}$)}{(B2, B4, B16)} Heat-Bath Stein Certification
+on Four-Dimensional \texorpdfstring{$D_4$}{D4}: Exact \texorpdfstring{$L=2$}{L=2} Character Hypercontractivity,
+Integrated-Stein Operator-Norm Bounds, Linear-Leading Subtraction,
+and Breaking the Single-Link Ceiling for Wilson and Heat-Kernel Yang--Mills}
+
+\author{Llu\'is Eriksson}
+\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}.}
+
+\begin{document}
+
+\begin{abstract}
+We establish zero-seed, infinite-volume mass-gap and Gibbs-uniqueness certificates for four-dimensional $D_4$ lattice Yang--Mills theory with the physical Quantum Chromodynamics gauge group $\mathrm{SU}(3)$ under both the Wilson plaquette action and the Menotti--Onofri heat-kernel action, pushing rigorously past the single-link Dobrushin--Stein ceiling in both models simultaneously. After exact Color-$0$ link decimation on the $4$D $D_4$ lattice, we construct a nested tower of periodic disjoint link-block tilings $B_2 \subset B_4 \subset B_{16}$ ($512$, $256$, and $64$ blocks tiling all $1024$ surviving Color-$(1,2)$ links on $L=4$ $D_4$, lifting periodically to $\mathbb{Z}^4 \cap D_4$) with audited per-link incidence conservation. On the harmonic-analysis side, we prove three self-contained $\mathrm{SU}(3)$ ingredients under the bi-invariant Hilbert--Schmidt metric $g_{\mathrm{HS}}(X,Y)=\Tr(X^\dagger Y)$: (i) exact $L=2/L\ge 3$ split character hypercontractivity using the Littlewood--Richardson $L^4$ norms $\|\chi_8\|_{L^4(\mathrm{SU}(3))}=8^{1/4}$ and $\|\chi_6\|_{L^4(\mathrm{SU}(3))}=3^{1/4}$, combined with Bars--Green Bessel $L^q$ norms (Wilson) and $L^\infty$--$L^2$ Bakry--\'Emery interpolation (heat-kernel); (ii) a five-line integrated-Stein operator-norm bound $\|\mathbb{E}_{\mu_a}[u_a]\|_{\mathrm{op}}\le \min(1,4\sqrt{3}\,\sigma_{\mathrm{same}})$ derived from the exact pointwise rank-$1$ gradient bound $\|\nabla_{\mathrm{HS}}\operatorname{Re}\langle v,uw\rangle\|^2\le 2/3$; and (iii) exact constant-coefficient linear-leading subtraction ($A_c \mapsto A_c - 1$) with its explicit quotient-tilt correction $-g_1 x_F/(1+x_F)$ on $(2,1)$- and $(4,2)$-stars. Combining these with a continuous-time Glauber block spectral gap $\lambda_1^{B_{16}}\ge \lambda_{1,1}(1-\alpha_{\mathrm{int},16})$ and exact $D_4$ block-center midpoint geometry ($|\Delta m_0(e_0,e_0')|\le 2$ per interacting block step), outward-rounded zero-float \texttt{mpmath.iv} arithmetic certifies $B_{16}$ contraction strictly below $1$ at $\beta = 1081/2500 = 0.43240$ ($\gamma = 0.048044$, $\alpha_{B_{16}}\le 0.999299$, $m_{\mathrm{iso}}\ge 0.000351$) for $\mathrm{SU}(3)$ Wilson and at $t = 13363/10000 = 1.33630$ ($\gamma \ge 0.124722 = 1.2309\,\gamma_{\mathrm{DK}}$, $\alpha_{B_{16}}\le 0.999212$, $m_{\mathrm{iso}}\ge 0.000394$) for $\mathrm{SU}(3)$ heat-kernel---at couplings where single-link, $B_2$, $B_4$, and naive Gauss--Seidel $B_{16}$ bounds all simultaneously exceed $1$. All algebraic conservation and amplification identities are machine-checked in literally zero-axiom Lean~4.36.0.
+\end{abstract}
+
+\maketitle
+
+% ==============================================================================
+\section{Introduction}
+\label{sec:intro}
+% ==============================================================================
+
+Constructive control of four-dimensional non-Abelian lattice Yang--Mills theory~\cite{wilson1974confinement,osterwalder1978gauge} at strong and intermediate couplings provides an exact non-perturbative baseline for infinite-volume Gibbs uniqueness, spectral gaps, and exponential decay of gauge-invariant correlations. While the continuum scaling limit ($\beta \to \infty$ at vanishing lattice spacing $a \to 0$) remains open, pushing rigorous infinite-volume mass-gap certificates further into the physical $\mathrm{SU}(3)$ coupling regime at fixed unit lattice spacing is a central benchmark in constructive lattice gauge theory.
+
+Recent multi-link block-decimation and heat-bath Stein methods on the four-dimensional root lattice $D_4$ have broken the single-link Dobrushin--Wasserstein ceiling for $\mathrm{SU}(2)\cong S^3$~\cite{airr2026ym180}, while single-link zero-box character-splitting methods certified all-rank $\mathrm{SU}(N)$ heat-kernel measures above the Douglas--Kazakov coupling $\gamma_{\mathrm{DK}} = 1/\pi^2$~\cite{douglas1993large,airr2026ym178}. However, extending multi-link heat-bath Stein block contraction ($B_2, B_4, B_{16}$) from $\mathrm{SU}(2)$ to the physical Quantum Chromodynamics gauge group $\mathrm{SU}(3)$ presents three genuine obstructions absent on $S^3$:
+\begin{enumerate}
+\item $\mathrm{SU}(3)$ is an $8$-dimensional non-symmetric group with complex fundamental representation $3\not\cong\bar{3}$, nontrivial $r=3$ baryon invariants ($\det U = 1$), and $L=2$ adjoint ($8$) and symmetric-square ($6,\bar{6}$) remainder characters whose $L^q$ norms cannot be reduced to univariate Gegenbauer/Bessel integrals on $[0,\pi]$.
+\item The $S^3$ Picone--Barta Sturm--Liouville spectral-gap bound and $S^3$ Bessel variance envelopes do not apply on $\mathrm{SU}(3)$; instead, one must combine a two-block Courant--Fischer spectral-gap estimate on $\mathrm{SU}(3)$ with an exact operator-norm bound on single-link conditional expectations $\|\mathbb{E}_{\mu_a}[u_a]\|_{\mathrm{op}}$ to control bilinear staple covariances $\Cov_{B_k}(F, g_1(u_a u_b))$.
+\item Above the single-link ceiling ($\alpha_{1\text{-link}} \ge 1$), larger blocks incur a strictly larger internal Gauss--Seidel amplification factor $(1-\alpha_{\mathrm{int},k})^{-1}$. We prove an exact algebraic amplification identity (Theorem~\ref{thm:amplification}) showing that without genuine star-level linear-leading cancellation, $\alpha_{B_{16}}^{\mathrm{naive}} > \alpha_{B_4}^{\mathrm{naive}} > \alpha_{B_2}^{\mathrm{naive}} > \alpha_{1\text{-link}} \ge 1$; overcoming this penalty on $\mathrm{SU}(3)$ requires exact subtraction of the constant-coefficient linear staple $g_1(u_a u_b)$ together with its exact quotient-tilt remainder.
+\end{enumerate}
+
+In this work we resolve all three obstructions in a self-contained, zero-seed, outward-rounded interval-arithmetic framework for physical $\mathrm{SU}(3)$ on $4$D $D_4$, covering both the Wilson and Menotti--Onofri heat-kernel~\cite{menotti1981heat} actions. Our main results are:
+\begin{itemize}
+\item \textbf{Exact $L=2/L\ge 3$ Character Hypercontractivity (Theorem~\ref{thm:hyper}):} Littlewood--Richardson $L^4$ norms $\|\chi_8\|_4 = 8^{1/4}$ and $\|\chi_6\|_4 = 3^{1/4}$ sharpen remainder $L^q$ bounds for Wilson (Bars--Green Bessel $K_{L^q}$~\cite{bars1980complete,brower1981chiral}) and heat-kernel (Bakry--\'Emery and $L^\infty$--$L^2$ interpolation~\cite{bakry1985diffusions}).
+\item \textbf{Five-Line Integrated-Stein Bound on $\mathrm{SU}(3)$ (Theorem~\ref{thm:muop}):} Using the exact rank-$1$ skew-traceless projection identity $\|\nabla_{\mathrm{HS}}\RePart\langle v, uw\rangle\|^2 \le 2/3$, we prove $\|\mathbb{E}_{\mu_a}[u_a]\|_{\mathrm{op}} \le \min(1, 4\sqrt{3}\,\sigma_{\mathrm{same}})$.
+\item \textbf{Nested $D_4$ Multi-Block Hierarchy $B_2 \subset B_4 \subset B_{16}$ and Exact Linear-Leading Subtraction (Theorems~\ref{thm:subtract}--\ref{thm:multiblock}):} Auditing exact per-link incidence conservation across all three periodic tilings ($512$ $B_2$, $256$ $B_4$, $64$ $B_{16}$ blocks on $L=4$ $D_4$) and subtracting $g_1(u_a u_b)$ via $A_c \mapsto A_c - 1$ plus $-g_1 x_F/(1+x_F)$ proves that $B_{16}$ simultaneously outperforms $1$-link, $B_2$, $B_4$, and naive $B_{16}$ at the frontier for \emph{both} actions.
+\item \textbf{Certified Infinite-Volume Mass Gap Past the Single-Link Ceiling (Theorems~\ref{thm:massgap} and~\ref{thm:cert}):} Outward-rounded zero-float \texttt{mpmath.iv} verification certifies Gibbs uniqueness, global Poincar\'e gap $\lambda_P > 0$, and Osterwalder--Seiler reflection-positive isotropic mass gap $m_{\mathrm{iso}} > 0$ up to $\beta = 1081/2500 = 0.43240$ ($\gamma = 0.048044$, $\alpha_{B_{16}} \le 0.999299$) for $\mathrm{SU}(3)$ Wilson and up to $t = 13363/10000 = 1.33630$ ($\gamma \ge 0.124722 = 1.2309\,\gamma_{\mathrm{DK}}$, $\alpha_{B_{16}} \le 0.999212$) for $\mathrm{SU}(3)$ heat-kernel.
+\end{itemize}
+
+% ==============================================================================
+\section{Metric Normalization, Color-0 Decimation, and \texorpdfstring{$\mathrm{SU}(3)$}{SU(3)} Harmonic Analysis}
+\label{sec:setup}
+% ==============================================================================
+
+\subsection{Hilbert--Schmidt metric and \texorpdfstring{$\mathrm{SU}(3)$}{SU(3)} conventions}
+Equip the Lie algebra $\mathfrak{su}(3) = \{X \in \mathbb{C}^{3\times 3} : X^\dagger = -X,\; \Tr X = 0\}$ ($\dim\mathfrak{su}(3)=8$) with the bi-invariant Hilbert--Schmidt inner product
+\begin{equation}
+\label{eq:hs-metric}
+g_{\mathrm{HS}}(X,Y) := \Tr(X^\dagger Y), \qquad \|X\|_{\mathrm{HS}} := \sqrt{\Tr(X^\dagger X)}.
+\end{equation}
+Let $\{T_k\}_{k=1}^8$ be any $g_{\mathrm{HS}}$-orthonormal basis of $\mathfrak{su}(3)$. By $\mathrm{Ad}$-invariance and $\Tr(T_k^2)=-1$, the Casimir operator in the fundamental representation satisfies $\sum_{k=1}^8 T_k^2 = -\frac{8}{3}I_3$. Consequently, the Laplace--Beltrami operator $\Delta_{\mathrm{HS}} = \sum_{k=1}^8 T_k^2$ on $\mathrm{SU}(3)$ satisfies
+\begin{equation}
+\label{eq:casimir-su3}
+-\Delta_{\mathrm{HS}}\chi_R = C_2(R)\chi_R, \qquad
+C_2(a_1,a_2) = p_0(p_0+2)+p_1^2 - \frac{1}{3}(p_0+p_1)^2,
+\end{equation}
+where $(p_0,p_1,p_2)=(a_1+a_2,a_2,0)$ are partition coordinates for Dynkin labels $(a_1,a_2)\in\mathbb{Z}_{\ge 0}^2$ and Weyl dimension $d_R = \frac{1}{2}(a_1+1)(a_2+1)(a_1+a_2+2)$. In particular,
+\begin{equation}
+\label{eq:low-casimirs}
+\lambda_1^{\mathrm{free}} = C_2(3) = C_2(\bar{3}) = \frac{8}{3}, \qquad
+\lambda_2^{\mathrm{free}} = C_2(8) = 6, \qquad
+C_2(6) = C_2(\bar{6}) = \frac{20}{3}.
+\end{equation}
+Every unit tangent vector $X\in\mathfrak{su}(3)$ ($\|X\|_{\mathrm{HS}}=1$) has eigenvalues $i\theta_1, i\theta_2, i\theta_3$ with $\sum_j\theta_j=0$ and $\sum_j\theta_j^2=1$, whence $\|X\|_{\mathrm{op}}=\max_j|\theta_j|\le \sqrt{2/3}$.
+
+\subsection{4D \texorpdfstring{$D_4$}{D4} lattice, Color-0 decimation, and plaquette kernels}
+The four-dimensional root lattice $D_4 = \{x\in\mathbb{Z}^4 : x_0+x_1+x_2+x_3 \equiv 0 \pmod{2}\}$ has $24$ nearest-neighbor root vectors of Euclidean length $\sqrt{2}$. Its $12$ positive roots partition into three $4$-root color classes, each consisting of $4$ mutually orthogonal roots:
+\begin{align*}
+\mathcal{C}_0 &= \{(1,\pm 1,0,0),(0,0,1,\pm 1)\}, &
+\mathcal{C}_1 &= \{(1,0,\pm 1,0),(0,1,0,\pm 1)\}, \\
+\mathcal{C}_2 &= \{(1,0,0,\pm 1),(0,1,\pm 1,0)\}.
+\end{align*}
+Every triangular plaquette $\triangle$ on $D_4$ consists of one edge from each color class $\mathcal{C}_0, \mathcal{C}_1, \mathcal{C}_2$, and every Color-$0$ edge $e_0=(x,y)\in I_0$ belongs to exactly $8$ triangles forming an $8$-staple star $s(e_0)=\{(a_j,b_j)\}_{j=1}^8$ of $16$ distinct Color-$(1,2)$ edges with staple holonomies $S_j = u_{a_j}u_{b_j}\in\mathrm{SU}(3)$. Because no plaquette contains two Color-$0$ edges, the Color-$0$ variables $U_{e_0}$ decouple conditionally given the Color-$(1,2)$ configuration $u$. Integrating out all $U_{e_0}$ with single-plaquette normalized Boltzmann weight $K(W) = 1 + 2\cdot 3 c_F \RePart\Tr W + \delta_{\mathrm{rem}}(W)$ (where $K(W) = W_\beta(W) = Z_W(\beta)^{-1}\exp(\frac{\beta}{3}\RePart\Tr W)$ for Wilson with $\gamma = \beta/9$, or $K(W) = K_t(W) = \sum_R d_R e^{-t C_2(R)}\chi_R(W)$ for heat-kernel with $\gamma = \frac{1}{6t}$) produces the exact marginal Gibbs measure on the surviving Color-$(1,2)$ links $\Lambda_{12}$:
+\begin{equation}
+\label{eq:marginal-gibbs}
+d\mu_{\Lambda}(u) \propto \exp\!\Bigl(-\sum_{s\in I_0} h_s(S_1,\dots,S_8)\Bigr)\prod_{e\in\Lambda_{12}} du_e,
+\qquad
+h_s := -\log \int_{\mathrm{SU}(3)} \prod_{j=1}^8 K(U S_j)\,dU.
+\end{equation}
+Every surviving link $a\in\Lambda_{12}$ belongs to exactly $8$ Color-$0$ stars, giving $8$ same-staple neighbor links and $8\times 14 = 112$ distinct-staple neighbor links. For Wilson, exact character weights follow from the Bars--Green determinant~\cite{bars1980complete,brower1981chiral}
+\begin{equation}
+\label{eq:bars-green}
+I(\lambda;\beta) := \int_{\mathrm{SU}(3)} e^{\frac{\beta}{3}\RePart\Tr U}\,\chi_\lambda(U)\,dU
+= \sum_{n=-\infty}^{\infty} \det_{1\le j,k\le 3} I_{\lambda_j - j + k + n}(\beta/3),
+\end{equation}
+with rigorous Hadamard geometric tails for $|n| > n_{\max}$. For heat-kernel, all irreps with Dynkin level $L = a_1 + a_2 \le L_{\mathrm{cut}}=10$ are summed exactly, while $L > 10$ is enclosed via the Cartan--Weyl bounds $C_2(a_1,a_2)\ge \frac{1}{2}L^2 + 2L$, $C_2(a_1,a_2)\le \frac{3}{4}L^2 + \frac{9}{4}L$, and $d_R \le (1+\frac{5}{6}L)^3$ (from AM--GM on $\frac{1}{2}(a_1+1)(a_2+1)(a_1+a_2+2)$).
+
+\subsection{Exact \texorpdfstring{$L=2/L\ge 3$}{L=2 / L>=3} split character hypercontractivity on \texorpdfstring{$\mathrm{SU}(3)$}{SU(3)}}
+Write the single-plaquette remainder $\delta_{\mathrm{rem}}(U) := K(U) - 1 - 6 c_F \RePart\Tr U = \sum_{R\notin\{1,3,\bar{3}\}} d_R c_R \chi_R(U)$, with exact Parseval $L^2$ norm $B_{0,\mathrm{rem}} = \|\delta_{\mathrm{rem}}\|_2$ and $L^\infty$ bound $A_{0,\mathrm{rem}} \ge \|\delta_{\mathrm{rem}}\|_\infty$. Standard $L^2$--$L^\infty$ interpolation loses sharply on $L^q$ ($q\ge 4$) because the $L=2$ characters ($8$, $6$, $\bar{6}$) dominate $\delta_{\mathrm{rem}}$.
+
+\begin{theorem}[Exact $L=2/L\ge 3$ Split Character Hypercontractivity on $\mathrm{SU}(3)$]
+\label{thm:hyper}
+On $\mathrm{SU}(3)$ equipped with normalized Haar measure:
+\begin{enumerate}
+\item[(a)] The adjoint ($8$) and symmetric-square ($6,\bar{6}$) characters satisfy the exact $L^4$ identities
+\begin{equation}
+\label{eq:l4-su3}
+\|\chi_8\|_{L^4(\mathrm{SU}(3))} = 8^{1/4}, \qquad
+\|\chi_6\|_{L^4(\mathrm{SU}(3))} = \|\chi_{\bar{6}}\|_{L^4(\mathrm{SU}(3))} = 3^{1/4}.
+\end{equation}
+\item[(b)] Consequently, for every real $q \ge 4$ and any positive-character kernel $K$ ($c_R \ge 0$),
+\begin{equation}
+\label{eq:b0rem-lq}
+\|\delta_{\mathrm{rem}}\|_{L^q(\mathrm{SU}(3))}
+\le (8\cdot 8^{1/4} c_8)^{4/q}(64 c_8)^{1-4/q}
+  + 2\,(6\cdot 3^{1/4} c_6)^{4/q}(36 c_6)^{1-4/q}
+  + B_{0,\ge 3}^{2/q}\, A_{0,\ge 3}^{1-2/q},
+\end{equation}
+where $A_{0,\ge 3} := \max(0, A_{0,\mathrm{rem}} - 64 c_8 - 72 c_6)$ and $B_{0,\ge 3} := \sqrt{\max(0, B_{0,\mathrm{rem}}^2 - 64 c_8^2 - 72 c_6^2)}$.
+\item[(c)] For Wilson, $\|K\|_{L^q} = \bigl(Z_W(q\beta)/Z_W(\beta)^q\bigr)^{1/q}$ is exact via~\eqref{eq:bars-green}. For heat-kernel,~\eqref{eq:b0rem-lq} combines via minimum with both $L^2$--$L^\infty$ interpolation and Bakry--\'Emery hypercontractivity $\|e^{t\Delta_{\mathrm{HS}}} f\|_q \le \|e^{(t-s_q)\Delta_{\mathrm{HS}}} f\|_2$ at $s_q = \frac{1}{3}\log(q-1)$ (using $\mathrm{Ric}_{\mathrm{HS}}(\mathrm{SU}(3)) = \frac{3}{2}g_{\mathrm{HS}}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) By Schur orthogonality, $\int_{\mathrm{SU}(3)} |\chi_R|^4\,dU = \sum_\lambda m(R\otimes \bar{R}\to\lambda)^2$. For the self-conjugate adjoint representation $8=(1,1)$, the Littlewood--Richardson decomposition is
+\[
+8 \otimes 8 = 1 \oplus 8 \oplus 8 \oplus 10 \oplus \overline{10} \oplus 27
+\quad (1+8+8+10+10+27 = 64),
+\]
+so $\int |\chi_8|^4\,dU = 1^2 + 2^2 + 1^2 + 1^2 + 1^2 = 8$. For $6=(2,0)$ and $\bar{6}=(0,2)$,
+\[
+6 \otimes \bar{6} = 1 \oplus 8 \oplus 27 \quad (1+8+27 = 36),
+\]
+so $\int |\chi_6|^4\,dU = 1^2 + 1^2 + 1^2 = 3$.
+
+(b) Decompose $\delta_{\mathrm{rem}} = 8 c_8 \chi_8 + 6 c_6(\chi_6 + \chi_{\bar{6}}) + \delta_{\ge 3}$. By $c_R \ge 0$, $\|\delta_{\ge 3}\|_\infty \le A_{0,\ge 3}$ and $\|\delta_{\ge 3}\|_2 \le B_{0,\ge 3}$, while $\|8 c_8 \chi_8\|_\infty = 64 c_8$, $\|8 c_8 \chi_8\|_4 = 8\cdot 8^{1/4} c_8$, $\|6 c_6 \chi_6\|_\infty = 36 c_6$, and $\|6 c_6 \chi_6\|_4 = 6\cdot 3^{1/4} c_6$. Applying the triangle inequality and log-convexity of $L^p$ norms ($L^4$--$L^\infty$ on $8, 6, \bar{6}$ and $L^2$--$L^\infty$ on $\delta_{\ge 3}$) yields~\eqref{eq:b0rem-lq}.
+
+(c) For Wilson, $\int W_\beta(U)^q\,dU = Z_W(q\beta)/Z_W(\beta)^q$ holds identically. For heat-kernel, the Ricci curvature of $\mathrm{SU}(N)$ in $g_{\mathrm{HS}}$ is $\frac{N}{2}g_{\mathrm{HS}}$ ($\frac{3}{2}g_{\mathrm{HS}}$ for $N=3$), giving log-Sobolev constant $\rho_{\mathrm{LS}} = 3/2$ and hypercontractive time shift $s_q = \frac{1}{2\rho_{\mathrm{LS}}}\log(q-1) = \frac{1}{3}\log(q-1)$~\cite{bakry1985diffusions}.
+\end{proof}
+
+\subsection{Five-line integrated-Stein operator-norm bound on \texorpdfstring{$\mathrm{SU}(3)$}{SU(3)}}
+To tighten bilinear staple covariances $\Cov_{B_k}(F, \RePart\Tr((S_y X_y)^\dagger u_a u_b))$, we bound the conditional operator norm $\mu_{\mathrm{op}}$ directly in terms of the single-link same-staple derivative sensitivity $\sigma_{\mathrm{same}}$:
+\[
+\mu_{\mathrm{op}} := \sup_{\eta}\bigl\|\mathbb{E}_{\mu_a(\cdot|\eta)}[u_a]\bigr\|_{\mathrm{op}},
+\qquad
+\sigma_{\mathrm{same}} := \sup_{s\ni a,\,\eta,\,\|X\|_{\mathrm{HS}}=1}\|X_a h_s\|_{L^2(\mu_a)}.
+\]
+
+\begin{theorem}[Integrated-Stein Operator-Norm Bound on $\mathrm{SU}(3)$]
+\label{thm:muop}
+For any single-link conditional law $\mu_a(du) \propto \exp(-\sum_{s\ni a} h_s(u))\,du$ of~\eqref{eq:marginal-gibbs} on $\mathrm{SU}(3)$ with $8$ incident stars, we have
+\begin{equation}
+\label{eq:muop}
+\|\mathbb{E}_{\mu_a}[u_a]\|_{\mathrm{op}} \le \min\!\bigl(1,\; 4\sqrt{3}\,\sigma_{\mathrm{same}}\bigr).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Fix arbitrary unit vectors $v,w\in\mathbb{C}^3$ and set $f(u) := \RePart\langle v, uw\rangle$, $z(u) := \langle v, uw\rangle = f(u) + i y(u)$ ($|z|\le 1$). First, for any $T\in\mathfrak{su}(3)$, $Tf(u) = \RePart\Tr(T M)$ where $M := w v^\dagger u$ has rank $1$, $\|M\|_{\mathrm{HS}}=1$, and $\Tr M = z$. Thus $\|\nabla_{\mathrm{HS}} f(u)\|^2 = \|\Pi_{\mathfrak{su}(3)}(M)\|_{\mathrm{HS}}^2$ for the orthogonal projection $\Pi_{\mathfrak{su}(3)}(M) = \frac{1}{2}(M-M^\dagger) - \frac{1}{6}\Tr(M-M^\dagger)I_3$. Using $\Tr(M^2)=z^2$ and $\Tr(M-M^\dagger)=2iy$:
+\begin{align*}
+\|\nabla_{\mathrm{HS}} f(u)\|^2
+&= \frac{1}{4}\bigl(2\|M\|_{\mathrm{HS}}^2 - 2\RePart(z^2)\bigr) - \frac{4y^2}{12}
+= \frac{1}{2} - \frac{1}{2}f(u)^2 + \frac{1}{6}y(u)^2 \le \frac{1}{2} + \frac{1}{6} = \frac{2}{3}
+\end{align*}
+pointwise for every $u\in\mathrm{SU}(3)$. Second, $-\Delta_{\mathrm{HS}} f = \frac{8}{3}f$ by~\eqref{eq:low-casimirs}. Integration by parts against Haar measure gives
+\[
+\frac{8}{3}\,\mathbb{E}_{\mu_a}[f]
+= \mathbb{E}_{\mu_a}[-\Delta_{\mathrm{HS}} f]
+= -\sum_{s\ni a}\mathbb{E}_{\mu_a}\bigl[\langle \nabla_{\mathrm{HS}} f, \nabla_{\mathrm{HS}} h_s\rangle_{\mathrm{HS}}\bigr].
+\]
+For each of the $8$ stars $s\ni a$, $\|\nabla_{\mathrm{HS}} h_s\|_{L^2(\mu_a)} = (\sum_{k=1}^8 \|T_k h_s\|_{L^2(\mu_a)}^2)^{1/2} \le \sqrt{8}\,\sigma_{\mathrm{same}}$. Applying Cauchy--Schwarz and dividing by $8/3$:
+\[
+\bigl|\mathbb{E}_{\mu_a}[\RePart\langle v, u_a w\rangle]\bigr|
+\le \frac{3}{8}\cdot 8 \cdot \sqrt{\frac{2}{3}}\cdot \sqrt{8}\,\sigma_{\mathrm{same}}
+= 4\sqrt{3}\,\sigma_{\mathrm{same}}.
+\]
+Taking the supremum over $\|v\|=\|w\|=1$ and combining with the trivial unitarity bound $\|u_a\|_{\mathrm{op}}=1$ yields~\eqref{eq:muop}.
+\end{proof}
+
+% ==============================================================================
+\section{Linear-Leading Subtraction and Two-Block \texorpdfstring{$\mathrm{SU}(3)$}{SU(3)} Spectral Gap}
+\label{sec:subtract}
+% ==============================================================================
+
+For a Color-$0$ star $s$ containing link $a$ in staple $S_1 = u_a u_b$ and an external link $y$ in a distinct staple $S_2$, write $Z_s = Z_{\mathrm{bg}}(1 + x_F + x_{\mathrm{rem}})$, where $Z_{\mathrm{bg}} = \int_{\mathrm{SU}(3)} \prod_{j=2}^8 K(U S_j)\,dU$ is independent of $u_a$, while
+\begin{align*}
+x_F(u_a) &= Z_{\mathrm{bg}}^{-1}\!\int_{\mathrm{SU}(3)} 6 c_F \RePart\Tr(U S_1)\prod_{j=2}^8 K(U S_j)\,dU, \\
+x_{\mathrm{rem}}(u_a) &= Z_{\mathrm{bg}}^{-1}\!\int_{\mathrm{SU}(3)} \delta_{\mathrm{rem}}(U S_1)\prod_{j=2}^8 K(U S_j)\,dU.
+\end{align*}
+Using the exact $\mathrm{SU}(3)$ two-Weingarten expansion~\cite{collins2006integration} over the remaining $6$ staples $M_6 = \sum_{j=3}^8 S_j$ with $m_6 := \|M_6\|_{\mathrm{HS}}/\sqrt{3}\in[0,6]$ and alignment $\alpha := \RePart\Tr(S_2^\dagger M_6)/(3 m_6)\in[-1,1]$ (Appendix~\ref{app:2wg}), the leading distinct-staple derivative of $h_s$ along a unit tangent $X_y\in\mathfrak{su}(3)$ is the constant-coefficient bilinear staple
+\begin{equation}
+\label{eq:g1-def}
+g_1(S_1) := -6 c_F^2 \RePart\Tr\!\bigl((S_y X_y)^\dagger S_1\bigr),
+\qquad
+\|g_1\|_{L^2(\mathrm{Haar})} = \sqrt{6}\,c_F^2,
+\end{equation}
+where $S_y = S_2$ is the staple containing $y$. On a $(2,1)$-star (one full internal staple $S_1 = u_a u_b$) or $(4,2)$-star (two full internal staples $S_1 = u_a u_b$, $S_2^{\mathrm{in}} = u_c u_d$), we decompose the external derivative as
+\begin{equation}
+\label{eq:R42-split}
+X_y h_s = g_1(S_1) + R_s^{(2,1)} \quad\text{on }(2,1)\text{-stars},
+\qquad
+X_y h_s = g_1(S_1) + g_1(S_2^{\mathrm{in}}) + R_s^{(4,2)} \quad\text{on }(4,2)\text{-stars}.
+\end{equation}
+
+\begin{theorem}[Exact Linear-Leading Subtraction ($A_c \mapsto A_c - 1$) and Quotient-Tilt Bound]
+\label{thm:subtract}
+On $\mathrm{SU}(3)$, let $\mathcal{M}_{\mathrm{op}} = A_c I - B_c T_6 + 6 c_F^2 D_c (M_6\otimes M_6)$ be the exact two-Weingarten real-symmetric operator governing the numerator $g_{\mathrm{num},F}/(1+x_F)$ of $X_y h_s$ (Appendix~\ref{app:2wg}). Subtracting $g_1(S_1)$ from $X_y h_s$ yields the exact identity
+\begin{equation}
+\label{eq:quotient-sub}
+\frac{g_{\mathrm{num},F}}{1+x_F} - g_1(S_1)
+= \frac{g_{\mathrm{num},F} - g_1(S_1)}{1+x_F} - \frac{g_1(S_1)\,x_F}{1+x_F}.
+\end{equation}
+Consequently:
+\begin{enumerate}
+\item[(a)] Replacing $A_c \mapsto A_c - 1$ inside $\mathcal{M}_{\mathrm{op}}$ strictly captures the leading cancellation in $(g_{\mathrm{num},F}-g_1)/(1+x_F)$ uniformly over $(m_6,\alpha)\in[0,6]\times[-1,1]$.
+\item[(b)] Because $g_1$ and $x_F$ lie in the $L=1$ fundamental subspace of $\mathrm{SU}(3)$ (with fourth-moment constant $C_{4,2} = \sqrt{27/8}$), while the unconditional pointwise density ratio satisfies $d\mu_a/du \le \rho_{\mathrm{rem}}^2 := e^{H_{1,\infty}+H_{\mathrm{rem},\mathrm{osc}}}$ for every measurable function on $\mathrm{SU}(3)$, the quotient remainder satisfies
+\begin{equation}
+\label{eq:g1xF}
+\Bigl\|\frac{g_1 x_F}{1+x_F}\Bigr\|_{L^2(\mu_a)}
+\le \min\!\left(
+q_F\,\|g_1\|_{L^2(\mathrm{Haar})}\,x_{F,\infty},\;
+\frac{\rho_{\mathrm{rem}}}{1-x_{F,\infty}}\,C_{4,2}\,\|g_1\|_{L^2(\mathrm{Haar})}\,x_{F,L^2}
+\right),
+\end{equation}
+where $q_F$ is the second-order $L=1$ quotient-tilt factor and $\rho_{\mathrm{rem}} = e^{\frac{1}{2}(H_{1,\infty}+H_{\mathrm{rem},\mathrm{osc}})}$ is the unconditional density-tilt factor (Appendix~\ref{app:2wg}).
+\item[(c)] Letting $\sigma_{\mathrm{lead}} := \sqrt{\tau_{g_1}}\,\sqrt{6}\,c_F^2$ (using the $L=1$ Taylor--Bennett tilt factor $\tau_{g_1}$, since $g_1$ itself lies strictly in $L=1$) and $\sigma_{R_{42}}$ be the resulting uniform $L^2(\mu_a)$ bound on $X_y h_s - g_1(S_1)$, the single-link Stein sensitivities satisfy $c_{\mathrm{lead}} = \sigma_{\mathrm{lead}}/\sqrt{\lambda_{1,1}}$ and $c_{R_{42}} = \sigma_{R_{42}}/\sqrt{\lambda_{1,1}}$, where $\lambda_{1,1} > 0$ is the audited two-block Courant--Fischer spectral gap of $\mu_a$ on $\mathrm{SU}(3)$ (Appendix~\ref{app:2wg}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Identity~\eqref{eq:quotient-sub} is algebraic. Since $g_1(S_1)$ corresponds precisely to the unit multiple of $I$ in $A_c I$ of $\mathcal{M}_{\mathrm{op}}$ and carries zero $x_{\mathrm{rem}}$ dependence, subtracting $g_1$ from $g_{\mathrm{num},F}$ shifts $A_c \mapsto A_c - 1$ without modifying $B_c, D_c$, the orthogonal $e_{\mathrm{norm}}$ component, or the $x_{\mathrm{rem}}$ term. For~\eqref{eq:g1xF}, the first branch bounds $|x_F(u)|\le x_{F,\infty}$ pointwise and applies the $L=1$ quotient-tilt inequality $\|g_1/(1+x_F)\|_{L^2(\mu_a)} \le q_F\|g_1\|_{L^2(\mathrm{Haar})}$ (valid because $g_1$ lies strictly in $L=1$). The second branch pulls out $(1-x_{F,\infty})^{-1}$ and bounds the $L=0\oplus 2$ product $g_1 x_F$ via the unconditional density ratio $d\mu_a/du \le e^{H_{1,\infty}+H_{\mathrm{rem},\mathrm{osc}}} = \rho_{\mathrm{rem}}^2$, giving
+\[
+\|g_1 x_F\|_{L^2(\mu_a)}
+\le \rho_{\mathrm{rem}}\|g_1 x_F\|_{L^2(\mathrm{Haar})}
+\le \rho_{\mathrm{rem}}\|g_1\|_4 \|x_F\|_4
+\le \rho_{\mathrm{rem}} C_{4,2} \|g_1\|_2 \|x_F\|_2
+\]
+by Cauchy--Schwarz and the exact $\mathrm{SU}(3)$ $L=1$ fourth-moment bound $\|f\|_4^4 / \|f\|_2^4 \le 3 N^2/(N^2-1) = 27/8$ for $N=3$.
+\end{proof}
+
+\begin{lemma}[Zero-Gap Bilinear Staple Covariance Bound via Scalar-Poincar\'e Integrated Stein]
+\label{lem:bilinear}
+Let $B\subset\Lambda_{12}$ be a finite link block whose symmetric nonnegative internal $1$-link Stein interaction matrix $C = (c_{ij})_{i,j\in B}$ has constant row sum $\alpha_{\mathrm{int}} < 1$, and let $(a,b)\subset B$ be a full internal staple of a star $s$ with external link $y\notin B$. Set $c_{\mathrm{lip}} := 6 c_F^2 / \lambda_{1,1}$ and
+\begin{equation}
+\label{eq:glead-B}
+\gamma_{\mathrm{lead}}^{(B)} := \min\!\Bigl((1-\alpha_{\mathrm{int}})\,c_{\mathrm{lead}} + (\mu_{\mathrm{op}} + \alpha_{\mathrm{int}})\,c_{\mathrm{lip}},\;\; 2\,c_{\mathrm{lead}}\Bigr).
+\end{equation}
+Then for any family of $1$-Lipschitz single-link observables $\{f_i(u_i)\}_{i\in B}$ (with $\|\nabla_i f_i\|_\infty \le 1$ in $g_{\mathrm{HS}}$),
+\begin{equation}
+\label{eq:bilinear-cov}
+\sum_{i\in B}\bigl|\Cov_{\mu_B}\bigl(f_i(u_i), g_1(u_a u_b)\bigr)\bigr|
+\le \frac{\gamma_{\mathrm{lead}}^{(B)}}{1 - \alpha_{\mathrm{int}}},
+\qquad
+\sum_{i\in B}\bigl|\Cov_{\mu_B}\bigl(f_i(u_i), R_s\bigr)\bigr|
+\le \frac{k_{\mathrm{in}}}{1 - \alpha_{\mathrm{int}}}\,c_{R_{42}},
+\end{equation}
+where $k_{\mathrm{in}}=2$ on a $(2,1)$-star and $k_{\mathrm{in}}=4$ on a $(4,2)$-star.
+\end{lemma}
+
+\begin{proof}
+For any smooth $g, h$ on $\mathrm{SU}(3)^B$, let $\mathcal{L}_B = \sum_{j\in B}(P_j - I)$ be the continuous-time single-link Glauber generator on $\mu_B$, and let $\psi = \int_0^\infty e^{t\mathcal{L}_B}(g - \mathbb{E}_{\mu_B}[g])\,dt$ solve $(-\mathcal{L}_B)\psi = g - \mathbb{E}_{\mu_B}[g]$. Since the linkwise $L^\infty$-Lipschitz vector $L(P_t g)$ satisfies $\frac{d}{dt}L_j(P_t g) \le -L_j(P_t g) + \sum_{r\in B} c_{jr} L_r(P_t g)$, integrating over $t\in[0,\infty)$ gives $L(\psi) \le (I-C)^{-1}L(g)$ entrywise, and hence
+\begin{equation}
+\label{eq:stein-res}
+\bigl|\Cov_{\mu_B}(g, h)\bigr|
+= \Bigl|\sum_{j\in B}\mathbb{E}_{\mu_B}\bigl[\Cov_{\mu_j}(\psi, h)\bigr]\Bigr|
+\le \sum_{j\in B}\bigl[(I-C)^{-1}L(g)\bigr]_j\,\frac{\|h - P_j h\|_{L^2(\mu_B)}}{\sqrt{\lambda_{1,1}}}.
+\end{equation}
+For $R_s$, taking $g=f_i(u_i)$ ($L(f_i)=e_i$) and summing over $i\in B$ uses $\sum_{i\in B}[(I-C)^{-1}]_{i,j} = (1-\alpha_{\mathrm{int}})^{-1}$ over the $k_{\mathrm{in}}$ internal links of $s$, yielding the second bound of~\eqref{eq:bilinear-cov}. The same identity applied directly to $\Phi(u_a,u_b) := g_1(u_a u_b)$ (which depends only on $j\in\{a,b\}$) yields the $2 c_{\mathrm{lead}}/(1-\alpha_{\mathrm{int}})$ branch of~\eqref{eq:glead-B}.
+
+For the sharper branch, apply the law of total covariance at link $b$ to each $i\in B$:
+\[
+\Cov_{\mu_B}(f_i, \Phi) = \mathbb{E}_{\mu_B}\bigl[\Cov_{\mu_b}(f_i, \Phi)\bigr] + \Cov_{\mu_B}(P_b f_i, P_b\Phi).
+\]
+For $i\ne b$, the first term vanishes and $L(P_b f_i) = e_i$. For $i=b$, $u_b\mapsto g_1(u_a u_b)$ lies strictly in $L=1$ at fixed $u_a$, so the first term is at most $c_{\mathrm{lead}}$ by single-link Poincar\'e on $\mu_b$, while $L_b(P_b f_b)=0$ and $L_j(P_b f_b)\le c_{b,j}$ ($j\ne b$) by $W_1$-Dobrushin contraction of $\mu_b$. Summing over $i\in B$ gives $\sum_{i\in B} L(P_b f_i) \le \mathbf{1} - (I-C)e_b$, whence
+\[
+\sum_{i\in B}(I-C)^{-1} L(P_b f_i) \le (I-C)^{-1}\bigl(\mathbf{1} - (I-C)e_b\bigr) = \frac{1}{1-\alpha_{\mathrm{int}}}\mathbf{1} - e_b.
+\]
+We now bound $\|P_b\Phi - P_j(P_b\Phi)\|_{L^2(\mu_B)}/\sqrt{\lambda_{1,1}}$ in~\eqref{eq:stein-res} for every $j\in B$. At $j=b$, $P_b\Phi - P_b(P_b\Phi)\equiv 0$. For $j\in B\setminus\{b\}$, note that at fixed $u_a$, $\|\nabla_b g_1(u_a u_b)\|_{\mathrm{HS}} = 6 c_F^2\|\Pi_{\mathfrak{su}(3)}(u_b^\dagger u_a^\dagger S_y X_y)\|_{\mathrm{HS}} \le 6 c_F^2$, so $u_b\mapsto g_1(u_a u_b)$ is globally $6 c_F^2$-Lipschitz in $d_{\mathrm{HS}}$. Consequently:
+\begin{itemize}
+\item For every $j\in B\setminus\{a,b\}$ and any unit $X_j\in\mathfrak{su}(3)$, Kantorovich--Rubinstein duality on $\mu_b$ gives $|X_j(P_b\Phi)| \le 6 c_F^2\,c_{b,j}$ pointwise. Because $P_b\Phi$ is a \emph{scalar} function on $\mathrm{SU}(3)$, its full Riemannian gradient norm equals $\|\nabla_j(P_b\Phi)\|_\infty = \sup_{\|X_j\|_{\mathrm{HS}}=1}|X_j(P_b\Phi)| \le 6 c_F^2\,c_{b,j}$ (with no dimension factor), so single-link Poincar\'e on $\mu_j$ yields $\|P_b\Phi - P_j(P_b\Phi)\|_{L^2(\mu_j)}/\sqrt{\lambda_{1,1}} \le \|\nabla_j(P_b\Phi)\|_\infty/\lambda_{1,1} \le c_{\mathrm{lip}}\,c_{b,j}$.
+\item For $j=a$, every unit $X\in\mathfrak{su}(3)$ differentiates $P_b\Phi(u_a) = g_1(u_a\,\mathbb{E}_{\mu_b(u_a)}[u_b])$ into a direct $u_a$-term $g_1(u_a X\,\mathbb{E}_{\mu_b(u_a)}[u_b])$ plus the indirect variation of $\mu_b(u_a)$. The direct term has magnitude at most $6 c_F^2\|\mathbb{E}_{\mu_b(u_a)}[u_b]\|_{\mathrm{op}}\|X\|_{\mathrm{HS}} \le 6 c_F^2\mu_{\mathrm{op}}$ pointwise (Theorem~\ref{thm:muop}), and the indirect term has magnitude at most $6 c_F^2 c_{b,a}$ pointwise by Kantorovich--Rubinstein duality on $\mu_b$. Thus $\|\nabla_a(P_b\Phi)\|_\infty \le 6 c_F^2(\mu_{\mathrm{op}} + c_{b,a})$, and single-link Poincar\'e on $\mu_a$ yields $\|P_b\Phi - P_a(P_b\Phi)\|_{L^2(\mu_a)}/\sqrt{\lambda_{1,1}} \le c_{\mathrm{lip}}(\mu_{\mathrm{op}} + c_{b,a})$.
+\end{itemize}
+Summing over all $j\in B\setminus\{b\}$ using $\sum_{j\in B\setminus\{b\}} c_{b,j} = \alpha_{\mathrm{int}}$ and adding the direct $i=b$ term $c_{\mathrm{lead}}$ yields
+\[
+\sum_{i\in B}\bigl|\Cov_{\mu_B}(f_i, g_1(u_a u_b))\bigr|
+\le c_{\mathrm{lead}} + \frac{\mu_{\mathrm{op}} + \alpha_{\mathrm{int}}}{1-\alpha_{\mathrm{int}}}\,c_{\mathrm{lip}}
+= \frac{(1-\alpha_{\mathrm{int}})\,c_{\mathrm{lead}} + (\mu_{\mathrm{op}} + \alpha_{\mathrm{int}})\,c_{\mathrm{lip}}}{1-\alpha_{\mathrm{int}}}. \qedhere
+\]
+\end{proof}
+
+% ==============================================================================
+\section{Nested \texorpdfstring{$D_4$}{D4} Multi-Block Hierarchy \texorpdfstring{($B_2 \subset B_4 \subset B_{16}$)}{(B2 < B4 < B16)} and Amplification Law}
+\label{sec:multiblock}
+% ==============================================================================
+
+\begin{theorem}[Exact Nested $D_4$ Disjoint Tiling Tower and Incidence Conservation]
+\label{thm:tiling}
+On the periodic $L=4$ $4$D $D_4$ lattice ($128$ vertices, $1536$ links, $512$ Color-$0$ links, $1024$ Color-$(1,2)$ links), the $128$ Color-$0$ links in direction $(1,1,0,0)$ form a bipartite $16$-link-star overlap graph whose two equal $64$-link independent sets we denote by $I_0^{(0,\mathrm{even})}$ and $I_0^{(0,\mathrm{odd})}$. The $64$ boundary stars $B_{16}(e_0)$ ($e_0\in I_0^{(0,\mathrm{even})}$) form a disjoint tiling $\mathcal{T}_{16}$ of all $1024$ Color-$(1,2)$ links, admitting exact nested refinements $\mathcal{T}_2 \prec \mathcal{T}_4 \prec \mathcal{T}_{16}$ ($B_2 \subset B_4 \subset B_{16}$ with $512$, $256$, and $64$ blocks) that lift periodically to all of $D_4$. For each $k\in\{2,4,16\}$, every block $B_k$ is link-transitive under its stabilizer $\mathrm{Aut}(B_k)\subset W(D_4)\ltimes D_4$, and $\mathrm{Aut}(\mathcal{T}_k)$ acts transitively on all surviving links $\Lambda_{12}$:
+\begin{enumerate}
+\item[(a)] \textbf{$B_2$ (staple pairs, $512$ blocks):} Each block is a single staple $(e_1,e_2)$ of a center star, with star histogram $8\,(1,0) + 3\,(2,0) + 1\,(2,1)$, internal degrees $(1,3)$, external degrees $(7,109)$, and exact conservation $1+7=8$ and $3+95+7\cdot 2 = 112$.
+\item[(b)] \textbf{$B_4$ ($(4,2)$-blocks, $256$ blocks):} Each block is the $4$-link intersection of a $(4,2)$-star with $B_{16}$, with star histogram $8\,(1,0) + 8\,(2,0) + 2\,(4,2)$, internal degrees $(2,8)$, external degrees $(6,104)$, and exact conservation $2+6=8$ and $8+80+6\cdot 4 = 112$.
+\item[(c)] \textbf{$B_{16}$ (star-blocks, $64$ blocks):} Each block is the $16$-link boundary of one center star, with star histogram $1\,(16,8) + 16\,(1,0) + 12\,(4,0) + 12\,(4,2)$, internal degrees $(4,29)$, external degrees $(4,83)$, and exact conservation $4+4=8$ and $29+47+9\cdot 4 = 112$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Every Color-$(1,2)$ link belongs to a unique $(1,1,0,0)$-star in the even bipartition, yielding $64\times 16 = 1024$. Partitioning each $B_{16}$ into $4$ disjoint pairs of staples from its $(4,2)$-stars gives $256\times 4 = 1024$, and splitting each $B_4$ into its $2$ individual staples gives $512\times 2 = 1024$. Counting internal-to-external distinct-staple pairs per block link gives:
+\begin{itemize}
+\item $B_2$: $(8\cdot 14 + 3\cdot 2\cdot 13)/2 = 95$ non-$(2,1)$ plus $(1\cdot 2\cdot 14)/2 = 14 = 7\cdot 2$ from the $(2,1)$-star (note that in each $(2,0)$-star, each internal link has $13$ external diff-staple neighbors, including the external partner of the other internal link).
+\item $B_4$: $(8\cdot 14 + 8\cdot 2\cdot 13)/4 = 80$ non-$(4,2)$ plus $(2\cdot 4\cdot 12)/4 = 24 = 6\cdot 4$.
+\item $B_{16}$: $(16\cdot 14 + 12\cdot 4\cdot 11)/16 = 47$ non-$(4,2)$ plus $(12\cdot 4\cdot 12)/16 = 36 = 9\cdot 4$.
+\end{itemize}
+Every identity is verified both by explicit graph construction on $L=4$ $D_4$ (\texttt{test\_ym184.py}) and in zero-axiom Lean~4.36.0 (Theorem~3 of \texttt{lean/Core.lean}).
+\end{proof}
+
+\begin{theorem}[Exact Naive Block-Amplification Law]
+\label{thm:amplification}
+Let $\alpha_{1\text{-link}} = 8 c_s + 112 c_d$, $\alpha_{\mathrm{int},2} = c_s + 3 c_d$, $\alpha_{\mathrm{int},4} = 2 c_s + 8 c_d$, and $\alpha_{\mathrm{int},16} = 4 c_s + 29 c_d < 1$. Without linear-leading cancellation, the naive Gauss--Seidel block Dobrushin upper bounds $\alpha_{B_k}^{\mathrm{naive}} := (\alpha_{1\text{-link}} - \alpha_{\mathrm{int},k})/(1-\alpha_{\mathrm{int},k})$ satisfy:
+\begin{equation}
+\label{eq:naive-amp}
+\alpha_{B_{\mathrm{big}}}^{\mathrm{naive}} - \alpha_{B_{\mathrm{small}}}^{\mathrm{naive}}
+= \frac{(\alpha_{1\text{-link}} - 1)\,(\alpha_{\mathrm{int},\mathrm{big}} - \alpha_{\mathrm{int},\mathrm{small}})}{(1-\alpha_{\mathrm{int},\mathrm{big}})(1-\alpha_{\mathrm{int},\mathrm{small}})}.
+\end{equation}
+In particular, whenever $\alpha_{1\text{-link}} > 1$ (past the single-link ceiling),
+\[
+\alpha_{B_{16}}^{\mathrm{naive}} > \alpha_{B_4}^{\mathrm{naive}} > \alpha_{B_2}^{\mathrm{naive}} > \alpha_{1\text{-link}} > 1.
+\]
+Hence breaking $\alpha_{1\text{-link}} \ge 1$ with $B_{16}$ (and strictly outperforming $B_2, B_4$) is algebraically impossible without genuine $(4,2)$-star cancellation.
+\end{theorem}
+
+\begin{proof}
+Write $\alpha_{1\text{-link}} = 1 + E$, $1-\alpha_{\mathrm{int},\mathrm{big}} = D > 0$, and $1-\alpha_{\mathrm{int},\mathrm{small}} = D + \Delta$ with $\Delta = \alpha_{\mathrm{int},\mathrm{big}} - \alpha_{\mathrm{int},\mathrm{small}} > 0$. Then
+\[
+(D+E)(D+\Delta) - (D+\Delta+E)D = E\Delta,
+\]
+which divides by $D(D+\Delta)$ to give~\eqref{eq:naive-amp}, machine-checked over $\mathbb{N}$ with zero axioms in Theorem~4 of \texttt{lean/Core.lean}.
+\end{proof}
+
+Applying Lemma~\ref{lem:bilinear} to the link-level block-update Dobrushin matrix of each periodic tiling $\mathcal{T}_k$ yields the unified contraction hierarchy:
+\begin{theorem}[Link-Level Multi-Block Heat-Bath Stein Contraction on $\mathrm{SU}(3)$]
+\label{thm:multiblock}
+For each $k\in\{2,4,16\}$, define the link-level block-update Dobrushin interaction matrix $\Gamma^{(k)} = (\Gamma^{(k)}_{i,y})_{i,y\in\Lambda_{12}}$ by $\Gamma^{(k)}_{i,y} := 0$ if $y\in B_k(i)$ and, for $y\notin B_k(i)$,
+\begin{equation}
+\label{eq:gamma-link}
+\Gamma^{(k)}_{i,y} := \sup_{\|f_i\|_{\mathrm{Lip}(\mathrm{SU}(3))}\le 1}\;\sup_{\|X_y\|_{\mathrm{HS}}=1}\bigl|X_y\mathbb{E}_{\mu_{B_k(i)}}[f_i(u_i)]\bigr|.
+\end{equation}
+Set $c_s := \sigma_{\mathrm{same}}/\sqrt{\lambda_{1,1}}$, $c_d := \sigma_{\mathrm{diff}}/\sqrt{\lambda_{1,1}}$, $c_{\mathrm{lead}} := \sigma_{\mathrm{lead}}/\sqrt{\lambda_{1,1}}$, $c_{R_{42}} := \sigma_{R_{42}}/\sqrt{\lambda_{1,1}}$, $c_{\mathrm{lip}} := 6 c_F^2/\lambda_{1,1}$, and define the reduced $(2,1)$- and $(4,2)$-star sensitivities
+\begin{equation}
+\label{eq:one-raw}
+\omega_{21}^{(2)} := \min\!\bigl(\gamma_{\mathrm{lead}}^{(B_2)} + 2 c_{R_{42}},\; 2 c_d\bigr),
+\qquad
+\omega_{42}^{(k)} := \min\!\bigl(2\gamma_{\mathrm{lead}}^{(B_k)} + 4 c_{R_{42}},\; 4 c_d\bigr) \quad (k\in\{4,16\}).
+\end{equation}
+Then both the uniform row sum and the uniform column sum of $\Gamma^{(k)}$ satisfy $\sup_{i}\sum_y \Gamma^{(k)}_{i,y} = \sup_{y}\sum_i \Gamma^{(k)}_{i,y} \le \alpha_{B_k}$, where
+\begin{align}
+\label{eq:aB2}
+\alpha_{B_2} &:= \frac{7 c_s + 95 c_d + 7\,\omega_{21}^{(2)}}{1 - (c_s + 3 c_d)}, \\
+\label{eq:aB4}
+\alpha_{B_4} &:= \frac{6 c_s + 80 c_d + 6\,\omega_{42}^{(4)}}{1 - (2 c_s + 8 c_d)}, \\
+\label{eq:aB16}
+\alpha_{B_{16}} &:= \frac{4 c_s + 47 c_d + 9\,\omega_{42}^{(16)}}{1 - (4 c_s + 29 c_d)}.
+\end{align}
+\end{theorem}
+
+\begin{proof}
+Fix a block $B_k$ ($k\in\{2,4,16\}$). By $\mathrm{Aut}(B_k)$ link transitivity (Theorem~\ref{thm:tiling}), the link-level row sum $R_i := \sum_{y\notin B_k}\Gamma^{(k)}_{i,y}$ is independent of $i\in B_k$, hence equals its exact average over $i\in B_k$:
+\[
+\sup_{i\in B_k}\sum_{y\notin B_k}\Gamma^{(k)}_{i,y}
+= \frac{1}{|B_k|}\sum_{y\notin B_k}\sum_{i\in B_k}\sup_{\|f_i\|_{\mathrm{Lip}}\le 1}\sup_{\|X_y\|=1}\Bigl|\sum_{s\ni y}\Cov_{\mu_{B_k}}(f_i(u_i), X_y h_s)\Bigr|.
+\]
+Applying Lemma~\ref{lem:bilinear} to each external link $y\notin B_k$ (summing over $i\in B_k$ first, before dividing by $|B_k|$) bounds every non-$(2,1)$/non-$(4,2)$ star by $(1-\alpha_{\mathrm{int},k})^{-1}$ times its external same/diff link count per block link ($7 c_s + 95 c_d$ for $B_2$, $6 c_s + 80 c_d$ for $B_4$, $4 c_s + 47 c_d$ for $B_{16}$) and every $(2,1)$- or $(4,2)$-star by $(1-\alpha_{\mathrm{int},k})^{-1}$ times $\omega_{21}^{(2)}$ ($14/2 = 7$ per link for $B_2$) or $\omega_{42}^{(k)}$ ($24/4 = 6$ for $B_4$, $144/16 = 9$ for $B_{16}$), yielding~\eqref{eq:aB2}--\eqref{eq:aB16} with no block-to-block $\max_{y\in B'_k}$ averaging. Finally, because $\mathrm{Aut}(\mathcal{T}_k)$ acts transitively on all surviving links $\Lambda_{12}$, the column sum $\sum_{i\notin B_k(y)}\Gamma^{(k)}_{i,y}$ is also independent of $y\in\Lambda_{12}$ and equals the row sum by double counting on the periodic torus.
+\end{proof}
+
+% ==============================================================================
+\section{Block Spectral Gap, Infinite-Volume Mass Gap, and Reflection Positivity}
+\label{sec:massgap}
+% ==============================================================================
+
+\begin{theorem}[Infinite-Volume Spectral Gap, Isotropic Mass Gap, and Reflection Positivity]
+\label{thm:massgap}
+Suppose that for $k\in\{2,4,16\}$ the certified bounds satisfy $\alpha_{\mathrm{int},k} < 1$ and $\alpha_{B_k} < 1$ uniformly over all boundary conditions on $4$D $D_4$. Then:
+\begin{enumerate}
+\item[(a)] \textbf{Block spectral gap:} The conditional measure $\mu_{B_k}$ satisfies the Hilbert--Schmidt Poincar\'e inequality with first-power block gap
+\begin{equation}
+\label{eq:block-gap}
+\lambda_1^{B_k} \ge \lambda_{1,1}\,(1 - \alpha_{\mathrm{int},k}) > 0.
+\end{equation}
+\item[(b)] \textbf{Unique infinite-volume Gibbs measure and global Poincar\'e gap:} The infinite-volume Gibbs measure $\mu_\infty$ of~\eqref{eq:marginal-gibbs} on $D_4$ is unique, invariant under $D_4$ translations and coordinate-hyperplane reflections, and satisfies the global Poincar\'e inequality (via Zegarli\'nski block sweeping~\cite{zegarlinski1996strong}) with spectral gap
+\begin{equation}
+\label{eq:global-gap}
+\lambda_P \ge \lambda_1^{B_k}\,(1 - \alpha_{B_k}) > 0.
+\end{equation}
+\item[(c)] \textbf{Exact $D_4$ block-center midpoint geometry, isotropic mass gap, and reflection positivity:} Every link midpoint $m(e)$ inside a Color-$0$ $8$-star around $e_0$ satisfies $|m_0(e)-m_0(e_0)|\le \frac{1}{2}$ (and Euclidean distance $\|m(e)-m(e_0)\|_2 = 1/\sqrt{2}$), so any two interacting blocks $B_k\sim B_k'$ (sharing a Color-$0$ star $s(e_*)$) have block centers satisfying $|m_0(e_0')-m_0(e_0)|\le 2$, whence every pair of links $e_1\in B$ and $e_2\in B'$ satisfies $|m_0(e_1)-m_0(e_2)|\le 2\,d_{\mathrm{blk}}(B,B') + 1$. Consequently, connected gauge-invariant correlations separated by Euclidean coordinate distance $r = |x_0 - y_0|$ decay exponentially with certified isotropic mass gap
+\begin{equation}
+\label{eq:miso}
+m_{\mathrm{iso}} \ge \frac{1}{2}\log\!\Bigl(\frac{1}{\alpha_{B_k}}\Bigr) > 0,
+\end{equation}
+and the infinite-volume measure satisfies Osterwalder--Seiler reflection positivity~\cite{osterwalder1978gauge} across every integer $D_4$ coordinate hyperplane $x_0 = k \in \mathbb{Z}$, yielding a positive-mass physical transfer-matrix spectrum $\operatorname{spec}(H)\subset \{0\}\cup[m_{\mathrm{iso}},\infty)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Consider the continuous-time single-link Glauber semigroup $P_t = e^{t\mathcal{L}_B}$ on $B_k$ with generator $\mathcal{L}_B f = \sum_{i\in B_k}(\mathbb{E}_{\mu_i}[f] - f)$. For any smooth $f$ on $\mathrm{SU}(3)^{B_k}$, let $G_i(t) := \|\nabla_i P_t f\|_{L^2(\mu_{B_k})}$ and $G(t) := (G_i(t))_{i\in B_k}$. Differentiating along $\mathcal{L}_B$ and applying the single-link Poincar\'e inequality $\lambda_{1,1}$ together with the single-link Stein interaction matrix $C = (c_{ij})_{i,j\in B_k}$ gives $\frac{d}{dt}G_i(t) \le -G_i(t) + \sum_{j\in B_k} c_{ij} G_j(t)$ in the Gr\"onwall sense. Because $C$ is symmetric with nonnegative entries and constant row sum $\alpha_{\mathrm{int},k}$ (Theorem~\ref{thm:tiling}), its Euclidean operator norm equals $\|C\|_{2\to 2} = \alpha_{\mathrm{int},k}$, so $\frac{d}{dt}\|G(t)\|_2^2 \le -2(1-\alpha_{\mathrm{int},k})\|G(t)\|_2^2$ and hence $\|G(t)\|_2^2 \le e^{-2(1-\alpha_{\mathrm{int},k})t}\|G(0)\|_2^2$. Integrating $\frac{d}{dt}\Var_{\mu_{B_k}}(P_t f) = -2\sum_{i\in B_k}\mathbb{E}[\Var_{\mu_i}(P_t f)] \ge -\frac{2}{\lambda_{1,1}}\|G(t)\|_2^2$ from $0$ to $\infty$ yields $\Var_{\mu_{B_k}}(f) \le \frac{1}{\lambda_{1,1}(1-\alpha_{\mathrm{int},k})}\|G(0)\|_2^2$, establishing~\eqref{eq:block-gap}.
+
+(b) By Theorem~\ref{thm:multiblock}, the link-level block-update Dobrushin matrix $\Gamma^{(k)}$ on $\Lambda_{12}$ satisfies $\|\Gamma^{(k)}\|_\infty = \sup_i \sum_{y\notin B_k(i)}\Gamma^{(k)}_{i,y} \le \alpha_{B_k} < 1$ and $\|\Gamma^{(k)}\|_1 = \sup_y \sum_{i\notin B_k(y)}\Gamma^{(k)}_{i,y} \le \alpha_{B_k} < 1$. Link-level Dobrushin contraction~\cite{dobrushin1968description} immediately yields uniqueness of $\mu_\infty$ and exponential decay in the block graph distance $d_{\mathrm{blk}}(B,B')$ at rate $\log(1/\alpha_{B_k})$ (since $\Gamma^{(k)}_{i,y}=0$ unless $B_k(i)\sim B_k(y)$). By Schur's test, $\|\Gamma^{(k)}\|_{2\to 2} \le \sqrt{\|\Gamma^{(k)}\|_\infty\|\Gamma^{(k)}\|_1} \le \alpha_{B_k} < 1$. Considering the continuous-time block-Glauber semigroup $P_t^{\mathrm{blk}} = e^{t\mathcal{L}_{\mathrm{blk}}}$ with generator $\mathcal{L}_{\mathrm{blk}} F = \sum_{B\in\mathcal{T}_k}(\mathbb{E}_{\mu_B}[F]-F)$ and link gradient vector $G_i(t) := \|\nabla_i P_t^{\mathrm{blk}} F\|_{L^2(\mu_\infty)}$, differentiation yields $\frac{d}{dt}G_i(t) \le -G_i(t) + \sum_{y\notin B_k(i)}\Gamma^{(k)}_{i,y} G_y(t)$, whence $\|G(t)\|_2^2 \le e^{-2(1-\alpha_{B_k})t}\|G(0)\|_2^2$. Integrating $\frac{d}{dt}\Var_{\mu_\infty}(P_t^{\mathrm{blk}} F) = -2\sum_{B\in\mathcal{T}_k}\mathbb{E}[\Var_{\mu_B}(P_t^{\mathrm{blk}} F)] \ge -\frac{2}{\lambda_1^{B_k}}\|G(t)\|_2^2$ from $0$ to $\infty$ establishes the global Poincar\'e gap~\eqref{eq:global-gap} (Zegarli\'nski block sweeping~\cite{zegarlinski1996strong}).
+
+(c) For any Color-$0$ edge $e_0=(x,y)$ with $y-x = r_0\in\mathcal{C}_0$ and any triangle vertex $z$ (so $\{z-x, y-z\} = \{\pm r_1, \pm r_2\}$ with $r_1\in\mathcal{C}_1$, $r_2\in\mathcal{C}_2$), the link midpoint $m(x,z) = \frac{x+z}{2}$ satisfies $m(x,z)-m(e_0) = \frac{z-y}{2}$, which has exact Euclidean norm $\|z-y\|_2/2 = 1/\sqrt{2}$ and coordinate magnitude $|(z-y)_0|/2 \le \frac{1}{2}$. Thus every link $e\in B_k(e_0)$ satisfies $|m_0(e)-m_0(e_0)|\le \frac{1}{2}$, and any two links inside a single Color-$0$ star $s(e_*)$ satisfy $|m_0(e)-m_0(e')|\le 1$. If two blocks $B_k(e_0)\sim B_k(e_0')$ interact via a shared Color-$0$ star $s(e_*)$ containing links $e\in B_k(e_0)$ and $e'\in B_k(e_0')$, the triangle inequality yields
+\[
+|m_0(e_0') - m_0(e_0)| \le |m_0(e_0') - m_0(e')| + |m_0(e') - m_0(e)| + |m_0(e) - m_0(e_0)| \le \frac{1}{2} + 1 + \frac{1}{2} = 2.
+\]
+By induction along any minimal block path of length $d_{\mathrm{blk}}(B,B')$, every pair $e_1\in B$ and $e_2\in B'$ satisfies $|m_0(e_1)-m_0(e_2)|\le 2\,d_{\mathrm{blk}}(B,B') + 1$, whence $d_{\mathrm{blk}}(B,B') \ge \frac{1}{2}(|m_0(e_1)-m_0(e_2)| - 1)$ and exponential decay at rate $\log(1/\alpha_{B_k})$ in $d_{\mathrm{blk}}$ gives the exact asymptotic isotropic mass gap~\eqref{eq:miso}. Finally, for every integer $k\in\mathbb{Z}$, the coordinate reflection $R_k(x_0,x_1,x_2,x_3) := (2k-x_0,x_1,x_2,x_3)$ preserves the parity $x_0+x_1+x_2+x_3\equiv 0\pmod{2}$ (hence maps $D_4$ bijectively onto itself) and preserves each color class $\mathcal{C}_0,\mathcal{C}_1,\mathcal{C}_2$. Both the Wilson action ($c_R\ge 0$ for $\beta>0$) and the heat-kernel action ($e^{-tC_2(R)}>0$ for $t>0$) on $D_4$ are Osterwalder--Seiler reflection positive across every integer hyperplane $x_0 = k\in\mathbb{Z}$ before decimation, and integrating out Color-$0$ links commutes with $R_k$, preserving reflection positivity on $\mu_\infty$ and yielding $\operatorname{spec}(H)\subset\{0\}\cup[m_{\mathrm{iso}},\infty)$.
+\end{proof}
+
+% ==============================================================================
+\section{Zero-Float Interval Certification Results and Structural Audit}
+\label{sec:results}
+% ==============================================================================
+
+All $24$ rows of Tables~\ref{tab:wilson}--\ref{tab:audit} are computed by a standalone, \texttt{ast}-audited zero-float Python certifier (\texttt{certify\_ym184.py}, $0$ float literals, $0$ \texttt{float()} calls, $0$ \texttt{numpy} dependencies) using exact \texttt{fractions.Fraction} rational couplings and outward-rounded \texttt{mpmath.iv} arithmetic (\texttt{mp.dps=32}, \texttt{iv.dps=24}, $M_{\mathrm{boxes}}=36$, $N_{m_6}=24$, $N_\alpha=16$), sealed in \texttt{certified\_ym184.json} (SHA-256 prefix \texttt{c2d7e64e51cecc5e}) and independently cross-checked by a $4$-test \texttt{pytest} suite (\texttt{test\_ym184.py}, $4/4$ passed).
+
+\begin{theorem}[Certified Physical $\mathrm{SU}(3)$ Multi-Block Frontier on $4$D $D_4$]
+\label{thm:cert}
+Under the exact audited bounds of Theorems~\ref{thm:hyper}--\ref{thm:massgap}:
+\begin{enumerate}
+\item[(a)] \textbf{Physical $\mathrm{SU}(3)$ Wilson on $4$D $D_4$ (Table~\ref{tab:wilson}):} At $\beta = 1081/2500 = 0.43240$ ($\gamma = \beta/9 = 0.048044$), the $16$-link star-block $B_{16}$ certifies $\alpha_{B_{16}} \le 0.999299 < 1$, $\lambda_1^{B_{16}} \ge 1.280707$, $\lambda_P \ge 0.000899 > 0$, and $m_{\mathrm{iso}} \ge 0.000351 > 0$, whereas all four competing bounds fail simultaneously ($\alpha_{1\text{-link}} = 1.009957$, $\alpha_{B_2} = 1.005058$, $\alpha_{B_4} = 1.001773$, $\alpha_{B_{16}}^{\mathrm{naive}} = 1.014451$).
+\item[(b)] \textbf{Physical $\mathrm{SU}(3)$ Heat-Kernel on $4$D $D_4$ (Table~\ref{tab:hk}):} At $t = 13363/10000 = 1.33630$ ($\gamma = \frac{1}{6t} \ge 0.124722 = 1.2309\,\gamma_{\mathrm{DK}}$), $B_{16}$ certifies $\alpha_{B_{16}} \le 0.999212 < 1$, $\lambda_1^{B_{16}} \ge 1.452360$, $\lambda_P \ge 0.001145 > 0$, and $m_{\mathrm{iso}} \ge 0.000394 > 0$, whereas all four competing bounds fail simultaneously ($\alpha_{1\text{-link}} = 1.013432$, $\alpha_{B_2} = 1.007423$, $\alpha_{B_4} = 1.003253$, $\alpha_{B_{16}}^{\mathrm{naive}} = 1.019543$).
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\caption{Zero-float \texttt{mpmath.iv} certification of physical $\mathrm{SU}(3)$ Wilson lattice Yang--Mills on $4$D $D_4$ across $1$-link, $B_2$, $B_4$, naive $B_{16}$, and zero-gap linear-subtracted $B_{16}$ (all upper bounds rounded up, lower bounds rounded down). Row $7$ ($\beta = 1081/2500$) is the certified $B_{16}$ frontier breaking all four competing ceilings simultaneously; Row $8$ is the diagnostic crossing.}
+\label{tab:wilson}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+$\beta$ (exact) & $\gamma$ & $\alpha_{1\text{-link}}^{\mathrm{hi}}$ & $\alpha_{B_2}^{\mathrm{hi}}$ & $\alpha_{B_4}^{\mathrm{hi}}$ & $\alpha_{B_{16}}^{\mathrm{naive,hi}}$ & $\alpha_{B_{16}}^{\mathrm{hi}}$ & $\lambda_1^{B_{16},\mathrm{lo}}$ & $\lambda_P^{\mathrm{lo}}$ & $m_{\mathrm{iso}}^{\mathrm{lo}}$ \\
+\midrule
+$0.38000$ ($19/50$)      & $0.042222$ & $0.443193$ & $0.426358$ & $0.406392$ & $0.353255$ & $\mathbf{0.341204}$ & $1.939495$ & $1.277732$ & $0.537637$ \\
+$0.40000$ ($2/5$)        & $0.044444$ & $0.594119$ & $0.577283$ & $0.557166$ & $0.501943$ & $\mathbf{0.488530}$ & $1.739092$ & $0.889495$ & $0.358178$ \\
+$0.42000$ ($21/50$)      & $0.046667$ & $0.815997$ & $0.803372$ & $0.788950$ & $0.753885$ & $\mathbf{0.739219}$ & $1.479444$ & $0.385812$ & $0.151080$ \\
+$0.42461$ ($42461/10^5$) & $0.047179$ & $0.881817$ & $0.871390$ & $0.860079$ & $0.837597$ & $\mathbf{0.822703}$ & $1.409315$ & $0.249868$ & $0.097580$ \\
+$0.42880$ ($268/625$)    & $0.047644$ & $0.947856$ & $0.940072$ & $0.932566$ & $0.926325$ & $\mathbf{0.911266}$ & $1.341780$ & $0.119062$ & $0.046460$ \\
+$0.43100$ ($431/1000$)   & $0.047889$ & $0.985178$ & $0.979081$ & $0.974036$ & $0.978718$ & $\mathbf{0.963596}$ & $1.304801$ & $0.047500$ & $0.018541$ \\
+$0.43240$ ($1081/2500$)  & $0.048044$ & $1.009957$ & $1.005058$ & $1.001773$ & $1.014451$ & $\mathbf{0.999299}$ & $1.280707$ & $0.000899$ & $0.000351$ \\
+\midrule
+$0.43300$ ($433/1000$)   & $0.048111$ & $1.020833$ & $1.016479$ & $1.013999$ & $1.030381$ & $1.015218$ & $1.270244$ & $0.000000$ & $0.000000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Zero-float \texttt{mpmath.iv} certification of physical $\mathrm{SU}(3)$ heat-kernel lattice Yang--Mills on $4$D $D_4$ ($\gamma = \frac{1}{6t}$, $\gamma_{\mathrm{DK}} = 1/\pi^2$). Row $7$ ($t = 13363/10000$, $\gamma \ge 1.2309\,\gamma_{\mathrm{DK}}$) is the certified $B_{16}$ frontier breaking all four competing ceilings simultaneously; Row $8$ is the diagnostic crossing.}
+\label{tab:hk}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+$t$ (exact) & $\gamma/\gamma_{\mathrm{DK}}^{\mathrm{lo}}$ & $\alpha_{1\text{-link}}^{\mathrm{hi}}$ & $\alpha_{B_2}^{\mathrm{hi}}$ & $\alpha_{B_4}^{\mathrm{hi}}$ & $\alpha_{B_{16}}^{\mathrm{naive,hi}}$ & $\alpha_{B_{16}}^{\mathrm{hi}}$ & $\lambda_1^{B_{16},\mathrm{lo}}$ & $\lambda_P^{\mathrm{lo}}$ & $m_{\mathrm{iso}}^{\mathrm{lo}}$ \\
+\midrule
+$1.60000$ ($8/5$)          & $1.0280$ & $0.071259$ & $0.065597$ & $0.059606$ & $0.048799$ & $\mathbf{0.043814}$ & $2.546943$ & $2.435353$ & $1.563909$ \\
+$1.50000$ ($3/2$)          & $1.0966$ & $0.152163$ & $0.141944$ & $0.130766$ & $0.107916$ & $\mathbf{0.099567}$ & $2.422375$ & $2.181187$ & $1.153464$ \\
+$1.40000$ ($7/5$)          & $1.1749$ & $0.408878$ & $0.391324$ & $0.371003$ & $0.320956$ & $\mathbf{0.306977}$ & $2.080362$ & $1.441740$ & $0.590492$ \\
+$1.36000$ ($34/25$)        & $1.2095$ & $0.693364$ & $0.676620$ & $0.657190$ & $0.608801$ & $\mathbf{0.591350}$ & $1.761522$ & $0.719847$ & $0.262674$ \\
+$1.34365$ ($26873/20000$)  & $1.2242$ & $0.894682$ & $0.883500$ & $0.871813$ & $0.854338$ & $\mathbf{0.835001}$ & $1.562053$ & $0.257737$ & $0.090161$ \\
+$1.33800$ ($669/500$)      & $1.2293$ & $0.984027$ & $0.976602$ & $0.970357$ & $0.977055$ & $\mathbf{0.956949}$ & $1.479016$ & $0.063674$ & $0.022002$ \\
+$1.33630$ ($13363/10^4$)   & $1.2309$ & $1.013432$ & $1.007423$ & $1.003253$ & $1.019543$ & $\mathbf{0.999212}$ & $1.452360$ & $0.001145$ & $0.000394$ \\
+\midrule
+$1.33580$ ($6679/5000$)    & $1.2314$ & $1.022323$ & $1.016759$ & $1.013245$ & $1.032606$ & $1.012208$ & $1.444360$ & $0.000000$ & $0.000000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Structural diagnostic audit of physical $\mathrm{SU}(3)$ harmonic constants, linear-leading subtraction ($c_{\mathrm{lead}}, c_{R_{42}}$, reduction factor $\rho_{42}:=\omega_{42}^{(16)}/(4c_d)$), internal block weight $\alpha_{\mathrm{int},16}$, and strict $B_{16}$ margin $\Delta_{B_2-B_{16}} := \alpha_{B_2}^{\mathrm{hi}}-\alpha_{B_{16}}^{\mathrm{hi}} > 0$ across frontier couplings.}
+\label{tab:audit}
+\scriptsize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Action & Param. & $c_F^{\mathrm{hi}}$ & $B_{0,\mathrm{rem},L^4}^{\mathrm{hi}}$ & $\mu_{\mathrm{op}}^{\mathrm{hi}}$ & $c_{\mathrm{lead}}^{\mathrm{hi}}$ & $c_{R_{42}}^{\mathrm{hi}}$ & $\rho_{42}^{\mathrm{hi}}$ & $\alpha_{\mathrm{int},16}^{\mathrm{hi}}$ & $\alpha_{B_2}^{\mathrm{hi}}-\alpha_{B_{16}}^{\mathrm{hi}}$ \\
+\midrule
+Wilson      & $0.42461$ & $0.024423$ & $0.017331$ & $0.219745$ & $0.001309$ & $0.005014$ & $0.951792$ & $0.272283$ & $+0.048687$ \\
+Wilson      & $0.42880$ & $0.024672$ & $0.017699$ & $0.231565$ & $0.001365$ & $0.005446$ & $0.956005$ & $0.292243$ & $+0.028806$ \\
+Wilson      & $0.43240$ & $0.024886$ & $0.018019$ & $0.242391$ & $0.001416$ & $0.005854$ & $0.959635$ & $0.310997$ & $+0.005759$ \\
+Wilson      & $0.43300$ & $0.024922$ & $0.018073$ & $0.244259$ & $0.001425$ & $0.005926$ & $0.960242$ & $0.314280$ & $+0.001261$ \\
+\midrule
+Heat-Kernel & $1.34365$ & $0.027791$ & $0.006337$ & $0.239272$ & $0.001656$ & $0.004770$ & $0.938453$ & $0.276973$ & $+0.048498$ \\
+Heat-Kernel & $1.33800$ & $0.028213$ & $0.006565$ & $0.256974$ & $0.001750$ & $0.005341$ & $0.944206$ & $0.303869$ & $+0.019654$ \\
+Heat-Kernel & $1.33630$ & $0.028341$ & $0.006635$ & $0.262692$ & $0.001781$ & $0.005530$ & $0.945981$ & $0.312710$ & $+0.008211$ \\
+Heat-Kernel & $1.33580$ & $0.028379$ & $0.006656$ & $0.264411$ & $0.001790$ & $0.005587$ & $0.946503$ & $0.315382$ & $+0.004551$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.92]
+% ================= LEFT PANEL: SU(3) WILSON =================
+\begin{scope}[xshift=0cm]
+  \draw[->] (0,0) -- (6.3,0) node[right,font=\scriptsize] {$\beta$};
+  \draw[->] (0,0) -- (0,4.6) node[above,font=\scriptsize] {$\alpha^{\mathrm{hi}}$};
+  % Grid & threshold alpha=1 -> y = 3.80 (scale: y = 3.80 * (alpha - 0.70) / 0.35 -> alpha in [0.70, 1.05])
+  % Let x = (beta - 0.420) / 0.014 * 5.6  (beta in [0.420, 0.434])
+  % Let y = (alpha - 0.70) / 0.36 * 4.32  (alpha in [0.70, 1.06], alpha=1.00 -> y=3.60)
+  \draw[dashed,red!75!black,thick] (0,3.60) -- (5.8,3.60) node[right,font=\scriptsize] {$1$};
+  \foreach \b/\lx in {0.420/0.0, 0.425/2.0, 0.430/4.0, 0.434/5.6} {
+    \draw (\lx,0) -- (\lx,-0.08) node[below,font=\scriptsize] {$\b$};
+  }
+  \foreach \a/\ly in {0.70/0.0, 0.80/1.20, 0.90/2.40, 1.00/3.60} {
+    \draw (0,\ly) -- (-0.08,\ly) node[left,font=\scriptsize] {$\a$};
+  }
+  % 1-link: (0.420,0.8160)->(0,1.39), (0.42461,0.8818)->(1.84,2.18), (0.4288,0.9479)->(3.52,2.97), (0.4310,0.9852)->(4.40,3.42), (0.4324,1.0100)->(4.96,3.72), (0.4330,1.0208)->(5.20,3.85)
+  \draw[gray!75!black,thick,densely dotted] (0,1.39) -- (1.84,2.18) -- (3.52,2.97) -- (4.40,3.42) -- (4.96,3.72) -- (5.20,3.85);
+  % B2: (0,1.24), (1.84,2.06), (3.52,2.88), (4.40,3.35), (4.96,3.66), (5.20,3.80)
+  \draw[orange!85!black,thick,dashed] (0,1.24) -- (1.84,2.06) -- (3.52,2.88) -- (4.40,3.35) -- (4.96,3.66) -- (5.20,3.80);
+  % B16 naive: (0,0.65), (1.84,1.65), (3.52,2.72), (4.40,3.34), (4.96,3.77), (5.20,3.96)
+  \draw[purple!80!black,thick,dash dot] (0,0.65) -- (1.84,1.65) -- (3.52,2.72) -- (4.40,3.34) -- (4.96,3.77) -- (5.20,3.96);
+  % B16 audited: (0,0.47), (1.84,1.47), (3.52,2.54), (4.40,3.16), (4.96,3.59), (5.20,3.78)
+  \draw[blue!75!black,very thick] (0,0.47) -- (1.84,1.47) -- (3.52,2.54) -- (4.40,3.16) -- (4.96,3.59) -- (5.20,3.78);
+  \fill[blue!75!black] (4.96,3.59) circle (2.2pt);
+  \draw[blue!75!black,thin,<-] (4.96,3.51) -- (4.05,1.85) node[below,font=\scriptsize,align=center] {$B_{16}$ certified\\$\beta=0.43240$\\($0.9993<1$)};
+  \node[font=\footnotesize\bfseries] at (3.15,4.55) {(a) $\mathrm{SU}(3)$ Wilson on $4$D $D_4$};
+  % Legend box top-left (drawn cleanly on top of dashed line)
+  \draw[fill=white,draw=black!35] (0.20,2.75) rectangle (2.68,4.22);
+  \draw[purple!80!black,thick,dash dot] (0.30,4.02) -- (0.76,4.02) node[right,black,font=\tiny] {$B_{16}^{\mathrm{naive}}$};
+  \draw[gray!75!black,thick,densely dotted] (0.30,3.70) -- (0.76,3.70) node[right,black,font=\tiny] {$1$-link};
+  \draw[orange!85!black,thick,dashed] (0.30,3.38) -- (0.76,3.38) node[right,black,font=\tiny] {$B_2$ (audited)};
+  \draw[blue!75!black,very thick] (0.30,3.04) -- (0.76,3.04) node[right,black,font=\tiny] {$B_{16}$ (certified)};
+\end{scope}
+
+% ================= RIGHT PANEL: SU(3) HEAT-KERNEL =================
+\begin{scope}[xshift=7.8cm]
+  \draw[->] (0,0) -- (6.3,0) node[right,font=\scriptsize] {$\gamma/\gamma_{\mathrm{DK}}$};
+  \draw[->] (0,0) -- (0,4.6) node[above,font=\scriptsize] {$\alpha^{\mathrm{hi}}$};
+  % Let x = (gdk - 1.205) / 0.028 * 5.6  (gdk in [1.205, 1.233])
+  % Let y = (alpha - 0.55) / 0.50 * 4.25 (alpha in [0.55, 1.05], alpha=1.00 -> y=3.825)
+  \draw[dashed,red!75!black,thick] (0,3.825) -- (5.8,3.825) node[right,font=\scriptsize] {$1$};
+  \foreach \g/\lx in {1.205/0.0, 1.215/2.0, 1.225/4.0, 1.233/5.6} {
+    \draw (\lx,0) -- (\lx,-0.08) node[below,font=\scriptsize] {$\g$};
+  }
+  \foreach \a/\ly in {0.55/0.0, 0.70/1.275, 0.85/2.55, 1.00/3.825} {
+    \draw (0,\ly) -- (-0.08,\ly) node[left,font=\scriptsize] {$\a$};
+  }
+  % Points gdk: 1.2095->0.90, 1.2242->3.84, 1.2293->4.86, 1.2309->5.18, 1.2314->5.28
+  % 1-link: (0.90,1.22), (3.84,2.93), (4.86,3.69), (5.18,3.94), (5.28,4.01)
+  \draw[gray!75!black,thick,densely dotted] (0.90,1.22) -- (3.84,2.93) -- (4.86,3.69) -- (5.18,3.94) -- (5.28,4.01);
+  % B2: (0.90,1.08), (3.84,2.83), (4.86,3.63), (5.18,3.89), (5.28,3.97)
+  \draw[orange!85!black,thick,dashed] (0.90,1.08) -- (3.84,2.83) -- (4.86,3.63) -- (5.18,3.89) -- (5.28,3.97);
+  % B16 naive: (0.90,0.50), (3.84,2.59), (4.86,3.63), (5.18,3.99), (5.28,4.10)
+  \draw[purple!80!black,thick,dash dot] (0.90,0.50) -- (3.84,2.59) -- (4.86,3.63) -- (5.18,3.99) -- (5.28,4.10);
+  % B16 audited: (0.90,0.35), (3.84,2.42), (4.86,3.46), (5.18,3.82), (5.28,3.93)
+  \draw[blue!75!black,very thick] (0.90,0.35) -- (3.84,2.42) -- (4.86,3.46) -- (5.18,3.82) -- (5.28,3.93);
+  \fill[blue!75!black] (5.18,3.82) circle (2.2pt);
+  \draw[blue!75!black,thin,<-] (5.18,3.74) -- (4.30,1.75) node[below,font=\scriptsize,align=center] {$B_{16}$ certified\\$t=1.33630$\\($1.2309\,\gamma_{\mathrm{DK}}$)};
+  \node[font=\footnotesize\bfseries] at (3.25,4.55) {(b) $\mathrm{SU}(3)$ Heat-Kernel on $4$D $D_4$};
+\end{scope}
+\end{tikzpicture}
+\caption{Audited multi-block contraction curves $\alpha^{\mathrm{hi}}$ near the frontier for physical $\mathrm{SU}(3)$ on $4$D $D_4$: (a)~Wilson action vs.\ $\beta$, and (b)~heat-kernel action vs.\ $\gamma/\gamma_{\mathrm{DK}}$. Notice the exact amplification crossover of Theorem~\ref{thm:amplification}: $B_{16}^{\mathrm{naive}}$ (purple dash-dot) overtakes $1$-link (gray dotted) and $B_2$ (orange dashed) right at $\alpha=1$, whereas zero-gap linear-leading subtraction ($A_c\mapsto A_c-1$) keeps $B_{16}$ (solid blue) strictly below $1$ at $\beta=0.43240$ (Wilson) and $t=1.33630$ (heat-kernel) while all competing bounds exceed $1$.}
+\label{fig:curves}
+\end{figure}
+
+Figure~\ref{fig:curves} illustrates the exact crossover predicted by Theorem~\ref{thm:amplification}: below $\alpha=1$, internal amplification helps $B_{16}^{\mathrm{naive}}$, while above $\alpha=1$ it reverses sign and drives $B_{16}^{\mathrm{naive}}$ strictly above $1$-link, $B_2$, and $B_4$. Only the audited $(4,2)$-star linear-leading subtraction ($\rho_{42}\le 0.9597$ for Wilson and $\rho_{42}\le 0.9460$ for heat-kernel, Table~\ref{tab:audit}) overcomes the amplification penalty $(1-\alpha_{\mathrm{int},16})^{-1}\approx 1.454$ and pushes $B_{16}$ strictly below $1$ past all competing bounds.
+
+% ==============================================================================
+\section{Formal Verification and Limitations}
+\label{sec:limits}
+% ==============================================================================
+
+Five structural theorems are formalized in zero-import Lean~4.36.0 (\texttt{lean/Core.lean}) with zero \texttt{sorry}, verified under \texttt{-DwarningAsError=true}, with every \texttt{\#print axioms} check returning ``does not depend on any axioms'':
+\begin{enumerate}
+\item \texttt{su3\_l2\_character\_l4\_identities}: exact Littlewood--Richardson $L^4$ multiplicity sums ($8$ for $\chi_8$, $3$ for $\chi_6$) and dimension decompositions ($64=8^2$, $36=6^2$).
+\item \texttt{su3\_integrated\_stein\_constant\_sq}: exact cleared-integer identity $8^2\cdot 2\cdot 8\cdot 9 = 3\cdot 8^2\cdot 48$ and $4^2\cdot 3 = 48$ underlying Theorem~\ref{thm:muop}.
+\item \texttt{d4\_nested\_multiblock\_incidence\_conservation}: exact link and star-incidence conservation across all $512$ $B_2$, $256$ $B_4$, and $64$ $B_{16}$ blocks on $L=4$ $D_4$ (Theorem~\ref{thm:tiling}).
+\item \texttt{naive\_block\_amplification\_identity}: exact identity $(D+E)(D+\Delta)=(D+\Delta+E)D+E\Delta$ over $\mathbb{N}$ (Theorem~\ref{thm:amplification}).
+\item \texttt{b16\_beats\_failing\_b2\_strictly}: strict rational dominance $N_{16}D_2 < D_{16}N_2$ whenever $B_{16}$ certifies ($N_{16}<D_{16}$) while $B_2$ fails ($D_2\le N_2$).
+\end{enumerate}
+
+\textbf{Limitations and outlook.} All results certified here operate at fixed unit lattice spacing ($a=1$) in the strong-coupling regime of $4$D $D_4$ $\mathrm{SU}(3)$ lattice Yang--Mills theory; extending constructive mass-gap control into the weak-coupling continuum scaling regime ($\beta\to\infty$, $t\to 0$) remains open. Within the strong-coupling $B_{16}$ framework itself, the $12$ $(4,0)$-stars remain ungrouped in~\eqref{eq:aB16} (contributing $33\,c_d$ of the $47\,c_d$ non-$(4,2)$ numerator); developing partner-disjoint multi-star vector cancellation on $\mathrm{SU}(3)$ is a natural next step.
+
+% ==============================================================================
+\appendix
+\section{Explicit \texorpdfstring{$\mathrm{SU}(3)$}{SU(3)} Two-Weingarten, Baryon, Spectral-Gap, and Tilt Formulas}
+\label{app:2wg}
+% ==============================================================================
+
+For full self-containedness, we record every explicit $\mathrm{SU}(3)$ analytic bound implemented in the certifier \texttt{certify\_ym184.py}, with $N=3$, $\dim G = 8$, $\lambda_1^{\mathrm{free}}=8/3$, $\lambda_2^{\mathrm{free}}=6$, $C_{4,4}=27/8$, and $C_{4,2}=\sqrt{27/8}$.
+
+\subsection{Single-link background partition function \texorpdfstring{$Z_{\mathrm{bg}}$}{Z\_bg} and \texorpdfstring{$B_{1+3}$}{B\_1+3} envelopes}
+Let $M = \sum_{j=2}^8 S_j$ with $m := \|M\|_{\mathrm{HS}}/\sqrt{3}\in[0,7]$. Separating the $r=2,4$ double-trace (DT) and single-trace (ST) Weingarten terms~\cite{collins2006integration}, the $r=3$ $\mathrm{SU}(3)$ baryon determinant bound $|\!\int \prod_{j=1}^3 6 c_F\RePart\Tr(US_j)\,dU| \le 2(3c_F)^3$, and Schur-filtered $r=3$ $(F,F,\mathrm{rem})$ couplings over $R\in\{8,6,\bar{6}\}$ gives, for $m^2\in[m_{\mathrm{lo}}^2,m_{\mathrm{hi}}^2]$:
+\begin{align*}
+Z_{\mathrm{bg}}^{\mathrm{DT},(4)} &\ge \frac{4\cdot 3^6 c_F^4}{8}\min_{u\in[m_{\mathrm{lo}}^2,m_{\mathrm{hi}}^2]}\!\left[\frac{11}{84}(u-7)^2 - \frac{5u+7}{2}\right], \\
+Z_{\mathrm{bg}}^{\mathrm{DT},(4)} &\le \frac{4\cdot 3^6 c_F^4}{8}\min\!\left(105,\; \frac{\max_{u}|u-7|^2}{8} + \frac{21}{2}\right), \\
+Z_{\mathrm{bg}}^{\mathrm{lo}} &= 1 + 9 c_F^2(m_{\mathrm{lo}}^2 - 7) + Z_{\mathrm{bg}}^{\mathrm{DT},(4),\mathrm{lo}} - \frac{7}{2}B_{0,\mathrm{rem}}^2 - Z_{\mathrm{bg}}^{\mathrm{rest}},
+\end{align*}
+where $Z_{\mathrm{bg}}^{\mathrm{rest}}$ sums the $r=4$ ST bound $\frac{420\cdot 81}{8}c_F^4$, the $105$ Schur-filtered $r=3$ $(F,F,\mathrm{rem})$ terms, the $\binom{7}{3}\cdot 2(3c_F)^3$ baryon term, pure-$F$ $r\in\{5,6,7\}$ Diaconis--Shahshahani $L^r$ bounds, and H\"older--hypercontractive $(r,s)$ mixed remainder terms via Theorem~\ref{thm:hyper}. Setting $c_4 := 81 c_F^2/8$, $\alpha_M := 1 + c_4(m^2-5)$, $\beta_M := 2 c_4$, and letting
+\[
+W := \sum_{j=2}^8 \frac{1}{3}\RePart\Tr(S_j^\dagger M)\,S_j
+\]
+denote the alignment-weighted staple sum, the combined $r=2,4$ fundamental matrix $B_{1+3} = 3 c_F^2(\alpha_M M - \beta_M W)$ satisfies
+\[
+\|B_{1+3}\|_{\mathrm{HS}} \le 3\sqrt{3}\,c_F^2\sqrt{\alpha_M^2 m^2 - \frac{2\alpha_M\beta_M - 7\beta_M^2}{7}m^4}
+\quad (\text{when } 2\alpha_M\beta_M \ge 7\beta_M^2),
+\]
+and $\|B_{1+3} X^\dagger\|_{\mathrm{HS}} \le \min\bigl(\sqrt{2/3}\|B_{1+3}\|_{\mathrm{HS}},\, 3c_F^2(7\alpha_M - \beta_M m^2)\bigr)$ whenever $\alpha_M \ge \beta_M m$.
+
+\subsection{Two-block Courant--Fischer spectral gap and second-order quotient tilt}
+Define $C_{\mathrm{tot},\mathrm{HS}} := 8\max_{m\in[0,7]}\|B_F\|_{\mathrm{HS}}/Z_{\mathrm{bg}}^{\mathrm{lo}}$, $C_{V,\mathrm{HS}} := \frac{4}{3}C_{\mathrm{tot},\mathrm{HS}}$, and $V_{1,\infty} := \min(\frac{8\sqrt{3}}{3}C_{\mathrm{tot},\mathrm{HS}},\, \frac{32}{3}x_{F,\infty})$. Under the unitary ground-state transformation
+\[
+L_a = e^{-H_a/2}(-\Delta_{\mathrm{HS}})e^{H_a/2}
+= -\Delta_{\mathrm{HS}} + \tfrac{1}{2}\Delta_{\mathrm{HS}} H_a + \tfrac{1}{4}\|\nabla_{\mathrm{HS}} H_a\|^2
+\ge -\Delta_{\mathrm{HS}} + \tfrac{1}{2}\Delta_{\mathrm{HS}} H_a
+\]
+(dropping the nonnegative gradient-squared term), write $\frac{1}{2}\Delta_{\mathrm{HS}} H_a = V_1 + V_{\mathrm{rem}}$ with $V_1(u) = 2\RePart\Tr(C_V^\dagger u)$ ($\|C_V\|_{\mathrm{HS}} \le C_{V,\mathrm{HS}}$) and $|V_{\mathrm{rem}}| \le 4\max|\Delta_{\mathrm{HS}} h_{\mathrm{rem}}|$. Splitting $L^2(\mathrm{SU}(3),\mathrm{Haar})\ominus\mathbb{C}$ into the $L=1$ fundamental block ($3\oplus\bar{3}$, Casimir $\lambda_1^{\mathrm{free}}=8/3$) and its orthogonal complement $L\ge 2$ (Casimir $\ge \lambda_2^{\mathrm{free}}=6$), the $\mathrm{SU}(3)$ baryon $3$-point integral gives the $L=1$ diagonal shift $|\langle \psi, V_1\psi\rangle| \le \delta_{\mathrm{diag}}\|\psi\|_2^2$ with $\delta_{\mathrm{diag}} = C_{V,\mathrm{HS}}/\sqrt{3}$, while the exact Weingarten fourth moment $\Var_{\mathrm{Haar}}(V_1\psi) \le \frac{4N^2+2}{N(N^2-1)}\|C_V\|_{\mathrm{HS}}^2 = \frac{19}{12}\|C_V\|_{\mathrm{HS}}^2$ ($N=3$) bounds the block off-diagonal coupling by $\beta_{\mathrm{off}} = \sqrt{19/12}\,C_{V,\mathrm{HS}}$. The $2\times 2$ Courant--Fischer lower eigenvalue then yields the two-block spectral gap
+\begin{equation}
+\label{eq:lam1-su3}
+\lambda_{1,1} \ge \frac{a_m + d_m - \sqrt{(d_m - a_m)^2 + 4\beta_{\mathrm{off}}^2}}{2}
+- 4\max_{m\in[0,7]}|\Delta_{\mathrm{HS}} h_{\mathrm{rem}}|,
+\end{equation}
+with $a_m = \frac{8}{3} - \delta_{\mathrm{diag}}$ and $d_m = 6 - V_{1,\infty}$. Here $|\Delta_{\mathrm{HS}} h_{\mathrm{rem}}|$ takes the minimum of the explicit quotient-Laplacian character bound
+\[
+|\Delta_{\mathrm{HS}} h_{\mathrm{rem}}|
+\le \frac{\lambda_1^{\mathrm{free}} x_{F,\infty} x_{\mathrm{rem},\infty}}{1 - x_{\mathrm{tot}}}
+  + \frac{|\Delta_{\mathrm{HS}} x_{\mathrm{rem}}|_{\infty}}{1 - x_{\mathrm{tot}}}
+  + \frac{(|\nabla_{\mathrm{HS}} x_F|_{\infty} + |\nabla_{\mathrm{HS}} x_{\mathrm{rem}}|_{\infty})^2}{(1 - x_{\mathrm{tot}})^2}
+\]
+(which explicitly encloses the $-\|\nabla_{\mathrm{HS}}\rho_s\|^2/\rho_s^2$ quotient-Laplacian contribution of $h_s = -\log(Z_{\mathrm{bg}}\rho_s)$ with $\rho_s = 1 + x_F + x_{\mathrm{rem}}$) and, for the Wilson action, the exact Bessel-derivative identity
+\[
+\Delta_{\mathrm{HS}} W_\beta
+= -\frac{8\beta}{9}(\RePart\Tr U)W_\beta
+  + \left|\nabla_{\mathrm{HS}}\!\left(\frac{\beta}{3}\RePart\Tr U\right)\right|^2 W_\beta.
+\]
+
+With $H_{1,\infty} = 8 x_{F,\infty}$, $H_{1,L^2} = \sqrt{2/3}\,C_{\mathrm{tot},\mathrm{HS}}$, $H_{\mathrm{rem},\mathrm{osc}} = 8\max(-x_{\mathrm{tot}} - \log(1-x_{\mathrm{tot}}) + 2x_{\mathrm{rem}})$, $\psi_1(b) = (e^b-1)/b$, and $\psi_2(b) = (e^b-1-b)/b^2$, the Taylor--Bennett fundamental-tilt factor is
+\[
+\tau_{g_1} := \min\!\Bigl(e^{H_{\mathrm{rem},\mathrm{osc}}}\bigl(1 + C_{\mathrm{tot},\mathrm{HS}}/\sqrt{3} + \psi_2(H_{1,\infty}) C_{4,4} H_{1,L^2}^2\bigr),\; e^{H_{1,\infty}+H_{\mathrm{rem},\mathrm{osc}}}\Bigr),
+\]
+and the second-order quotient-tilt factor bounding $\|g/(1+x_F)\|_{L^2(\mu_a)} / \|g\|_{L^2(\mathrm{Haar})}$ is
+\begin{align*}
+q_F(a, x_{F,L^2}) &:= \min\!\left(\frac{\sqrt{\tau_{g_1}}}{1-a},\;
+\sqrt{\tau_{g_1} + 2 e^{H_{\mathrm{rem},\mathrm{osc}}}\delta_{\mathrm{odd}} + \frac{3-2a}{(1-a)^2}e^{H_{1,\infty}+H_{\mathrm{rem},\mathrm{osc}}}C_{4,4} x_{F,L^2}^2}\right), \\
+\delta_{\mathrm{odd}} &:= \frac{x_{F,L^2}}{\sqrt{2}} + (e^{H_{\mathrm{rem},\mathrm{osc}}/2}-1)C_{4,2}x_{F,L^2} + e^{H_{\mathrm{rem},\mathrm{osc}}/2}\psi_1(H_{1,\infty})C_{4,4}H_{1,L^2}x_{F,L^2}.
+\end{align*}
+
+\subsection{Two-Weingarten \texorpdfstring{$m_6$}{m6}-cancellation and \texorpdfstring{$\mathrm{SU}(3)$ $N$}{SU(3) N}-ality/baryon bounds}
+In the distinct-staple $2$D sweep over $(m_6,\alpha)\in[0,6]\times[-1,1]$ ($m^2 = m_6^2 + 2 m_6\alpha + 1$), define
+\[
+A_c := \frac{1 + \frac{81}{8}c_F^2(m_6^2-6)}{Z_{\mathrm{bg}}}, \quad
+B_c := \frac{\frac{54}{8}c_F^2}{Z_{\mathrm{bg}}}, \quad
+D_c := \frac{\frac{9}{8}Z_{\mathrm{bg}} - 1}{Z_{\mathrm{bg}}^2}, \quad
+\tilde{D} := 6 c_F^2 D_c - \frac{B_c}{6}.
+\]
+By Cauchy--Schwarz on the $6$-staple rank-one sum $T_6 = \sum_{j=3}^8 S_j\otimes S_j \ge \frac{1}{6}M_6\otimes M_6$, the real-symmetric operator $\mathcal{M}_{\mathrm{op}} = A_c I - B_c T_6 + 6 c_F^2 D_c(M_6\otimes M_6)$ satisfies
+\[
+\|\mathcal{M}_{\mathrm{op}}\|_{\mathrm{op}} \le \max\!\Bigl(\bigl|A_c^{\mathrm{hi}} + 3\tilde{D}_+ m_{6,\mathrm{hi}}^2\bigr|,\; \bigl|A_c^{\mathrm{lo}} - 18 B_c^{\mathrm{hi}} - 3(-6 c_F^2 D_c)_+ m_{6,\mathrm{hi}}^2\bigr|\Bigr),
+\]
+and the linear-subtracted operator $\mathcal{M}_{\mathrm{op}} - I$ satisfies the identical bound with $A_c$ replaced by $A_c - 1$. In the distinct-staple remainder $y_{1,F}^{\mathrm{rest}}$, the $r=4$ single-trace Weingarten term is bounded by $\frac{9\sqrt{6}}{8} c_F^4(\min(36, 3m_6^2) + 6 + 2\max(6, \min(36, 3m_6^2)-6))$, while $y_{\mathrm{bg}}^{\mathrm{rest}}$ includes the $r=4$ double-trace and single-trace bounds over $M_6$, the $6 B_{1,\mathrm{rem}} B_{0,\mathrm{rem}}$ quadratic remainder, $30 r_3^{dF} + 15 r_3^{dR}$ Schur-filtered $(F,F,\mathrm{rem})$ terms, the $15\cdot 9\sqrt{6}\,c_F^3$ baryon term, and all H\"older--hypercontractive $(r_{\mathrm{o}6}, s)$ terms ($r_{\mathrm{o}6}\le 6$) via Theorem~\ref{thm:hyper}. Finally, two $\mathrm{SU}(3)$-specific exact bounds sharpen $y_{1,F}^{\mathrm{rest}}$: (i) for the $r_{\mathrm{o}6}=3$ pure-$F$ term, $N$-ality conservation mod~$3$ eliminates $11/16$ of the $(F,\bar{F})$ expansions (leaving $4$ of type $(3,1)$ and $1$ of type $(4,0)$), giving the exact bound $243\sqrt{34}\,c_F^5$; and (ii) for the $r=3$ baryon term $B_{\det}(S_2 X_y, M_6)$, the $m_6$-dependent $L^2$ bound $\frac{9\sqrt{6}}{6}c_F^3\sqrt{\min(36,3 m_6^2) + 3 m_6^2}$ vanishes at $m_6=0$.
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}
