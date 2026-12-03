@@ -1,0 +1,24 @@
+import NonTracialAncillaCollapse
+
+open NonTracialAncillaCollapse
+
+#print axioms gad_heis_unital
+#print axioms gad_schrod_stationary
+#print axioms gad_heis_schrod_duality
+#print axioms gad_sigma_gns_symmetric
+#print axioms nontracial_bohr_weight_cancellation
+#print axioms gad_bochner_collapse_duality
+#print axioms kd_lieb_bochner_identity
+#print axioms kd_bakry_emery_exact_lower
+#print axioms kd_bakry_emery_attainment
+#print axioms k2_erbar_maas_exact_hessian_ratio
+#print axioms k2_erbar_maas_strict_amgm
+#print axioms k2_sqrt_strictly_above_min
+#print axioms replacer_three_tier_strict_separation
+#print axioms replacer_sa_cauchy_schwarz_sharp
+#print axioms replacer_projection_case2_bound
+#print axioms replacer_bell_witness_ratio
+#print axioms BlockMat2.gadGamma2x_polarized_formula
+#print axioms BlockMat2.gad_exact_complete_curvature_identity
+#print axioms BlockMat2.gad_sigma_x_attainment
+#print axioms gad_universal_all_dimensions_coefficients
