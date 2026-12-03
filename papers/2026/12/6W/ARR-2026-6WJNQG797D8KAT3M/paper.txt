@@ -1,0 +1,854 @@
+Breaking 14-Year Hypercube Vertex Turán Barriers:
+Certified Full-Q5 Bounds for πv(Q3) and πv(C6) via
+Two-Tier Opposite-Face Pigeonhole Flag Algebras
+Lluis Eriksson
+Independent Researcher, Östersund, Sweden
+editor@airr.science
+December 2026
+Abstract
+We improve two 14-year-old upper bounds of Baber (2012) for vertex Turán densities in
+the n-dimensional hypercube Qn. First, for the 3-dimensional cube Q3 (where πv(Q3) ≥3/4
+is conjectured to be sharp; Baber’s Q4 bound is 0.76899320, reported as 0.76900), we establish
+the exact rational bound
+πv(Q3) ≤24,445,432,918,831
+32,000,000,000,000 = 0.7639197787 . . . <
+76393
+100000 < 191
+250,
+closing 26.71% of the remaining gap from Baber’s exact Q4 value (26.74% from the rounded
+0.76900) to 3/4. Second, for the 6-cycle C6 (where πv(C6) ≥1/2 is conjectured to be sharp;
+Baber’s Q4 bound is 0.53111096, reported as 0.53111), we establish
+πv(C6) ≤265,309,751,973
+500,000,000,000 = 0.5306195039 . . . <
+53063
+100000.
+Direct monolithic Q5-level flag-algebra semidefinite programming is computationally prohibitive
+because the 32-vertex 5-cube admits approximately 1.0 × 106 non-isomorphic Q3-free vertex
+colorings and approximately 2.4×105 non-isomorphic C6-free vertex colorings (out of 1,228,158
+total Q5 classes). We overcome this barrier via a Two-Tier Opposite-Face Pigeonhole Reduction
+Theorem: selecting nested tight Q4-facet sets ∅̸= Sflag ⊊Senum ⊊H(Q4), we exhaustively enu-
+merate all F-free Q5’s containing an opposite pair of Q4-faces in Senum (27,406 representatives
+covering 70,819 labeled pairs for Q3-free; 17,545 representatives covering 52,477 labeled pairs
+for C6-free), while bounding the entire no-opposite-pair complement analytically by 21 exact
+linear inequalities derived from pigeonhole over the five opposite facet pairs (k ≥5 faces outside
+Senum) and per-face linear envelopes on support-restricted Q3 →Q4 Gram blocks. The finite
+combinatorial reduction and algebraic soundness lemmas (13 theorems) are formally verified
+in Lean 4.31.0 (zero sorry, standard axioms only), while the asymptotic O(1/n) flag-algebra
+limit is proved in Section 2 and both D = 106 Gram-factored rational certificates are verified
+by two distinct author-authored, AST-audited, pure-stdlib, zero-float Python verifiers in under
+5 seconds.
+1
+Introduction
+Let Qn denote the n-dimensional hypercube graph with vertex set {0, 1}n, where two vertices are
+adjacent if they differ in exactly one coordinate. For a fixed graph F, the vertex Turán number
+exv(Qn, F) is the maximum size of a vertex subset S ⊆V (Qn) whose induced subgraph Qn[S]
+contains no subgraph isomorphic to F. A standard subcube averaging argument shows that the
+vertex Turán density
+πv(F) :=
+lim
+n→∞
+exv(Qn, F)
+2n
+1
+AIRR.SCIENCE  ·  ARR-2026-6WJNQG797D8KAT3M v1  [Combinatorics]  3 Dec 2026
+
+exists for every finite graph F. Equivalently, representing S as a red–blue coloring of V (Qn) (blue
+for v ∈S, red for v /∈S), πv(F) equals the maximum asymptotic blue vertex density of a red–blue
+Qn containing no blue copy of F.
+The study of hypercube vertex Turán densities began with Kostochka [7] and independently
+Johnson and Entringer [5], who proved πv(Q2) = 2/3. Johnson and Talbot [6] systematically
+investigated vertex Turán densities of subgraphs of Q3, proving πv(R1) = 2/3 where R1 is Q3
+minus an edge and considering πv(Q3). In 2012, Baber [1] extended Razborov’s flag-algebra
+semidefinite method [8] to red–blue hypercubes at level Q4, proving πv(Q−
+3 ) = 2/3 (where Q−
+3 is
+Q3 minus one vertex) and establishing the upper bounds
+3
+4 ≤πv(Q3) ≤0.76899320
+(reported as 0.76900),
+1
+2 ≤πv(C6) ≤0.53111096
+(reported as 0.53111).
+(1)
+The lower bound πv(Q3) ≥3/4 arises by deleting every fourth Hamming layer (wt(v) ̸≡0 (mod 4)),
+while πv(C6) ≥1/2 arises from the independent set of odd Hamming layers (wt(v) ≡1 (mod 2)).
+Both lower bounds are conjectured to be sharp [6, 1].
+While hypercube edge Turán problems (such as Erdős’s conjecture πe(C4) = 1/2 and Chung’s
+problem on πe(C6), studied by Chung [3], Conder [4], Balogh–Hu–Lidický–Liu [2], and Baber [1])
+have received substantial subsequent attention, a targeted literature audit across arXiv, OpenAlex,
+and Google Scholar from 2012 through 2026 found no published improvement to either of Baber’s
+vertex Turán upper bounds in (1). The primary computational obstacle to advancing from Q4 (16
+vertices; 380 Q3-free isomorphism classes, 248 C6-free isomorphism classes) to Q5 (32 vertices) is
+the rapid growth in the number of linear SDP constraints: out of 1,228,158 total vertex-coloring
+isomorphism classes of Q5 modulo Aut(Q5), Monte Carlo sampling (2 × 105 uniform draws on
+{0, 1}32) indicates approximately 1.0 × 106 Q3-free classes (≈3.82 × 109 labeled colorings) and
+approximately 2.4 × 105 C6-free classes (≈9.07 × 108 labeled colorings). Although evaluating a
+pre-existing certificate on 105–106 graphs is conceivable, formulating and solving a monolithic
+interior-point SDP over hundreds of thousands of linear Q5 constraints alongside full-rank Q3 →Q4
+PSD blocks is computationally intractable on standard hardware.
+1.1
+Main Results
+We overcome the Q5 SDP bottleneck unconditionally by splitting the Q5 configuration space
+according to whether an opposite pair of Q4-faces falls inside a small set of tight facets Senum,
+discharging the complementary tail analytically via pigeonhole counting and per-face linear
+envelopes.
+Theorem 1.1 (Certified Full-Q5 Bound for πv(Q3)). Every Q3-free vertex subset of Qn satisfies
+asymptotically
+πv(Q3) ≤24,445,432,918,831
+32,000,000,000,000 = 0.7639197787 . . . <
+76393
+100000 < 191
+250.
+Relative to Baber’s exact Q4 bound (0.76899320), this reduces the upper bound by 0.00507342 and
+closes 26.71% of the remaining gap to 3/4 (26.74% relative to Baber’s published rounded value
+0.76900).
+Theorem 1.2 (Certified Full-Q5 Bound for πv(C6)). Every C6-free vertex subset of Qn satisfies
+asymptotically
+πv(C6) ≤265,309,751,973
+500,000,000,000 = 0.5306195039 . . . <
+53063
+100000.
+This improves Baber’s 2012 Q4 bound (0.53111096, reported as 0.53111) by 0.00049146.
+2
+
+Theorem 1.3 (Two-Tier Opposite-Face Pigeonhole Reduction on Q5). Let H(Q4) denote the set
+of isomorphism classes of F-free red–blue colorings of Q4, and let ∅̸= Sflag ⊊Senum ⊊H(Q4) be
+nested proper subsets. Let B4 : H(Q4) →R be any Q4-level flag-algebra upper-bound functional,
+and let {Qτ ⪰0} be a collection of Q3 →Q4 positive semidefinite flag-algebra matrices supported
+exclusively on extensions (τ, w) whose underlying Q4-face isomorphism class, denoted face(a) ∈
+H(Q4) for each active flag index a, belongs to Sflag. Suppose there exist nonnegative per-face
+envelope parameters uF ≥0 (F ∈Sflag) satisfying the entrywise linear bound
+(Qτ)a,b ≤uface(a) + uface(b)
+2
+for every active Q3-type τ and active flags a, b.
+(2)
+Define
+Mout :=
+max
+F /∈Senum B4(F),
+Mmid :=
+max
+F∈Senum\Sflag
+B4(F),
+Mflag(mf) := max
+F∈Sflag
+
+B4(F) + mf −1
+8
+uF
+
+for 1 ≤mf ≤5 (with Mflag(0) := 0). Let B5(H5) denote the full-Q5 flag-algebra functional defined
+in (5). If a target constant λ ∈R satisfies:
+(i) B5(H5) ≤λ for every F-free Q5-coloring H5 possessing at least one pair of opposite Q4-faces
+both belonging to Senum; and
+(ii) for all integers mf, me ≥0 with mf + me ≤5 and k := 10 −mf −me ≥5 (21 pairs total),
+mf
+10 Mflag(mf) + me
+10 Mmid + k
+10 Mout ≤λ,
+(3)
+then B5(H5) ≤λ holds for every F-free Q5-coloring H5, and consequently πv(F) ≤λ.
+Effect of Retaining Full Labeled-Type Blocks.
+In standard flag-algebra practice, restricting
+a PSD matrix Qτ to the Stab(Cτ)-invariant subspace (orbit-averaging the flags prior to SDP
+optimization) shrinks matrix dimensions at the cost of discarding non-trivial irreducible repre-
+sentations of Stab(Cτ). On Q3-free Q5, restricting Qτ to the Stab(Cτ)-invariant subspace stalls
+the Q5 bound near 0.76749. Because support restriction to |Sflag| = 20 already keeps the full
+labeled-type block dimensions small (2 ≤nτ ≤48 for Q3; 5 ≤nτ ≤19 for C6), we retain full
+(all-irrep) matrices on all active Q3 →Q4 blocks (except one large-stabilizer block tid=15 in C6),
+lowering the certified Q3-free upper bound to 0.76391978.
+Verification Architecture and Explicit Scope.
+Our verification separates analytical, formal,
+and finite-computational steps transparently:
+• Paper Proofs (Sections 2–3): Establish the forbidden Q3-subcube characterizations (Propo-
+sition 2.1), the explicit O(1/n) asymptotic nonnegativity of the Q3 →Q4 flag-algebra shift and
+orbit-block lift (Proposition 2.2), the Two-Tier Reduction (Theorem 1.3), and the completeness
+of Case-1 opposite-pair enumeration modulo Aut(Q4) × Z2 (Lemma 3.3).
+• Lean 4.31.0 Formalization (three modules inside HypercubeTuran/, 13 theorems): Machine-
+checks with zero sorry, zero admit, zero native_decide, and only the standard axioms
+(propext, Classical.choice, Quot.sound) the finite structural and algebraic components:
+Q3-freeness of the mod-4 layered coloring, independence and exact 1/2 density of the odd-layer
+coloring, the general-Qd and Q5 opposite-face pigeonhole lemmas, Gram-matrix PSD soundness
+(x⊤D−2V ⊤V x ≥0), finite subcube averaging assuming nonnegative total shift, the per-face
+Q3 envelope lemma, the Two-Tier Master and Universal Q5 reduction theorems, and the exact
+rational record comparisons. The asymptotic O(1/n) flag-algebra limit and the finite Q4/Q5
+enumerations are outside Lean.
+3
+
+• Two Distinct Author-Authored Zero-Float Python Verifiers (verify/verify_zero_
+float.py and verify/verify_cross_and_invariance.py): Pure Python 3 standard-library
+scripts enforcing an automatic AST self-audit (float_literals=0, float_names=0). The
+primary verifier performs the exact integer verification of both certificates in under 5 seconds;
+the second cross-verifier uses an independent Fraction evaluator to check Burnside/labeled
+counts, exact Case-1 opposite-pair orbit-sum completeness, cross-24 vs. full-40 F-freeness
+equivalence, strict positive PSD shifts on layered Q6/Q7, exact Aut(Q5) invariance, and random
+tail samples.
+All source files, exact rational certificates, Lean 4 proofs, and CI logs are archived under the MIT
+license at:
+https://github.com/lluiseriksson/hypercube-vertex-turan-q5.
+2
+Hypercube Vertex Colorings and Flag Algebras on Q4 and Q5
+We identify V (Qd) with {0, 1, . . . , 2d −1} via binary expansion v = Pd−1
+i=0 bi2i, with Hamming
+weight wt(v) = Pd−1
+i=0 bi. The automorphism group Aut(Qd) ∼= (Z/2Z)d ⋊Sd has order 2dd!
+(specifically | Aut(Q3)| = 48, | Aut(Q4)| = 384, | Aut(Q5)| = 3840). A red–blue vertex coloring of
+Qd is encoded by a 2d-bit integer c ∈{0, . . . , 22d −1}, where bit v equals 1 iff vertex v is colored
+blue; its blue vertex density is dv(c) = popcount(c)/2d.
+2.1
+Exact Equivalence for Q3-Free and C6-Free Vertex Subsets
+For a family F of forbidden blue subsets of Q3, a coloring c of Qn (n ≥3) is F-free if no Q3-subcube
+of Qn has its set of blue vertices containing an Aut(Q3)-copy of any member of F (monotone
+blue-subset avoidance).
+Proposition 2.1 (Forbidden Q3 Characterizations [1]). Let S ⊆V (Qn) (n ≥3) be a vertex
+subset, represented as a red–blue coloring of Qn.
+(a) Qn[S] contains no copy of Q3 if and only if the coloring avoids B3 = 11111111 (all 8 vertices
+blue; Aut(Q3)-orbit of size 1, lifting to 8 forbidden Q4-masks).
+(b) Qn[S] contains no subgraph isomorphic to C6 if and only if the coloring avoids the two
+6-vertex Q3-patterns B4 = 01011111 (missing two adjacent vertices, e.g., {0, 2} at Hamming
+distance 1; Aut(Q3)-orbit of size 12) and B5 = 01111110 (missing an antipodal pair {0, 7}
+at Hamming distance 3; Aut(Q3)-orbit of size 4), totaling 16 distinct forbidden Q3-masks
+(lifting to 128 distinct forbidden Q4-masks).
+Proof. Part (a) is immediate since every subgraph isomorphic to Q3 in Qn is a 3-dimensional
+subcube. For part (b), any 6-cycle in Qn is a simple closed walk of length 6 in {0, 1}n. Each
+coordinate flipped along the cycle must be flipped an even number of times (at least twice), so at
+most 6/2 = 3 coordinates change along the cycle. Two coordinates span only Q2 (4 < 6 vertices),
+so every C6 in Qn lies inside a single Q3-subcube. Inside Q3, a 6-vertex subset U = V (Q3) \ {x, y}
+falls into three Aut(Q3)-orbits according to dH(x, y) ∈{1, 2, 3}:
+• dH(x, y) = 1 (B4, e.g., {0, 2} omitted): Q3[U] has degree sequence (2, 2, 2, 2, 3, 3) and contains
+the 6-cycle 1−3−7−6−4−5−1 (with one chord 5−7).
+• dH(x, y) = 3 (B5, antipodal pair {0, 7} omitted): Q3[U] is 2-regular and connected, i.e., an
+induced 6-cycle 1−3−2−6−4−5−1.
+• dH(x, y) = 2 (e.g., {0, 3} omitted): vertices 1 and 2 have degree 1 in Q3[U], so Q3[U] contains
+no 6-cycle.
+Because any 7- or 8-vertex blue subset of Q3 contains a copy of B4, Qn[S] is C6-free iff no
+Q3-subcube contains an Aut(Q3)-copy of B4 or B5.
+4
+
+Table 1: Exact enumeration of F-free hypercube vertex-coloring isomorphism classes and labeled
+colorings at Q3 and Q4, cross-checked by inclusion–exclusion (63,775 for Q3-free on Q4: the red
+set must intersect both facets of every coordinate) and Burnside’s lemma, together with our
+independent reproduction of Baber’s 2012 Q4 flag-algebra baselines.
+Problem
+Forb. Q3 masks
+|H(Q3)|
+|H(Q4)|
+Labeled valid Q4
+Baber (2012)
+Our Q4 reprod.
+πv(Q3)
+1 (B3)
+21
+380
+63,775
+0.76900
+0.76899320
+πv(C6)
+16 (B4, B5)
+18
+248
+40,255
+0.53111
+0.53111096
+2.2
+Flag-Algebra Functionals on Q4 and Q5, and O(1/n) Soundness
+Following Baber [1], for dimensions 0 ≤s < m ≤d with 2m −s ≤d, a type σ of dimension s is a
+labeled red–blue coloring of Qs (modulo Aut(Qs), we choose one representative per isomorphism
+class). A σ-flag of dimension m is a vertex coloring of Qm whose restriction to the base Qs-subcube
+{0, . . . , 2s −1} equals σ, considered modulo automorphisms of Qm fixing {0, . . . , 2s −1} pointwise
+(the (m −s)! coordinate permutations of {s, . . . , m −1} with zero XOR shift).
+Given a red–blue Qd-coloring H, a labeled embedding θ : Qs ,→Qd is specified by an
+origin v0 ∈{0, 1}d and an ordered s-tuple of distinct coordinates (c0, . . . , cs−1). Conditioned
+on H|θ = σ, an ordered pair of orthogonally intersecting Qm-extensions (A, B) picks disjoint
+(m −s)-subsets IA, IB ⊆{0, . . . , d −1} \ {c0, . . . , cs−1} and forms the Qm-subcubes spanned from
+v0 along (c0, . . . , cs−1) ∪IA and (c0, . . . , cs−1) ∪IB. For any positive semidefinite matrix Qσ ⪰0,
+the symmetrized shift is
+sσ,Qσ(H) :=
+1
+Nd,s,m
+X
+θ:Qs,→Qd
+H|θ=σ
+X
+(A,B)⊥θ
+(Qσ)flag(H|A), flag(H|B),
+where Nd,s,m is the total number of triples (θ, A, B) in Qd.
+Level-Q4 Blocks.
+At d = 4, the maximal orthogonal flag pairs satisfy 2m −s ≤4:
+• (s, m) = (0, 2): 2 types; 16 embeddings × 6 orthogonal pairs =⇒N4,0,2 = 96.
+• (s, m) = (1, 2): 3 types; 64 embeddings × 6 orthogonal pairs =⇒N4,1,2 = 384.
+• (s, m) = (2, 3): 6 types; 192 embeddings × 2 orthogonal pairs =⇒N4,2,3 = 384.
+Hence every Q4 flag-algebra functional B4(H4) = dv(H4) + P
+b sb(H4) with Gram-factored blocks
+Qb = D−2V ⊤
+b Vb has exact rational denominator dividing L4D2, where L4 := 384.
+Level-Q5 Q3 →Q4 Blocks.
+At d = 5, we add the orthogonal flag pairs (s, m) = (3, 4)
+(2 · 4 −3 = 5). A Q5 contains
+ 5
+3
+22 = 40 unordered Q3-subcubes C. Each Q3-subcube C is the
+intersection of a unique unordered pair {A, B} of non-opposite Q4-faces of Q5; writing A = C ∪WA
+and B = C ∪WB, the parallel 8-vertex wings WA, WB ∈{0, . . . , 255} uniquely determine the two
+Q4-flags over C (since m −s = 1, no non-trivial coordinate permutation fixes C pointwise).
+For each Q3-isomorphism class representative Cτ with stabilizer Stab(Cτ) ≤Aut(Q3), fix an
+isomorphism ϕC : C
+∼
+−→Cτ for each Q3-subcube C of Q5 isomorphic to Cτ. Given a PSD matrix
+Qτ = D−2V ⊤
+τ Vτ ⪰0 indexed by raw wings w ∈{0, . . . , 255} (full mode), we define
+q(H5; C) :=
+1
+| Stab(Cτ)|
+X
+g∈Stab(Cτ)
+(Qτ)g·ϕC(WA), g·ϕC(WB).
+(4)
+If a block is instead stored in orb mode as a smaller PSD matrix Qorb
+τ
+⪰0 indexed by Stab(Cτ)-
+orbits of wings (used only for the single high-symmetry block tid=15 in C6), letting P be the
+5
+
+0–1 orbit-assignment matrix mapping each raw wing w to its orbit orb(w), the lifted raw-wing
+matrix Qτ := P ⊤Qorb
+τ
+P is automatically PSD and Stab(Cτ)-invariant, so (4) simplifies directly to
+(Qorb
+τ
+)orb(ϕC(WA)), orb(ϕC(WB)). Notice that in full mode, (4) is independent of the choice of ϕC
+because replacing ϕC by h ◦ϕC (h ∈Stab(Cτ)) merely permutes the sum over g ∈Stab(Cτ).
+We define the full-Q5 upper-bound functional by
+B5(H5) :=
+1
+10
+X
+f∈F(Q5)
+B4(H5|f) +
+1
+40
+X
+C∈C3(Q5)
+q(H5; C).
+(5)
+Since 10 · L4 = 3840 and 40 · | Stab(Cτ)| divides 40 · 48 = 1920 which divides 3840, the integer
+L5 := 3840 is an exact common denominator for every term in (5): L5D2B5(H5) ∈Z.
+Proposition 2.2 (Asymptotic Nonnegativity of the Full-Q5 Shift with Explicit O(1/n) Error).
+Let Hn be any F-free red–blue vertex coloring of Qn (n ≥5), and let {Qτ = D−2V ⊤
+τ Vτ ⪰0} be any
+collection of symmetric PSD Q3 →Q4 matrices with bounded diagonal entries 0 ≤(Qτ)a,a ≤K.
+Then the average of the Q3 →Q4 shift over all
+ n
+5
+2n−5 subcubes H5 ⊂Hn satisfies
+EH5⊂Hn
+
+1
+40
+X
+C∈C3(H5)
+q(H5; C)
+
+≥−
+K
+n −4.
+Consequently, combining with Baber’s Q4 shift nonnegativity [1], if B5(H5) ≤λ for every F-free
+Q5-coloring H5, then dv(Hn) ≤λ + O(1/n) and hence πv(F) ≤λ.
+Proof. In Q5, there are 40·48 = 1920 labeled embeddings θ : Q3 ,→Q5 and N5,3,4 = 40·48·2 = 3840
+ordered triples (θ, A, B) consisting of a labeled Q3-subcube and two distinct orthogonal Q4-
+extensions. For a fixed type representative Cτ, each unordered Q3-subcube C ⊂Q5 isomorphic to
+Cτ admits exactly | Stab(Cτ)| labeled embeddings θ : Q3 ,→Q5 inducing Cτ (namely ϕ−1
+C ◦g−1
+for g ∈Stab(Cτ)) and 2 orderings of (A, B) with Qτ symmetric. Hence, defining the type-rescaled
+PSD matrix eQτ :=
+48
+| Stab(Cτ)|Qτ ⪰0, we have the exact identity
+1
+40
+X
+C∈C3(H5)
+q(H5; C) =
+X
+τ
+1
+3840
+X
+θ:Q3,→H5
+H5|θ=Cτ
+X
+(A,B)⊥θ
+( eQτ)WA(θ), WB(θ).
+Now average over all uniformly random Q5-subcubes H5 ⊂Hn. By symmetry of Qn, drawing
+a uniformly random H5 ⊂Hn and then a uniformly random unordered Q3-subcube C ⊂H5
+together with its two orthogonal Q4-extensions inside H5 produces the uniform distribution over
+all unordered Q3-subcubes C ⊂Hn and all ordered pairs (i, j) of distinct extension directions
+among the n −3 coordinates outside C.
+Fix any unordered Q3-subcube C ⊂Hn isomorphic to Cτ and any g ∈Stab(Cτ). Let ei ∈
+{0, 1}256 be the standard basis vector corresponding to the wing g · ϕC(Wi) obtained by extending
+C along coordinate i ∈{1, . . . , n −3}, and set v := Pn−3
+i=1 ei. Because Qτ = D−2V ⊤
+τ Vτ ⪰0, we
+have v⊤Qτv ≥0, and therefore
+1
+(n −3)(n −4)
+X
+i̸=j
+e⊤
+i Qτej = v⊤Qτv −Pn−3
+i=1 e⊤
+i Qτei
+(n −3)(n −4)
+≥−
+(n −3)K
+(n −3)(n −4) = −
+K
+n −4.
+Averaging this lower bound over g ∈Stab(Cτ) and over all Q3-subcubes C ⊂Hn yields
+EH5⊂Hn
+
+1
+40
+X
+C∈C3(H5)
+q(H5; C)
+
+≥−
+K
+n −4.
+By the same argument at Q4-level [1], the average Q4 shift satisfies EH5⊂Hn[s4(H5)] ≥−O(1/n).
+Applying finite subcube averaging (formalized in Lean 4 as avg_le_of_pointwise_le) to dv(H5)+
+s4(H5) + s3(H5) = B5(H5) ≤λ (after adding the nonnegative O(1/n) slack to both sides) yields
+dv(Hn) ≤λ + O(1/n), and letting n →∞gives πv(F) ≤λ.
+6
+
+3
+The Two-Tier Opposite-Face Pigeonhole Reduction Theorem
+We now prove Theorem 1.3 and establish the completeness of Case-1 opposite-pair enumeration.
+Let F(Qd) := {0, . . . , d −1} × {0, 1} denote the 2d facets (Qd−1-subcubes) of Qd, where (c, 0) and
+(c, 1) form the d disjoint pairs of opposite facets. Two facets f1, f2 ∈F(Qd) share a codimension-2
+subcube (Qd−2) if and only if f1.1 ̸= f2.1; we denote this symmetric relation by f1 ∼f2.
+Lemma 3.1 (Opposite-Face Pigeonhole Lemma). Let E ⊆F(Qd) contain no pair of opposite
+facets, i.e., for every coordinate c ∈{0, . . . , d −1} it is not the case that both (c, 0) ∈E and
+(c, 1) ∈E. Then |E| ≤d and |F(Qd) \ E| ≥d. In particular, for d = 5 and nested subsets
+Fflag ⊆Fenum ⊆F(Q5) with no opposite pair in Fenum, setting mf := |Fflag|, me := |Fenum \ Fflag|,
+and k := |F(Q5) \ Fenum| yields
+mf + me ≤5,
+mf + me + k = 10,
+k ≥5.
+Moreover, every f ∈Fflag has at most mf −1 non-opposite neighbors g ∈Fflag with f ∼
+g. (Formalized in Lean 4 as opposite_ face_ pigeonhole , q5_ pigeonhole_ two_ tier , and
+non_ opposite_ degree_ le .)
+Proof. The projection π1 : (c, b) 7→c is injective on E because E contains no opposite pair
+{(c, 0), (c, 1)}. Hence |E| = |π1(E)| ≤d, so |F(Qd) \ E| = 2d −|E| ≥d. Specializing to d = 5 and
+E = Fenum with Fflag ⊆Fenum gives mf + me = |Fenum| ≤5 and k = 10 −mf −me ≥5. For any
+f ∈Fflag, every g ∈Fflag with f ∼g satisfies g ̸= f, so {g ∈Fflag : f ∼g} ⊆Fflag \ {f}, which has
+cardinality mf −1.
+Lemma 3.2 (Per-Face Q3 Envelope Lemma). Fix Fflag ⊆F(Q5) with mf = |Fflag|. Let q :
+F(Q5) × F(Q5) →R and u : F(Q5) →R≥0 satisfy:
+(a) q(f1, f2) = 0 whenever ¬(f1 ∈Fflag ∧f2 ∈Fflag); and
+(b) q(f1, f2) ≤1
+2(u(f1) + u(f2)) for all f1, f2 ∈Fflag.
+Then, summing over all 80 ordered pairs (f1, f2) of non-opposite facets (corresponding to the 40
+unordered Q3-subcubes, each counted twice),
+1
+80
+X
+f1∈F(Q5)
+X
+f2∈F(Q5)
+f1∼f2
+q(f1, f2) ≤
+1
+10
+X
+f∈Fflag
+mf −1
+8
+u(f).
+(Formalized in Lean 4 as per_ face_ q3_ envelope .)
+Proof. By (a), the double sum restricts to f1, f2 ∈Fflag with f1 ∼f2. Applying (b) and using the
+symmetry of f1 ∼f2,
+X
+f1∈Fflag
+X
+f2∈Fflag
+f1∼f2
+q(f1, f2) ≤1
+2
+X
+f1∈Fflag
+X
+f2∈Fflag
+f1∼f2
+u(f1) + 1
+2
+X
+f1∈Fflag
+X
+f2∈Fflag
+f1∼f2
+u(f2)
+=
+X
+f∈Fflag
+{g ∈Fflag : f ∼g}
+ u(f) ≤
+X
+f∈Fflag
+(mf −1) u(f),
+using Lemma 3.1 and u(f) ≥0. Multiplying by
+1
+80 = 1
+10 · 1
+8 finishes the proof.
+Lemma 3.3 (Completeness of Case-1 Opposite-Pair Enumeration). Fix canonical representatives
+{rcid}cid∈H(Q4) of the Aut(Q4)-orbits of F-free colorings of Q4, and write cid(c) ∈H(Q4) for the or-
+bit index of any valid Q4-coloring c. Let L(Senum) := {c ∈{0, . . . , 216−1} : c is F-free and cid(c) ∈
+Senum}. Every F-free Q5-coloring H5 possessing at least one opposite pair of Q4-faces both belong-
+ing to Senum is Aut(Q5)-isomorphic to a coloring c0 | (c1 ≪16) (with bottom face c0 at x4 = 0
+and top face c1 at x4 = 1) satisfying:
+7
+
+(i) c0 = rcid0 for some cid0 ∈Senum;
+(ii) c1 ∈L(Senum) with cid(c1) ≥cid0, chosen as one representative per StabAut(Q4)(c0)-orbit;
+and
+(iii) no cross-Q3-subcube (any of the 24 Q3-subcubes of Q5 that intersect both {x4 = 0} and
+{x4 = 1}) contains a forbidden mask from F.
+Conversely, any pair (c0, c1) satisfying (i)–(iii) yields an F-free Q5-coloring. Moreover, B5(H5) is
+Aut(Q5)-invariant, so checking B5(c0 | (c1 ≪16)) ≤λ over all pairs (i)–(iii) is both necessary
+and sufficient for hypothesis (i) of Theorem 1.3.
+Proof. Suppose H5 has an opposite pair of facets (c∗, 0), (c∗, 1) ∈Fenum. Apply the coordinate
+transposition swapping c∗with coordinate 4 in Aut(Q5) so that the opposite pair occupies x4 = 0
+and x4 = 1, with Q4-colorings a, b ∈L(Senum). If cid(a) > cid(b), apply the bit-flip x4 7→1 −x4
+in Aut(Q5) to swap the bottom and top faces, achieving cid(a) ≤cid(b). Next, pick γ ∈Aut(Q4)
+such that γ · a = rcid(a), and apply γ simultaneously to both faces x4 = 0 and x4 = 1 (an element
+of Aut(Q4) ≤Aut(Q5)). This maps H5 to (c0, c1) with c0 = rcid0 and cid(c1) ≥cid0. Finally, any
+element g ∈StabAut(Q4)(c0) applied simultaneously to both faces fixes c0 and maps c1 7→g · c1, so
+we may replace c1 by any chosen representative of its StabAut(Q4)(c0)-orbit.
+For F-freeness, observe that the 40 Q3-subcubes of Q5 partition into 16 face-Q3-subcubes (8
+lying entirely in {x4 = 0} and 8 lying entirely in {x4 = 1}) and 24 cross-Q3-subcubes (each having
+4 vertices in {x4 = 0} and 4 vertices in {x4 = 1}). Because c0, c1 ∈L(Senum) are already F-free
+on Q4, all 16 face-Q3-subcubes are automatically F-free; thus c0 | (c1 ≪16) is F-free on Q5 if
+and only if condition (iii) holds across the 24 cross-Q3-subcubes. Every term of B5(H5) in (5)
+averages uniformly over all 10 Q4-faces and all 40 Q3-subcubes using Aut(Q4)-invariant B4 and
+Stab(Cτ)-averaged q(H5; C), so B5 is Aut(Q5)-invariant.
+Proof of Theorem 1.3. Let H5 be an arbitrary F-free coloring of Q5, and define
+Fflag := {f ∈F(Q5) : [H5|f] ∈Sflag},
+Fenum := {f ∈F(Q5) : [H5|f] ∈Senum},
+so Fflag ⊆Fenum. If Fenum contains an opposite pair of facets, hypothesis (i) (exhaustively certified
+via Lemma 3.3) gives B5(H5) ≤λ. Otherwise, Fenum contains no opposite pair. For every
+Q3-subcube C = f1 ∩f2 (f1 ∼f2), define q(f1, f2) := q(H5; C) as in (4), and set u(f) := u[H5|f] for
+f ∈Fflag (and 0 otherwise). Because every g ∈Stab(Cτ) induces an isomorphism of each Q4-face
+C ∪WA preserving its isomorphism class in H(Q4), we have q(f1, f2) = 0 unless f1, f2 ∈Fflag, and
+averaging (2) over g ∈Stab(Cτ) gives q(f1, f2) ≤1
+2(u(f1)+u(f2)) for f1, f2 ∈Fflag. By Lemma 3.2
+and partitioning F(Q5) = Fflag ⊔(Fenum \ Fflag) ⊔(F(Q5) \ Fenum),
+B5(H5) ≤1
+10
+X
+f∈Fflag
+
+B4(H5|f) + mf −1
+8
+u(f)
+
++ 1
+10
+X
+f∈Fenum\Fflag
+B4(H5|f) + 1
+10
+X
+f /∈Fenum
+B4(H5|f)
+≤mf
+10 Mflag(mf) + me
+10 Mmid + k
+10 Mout ≤λ,
+where the last inequality uses Lemma 3.1 (mf +me ≤5, k = 10−mf −me ≥5) and hypothesis (ii).
+Finally, Proposition 2.2 yields πv(F) ≤λ.
+4
+Certified Full-Q5 SDP Construction and Exact Rational Round-
+ing
+4.1
+Adaptive Two-Tier SDP Optimization
+To compute sharp dual certificates obeying Theorem 1.3, we solve a joint conic program over
+the Q4 PSD blocks {Q(4)
+b }, the Q3 →Q4 PSD blocks {Q(3)
+τ } supported on Sflag, the nonnegative
+8
+
+Arbitrary F-free Q5-coloring H5 (≈1.0 × 106 Q3-free / ≈2.4 × 105 C6-free classes)
+10 Q4-faces in 5 opposite pairs; nested tight facet sets ∅̸= Sflag ⊊Senum ⊊H(Q4)
+Case 1: Opposite Pair in Senum
+∃c ∈{0..4} : (c, 0), (c, 1) ∈Fenum
+Exhaustive enum. mod Aut(Q4) × Z2:
+27,406 reps (Q3) / 17,545 reps (C6)
+Exact integer check B5 ≤λ (Lemma 3.3)
+Case 2: No Opposite Pair in Senum
+Pigeonhole =⇒mf + me ≤5, k ≥5
+Per-face envelope (Qτ)a,b ≤1
+2(ua + ub)
+Mout slack cushion (0.5963 / 0.5001)
+21 linear inequalities =⇒
+B5 ≤λ
+Unconditional Universal Bound:
+B5(H5) ≤λ for every F-free Q5
+πv(Q3) ≤0.76391978 < 76393/100000
+and
+πv(C6) ≤0.53061950 < 53063/100000
+Figure 1: Architecture of the Two-Tier Opposite-Face Pigeonhole Full-Q5 Reduction Theorem
+(Theorem 1.3). The Q5 configuration space splits into an opposite-pair core checked exhaustively
+(Lemma 3.3) and a pigeonhole-bounded tail discharged analytically by 21 linear inequalities.
+envelope vector u ∈R|Sflag|
+≥0
+, the auxiliary tail bounds (Mout, Mmid, Mflag(1), . . . , Mflag(5)), and the
+objective λ:
+min λ
+s.t.
+B5(H5) ≤λ
+∀Case-1 opposite-pair H5,
+(Q(3)
+τ )a,b ≤1
+2(uface(a) + uface(b))
+∀τ, a ≤b,
+B4(F) ≤Mout
+∀F /∈Senum,
+B4(F) ≤Mmid
+∀F ∈Senum \ Sflag,
+B4(F) + mf−1
+8
+uF ≤Mflag(mf)
+∀F ∈Sflag, 1 ≤mf ≤5,
+mf
+10 Mflag(mf) + me
+10 Mmid + 10−mf−me
+10
+Mout ≤λ
+∀mf + me ≤5.
+We initialize Sflag from the tightest Q4 configurations of Baber’s Q4 baseline (|Sflag| = 20 for Q3;
+|Sflag| = 18 for C6), and iteratively enlarge Senum ⊋Sflag by adding the Q4-faces outside Senum
+that maximize B4(F) until Mout drops far enough that the (5, 0, 5) pigeonhole tail balances the
+opposite-pair Q5 optimum to 7 decimal places (|Senum| = 48 for Q3; |Senum| = 38 for C6). The
+resulting conic programs are solved with Clarabel via CVXPY in scripts/solve_q5_sdp.py.
+4.2
+Exact Gram-Factored Rational Rounding (D = 106)
+To certify positive semidefiniteness by construction without eigenvalue-margin artifacts, for every
+PSD block Q we compute its eigendecomposition Q = P
+k µkvkv⊤
+k , discard negative numerical noise
+(µk ≤10−11), form the exact integer factor matrix Vk,j := round(D√µk vk,j) ∈Z with D = 106, and
+define the certified rational PSD matrix Qcert := D−2V ⊤V ⪰0. We then compute the exact integer
+envelope vector unum[f] ∈Z≥0 (scaled by D2) so that 2(V ⊤
+τ Vτ)a,b ≤unum[face(a)] + unum[face(b)]
+holds identically in Z for every entry (a, b).
+For each Case-1 representative H5 = c0 | (c1 ≪16), the verifier computes the exact integer
+score
+L5D2B5(H5) =
+X
+f∈F(Q5)
+ L4D2B4(H5|f)
+
++
+X
+C∈C3(Q5)
+96
+| Stab(Cτ)|
+X
+g∈Stab(Cτ)
+(V ⊤
+τ Vτ)g·ϕC(WA), g·ϕC(WB),
+9
+
+Table 2: Exact summary of the two certified Full-Q5 Gram-factored rational certificates (D = 106,
+common denominator L5 = 3840). Both certificates balance the opposite-pair Q5 maximum and
+the (mf, me, k) = (5, 0, 5) pigeonhole tail maximum to 7 decimal places.
+Quantity
+πv(Q3) Certificate
+πv(C6) Certificate
+File name
+certs/cert_pi_v_q3_q5.json
+certs/cert_pi_v_c6_q5.json
+File size
+28,625 bytes
+16,053 bytes
+SHA-256 prefix
+0734b66954387fd2...b12dc2a
+5cea6d0974c166f9...8c9d0f86
+|Sflag|, |Senum|, |H(Q4)|
+20, 48, 380
+18, 38, 248
+Q4 PSD blocks (11 each)
+6, 6, 4, 4, 4, five 16×16, 15
+6, 6, 4, 4, 4, three 16×16, 15, 13, 7
+Q3 →Q4 PSD blocks (9 each)
+9 full (dims 2..48)
+8 full + 1 orb (dims 5..19)
+Case-1 reps (labeled pairs covered)
+27,406 (70,819 labeled pairs)
+17,545 (52,477 labeled pairs)
+Exact envelope entries checked
+2,153 in Z
+853 in Z
+Mout, Mmid
+0.59628054, 0.74218395
+0.50014637, 0.53519118
+Mflag(1) →Mflag(5)
+0.80701828 →0.93155875
+0.54182856 →0.56109224
+Exact Q5 maximum
+24,445,432,918,831
+32,000,000,000,000 ≈0.76391978
+265,309,751,973
+500,000,000,000 ≈0.53061950
+Exact Tail max (5, 0, 5)
+19,556,342,963,033
+25,600,000,000,000 ≈0.76391965
+16,979,817,680,101
+32,000,000,000,000 ≈0.53061930
+Certified clean target λ
+76393/100000 = 0.76393
+53063/100000 = 0.53063
+Exact positive margin
++327,081,169/(3.2 × 1013)
++5,248,027/(5 × 1011)
+Zero-float verify time
+2.59 s
+2.20 s
+where 96/| Stab(Cτ)| ∈Z>0 because | Stab(Cτ)| divides 48, and checks via exact integer cross-
+multiplication that (L5D2B5(H5))λden ≤λnumL5D2.
+The full SHA-256 digests of the two certificate files are:
+• certs/cert_pi_v_q3_q5.json:
+0734b66954387fd280c31ec27972292a149adf48d403e194e18e345b4b12dc2a
+• certs/cert_pi_v_c6_q5.json:
+5cea6d0974c166f9a00f2ff1d580d0c9d940830f76d3be766fae09938c9d0f86
+5
+Formal Verification in Lean 4 and Zero-Float Auditing
+5.1
+Lean 4.31.0 Structural Formalization
+Our Lean 4.31.0 library (HypercubeTuran/) formalizes 13 finite structural, algebraic, and arith-
+metic theorems with zero sorry, zero admit, zero native_decide, and only the standard Lean
+axioms (propext, Classical.choice, Quot.sound), audited by CheckAxioms.lean in continuous
+integration (Table 3). Note explicitly that Basic.lean formalizes Q3-freeness of the mod-4 layered
+coloring (the asymptotic density 3/4 is standard from binomial sums mod 4) and both indepen-
+dence and exact density 1/2 for the odd-layer coloring; avg_le_of_pointwise_le formalizes finite
+subcube averaging assuming nonnegative total shift, while the asymptotic O(1/n) overlap bound
+is proved on paper in Proposition 2.2.
+5.2
+Two Distinct Author-Authored Zero-Float Python Verifiers
+To eliminate floating-point artifacts and double-check the finite enumeration and evaluation
+pipeline, the companion repository provides two distinct author-authored Python 3 standard-
+library verifiers (third-party execution is invited), both enforcing an automatic AST self-audit
+forbidding all floating-point literals (float_literals=0) and float/numerical library imports
+(float_names=0):
+1. Primary Exact Integer Verifier (verify/verify_zero_float.py): Independently con-
+structs Aut(Q3), Aut(Q4), all F-free Q4-classes, exact Gram matrices G = V ⊤V ∈Zn×n,
+10
+
+Table 3: Summary of the 13 core theorems formally verified in Lean 4.31.0 (0 sorry, 0 admit, 0
+native_decide, standard axioms only).
+Module
+Theorem Identifier
+Mathematical Content
+Basic.lean
+q3_subcube_hits_all_mod4
+Any Q3 ⊂Qn hits all Hamming residues mod 4
+Basic.lean
+layered_mod4_q3_free
+wt(v) ̸≡0 (mod 4) avoids every Q3-subcube
+Basic.lean
+layered_mod2_independent
+wt(v) ≡1 (mod 2) is independent (C6-free)
+Basic.lean
+layered_mod2_exact_half
+Odd Hamming layer has exact density 1/2 for n ≥1
+Pigeonhole.lean
+opposite_face_pigeonhole
+No opposite pair in E ⊂F(Qd) =⇒|E| ≤d
+Pigeonhole.lean
+q5_pigeonhole_two_tier
+Q5 two-tier split: mf + me ≤5, k ≥5
+Pigeonhole.lean
+non_opposite_degree_le
+Non-opposite degree in Fflag is ≤|Fflag| −1
+TwoTierMaster.lean
+gram_quad_nonneg
+x⊤(D−2V ⊤V )x ≥0 for all D > 0
+TwoTierMaster.lean
+avg_le_of_pointwise_le
+Finite subcube averaging given P
+si ≥0
+TwoTierMaster.lean
+per_face_q3_envelope
+Lemma 3.2 (per-face Q3 envelope bound)
+TwoTierMaster.lean
+two_tier_q5_master_bound
+Two-tier linear tail bound for no-opp-pair Q5
+TwoTierMaster.lean
+two_tier_universal_q5_bound
+Finite core of Theorem 1.3 (all Q5)
+TwoTierMaster.lean
+certified_record_comparisons
+Exact Q record & > 26.7% gap comparisons
+exact entrywise integer envelopes 2Ga,b ≤uface(a) +uface(b), all 21 exact Fraction tail inequal-
+ities, and all Case-1 opposite-pair Q5 representatives (27,406 for Q3; 17,545 for C6) in exact
+integer arithmetic with denominator L5D2 = 3840 · 1012.
+2. Second Zero-Float Cross-Verifier (verify/verify_cross_and_invariance.py): Using
+an independent Fraction evaluator, verifies:
+• Exact labeled and Burnside orbit counts: Confirms 21 Q3-classes, 380 Q4-classes, and
+63,775 labeled valid Q4’s (Q3-free); and 18 Q3-classes, 248 Q4-classes, and 40,255 labeled
+valid Q4’s (C6-free).
+• Exact Case-1 orbit-sum completeness and cross-24 vs. full-40 equivalence: Confirms that
+the sum of | StabAut(Q4)(c0) · c1| over all enumerated Case-1 representatives equals the
+exact count of valid labeled opposite pairs (70,819 for Q3-free; 52,477 for C6-free), and
+checks equivalence of the 24-cross-Q3 mask test against full 40-Q3 F-freeness on 200 pairs
+per certificate.
+• Strict positive PSD sign check on layered Q6 and Q7: Averaging over all 12 Q5-subcubes of
+Q6 and 84 Q5-subcubes of Q7 on the canonical wt(v) ̸≡0 (mod 4) and wt(v) ≡1 (mod 2)
+colorings asserts exact vertex densities (3/4 on Q6, 23/32 on Q7; 1/2 on Q6, Q7), strictly
+positive average Q4 shift and strictly positive average Q3 →Q4 shift (ruling out sign-flip
+errors), and average B5 ≤λ.
+• Exact Aut(Q5) invariance and tail sanity check: Across 50 random automorphisms per
+certificate (100 total), asserts exact Fraction invariance B5(π · H5) = B5(H5); across
+200 randomly sampled valid no-opposite-pair Q5’s per certificate (400 total), confirms
+B5(H5) ≤tail(mf, me) ≤λ as a numerical sanity check complementing Lemma 3.2.
+6
+Discussion and Open Problems
+The Two-Tier Opposite-Face Pigeonhole Reduction (Theorem 1.3) applies to any hypercube Turán
+problem (vertex or edge) whenever a lower-level flag-algebra certificate creates a large slack cushion
+Mout ≪λ outside a small set of tight facets Senum. Because a Qd-cube has d disjoint pairs of
+opposite Qd−1-facets, avoiding opposite pairs in Senum always forces at least half of all facets
+(k ≥d) into the high-slack region. We record three concrete open problems:
+Open Problem 6.1 (Closing πv(Q3) Below 0.76 via Larger Sflag or Q6 Pigeonhole Reduction).
+For πv(Q3), enlarging |Sflag| from 20 to 30–40 with |Senum| ≈75–90 (around 105 opposite-pair
+Q5’s) and iterating the opposite-face pigeonhole reduction at Q6 (where avoiding opposite Q5-faces
+11
+
+forces k ≥6 slack Q5-faces) could push πv(Q3) below 0.76. Does full-Q5 flag algebra alone already
+achieve πv(Q3) < 0.760, or is Q6 required?
+Open Problem 6.2 (Full-Q4 Opposite-Face Pigeonhole for Edge Turán Density πe(C6)).
+Chung [3], Conder [4], and Baber [1] established 1/3 ≤πe(C6) ≤0.36577, an upper bound
+obtained via partially defined Q4-hypercubes that has likewise stood for 14 years. Because there
+are only 116 C6-free edge-coloring isomorphism classes of Q3 (with only 22 having Q3-SDP slack
+below 0.01), can an edge-colored Q4 analogue of Theorem 1.3 (mf + me ≤4, k ≥4, full Q4
+without grey edges) improve Baber’s 0.36577 upper bound?
+Open Problem 6.3 (Exact Determination of πv(Q3) = 3/4 and πv(C6) = 1/2). Our Q5 certificate
+for πv(Q3) reveals that the tightest Q5-configurations cluster around the mod-4 layered coloring,
+while for πv(C6) the tightest configurations cluster around the odd-layer independent set plus
+local perturbations. Can stability analysis around the tightest Q5-configurations in our exact
+certificates guide an analytic proof of πv(Q3) = 3/4 or πv(C6) = 1/2?
+References
+[1] R. Baber, Turán densities of hypercubes, arXiv:1201.3587 (2012).
+[2] J. Balogh, P. Hu, B. Lidický, and H. Liu, Upper bounds on the size of 4- and 6-cycle-free
+subgraphs of the hypercube, European Journal of Combinatorics 35 (2014), 75–85.
+[3] F. R. K. Chung, Subgraphs of a hypercube containing no small even cycles, Journal of Graph
+Theory 16 (1992), 273–286.
+[4] M. Conder, Hexagon-free subgraphs of hypercubes, Journal of Graph Theory 17 (1993), 477–479.
+[5] K. A. Johnson and R. Entringer, Largest induced subgraphs of the n-cube that contain no
+4-cycles, Journal of Combinatorial Theory, Series B 46 (1989), 346–355.
+[6] J. R. Johnson and J. Talbot, Vertex Turán problems in the hypercube, Journal of Combinatorial
+Theory, Series A 117 (2010), 454–465.
+[7] E. A. Kostochka, Piercing the edges of the n-dimensional unit cube, Diskret. Analiz 28 (1976),
+55–64 (in Russian).
+[8] A. A. Razborov, Flag algebras, Journal of Symbolic Logic 72 (2007), 1239–1282.
+12
