@@ -128,13 +128,19 @@ def check_pdf_file(
     if not pdf_path.is_file():
         return [f"{arr_id}: missing paper.pdf at {pdf_path}"]
 
-    stamp_ok, stamp_detail = inspect_page1_stamp(pdf_path, arr_id)
-    if not stamp_ok:
-        errors.append(
-            f"{arr_id}: Page-1 vertical left-margin branding stamp failed ({stamp_detail}). "
-            f"Required: bold >= {MIN_STAMP_FONT_PT:.1f}pt serif vertical 'AIRR.SCIENCE  ·  {arr_id} v1  [<Subject>]  <Date>' "
-            f"at left margin x < {MAX_STAMP_LEFT_X_PT:.0f}pt (no horizontal top banners, no tiny 8-10pt stamps). {fix_hint}"
-        )
+    is_external_pdf_deposit = bool(
+        metadata
+        and metadata.get("source_of_truth") == "paper.pdf"
+        and not _is_lluis_author(metadata)
+    )
+    if not is_external_pdf_deposit:
+        stamp_ok, stamp_detail = inspect_page1_stamp(pdf_path, arr_id)
+        if not stamp_ok:
+            errors.append(
+                f"{arr_id}: Page-1 vertical left-margin branding stamp failed ({stamp_detail}). "
+                f"Required: bold >= {MIN_STAMP_FONT_PT:.1f}pt serif vertical 'AIRR.SCIENCE  ·  {arr_id} v1  [<Subject>]  <Date>' "
+                f"at left margin x < {MAX_STAMP_LEFT_X_PT:.0f}pt (no horizontal top banners, no tiny 8-10pt stamps). {fix_hint}"
+            )
 
     doc = fitz.open(str(pdf_path))
     try:
