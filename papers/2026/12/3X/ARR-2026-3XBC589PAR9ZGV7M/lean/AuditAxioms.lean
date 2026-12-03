@@ -1,0 +1,20 @@
+import MagneticHolonomyRicci
+
+open MagneticHolonomyRicci
+
+#print axioms qms_lift_edge_unital
+#print axioms qms_lift_offdiag_action
+#print axioms qms_lift_gamma_corner_exact
+#print axioms qms_lift_gamma2_corner_exact
+#print axioms k3_schur_offdiag_modulus_exact
+#print axioms k3_schur_diag_constant
+#print axioms k3_monotonicity_and_endpoints
+#print axioms c4_plaquette_collapse_exact
+#print axioms qd_pair_u1_square_completion
+#print axioms qd_infinitesimal_pythagorean_d3
+#print axioms qd_infinitesimal_pythagorean_d4
+#print axioms qd_z2_pair_identities
+#print axioms qd_pi_flux_kd_flatness
+#print axioms qd_bipartite_kab_exact_spectrum
+#print axioms qd_single_defect_kd_minus_e_spectrum
+#print axioms qd_reentrant_ordering
