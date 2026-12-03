@@ -1,0 +1,621 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools,stmaryrd}
+\usepackage[margin=1in]{geometry}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{problem}[theorem]{Open Problem}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\unlab}[2]{\llbracket #1 \rrbracket_{#2}}
+
+\title{\textbf{Breaking the Clebsch Barrier on Erd\H{o}s Problem \#128: Unconditional Certified Sparse Halves in Triangle-Free Graphs via Non-Edge Bipartition Inequalities}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Erd\H{o}s's 1975 Sparse-Half Conjecture (Erd\H{o}s Problem \#128) asks whether every triangle-free graph $G$ on $n$ vertices contains an induced subgraph on $\lfloor n/2 \rfloor$ vertices with at most $n^2/50 = 0.02\,n^2$ edges. Writing $\beta_{\mathrm{int}}(G)$ for the minimum of $|E(G[S])|/n^2$ over subsets $S \subseteq V(G)$ of size $\lfloor n/2 \rfloor$ and $\beta(G)$ for its fractional relaxation, successive general upper bounds established $\beta(G) \le 1/16$ (uniform random half), $\beta(G) \le 1/30$ (Erd\H{o}s--Faudree--Rousseau--Schelp, 1994), $\beta(G) \le 1/36$ (Krivelevich, 1995), and $\beta(G) \le 27/1024 = 0.0263671875$ (Razborov, 2022, \emph{Sbornik: Mathematics} 213(1):109--128, via order-$8$ flag algebras). As Razborov observed, $27/1024$ is an exact structural barrier for edge-seeded halves combined with $C_4$-density bounds, attained by the $16$-vertex Clebsch graph.
+
+We break the Clebsch barrier by deriving a \emph{Case-Free Bipartition Inequality} that merges the $u \le 1/2$ and $u \ge 1/2$ regimes of any vertex bipartition $V = U \sqcup D$ via a $\kappa$-weighted convex combination ($\kappa \in [0, 1/2]$), and converts the neighborhood union $U = N(x_1) \cup N(x_2)$ of any non-edge $(x_1, x_2) \in E_2$ into a degree-$6$ polynomial flag-algebra constraint family via AM--GM in the nontrivial density regime $\rho \ge 8\beta$. On the Clebsch graph, this non-edge constraint drops the upper bound from $27/1024 = 0.0263671875$ to $3/128 = 0.0234375$. Combining this family with a complementary \emph{Non-Edge Disjoint-Neighborhood Vise}, sharpened $K_2$ and $K_1$ bounds, constructive $V^\top V$ rational rounding in original flag coordinates, balanced blow-up invariance, and exact pipage rounding, we prove unconditionally for \emph{every} finite triangle-free graph $G$ on $n \ge 1$ vertices (with no asymptotic $n_0$ threshold):
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item At flag-algebra order $N = 7$ ($107$ graphs), $G$ has an induced subgraph on $\lfloor n/2 \rfloor$ vertices with at most $\frac{259}{10000}\,n^2 = 0.0259\,n^2$ edges, already improving Razborov's order-$8$ record.
+  \item At flag-algebra order $N = 8$ ($410$ graphs), $G$ has an induced subgraph on $\lfloor n/2 \rfloor$ vertices with at most
+  \[
+    \frac{251}{10000}\,n^2 \;=\; 0.0251\,n^2
+  \]
+  edges, improving $27/1024$ by $\frac{811}{640000} = 0.0012671875$ and closing $19.90\%$ ($\frac{811}{4075}$) of the remaining gap to Erd\H{o}s's conjectured $1/50$.
+\end{enumerate}
+Every analytical bridge---uniform half base case ($\rho \le 8\beta$), balanced blow-up invariance, exact pipage rounding for even and odd $n \ge 1$, the Partition Two-Bounds Lemma, the vertex $K_1$ bound, the Case-Free Bipartition Inequality (exact and AM--GM forms), the Disjoint Independent-Set Seeded Bounds, and all rational record comparisons---is formalized in Lean 4.31.0 + Mathlib ($16$ theorems, zero \texttt{sorry}, zero \texttt{native\_decide}, standard axioms only). We prove rigorously on paper that the explicit flag-algebra functional $\mathcal{L}_{\beta_0}(W_G)$ is nonnegative on the step graphon $W_G$ of every finite triangle-free graph $G$ with $\rho(G) \ge 8\beta_0$ and $\beta(G) \ge \beta_0 > 0$ (including diagonal clone pairs), and release both exact rational certificates together with two distinct author-authored zero-float Python verification scripts for third-party execution.
+\end{abstract}
+
+\section{Introduction and Frontier Calibration}
+
+Among Paul Erd\H{o}s's classical questions quantifying how close a triangle-free graph must be to bipartite \cite{Erd76,Erd84,Erd97}, the \emph{Sparse-Half Conjecture}---cataloged as Erd\H{o}s Problem \#128 \cite{Bloom128}---asks whether every triangle-free graph on $n$ vertices contains an induced subgraph on half its vertices with at most $n^2/50$ edges.
+
+\begin{definition}[Sparse-Half Constant and Fractional Relaxation]
+Let $G = (V, E)$ be a finite simple graph on $n = |V| \ge 1$ vertices. Define the integral sparse-half constant
+\[
+  \beta_{\mathrm{int}}(G) \;:=\; \min_{\substack{S \subseteq V \\ |S| = \lfloor n/2 \rfloor}} \frac{|E(G[S])|}{n^2},
+\]
+and its fractional relaxation over $\mathcal{H}(V) := \{\mu : V \to [0,1] : \sum_{v \in V} \mu(v) = n/2\}$:
+\[
+  \beta(G) \;:=\; \min_{\mu \in \mathcal{H}(V)} \frac{1}{n^2} \sum_{uv \in E(G)} \mu(u)\mu(v)
+  \;=\; \min_{\mu \in \mathcal{H}(V)} \frac{1}{2n^2} \sum_{u \in V} \sum_{v \in V} A_{uv}\,\mu(u)\mu(v),
+\]
+where $A$ is the adjacency matrix of $G$. We write $\rho(G) := \frac{2|E(G)|}{n^2}$ for the normalized (blow-up invariant) edge density of $G$.
+\end{definition}
+
+Erd\H{o}s's conjecture asserts that $\beta_{\mathrm{int}}(G) \le \frac{1}{50} = 0.02$ for every finite triangle-free graph $G$, with conjectured extremal families given by balanced blow-ups of the $5$-cycle $C_5$ and the Petersen graph (both achieving $\beta = 1/50$). The conjecture has been proved for several restricted classes---including dense triangle-free graphs ($\rho \ge 2/5 - \varepsilon$) by Keevash--Sudakov \cite{KS06} and Norin--Yepremyan \cite{NY15}, and graphs of girth $\ge 5$, graphs with independence number $\ge 2n/5$, graphs without induced matchings of size $2$, and strongly regular graphs by Razborov \cite{Raz22}. In full generality for arbitrary triangle-free graphs, progress over the past half-century is summarized in Table~\ref{tab:history}.
+
+\begin{table}[ht]
+\centering
+\caption{History of unconditional general upper bounds on $\beta_{\mathrm{int}}(G)$ for all triangle-free graphs $G$.}
+\label{tab:history}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrl@{}}
+\toprule
+Reference & Method & Exact & Decimal & Gap to $1/50$ \\
+\midrule
+Folklore (Mantel + random half) & $\mu \equiv 1/2$, $\rho \le 1/2$ & $1/16$ & $0.0625000$ & $0.0425000$ \\
+EFRS (1994) \cite{EFRS94} & Local degree / neighborhood & $1/30$ & $0.0333333$ & $0.0133333$ \\
+Krivelevich (1995) \cite{Kri95} & Max-cut / neighborhood & $1/36$ & $0.0277778$ & $0.0077778$ \\
+Razborov (2022) \cite{Raz22} & $N=8$ flag alg.\ ($K_2$, $C_4$) & $27/1024$ & $0.0263672$ & $0.0063672$ \\
+\midrule
+\textbf{This paper (Thm.~\ref{thm:main}, $N=7$)} & Non-edge bipartition ($107$ gr.) & $\mathbf{259/10000}$ & $\mathbf{0.0259000}$ & $\mathbf{0.0059000}$ \\
+\textbf{This paper (Thm.~\ref{thm:main}, $N=8$)} & Non-edge bipartition ($410$ gr.) & $\mathbf{251/10000}$ & $\mathbf{0.0251000}$ & $\mathbf{0.0051000}$ \\
+\midrule
+Erd\H{o}s Conjecture \cite{Erd76} & Conjectured ($C_5$, Petersen) & $1/50$ & $0.0200000$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The Clebsch obstruction at $27/1024$.}
+In \cite{Raz22}, Razborov established $\beta(G) \le 27/1024$ by combining $1$-edge-seeded halves with flag-algebra bounds on $C_4$-densities, observing that ``\emph{The number $27/1024$ here is not arbitrary, it reflects what can be achieved with a certain class of methods, and the Clebsch graph is an extremal example for the resulting extremal problem.}'' Specifically, for any edge $x_1 x_2 \in E(G)$ in a triangle-free graph, $A_1 = N(x_1)$ and $A_2 = N(x_2)$ are disjoint independent sets, yielding $2\beta \le \frac{1}{4}(\rho - e_{A_1,A_2})$ where $e_{A_1,A_2}$ is the normalized density of edges between $A_1$ and $A_2$. On the $16$-vertex $5$-regular Clebsch graph (folded $5$-cube on $\Z_2^4$, where vertices are adjacent iff their Hamming distance is $1$ or $4$), $\rho = 5/16$ and $e_{A_1,A_2} = 13/128$ on every edge, so $\frac{1}{8}(\rho - e_{A_1,A_2}) = \frac{27}{1024}$. By contrast, $\beta(\mathrm{Clebsch}) = \beta_{\mathrm{int}}(\mathrm{Clebsch}) = 1/64 = 0.015625$: the explicit $8$-vertex subset $S = \{0,1,6,7,10,11,12,13\} \subset \Z_2^4$ spans exactly $4$ edges ($4/256 = 1/64$), and conversely any $\mu = \frac{1}{2}\mathbf{1} + y \in \mathcal{H}(\Z_2^4)$ has $y \perp \mathbf{1}$ and $\|y\|_2^2 \le 4$, so the smallest eigenvalue $\lambda_{\min} = -3$ yields $\mu^\top A\mu \ge \frac{1}{4}(80) - 3\|y\|_2^2 \ge 8$, i.e., $\beta(\mathrm{Clebsch}) \ge 8/(2\cdot 16^2) = 1/64$.
+
+\paragraph{Main results and explicit verification boundary.}
+Our main theorem improves $27/1024$ unconditionally for every finite graph size $n \ge 1$:
+
+\begin{theorem}[Unconditional Certified Sparse Halves]\label{thm:main}
+Every finite triangle-free graph $G$ on $n \ge 1$ vertices satisfies
+\[
+  \beta_{\mathrm{int}}(G) \;\le\; \beta(G) \;\le\; \frac{251}{10000} \;=\; 0.0251,
+\]
+i.e., $G$ contains an induced subgraph on $\lfloor n/2 \rfloor$ vertices with at most $\frac{251}{10000}\,n^2$ edges. Already at flag-algebra order $N = 7$ ($107$ graphs), every finite triangle-free graph satisfies $\beta_{\mathrm{int}}(G) \le \beta(G) \le \frac{259}{10000} = 0.0259$.
+\end{theorem}
+
+\begin{remark}[Scope of Formal vs.\ Computer-Assisted Verification]\label{rem:scope}
+We separate what is checked inside the Lean 4 kernel from what is proved on paper or checked by exact-rational Python scripts:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Lean 4.31.0 Kernel ($16$ theorems, zero \texttt{sorry}, standard axioms only):} All elementary finite-graph and algebraic bridges of Sections~\ref{sec:blowup} and \ref{sec:bounds}---uniform half bound ($\rho \le 8\beta$), balanced blow-up invariance, exact pipage rounding for even and odd $n \ge 1$, the Partition Two-Bounds Lemma, the vertex $K_1$ bound, the Case-Free Bipartition Inequality (exact and AM--GM forms), the Disjoint Independent-Set Seeded Bounds, a quartic $|x|$ envelope, and all rational record comparisons.
+  \item \textbf{Paper Proof (Theorem~\ref{thm:transfer} and Appendix~\ref{app:norm}):} Exact equivalence between the per-graph integer evaluation $\mathcal{L}_{\beta_0}(H)$ and the step-graphon average $\mathcal{L}_{\beta_0}(W_G)$, together with pointwise nonnegativity of every term of $\mathcal{L}_{\beta_0}(W_G)$ whenever $\rho(G) \ge 8\beta_0$ and $\beta(G) \ge \beta_0 > 0$ (including coinciding roots / diagonal clone pairs).
+  \item \textbf{Author-Authored Zero-Float Exact Rational Verifiers:} Enumeration of all $107$ ($N=7$) and $410$ ($N=8$) unlabeled triangle-free graphs, constructive Gram assembly $Q = V^\top V$ in exact original flag coordinates, nonnegativity of all linear multipliers, and strict negativity $\mathcal{L}_{\beta_0}(H) \le -\varepsilon < 0$ on every $H \in \F_N$, cross-checked by a second author-authored script against Read and Wilson's Graph Atlas \cite{RW98}, NetworkX VF2 non-isomorphism, componentwise sign checks on $C_5$, Petersen, and Clebsch, and bit-for-bit exact \texttt{Fraction} unlabeling identity checks exercising $100\%$ of all $18$ ($N=7$) and all $48$ ($N=8$) SOS types across $56$ test graphs. Independent third-party execution is invited.
+\end{itemize}
+All Lean 4 sources, exact rational certificates, and both verification scripts are released under the MIT License at \url{https://github.com/lluiseriksson/erdos-128-sparse-halves} (release \texttt{v1.0.2}, commit \texttt{d13f1f2}).
+\end{remark}
+
+\section{Balanced Blow-Up Invariance and Exact Pipage Rounding}\label{sec:blowup}
+
+Unlike extremal theorems requiring $n \ge n_0$, Erd\H{o}s Problem \#128 is blow-up invariant, eliminating any asymptotic $n_0$ threshold. All results in this section are formalized in \texttt{Erdos128/Basic.lean} and \texttt{Erdos128/BlowupAndPipage.lean}.
+
+\begin{lemma}[Uniform Half Base Case; Lean: \texttt{uniform\_half\_bound}]\label{lem:uniform}
+For every finite graph $G$ on $n \ge 1$ vertices, the constant weighting $\mu \equiv 1/2$ lies in $\mathcal{H}(V)$ and satisfies $\frac{1}{n^2}\sum_{uv \in E} \mu(u)\mu(v) = \rho(G)/8$. Consequently, if $\rho(G) \le 8\beta_0$, then $\beta(G) \le \beta_0$.
+\end{lemma}
+
+\begin{theorem}[Balanced Blow-Up Invariance; Lean: \texttt{blowup\_hasSparseHalfBound\_iff}]\label{thm:blowup}
+Let $G = (V, E)$ be a finite simple graph and let $G[m]$ denote its balanced $m$-blow-up on $V \times [m]$ ($m \ge 1$), where $(u,i) \sim (v,j)$ iff $u \sim v$ in $G$. Then:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item If $G$ is triangle-free, then $G[m]$ is triangle-free (\texttt{blowup\_triangle\_free}); the converse also holds since $G$ embeds as an induced subgraph of $G[m]$.
+  \item $\rho(G[m]) = \rho(G)$ (\texttt{blowup\_edgeDensity\_eq}).
+  \item $\beta(G[m]) = \beta(G)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Statements (1) and (2) follow directly from the product adjacency definition $A^{(m)}_{(u,i),(v,j)} = A_{uv}$. For (3), pulling back $\mu \in \mathcal{H}(V)$ via $\tilde{\mu}(u,i) := \mu(u)$ gives $\tilde{\mu} \in \mathcal{H}(V \times [m])$ with the same normalized edge weight, so $\beta(G[m]) \le \beta(G)$. Conversely, given any $\tilde{\mu} \in \mathcal{H}(V \times [m])$, define the fiber average $\mu(u) := \frac{1}{m}\sum_{i=1}^m \tilde{\mu}(u,i) \in [0,1]$. Then $\sum_{u \in V} \mu(u) = \frac{1}{m}\sum_{u,i}\tilde{\mu}(u,i) = |V|/2$, and because $A^{(m)}_{(u,i),(v,j)} = A_{uv}$ depends only on $(u,v)$, the quadratic form factors directly into fiber sums:
+\begin{align*}
+  \frac{1}{2|V|^2}\sum_{u,v \in V} A_{uv}\,\mu(u)\mu(v)
+  &\;=\; \frac{1}{2(|V|m)^2}\sum_{u,v \in V} A_{uv}\Bigl(\sum_{i=1}^m \tilde{\mu}(u,i)\Bigr)\Bigl(\sum_{j=1}^m \tilde{\mu}(v,j)\Bigr) \\
+  &\;=\; \frac{1}{2(|V|m)^2}\sum_{p,q} A^{(m)}_{pq}\,\tilde{\mu}(p)\tilde{\mu}(q).
+\end{align*}
+Hence $\beta(G) \le \beta(G[m])$.
+\end{proof}
+
+\begin{theorem}[Exact Pipage Rounding for All $n \ge 1$, Even and Odd]\label{thm:pipage}
+For every finite graph $G = (V, E)$ on $n \ge 1$ vertices and every $\mu \in \mathcal{H}(V)$, there exists an integral vertex subset $S \subseteq V$ of exact cardinality $|S| = \lfloor n/2 \rfloor$ such that
+\[
+  |E(G[S])| \;\le\; \sum_{uv \in E(G)} \mu(u)\mu(v).
+\]
+In particular, $\beta_{\mathrm{int}}(G) \le \beta(G)$ for every finite graph $G$ on $n \ge 1$ vertices, with zero rounding error even when $n$ is odd \textup{(Lean: \nolinkurl{pipage_rounding_exists_half_subset})}.
+\end{theorem}
+
+\begin{proof}
+Let $F(\mu) := \{v \in V : 0 < \mu(v) < 1\}$. Whenever $|F(\mu)| \ge 2$, choose distinct $a, b \in F(\mu)$ and consider $\mu_t(a) = \mu(a) + t$, $\mu_t(b) = \mu(b) - t$, and $\mu_t(v) = \mu(v)$ for $v \notin \{a,b\}$, valid on $[t_{\mathrm{lo}}, t_{\mathrm{hi}}]$ where $t_{\mathrm{lo}} = \max(-\mu(a), \mu(b)-1) < 0 < \min(1-\mu(a), \mu(b)) = t_{\mathrm{hi}}$. Expanding $Q(\mu) := \sum_{uv \in E} \mu(u)\mu(v)$ yields
+\[
+  Q(\mu_t) - Q(\mu) \;=\; t(L_a - L_b) - \mathbf{1}_{ab \in E}\,t^2,
+  \qquad L_x := \sum_{v : xv \in E} \mu(v).
+\]
+Since $-\mathbf{1}_{ab \in E}\,t^2 \le 0$, setting $t = t_{\mathrm{lo}}$ when $L_a - L_b \ge 0$ and $t = t_{\mathrm{hi}}$ when $L_a - L_b < 0$ gives $Q(\mu_t) \le Q(\mu)$ while forcing at least one of $a, b$ into $\{0, 1\}$, strictly reducing $|F(\mu)|$.
+
+By induction we reach $\mu' \in \mathcal{H}(V)$ with $Q(\mu') \le Q(\mu)$ and $|F(\mu')| \le 1$. Set $S := \{v \in V : \mu'(v) = 1\}$. If $|F(\mu')| = 0$, then $|S| = \sum_v \mu'(v) = n/2$, so $n$ is even, $|S| = \lfloor n/2 \rfloor$, and $|E(G[S])| = Q(\mu') \le Q(\mu)$. If $|F(\mu')| = 1$ with unique fractional vertex $v_0$, then $|S| + \mu'(v_0) = n/2$ with $0 < \mu'(v_0) < 1$, forcing $2|S| < n < 2|S|+2$, i.e., $n = 2|S|+1$ and $|S| = \lfloor n/2 \rfloor$ (with $\mu'(v_0) = 1/2$). Dropping $\mu'(v_0)$ to $0$ only decreases or preserves $Q$, giving $|E(G[S])| = Q(\mathbf{1}_S) \le Q(\mu') \le Q(\mu)$.
+\end{proof}
+
+\begin{definition}[Step-Graphon Sampling Distribution on Finite $G$]\label{def:wg}
+For any finite triangle-free graph $G = (V, E)$ on $n \ge 1$ vertices and any integer $N \ge 1$, let $W_G$ denote the i.i.d.\ uniform sampling model $\vec{v} = (v_1, \dots, v_N) \sim \mathrm{Unif}(V^N)$ (with replacement). Since $G$ is simple and triangle-free, every tuple $\vec{v} \in V^N$ (including tuples with repeated vertices, which are non-adjacent in $G$) induces a triangle-free graph $G[\vec{v}]$ on $[N]$ with edges $\{i,j\}$ iff $v_i \sim v_j$ in $G$. Define the exact probability distribution over unlabeled triangle-free $N$-vertex graphs $\F_N$ by
+\[
+  p(H, W_G) \;:=\; \Pr_{\vec{v} \sim \mathrm{Unif}(V^N)}\bigl[G[\vec{v}] \cong H\bigr]
+  \;=\; \lim_{m \to \infty} p(H, G[m]),
+  \qquad \sum_{H \in \F_N} p(H, W_G) \;=\; 1.
+\]
+\end{definition}
+
+Note that working directly with the finite sampling distribution $p(H, W_G)$ requires no abstract measurable graphon definition of $\beta(W)$: every inequality is applied directly to the finite graph $G$ itself, and Theorem~\ref{thm:blowup} explains the connection to the blow-up limit $G[m]$.
+
+\begin{corollary}[Zero-$n_0$ Finite-Graph Contradiction Principle]\label{cor:zero-n0}
+Fix $\beta_0 > 0$ and a function $\mathcal{L}_{\beta_0} : \F_N \to \R$. Suppose that:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item For every finite triangle-free graph $G$ on $n \ge 1$ vertices with $\rho(G) \ge 8\beta_0$ and $\beta(G) \ge \beta_0$,
+  \[
+    \sum_{H \in \F_N} p(H, W_G)\,\mathcal{L}_{\beta_0}(H) \;\ge\; 0;
+  \]
+  \item $\max_{H \in \F_N} \mathcal{L}_{\beta_0}(H) \le -\varepsilon < 0$.
+\end{enumerate}
+Then $\beta_{\mathrm{int}}(G) \le \beta(G) \le \beta_0$ for \emph{every} finite triangle-free graph $G$ on $n \ge 1$ vertices.
+\end{corollary}
+
+\begin{proof}
+If $\rho(G) \le 8\beta_0$, Lemma~\ref{lem:uniform} gives $\beta(G) \le \beta_0$. Otherwise $\rho(G) > 8\beta_0$. If $\beta(G) > \beta_0$, then condition~(1) gives $\sum_{H \in \F_N} p(H, W_G)\,\mathcal{L}_{\beta_0}(H) \ge 0$, whereas condition~(2) and $\sum_{H \in \F_N} p(H, W_G) = 1$ give $\sum_{H \in \F_N} p(H, W_G)\,\mathcal{L}_{\beta_0}(H) \le -\varepsilon < 0$, a contradiction. Thus $\beta(G) \le \beta_0$, and Theorem~\ref{thm:pipage} gives $\beta_{\mathrm{int}}(G) \le \beta(G) \le \beta_0$.
+\end{proof}
+
+\section{Non-Edge Bipartition and Disjoint-Neighborhood Inequalities}\label{sec:bounds}
+
+All inequalities in this section are formally proved in \texttt{Erdos128/HalfBounds.lean}. For subsets $A, B \subseteq V$ of a finite graph $G = (V, E)$ on $n$ vertices, write $r(A, B) := \frac{1}{n^2}\sum_{x \in A}\sum_{y \in B} A_{xy}$, $r_A := r(A, A) = \frac{2|E(G[A])|}{n^2}$, and $e_{A, B} := 2r(A, B)$ when $A \cap B = \emptyset$ (the normalized ordered-pair density of edges between $A$ and $B$, matching $\rho = r_A + e_{A,B} + r_B$ when $V = A \sqcup B$).
+
+\subsection{The Partition Two-Bounds Lemma and Vertex \texorpdfstring{$K_1$}{K1} Bound}
+
+\begin{lemma}[Partition Two-Bounds Lemma; Lean: \texttt{partition\_two\_bounds\_le\_half}]\label{lem:part-two}
+Let $G = (V, E)$ be a finite graph with $\beta(G) \ge \beta$, and let $V = U \sqcup D$ be any bipartition with $u := |U|/n \le 1/2$. Then both of the following inequalities hold:
+\begin{align}
+  8(1-u)^2\beta &\;\le\; r_D, \label{eq:part1} \\
+  8(1-u)^2\beta &\;\le\; r_U + (1-2u)\rho. \label{eq:part2}
+\end{align}
+By symmetry (swapping $U \leftrightarrow D$), whenever $u \ge 1/2$ both $8u^2\beta \le r_U$ and $8u^2\beta \le r_D + (2u-1)\rho$ hold.
+\end{lemma}
+
+\begin{proof}
+Since $u \le 1/2$, we have $1 - u \ge 1/2 > 0$. Setting $\mu_1 = 0$ on $U$ and $\mu_1 = \frac{1}{2(1-u)} \in [0, 1]$ on $D$ defines $\mu_1 \in \mathcal{H}(V)$ with normalized edge weight $\frac{1}{8(1-u)^2}r_D$, giving \eqref{eq:part1}. Setting $\mu_2 = 1$ on $U$ and $\mu_2 = \alpha := \frac{1/2 - u}{1-u} \in [0, 1/2]$ on $D$ defines $\mu_2 \in \mathcal{H}(V)$ with normalized edge weight $\frac{1}{2}(r_U + 2\alpha r(U, D) + \alpha^2 r_D)$; multiplying by $8(1-u)^2$ gives
+\[
+  8(1-u)^2\beta \;\le\; 4(1-u)^2 r_U + 4(1-u)(1-2u)r(U, D) + (1-2u)^2 r_D.
+\]
+Taking $(1-\theta)\cdot\eqref{eq:part1} + \theta\cdot(\text{above})$ with $\theta := \frac{1}{2(1-u)} \in [\frac{1}{2}, 1]$ yields
+\[
+  8(1-u)^2\beta \;\le\; 2(1-u)\,r_U + (1-2u)\cdot 2r(U, D) + \Bigl(\frac{1-2u}{2(1-u)} + \frac{(1-2u)^2}{2(1-u)}\Bigr) r_D
+  \;=\; r_U + (1-2u)\rho,
+\]
+since $\rho = r_U + 2r(U, D) + r_D$ and $2(1-u) = 1 + (1-2u)$.
+\end{proof}
+
+\begin{corollary}[Vertex $K_1$ Neighborhood Bound; Lean: \texttt{vertex\_neighborhood\_bound}]\label{cor:k1}
+If $G$ is triangle-free and $\beta(G) \ge \beta > 0$, then every vertex $v \in V$ has normalized degree $d_v := |N(v)|/n < 1/2$ (otherwise the independent set $N(v)$ forces $\beta(G) = 0$) and satisfies
+\[
+  8(1 - d_v)^2 \beta \;\le\; (1 - 2d_v)\rho.
+\]
+\end{corollary}
+
+\begin{proof}
+Apply \eqref{eq:part2} to $U = N(v)$, which is independent ($r_U = 0$) because $G$ is triangle-free.
+\end{proof}
+
+\subsection{The Case-Free Bipartition Inequality}
+
+Piecewise inequalities conditioned on the sign of $1 - 2u$ cannot be directly averaged over an $E_2$-rooted pair $(x_1, x_2)$ in polynomial flag algebras. The following one-parameter family of convex combinations merges both regimes $u \le 1/2$ and $u \ge 1/2$ into a single case-free inequality.
+
+\begin{proposition}[Case-Free Bipartition Inequality]\label{prop:up}
+Let $G = (V, E)$ satisfy $\beta(G) \ge \beta$, let $V = U \sqcup D$ be any bipartition with $u = |U|/n \in [0, 1]$, and write $s := 1 - 2u \in [-1, 1]$. For every $\kappa \in [0, 1/2]$ \textup{(Lean: \nolinkurl{universal_partition_bound_exact})}:
+\begin{equation}\label{eq:up-exact}
+  2\beta(1 + s^2) \;\le\; \frac{1}{2}(r_U + r_D) + \kappa s(r_D - r_U) - \kappa s^2\rho + \Bigl(\frac{\rho}{2} - 4\beta\Bigr)|s|.
+\end{equation}
+Moreover, whenever $\rho \ge 8\beta$, for every $\lambda > 0$ and every $\kappa \in [0, 1/2]$ \textup{(Lean: \nolinkurl{universal_partition_amgm_bound})}:
+\begin{equation}\label{eq:up-amgm}
+  2\beta(1 + s^2) \;\le\; \frac{1}{2}(r_U + r_D) + \kappa s(r_D - r_U) - \kappa s^2\rho + \Bigl(\frac{\rho}{2} - 4\beta\Bigr)\Bigl(\frac{s^2}{2\lambda} + \frac{\lambda}{2}\Bigr).
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Suppose $u \le 1/2$, so $|s| = s = 1 - 2u \ge 0$. Since $\kappa \in [0, 1/2]$ and $s \in [0, 1]$, both weights $w_1 := \frac{1}{2} + \kappa s$ and $w_2 := \frac{1}{2} - \kappa s$ are nonnegative and sum to $1$. Taking $w_1 \cdot \eqref{eq:part1} + w_2 \cdot \eqref{eq:part2}$ gives
+\[
+  8(1-u)^2\beta \;\le\; \Bigl(\frac{1}{2} + \kappa s\Bigr)r_D + \Bigl(\frac{1}{2} - \kappa s\Bigr)(r_U + s\rho).
+\]
+Using $8(1-u)^2 = 2(1+s)^2 = 2(1 + s^2) + 4s$ and moving $4\beta s$ to the right-hand side yields \eqref{eq:up-exact}.
+
+If instead $u \ge 1/2$, then $|s| = -s = 2u - 1 \ge 0$. Applying $\frac{1}{2} + \kappa|s|$ to $8u^2\beta \le r_U$ and $\frac{1}{2} - \kappa|s|$ to $8u^2\beta \le r_D + |s|\rho$, and using $8u^2 = 2(1+|s|)^2 = 2(1+s^2) + 4|s|$ together with $\kappa|s|(r_U - r_D) = \kappa s(r_D - r_U)$, yields the identical inequality \eqref{eq:up-exact}.
+
+Finally, when $\rho \ge 8\beta$, the factor $\frac{\rho}{2} - 4\beta$ is nonnegative, so replacing $|s|$ by $\frac{s^2}{2\lambda} + \frac{\lambda}{2}$ ($\lambda > 0$) gives \eqref{eq:up-amgm}.
+\end{proof}
+
+\paragraph{Breaking the Clebsch barrier.}
+Apply Proposition~\ref{prop:up} to any distinct non-edge $(x_1, x_2)$ of the $16$-vertex Clebsch graph, setting $U := N(x_1) \cup N(x_2)$ and $D := V \setminus U$. Since every non-adjacent pair in the Clebsch graph shares exactly $2$ common neighbors, $|U| = 5 + 5 - 2 = 8$, so $u = 1/2$ and $s = 1 - 2u = 0$. Direct counting gives $|E(U)| = 6$ and $|E(D)| = 6$ (each of the $3$ vertices in $N(x_1) \setminus N(x_2)$ has $2$ neighbors in $N(x_2) \setminus N(x_1)$), so $r_U = r_D = 12/256 = 3/64$. Plugging $s = 0$ into \eqref{eq:up-exact} yields
+\[
+  2\beta \;\le\; \frac{1}{2}(r_U + r_D) \;=\; \frac{3}{64} \quad\Longrightarrow\quad \beta \;\le\; \frac{3}{128} \;=\; 0.0234375 \;<\; \frac{27}{1024} \;=\; 0.0263671875.
+\]
+Under $W_{\mathrm{Clebsch}}$, diagonal pairs $(x_1, x_1)$ are also non-edges (with $U = N(x_1)$, $u = 5/16$, $s = 3/8$). While Proposition~\ref{prop:up} holds validly for diagonal pairs as well, multiplying \eqref{eq:up-amgm} by nonnegative $E_2$-rooted flag densities such as $\mathbf{1}_{z \sim x_1, z \not\sim x_2}$ (which vanishes when $x_1 = x_2$) concentrates weight onto distinct non-edges where the tighter Clebsch bound $3/128$ is realized.
+
+\subsection{Disjoint Independent-Set Seeded Bounds (Unifying \texorpdfstring{$K_2$}{K2} and Non-Edge Vise)}
+
+\begin{proposition}[Disjoint Independent-Set Seeded Bounds]\label{prop:disjoint-indep}
+Let $G = (V, E)$ satisfy $\beta(G) \ge \beta > 0$, and let $A_1, A_2 \subseteq V$ be two disjoint independent sets of normalized sizes $a_1 = |A_1|/n \le 1/2$ and $a_2 = |A_2|/n \le 1/2$, with $d := 1 - a_1 - a_2 > 0$. Write $e_{A_1, A_2} := 2r(A_1, A_2)$ and $r_{\mathrm{good}} := \rho - e_{A_1, A_2}$. Then \textup{(Lean: \nolinkurl{disjoint_indep_seeded_bounds})}:
+\begin{align}
+  2 d^2 \beta &\;\le\; \Bigl(\frac{1}{2} - a_1\Bigr)\Bigl(\frac{1}{2} - a_2\Bigr) r_{\mathrm{good}}, \label{eq:sharp-disj} \\
+  2 \beta &\;\le\; \frac{1}{4}\, r_{\mathrm{good}}. \label{eq:raz-disj}
+\end{align}
+\end{proposition}
+
+\begin{proof}
+Set $B := V \setminus (A_1 \cup A_2)$, $\gamma_1 := \frac{1/2 - a_1}{d} \ge 0$, and $\gamma_2 := \frac{1/2 - a_2}{d} \ge 0$, noting $\gamma_1 + \gamma_2 = 1$ and hence $\gamma_1, \gamma_2 \in [0, 1]$. The fractional half $\mu_1$ putting weight $1$ on $A_1$, $0$ on $A_2$, and $\gamma_1$ on $B$ gives $2\beta \le 2\gamma_1 r(A_1, B) + \gamma_1^2 r_B$ (since $r_{A_1} = 0$). Symmetrically, $\mu_2$ putting $0$ on $A_1$, $1$ on $A_2$, and $\gamma_2$ on $B$ gives $2\beta \le 2\gamma_2 r(A_2, B) + \gamma_2^2 r_B$. Taking $\gamma_2 \cdot (\text{first}) + \gamma_1 \cdot (\text{second})$ yields
+\[
+  2\beta \;\le\; \gamma_1\gamma_2\bigl(2r(A_1, B) + 2r(A_2, B) + (\gamma_1 + \gamma_2)r_B\bigr) \;=\; \gamma_1\gamma_2\, r_{\mathrm{good}},
+\]
+since $r_{A_1} = r_{A_2} = 0$ implies $r_{\mathrm{good}} = \rho - 2r(A_1, A_2) = 2r(A_1, B) + 2r(A_2, B) + r_B$. Multiplying by $d^2$ proves \eqref{eq:sharp-disj}, and $\gamma_1\gamma_2 \le \frac{1}{4}(\gamma_1 + \gamma_2)^2 = \frac{1}{4}$ proves \eqref{eq:raz-disj}.
+\end{proof}
+
+Proposition~\ref{prop:disjoint-indep} yields four flag-algebra constraint families in triangle-free graphs:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{Edge Bound ($K_2$-SOS):} On an edge $(x_1, x_2) \in K_2$, $A_1 = N(x_1)$ and $A_2 = N(x_2)$ are disjoint independent sets; \eqref{eq:raz-disj} gives $\frac{1}{4}(\rho - e_{A_1,A_2}) - 2\beta \ge 0$ (leaving $4$ vertices at $N=8$ for a $10 \times 10$ $K_2$-SOS multiplier).
+  \item \textbf{Sharpened Edge Bound (\texttt{shE}-SOS):} On $(x_1, x_2) \in K_2$, \eqref{eq:sharp-disj} gives $(\frac{1}{2}-a_1)(\frac{1}{2}-a_2)(\rho - e_{A_1,A_2}) - 2d^2\beta \ge 0$ (leaving $2$ vertices at $N=8$ for a $3 \times 3$ $K_2$-SOS multiplier).
+  \item \textbf{Non-Edge Disjoint-Neighborhood Vise ($V_4$-SOS):} On any non-edge $(x_1, x_2) \in E_2$ (including $x_1 = x_2$, where $A_2 = \emptyset$), set $A_1 := N(x_1)$ and $A_2 := N(x_2) \setminus N(x_1)$. Both are independent sets (since $G$ is triangle-free), they are disjoint by construction, and $U := A_1 \sqcup A_2 = N(x_1) \cup N(x_2)$ has $r_U = e_{A_1,A_2}$ because $r_{A_1} = r_{A_2} = 0$. Hence \eqref{eq:raz-disj} gives $\frac{1}{4}(\rho - r_U) - 2\beta \ge 0$ (leaving $4$ vertices at $N=8$ for a $15 \times 15$ $E_2$-SOS multiplier).
+  \item \textbf{Sharpened Non-Edge Vise ($V_6$-lin):} On $(x_1, x_2) \in E_2$ with the same $A_1, A_2$, \eqref{eq:sharp-disj} gives $(\frac{1}{2}-e_1)(\frac{1}{2}-b)(\rho - r_U) - 2d^2\beta \ge 0$ (where $e_1 = |N(x_1)|/n$, $b = |N(x_2)\setminus N(x_1)|/n$, $d = 1 - u$), paired with all $15$ size-$4$ $E_2$-flag linear multipliers.
+\end{enumerate}
+Proposition~\ref{prop:up} pushes $r_U$ upward (with positive coefficient $\frac{1}{2} - \kappa s$), whereas the Non-Edge Vise pushes $r_U$ downward (via $\rho - r_U$), creating a two-sided constraint on non-edge neighborhood densities.
+
+\section{Exact Step-Graphon Transfer and Certificate Construction}\label{sec:sdp}
+
+Following Razborov's flag algebra framework \cite{Raz07}, let $\F_N$ be the set of unlabeled triangle-free graphs on $N$ vertices ($|\F_7| = 107$, $|\F_8| = 410$). Fix $\beta_0 > 0$, nonnegative scalar $\alpha_\rho \ge 0$, nonnegative linear vectors $y_{\lambda,\kappa} \in \R_{\ge 0}^{15}$, $y_{V_6} \in \R_{\ge 0}^{15}$, $y_{K_1} \in \R_{\ge 0}^{12}$, and positive-semidefinite matrices $Q_\tau \succeq 0$ (for the $48$ triangle-free types $\tau$ of sizes $t \in \{0, 2, 4, 6\}$), $R_{K_2} \succeq 0$ ($10 \times 10$), $R_{\mathrm{shE}} \succeq 0$ ($3 \times 3$), $R_{\lambda,\kappa} \succeq 0$ ($4 \times 4$), and $R_{V_4} \succeq 0$ ($15 \times 15$). Let $\Delta_{\mathrm{UP}}(\lambda, \kappa; \beta_0)$ denote the RHS minus LHS of \eqref{eq:up-amgm} at $\beta = \beta_0$. Define the order-$8$ flag-algebra functional
+\begin{align}\label{eq:L-cert}
+  \mathcal{L}_{\beta_0}
+  \;:=\;& \alpha_\rho(\rho - 8\beta_0)
+    + \sum_{\tau} \unlab{v_\tau^\top Q_\tau v_\tau}{\tau}
+    + \unlab{v_{K_2,4}^\top R_{K_2} v_{K_2,4}\bigl(\tfrac{1}{4}(\rho - e_{A_1,A_2}) - 2\beta_0\bigr)}{K_2} \nonumber\\
+  & + \unlab{v_{K_2,3}^\top R_{\mathrm{shE}} v_{K_2,3}\bigl((\tfrac{1}{2}-a_1)(\tfrac{1}{2}-a_2)(\rho - e_{A_1,A_2}) - 2d^2\beta_0\bigr)}{K_2} \nonumber\\
+  & + \sum_{(\lambda,\kappa) \in \mathcal{P}} \unlab{\bigl(y_{\lambda,\kappa}^\top v_{E_2,4} + v_{E_2,3}^\top R_{\lambda,\kappa} v_{E_2,3}\bigr)\cdot \Delta_{\mathrm{UP}}(\lambda, \kappa; \beta_0)}{E_2} \nonumber\\
+  & + \unlab{v_{E_2,4}^\top R_{V_4} v_{E_2,4}\bigl(\tfrac{1}{4}(\rho - r_U) - 2\beta_0\bigr)}{E_2}
+    + \unlab{y_{V_6}^\top v_{E_2,4}\bigl((\tfrac{1}{2}-e_1)(\tfrac{1}{2}-b)(\rho - r_U) - 2d^2\beta_0\bigr)}{E_2} \nonumber\\
+  & + \unlab{y_{K_1}^\top v_{K_1,4}\bigl((1 - 2d_v)\rho - 8(1 - d_v)^2\beta_0\bigr)}{K_1}.
+\end{align}
+(The exact combinatorial definitions of all multiplier flag vectors $v_{K_2,4}, v_{K_2,3}, v_{E_2,4}, v_{E_2,3}, v_{K_1,4}$ and the analogous $N=7$ functional are given in Appendix~\ref{app:norm}.)
+
+We now prove condition~(1) of Corollary~\ref{cor:zero-n0} directly for the exact per-graph evaluation $\mathcal{L}_{\beta_0}(H)$ specified in Appendix~\ref{app:norm} and implemented in \texttt{verify\_zero\_float.py}.
+
+\begin{theorem}[Step-Graphon Transfer and Pointwise Nonnegativity]\label{thm:transfer}
+Let $G = (V, E)$ be any finite triangle-free graph on $n \ge 1$ vertices satisfying $\rho(G) \ge 8\beta_0$ and $\beta(G) \ge \beta_0 > 0$. Let $\mathcal{L}_{\beta_0}(H)$ ($H \in \F_8$) be the exact per-graph unlabeling evaluation of \eqref{eq:L-cert} defined in Appendix~\ref{app:norm} (with $\alpha_\rho \ge 0$, all linear multipliers entrywise $\ge 0$, all Gram matrices PSD, and all $(\lambda,\kappa) \in \mathcal{P}$ satisfying $\lambda > 0$, $0 \le \kappa \le 1/2$). Then:
+\begin{equation}\label{eq:transfer-exact}
+  \sum_{H \in \F_8} p(H, W_G)\,\mathcal{L}_{\beta_0}(H) \;=\; \mathcal{L}_{\beta_0}(W_G) \;\ge\; 0.
+\end{equation}
+The identical conclusion holds for the $N=7$ functional over $\F_7$.
+\end{theorem}
+
+\begin{proof}
+Let $\vec{v} = (v_1, \dots, v_8) \sim \mathrm{Unif}(V^8)$ be eight i.i.d.\ uniform vertices of $G$. By Definition~\ref{def:wg} and permutation symmetry of $\vec{v}$, averaging any role-indicator function $F(G[\vec{v}])$ over all $8!$ permutations of $[8]$ and then taking expectation over $H = G[\vec{v}] \sim p(\cdot, W_G)$ equals $\E_{\vec{v} \sim \mathrm{Unif}(V^8)}[F(G[\vec{v}])]$ identically. Because the coordinates of $\vec{v}$ are mutually independent on $V^8$, conditioning on any root subtuple $\vec{x}$ leaves the remaining vertex blocks mutually conditionally independent and i.i.d.\ uniform on $V$. We verify both the exact expectation identity and pointwise nonnegativity for each of the nine terms in \eqref{eq:L-cert}:
+
+\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+  \item \textbf{Edge density:} For $(v_1, v_2) \sim \mathrm{Unif}(V^2)$, $\E[A_{v_1 v_2}] = \frac{2|E|}{n^2} = \rho(G)$, so the first term equals $\alpha_\rho(\rho(G) - 8\beta_0) \ge 0$.
+
+  \item \textbf{Standard SOS blocks ($t \in \{0, 2, 4, 6\}$, $\ell = (8+t)/2$, $m = \ell - t$):} Partition $[8]$ into roots $\vec{x}$ (size $t$) and two disjoint $m$-blocks $A, B$. Conditioning on $\vec{x}$ inducing $\tau$, $A$ and $B$ are i.i.d.\ uniform in $V^m$, so the rooted flag indices $f(\vec{x}, A)$ and $f(\vec{x}, B)$ are conditionally independent with identical probability vector $p_\tau(\vec{x})$. Hence
+  \[
+    \E\bigl[\mathbf{1}_{G[\vec{x}]=\tau}\,Q_\tau[f(\vec{x}, A), f(\vec{x}, B)]\bigr]
+    \;=\; \frac{1}{n^t}\sum_{\substack{\vec{x} \in V^t \\ G[\vec{x}] = \tau}} p_\tau(\vec{x})^\top Q_\tau\, p_\tau(\vec{x}) \;\ge\; 0,
+  \]
+  since $Q_\tau = D^{-2} V_\tau^\top V_\tau \succeq 0$.
+
+  \item \textbf{Degree and remainder positivity on $G$:} Because $G$ is triangle-free and $\beta(G) \ge \beta_0 > 0$:
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item Every vertex $v \in V$ has $d_v < 1/2$ (otherwise $N(v)$ is an independent set of size $\ge n/2$, forcing $\beta(G) = 0$).
+    \item Every edge $(x_1, x_2) \in V^2$ has $x_1 \ne x_2$ ($G$ is loopless), $A_1 = N(x_1)$ and $A_2 = N(x_2)$ disjoint independent sets with $a_1, a_2 < 1/2$, and $d = 1 - a_1 - a_2 > 0$ (if $d = 0$, then $V = A_1 \sqcup A_2$ is bipartite, so $\max(a_1, a_2) \ge 1/2$, forcing $\beta(G) = 0$).
+    \item Every non-edge $(x_1, x_2) \in V^2$---explicitly \emph{including diagonal clone pairs $x_1 = x_2$}---has $A_1 = N(x_1)$ and $A_2 = N(x_2)\setminus N(x_1)$ disjoint independent sets (when $x_1 = x_2$, $A_2 = \emptyset$, $b = 0 \le 1/2$, $U = N(x_1)$, $r_U = 0$), with $e_1 = |A_1|/n < 1/2$, $b = |A_2|/n \le |N(x_2)|/n < 1/2$, and $d = 1 - e_1 - b = 1 - u > 0$ (if $u = 1$, then $V = A_1 \sqcup A_2$ is bipartite, forcing $\beta(G) = 0$).
+  \end{itemize}
+
+  \item \textbf{Rooted $K_2$ terms ($K_2$-SOS and \texttt{shE}-SOS):} Partition $[8]$ into roots $(x_1, x_2)$ and three disjoint pairs $(y_1, y_2)$, $(w_1, w_2)$, $(z_1, z_2)$. Conditioning on an edge $x_1 \sim x_2$, the three pairs are mutually conditionally independent on $V^2$:
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item $\E[\mathbf{1}_{\mathrm{good}}(y_1, y_2) \mid x_1, x_2] = \rho - e_{A_1,A_2}$, where $\mathbf{1}_{\mathrm{good}}(y_1, y_2) := A_{y_1 y_2}\bigl(1 - \mathbf{1}_{y_1 \in A_1, y_2 \in A_2} - \mathbf{1}_{y_1 \in A_2, y_2 \in A_1}\bigr)$;
+    \item $\E[R_{K_2}[f_A, f_B] \mid x_1, x_2] = p_{K_2,4}(x_1, x_2)^\top R_{K_2}\, p_{K_2,4}(x_1, x_2) \ge 0$;
+    \item $\E[R_{\mathrm{shE}}[\mathrm{pat}(w_1), \mathrm{pat}(w_2)] \mid x_1, x_2] = p_{K_2,3}(x_1, x_2)^\top R_{\mathrm{shE}}\, p_{K_2,3}(x_1, x_2) \ge 0$;
+    \item $\E\bigl[\tfrac{1}{4}(1 - 2\mathbf{1}_{z_1 \in A_1})(1 - 2\mathbf{1}_{z_2 \in A_2}) \mid x_1, x_2\bigr] = (\tfrac{1}{2}-a_1)(\tfrac{1}{2}-a_2)$ and $\E[\mathbf{1}_{z_1, z_2 \in B} \mid x_1, x_2] = d^2$.
+  \end{itemize}
+  By conditional independence and Proposition~\ref{prop:disjoint-indep} (applied to $A_1, A_2$ with $a_1, a_2 < 1/2$, $d > 0$), both terms equal $\frac{1}{n^2}\sum_{x_1 \sim x_2}$ of a product of two nonnegative numbers, hence are $\ge 0$.
+
+  \item \textbf{Rooted $E_2$ Universal Partition terms (linear $15$ and SOS $4 \times 4$):} Conditioning on any non-edge $x_1 \not\sim x_2$ (including $x_1 = x_2$), set $U = N(x_1) \cup N(x_2)$, $D = V \setminus U$, $u_i := \mathbf{1}_{z_i \in U}$, $s_i := 1 - 2u_i \in \{-1, +1\}$, and $u'_i := \mathbf{1}_{y_i \in U}$. By conditional independence of $(y_1, y_2)$, $(w_1, w_2)$, and $(z_1, z_2)$:
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item $\E[s_1 s_2 \mid x_1, x_2] = (1 - 2u)^2 = s^2$ and $\E[\frac{1}{2}(s_1 + s_2) \mid x_1, x_2] = s$;
+    \item $\E[A_{y_1 y_2} \mid x_1, x_2] = \rho$, $\E[A_{y_1 y_2}\mathbf{1}_{u'_1 = u'_2} \mid x_1, x_2] = r_U + r_D$, and $\E[A_{y_1 y_2}\mathbf{1}_{u'_1 = u'_2}(1 - 2u'_1) \mid x_1, x_2] = r_D - r_U$ (since $1 - 2u'_1 = +1$ on $D$ and $-1$ on $U$);
+    \item For the nonnegative multiplier weight,
+    \[
+      \E\bigl[y_{\lambda,\kappa}[f_A] + R_{\lambda,\kappa}[\mathrm{pat}(w_1), \mathrm{pat}(w_2)] \;\big|\; x_1, x_2\bigr]
+      \;=\; y_{\lambda,\kappa}^\top p_{E_2,4}(x_1, x_2) + p_{E_2,3}(x_1, x_2)^\top R_{\lambda,\kappa}\, p_{E_2,3}(x_1, x_2) \;\ge\; 0.
+    \]
+  \end{itemize}
+  Multiplying and summing over $(\lambda, \kappa) \in \mathcal{P}$, each root pair contributes a nonnegative weight times $\Delta_{\mathrm{UP}}(\lambda, \kappa; \beta_0) \ge 0$ (by Proposition~\ref{prop:up} and $\rho(G) \ge 8\beta_0$).
+
+  \item \textbf{Rooted $E_2$ Non-Edge Vise ($V_4$-SOS and $V_6$-lin):} Conditioning on any non-edge $x_1 \not\sim x_2$ (including $x_1 = x_2$), $\E[A_{y_1 y_2}(1 - \mathbf{1}_{u'_1 = u'_2 = 1}) \mid x_1, x_2] = \rho - r_U$, $\E[\frac{1}{4}(1 - 2\mathbf{1}_{z_1 \in A_1})(1 - 2\mathbf{1}_{z_2 \in A_2}) \mid x_1, x_2] = (\frac{1}{2}-e_1)(\frac{1}{2}-b)$, and $\E[\mathbf{1}_{z_1, z_2 \in D} \mid x_1, x_2] = d^2$. By step~(3) and Proposition~\ref{prop:disjoint-indep}, both terms are $\ge 0$.
+
+  \item \textbf{Rooted Vertex $K_1$ linear terms ($12$ flags):} Partition $[8]$ into root $v$, triple $(w_0, w_1, w_2)$, pair $(y_1, y_2)$, and pair $(z_1, z_2)$. Conditioning on $v \in V$, $\E[\frac{1}{2}((1 - 2A_{v z_1}) + (1 - 2A_{v z_2}))A_{y_1 y_2} \mid v] = (1 - 2d_v)\rho$, $\E[(1 - A_{v z_1})(1 - A_{v z_2}) \mid v] = (1 - d_v)^2$, and $\E[y_{K_1}[f(v; w_0, w_1, w_2)] \mid v] = y_{K_1}^\top p_{K_1,4}(v) \ge 0$. By Corollary~\ref{cor:k1} ($d_v < 1/2$), every $v \in V$ contributes a nonnegative product.
+\end{enumerate}
+Summing all nine nonnegative expectations proves \eqref{eq:transfer-exact}. The $N=7$ case follows verbatim with $7$-vertex partitions.
+\end{proof}
+
+\paragraph{Symmetry-reduced SDP solving and constructive rational rounding.}
+At $N = 8$, the $48$ triangle-free types across $t \in \{0, 2, 4, 6\}$ include two large blocks of dimensions $177$ ($t=4$, $E_4$) and $110$ ($t=4$, $K_2 \sqcup E_2$). Decomposing each type's flag space into joint eigenspaces of commuting involutions in $\operatorname{Aut}(\tau)$ splits $177 \to [78, 38, 38, 23]$ and $110 \to [45, 20, 28, 17]$, reducing the Clarabel interior-point solve time from $>300\,\mathrm{s}$ to $\approx 40\,\mathrm{s}$. \emph{No symmetry basis is trusted during verification:} every dual PSD block $Q_\tau^{\mathrm{sym}} \succeq 0$ is lifted back to original flag coordinates via $Q_\tau^{\mathrm{orig}} = B_\tau Q_\tau^{\mathrm{sym}} B_\tau^\top$, eigendecomposed into $\sum_k (\sqrt{\mu_k} u_k)(\sqrt{\mu_k} u_k)^\top$ ($\mu_k > 10^{-9}$), and rounded entrywise at integer scale $D = 10^5$ to exact integer rows $V_\tau \in \Z^{r_\tau \times n_\tau}$. During verification, every PSD matrix is formed constructively as $Q_\tau = D^{-2} V_\tau^\top V_\tau \succeq 0$ directly in original flag coordinates.
+
+\begin{table}[ht]
+\centering
+\caption{Summary of the two exact rational constructive $V^\top V$ certificates ($D = 10^5$).}
+\label{tab:certs}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+Certificate & $N$ & $|\F_N|$ & Bound $\beta_0$ & Squares (SOS/Root) & Exact Margin $\varepsilon = -\max_H \mathcal{L}_{\beta_0}(H)$ \\
+\midrule
+\texttt{erdos128\_n7\_259\_10000.json} & $7$ & $107$ & $259/10000$ & $353$ / $3$ ($18$ blk) & $\frac{111141502497043}{137500000000000000} \approx 8.083 \times 10^{-4}$ \\
+\texttt{erdos128\_n8\_251\_10000.json} & $8$ & $410$ & $251/10000$ & $1685$ / $88$ ($48$ blk) & $\frac{191457020617963}{315000000000000000} \approx 6.078 \times 10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The full SHA-256 digests of the two certified JSON artifacts are:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item \texttt{erdos128\_n7\_259\_10000.json} ($38.6\,\mathrm{KB}$):\\
+  {\footnotesize\texttt{7d8805eef6ab694605b6815ac9c2aca3f39d0fad125f5a78fcbe1fa32254bb74}}
+  \item \texttt{erdos128\_n8\_251\_10000.json} ($415.4\,\mathrm{KB}$):\\
+  {\footnotesize\texttt{1880ac353e88354b6962e310d610b242043573bb8644ad5007bc7021beb14eee}}
+\end{itemize}
+The exact rational $(\lambda, \kappa)$ grids archived in the two JSON certificates are:
+\begin{align*}
+  \mathcal{P}_{N=7} &\;=\; \Bigl\{\tfrac{1}{50},\, \tfrac{1}{20},\, \tfrac{1}{10},\, \tfrac{9}{50},\, \tfrac{3}{10},\, \tfrac{11}{20},\, 1\Bigr\} \times \Bigl\{0,\, \tfrac{1}{2}\Bigr\} \quad (14\text{ pairs}), \\
+  \mathcal{P}_{N=8} &\;=\; \Bigl\{\tfrac{1}{100},\, \tfrac{1}{40},\, \tfrac{1}{20},\, \tfrac{9}{100},\, \tfrac{3}{20},\, \tfrac{1}{4},\, \tfrac{21}{50},\, \tfrac{3}{4}\Bigr\} \times \Bigl\{0,\, \tfrac{1}{2}\Bigr\} \quad (16\text{ pairs}),
+\end{align*}
+all satisfying $\lambda > 0$ and $\kappa \in [0, 1/2]$. In ablation tests at $N=8$, retaining only the $K_2$ and $K_1$ constraints reproduces Razborov's barrier at $\beta = 27/1024 = 0.0263672$, confirming that the non-edge bipartition and vise families are essential to cross below $27/1024$. (As unrounded numerical evidence only, the full $N=8$ floating-point SDP plateaus near $\beta \approx 0.02507$, below which this constraint set becomes infeasible; we round conservatively to the clean rational $251/10000 = 0.0251$ with strict margin $\varepsilon_{N8} > 6 \times 10^{-4}$.)
+
+\section{Exact Zero-Float Verification, Graphon Diagnostics, and Lean 4 Audit}\label{sec:verify}
+
+To guard against enumeration, sign, normalization, or floating-point bugs, we provide three distinct author-authored verification layers (all executable via the public MIT repository for independent third-party reproduction).
+
+\subsection{Layer 1: AST-Audited Pure-Stdlib Zero-Float Verifier}
+The script \texttt{verify\_zero\_float.py} (under \texttt{verify/}) uses only the Python standard library (\texttt{ast}, \texttt{fractions}, \texttt{math.lcm}, and arbitrary-precision \texttt{int}). Before running any mathematical check, it parses its own source tree via \texttt{ast.parse} and asserts zero floating-point literals and zero references to \texttt{float}. It then:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item Recursively generates all unlabeled triangle-free graphs on $1$ to $8$ vertices from scratch, confirming $|\F_7| = 107$ and $|\F_8| = 410$;
+  \item Verifies $\alpha_\rho \ge 0$, nonnegativity of every linear multiplier, and $\lambda > 0$, $0 \le \kappa \le 1/2$ for every bipartition term;
+  \item Assembles every PSD matrix constructively as $Q = V^\top V$ in exact integers;
+  \item Evaluates $\mathcal{L}_{\beta_0}(H)$ in exact integer/rational arithmetic (via LCM-scaled integer accumulators at scale $7! = 5040$ for $N=7$ and $8! = 40320$ for $N=8$; see Appendix~\ref{app:norm}) on every $H \in \F_N$, certifying $\max_{H \in \F_7} \mathcal{L}_{259/10000}(H) = -\varepsilon_{N7} < 0$ and $\max_{H \in \F_8} \mathcal{L}_{251/10000}(H) = -\varepsilon_{N8} < 0$ in $\approx 25\,\mathrm{s}$.
+\end{enumerate}
+
+\subsection{Layer 2: Atlas Cross-Check, Graphon Sign Checks, and Unlabeling Identities}
+The second script \texttt{verify\_cross\_and\_graphons.py} (under \texttt{verify/}) executes three diagnostic layers:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{OEIS \texttt{A006785} and Read--Wilson Graph Atlas:} Confirms $|\F_1|, \dots, |\F_8| = 1, 2, 3, 7, 14, 38, 107, 410$, establishes a $1$-to-$1$ canonical bijection with all $107$ triangle-free $7$-vertex graphs in Read and Wilson's Graph Atlas \cite{RW98} (via NetworkX's graph-atlas generator), and confirms via VF2 isomorphism testing that all $410$ generated $8$-vertex graphs are triangle-free and pairwise non-isomorphic.
+  \item \textbf{Componentwise Sign Audit on $C_5$, Petersen, and Clebsch:} Directly evaluates every non-SOS constraint family of \eqref{eq:L-cert} on the exact step graphons $W_{C_5}$ ($\rho = 2/5, \beta = 1/50$), $W_{\mathrm{Petersen}}$ ($\rho = 3/10, \beta = 1/50$), and $W_{\mathrm{Clebsch}}$ ($\rho = 5/16, \beta = 1/64$) at their true $\beta = \beta_{\mathrm{true}}(G)$. Every component evaluates $\ge 0$ in exact \texttt{Fraction} arithmetic (Table~\ref{tab:soundness}), verifying sign conventions on genuine graphons (while strict negativity $\mathcal{L}_{\beta_0}(W_G) \le -\varepsilon_{N8} < 0$ is evaluated at $\beta_0 = 251/10000$).
+  \item \textbf{Full-Type Bit-for-Bit Unlabeling Identities ($N=7$ and $N=8$):} For an $m$-vertex triangle-free graph $G$, the exact distribution $p(H, W_G)$ over $\F_N$ is computed via exact multinomial compositions of $N$ into $m$ parts, and we verify \emph{exact \texttt{Fraction} equality}
+  \[
+    \sum_{H \in \F_N} p(H, W_G)\,\mathcal{L}_{\beta_0}^{\mathrm{per\text{-}graph}}(H)
+    \;=\; \mathcal{L}_{\beta_0}^{\mathrm{direct\text{-}graphon}}(W_G)
+  \]
+  against an independent direct-graphon evaluator (which evaluates every constraint formula directly from vertex degrees and neighborhoods on $V(G)$ without using any $N!$ unlabeling multiplicities):
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item \emph{Order $N = 7$ ($\beta_0 = 259/10000$):} Verified bit-for-bit on all $14$ unlabeled $5$-vertex triangle-free graphs plus the non-regular $6$-vertex blow-up \texttt{Asym\_C5\_6v} ($15/15$ test graphs), exercising $18/18$ ($100\%$) of all $N=7$ SOS types, all $6$ non-SOS constraint families, and $53/107$ graphs in $\F_7$.
+    \item \emph{Order $N = 8$ ($\beta_0 = 251/10000$):} Verified bit-for-bit on $C_5$, \texttt{Asym\_C5\_6v}, all $38$ unlabeled $6$-vertex triangle-free graphs, and $C_7$ ($41/41$ test graphs), exercising $48/48$ ($100\%$) of all $N=8$ SOS types---including every single one of the $38$ $t=6$ types (both twin-free and twin-bearing)---all $8$ non-SOS constraint families, and $190/410$ graphs in $\F_8$.
+  \end{itemize}
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\caption{Componentwise sign diagnostic of the $N=8$ certificate evaluated directly on $W_G$ at $\beta = \beta_{\mathrm{true}}(G)$ (exact \texttt{Fraction} $\ge 0$, truncated to $10$ decimals; checks sign conventions only, whereas certificate validity uses $\beta_0 = 251/10000$).}
+\label{tab:soundness}
+\footnotesize
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Constraint Family & $C_5$ ($\beta = 1/50$) & Petersen ($\beta = 1/50$) & Clebsch ($\beta = 1/64$) \\
+\midrule
+$\alpha_\rho(\rho - 8\beta)$ & $+0.0000000012$ & $+0.0000000007$ & $+0.0000000009$ \\
+$K_2$-SOS ($10 \times 10$) & $+0.0000000000$ & $+0.0163819388$ & $+0.0370434743$ \\
+\texttt{shE}-SOS ($3 \times 3$) & $+0.0000000000$ & $+0.0000000068$ & $+0.0000000186$ \\
+$E_2$ Bipartition (lin, $15$) & $+0.2249296648$ & $+0.0225497822$ & $+0.1621219997$ \\
+$E_2$ Bipartition (SOS, $4\times 4$) & $+0.0000244935$ & $+0.0000195548$ & $+0.0000568552$ \\
+Non-Edge Vise $V_4$-SOS ($15 \times 15$) & $+0.0000000664$ & $+0.0000000057$ & $+0.0000000037$ \\
+Non-Edge Vise $V_6$-lin ($15$) & $+0.0000000100$ & $+0.0000000168$ & $+0.0000000222$ \\
+Vertex $K_1$-lin ($12$) & $+0.0000000084$ & $+0.0000000131$ & $+0.0000000183$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Layer 3: Lean 4.31.0 Formalization Audit}
+The Lean 4.31.0 + Mathlib project (modules \texttt{Basic}, \texttt{BlowupAndPipage}, and \texttt{HalfBounds} under \texttt{Erdos128/}) builds with zero errors, zero warnings, zero \texttt{sorry}, zero \texttt{admit}, and zero \texttt{native\_decide}. Running \texttt{lake env lean CheckAxioms.lean} confirms that all $16$ exported theorems depend exclusively on the standard Lean axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}), with \texttt{blowup\_triangle\_free} depending on no axioms at all; see Table~\ref{tab:lean}.
+
+\begin{table}[ht]
+\centering
+\caption{Lean 4.31.0 formalized theorems audited in \texttt{CheckAxioms.lean} (standard axioms only).}
+\label{tab:lean}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Module & Theorem Identifier & Formalized Mathematical Statement \\
+\midrule
+\texttt{Basic} & \texttt{uniform\_half\_bound} & $\rho(G) \le 8\beta \implies \text{HasSparseHalfBound } G\ \beta$ \\
+\texttt{BlowupAndPipage} & \texttt{blowup\_triangle\_free} & $\text{TriangleFree } G \implies \text{TriangleFree } G[m]$ \\
+\texttt{BlowupAndPipage} & \texttt{blowup\_edgeDensity\_eq} & $\rho(G[m]) = \rho(G)$ for all $m \ge 1$ \\
+\texttt{BlowupAndPipage} & \texttt{blowup\_hasSparseHalfBound\_iff} & $\beta(G[m]) \le \beta \iff \beta(G) \le \beta$ for all $m \ge 1$ \\
+\texttt{BlowupAndPipage} & \texttt{pipage\_rounding\_exists\_half\_subset} & $\exists S,\ |S|=\lfloor n/2\rfloor \wedge e(G[S]) \le Q(\mu)$ (even/odd) \\
+\texttt{BlowupAndPipage} & \texttt{exists\_sparse\_half\_subset} & $\beta(G) \le \beta \implies \exists S,\ |S|=\lfloor n/2\rfloor \wedge e(G[S]) \le \beta n^2$ \\
+\texttt{HalfBounds} & \texttt{partition\_two\_bounds\_le\_half} & $u \le 1/2 \implies 8(1-u)^2\beta \le r_D \wedge r_U + (1-2u)\rho$ \\
+\texttt{HalfBounds} & \texttt{vertex\_neighborhood\_bound} & $N(v)$ indep., $d_v \le 1/2 \implies 8(1-d_v)^2\beta \le (1-2d_v)\rho$ \\
+\texttt{HalfBounds} & \texttt{universal\_partition\_bound\_exact} & Case-free exact $|1-2u|$ bipartition bound \eqref{eq:up-exact} \\
+\texttt{HalfBounds} & \texttt{universal\_partition\_amgm\_bound} & Polynomial AM--GM form \eqref{eq:up-amgm} under $\rho \ge 8\beta$ \\
+\texttt{HalfBounds} & \texttt{disjoint\_indep\_seeded\_bounds} & Unified sharpened \eqref{eq:sharp-disj} \& Razborov/Vise \eqref{eq:raz-disj} \\
+\texttt{HalfBounds} & \texttt{ramanujan\_quartic\_abs\_bound} & Hermite-type quartic $|x|$ envelope on $[0,1]$ (Sec.~\ref{sec:open}) \\
+\texttt{HalfBounds} & \texttt{record\_beats\_razborov\_n7/n8} & $259/10000 < 27/1024$; gap $811/640000$ \\
+\texttt{HalfBounds} & \texttt{clebsch\_barrier\_broken} & $3/128 < 27/1024$ \\
+\texttt{HalfBounds} & \texttt{gap\_closure\_over\_19\_9\_percent} & $(27/1024 - 251/10000)/(27/1024 - 1/50) = 811/4075$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Limitations and Open Problems}\label{sec:open}
+
+While Theorem~\ref{thm:main} closes $19.90\%$ of the gap between Razborov's $27/1024$ and Erd\H{o}s's conjectured $1/50$, a gap of $0.0051$ remains. Furthermore, only the elementary finite-graph and algebraic bridges are currently verified inside the Lean 4 kernel, while the $107$-graph ($N=7$) and $410$-graph ($N=8$) flag-algebra checks rest on our two author-authored zero-float Python scripts and Theorem~\ref{thm:transfer}. Three concrete directions remain open:
+
+\begin{problem}[Higher-Order Push with Quartic Envelopes and $3$-Seeded Halves]
+At order $N \ge 9$, the quadratic AM--GM envelope of $|s|$ in \eqref{eq:up-amgm} can be replaced by the tighter Hermite-type quartic envelope $x \le \frac{t(1+2t)}{2(1+t)^2} + \frac{1+2t+3t^2}{2t(1+t)^2}x^2 - \frac{1}{2t(1+t)^2}x^4$ for $x \in [0, 1], t > 0$ (whose factored residual is $\frac{(x-t)^2(1-x)(x+1+2t)}{2t(1+t)^2} \ge 0$, formalized in \texttt{HalfBounds.lean}), alongside $3$-vertex neighborhood unions $U = N(x_1) \cup N(x_2) \cup N(x_3)$. How far below $0.0250$ can these push $\beta(G)$?
+\end{problem}
+
+\begin{problem}[Characterization of the $N=8$ Extremal Pseudo-Density]
+Does the dual-extremal primal solution near $\beta \approx 0.02507$ at $N=8$ correspond to a realizable triangle-free graphon, or is it a non-realizable pseudo-density eliminated at $N=9$?
+\end{problem}
+
+\begin{problem}[End-to-End Lean 4 Kernel Verification of the $N=7$ Certificate]
+Because $|\F_7| = 107$ and our $N=7$ certificate (\texttt{erdos128\_n7\_259\_10000.json}, $38.6\,\mathrm{KB}$, $353$ squares) already improves $27/1024$, can the entire $107$-graph check and Theorem~\ref{thm:transfer} be compiled end-to-end inside the Lean 4 kernel without \texttt{native\_decide}?
+\end{problem}
+
+\appendix
+\section{Complete Flag-Space Specification and Integer Normalization Identities}\label{app:norm}
+
+\subsection{Combinatorial Definition of All Rooted Multiplier Flag Spaces}
+Every rooted multiplier in \eqref{eq:L-cert} ranges over canonical unlabeled triangle-free flags on a fixed labeled root type $\tau$, ordered by lexicographic adjacency bitmask under the root-preserving canonicalization \texttt{canon\_flag} in \texttt{verify\_zero\_float.py}:
+\begin{itemize}[leftmargin=2em,itemsep=2pt]
+  \item \textbf{$K_2$-rooted $1$-vertex patterns ($v_{K_2,3}$, dim $3$):} A single unlabelled vertex $w$ attached to root edge $(x_1, x_2)$ has $3$ triangle-free attachment patterns $\mathrm{pat}(w) = A_{w x_1} + 2A_{w x_2} \in \{0, 1, 2\}$ (pattern $3$ is forbidden by triangle-freeness).
+  \item \textbf{$E_2$-rooted $1$-vertex patterns ($v_{E_2,3}$, dim $4$):} A single unlabelled vertex $w$ attached to root non-edge $(x_1, x_2)$ has $4$ patterns $\mathrm{pat}(w) = A_{w x_1} + 2A_{w x_2} \in \{0, 1, 2, 3\}$.
+  \item \textbf{$K_2$-rooted $2$-vertex flags ($v_{K_2,4}$, dim $10$):} Unordered pairs $\{w_1, w_2\}$ with patterns $(p_1, p_2) \in \{0, 1, 2\}^2$ and edge indicator $e_{12} \in \{0, 1\}$ avoiding triangles ($e_{12}=1$ is forbidden when $p_1 = p_2 \in \{1, 2\}$): $6$ non-edge pairs plus $4$ edge pairs ($\{0,0\}, \{0,1\}, \{0,2\}, \{1,2\}$), giving $10$ flags.
+  \item \textbf{$E_2$-rooted $2$-vertex flags ($v_{E_2,4}$, dim $15$):} Unordered pairs $\{w_1, w_2\}$ with patterns $(p_1, p_2) \in \{0, 1, 2, 3\}^2$ and $e_{12} \in \{0, 1\}$ avoiding triangles ($e_{12}=1$ requires $(p_1 \mathbin{\&} p_2) = 0$): $10$ non-edge pairs plus $5$ edge pairs ($\{0,0\}, \{0,1\}, \{0,2\}, \{0,3\}, \{1,2\}$), giving $15$ flags.
+  \item \textbf{$K_1$-rooted $3$-vertex flags ($v_{K_1,4}$, dim $12$):} All $12$ unlabeled triangle-free $4$-vertex graphs with $1$ distinguished root vertex $v$ (obtained by placing $0, 1, 2$, or $3$ edges between $v$ and a triangle-free $3$-vertex graph without creating a triangle).
+  \item \textbf{Analogous $N=7$ spaces:} $34$ size-$5$ $K_2$-flags (linear), $3$ size-$3$ $K_2$-patterns ($3 \times 3$ $K_2$-SOS and $3$ linear \texttt{shE} multipliers), $3$ symmetric $E_2$-patterns $A_{w x_1} + A_{w x_2} \in \{0, 1, 2\}$ (for the $14$ linear $E_2$ bipartition terms), and $5$ size-$3$ $K_1$-flags (linear).
+\end{itemize}
+
+\subsection{Explicit \texorpdfstring{$N=7$}{N=7} Functional and \texorpdfstring{$7! = 5040$}{7! = 5040} Multiplicity Identities}
+At order $N = 7$ ($\beta_0 = 259/10000$, $|\F_7| = 107$), the functional $\mathcal{L}_{\beta_0}^{(7)}$ uses nonnegative $\alpha_\rho \ge 0$, $18$ PSD SOS blocks $Q_\tau \succeq 0$ ($t \in \{1, 3, 5\}$), linear vectors $y_{K_2} \in \R_{\ge 0}^{34}$, $y_{\mathrm{shE}} \in \R_{\ge 0}^{3}$, $y_{\lambda,\kappa} \in \R_{\ge 0}^{3}$ ($(\lambda,\kappa) \in \mathcal{P}_{N=7}$), $y_{K_1} \in \R_{\ge 0}^{5}$, and a $3\times 3$ PSD block $R_{K_2}^{(7)} \succeq 0$:
+\begin{align}\label{eq:L-cert-7}
+  \mathcal{L}_{\beta_0}^{(7)}
+  \;:=\;& \alpha_\rho(\rho - 8\beta_0)
+    + \sum_{\tau : |\tau| \in \{1,3,5\}} \unlab{v_\tau^\top Q_\tau v_\tau}{\tau}
+    + \unlab{\bigl(y_{K_2}^\top v_{K_2,5} + v_{K_2,3}^\top R_{K_2}^{(7)} v_{K_2,3}\bigr)\bigl(\tfrac{1}{4}(\rho - e_{A_1,A_2}) - 2\beta_0\bigr)}{K_2} \nonumber\\
+  & + \unlab{y_{\mathrm{shE}}^\top v_{K_2,3}\bigl((\tfrac{1}{2}-a_1)(\tfrac{1}{2}-a_2)(\rho - e_{A_1,A_2}) - 2d^2\beta_0\bigr)}{K_2} \nonumber\\
+  & + \sum_{(\lambda,\kappa) \in \mathcal{P}_{N=7}} \unlab{y_{\lambda,\kappa}^\top v_{E_2,3}^{\mathrm{sym}}\,\Delta_{\mathrm{UP}}(\lambda, \kappa; \beta_0)}{E_2}
+    + \unlab{y_{K_1}^\top v_{K_1,3}\bigl((1 - 2d_v)\rho - 8(1 - d_v)^2\beta_0\bigr)}{K_1}.
+\end{align}
+Its nonnegativity on $W_G$ follows by the exact same conditional-independence argument as Theorem~\ref{thm:transfer} applied to $\vec{v} \sim \mathrm{Unif}(V^7)$ (partitioning $[7]$ into root edge $(x_1, x_2)$, pair $(y_1, y_2)$, and remaining $3$ vertices for $K_2/E_2$; or root $v$, pair $\{w_1, w_2\}$, pair $(y_1, y_2)$, and pair $\{z_1, z_2\}$ for $K_1$). At scale $7! = 5040$:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+  \item \emph{Edge density:} $p_{K_2}(H) = \frac{1}{42}\sum_{x_1 \ne x_2} A_{x_1 x_2}$.
+  \item \emph{SOS blocks ($t \in \{1, 3, 5\}$, $m = (7-t)/2$):} Each ordered $t$-tuple $\vec{x}$ and ordered $(m, m)$-split $(A, B)$ carries multiplicity $(m!)^2$ (respectively $36, 4, 1$; note $7 \cdot \binom{6}{3} \cdot 36 = 5040$, $210 \cdot \binom{4}{2} \cdot 4 = 5040$, $2520 \cdot 2 \cdot 1 = 5040$).
+  \item \emph{Rooted $K_2$ and $E_2$ ($42$ ordered pairs $(x_1, x_2) \times 20$ ordered pairs $(y_1, y_2) = 840$; $3! = 6$ permutations of remaining $3$ vertices, $840 \times 6 = 5040$):} On $x_1 \sim x_2$, $y_{K_2}[f_5]$ contributes $6(\frac{1}{4}\mathbf{1}_{\mathrm{good}} - 2\beta_0)$, $R_{K_2}^{(7)}[\mathrm{pat}(w_1), \mathrm{pat}(w_2)]$ sums over $6$ ordered pairs $(w_1, w_2)$ times $(\frac{1}{4}\mathbf{1}_{\mathrm{good}} - 2\beta_0)$, and each choice of $w$ ($3$ choices, $2$ orders of $(z_1, z_2)$) contributes $y_{\mathrm{shE}}[\mathrm{pat}(w)]\bigl(\mathbf{1}_{\mathrm{good}}\cdot[(\tfrac{1}{2}-\mathbf{1}_{z_1\in A_1})(\tfrac{1}{2}-\mathbf{1}_{z_2\in A_2}) + (z_1 \leftrightarrow z_2)] - 4\beta_0 \mathbf{1}_{z_1,z_2 \in B}\bigr)$. On $x_1 \not\sim x_2$, each of the $3$ choices of $w$ ($2$ orders of $(z_1, z_2)$) contributes $2 c_1[\mathrm{sp}(w)] + 2s_1 s_2 c_{s^2}[\mathrm{sp}(w)]$ plus the exact edge terms below.
+  \item \emph{Vertex $K_1$ ($7$ roots $v \times 15$ unordered pairs $\{w_1, w_2\}$ with $2$ orders $\times 12$ ordered pairs $(y_1, y_2) \times 2$ orders of $\{z_1, z_2\} = 5040$):} Each $(v, \{w_1, w_2\}, y_1, y_2)$ contributes $y_{K_1}[f(v; w_1, w_2)]\bigl(2[(1-2A_{vz_1})+(1-2A_{vz_2})]A_{y_1 y_2} - 32\beta_0(1-A_{vz_1})(1-A_{vz_2})\bigr)$.
+\end{itemize}
+
+\subsection{Explicit Pre-Combined \texorpdfstring{$E_2$}{E2}-Bipartition Coefficients}
+Expanding $\Delta_{\mathrm{UP}}(\lambda, \kappa; \beta_0)$ from \eqref{eq:up-amgm} into the six basis observables $(1, s^2, r_U + r_D, \rho, \rho s^2, s(r_D - r_U))$ gives, for every fixed flag index $f$ (or pattern pair $(p_1, p_2)$ with weight $q_{\lambda,\kappa} = D^{-2} R_{\lambda,\kappa}[p_1, p_2]$), the exact rational pre-combined coefficients:
+\begin{align*}
+  c_{r_{UD}} &\;=\; \sum_{(\lambda,\kappa)} \frac{w_{\lambda,\kappa}}{2}, &
+  c_{sr} &\;=\; \sum_{(\lambda,\kappa)} \kappa\, w_{\lambda,\kappa}, &
+  c_{\rho} &\;=\; \sum_{(\lambda,\kappa)} \frac{\lambda}{4}\, w_{\lambda,\kappa}, \\
+  c_{\rho s^2} &\;=\; \sum_{(\lambda,\kappa)} \Bigl(\frac{1}{4\lambda} - \kappa\Bigr) w_{\lambda,\kappa}, &
+  c_{1} &\;=\; \sum_{(\lambda,\kappa)} (-2\beta_0 - 2\beta_0\lambda)\, w_{\lambda,\kappa}, &
+  c_{s^2} &\;=\; \sum_{(\lambda,\kappa)} \Bigl(-2\beta_0 - \frac{2\beta_0}{\lambda}\Bigr) w_{\lambda,\kappa},
+\end{align*}
+where $w_{\lambda,\kappa}$ denotes $y_{\lambda,\kappa}[f]$ (linear) or $D^{-2} R_{\lambda,\kappa}[p_1, p_2]$ (SOS). Multiplying all six arrays by their exact integer least common multiple $L_{\mathrm{ne}}$ executes the entire $E_2$ inner loop in pure arbitrary-precision \texttt{int}.
+
+\subsection{Exact Integer Multiplicity Identities at Order \texorpdfstring{$N=8$ ($8! = 40320$)}{N=8 (8! = 40320)}}
+For any $H \in \F_8$, the exact unlabelled evaluation $\mathcal{L}_{\beta_0}(H)$ averages the corresponding vertex-role indicator over all $8! = 40320$ bijections $\pi : [8] \to V(H)$. Every loop in \texttt{verify\_zero\_float.py} matches the exact integer permutation multiplicity:
+\begin{enumerate}[leftmargin=2em,itemsep=3pt]
+  \item \textbf{Edge density $\alpha_\rho(\rho - 8\beta_0)$:} Over all $8 \times 7 = 56$ ordered distinct pairs $(x_1, x_2)$, $p_{K_2}(H) = \frac{1}{56}\sum_{x_1 \ne x_2} A_{x_1 x_2}$.
+  \item \textbf{Standard SOS blocks $\unlab{v_\tau^\top Q_\tau v_\tau}{\tau}$ ($t \in \{0, 2, 4, 6\}$, $\ell = (8+t)/2$, $m = \ell - t$):}
+  Each ordered $t$-tuple $\vec{x}$ matching type $\tau$ and each ordered partition $(A, B)$ of $V(H)\setminus \vec{x}$ into two $m$-subsets accounts for $(m!)^2$ permutations of $[8]$:
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item $t = 0, m = 4$: $\binom{8}{4} = 70$ \emph{ordered} splits $(A, B)$ with multiplicity $(4!)^2 = 576$ ($70 \times 576 = 40320$).
+    \item $t = 2, m = 3$: $56$ ordered pairs $\times 20$ ordered splits $= 1120$, multiplicity $(3!)^2 = 36$ ($1120 \times 36 = 40320$).
+    \item $t = 4, m = 2$: $1680$ ordered $4$-tuples $\times 6$ ordered splits $= 10080$, multiplicity $(2!)^2 = 4$ ($10080 \times 4 = 40320$).
+    \item $t = 6, m = 1$: $20160$ ordered $6$-tuples $\times 2$ orders of $\{z_1, z_2\} = 40320$, multiplicity $1$ (since $Q_\tau$ is symmetric, summing $2 Q_\tau[f(z_1), f(z_2)]$ once per unordered $\{z_1, z_2\}$ matches both orders).
+  \end{itemize}
+  \item \textbf{Rooted $K_2$ and $E_2$ terms ($56$ ordered pairs $(x_1, x_2)$, $30$ ordered pairs $(y_1, y_2)$, $6$ ordered splits of the remaining $4$ vertices into $\{w_1, w_2\} \sqcup \{z_1, z_2\}$):}
+  Each iteration represents $2! \times 2! = 4$ permutations ($56 \times 30 \times 6 \times 4 = 40320$):
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item \emph{$K_2$-SOS ($10 \times 10$, conditioned on $\mathbf{1}_{x_1 \sim x_2}$) and $V_4$-SOS ($15 \times 15$, conditioned on $\mathbf{1}_{x_1 \not\sim x_2}$):} Letting $f_A = \mathrm{flag}(x_1, x_2; w_1, w_2)$ and $f_B = \mathrm{flag}(x_1, x_2; z_1, z_2)$, each pair carries multiplicity $4$, contributing
+    \[
+      4\,R[f_A, f_B]\bigl(\tfrac{1}{4}\mathbf{1}_{\mathrm{good}}(y_1, y_2) - 2\beta_0\bigr),
+    \]
+    where $\mathbf{1}_{\mathrm{good}}(y_1, y_2)$ equals $A_{y_1 y_2}\mathbf{1}_{\neg\mathrm{cross}(A_1,A_2)}$ on $K_2$ and $A_{y_1 y_2}\mathbf{1}_{\neg(y_1, y_2 \in U)}$ on $E_2$ (identical to excluding edges between $A_1$ and $A_2$ because $A_1, A_2$ are independent in a triangle-free graph).
+    \item \emph{\texttt{shE}-SOS ($3 \times 3$, conditioned on $\mathbf{1}_{x_1 \sim x_2}$):} $R_{\mathrm{shE}}[\mathrm{pat}(w_1), \mathrm{pat}(w_2)]$ is symmetric in $(w_1, w_2)$ ($2$ orders); summing over the $2$ orders of $(z_1, z_2)$ contributes
+    \[
+      R_{\mathrm{shE}}[\mathrm{pat}(w_1), \mathrm{pat}(w_2)]\Bigl(\tfrac{1}{2}\mathbf{1}_{\mathrm{good}}(y_1, y_2)\bigl[(1 - 2\mathbf{1}_{z_1 \in A_1})(1 - 2\mathbf{1}_{z_2 \in A_2}) + (z_1 \leftrightarrow z_2)\bigr] - 8\beta_0\,\mathbf{1}_{z_1, z_2 \in B}\Bigr).
+    \]
+    \item \emph{$V_6$-lin ($15$, conditioned on $\mathbf{1}_{x_1 \not\sim x_2}$):} Identical to \texttt{shE}-SOS with $y_{V_6}[f_A]$ replacing $R_{\mathrm{shE}}$ and $A_1 = N(x_1)$, $A_2 = N(x_2)\setminus N(x_1)$, $B = V \setminus U$.
+    \item \emph{$E_2$ Bipartition (linear $15$ and SOS $4 \times 4$, conditioned on $\mathbf{1}_{x_1 \not\sim x_2}$):} Writing $s_i = 1 - 2\mathbf{1}_{z_i \in U} \in \{-1, +1\}$ and $u'_i = \mathbf{1}_{y_i \in U}$, the $4$ permutations of $(w_1, w_2)$ and $(z_1, z_2)$ contribute $4 c_1 + 4s_1 s_2 c_{s^2} + A_{y_1 y_2}(4 c_\rho + 4 s_1 s_2 c_{\rho s^2}) + A_{y_1 y_2}\mathbf{1}_{u'_1 = u'_2}(4 c_{r_{UD}} + 2(1 - 2u'_1)(s_1 + s_2) c_{sr})$ using the pre-combined arrays above.
+  \end{itemize}
+  \item \textbf{Vertex $K_1$ linear terms ($8$ roots $v$, $\binom{7}{3} = 35$ triples $\{w_0, w_1, w_2\}$ with $3! = 6$ orders, $12$ ordered pairs $(y_1, y_2)$, $2$ orders of $\{z_1, z_2\}$; $8 \times 35 \times 6 \times 12 \times 2 = 40320$):}
+  Each $(v, \{w_0, w_1, w_2\}, y_1, y_2)$ contributes
+  \[
+    y_{K_1}[f(v; w_0, w_1, w_2)]\Bigl(6\bigl[(1 - 2A_{v z_1}) + (1 - 2A_{v z_2})\bigr]A_{y_1 y_2} - 48\beta_0 \cdot 2(1 - A_{v z_1})(1 - A_{v z_2})\Bigr).
+  \]
+\end{enumerate}
+
+\begin{thebibliography}{99}
+
+\bibitem{Bloom128}
+T.~F. Bloom, \emph{Erd\H{o}s Problems: Problem \#128}, \url{https://www.erdosproblems.com/128} (accessed December 2026).
+
+\bibitem{Erd76}
+P.~Erd\H{o}s, \emph{Problems and results in graph theory and combinatorial analysis}, in Proc.\ Fifth British Combinatorial Conference (1975), Congressus Numerantium \textbf{15} (1976), 169--192.
+
+\bibitem{Erd84}
+P.~Erd\H{o}s, \emph{On some problems in graph theory, combinatorial analysis and combinatorial number theory}, in Graph Theory and Combinatorics (Cambridge, 1983), Academic Press, 1984, pp.~1--17.
+
+\bibitem{Erd97}
+P.~Erd\H{o}s, \emph{Some old and new problems in various branches of combinatorics}, Discrete Mathematics \textbf{165/166} (1997), 227--231.
+
+\bibitem{EFRS94}
+P.~Erd\H{o}s, R.~Faudree, C.~Rousseau, and R.~H. Schelp, \emph{A local density condition for triangles}, Discrete Mathematics \textbf{127} (1994), 153--161.
+
+\bibitem{KS06}
+P.~Keevash and B.~Sudakov, \emph{Sparse halves in triangle-free graphs}, Journal of Combinatorial Theory, Series B \textbf{96} (2006), 614--620.
+
+\bibitem{Kri95}
+M.~Krivelevich, \emph{On the edge distribution of triangle-free graphs}, Journal of Combinatorial Theory, Series B \textbf{63} (1995), 245--260.
+
+\bibitem{NY15}
+S.~Norin and L.~Yepremyan, \emph{Sparse halves in dense triangle-free graphs}, Journal of Combinatorial Theory, Series B \textbf{115} (2015), 1--25.
+
+\bibitem{Raz07}
+A.~A. Razborov, \emph{Flag algebras}, Journal of Symbolic Logic \textbf{72}(4) (2007), 1239--1282.
+
+\bibitem{Raz22}
+A.~A. Razborov, \emph{More about sparse halves in triangle-free graphs}, Sbornik: Mathematics \textbf{213}(1) (2022), 109--128 (translated from Mat.\ Sb.\ \textbf{213}(1):119--140; \texttt{arXiv:2104.09406v2}).
+
+\bibitem{RW98}
+R.~C. Read and R.~J. Wilson, \emph{An Atlas of Graphs}, Oxford University Press, 1998.
+
+\end{thebibliography}
+
+\end{document}
