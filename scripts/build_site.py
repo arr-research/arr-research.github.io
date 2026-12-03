@@ -36,7 +36,7 @@ from arrlib import (
     validate_external_dois,
     validate_record_timestamps,
 )
-from ratinglib import apply_display_tier_gates
+from ratinglib import POLICY as RATING_POLICY, apply_display_tier_gates
 from assessmentlib import (
     CRITERIA,
     aggregate_assessments,
@@ -1184,7 +1184,7 @@ SHOW_HOME_FEATURED_SPOTLIGHT = False
 def featured_ranked_papers(papers: list, assessments: list[dict] | None, min_score: float = FEATURED_MIN_SCORE, *, homepage: bool = False) -> list[tuple[object, dict]]:
     """Return original, non-withdrawn papers ranked by capability-weighted assessment score.
 
-    Under AIRR-RATING-1.1, unverified single-provider scores capped at 8* (`tier_capped`)
+    Under AIRR-RATING-1.3, uncorroborated high-star scores capped at 6* (`tier_capped`)
     are excluded from the homepage hero spotlight and ranked below verified cross-provider
     papers so uncalibrated single-provider inflation cannot hijack the front page.
     """
@@ -2230,7 +2230,15 @@ def build_assessments(papers: list, assessments: list[dict], highlights: list[di
         aggregate = paper_rating(paper, assessments)
         if aggregate is not None:
             ranked.append((paper, aggregate))
-    ranked.sort(key=lambda item: (-item[1]["score"], -item[1]["count"], item[0].metadata["title"].casefold()))
+    ranked.sort(
+        key=lambda item: (
+            -item[1]["stars"],
+            1 if item[1].get("tier_capped") else 0,
+            -item[1]["score"],
+            -item[1]["count"],
+            item[0].metadata["title"].casefold(),
+        )
+    )
     rows = []
     for rank, (paper, aggregate) in enumerate(ranked, start=1):
         authors = author_links(paper.metadata, author_lookup, base)
@@ -2298,8 +2306,8 @@ def build_assessments(papers: list, assessments: list[dict], highlights: list[di
   <div class="assessment-index-meta"><span>{len(ranked)} rated current versions</span><span>{sum(1 for paper in papers if paper_rating(paper, assessments) is None)} not yet rated</span><span>{len(assessments)} preserved reports</span><span>{highlight_count} signed highlights</span></div>
   <div class="assessment-rank-head"><span>Rank</span><span>Paper</span><span>Weighted score · evidence</span></div>
   <ol class="assessment-ranking">{''.join(rows)}</ol><p><a href="#coverage">See every paper and its assessment status</a></p>
-  <section class="scale-panel" id="scale"><header class="scale-panel-header"><div><span>High-ceiling research scale</span><h2>Five is very good, not a failing grade.</h2></div><div class="scale-legend" aria-label="Scale bands">{legend_html}</div></header><p>The 0.00–10.00 Millennium scale is not a school percentage or a probability of correctness. Three stars is the acceptable publication floor. Ten is the top comparison anchor and cannot be established by a model alone.</p><div class="table-scroll"><table class="scale-table"><thead><tr><th>Stars</th><th>Score range</th><th>Display</th><th>Tier</th><th>Meaning &amp; anchor</th></tr></thead><tbody>{scale_rows}</tbody></table></div></section>
-  <section class="criteria-panel" id="rating-method"><h2>How the score is calculated</h2><p><strong>Provisional method, AIRR-RATING-1.0.</strong> For a matching mathematical benchmark configuration, weight = 1 + 2 × max(0, accuracy − standard error). The score is the weighted mean of the original 0–10 scores. Weights stay between 1 and 3. Unknown model or effort receives weight 1 without an invented benchmark result. The raw report scores never change.</p><p>The pinned <a href="{base}/registry/benchmarks/epoch-frontiermath-tier4-v2-20260912.json">Epoch AI Tier 4 v2 snapshot, 12 September 2026</a> supplies mathematical-capability evidence; it does not measure reviewer honesty, novelty judgment or the probability that a paper is correct. The subtraction of one standard error and the weight cap are AIRR policy choices, not empirically calibrated reviewer reliability.</p><p>Evidence is described as Limited or Broader model support, with reasons on each paper. Models alone do not establish high confidence. Agreement, provider diversity, documented fresh blinded contexts and exact benchmark matches are recorded separately. Scores never overrule an unresolved material objection or sign an acceptance.</p></section>
+  <section class="scale-panel" id="scale"><header class="scale-panel-header"><div><span>High-ceiling research scale</span><h2>Five is very good, not a failing grade.</h2></div><div class="scale-legend" aria-label="Scale bands">{legend_html}</div></header><p>The 0.00–10.00 Millennium scale is not a school percentage or a probability of correctness. Three stars is the acceptable publication floor. Under <strong>{esc(RATING_POLICY)}</strong>, extraordinary tiers (<strong>7★–10★</strong>) require independent cross-provider frontier corroboration, strict minimum-score floors, tight inter-model agreement, coherent core criteria (&ge;4★ on correctness, significance and novelty), and zero unresolved objections; uncorroborated high scores are capped to 6★ and ranked below corroborated higher tiers. Ten is the top comparison anchor and cannot be established by a model alone.</p><div class="table-scroll"><table class="scale-table"><thead><tr><th>Stars</th><th>Score range</th><th>Display</th><th>Tier</th><th>Meaning &amp; anchor</th></tr></thead><tbody>{scale_rows}</tbody></table></div></section>
+  <section class="criteria-panel" id="rating-method"><h2>How the score is calculated</h2><p><strong>Provisional method, {esc(RATING_POLICY)}.</strong> For a matching mathematical benchmark configuration, base weight = 1 + 2 × max(0, accuracy − standard error) (between 1 and 3); unknown frontier configurations receive weight 1, and lightweight tiers (<code>carbon</code>, <code>flash-lite</code>, <code>haiku</code>, <code>nano</code>, <code>mini</code>, <code>instant</code>) receive base weight 0.25. To discard uncorroborated sky-high inflation without altering any raw report: (1) lightweight models are excluded (<code>w = 0</code>) once &ge;2 frontier models exist or when a lightweight score exceeds a lone frontier model by &gt;2.00 points; (2) internally incoherent high scores (&ge;7.50 with core criterion &le;3★ or non-accept) are down-weighted (&times;0.25) or excluded when peer reports exist; (3) for <em>n</em> &ge; 3 active models, upward outliers &gt;2.50 above the active median are excluded (<code>w = 0</code>) and high scores (&ge;6.50) at +1.50 to +2.50 above the median are quadratically damped by 1 / (1 + ((spread − 1.50)/0.50)&sup2;); (4) for <em>n</em> = 2 active models, an uncorroborated high score (&ge;6.50) exceeding a frontier peer by &ge;3.00 is discarded (<code>w = 0</code>), linearly damped over (2.00, 3.00), or damped against a lightweight peer above 2.50; and (5) display tiers 7★–10★ enforce cross-provider frontier corroboration floors (7★: min &ge;6.00, spread &le;2.00; 8★: min &ge;7.00, spread &le;1.50; 9★: min &ge;8.00, spread &le;1.50; 10★: &ge;3 frontier models, min &ge;9.00, spread &le;1.00). Raw report scores never change.</p><p>The pinned <a href="{base}/registry/benchmarks/epoch-frontiermath-tier4-v2-20260912.json">Epoch AI Tier 4 v2 snapshot, 12 September 2026</a> supplies mathematical-capability evidence; it does not measure reviewer honesty, novelty judgment or the probability that a paper is correct. The subtraction of one standard error, outlier rejection thresholds and corroboration floors are AIRR policy choices, not empirically calibrated reviewer reliability.</p><p>Evidence is described as Limited or Broader model support, with reasons on each paper. Models alone do not establish high confidence. Agreement, provider diversity, documented fresh blinded contexts and exact benchmark matches are recorded separately. Scores never overrule an unresolved material objection or sign an acceptance.</p></section>
   <section class="criteria-panel"><h2>Criterion profile</h2><p>Each report also supplies one to five stars, with a written basis, for correctness confidence, rigor, novelty, significance and reproducibility. These diagnostic ratings are shown separately and are not silently averaged into the headline score.</p><p>Prior manuscript participation does not exclude a report or reduce its numerical weight. AIRR includes one latest report per evidenced model, preserves every earlier report, and shows count, range, participation and review-context evidence. A new blinded thread is distinct from statistical independence. Missing reports receive no stars.</p><p><a href="{base}/registry/model-assessments.json">Download the versioned machine-readable assessment registry</a> · <a href="{base}/schema/model-assessment.schema.json">JSON Schema</a></p></section>{coverage}
 </section>"""
     canonical = f"{canonical_url}/assessments/" if canonical_url else ""
@@ -2972,7 +2980,7 @@ def main() -> int:
     shutil.copy2(ROOT / "registry" / "preserved-model-reviews.json", OUTPUT_DIR / "registry" / "preserved-model-reviews.json")
     shutil.copy2(ROOT / "registry" / "editorial-highlights.json", OUTPUT_DIR / "registry" / "editorial-highlights.json")
     shutil.copytree(ROOT / "registry" / "benchmarks", OUTPUT_DIR / "registry" / "benchmarks")
-    rating_snapshot = {"policy": "AIRR-RATING-1.0", "papers": [{"paper_id":p.id, "version_id":p.metadata["version_id"], "sha256":assessment_artifact_sha256(p), "editorial_status":p.metadata["status"], "rating":paper_rating(p,assessments)} for p in papers]}
+    rating_snapshot = {"policy": RATING_POLICY, "papers": [{"paper_id":p.id, "version_id":p.metadata["version_id"], "sha256":assessment_artifact_sha256(p), "editorial_status":p.metadata["status"], "rating":paper_rating(p,assessments)} for p in papers]}
     write(OUTPUT_DIR / "registry" / "rating-snapshot.json", json.dumps(rating_snapshot,ensure_ascii=False,indent=2)+"\n")
 
     local_pdfs: set[tuple[str, str]] = set()

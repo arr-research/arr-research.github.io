@@ -280,4 +280,62 @@ class RatingTests(unittest.TestCase):
         self.assertTrue(is_lightweight_model("gpt-5-mini"))
         self.assertTrue(is_lightweight_model("carbon"))
 
+    def test_airr_rating_1_3_anti_inflation_and_corroboration_gates(self):
+        from assessmentlib import aggregate_assessments
+        from ratinglib import POLICY, apply_display_tier_gates
+        self.assertEqual(POLICY, "AIRR-RATING-1.3")
+        # 1. Lightweight model scoring > 2.0 above a lone frontier model is excluded (w=0.0)
+        c_hi = self.fixture.response(score=9.6)
+        c_hi["provider"], c_hi["model_id"] = "Google", "carbon"
+        opus_lo = self.fixture.response(score=3.4)
+        opus_lo["provider"], opus_lo["model_id"] = "Anthropic", "claude-opus-5-5"
+        r1 = aggregate_ratings([c_hi, opus_lo])
+        self.assertAlmostEqual(r1["score"], 3.4)
+        self.assertAlmostEqual(next(w["weight"] for w in r1["weights"] if w["model"] == ("Google", "carbon")), 0.0)
+        # 2. Pairwise n=2 frontier contradiction: uncorroborated >=6.5 with gap >=3.0 is discarded
+        h_hi = self.fixture.response(score=8.4)
+        h_hi["provider"], h_hi["model_id"] = "Google", "hydrogen"
+        r2 = aggregate_ratings([h_hi, opus_lo])
+        self.assertAlmostEqual(r2["score"], 3.4)
+        self.assertAlmostEqual(next(w["weight"] for w in r2["weights"] if w["model"] == ("Google", "hydrogen")), 0.0)
+        # 3. Pairwise n=2 moderate gap (2.0 < gap < 3.0) with high score >=6.5 is linearly damped
+        h_mid = self.fixture.response(score=7.5)
+        h_mid["provider"], h_mid["model_id"] = "Google", "hydrogen"
+        opus_mid = self.fixture.response(score=5.0)
+        opus_mid["provider"], opus_mid["model_id"] = "Anthropic", "claude-opus-5-5"
+        r3 = aggregate_ratings([h_mid, opus_mid])
+        h_w3 = next(w["weight"] for w in r3["weights"] if w["model"] == ("Google", "hydrogen"))
+        self.assertAlmostEqual(h_w3, 0.5)
+        self.assertAlmostEqual(r3["score"], (5.0 * 1.0 + 7.5 * 0.5) / 1.5)
+        # 4. Internal criterion-coherence guard: >=7.5 with core criterion <=3 is down-weighted
+        h_incoh = self.fixture.response(score=8.2)
+        h_incoh["provider"], h_incoh["model_id"] = "Google", "hydrogen"
+        h_incoh["criteria"]["significance"]["stars"] = 3
+        he_coh = self.fixture.response(score=6.8)
+        he_coh["provider"], he_coh["model_id"] = "Google", "helium"
+        r4 = aggregate_ratings([h_incoh, he_coh])
+        h_w4 = next(w["weight"] for w in r4["weights"] if w["model"] == ("Google", "hydrogen"))
+        self.assertAlmostEqual(h_w4, 0.25)
+        # 5. Single-provider 8* and 7* are capped to 6* (Unverified high score)
+        he8 = self.fixture.response(score=8.2)
+        he8["provider"], he8["model_id"] = "Google", "helium"
+        hy8 = self.fixture.response(score=8.3)
+        hy8["provider"], hy8["model_id"] = "Google", "hydrogen"
+        sp8 = apply_display_tier_gates(aggregate_assessments([he8, hy8]))
+        self.assertTrue(sp8["tier_capped"])
+        self.assertEqual(sp8["stars"], 6)
+        self.assertIn("single-provider", sp8["tier"])
+        # 6. Cross-provider corroborated 7* and 8* pass the gates cleanly
+        op8 = self.fixture.response(score=7.9)
+        op8["provider"], op8["model_id"] = "Anthropic", "claude-opus-5-5"
+        cp8 = apply_display_tier_gates(aggregate_assessments([he8, op8]))
+        self.assertFalse(cp8["tier_capped"])
+        self.assertEqual(cp8["stars"], 8)
+        # 7. Cross-provider 8* fails if criteria are incoherent (correctness <= 3)
+        op8_bad = copy.deepcopy(op8)
+        op8_bad["criteria"]["correctness_confidence"]["stars"] = 3
+        cp8_bad = apply_display_tier_gates(aggregate_assessments([he8, op8_bad]))
+        self.assertTrue(cp8_bad["tier_capped"])
+        self.assertEqual(cp8_bad["stars"], 6)
+
 if __name__=="__main__":unittest.main()

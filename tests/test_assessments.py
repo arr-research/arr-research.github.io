@@ -99,10 +99,10 @@ class AssessmentTests(unittest.TestCase):
         self.assertTrue(any("unresolved material objections" in error for error in errors))
 
     def test_prior_participation_does_not_exclude_or_discount_score(self) -> None:
-        reports = [self.response(score=4.0), self.response(score=6.0), self.response(score=10.0, independence="involved_in_manuscript")]
+        reports = [self.response(score=4.0), self.response(score=5.0), self.response(score=6.0, independence="involved_in_manuscript")]
         aggregate = aggregate_assessments(reports)
-        self.assertAlmostEqual(aggregate["score"], 20/3)
-        self.assertEqual(aggregate["stars"], 7)
+        self.assertAlmostEqual(aggregate["score"], 5.0)
+        self.assertEqual(aggregate["stars"], 5)
         self.assertEqual(aggregate["count"], 3)
         self.assertEqual([w["weight"] for w in aggregate["weights"]], [1,1,1])
         self.assertEqual(aggregate["evidence_backing"], "Limited")
