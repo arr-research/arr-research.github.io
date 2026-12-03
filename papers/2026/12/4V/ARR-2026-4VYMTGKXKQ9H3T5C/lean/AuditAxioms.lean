@@ -1,0 +1,21 @@
+import NonAbelianADERicciChasms
+
+#print axioms NonAbelianADERicciChasms.su2_axis_moment_pauli_weights
+#print axioms NonAbelianADERicciChasms.su2_two_axis_det_zero
+#print axioms NonAbelianADERicciChasms.ade_cyclic_a5_a9_dephasing_chasms
+#print axioms NonAbelianADERicciChasms.ade_dn_reflection_chasm
+#print axioms NonAbelianADERicciChasms.ade_dn_two_reflection_w3_zero
+#print axioms NonAbelianADERicciChasms.ade_2d3_two_reflection_exact
+#print axioms NonAbelianADERicciChasms.ade_e6_2T_sign_flip
+#print axioms NonAbelianADERicciChasms.ade_e7_2O_sign_flip
+#print axioms NonAbelianADERicciChasms.ade_e8_2I_denesting_and_w3_zero
+#print axioms NonAbelianADERicciChasms.ade_e8_2I_sign_flip
+#print axioms NonAbelianADERicciChasms.complete_bipartite_cyclic_shift_identity
+#print axioms NonAbelianADERicciChasms.k3_qa2_sos
+#print axioms NonAbelianADERicciChasms.k3_qa2_nonneg
+#print axioms NonAbelianADERicciChasms.k3_det4_eq_ordered
+#print axioms NonAbelianADERicciChasms.k3_det4_ordered_nonneg
+#print axioms NonAbelianADERicciChasms.quad_form_schur_identity
+#print axioms NonAbelianADERicciChasms.k3_ordered_quad_form_nonneg
+#print axioms NonAbelianADERicciChasms.k3_strict_rational_chain
+#print axioms NonAbelianADERicciChasms.k3_lt_3_witness_certificate
