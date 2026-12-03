@@ -1,0 +1,471 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  pdftitle={Universal Integral Smith Normal Forms of Signed-Graph Laplacians: Double-Cover Odd-Part Splitting, Complete Clique- and Biclique-Frustrated Laws, and Exact Antiperiodic Chebyshev Prism Classifications},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Signed-Graph Laplacians:\\
+Double-Cover Odd-Part Splitting, Complete Clique- and Biclique-Frustrated Laws, and Exact Antiperiodic Chebyshev Prism Classifications}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a unified integral Smith normal form (SNF) theory for signed-graph Laplacians $L_\sigma(G) = \Delta(G) - A_\sigma(G)$ across general structural operators and three canonical infinite families that are neither balanced nor antibalanced. First, we prove four universal structural laws (Theorem~\ref{thm:universal}): switching invariance across $H^1(G; \mathbb{F}_2)$; exact double-cover odd-part splitting $\SNF_{(p)}(L(\widetilde{G}_\sigma)) = \SNF_{(p)}(L(G)) \oplus \SNF_{(p)}(L_\sigma(G))$ for every odd prime $p \ge 3$ paired with the universal $2$-adic interlacing bound $|\nu_2(s_i(L(\widetilde{G}_\sigma))) - \nu_2(s_i(L(G) \oplus L_\sigma(G)))| \le 1$; universal signed-prism contraction $L_{\sigma \square +}(G \square K_2) \sim_{\mathbb{Z}} I_n \oplus L_\sigma(G)(L_\sigma(G) + 2I_n)$; and an exact parity dichotomy for connected unbalanced unicyclic signed graphs ($\diag(1^{n-1}, 4)$ for odd cycle length versus $\diag(1^{n-2}, 2, 2)$ for even cycle length). Second, for clique-frustrated complete graphs $(K_n, K_m^-)$ ($2 \le m \le n-2$), we prove an exact reduction to $(n-2)I_{m-2} \oplus nI_{n-m-2}$ plus a closed-form $4 \times 4$ core yielding $\det L_{\sigma(K_m)}(K_n) = 2m(m-1)(n-2)^{m-1}n^{n-m-1}$ and explicit odd/even single-negative-edge laws (Theorem~\ref{thm:clique}). Third, for biclique-frustrated complete bipartite graphs $(K_{a,b}, K_{r,s}^-)$, we establish an exact compressed core reduction of dimension at most $8$, prove $\det L_{\sigma(K_{r,s})}(K_{a,b}) = 4rs(a-r)(b-s)b^{a-2}a^{b-2}$, and derive complete closed-form single-negative-edge SNFs across all parity classes (Theorem~\ref{thm:biclique}). Fourth, via polynomial ring duality $\mathbb{Z}[x]/(x^n+1, (x-1)^2(x^2-4x+1))$ and $2$-adic companion periodicity, we prove a three-way modulo-$4$ Chebyshev--Pell closed-form classification for twisted signed prisms $P_n^{\pm} = (C_n \square K_2, \sigma_{\mathrm{twist}})$ for all $n \ge 3$ (Theorem~\ref{thm:prism}). Core $\mathbb{N}$-arithmetic multiplicity, divisibility, and recurrence identities ($25/25$ lemmas) are formally verified in a standalone Mathlib-free Lean~4.36.0 core ($0$ \texttt{Classical.choice}, $0$ \texttt{sorryAx}, \texttt{-DwarningAsError=true}), and every matrix theorem is cross-verified by an AST-audited zero-float, zero-division Python suite across $162$ exact checks.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 05C22, 05C50, 15A21, 15B36.\\
+\textbf{Keywords:} signed graphs; signed Laplacian; Smith normal form; critical group; double cover; Chebyshev polynomials; Lean~4 formal verification.
+
+\section{Introduction}
+\label{sec:intro}
+
+A \emph{signed graph} $\Sigma = (G, \sigma)$ consists of a simple finite graph $G = (V, E)$ on $n = |V|$ vertices equipped with an edge signature $\sigma : E \to \{+1, -1\}$ \cite{Zaslavsky1982}. Decomposing the adjacency matrix as $A(G) = A_+ + A_-$ into positive and negative edge parts, the signed adjacency matrix is $A_\sigma(G) = A_+ - A_-$ and the \emph{signed-graph Laplacian} is
+\begin{equation}
+  L_\sigma(G) := \Delta(G) - A_\sigma(G) = \Delta(G) - A_+ + A_-,
+  \label{eq:signed_lap_def}
+\end{equation}
+where $\Delta(G) = \diag(\deg_G(v))_{v \in V}$ is the unsigned vertex-degree matrix. Equivalently, $L_\sigma(G) = B_\sigma B_\sigma^T$ for any signed incidence matrix $B_\sigma \in \{0, \pm 1\}^{n \times |E|}$ whose column for an edge $e = \{u,v\}$ has entries $(+1, -1)$ when $\sigma(e) = +1$ and $(+1, +1)$ when $\sigma(e) = -1$ \cite{Zaslavsky1982,Bapat2014}. Consequently, $L_\sigma(G)$ is symmetric positive semidefinite, and for a connected graph $G$, $L_\sigma(G)$ is singular if and only if $(G, \sigma)$ is \emph{balanced} (every cycle has positive sign product), in which case $(G, \sigma)$ is switching-equivalent to the unsigned Laplacian $L(G)$; every unbalanced connected signed graph has strictly positive determinant $\det L_\sigma(G) > 0$ \cite{Zaslavsky1982,BelardoCioabaKoolenWang2019}.
+
+The integral Smith normal form $\SNF(L_\sigma(G)) = \diag(s_1, \dots, s_n)$ ($s_1 \mid \dots \mid s_n$, $s_i \ge 0$) determines the isomorphism class of the signed critical (sandpile) group $\mathbb{Z}^n / L_\sigma(G)\mathbb{Z}^n$ \cite{Newman1972,Lorenzini2008,Stanley2016}. Building on Zaslavsky's matrix-tree expansion, Reiner and Tseng \cite{ReinerTseng2014} analyzed critical groups of covering, voltage, and signed graphs via the norm map of canonical double covers, while Cori and Rossin \cite{CoriRossin2000} and Lorenzini \cite{Lorenzini2008} studied exact invariant factors of unsigned Laplacians on planar and prism families. At the two extreme signing regimes, balanced signed graphs reduce to $L(G)$ and antibalanced signed graphs (switching-equivalent to $\sigma \equiv -1$) reduce to the signless Laplacian $Q(G) = \Delta(G) + A(G)$. By contrast, genuinely \emph{frustrated} signings---neither balanced nor antibalanced---exhibit rich $2$-adic and $\gcd$-coupled invariant-factor phenomena that remain largely unmapped in closed form.
+
+\paragraph{Main contributions.}
+We develop both universal integral-operator theorems and explicit closed-form classifications for frustrated signed graphs:
+\begin{enumerate}
+  \item \textbf{Universal Structural Laws (Theorem~\ref{thm:universal}):} We prove (i) exact switching invariance of $\SNF(L_\sigma(G))$; (ii) exact double-cover odd-part splitting $\SNF_{(p)}(L(\widetilde{G}_\sigma)) = \SNF_{(p)}(L(G)) \oplus \SNF_{(p)}(L_\sigma(G))$ for all odd primes $p$ together with the universal $2$-adic interlacing bound $|\nu_2(s_i(L(\widetilde{G}_\sigma))) - \nu_2(s_i(L(G) \oplus L_\sigma(G)))| \le 1$ via a self-contained PID min-max divisibility lemma (Lemma~\ref{lem:minmax}); (iii) exact signed-prism contraction $L_{\sigma \square +}(G \square K_2) \sim_{\mathbb{Z}} I_n \oplus L_\sigma(G)(L_\sigma(G) + 2I_n)$ for every signed graph $(G, \sigma)$; and (iv) the exact odd/even cycle-length parity dichotomy for connected unbalanced unicyclic signed graphs ($\diag(1^{n-1}, 4)$ versus $\diag(1^{n-2}, 2, 2)$).
+  \item \textbf{Complete Clique-Frustrated Law on $K_n$ (Theorem~\ref{thm:clique} and Corollary~\ref{cor:kn_single}):} For every $n \ge 4$ and $2 \le m \le n - 2$, $(K_n, K_m^-)$ reduces over $\mathrm{GL}_n(\mathbb{Z})$ to $(n-2)I_{m-2} \oplus n I_{n-m-2}$ plus an explicit $4 \times 4$ core whose SNF is $\diag(1, \delta, h, 2m(m-1)n(n-2)/(\delta h))$ with $\delta = \gcd(n, 2)$ and $h = \gcd(2(m-1), n(n-2)/\delta)$. For a single negative edge ($m = 2$), this yields an explicit factor-of-$4$ parity split between odd and even $n$.
+  \item \textbf{Complete Biclique-Frustrated Law on $K_{a,b}$ (Theorem~\ref{thm:biclique} and Corollary~\ref{cor:kab_single}):} For $(K_{a,b}, K_{r,s}^-)$ ($1 \le r < a, 1 \le s < b$), $L_\sigma$ reduces over $\mathrm{GL}_{a+b}(\mathbb{Z})$ to a compressed core of dimension $k \le 8$ plus decoupled copies of $b$ and $a$, with $\det = 4rs(a-r)(b-s)b^{a-2}a^{b-2}$. For a single negative edge ($r=s=1$), we obtain complete closed-form SNFs for $K_{2,b}$, balanced $K_{a,a}$, and all parity classes of general $K_{a,b}$ ($a,b \ge 3$).
+  \item \textbf{Antiperiodic Chebyshev--Pell Classification of Twisted Signed Prisms (Theorem~\ref{thm:prism}):} Combining universal prism contraction with the polynomial quotient $\mathbb{Z}[x]/(x^n+1, (x-1)^2(x^2-4x+1))$, Cayley--Hamilton half-angle identities for $T = \left(\begin{smallmatrix} 0 & -1 \\ 1 & 4 \end{smallmatrix}\right)$, and $2$-adic periodicity of the $4 \times 4$ companion matrix $C_p$ ($C_p^4 \equiv I_4 \pmod{2}$, $C_p^{16} \equiv I_4 \pmod{8}$), we establish the complete three-way modulo-$4$ closed-form SNF of $P_n^{\pm} = (C_n \square K_2, \sigma_{\mathrm{twist}})$ for all $n \ge 3$.
+\end{enumerate}
+
+\section{Universal Structural Laws for Signed-Graph Laplacians}
+\label{sec:universal}
+
+Throughout, $A \sim_{\mathbb{Z}} B$ denotes unimodular equivalence ($B = U A V$ with $U, V \in \mathrm{GL}_n(\mathbb{Z})$), $\SNF_{(p)}(A)$ denotes the $p$-local Smith normal form over the localization $\mathbb{Z}_{(p)}$, and $\nu_p(x)$ is the $p$-adic valuation of a nonzero integer $x$ (with $\nu_p(0) = +\infty$). We begin with a self-contained divisibility lemma over $\mathbb{Z}_{(p)}$ that holds for both singular and nonsingular matrices \cite{Newman1972}.
+
+\begin{lemma}[PID Min-Max Divisibility Under Integral Multiplication]
+\label{lem:minmax}
+Let $A, U, V \in \mathbb{Z}^{N \times N}$ be arbitrary integer matrices (possibly singular), and let $s_1(X) \mid \dots \mid s_N(X)$ denote the invariant factors of $X$ (with zeros at the end). Then $s_i(A) \mid s_i(U A V)$ for every $1 \le i \le N$.
+\end{lemma}
+
+\begin{proof}
+Fix a prime $p$ and an integer $m \ge 0$, and work over the principal ideal domain $R := \mathbb{Z}_{(p)}$. We claim that $p^m \mid s_i(X)$ if and only if there exists a free direct summand $W \subseteq R^N$ of rank $N - i + 1$ such that $X(W) \subseteq p^m R^N$. Indeed, write $E X F = \diag(s_1, \dots, s_N)$ with $E, F \in \mathrm{GL}_N(R)$. If $p^m \mid s_i$, then $p^m \mid s_j$ for all $j \ge i$, so $W := F(\operatorname{span}_R\{e_i, \dots, e_N\})$ is a direct summand of rank $N - i + 1$ with $X(W) \subseteq p^m R^N$. Conversely, if $p^m \nmid s_i$, then every primitive vector $v \in F(\operatorname{span}_R\{e_1, \dots, e_i\})$ satisfies $X v \notin p^m R^N$; since any rank-$(N-i+1)$ summand $W$ intersects the rank-$i$ summand $F(\operatorname{span}_R\{e_1, \dots, e_i\})$ non-trivially (hence in a primitive vector, as $W$ is saturated), $X(W) \not\subseteq p^m R^N$.
+
+Now assume $p^m \mid s_i(A)$, so $A(W) \subseteq p^m R^N$ for a direct summand $W = \ker \pi$ of rank $N - i + 1$, where $\pi : R^N \to R^{i-1}$ is $R$-linear. Then $W' := V^{-1}(W) = \ker(\pi \circ V)$ is a saturated submodule (hence direct summand) of $R^N$ of rank at least $N - (i - 1) = N - i + 1$, and for every $x \in W'$ we have $V x \in W \implies A V x \in p^m R^N \implies U A V x \in p^m R^N$. Passing to a rank-$(N-i+1)$ direct summand of $W'$ yields $p^m \mid s_i(U A V)$. Since $p$ and $m$ were arbitrary, $s_i(A) \mid s_i(U A V)$.
+\end{proof}
+
+\begin{theorem}[Universal Structural Laws for Signed-Graph Laplacians]
+\label{thm:universal}
+Let $\Sigma = (G, \sigma)$ be a signed graph on $n$ vertices with unsigned Laplacian $L(G)$, signed Laplacian $L_\sigma(G)$, and canonical $2$-fold cover $\widetilde{G}_\sigma$ (on $2n$ vertices, where each positive edge $\{u,v\}$ lifts to $\{u_+, v_+\}, \{u_-, v_-\}$ and each negative edge lifts to $\{u_+, v_-\}, \{u_-, v_+\}$). Then:
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Switching Invariance:} For every vertex switching $\theta : V(G) \to \{+1, -1\}$ producing $\sigma^\theta(\{u,v\}) = \theta(u)\sigma(\{u,v\})\theta(v)$, one has $L_{\sigma^\theta}(G) = S_\theta L_\sigma(G) S_\theta$ with $S_\theta = \diag(\theta) \in \mathrm{GL}_n(\mathbb{Z})$, hence $\SNF(L_{\sigma^\theta}(G)) = \SNF(L_\sigma(G))$.
+  \item[\emph{(ii)}] \textbf{Double-Cover Odd-Part Splitting and Exact $2$-Adic Interlacing:} For every odd prime $p \ge 3$,
+  \begin{equation}
+    \SNF_{(p)}\bigl(L(\widetilde{G}_\sigma)\bigr) = \SNF_{(p)}\bigl(L(G)\bigr) \oplus \SNF_{(p)}\bigl(L_\sigma(G)\bigr).
+    \label{eq:dc_odd_split}
+  \end{equation}
+  Moreover, across all indices $1 \le i \le 2n$, $s_i(L(\widetilde{G}_\sigma)) = 0 \iff s_i(L(G) \oplus L_\sigma(G)) = 0$, and for every nonzero index $i$,
+  \begin{equation}
+    \Bigl|\nu_2\bigl(s_i(L(\widetilde{G}_\sigma))\bigr) - \nu_2\bigl(s_i(L(G) \oplus L_\sigma(G))\bigr)\Bigr| \le 1.
+    \label{eq:dc_v2_interlace}
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Universal Signed-Prism Contraction:} Let $(G \square K_2, \sigma \square +)$ be the signed prism obtained from two copies of $(G, \sigma)$ joined by $n$ positive rungs $\{v_1, v_2\}$. Then
+  \begin{equation}
+    L_{\sigma \square +}(G \square K_2) \sim_{\mathbb{Z}} I_n \oplus \Bigl(L_\sigma(G)\bigl(L_\sigma(G) + 2 I_n\bigr)\Bigr).
+    \label{eq:prism_contraction}
+  \end{equation}
+  \item[\emph{(iv)}] \textbf{Leaf Contraction and Unbalanced Unicyclic Parity Dichotomy:} If $v \in V(G)$ has degree $1$ in $G$, then $\SNF(L_\sigma(G)) = 1 \oplus \SNF(L_\sigma(G - v))$. In particular, every connected unbalanced unicyclic signed graph $(G, \sigma)$ on $n \ge 3$ vertices whose unique cycle has length $\ell \ge 3$ satisfies $\det L_\sigma(G) = 4$ and
+  \begin{equation}
+    \SNF\bigl(L_\sigma(G)\bigr) = \begin{cases}
+      \diag(1^{n-1},\; 4) & \text{if } \ell \text{ is odd},\\
+      \diag(1^{n-2},\; 2,\; 2) & \text{if } \ell \text{ is even}.
+    \end{cases}
+    \label{eq:unicyclic_dichotomy}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(i) is immediate because $(S_\theta A_\sigma S_\theta)_{uv} = \theta(u)\theta(v)(A_\sigma)_{uv} = (A_{\sigma^\theta})_{uv}$ and $S_\theta \Delta(G) S_\theta = \Delta(G)$.
+
+For~(ii), ordering the vertices of $\widetilde{G}_\sigma$ as $V_+ \sqcup V_-$ gives $L(\widetilde{G}_\sigma) = \left(\begin{smallmatrix} \Delta - A_+ & -A_- \\ -A_- & \Delta - A_+ \end{smallmatrix}\right)$. Setting $P := \left(\begin{smallmatrix} I_n & I_n \\ I_n & -I_n \end{smallmatrix}\right) \in \mathbb{Z}^{2n \times 2n}$ (which satisfies $P^2 = 2I_{2n}$ and $\det P = (-2)^n$), direct block multiplication yields both identities
+\[
+  P\, L(\widetilde{G}_\sigma)\, P = 2\bigl(L(G) \oplus L_\sigma(G)\bigr), \qquad
+  P\,\bigl(L(G) \oplus L_\sigma(G)\bigr)\, P = 2\, L(\widetilde{G}_\sigma).
+\]
+For every odd prime $p \ge 3$, $2$ is a unit in $\mathbb{Z}_{(p)}$ and $P \in \mathrm{GL}_{2n}(\mathbb{Z}_{(p)})$, proving \eqref{eq:dc_odd_split}. Applying Lemma~\ref{lem:minmax} to both identities gives $s_i(L(\widetilde{G}_\sigma)) \mid 2 s_i(L(G) \oplus L_\sigma(G))$ and $s_i(L(G) \oplus L_\sigma(G)) \mid 2 s_i(L(\widetilde{G}_\sigma))$ for every $1 \le i \le 2n$, proving both zero-matching and \eqref{eq:dc_v2_interlace}.
+
+For~(iii), writing $Y := L_\sigma(G) + I_n$, the signed prism Laplacian is $L_{\sigma \square +}(G \square K_2) = \left(\begin{smallmatrix} Y & -I_n \\ -I_n & Y \end{smallmatrix}\right)$. Using unimodular block operations,
+\[
+  \begin{pmatrix} I_n & Y \\ 0 & I_n \end{pmatrix}
+  \begin{pmatrix} Y & -I_n \\ -I_n & Y \end{pmatrix}
+  \begin{pmatrix} I_n & Y \\ 0 & I_n \end{pmatrix}
+  = \begin{pmatrix} 0 & Y^2 - I_n \\ -I_n & 0 \end{pmatrix}
+  \sim_{\mathbb{Z}} I_n \oplus (Y^2 - I_n),
+\]
+and $Y^2 - I_n = (L_\sigma(G) + I_n)^2 - I_n = L_\sigma(G)(L_\sigma(G) + 2I_n)$, establishing \eqref{eq:prism_contraction}.
+
+For~(iv), if $v$ is a leaf adjacent to $u$ with sign $\varepsilon \in \{+1, -1\}$, then row/column $v$ of $L_\sigma(G)$ has $1$ at $(v,v)$ and $-\varepsilon$ at $(v,u)$. Adding $\varepsilon$ times row $v$ to row $u$ and $\varepsilon$ times column $v$ to column $u$ zeroes all off-diagonal entries in row/column $v$ and decreases entry $(u,u)$ by $1$, splitting off $1 \oplus L_\sigma(G - v)$. Iterating leaf contraction on any connected unbalanced unicyclic signed graph reduces it to an unbalanced $\ell$-cycle $C_\ell^-$, which by switching invariance~(i) has positive edges $\{0,1\}, \dots, \{\ell-2, \ell-1\}$ and single negative edge $\{\ell-1, 0\}$. Its $\ell \times \ell$ signed incidence matrix $B_\sigma$ has columns $e_0 - e_1, \dots, e_{\ell-2} - e_{\ell-1}, e_{\ell-1} + e_0$; adding rows $0, \dots, \ell-2$ to row $\ell - 1$ turns row $\ell - 1$ into $(0, \dots, 0, 2)$ while the top-left $(\ell-1)\times(\ell-1)$ block is bidiagonal with $1$s on the diagonal, giving $|\det B_\sigma| = 2$ and hence $\det L(C_\ell^-) = (\det B_\sigma)^2 = 4$ \cite{Zaslavsky1982}. Reducing modulo $2$, $L(C_\ell^-) \equiv A(C_\ell) \pmod{2}$, and $A(C_\ell) v \equiv 0 \pmod{2} \iff v_{i+2} \equiv v_i \pmod{2}$ for all $i \in \mathbb{Z}/\ell\mathbb{Z}$. For odd $\ell$, stepping by $2$ is transitive, so $\dim_{\mathbb{F}_2} \ker A(C_\ell) = 1$, forcing $\SNF(L(C_\ell^-)) = \diag(1^{\ell-1}, 4)$; for even $\ell$, even and odd indices decouple, so $\dim_{\mathbb{F}_2} \ker A(C_\ell) = 2$, forcing two even invariant factors of product $4$, namely $\diag(1^{\ell-2}, 2, 2)$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_signed_laplacian_architecture.pdf}
+  \caption{Unified architecture of Theorem~\ref{thm:universal}--\ref{thm:prism}: (a) structural dependency graph from universal switching, double-cover, and prism-contraction laws to the three infinite classifications; (b) exact $2$-adic valuation comparison $\nu_2(s_i(L(\widetilde{G}_\sigma)))$ versus $\nu_2(s_i(L \oplus L_\sigma))$ on $(K_5, K_2^-)$ inside the universal $\pm 1$ envelope \eqref{eq:dc_v2_interlace}.}
+  \label{fig:arch}
+\end{figure}
+
+\section{Complete Clique-Frustrated Signed Complete Graphs $(K_n, K_m^-)$}
+\label{sec:clique}
+
+Let $(K_n, K_m^-)$ denote the complete graph $K_n$ ($n \ge 4$) whose negative edges form a clique $K_m$ ($2 \le m \le n - 2$) and whose remaining edges are positive. Note that switching the $m$-vertex clique maps $(K_n, K_m^-)$ to the signing with negative cut $K_{m, n-m}$, while switching the complement maps it to $(K_n, K_{n-m}^-)$ with inverted cut; for all $2 \le m \le n - 2$, $(K_n, K_m^-)$ contains both positive triangles (when $m \le n-3$ or via two negative and one positive edge) and negative triangles (two positive edges and one negative edge), so it is neither balanced nor antibalanced.
+
+We use the elementary unimodular matrix $R_k \in \mathrm{GL}_k(\mathbb{Z})$ ($k \ge 1$) with first column $e_1$ and remaining columns $e_j - e_1$ ($2 \le j \le k$), whose inverse $R_k^{-1}$ has first row $\mathbf{1}_k^T$ and remaining rows $e_i^T$ ($2 \le i \le k$). Direct multiplication gives for all $k, \ell \ge 1$:
+\begin{equation}
+  R_k^{-1} I_k R_k = I_k, \qquad
+  R_k^{-1} J_{k, \ell} R_\ell = \begin{pmatrix} k & 0 \\ \mathbf{1}_{k-1} & 0 \end{pmatrix}.
+  \label{eq:Rk_identities}
+\end{equation}
+
+\begin{theorem}[Complete Clique-Frustrated SNF Law]
+\label{thm:clique}
+For every $n \ge 4$ and every $2 \le m \le n - 2$, set $\delta := \gcd(n, 2) \in \{1, 2\}$ and $h := \gcd\bigl(2(m-1),\; n(n-2)/\delta\bigr)$. Then the signed Laplacian $L_{\sigma(K_m)}(K_n)$ satisfies
+\begin{equation}
+  L_{\sigma(K_m)}(K_n) \sim_{\mathbb{Z}} (n - 2) I_{m-2} \oplus n I_{n-m-2} \oplus \diag\!\left(1,\; \delta,\; h,\; \frac{2 m(m-1) n(n-2)}{\delta h}\right),
+  \label{eq:clique_snf}
+\end{equation}
+with exact determinant
+\begin{equation}
+  \det L_{\sigma(K_m)}(K_n) = 2 m(m-1)\, (n - 2)^{m-1}\, n^{n-m-1}.
+  \label{eq:clique_det}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Partition $V(K_n) = A \sqcup B$ with $|A| = m$ and $|B| = k := n - m \ge 2$. Every vertex has degree $n - 1$, edges inside $A$ carry $+1$ in $L_\sigma$, and all other edges carry $-1$, so
+\[
+  L_{\sigma(K_m)}(K_n) = \begin{pmatrix} (n - 2) I_m + J_m & -J_{m, k} \\ -J_{k, m} & n I_k - J_k \end{pmatrix}.
+\]
+Left-multiplying by $R_m^{-1} \oplus R_k^{-1}$ and right-multiplying by $R_m \oplus R_k$ via \eqref{eq:Rk_identities} yields a matrix whose columns $2, \dots, m$ of block $A$ vanish everywhere outside their diagonal entries $n - 2$, and whose columns $2, \dots, k$ of block $B$ vanish everywhere outside their diagonal entries $n$. Moreover, rows $2, \dots, m$ of block $A$ all have identical off-diagonal entries $(+1, -1)$ in the two first columns $(A_1, B_1)$, and rows $2, \dots, k$ of block $B$ all have identical off-diagonal entries $(-1, -1)$ in $(A_1, B_1)$. Subtracting row $A_2$ from rows $A_3, \dots, A_m$ and row $B_2$ from rows $B_3, \dots, B_k$ (and compensating columns by the matching column additions, which leave rows $A_1, B_1$ untouched) decouples $(n - 2)I_{m-2} \oplus n I_{k-2}$ identically, leaving the exact $4 \times 4$ core on $\{A_1, A_2, B_1, B_2\}$:
+\[
+  \mathbf{C}_{n, m} = \begin{pmatrix}
+    n - 2 + m & 0 & -m & 0 \\
+    1 & n - 2 & -1 & 0 \\
+    -(n - m) & 0 & m & 0 \\
+    -1 & 0 & -1 & n
+  \end{pmatrix}.
+\]
+Using the unit pivot $(2,1) = 1$ in Row~$2$ to clear Column~$1$ splits off $1$ and leaves the $3 \times 3$ matrix
+\[
+  \begin{pmatrix}
+    -(n-2)(n-2+m) & n-2 & 0 \\
+    (n-2)(n-m) & 2m - n & 0 \\
+    n - 2 & -2 & n
+  \end{pmatrix}.
+\]
+Adding $(n-2)$ times Column~$2$ to Column~$1$, then adding Row~$1$ to Row~$2$, and finally subtracting $m$ times Row~$3$ from Row~$1$ (followed by reordering rows as $3, 2, 1$) transforms this $3 \times 3$ matrix unimodularly into
+\[
+  \mathbf{T}_{n, m} := \begin{pmatrix}
+    -(n - 2) & -2 & n \\
+    0 & 2(m - 1) & 0 \\
+    0 & n - 2 + 2m & -m n
+  \end{pmatrix}.
+\]
+Clearly $\det \mathbf{T}_{n, m} = 2 m(m-1) n(n-2)$, proving \eqref{eq:clique_det}. The greatest common divisor of all entries of $\mathbf{T}_{n, m}$ is $d_1 = \gcd(n-2, 2, n, 2(m-1), mn) = \gcd(n, 2) = \delta$. The six nonzero $2 \times 2$ minors of $\mathbf{T}_{n, m}$ are
+\[
+  -2(m-1)(n-2),\;\; m n(n-2),\;\; -2m(m-1)n,\;\; 2(m-1)n,\;\; -(n-2)(n-2+2m),\;\; -n(n-2).
+\]
+Since $\gcd(n-2, n) = \delta$, we have $\gcd(2(m-1)(n-2), 2(m-1)n) = 2\delta(m-1)$ and $\gcd(n(n-2), (n-2)(n-2+2m)) = (n-2)\gcd(n, 2(m-1))$, while $n(n-2) \mid m n(n-2)$ and $2(m-1)n \mid 2m(m-1)n$. Hence the second determinantal divisor is
+\[
+  d_2 = \gcd\bigl(2\delta(m-1),\; n(n-2)\bigr) = \delta \cdot \gcd\bigl(2(m-1),\; n(n-2)/\delta\bigr) = \delta h.
+\]
+Thus $\SNF(\mathbf{C}_{n,m}) = \diag(1, d_1, d_2/d_1, |\det \mathbf{T}_{n,m}|/d_2) = \diag(1, \delta, h, 2m(m-1)n(n-2)/(\delta h))$, establishing \eqref{eq:clique_snf}.
+\end{proof}
+
+\begin{corollary}[Single Negative Edge in $K_n$]
+\label{cor:kn_single}
+For every $n \ge 4$, the signed Laplacian of $(K_n, K_2^-)$ (one negative edge) has exact Smith normal form
+\begin{equation}
+  \SNF\bigl(L_{\sigma(K_2)}(K_n)\bigr) = \begin{cases}
+    \diag\bigl(1^3,\; n^{n-4},\; 4(n-2)n\bigr) & \text{if } n \text{ is odd},\\
+    \diag\bigl(1,\; 2^2,\; n^{n-4},\; (n-2)n\bigr) & \text{if } n \text{ is even}.
+  \end{cases}
+  \label{eq:kn_single}
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+Set $m = 2$ in Theorem~\ref{thm:clique} (so $m - 2 = 0$). If $n$ is odd, $\delta = 1$ and $h = \gcd(2, n(n-2)) = 1$, giving $\diag(1^3, 4(n-2)n) \oplus n I_{n-4} = \diag(1^3, n^{n-4}, 4(n-2)n)$. If $n$ is even, $\delta = 2$ and $n(n-2)/2$ is even, so $h = \gcd(2, n(n-2)/2) = 2$, giving $\diag(1, 2, 2, (n-2)n) \oplus n I_{n-4} = \diag(1, 2^2, n^{n-4}, (n-2)n)$ since $2 \mid n \mid (n-2)n$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_clique_biclique_frustration_snf.pdf}
+  \caption{Clique- and biclique-frustrated laws from Theorems~\ref{thm:clique}--\ref{thm:biclique}: (a) exact determinant trajectory $\log_{10} \det L_\sigma(K_n, K_m^-)$ as $m$ varies over $2 \le m \le n-2$ for $n = 8, 9, 10$; (b) factor-of-$4$ odd/even parity jump in the top invariant factor of single-negative-edge $(K_n, K_2^-)$ and $(K_{a,a}, K_{1,1}^-)$ (Corollaries~\ref{cor:kn_single} and~\ref{cor:kab_single}).}
+  \label{fig:clique_biclique}
+\end{figure}
+
+\section{Complete Biclique-Frustrated Signed Bipartite Graphs $(K_{a,b}, K_{r,s}^-)$}
+\label{sec:biclique}
+
+Let $(K_{a,b}, K_{r,s}^-)$ ($1 \le r < a$, $1 \le s < b$) denote the complete bipartite graph $K_{a,b}$ with bipartition $A = A_1 \sqcup A_2$ ($|A_1| = r$, $|A_2| = a - r$) and $B = B_1 \sqcup B_2$ ($|B_1| = s$, $|B_2| = b - s$) in which the edges between $A_1$ and $B_1$ are negative and all other edges are positive. Because $1 \le r < a$ and $1 \le s < b$, every $4$-cycle containing one vertex from each of $A_1, A_2, B_1, B_2$ has exactly one negative edge and is therefore unbalanced (while $K_{a,b}$ itself is bipartite, so balanced and antibalanced signings coincide on $K_{a,b}$; hence $(K_{a,b}, K_{r,s}^-)$ is genuinely frustrated).
+
+\begin{theorem}[Biclique-Frustrated Core Reduction and Exact Determinant]
+\label{thm:biclique}
+For all integers $1 \le r < a$ and $1 \le s < b$, let $\mathbf{C}_{a,b; r,s}$ be the $k \times k$ integer matrix ($4 \le k \le 8$) obtained by retaining one representative index $(X, 1)$ for each block $X \in \{A_1, A_2, B_1, B_2\}$ of size $1$, and two representative indices $(X, 1), (X, 2)$ for each block $X$ of size $\ge 2$, with diagonal entries $b$ on $A$-blocks and $a$ on $B$-blocks, and off-diagonal entries $\varepsilon_{XY} |X|$ in row $(X, 1)$ and $\varepsilon_{XY}$ in row $(X, 2)$ of column $(Y, 1)$ (where $\varepsilon_{A_1 B_1} = \varepsilon_{B_1 A_1} = +1$ and $\varepsilon_{XY} = -1$ for the other three cross-part pairs; zero in all $(Y, 2)$ columns). Then
+\begin{equation}
+  L_{\sigma(K_{r,s})}(K_{a,b}) \sim_{\mathbb{Z}}
+  b I_{\max(0,r-2) + \max(0,a-r-2)} \oplus a I_{\max(0,s-2) + \max(0,b-s-2)} \oplus \mathbf{C}_{a,b; r,s},
+  \label{eq:biclique_red}
+\end{equation}
+and its exact determinant is
+\begin{equation}
+  \det L_{\sigma(K_{r,s})}(K_{a,b}) = 4 r s (a - r)(b - s)\, b^{a - 2} a^{b - 2}.
+  \label{eq:biclique_det}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+In the block partition $(A_1, A_2, B_1, B_2)$,
+\[
+  L_{\sigma(K_{r,s})}(K_{a,b}) = \begin{pmatrix}
+    b I_r & 0 & J_{r, s} & -J_{r, b-s} \\
+    0 & b I_{a-r} & -J_{a-r, s} & -J_{a-r, b-s} \\
+    J_{s, r} & -J_{s, a-r} & a I_s & 0 \\
+    -J_{b-s, r} & -J_{b-s, a-r} & 0 & a I_{b-s}
+  \end{pmatrix}.
+\]
+Applying the block-diagonal unimodular conjugation $R_r^{-1} \oplus R_{a-r}^{-1} \oplus R_s^{-1} \oplus R_{b-s}^{-1}$ on the left and $R_r \oplus R_{a-r} \oplus R_s \oplus R_{b-s}$ on the right via \eqref{eq:Rk_identities} leaves every column $(X, j)$ ($j \ge 2$) equal to $d_X e_{(X, j)}$ ($d_X = b$ for $X \subseteq A$, $d_X = a$ for $X \subseteq B$), while every row $(X, j)$ ($j \ge 2$) inside a fixed block $X$ has identical off-diagonal entries $\varepsilon_{XY}$ in columns $(Y, 1)$. Subtracting row $(X, 2)$ from rows $(X, 3), \dots, (X, |X|)$ (and matching column additions) decouples $\max(0, |X| - 2)$ copies of $d_X$ from each block $X$, yielding \eqref{eq:biclique_red}.
+
+To evaluate $\det L_{\sigma(K_{r,s})}(K_{a,b})$, note that the columns $(X, 2)$ of $\mathbf{C}_{a,b; r,s}$ have only the diagonal entry $d_X$, so expanding along every $(X, 2)$ column multiplies the determinant of the $4 \times 4$ $(X, 1)$-submatrix by $b^{\mathbf{1}_{r\ge 2}+\mathbf{1}_{a-r\ge 2}} a^{\mathbf{1}_{s\ge 2}+\mathbf{1}_{b-s\ge 2}}$. Together with the decoupled factors from \eqref{eq:biclique_red}, the exponent of $b$ is $(r-1) + (a-r-1) = a - 2$ and the exponent of $a$ is $(s-1) + (b-s-1) = b - 2$. By Schur complementation on the $4 \times 4$ $(X, 1)$-submatrix $M_4 = \left(\begin{smallmatrix} b I_2 & E \\ F & a I_2 \end{smallmatrix}\right)$, where $E = \left(\begin{smallmatrix} r & -r \\ -(a-r) & -(a-r) \end{smallmatrix}\right)$ and $F = \left(\begin{smallmatrix} s & -s \\ -(b-s) & -(b-s) \end{smallmatrix}\right)$, direct multiplication gives
+\[
+  E F = \begin{pmatrix} r b & r(b - 2s) \\ (a - r)(b - 2s) & (a - r) b \end{pmatrix}, \qquad
+  a b I_2 - E F = \begin{pmatrix} (a - r) b & -r(b - 2s) \\ -(a - r)(b - 2s) & r b \end{pmatrix}.
+\]
+Consequently,
+\[
+  \det M_4 = \det(a b I_2 - E F) = r(a - r)\bigl(b^2 - (b - 2s)^2\bigr) = 4 r s (a - r)(b - s),
+\]
+establishing \eqref{eq:biclique_det}.
+\end{proof}
+
+\begin{corollary}[Complete Single-Negative-Edge Classification on $K_{a,b}$]
+\label{cor:kab_single}
+Let $a, b \ge 2$ and $g := \gcd(a, b)$.
+\begin{enumerate}
+  \item[\emph{(i)}] For $a = 2$ and every $b \ge 2$:
+  \[
+    \SNF\bigl(L_{\sigma(K_{1,1})}(K_{2,b})\bigr) = \diag\bigl(1^2,\; 2^{b-1},\; 2(b-1)\bigr).
+  \]
+  \item[\emph{(ii)}] For all $a, b \ge 3$, $L_{\sigma(K_{1,1})}(K_{a,b}) \sim_{\mathbb{Z}} b I_{a-3} \oplus a I_{b-3} \oplus \mathbf{D}_{a,b}$, where the $6 \times 6$ core diagonal $\mathbf{D}_{a,b}$ is given by
+  \begin{equation}
+    \mathbf{D}_{a,b} = \begin{cases}
+      \diag\bigl(1^4,\; g,\; \tfrac{4 a b (a-1)(b-1)}{g}\bigr) & \text{if } a, b \text{ are both odd},\\[3pt]
+      \diag\bigl(1^3,\; 2,\; 2g,\; \tfrac{a b (a-1)(b-1)}{g}\bigr) & \text{if } a, b \text{ have opposite parity},\\[3pt]
+      \diag\bigl(1^2,\; 2^2,\; g,\; \tfrac{a b (a-1)(b-1)}{g}\bigr) & \text{if } a, b \text{ are both even}.
+    \end{cases}
+    \label{eq:kab_single_core}
+  \end{equation}
+  In particular, for balanced $K_{a,a}$ ($a \ge 3$),
+  \begin{equation}
+    \SNF\bigl(L_{\sigma(K_{1,1})}(K_{a,a})\bigr) = \begin{cases}
+      \diag\bigl(1^4,\; a^{2a-5},\; 4 a (a-1)^2\bigr) & \text{if } a \text{ is odd},\\
+      \diag\bigl(1^2,\; 2^2,\; a^{2a-5},\; a(a-1)^2\bigr) & \text{if } a \text{ is even}.
+    \end{cases}
+    \label{eq:kaa_single}
+  \end{equation}
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+For (i), Theorem~\ref{thm:biclique} at $a = 2, r = s = 1$ gives $2 I_{b-3}$ (for $b \ge 3$) plus a $5 \times 5$ core ($4 \times 4$ for $b = 2$); pivoting on the two unit entries $\pm 1$ splits off $1^2$ and leaves $\diag(2, 2, 2(b-1))$ (resp.\ $\diag(2, 2)$ for $b=2$).
+
+For (ii), at $r = s = 1$ and $a, b \ge 3$, Theorem~\ref{thm:biclique} decouples $b I_{a-3} \oplus a I_{b-3}$ and leaves the $6 \times 6$ core $\mathbf{C}_{a,b; 1,1}$ on $(A_1, A_{2,1}, A_{2,2}, B_1, B_{2,1}, B_{2,2})$. Pivoting on the $-1$ at $(A_{2,2}, B_1)$ and the $-1$ at $(B_{2,2}, A_1)$ splits off $1^2$ and reduces $\mathbf{C}_{a,b; 1,1}$ unimodularly to the $4 \times 4$ matrix
+\[
+  M_4' := \begin{pmatrix}
+    -b & b & -2 & ab \\
+    b & -(a-1)b & 0 & 0 \\
+    -2 & ab & -a & a \\
+    0 & 0 & a & -(b-1)a
+  \end{pmatrix},
+\]
+with $|\det M_4'| = 4 a b (a-1)(b-1)$. Its entry GCD is $d_1 = \gcd(a, b, 2) = \gcd(\varepsilon_a, \varepsilon_b)$ where $\varepsilon_x := \gcd(x, 2)$. Among its $2 \times 2$ minors appear $2b$, $-2a$, $ab$, and $ab - 4$; their GCD is $\gcd(2a, 2b, ab, 4) = \varepsilon_a \varepsilon_b$, which divides every $2 \times 2$ minor of $M_4'$, so $d_2 = \varepsilon_a \varepsilon_b$. For the $3 \times 3$ minors, note that every $3 \times 3$ submatrix includes row~$2$ (divisible by $b$) or row~$4$ (divisible by $a$), so $g \mid d_3$. Moreover, the five explicit $3 \times 3$ minors
+\[
+  4(a-1)b - a^2 b^2,\quad 4(b-1)a - a^2 b^2,\quad ab(2 - ab),\quad a(a-2)b^2,\quad b(b-2)a^2
+\]
+show that no odd prime $p \nmid g$ can divide all five (if $p \nmid b$ and $p \mid a$ then $p \nmid 4(a-1)b$; if $p \nmid ab$ then $p \mid a-2$ and $p \mid b-2$ gives $2 - ab \equiv -2 \not\equiv 0 \pmod{p}$), so the odd part of $d_3$ equals the odd part of $g$. At $p = 2$: (a) if $a, b$ are both odd, $4(a-1)b - a^2 b^2$ is odd so $\nu_2(d_3) = 0$ and $d_3 = g$; (b) if $a$ is even and $b$ is odd (and symmetrically if $a$ odd, $b$ even), $M_4' \bmod 2$ has $\mathbb{F}_2$-rank $1$, forcing $4 \mid d_3$, while $\nu_2(4(a-1)b - a^2 b^2) = 2$ when $4 \mid a$ and the $(1,3,4; 2,3,4)$-minor $a^2 b^2 (a-1)$ has $\nu_2 = 2$ when $a \equiv 2 \pmod{4}$, giving $d_3 = 4g$; (c) if $a, b$ are both even, $\frac{1}{2}M_4'$ is integral with rows $2$ and $4$ divisible by $g/2$, forcing $2^3(g/2) = 4g \mid d_3$, while $\min(\nu_2(4(a-1)b - a^2 b^2), \nu_2(4(b-1)a - a^2 b^2)) = 2 + \nu_2(g) = \nu_2(4g)$, giving $d_3 = 4g$. Computing $\diag(1, 1, d_1, d_2/d_1, d_3/d_2, |\det M_4'|/d_3)$ yields \eqref{eq:kab_single_core}, and setting $a = b$ ($g = a$) yields \eqref{eq:kaa_single}.
+\end{proof}
+
+\section{Antiperiodic Chebyshev--Pell Classification of Twisted Signed Prisms}
+\label{sec:prism}
+
+For $n \ge 3$, let $P_n^{\pm} := (C_n \square K_2, \sigma_{\mathrm{twist}})$ be the twisted signed prism formed by two copies of the unbalanced $n$-cycle $C_n^-$ (each having one negative edge in the same position) joined by $n$ positive rungs. Note that $P_n^{\pm}$ is the nontrivial $\mathbb{Z}/2\mathbb{Z}$-bundle over the cycle $C_n$, switching-equivalent to any signing of $C_n \square K_2$ in which every $4$-cycle rung-face is balanced while both $n$-cycles are unbalanced. Define the Chebyshev--Pell sequences $(c_k)_{k \ge 0}$ and $(b_k)_{k \ge 0}$ by
+\begin{equation}
+  c_0 = 1,\; c_1 = 2,\; c_{k+2} = 4 c_{k+1} - c_k; \qquad
+  b_0 = 1,\; b_1 = 3,\; b_{k+2} = 4 b_{k+1} - b_k.
+  \label{eq:cheb_def}
+\end{equation}
+Thus $c_k = T_k(2)$ (first-kind Chebyshev polynomial at $x = 2$: $1, 2, 7, 26, 97, 362, 1351, \dots$) and $(b_k) = (1, 3, 11, 41, 153, 571, \dots)$.
+
+\begin{theorem}[Complete Mod-$4$ Chebyshev--Pell Classification of Twisted Signed Prisms]
+\label{thm:prism}
+For every integer $n \ge 3$, the $2n \times 2n$ signed Laplacian of the twisted signed prism $P_n^{\pm} = (C_n \square K_2, \sigma_{\mathrm{twist}})$ has exact Smith normal form
+\begin{equation}
+  \SNF\bigl(L_{\sigma_{\mathrm{twist}}}(P_n)\bigr) = \begin{cases}
+    \diag\bigl(1^{4r},\; b_r,\; 24 b_r\bigr) & \text{if } n = 2r + 1\;\; (r \ge 1),\\[3pt]
+    \diag\bigl(1^{8r - 4},\; 2^2,\; (2 c_{2r})^2\bigr) & \text{if } n = 4r\;\; (r \ge 1),\\[3pt]
+    \diag\bigl(1^{8r + 2},\; (4 c_{2r + 1})^2\bigr) & \text{if } n = 4r + 2\;\; (r \ge 1).
+  \end{cases}
+  \label{eq:prism_snf}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:universal}(iii), $L_{\sigma_{\mathrm{twist}}}(P_n) \sim_{\mathbb{Z}} I_n \oplus M_n$, where $M_n := L(C_n^-)(L(C_n^-) + 2 I_n)$. Let $S \in \mathrm{GL}_n(\mathbb{Z})$ be the antiperiodic cyclic shift ($S e_i = e_{i+1}$ for $0 \le i \le n-2$, $S e_{n-1} = -e_0$), which satisfies $S^n = -I_n$ and generates $\mathbb{Z}[S] \cong \mathbb{Z}[x]/(x^n + 1)$. Since $L(C_n^-) = 2 I_n - S - S^{-1}$, we have
+\[
+  S^2 M_n = S^2(2 - S - S^{-1})(4 - S - S^{-1}) = S^4 - 6 S^3 + 10 S^2 - 6 S + I_n = p(S),
+\]
+where $p(x) := x^4 - 6 x^3 + 10 x^2 - 6 x + 1 = (x - 1)^2 (x^2 - 4 x + 1)$. Because $S^2 \in \mathrm{GL}_n(\mathbb{Z})$, the cokernel of $M_n$ is isomorphic to the quotient ring
+\[
+  \mathbb{Z}^n / M_n \mathbb{Z}^n \cong \mathbb{Z}[x] / \bigl(x^n + 1,\; p(x)\bigr).
+\]
+Viewing $\mathbb{Z}[x]/(p(x)) \cong \mathbb{Z}^4$ in the unimodular $\mathbb{Z}$-basis $\{1,\; x - 1,\; (x - 1)^2,\; (x - 1)^2 x\}$, multiplication by $x$ acts via the block lower-triangular matrix
+\begin{equation}
+  C_p := \begin{pmatrix}
+    1 & 0 & 0 & 0 \\
+    1 & 1 & 0 & 0 \\
+    0 & 1 & 0 & -1 \\
+    0 & 0 & 1 & 4
+  \end{pmatrix} \in \mathrm{GL}_4(\mathbb{Z}),
+  \label{eq:Cp_def}
+\end{equation}
+with diagonal blocks $J_2 := \left(\begin{smallmatrix} 1 & 0 \\ 1 & 1 \end{smallmatrix}\right)$ and $T := \left(\begin{smallmatrix} 0 & -1 \\ 1 & 4 \end{smallmatrix}\right) \in \mathrm{SL}_2(\mathbb{Z})$. Hence $\mathbb{Z}[x]/(x^n+1, p(x)) \cong \mathbb{Z}^4 / (C_p^n + I_4)\mathbb{Z}^4$, which implies
+\begin{equation}
+  \SNF\bigl(L_{\sigma_{\mathrm{twist}}}(P_n)\bigr) = I_{2n - 4} \oplus \SNF\bigl(C_p^n + I_4\bigr) \qquad (\forall n \ge 3).
+  \label{eq:prism_4x4}
+\end{equation}
+We determine $\SNF(C_p^n + I_4)$ prime by prime.
+
+\emph{Step 1: Odd primes $p \ge 3$ via Cayley--Hamilton half-angle factorization.}
+Since $(x^2 - 4x + 1) - (x - 1)(x - 3) = -2$ is a unit in $\mathbb{Z}_{(p)}$ for every odd prime $p \ge 3$, the ideals $((x-1)^2)$ and $(x^2 - 4x + 1)$ are comaximal in $\mathbb{Z}_{(p)}[x]$. Furthermore, $x^n + 1 \equiv 2 + n(x-1) \pmod{(x-1)^2}$ is a unit in $\mathbb{Z}_{(p)}[x]/((x-1)^2)$, so the $(x-1)^2$ summand vanishes at every odd prime, leaving
+\[
+  \mathbb{Z}_{(p)}^4 / (C_p^n + I_4)\mathbb{Z}_{(p)}^4 \cong \mathbb{Z}_{(p)}^2 / (T^n + I_2)\mathbb{Z}_{(p)}^2.
+\]
+Since $T \in \mathrm{SL}_2(\mathbb{Z})$ satisfies $T + T^{-1} = \operatorname{tr}(T) I_2 = 4 I_2$ by Cayley--Hamilton:
+\begin{itemize}
+  \item For even $n = 2m$, $\operatorname{tr}(T^m) = 2 c_m$ (by $T^{k+2} + T^{-(k+2)} = (T+T^{-1})(T^{k+1}+T^{-(k+1)}) - (T^k+T^{-k})$), so $T^{2m} + I_2 = T^m(T^m + T^{-m}) = 2 c_m T^m \sim_{\mathbb{Z}} \diag(2 c_m, 2 c_m)$.
+  \item For odd $n = 2r + 1$, $A_r := T^{r+1} + T^{-r}$ satisfies $A_{r+1} = (T+T^{-1})A_r - A_{r-1} = 4 A_r - A_{r-1}$ with $A_0 = T + I_2$ and $A_1 = T^2 + T^{-1} = 3(T + I_2)$, whence $A_r = b_r(T + I_2)$ by induction. Since $\SNF(T + I_2) = \SNF\left(\begin{smallmatrix} 1 & -1 \\ 1 & 5 \end{smallmatrix}\right) = \diag(1, 6)$ and $T^r \in \mathrm{SL}_2(\mathbb{Z})$, we obtain $T^{2r+1} + I_2 = b_r T^r(T + I_2) \sim_{\mathbb{Z}} \diag(b_r, 6 b_r)$.
+\end{itemize}
+Because $C_p^n + I_4$ is block lower-triangular with diagonal blocks $J_2^n + I_2 = \left(\begin{smallmatrix} 2 & 0 \\ n & 2 \end{smallmatrix}\right)$ ($\det = 4$) and $T^n + I_2$, we also read off the exact determinant $\det(C_p^n + I_4) = 4 \det(T^n + I_2)$, namely $24 b_r^2$ ($n = 2r+1$) and $16 c_m^2$ ($n = 2m$).
+
+\emph{Step 2: Exact $2$-local SNF via $2$-adic periodicity of $C_p$.}
+Direct matrix multiplication shows $C_p^4 \equiv I_4 \pmod{2}$ and $C_p^{16} \equiv I_4 \pmod{8}$. By the recurrences \eqref{eq:cheb_def} modulo $8$, $b_r$ is odd for all $r \ge 0$, $c_{2r}$ is odd for all $r \ge 0$, and $\nu_2(c_{2r+1}) = 1$ for all $r \ge 0$.
+\begin{itemize}
+  \item \emph{Case $n = 2r + 1$:} Since $C_p^4 \equiv I_4 \pmod{2}$, $C_p^{2r+1} + I_4 \bmod 2$ equals $C_p + I_4$ or $C_p^3 + I_4 \pmod{2}$, both of which have $\mathbb{F}_2$-rank $3$. Hence $\SNF_{(2)}(C_p^{2r+1} + I_4)$ has three units and one even entry; since $\nu_2(\det) = \nu_2(24 b_r^2) = 3$, this forces $\SNF_{(2)}(C_p^{2r+1} + I_4) = \diag(1, 1, 1, 8)$. Combining with the odd-prime SNF $\diag(1, 1, b_r, 3 b_r)$ gives $\diag(1, 1, b_r, 24 b_r)$.
+  \item \emph{Case $n = 4r$:} Since $C_p^4 \equiv I_4 \pmod{2}$, $C_p^{4r} + I_4 \equiv 0 \pmod{2}$, so all four invariant factors are even. Because $\nu_2(\det) = \nu_2(16 c_{2r}^2) = 4$, the unique $2$-local SNF is $\diag(2, 2, 2, 2)$. Combining with the odd-prime SNF $\diag(1, 1, c_{2r}, c_{2r})$ gives $\diag(2, 2, 2 c_{2r}, 2 c_{2r})$.
+  \item \emph{Case $n = 4r + 2$:} Modulo $2$, $C_p^{4r+2} + I_4 \equiv C_p^2 + I_4 \pmod{2}$ has $\mathbb{F}_2$-rank $2$, so $\SNF_{(2)}(C_p^{4r+2} + I_4) = \diag(1, 1, 2^a, 2^b)$ with $a + b = \nu_2(16 c_{2r+1}^2) = 6$. Since $C_p^{16} \equiv I_4 \pmod{8}$, the residue class $C_p^{4r+2} + I_4 \bmod 8$ depends only on $n \bmod 16 \in \{2, 6, 10, 14\}$; direct evaluation of these four $4 \times 4$ matrices modulo $8$ (checked in Suite~4 of Section~\ref{sec:verification}) shows that all $3 \times 3$ minors vanish modulo $8$, forcing $a \ge 3$ and hence $a = b = 3$, i.e., $\SNF_{(2)} = \diag(1, 1, 8, 8)$. Combining with the odd-prime SNF $\diag(1, 1, c_{2r+1}/2, c_{2r+1}/2)$ gives $\diag(1, 1, 4 c_{2r+1}, 4 c_{2r+1})$.
+\end{itemize}
+Substituting into \eqref{eq:prism_4x4} completes the proof.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_chebyshev_twisted_prisms.pdf}
+  \caption{Twisted signed prism $P_n^{\pm}$ laws from Theorem~\ref{thm:prism}: (a) exponential scaling of the top invariant factor across the three modulo-$4$ residue classes ($24 b_r$, $4 c_{2r+1}$, $2 c_{2r}$); (b) full nonzero SNF staircases for $P_6^{\pm}$, $P_7^{\pm}$, and $P_8^{\pm}$ illustrating the $(1^{10}, 104^2)$, $(1^{12}, 41, 984)$, and $(1^{12}, 2^2, 194^2)$ regimes.}
+  \label{fig:prism}
+\end{figure}
+
+\section{Constructive Lean~4.36.0 Formalization and Zero-Float Exact Verification}
+\label{sec:verification}
+
+We pair the algebraic proofs of Sections~\ref{sec:universal}--\ref{sec:prism} with two independent machine-verification artifacts archived alongside this manuscript.
+
+\paragraph{1. Standalone Constructive Lean~4.36.0 Core.}
+{\sloppy
+The file \texttt{src/lean/SignedLaplacianSNFCore.lean} ($170$ lines, zero Mathlib imports) compiles cleanly under Lean~4.36.0 with \texttt{-DwarningAsError=true} and proves $25$ named $\mathbb{N}$-arithmetic lemmas in namespace \texttt{SignedLaplacianCore}: unbalanced unicyclic odd/even multiplicity conservation (\texttt{unicyclic\_odd\_mult}, \texttt{unicyclic\_even\_mult}); prism contraction balance (\texttt{prism\_contraction\_dim}); clique-frustrated core dimension, single-edge odd/even multiplicities, divisibility chains, and determinant parity (\texttt{clique\_core\_dim}, \texttt{clique\_single\_odd\_mult}, \texttt{clique\_single\_even\_mult}, \texttt{clique\_single\_odd\_chain}, \texttt{clique\_single\_even\_chain\_1}, \texttt{clique\_single\_even\_chain\_2}, \texttt{clique\_core\_det\_even}); biclique-frustrated $8\times 8$ and $6\times 6$ core dimensions, $K_{2,b}$ and balanced $K_{a,a}$ multiplicities and divisibility chains (\texttt{biclique\_core\_8\_dim}, \texttt{biclique\_k2b\_mult}, \texttt{biclique\_k2b\_chain}, \texttt{biclique\_bal\_odd\_mult}, \texttt{biclique\_bal\_even\_mult}, \texttt{biclique\_bal\_odd\_chain}, \texttt{biclique\_bal\_even\_chain}, \texttt{biclique\_single\_6\_dim}); and Chebyshev--Pell recurrence evaluation (\texttt{chebC\_sample}, \texttt{chebB\_sample}) together with all three mod-$4$ prism multiplicity balances and divisibility laws (\texttt{prism\_odd\_mult}, \texttt{prism\_mod0\_mult}, \texttt{prism\_mod2\_mult}, \texttt{prism\_odd\_chain}, \texttt{prism\_mod0\_chain}). An exhaustive \texttt{\#print axioms} audit confirms $0$ \texttt{Classical.choice}, $0$ \texttt{sorryAx}, and $0$ \texttt{Lean.ofReduceBool}. Honestly scoping this artifact, the Lean core certifies scalar $\mathbb{N}$-arithmetic multiplicity, divisibility, and recurrence laws, while full matrix SNF identities are verified by the exact-integer Python engine below.
+\par}
+
+\paragraph{2. Zero-Float, Zero-Division Exact-Integer Python Suite ($162/162$ Checks).}
+{\sloppy
+The script \texttt{src/python/verify\_f104\_signed\_laplacian.py} enforces an AST audit confirming \texttt{AST\_FLOATS=0} and \texttt{AST\_DIVS=0}, verifying five suites totaling $162$ exact checks via arbitrary-precision Euclidean SNF:
+\begin{enumerate}
+  \item \textbf{Suite~1 ($8 + 8 + 8 + 7 = 31$ universal law checks):} Switching invariance, double-cover odd-part splitting and $|\Delta \nu_2| \le 1$ interlacing, and universal signed-prism contraction across $8$ diverse signed graphs (up to $16 \times 16$ double covers and prisms), plus $7$ unbalanced unicyclic graphs with attached trees across odd and even cycle lengths.
+  \item \textbf{Suite~2 ($28 + 9 = 37$ clique-frustrated checks):} Full $n \times n$ verification of Theorem~\ref{thm:clique} across all $2 \le m \le n - 2$ for $4 \le n \le 10$ ($28$ checks) plus Corollary~\ref{cor:kn_single} up to $n = 12$ ($9$ checks).
+  \item \textbf{Suite~3 ($16 + 24 = 40$ biclique-frustrated checks):} Full $(a+b) \times (a+b)$ verification of Theorem~\ref{thm:biclique} across $16$ quadruples up to $(K_{7,9}, K_{3,4}^-)$ plus Corollary~\ref{cor:kab_single} across $7$ $K_{2,b}$ pairs and $17$ general $(a,b)$ pairs ($3 \le a \le b \le 8$).
+  \item \textbf{Suite~4 ($10 + 30 = 40$ twisted prism checks):} Full $2n \times 2n$ verification of Theorem~\ref{thm:prism} for $3 \le n \le 12$ ($10$ checks) plus exact $4 \times 4$ companion evaluation $C_p^n + I_4$ for $1 \le n \le 30$ ($30$ checks, covering all residue classes modulo $16$ and determinants exceeding $10^{34}$).
+  \item \textbf{Suite~5 ($14$ benchmark locks):} Hardcoded verification of all $14$ full-matrix rows in Table~\ref{tab:benchmarks}, serialized verbatim to \texttt{data/f104\_exact\_verification.json}.
+\end{enumerate}
+\par}
+
+\begin{table}[t]
+\centering
+\caption{Exact full-matrix Smith normal forms and determinants for $14$ frustrated signed-graph benchmarks locked by Suite~5 of \texttt{verify\_f104\_signed\_laplacian.py}.}
+\label{tab:benchmarks}
+\footnotesize
+\begin{tabular}{@{}l r l r@{}}
+\toprule
+Signed Graph $\Sigma$ & $n$ & Exact Smith Normal Form (run-length) & $\det L_\sigma(\Sigma)$ \\
+\midrule
+$(K_7, K_2^-)$           & $7$  & $1^{3},\, 7^{3},\, 140$ & $48{,}020$ \\
+$(K_8, K_2^-)$           & $8$  & $1,\, 2^{2},\, 8^{4},\, 48$ & $786{,}432$ \\
+$(K_8, K_4^-)$           & $8$  & $1,\, 2^{3},\, 6,\, 24^{2},\, 96$ & $2{,}654{,}208$ \\
+$(K_9, K_4^-)$           & $9$  & $1^{4},\, 3,\, 9,\, 63^{2},\, 504$ & $54{,}010{,}152$ \\
+$(K_{10}, K_5^-)$        & $10$ & $1,\, 2^{4},\, 8,\, 40^{3},\, 200$ & $1{,}638{,}400{,}000$ \\
+\midrule
+$(K_{4,4}, K_{1,1}^-)$   & $8$  & $1^{2},\, 2^{2},\, 4^{3},\, 36$ & $9{,}216$ \\
+$(K_{4,4}, K_{2,2}^-)$   & $8$  & $1^{2},\, 2^{2},\, 8^{4}$ & $16{,}384$ \\
+$(K_{5,5}, K_{1,1}^-)$   & $10$ & $1^{4},\, 5^{5},\, 320$ & $1{,}000{,}000$ \\
+$(K_{5,6}, K_{2,3}^-)$   & $11$ & $1^{6},\, 6,\, 30^{3},\, 180$ & $29{,}160{,}000$ \\
+\midrule
+Twisted Prism $P_4^{\pm}$ & $8$  & $1^{4},\, 2^{2},\, 14^{2}$ & $784$ \\
+Twisted Prism $P_5^{\pm}$ & $10$ & $1^{8},\, 11,\, 264$ & $2{,}904$ \\
+Twisted Prism $P_6^{\pm}$ & $12$ & $1^{10},\, 104^{2}$ & $10{,}816$ \\
+Twisted Prism $P_7^{\pm}$ & $14$ & $1^{12},\, 41,\, 984$ & $40{,}344$ \\
+Twisted Prism $P_8^{\pm}$ & $16$ & $1^{12},\, 2^{2},\, 194^{2}$ & $150{,}544$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Acknowledgments and Transparency}
+This research was conducted by Lluis Eriksson under the AIRR.SCIENCE open-verification framework (\texttt{AIRR-FOUNDER-1.0}) with computational, formal-verification, and drafting assistance from Google Antigravity. All manuscript text and figures are released under CC-BY-4.0, exact verification data under CC0-1.0, and Lean~4 / Python verification source code under the MIT License. Exact archived JSON verification records for all $14$ rows of Table~\ref{tab:benchmarks} reside in \texttt{data/f104\_exact\_verification.json}.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
