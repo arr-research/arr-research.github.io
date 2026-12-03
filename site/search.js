@@ -37,8 +37,19 @@
     });
   }
 
-  function tokenMatch(token, term) {
+  function idPrefixMatch(idText, phrase) {
+    return /^arr\s+\S/.test(phrase) && idText.startsWith(phrase);
+  }
+
+  function tokenMatch(token, term, field, allowShortIdPrefix = false) {
     if (token === term) return 1;
+    // Record identifiers (e.g. ARR-2026-10K61V251K9NX9NG) contain digits, so allow
+    // prefix or substring matching on the id field without broadening numeric scientific symbols.
+    if (field === "id") {
+      if ((allowShortIdPrefix || term.length >= 4) && token.startsWith(term)) return 0.45;
+      if (term.length >= 4 && /\p{N}/u.test(term) && token.includes(term)) return 0.35;
+      return 0;
+    }
     // Prefixes help ordinary words; never broaden numeric scientific symbols.
     return term.length >= 4 && !/\p{N}/u.test(term) && token.startsWith(term) ? 0.45 : 0;
   }
@@ -48,7 +59,11 @@
     if (!terms.length) return [];
     const phrase = normalize(query);
     const rarity = new Map(terms.map(term => {
-      const count = index.filter(entry => [...entry.all].some(token => tokenMatch(token, term))).length;
+      const count = index.filter(entry => {
+        const idPrefix = idPrefixMatch(entry.fields.id.text, phrase);
+        return Object.entries(entry.fields).some(([name, field]) =>
+          field.tokens.some(token => tokenMatch(token, term, name, idPrefix)));
+      }).length;
       return [term, 1 + Math.log(1 + index.length / (1 + count))];
     }));
     const results = [];
@@ -56,11 +71,14 @@
       let score = 0;
       let matchedAll = true;
       const matchedFields = new Set();
+      const idPrefix = idPrefixMatch(entry.fields.id.text, phrase);
       for (const term of terms) {
         let best = 0;
         let extra = 0;
         for (const [name, weight] of Object.entries(weights)) {
-          const hits = entry.fields[name].tokens.map(token => tokenMatch(token, term)).filter(Boolean);
+          const hits = entry.fields[name].tokens
+            .map(token => tokenMatch(token, term, name, idPrefix))
+            .filter(Boolean);
           if (!hits.length) continue;
           matchedFields.add(name);
           // Saturation prevents a long abstract repeating a term from burying
@@ -77,6 +95,7 @@
         if ((" " + entry.fields[name].text + " ").includes(" " + phrase + " ")) score += weight * 2;
       }
       if (entry.fields.id.text === phrase) score += 1000;
+      else if (idPrefix) score += 500;
       results.push({ record: entry.record, score, matchedFields: [...matchedFields] });
     }
     // Stable alphabetical ties; activity, donations and assessment scores are
