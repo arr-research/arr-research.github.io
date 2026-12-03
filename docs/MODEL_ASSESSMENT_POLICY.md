@@ -2,7 +2,7 @@
 
 **Founder-authored rule updated: 2026-09-09 — AIRR-FOUNDER-1.0.**
 
-**Review eligibility and rating revision: 2026-09-12 — AIRR-RATING-1.0.**
+**Review eligibility and rating revision: 2026-12-03 — AIRR-RATING-1.3** (superseding AIRR-RATING-1.0 / 1.1 / 1.2).
 This revision takes effect when this commit is released. The
 assessment response format remains ARR-ASSESS-1.0. The aggregation method has its
 own version so that original reports do not need to be rewritten.
@@ -194,6 +194,37 @@ Mathematical Physics; other subjects receive no adjustment. Keywords do not
 activate it. A single report keeps its original
 score; with several models, the stronger measured configuration has more influence
 when they disagree. Raw reports are never numerically altered.
+
+Under **AIRR-RATING-1.3**, five deterministic anti-inflation and extraordinary-claim
+corroboration formulas protect the aggregate and public tier display against
+uncorroborated sky-high scores without mutating raw reports:
+
+1. **Lightweight-model gate:** Lightweight tiers (`carbon`, `flash-lite`, `haiku`,
+   `nano`, `mini`, `instant`) carry base weight `0.25`, and are excluded (`w = 0`)
+   once at least two frontier models exist or when a lightweight score exceeds a
+   lone frontier model by strictly more than `2.00` points.
+2. **Internal criterion-coherence guard:** Among multi-model sets, a report claiming
+   `millennium_score >= 7.50` while assigning `<= 3` stars to `correctness_confidence`,
+   `significance`, or `novelty` — or recommending non-acceptance — is down-weighted
+   (`x0.25`) or excluded (`w = 0` for `major_revision`/`reject` or core criterion `<= 2`).
+3. **Asymmetric upward-outlier damping and exclusion (`n >= 3`):** Against the active
+   median `m`, any score exceeding `m + 2.50` is excluded (`w = 0`, preserving at least
+   two active models), and any high score (`>= 6.50`) with `1.50 < score - m <= 2.50`
+   is quadratically damped by `w / (1 + ((spread - 1.50) / 0.50)^2)`.
+4. **Pairwise asymmetric high-score rejection (`n = 2`):** An uncorroborated high score
+   (`>= 6.50`) contradicting a frontier peer by `gap >= 3.00` is discarded (`w = 0`);
+   for `2.00 < gap < 3.00` its weight is linearly damped by `(3.00 - gap)`. Against a
+   lightweight peer with `gap >= 2.50`, its weight is damped by
+   `1 / (1 + ((gap - 2.00) / 0.75)^2)`.
+5. **Extraordinary-claim corroboration gates (`7★–10★`):** Displaying 7★ or higher
+   requires cross-provider frontier corroboration (`active_provider_count >= 2`), zero
+   blocking reports, coherent core criteria (`>= 4★` on correctness, significance and
+   novelty), and tier-specific floors (`7★`: `n_frontier >= 2`, `min >= 6.00`,
+   `spread <= 2.00`; `8★`: `n_frontier >= 2`, `min >= 7.00`, `spread <= 1.50`; `9★`:
+   `n_frontier >= 2`, `min >= 8.00`, `spread <= 1.50`; `10★`: `n_frontier >= 3`,
+   `min >= 9.00`, `spread <= 1.00`). Failing any gate caps the displayed stars to the
+   highest corroborated tier (at most `6★` for single-provider records) and ranks
+   capped entries below corroborated higher tiers.
 
 The initial snapshot was retrieved on 12 September 2026 from [Epoch AI's native
 benchmark data](https://epoch.ai/data/benchmark_data.zip), under CC-BY-4.0. Its CSV,
