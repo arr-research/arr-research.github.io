@@ -1,0 +1,29 @@
+import QDeformedDiscreteRicci
+
+#print axioms QDeformedDiscreteRicci.dist2_complete_square
+#print axioms QDeformedDiscreteRicci.dist2_general_c2_complete_square
+#print axioms QDeformedDiscreteRicci.amply_regular_const_eig
+#print axioms QDeformedDiscreteRicci.saturation_equiv_scaled
+#print axioms QDeformedDiscreteRicci.bil_bbt_row_sum
+#print axioms QDeformedDiscreteRicci.bil_excess_row_pos
+#print axioms QDeformedDiscreteRicci.bil_excess_sc_pos
+#print axioms QDeformedDiscreteRicci.bil_excess_rc_pos
+#print axioms QDeformedDiscreteRicci.grassmann_bbt_row_sum
+#print axioms QDeformedDiscreteRicci.grassmann_excess_h_pos
+#print axioms QDeformedDiscreteRicci.grassmann_excess_f_pos
+#print axioms QDeformedDiscreteRicci.grassmann_excess_hw_pos
+#print axioms QDeformedDiscreteRicci.dual_polar_bbt_row_sum
+#print axioms QDeformedDiscreteRicci.dual_polar_excess_nonneg
+#print axioms QDeformedDiscreteRicci.hermitian_excess_and_einstein
+#print axioms QDeformedDiscreteRicci.hermitian_excess_f_pos
+#print axioms QDeformedDiscreteRicci.alt_excess_v1_pos
+#print axioms QDeformedDiscreteRicci.alt_excess_v2_pos
+#print axioms QDeformedDiscreteRicci.alt_excess_f_pos
+#print axioms QDeformedDiscreteRicci.dbip_bil_her_pos
+#print axioms QDeformedDiscreteRicci.dbip_grassmann_dp_pos
+#print axioms QDeformedDiscreteRicci.dbip_alt_pos
+#print axioms QDeformedDiscreteRicci.em_fq_line_triangle_sum
+#print axioms QDeformedDiscreteRicci.em_four_cycle_square
+#print axioms QDeformedDiscreteRicci.em_triangle_concavity_excess
+#print axioms QDeformedDiscreteRicci.universal_lichnerowicz_chasm
+#print axioms QDeformedDiscreteRicci.hermitian_spectral_gap_chasm
