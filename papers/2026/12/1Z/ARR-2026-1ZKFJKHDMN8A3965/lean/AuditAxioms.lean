@@ -1,0 +1,27 @@
+import CoadjointFlagSync
+
+#print axioms CoadjointFlagSync.kahler_polar_scalar_identity
+#print axioms CoadjointFlagSync.kahler_polar_nonneg
+#print axioms CoadjointFlagSync.kahler_polar_strict_pos
+#print axioms CoadjointFlagSync.kahler_polar_zero_iff
+#print axioms CoadjointFlagSync.abel_summation_3
+#print axioms CoadjointFlagSync.abel_summation_4
+#print axioms CoadjointFlagSync.telescoping_sign_bilinear_3
+#print axioms CoadjointFlagSync.beta_flag_term_nonneg_complex
+#print axioms CoadjointFlagSync.beta_flag_term_nonneg_quaternionic
+#print axioms CoadjointFlagSync.beta_flag_real_term_negative_witness
+#print axioms CoadjointFlagSync.quantitative_strict_saddle_cs_2
+#print axioms CoadjointFlagSync.quantitative_strict_saddle_sq_3
+#print axioms CoadjointFlagSync.rigidity_linear_coeff_12
+#print axioms CoadjointFlagSync.rigidity_linear_coeff_23
+#print axioms CoadjointFlagSync.rigidity_uniqueness_d3
+#print axioms CoadjointFlagSync.euclidean_equidistant_negative_witness
+#print axioms CoadjointFlagSync.euclidean_universal_negative_witness
+#print axioms CoadjointFlagSync.brockett_universal_negative_witness
+#print axioms CoadjointFlagSync.threshold_product_exact
+#print axioms CoadjointFlagSync.real_flag_c5_mode_pi5_det_zero
+#print axioms CoadjointFlagSync.real_flag_c5_mode_pi5_trace_nonpos
+#print axioms CoadjointFlagSync.real_flag_c5_mode_3pi5_stable
+#print axioms CoadjointFlagSync.real_flag_c5_mode_pi_stable
+#print axioms CoadjointFlagSync.real_flag_c5_multiplicity_boundary
+#print axioms CoadjointFlagSync.real_flag_blowup_degree_ratio
