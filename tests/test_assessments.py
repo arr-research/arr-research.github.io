@@ -112,6 +112,25 @@ class AssessmentTests(unittest.TestCase):
         self.assertIn("Five is very good, not a failing grade", page)
         self.assertIn("Not yet rated", page)
         self.assertNotIn("0 rated current versions</span><span>0 not yet rated", page)
+        self.assertIn("AIRR Publication Floor", page)
+        self.assertIn("scale-legend", page)
+        for level in build_site.SCALE_LEVELS:
+            self.assertIn(str(level["range"]), page)
+            self.assertIn(str(level["meaning"]), page)
+
+    def test_star_row_applies_semantic_bands_and_isolates_criteria(self) -> None:
+        floor_stars = build_site.star_row(3)
+        self.assertIn("tier-band-publishable", floor_stars)
+        self.assertIn("star-filled", floor_stars)
+        self.assertIn("star-empty", floor_stars)
+        self.assertIn("star-tick", floor_stars)
+        bench_stars = build_site.star_row(10)
+        self.assertIn("tier-band-benchmark", bench_stars)
+        self.assertNotIn("star-empty", bench_stars)
+        crit_stars = build_site.star_row(3, 5)
+        self.assertIn("stars-criteria", crit_stars)
+        self.assertNotIn("tier-band-", crit_stars)
+        self.assertNotIn("star-tick", crit_stars)
 
 
 if __name__ == "__main__":

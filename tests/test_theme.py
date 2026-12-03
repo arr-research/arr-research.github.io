@@ -35,7 +35,11 @@ class ThemeTests(unittest.TestCase):
             self.assertNotIn(f"var(--{name})", value, name)
 
     def test_reading_text_meets_wcag_aa(self):
-        for ink in ("ink", "ink-soft", "muted", "blue", "gold", "green", "red"):
+        for ink in (
+            "ink", "ink-soft", "muted", "blue", "gold", "green", "red",
+            "tier-critical", "tier-revision", "tier-publishable",
+            "tier-distinguished", "tier-frontier", "tier-benchmark",
+        ):
             for ground in ("paper", "surface"):
                 with self.subTest(ink=ink, ground=ground):
                     self.assertGreaterEqual(contrast(self.theme[ink], self.theme[ground]), 4.5)
