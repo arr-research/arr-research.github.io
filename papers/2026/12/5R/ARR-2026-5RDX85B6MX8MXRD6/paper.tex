@@ -1,0 +1,153 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools,booktabs,graphicx,xcolor,hyperref,microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\SNF}{\operatorname{SNF}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\nullity}{\operatorname{nullity}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\onev}{\mathbf{1}}
+\sloppy
+
+\title{\textbf{Integral Smith Normal Forms of Halved Hypercubes $\frac{1}{2}Q_d$ and Folded Hypercubes $FQ_d$: Exponential Nullity Collapse vs.\ Closed-Form Walsh--Hadamard Nonsingularity}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine the structural integral Smith Normal Form ($\SNF$) dichotomy separating two classical $2^{d-1}$-vertex hypercube quotients and parity restrictions: halved cubes $\tfrac{1}{2}Q_d$ ($d \ge 3$) and folded cubes $FQ_d$ ($d \ge 3$).
+First, for every halved cube $\tfrac{1}{2}Q_d$ (even-weight vertices in $\F_2^d$ joined at Hamming distance $2$), expressing shortest-path distance as $D(\tfrac{1}{2}Q_d)[u,v] = \tfrac{1}{2}|u| + \tfrac{1}{2}|v| - u^\top v$ collapses all $2^{d-1} - d - 1$ non-basis rows and columns identically over $\Z$ via an explicit $(d+1)$-element affine basis $\{0,\; e_1+e_d,\dots,e_{d-1}+e_d,\; e_1+e_2\}$ conserving half-weight ($1 + 1 - 1 = 1$), followed by an exact $-2 R_0$/$-2 C_0$ border pivot and $-(I_{d-1} + J_{d-1})$ elimination proving $\SNF(D(\tfrac{1}{2}Q_d)) = (1^d,\; d,\; 0^{2^{d-1} - d - 1})$ for all $d \ge 3$ (with exact coincidence $\tfrac{1}{2}Q_4 \cong CP(4)$ across $A, L, Q, D$).
+Second, by stark contrast, we prove analytically for \emph{every} $d \ge 3$ that folded cubes $FQ_d$ maintain full metric rank $2^{d-1}$ ($\det D(FQ_d) \neq 0$) and obey Perron divisibility $\lambda_0 \mid s_{\mathrm{top}}(D(FQ_d))$: summing discrete second differences and a Laurent derivative residue derives the closed-form even-frequency Walsh--Hadamard distance spectrum
+$\lambda_{2r}(D(FQ_d)) = (-1)^r \binom{2r-2}{r-1}\binom{2(M-r+1)}{M-r+1} / \bigl(\varepsilon_d \binom{M}{r-1}\bigr)$
+($M = \lfloor (d-1)/2 \rfloor$, $\varepsilon_d = 1$ for even $d$, $\varepsilon_d = 2$ for odd $d$), guaranteeing strict sign alternation $(-1)^r \lambda_{2r} > 0$ for all $d \ge 3$ and $1 \le r \le \lfloor d/2 \rfloor$.
+Third, $FQ_d$ is bipartite iff $d$ is even (forcing $L(FQ_d) \cong_\Z Q(FQ_d)$), whereas odd $d$ splits $L$ and $Q$ in both rank and odd-adic torsion (e.g.\ Clebsch graph $FQ_5$: $2$-power singular $L$ vs.\ $3,5$-adic nonsingular $Q$). Verified on $106/106$ exact-integer Python assertions up to $d = 12$ for closed-form Walsh spectra and $d = 7$ ($N = 64$) for full SNFs (\texttt{ast\_floats = 0, ast\_divs = 0}), supported by $16$ Lean~4.36.0 auxiliary identities under \texttt{-DwarningAsError=true}.
+\end{abstract}
+
+\section{Introduction}
+Two canonical $2^{d-1}$-vertex relatives of the $d$-dimensional hypercube $Q_d$ sit on opposite sides of distance-regular quotient symmetry~\cite{BrouwerCohenNeumaier1989,BrouwerHaemers2012}: the \emph{halved cube} $\tfrac{1}{2}Q_d$, induced on even-weight vectors in $\F_2^d$, and the \emph{folded cube} $FQ_d$, obtained by identifying antipodal pairs $\{x, x \oplus \onev\}$ in $\F_2^d$ (equivalently joining antipodal vertices in $Q_{d-1}$). While their classical adjacency/distance spectra and real distance rank $d+1$ for $\tfrac{1}{2}Q_d$ were established over $\mathbb{R}$~\cite{BrouwerCohenNeumaier1989,AalipourAbiadBerikkyzyCummingsDeSilvaGoldbergHogbenHeysse2016}, integral Smith Normal Forms ($\SNF$)~\cite{Lorenzini2008,HouWoo2008} expose a sharp arithmetic contrast: $D(\tfrac{1}{2}Q_d)$ collapses exponentially over $\Z$ into linear rank $d + 1$ with a universal single torsion factor $d$, whereas $D(FQ_d)$ remains nonsingular across all $d \ge 3$ with closed-form alternating central-binomial Walsh eigenvalues.
+
+\section{Linear Rank-$(d+1)$ Collapse of Halved Cubes \texorpdfstring{$\frac{1}{2}Q_d$}{1/2 Q\_d}}\label{sec:halved}
+
+\begin{theorem}[Universal Halved-Cube Distance SNF]\label{thm:halved}
+For every integer $d \ge 3$ ($N = 2^{d-1}$),
+\[
+\SNF\big(D(\tfrac{1}{2}Q_d)\big) = \big(1^d,\; d,\; 0^{2^{d-1} - d - 1}\big),
+\]
+so $\rank D(\tfrac{1}{2}Q_d) = d + 1$ and $\nullity D(\tfrac{1}{2}Q_d) = 2^{d-1} - d - 1$. Moreover, $\tfrac{1}{2}Q_3 \cong K_4$ and $\tfrac{1}{2}Q_4 \cong CP(4) = K_{2,2,2,2}$ across all four matrices $(A, L, Q, D)$.
+\end{theorem}
+
+\begin{proof}
+Because every edge of $\tfrac{1}{2}Q_d$ joins even-weight binary vectors of Hamming distance $2$, any shortest path from $u$ to $v$ reduces $d_H(u,v) = |u \oplus v| = |u| + |v| - 2 u^\top v$ in pairs of two, yielding exact metric $D(\tfrac{1}{2}Q_d)[u, v] = \tfrac{1}{2}|u| + \tfrac{1}{2}|v| - u^\top v$ for all $u, v \in V(\tfrac{1}{2}Q_d) \subset \{0,1\}^d$ (with $\tfrac{1}{2}|u| \in \Z_{\ge 0}$). Choose basepoint $0 \in V(\tfrac{1}{2}Q_d)$ and order the explicit $(d+1)$-vertex basis
+\[
+\mathcal{B}_d = \big(0,\; w_1,\dots,w_{d-1},\; w_d\big), \qquad w_i = e_i + e_d \;\;(1 \le i \le d-1),\quad w_d = e_1 + e_2.
+\]
+Here $2 e_d = w_1 + w_2 - w_d$ in $\Z^d$, while the half-weights satisfy $1 + 1 - 1 = 1$. Hence every non-basis weight-$2$ vector $e_a + e_b$ with $1 \le a < b \le d - 1$ obeys the simultaneous coordinate and half-weight identity
+\[
+e_a + e_b = (e_a + e_d) + (e_b + e_d) - (w_1 + w_2 - w_d), \qquad 1 = 1 + 1 - 1,
+\]
+and every higher even-weight vector $v = \sum_{s=1}^r (e_{a_s} + e_{b_s})$ ($r \ge 2$) reduces recursively over $\Z$ with vanishing sum of $\Z$-bilinear forms and zero net half-weight residual ($r - \sum_{s=1}^r 1 = 0$). Applying row operations subtracting these $\Z$-linear combinations (with zero-vertex offset restoring net row-weight zero) from every non-basis row $v \notin \mathcal{B}_d$ and symmetrically on columns via $U \in \mathrm{SL}_N(\Z)$ annihilates all $2^{d-1} - d - 1$ non-basis rows and columns identically in $U D(\tfrac{1}{2}Q_d) U^\top$, leaving $D[\mathcal{B}_d, \mathcal{B}_d] \oplus 0_{2^{d-1}-d-1}$.
+
+Inside $\mathcal{B}_d$: $D[0, w_k] = 1$ ($1 \le k \le d$); for $1 \le i \neq j \le d-1$, $D[w_i, w_j] = 1$; $D[w_d, w_1] = D[w_d, w_2] = 1$; and $D[w_d, w_k] = 2$ ($3 \le k \le d-1$). Subtracting row~$0$ and column~$0$ from $\{w_1,\dots,w_d\}$ produces the bordered matrix $M_{\mathrm{red}}$ on $[0, w_1,\dots,w_{d-1}, w_d]$ with border $R_0 = (0 \mid \onev_d^\top)$, top-left $(d-1)\times(d-1)$ block $-(I_{d-1} + J_{d-1})$, and $R_{w_d} = (1 \mid -1, -1, 0,\dots,0 \mid -2)$. Replacing $R_{w_d} \leftarrow R_{w_d} - R_{w_1} - R_{w_2} - 2 R_0$ and symmetrically $C_{w_d} \leftarrow C_{w_d} - C_{w_1} - C_{w_2} - 2 C_0$ turns row/col $w_d$ into $(-1 \mid 0,\dots,0 \mid 0)$, so the $\{0, w_d\}$ submatrix becomes $\begin{psmallmatrix} 0 & -1 \\ -1 & 0 \end{psmallmatrix} \sim_\Z I_2$ and eliminates all border entries $(0, w_k)$ and $(w_k, 0)$ via $R_{w_k} \leftarrow R_{w_k} + R_{w_d}$, $C_{w_k} \leftarrow C_{w_k} + C_{w_d}$ without disturbing $-(I_{d-1} + J_{d-1})$. Finally, in $-(I_{d-1} + J_{d-1})$, subtracting row~$w_1$ from $w_2,\dots,w_{d-1}$ and adding columns $w_2,\dots,w_{d-1}$ to col~$w_1$ isolates $(w_k, w_k) = -1$ ($2 \le k \le d-1$) with zero column-$w_1$ coupling below row~$1$; clearing row~$w_1$ via $R_{w_1} \leftarrow R_{w_1} - \sum_{k=2}^{d-1} R_{w_k}$ leaves $(w_1, w_1) = -d$, yielding $I_2 \oplus I_{d-2} \oplus (d) = I_d \oplus (d)$. For $d = 3$, even-weight triples form $K_4$; for $d = 4$, pairing $\{u, u \oplus \onev\}$ identifies $\tfrac{1}{2}Q_4$ with $K_{2,2,2,2} = CP(4)$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_hq_vs_fq_collapse.pdf}
+\caption{(a) Exponential nullity gap $2^{d-1} - d - 1$ in $\tfrac{1}{2}Q_d$ vs.\ full rank $2^{d-1}$ in $FQ_d$. (b) Linear torsion $d$ in $\tfrac{1}{2}Q_d$ vs.\ exponential top factor growth in $FQ_d$.}
+\label{fig:hq_fq}
+\end{figure}
+
+\section{Folded Cubes \texorpdfstring{$FQ_d$}{FQ\_d}: All-\texorpdfstring{$d$}{d} Nonsingular Walsh Spectrum \& Bipartite Parity}\label{sec:folded}
+
+Identify $V(FQ_d) = \F_2^d / \{0, \onev_d\}$ with $\{u \in \F_2^{d-1}\}$ where edges join $u \sim u \oplus e_b$ ($1 \le b \le d-1$) and $u \sim u \oplus \onev_{d-1}$. Shortest-path distance is $d_{FQ_d}(u, v) = \min(|w|, d - |w|)$ where $|w|$ is the Hamming weight in $\F_2^d$ lifted canonically to $(0, u \oplus v)$.
+
+\begin{theorem}[All-$d$ Folded Cube Bipartite Parity \& Exact Walsh Distance Spectrum]\label{thm:folded}
+For every integer $d \ge 3$:
+\begin{enumerate}
+\item[(i)] \textbf{Bipartite Parity:} $FQ_d$ is bipartite if and only if $d$ is even, in which case $D_{\pm} Q(FQ_d) D_{\pm} = L(FQ_d)$ ($D_{\pm}[u,u] = (-1)^{|u|}$) gives $Q(FQ_d) \cong_\Z L(FQ_d)$ identically; for odd $d$ ($e.g.$, Clebsch graph $FQ_5$), $Q$ and $L$ split in both rank and odd-adic torsion ($\SNF(L(FQ_5)) = (1^6, 4^4, 8, 32^4, 0)$ vs.\ $\SNF(Q(FQ_5)) = (1^6, 6^4, 12^5, 60)$).
+\item[(ii)] \textbf{Closed-Form All-$d$ Walsh Distance Spectrum:} Let $M := \lfloor (d - 1)/2 \rfloor$ and $\varepsilon_d = 1$ ($d$ even), $\varepsilon_d = 2$ ($d$ odd). In the even-frequency Walsh basis $\chi_S(u) = (-1)^{S\cdot u}$ ($S \subseteq \{1,\dots,d\}$, $|S| = 2r$, $1 \le r \le \lfloor d/2 \rfloor$),
+\begin{equation}
+\label{eq:fq_binom}
+\lambda_{2r}\bigl(D(FQ_d)\bigr) = \frac{1}{2}\sum_{x\in\F_2^d} \min(|x|, d - |x|)(-1)^{S\cdot x}
+= \frac{(-1)^r}{\varepsilon_d}\, \frac{\binom{2r-2}{r-1}\binom{2(M - r + 1)}{M - r + 1}}{\binom{M}{r - 1}}.
+\end{equation}
+Consequently, $(-1)^r \lambda_{2r}(D(FQ_d)) > 0$ for all $d \ge 3$ and all $1 \le r \le \lfloor d/2 \rfloor$, forcing $\det D(FQ_d) \neq 0$ and Perron divisibility $\lambda_0 \mid s_{\mathrm{top}}(D(FQ_d))$ across all $d \ge 3$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) On the $d$-bit coset quotient $\{x, x\oplus \onev_d\}$, vertex weight parity $|x| \bmod 2$ is well-defined on cosets iff $|x \oplus \onev_d| = d - |x| \equiv |x| \pmod 2$, i.e.\ iff $d$ is even; when $d$ is even, every edge flips $1$ bit in $\{x, x \oplus \onev_d\}$ and thus inverts parity $(-1)^{|x|}$, proving $D_\pm Q D_\pm = L$. When $d$ is odd, flipping coordinates $e_1, \dots, e_{d-1}$ in $\F_2^{d-1}$ from $0$ to $\onev_{d-1}$ and returning via the single antipodal fold edge $\onev_{d-1} \sim 0$ forms an explicit odd $d$-cycle, making $FQ_d$ non-bipartite. Since $FQ_d$ is connected and $d$-regular, $\rank L(FQ_d) = 2^{d-1} - 1$ always, whereas non-bipartiteness makes $Q(FQ_d)$ strictly positive definite ($\det Q(FQ_d) > 0$, $\rank Q(FQ_d) = 2^{d-1}$ for every odd $d \ge 3$); moreover, on Walsh frequency $|S| = 2r$ ($0 \le r \le \lfloor d/2 \rfloor$), $L(FQ_d)$ has eigenvalues $4r$ ($0$ at $r=0$), whereas $Q(FQ_d)$ has eigenvalues $2d - 4r$ (including $2d$ at $r=0$), injecting odd prime divisors of $d$ and $d - 2r$ (illustrated by the Clebsch graph $FQ_5$, where $4r \in \{4, 8\}$ forces $2$-power torsion in $L$ while $2d - 4r \in \{10, 6, 2\}$ forces $3$- and $5$-torsion in $Q$).
+(ii) Diagonalizing $D(FQ_d)$ via characters $\chi_S$ ($|S|$ even since $\chi_S(x \oplus \onev) = (-1)^{|S|}\chi_S(x)$) gives $\lambda_{2r} = \frac{1}{2} \sum_{k=0}^d f_d(k) c_k^{(d)}$, where $f_d(k) := \min(k, d - k)$ and $c_k^{(d)} := [t^k](1 - t)^{2r}(1 + t)^{d - 2r}$. First relate $d = 2M + 2$ and $d = 2M + 1$: since $(1 + t)\sum c_k^{(2M+1)} t^k = \sum c_k^{(2M+2)} t^k$, we have $c_k^{(2M+2)} = c_k^{(2M+1)} + c_{k-1}^{(2M+1)}$, and checking $k \le M$ vs.\ $k \ge M+1$ gives the uniform identity $f_{2M+2}(k) + f_{2M+2}(k+1) - 2 f_{2M+1}(k) = 1$. Hence
+\[
+\sum_{k=0}^{2M+2} f_{2M+2}(k) c_k^{(2M+2)} - 2 \sum_{k=0}^{2M+1} f_{2M+1}(k) c_k^{(2M+1)} = \sum_{k=0}^{2M+1} c_k^{(2M+1)} = (1 - t)^{2r}(1 + t)^{2M+1-2r}\Big|_{t=1} = 0,
+\]
+proving $\lambda_{2r}(D(FQ_{2M+1})) = \tfrac{1}{2}\lambda_{2r}(D(FQ_{2M+2}))$ for all $1 \le r \le M$.
+For even $d = 2M + 2$, let $a := r - 1 \ge 0$ and $b := M - r + 1 \ge 0$ ($a + b = M$), and set $Q_{a,b}(t) := (1 - t)^{2a}(1 + t)^{2b} = \sum_{k=0}^{2M} q_k t^k$, so $(1 - t)^2 Q_{a,b}(t) = \sum c_k^{(2M+2)} t^k$. Because the second discrete difference $f_{2M+2}(k) - 2 f_{2M+2}(k+1) + f_{2M+2}(k+2)$ vanishes everywhere except at $k = M$ where it equals $-2$ (with boundary $f_{2M+2}(0) = f_{2M+2}(2M+2) = 0$), summation by parts yields $\lambda_{2r}(D(FQ_{2M+2})) = -q_M = -[t^M]Q_{a,b}(t)$. Moreover, multiplying by $2 t^{M+1}$ in the Laurent derivative residue $[t^{-1}]\frac{d}{dt}\bigl(t^{-M}(1 - t)^{2a+1}(1 + t)^{2b-1}\bigr) = 0$ and substituting $M = a + b$ gives identically
+\[
+0 = [t^M]\Bigl((1 - t)^{2a}(1 + t)^{2b-2} \bigl(-(2a + 1)(1 + t)^2 - (2b - 1)(1 - t)^2\bigr)\Bigr) = -(2a + 1)[t^M]Q_{a,b} - (2b - 1)[t^M]Q_{a+1,b-1}.
+\]
+With base case $[t^M]Q_{0,M}(t) = [t^M](1 + t)^{2M} = \binom{2M}{M}$, induction on $a = r - 1$ establishes~\eqref{eq:fq_binom}. Every factor in~\eqref{eq:fq_binom} is strictly positive, ensuring $(-1)^r\lambda_{2r} > 0$, $\det D(FQ_d) \neq 0$, and Perron divisibility $\lambda_0 \mid s_{\mathrm{top}}$ (as $s_{\mathrm{top}} D^{-1} \in \Z^{N \times N}$ maps primitive $\onev$ to $(s_{\mathrm{top}}/\lambda_0)\onev \in \Z^N$) for all $d \ge 3$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_fq_walsh_spectrum.pdf}
+\caption{(a) Alternating-sign Walsh eigenvalues $(-1)^r \lambda_{2r} > 0$ of $D(FQ_d)$ ($4 \le d \le 8$). (b) Perron cofactor ratio $s_{\mathrm{top}}(D(FQ_d)) / \lambda_0$.}
+\label{fig:fq_walsh}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.68\textwidth]{figures/fig3_bipartite_fq_lq.pdf}
+\caption{Largest nonzero invariant factor across $A, L, Q$ illustrating even-$d$ bipartite locking ($L \cong_\Z Q$) vs.\ odd-$d$ splitting at the Clebsch graph $FQ_5$.}
+\label{fig:fq_bip}
+\end{figure}
+
+\section{Computational Verification \& Honest Scope}\label{sec:verify}
+
+Script \texttt{verify\_f135\_halved\_folded\_cubes\_snf.py} checks $106/106$ exact integer assertions (\texttt{ast\_floats = 0}, \texttt{ast\_divs = 0}) covering $\tfrac{1}{2}Q_d$ ($3 \le d \le 7$, up to $N=64$), explicit $(d+1)\times(d+1)$ witnesses, $\tfrac{1}{2}Q_4 \cong CP(4)$, full SNFs of $FQ_d$ ($3 \le d \le 7$), all Table~\ref{tab:f135_bench} profiles stored explicitly in \texttt{data/f135\_exact\_verification.json}, and exact formula~\eqref{eq:fq_binom} across $3 \le d \le 12$. Module \texttt{HalvedFoldedCubesSNFCore.lean} proves $16$ auxiliary scalar parity, rank-nullity, and Perron divisibility identities under Lean~4.36.0 (\texttt{-DwarningAsError=true}, axioms strictly within \texttt{[propext, Quot.sound]}), without formalizing matrix SNFs in Lean; closed-form $(A, L, Q)$ classifications for $\tfrac{1}{2}Q_d$ ($d \ge 5$) remain open.
+
+\begin{table}[h]
+\centering
+\caption{Exact SNF profiles verified in \texttt{data/f135\_exact\_verification.json}.}
+\label{tab:f135_bench}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Graph ($N$) & $\SNF(L)$ / $\SNF(Q)$ & $\SNF(D)$ \\
+\midrule
+$\tfrac{1}{2}Q_4 \cong CP(4)$ ($8$) & $(1^3, 3, 12, 48^2, 0)$ / $(1^3, 3, 12, 24^2, 48)$ & $(1^4, 4, 0^3)$ \\
+$\tfrac{1}{2}Q_5$ ($16$) & $(1^5, 3, 12^4, 24, 96^4, 0)$ / $(1^6, 8^4, 16, 96^4, 960)$ & $(1^5, 5, 0^{10})$ \\
+$\tfrac{1}{2}Q_7$ ($64$) & --- (distance $D$ verified through $d=7$) & $(1^7, 7, 0^{56})$ \\
+$FQ_4 \cong K_{4,4}$ ($8$) & $(1^2, 4^4, 16, 0)$ / $(1^2, 4^4, 16, 0)$ & $(1^2, 2^4, 4, 20)$ \\
+$FQ_5$ Clebsch ($16$) & $(1^6, 4^4, 8, 32^4, 0)$ / $(1^6, 6^4, 12^5, 60)$ & $(1^6, 3^9, 75)$ \\
+$FQ_7$ ($64$) & --- (distance $D$ verified through $d=7$) & $(1^{28}, 2^9, 4^6, 20^{20}, 3080)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

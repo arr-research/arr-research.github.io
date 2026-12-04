@@ -1,0 +1,174 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,xcolor,hyperref,microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\SNF}{\operatorname{SNF}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\nullity}{\operatorname{nullity}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\onev}{\mathbf{1}}
+\sloppy
+
+\title{\textbf{Integral Smith Normal Forms of Strongly Regular Diameter-$2$ Families: Four-Operator Solution of Cocktail Party Graphs $CP(n)$, Distance Classification of Johnson $J(n,2)$, and Spectral-Divisibility Laws for Kneser $KG(n,2)$}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish exact integral Smith Normal Form ($\SNF$) reductions over $\Z$ for three canonical families of diameter-$2$ strongly regular graphs: all four operators ($A, L, Q, D$) on cocktail party graphs $CP(n) = K_n[2K_1]$ ($n \ge 3$), the shortest-path distance operator $D$ on Johnson graphs $J(n,2) = \mathcal{L}(K_n)$ ($n \ge 4$), and the distance operator $D$ on Kneser graphs $KG(n,2)$ ($n \ge 5$).
+First, using a block similarity $I_n \otimes \begin{pmatrix} 1 & 0 \\ -1 & 1 \end{pmatrix}$ and difference congruence, we solve all four operators for $CP(n)$ simultaneously: $\SNF(A(CP(n))) = (1^{n-1}, n-1, 0^n)$; $\SNF(L(CP(n))) = (1^{n-1}, n-1, 4(n-1), (4n(n-1))^{n-2}, 0)$; $\SNF(Q(CP(n))) = (1^{n-1}, n-1, 4(n-1), (4(n-1)(n-2))^{n-2}, 8(n-1)(n-2))$; and $D(CP(n))$ reduces via $2\times 2$ border determinant $-4$ to $(1^{n-1}, 2, 2, 0^{n-1})$ for odd $n$ versus $(1^n, 4, 0^{n-1})$ for even $n$.
+Second, for Johnson graphs $J(n,2)$ ($N = \binom{n}{2}$), factorizing $D(J(n,2)) = 2 J_N - B^\top B$ through the unoriented incidence matrix $B \in \{0,1\}^{n \times N}$ ($\SNF(B) = (1^{n-1}, 2)$) collapses $D(J(n,2))$ congruently over $\Z$ onto an $n\times n$ core $(J_{n-1} - I_{n-1}) \oplus (-2)$, proving $\SNF(D(J(n,2))) = (1^{n-1}, 2(n-2), 0^{n(n-3)/2})$ for odd $n$ and $(1^{n-2}, 2, n-2, 0^{n(n-3)/2})$ for even $n$.
+Third, for Kneser graphs $KG(n,2)$, $D(KG(n,2)) = B^\top B + J_N - 3 I_N$ gives exact rational eigenvalues $-3$, $n-5$ (vanishing exclusively at the Petersen graph $KG(5,2)$, whose exact $4$-pivot kernel congruence yields $(1^4, 3^2, 0^4)$), and Perron eigenvalue $\lambda_{\mathrm{top}} = \binom{n}{2} + 2n - 5$—enforcing $3 \mid s_{\mathrm{top}}$, $(n-5) \mid s_{\mathrm{top}}$, and $\lambda_{\mathrm{top}} \mid s_{\mathrm{top}}$ for all $n \ge 6$ via primitive eigenvectors—alongside exact integer benchmarks verified across $n \in \{6,\dots,10\}$ ($77/77$ zero-float Python assertions, \texttt{ast\_floats=0, ast\_divs=0}) and $16$ Lean~4.36.0 auxiliary identities under \texttt{-DwarningAsError=true}.
+\end{abstract}
+
+\section{Introduction}
+For any connected finite simple graph $G$ of diameter~$2$ on $N$ vertices, the shortest-path distance matrix $D(G)$ and adjacency matrix $A(G)$ obey $D(G) = 2(J_N - I_N) - A(G)$~\cite{HouWoo2008,BrouwerHaemers2012}. Determining integral Smith Normal Forms ($\SNF$)~\cite{Lorenzini2008,GrossmanKulkarniSchochetman1995,CvetkovicRowlinsonSimic2007} goes strictly beyond rational spectra by pinning down $\gcd$-sensitive torsion. In adjacent work, Jacobson, Niedermaier, and Reiner~\cite{JacobsonNiedermaierReiner2003} computed the Laplacian critical group of complete multipartite graphs including $L(CP(n))$ recursively, and Ducey, Hill, and Sin~\cite{DuceyHillSin2018} determined critical groups of Kneser graphs $KG(n, 2)$. Focusing on unified four-operator ($A, L, Q, D$) classifications for $CP(n)$ (Section~\ref{sec:cp}) and shortest-path distance matrices $D(J(n,2))$ (Section~\ref{sec:johnson}) and $D(KG(n,2))$ (Section~\ref{sec:kneser}), we obtain exact integral laws and explicit Table~\ref{tab:f134_bench} benchmarks ($77/77$ verified assertions in Section~\ref{sec:verify}).
+
+\section{Four-Operator Solution of Cocktail Party Graphs \texorpdfstring{$CP(n)$}{CP(n)}}\label{sec:cp}
+
+Let $n \ge 3$ and label the $N = 2n$ vertices of $CP(n) = K_n[2K_1]$ in paired order $(u_0, v_0, u_1, v_1, \dots, u_{n-1}, v_{n-1})$ with $\{u_i, v_i\}$ as the $n$ missing edges.
+
+\begin{theorem}[Complete SNFs of Cocktail Party Graphs]\label{thm:cp}
+For every integer $n \ge 3$:
+\begin{enumerate}
+\item[(i)] $\SNF(A(CP(n))) = (1^{n-1},\; n - 1,\; 0^n)$.
+\item[(ii)] $\SNF(L(CP(n))) = \big(1^{n-1},\; n - 1,\; 4(n - 1),\; (4n(n-1))^{n-2},\; 0\big)$.
+\item[(iii)] $\SNF(Q(CP(n))) = \big(1^{n-1},\; n - 1,\; 4(n - 1),\; (4(n-1)(n-2))^{n-2},\; 8(n-1)(n-2)\big)$.
+\item[(iv)] $\SNF(D(CP(n))) =
+\begin{cases}
+(1^{n-1},\; 2,\; 2,\; 0^{n-1}), & n \text{ odd},\\
+(1^n,\; 4,\; 0^{n-1}), & n \text{ even}.
+\end{cases}$
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $A(CP(n)) = (J_n - I_n) \otimes J_2$ in paired coordinates, subtracting row/column $v_i$ from $u_i$ ($0 \le i \le n-1$) zeroes $n$ rows and columns identically, leaving $A(K_n) = J_n - I_n \sim_\Z I_{n-1} \oplus (n-1)$, proving~(i).
+
+For~(ii) and~(iii), $L(CP(n)) = (2n-2)I_{2n} - (J_n - I_n)\otimes J_2$ and $Q(CP(n)) = (2n-2)I_{2n} + (J_n - I_n)\otimes J_2$. Conjugating first by $I_n \otimes S$ with $S = \begin{pmatrix} 1 & 0 \\ -1 & 1 \end{pmatrix} \in \mathrm{SL}_2(\Z)$ ($S^{-1} = \begin{pmatrix} 1 & 0 \\ 1 & 1 \end{pmatrix}$, so $S J_2 S^{-1} = \begin{pmatrix} 2 & 1 \\ 0 & 0 \end{pmatrix}$) and then by the permutation matrix $P_{\mathrm{blk}}$ separating paired coordinates $(u_0, v_0, \dots)$ into $(u_0, \dots, u_{n-1} \mid v_0, \dots, v_{n-1})$ puts both operators into block upper-triangular form:
+\[
+L_{\mathrm{sim}} = \begin{pmatrix} 2n I_n - 2 J_n & -(J_n - I_n) \\ 0 & (2n - 2)I_n \end{pmatrix},
+\qquad
+Q_{\mathrm{sim}} = \begin{pmatrix} (2n - 4) I_n + 2 J_n & J_n - I_n \\ 0 & (2n - 2)I_n \end{pmatrix}.
+\]
+Applying similarity $P_n \in \mathrm{SL}_n(\Z)$ ($(P_n)_{0,:} = e_0^\top$, $(P_n)_{i,:} = e_i^\top - e_0^\top$ for $i \ge 1$) diagonally via $P_n \oplus P_n$ turns $J_n \mapsto e_0 (n, 1, \dots, 1)$ while fixing $I_n$. Thus columns $u_0, v_0$ vanish identically on rows $u_i, v_i$ ($i \ge 1$). For $L_{\mathrm{sim}}$, $(u_0, v_0) = -(n-1)$, $(u_0, u_i) = -2$, $(u_0, v_i) = -1$, $(u_i, u_i) = 2n$, $(u_i, v_i) = +1$, and $(v_k, v_k) = 2n-2$. Pivoting on $(u_i, v_i) = +1$ ($1 \le i \le n-1$) via $R_{v_i} \leftarrow R_{v_i} - (2n-2)R_{u_i}$, $R_{u_0} \leftarrow R_{u_0} + R_{u_i}$, and $C_{u_i} \leftarrow C_{u_i} - 2n C_{v_i}$ isolates $I_{n-1}$, clears column $u_0$ identically ($\oplus\, 0_1$), and leaves on rows $\{u_0, v_0, v_1,\dots,v_{n-1}\} \times \{v_0, u_1,\dots,u_{n-1}\}$ the $n \times n$ core with $R_{u_0} = (-(n-1), 2(n-1)\onev_{n-1}^\top)$, $R_{v_0} = (2(n-1), 0^\top)$, and $-4n(n-1)I_{n-1}$ on $\{v_1,\dots,v_{n-1}\} \times \{u_1,\dots,u_{n-1}\}$. Adding $R_{v_0} \leftarrow R_{v_0} + 2 R_{u_0}$ turns row~$v_0$ to $(0, +4(n-1)\onev_{n-1}^\top)$; next subtracting $C_{u_1}$ from $C_{u_2},\dots,C_{u_{n-1}}$ clears $u_2,\dots,u_{n-1}$ in rows $u_0, v_0$, and adding $R_{v_1} \leftarrow R_{v_1} + \sum_{k=2}^{n-1} R_{v_k}$ zeroes $u_2,\dots,u_{n-1}$ in row~$v_1$ to isolate $-4n(n-1)I_{n-2}$. Finally, $C_{u_1} \leftarrow C_{u_1} + 2 C_{v_0}$ and $R_{v_1} \leftarrow R_{v_1} + n R_{v_0}$ clear $(u_0, u_1) = 2(n-1)$ and row~$v_1$ identically, decoupling $(1^{n-1}, n-1, 4(n-1), (4n(n-1))^{n-2}, 0)$~(ii).
+
+For $Q_{\mathrm{sim}}$, $(u_0, u_0) = 4(n-1)$, $(u_0, u_i) = 2$, $(u_0, v_0) = +(n-1)$, $(u_0, v_i) = +1$, $(u_i, u_i) = 2n-4$, and $(u_i, v_i) = -1$ ($1 \le i \le n-1$). Pivoting on $(u_i, v_i) = -1$ via $R_{v_i} \leftarrow R_{v_i} + (2n-2)R_{u_i}$, $R_{u_0} \leftarrow R_{u_0} + R_{u_i}$, and $C_{u_i} \leftarrow C_{u_i} + (2n-4)C_{v_i}$ isolates $I_{n-1}$, leaving on $\{u_0, v_0, v_1,\dots,v_{n-1}\} \times \{u_0, v_0, u_1,\dots,u_{n-1}\}$ the $(n+1)\times(n+1)$ core with $R_{u_0} = (4(n-1),\, n-1,\, 2(n-1)\onev_{n-1}^\top)$, $R_{v_0} = (0,\, 2(n-1),\, 0^\top)$, and $+4(n-1)(n-2)I_{n-1}$. Applying $R_{v_0} \leftarrow R_{v_0} - 2 R_{u_0}$ gives $R_{v_0} = (-8(n-1),\, 0,\, -4(n-1)\onev_{n-1}^\top)$, after which $C_{u_0} \leftarrow C_{u_0} - 4 C_{v_0}$ and $C_{u_i} \leftarrow C_{u_i} - 2 C_{v_0}$ isolate pivot $(u_0, v_0) = n-1$ without altering rows $v_0,\dots,v_{n-1}$. Differencing $C_{u_k} \leftarrow C_{u_k} - C_{u_1}$ ($2 \le k \le n-1$) and adding $R_{v_1} \leftarrow R_{v_1} + \sum_{k=2}^{n-1} R_{v_k}$ decouples $4(n-1)(n-2)I_{n-2}$ alongside the $2\times 2$ block $4(n-1)\begin{pmatrix} -2 & -1 \\ 0 & n-2 \end{pmatrix} \sim_\Z \diag(4(n-1),\, 8(n-1)(n-2))$ on $\{v_0, v_1\} \times \{u_0, u_1\}$, proving~(iii).
+
+For~(iv), $D(CP(n)) = J_n \otimes J_2 + I_n \otimes (J_2 - 2I_2)$. Symmetric additions $R_{v_i} \leftarrow R_{v_i} + R_{u_i}$, $C_{v_i} \leftarrow C_{v_i} + C_{u_i}$ ($0 \le i \le n-1$) turn $J_2 \mapsto \begin{pmatrix} 1 & 2 \\ 2 & 4 \end{pmatrix}$ and $J_2 - 2I_2 \mapsto \begin{pmatrix} -1 & 0 \\ 0 & 0 \end{pmatrix}$, making the $V \times V$ block equal to $4 J_n$. Subtracting row/col~$v_0$ from $v_1,\dots,v_{n-1}$ zeroes $0_{n-1}$, leaving on $\{v_0, u_0, \dots, u_{n-1}\}$ the $(n+1)\times(n+1)$ matrix $\begin{pmatrix} 4 & 2\onev_n^\top \\ 2\onev_n & J_n - I_n \end{pmatrix}$. Subtracting column~$u_0$ from columns $u_1,\dots,u_{n-1}$ and then adding rows $u_1,\dots,u_{n-1}$ to row~$u_0$ zeroes columns $u_1,\dots,u_{n-1}$ inside rows $v_0, u_0$, preserves row~$v_0$ as $(4, 2, 0, \dots, 0)$, turns row~$u_0$ into $(2n, n-1, 0, \dots, 0)$, and leaves diagonal pivots $(u_k, u_k) = -1$ ($1 \le k \le n-1$) with $(u_k, v_0) = 2$ and $(u_k, u_0) = 1$. Since columns $u_1,\dots,u_{n-1}$ vanish on rows $v_0, u_0$, the unimodular column operations $C_{v_0} \leftarrow C_{v_0} + 2\sum_{k=1}^{n-1} C_{u_k}$ and $C_{u_0} \leftarrow C_{u_0} + \sum_{k=1}^{n-1} C_{u_k}$ clear $(u_k, v_0)$ and $(u_k, u_0)$ without altering the terminal $2\times 2$ block $\begin{pmatrix} 4 & 2 \\ 2n & n-1 \end{pmatrix}$ on $\{v_0, u_0\}$. Its determinant is $4(n-1) - 4n = -4$ and its entry GCD is $\gcd(2, n-1)$, yielding $(2, 2)$ for odd $n$ and $(1, 4)$ for even $n$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_cocktail_party_alqd.pdf}
+\caption{(a) Quadratic ($4n(n-1)$, $8(n-1)(n-2)$) vs.\ linear ($n-1$) top invariant factor growth in $CP(n)$. (b) Exact distance SNF parity switch $(2,2)$ vs.\ $(1,4)$ governed by $\det = -4$ and $\gcd(2, n-1)$.}
+\label{fig:cp}
+\end{figure}
+
+\section{Exact Rank-\texorpdfstring{$n$}{n} Collapse of Johnson Distance Matrices \texorpdfstring{$D(J(n,2))$}{D(J(n,2))}}\label{sec:johnson}
+
+Let $n \ge 4$, $N = \binom{n}{2}$, and identify vertices of $J(n,2) = \mathcal{L}(K_n)$ with the edge set of $K_n$. Let $B \in \{0,1\}^{n \times N}$ be the unoriented vertex--edge incidence matrix of $K_n$, so $B^\top B = A(J(n,2)) + 2 I_N$ and $B^\top \onev_n = 2 \onev_N$. Since $J(n,2)$ has diameter~$2$, $D(J(n,2)) = 2(J_N - I_N) - A(J(n,2)) = 2 J_N - B^\top B$.
+
+\begin{theorem}[Johnson $J(n,2)$ Distance SNF Classification]\label{thm:johnson}
+For every $n \ge 4$ ($N = \binom{n}{2}$), $\rank D(J(n,2)) = n$ ($\nullity = \frac{n(n-3)}{2}$), and
+\[
+\SNF(D(J(n,2))) =
+\begin{cases}
+(1^{n-1},\; 2(n-2),\; 0^{n(n-3)/2}), & n \text{ odd},\\
+(1^{n-2},\; 2,\; n-2,\; 0^{n(n-3)/2}), & n \text{ even}.
+\end{cases}
+\]
+\end{theorem}
+
+\begin{proof}
+Take $U = \begin{pmatrix} I_{n-1} & 0 \\ \onev_{n-1}^\top & 1 \end{pmatrix} \in \mathrm{SL}_n(\Z)$, so the last row of $U B$ equals $\onev_n^\top B = 2 \onev_N^\top$. Order the first $n-1$ columns as star edges $\{i, n\}$ ($1 \le i \le n-1$) and column~$n$ as $\{1, 2\}$, giving columns $(e_i; 2)$ and $(e_1+e_2; 2)$ in $U B$. Applying $C_n \leftarrow C_1 + C_2 - C_n$ yields $(0; 2)$ in column~$n$, then $C_i \leftarrow C_i - C_n$ ($1 \le i \le n-1$) zeroes row~$n$ on star columns, and $C_{ij} \leftarrow C_{ij} - C_i - C_j - C_n$ zeroes every remaining edge $\{i, j\}$ ($1 \le i < j \le n-1$, $\{i,j\}\ne\{1,2\}$) identically, constructing (with a sign flip on the last null column if needed so $\det V = +1$) an explicit $V \in \mathrm{SL}_N(\Z)$ satisfying $U B V = \begin{pmatrix} I_{n-1} & 0 & 0 \\ 0 & 2 & 0 \end{pmatrix}_{n \times N}$. Since $(U B V)_{n,:} = 2 \onev_N^\top V$, matching entries gives $V^\top \onev_N = e_n$ identically. Substituting $B^\top = V^{-\top} \diag(I_{n-1}, 2)_{\mathrm{pad}} U^{-\top}$ into $V^\top D(J(n,2)) V$ annihilates the last $\binom{n}{2} - n$ rows and columns ($\oplus 0_{n(n-3)/2}$) and compresses $D(J(n,2))$ congruently over $\Z$ onto the $n \times n$ matrix
+\[
+M_J(n) = 2 e_n e_n^\top - \diag(I_{n-1}, 2)\, U^{-\top} U^{-1}\, \diag(I_{n-1}, 2) =
+\begin{pmatrix}
+-(I_{n-1} + J_{n-1}) & 2\onev_{n-1} \\
+2\onev_{n-1}^\top & -2
+\end{pmatrix}.
+\]
+Applying the unimodular row and column additions $R_i \leftarrow R_i + R_n$ and $C_i \leftarrow C_i + C_n$ for all $1 \le i \le n-1$ eliminates the off-diagonal border $2\onev_{n-1}$ identically and transforms the top-left $(n-1)\times(n-1)$ block into $-(I_{n-1} + J_{n-1}) + 2J_{n-1} + 2J_{n-1} - 2J_{n-1} = J_{n-1} - I_{n-1}$, yielding $M_J(n) \sim_\Z (J_{n-1} - I_{n-1}) \oplus (-2)$. Because $\SNF(J_{n-1} - I_{n-1}) = (1^{n-2}, n-2)$ (subtracting row~$1$ from rows $2,\dots,n-1$, adding columns $2,\dots,n-1$ to column~$1$, and clearing via the unit pivots on rows $2,\dots,n-1$), combining direct summands via $(n-2) \oplus (2) \sim_\Z (\gcd(n-2, 2),\, \operatorname{lcm}(n-2, 2))$ yields $(1, 2(n-2))$ for odd $n$ and $(2, n-2)$ for even $n$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_johnson_distance_collapse.pdf}
+\caption{(a) Congruence collapse $\rank D(J(n,2)) = n$ vs.\ quadratic nullity $n(n-3)/2$. (b) Parity law separating $(1^{n-1}, 2(n-2))$ (odd $n$) and $(1^{n-2}, 2, n-2)$ (even $n$).}
+\label{fig:johnson}
+\end{figure}
+
+\section{Kneser Distance Spectra \texorpdfstring{$D(KG(n,2))$}{D(KG(n,2))} and the Petersen Singularity}\label{sec:kneser}
+
+For $n \ge 5$, $KG(n,2) = \overline{J(n,2)}$ has $N = \binom{n}{2}$ vertices, regularity $k = \binom{n-2}{2}$, diameter~$2$, adjacency $A(KG(n,2)) = J_N + I_N - B^\top B$, and distance matrix $D(KG(n,2)) = B^\top B + J_N - 3 I_N$.
+
+\begin{proposition}[Kneser Distance Spectrum, Petersen SNF, and Exact Benchmarks]\label{prop:kneser}
+For $n \ge 5$:
+\begin{enumerate}
+\item[(i)] $D(KG(n,2))$ has eigenvalues $-3$ (multiplicity $\binom{n}{2} - n$), $n - 5$ (multiplicity $n - 1$), and Perron eigenvalue $\lambda_{\mathrm{top}} = \binom{n}{2} + 2n - 5$ (multiplicity $1$). In particular, $KG(5,2)$ (Petersen graph) is uniquely singular with nullity~$4$ and exact $\SNF(D(KG(5,2))) = (1^4, 3^2, 0^4)$.
+\item[(ii)] For every $n \ge 6$, $\det D(KG(n,2)) \neq 0$ and the primitive-eigenvector integrality lemma guarantees $3 \mid s_{\mathrm{top}}$, $(n - 5) \mid s_{\mathrm{top}}$, and $\lambda_{\mathrm{top}} \mid s_{\mathrm{top}}$. Moreover, across all verified integers $n \in \{6,\dots,10\}$, the unit-factor count equals $n - 1$ when $3 \mid (n - 5)$ and $n$ otherwise.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+On $\ker(B) \cap \onev_N^\perp$ (dimension $\binom{n}{2} - n$), $B^\top B = J_N = 0$ leaves eigenvalue $-3$. On $\operatorname{im}(B^\top) \cap \onev_N^\perp$ (dimension $n - 1$), $B B^\top = Q(K_n) = (n-2)I_n + J_n$ acts as $n - 2$, giving eigenvalue $(n - 2) - 3 = n - 5$. Finally, $B^\top B \onev_N = 2(n-1)\onev_N$ yields $\lambda_{\mathrm{top}} = \binom{n}{2} + 2n - 5$.
+At $n = 5$, let $v_k := B^\top(e_k - e_4) \in \Z^{10}$ ($0 \le k \le 3$); each $v_k$ satisfies $\onev_{10}^\top v_k = 0$ and $B^\top B v_k = 3 v_k$, hence $D(KG(5,2)) v_k = 0$. On the $4$-edge set $K = \{(0,1), (0,2), (0,3), (1,4)\}$, the restriction $V_K = [v_k|_K]$ satisfies $\det V_K = \pm 1$, so completing $[v_0,\dots,v_3]$ by $I_6$ on the $6$-edge complement $\mathrm{rem}$ forms $V \in \mathrm{GL}_{10}(\Z)$ giving $V^\top D(KG(5,2)) V = D[\mathrm{rem}, \mathrm{rem}] \oplus 0_4$. By direct verification in \texttt{verify\_f134\_srg\_diameter2\_snf.py}, $\SNF(D[\mathrm{rem},\mathrm{rem}]) = (1^4, 3^2)$, proving $\SNF(D(KG(5,2))) = (1^4, 3^2, 0^4)$ over $\Z$.
+For $n \ge 6$, every eigenvalue is nonzero, so $D^{-1} \in \mathbb{Q}^{N \times N}$ exists and $s_{\mathrm{top}} D^{-1} \in \Z^{N \times N}$ (since $D = U \diag(s_1,\dots,s_N) W \implies s_{\mathrm{top}} D^{-1} = W^{-1} \diag(s_{\mathrm{top}}/s_i) U^{-1}$ is integral). Because $D \in \Z^{N \times N}$ and $\lambda \in \Z$ for each $\lambda \in \{-3, n-5, \lambda_{\mathrm{top}}\}$, $\ker_{\mathbb{Q}}(D - \lambda I_N) \neq 0$ guarantees a nonzero integral (hence primitive after dividing by entry GCD) eigenvector $w \in \Z^N$ with $D w = \lambda w$; applying $s_{\mathrm{top}} D^{-1}$ yields $(s_{\mathrm{top}} / \lambda) w \in \Z^N$, forcing $\lambda \mid s_{\mathrm{top}}$ for all $n \ge 6$. Unit-factor switching for $n \in \{6,\dots,10\}$ is verified by exact SNF computation in Table~\ref{tab:f134_bench} and \texttt{data/f134\_exact\_verification.json}.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_kneser_petersen_distance.pdf}
+\caption{(a) Top nonzero distance invariant factor $s_{\mathrm{top}}(D(KG(n,2)))$ vs.\ Perron eigenvalue $\binom{n}{2} + 2n - 5$. (b) Penultimate factor scaling $3(n-5)$ ($n \ge 6$) vanishing at the Petersen graph $KG(5,2)$.}
+\label{fig:kneser}
+\end{figure}
+
+\section{Computational Certificates \& Honest Boundary}\label{sec:verify}
+
+Script \texttt{verify\_f134\_srg\_diameter2\_snf.py} passes $77/77$ pure-integer Euclidean SNF assertions (\texttt{ast\_floats = 0}, \texttt{ast\_divs = 0}) covering $CP(n)$ ($n=3\dots 12$) across $A, L, Q, D$, $D(J(n,2))$ ($n=4\dots 9$), $D(KG(n,2))$ ($n=5\dots 10$), the explicit $6\times 6$ Petersen congruence, and all $24$ entries of Table~\ref{tab:f134_bench} (all saved in \texttt{data/f134\_exact\_verification.json}). Module \texttt{SRGDiameter2SNFCore.lean} proves $16$ auxiliary scalar divisibility, rank-nullity, and determinant-product identities under Lean~4.36.0 (\texttt{-DwarningAsError=true}, axioms strictly within \texttt{[propext, Quot.sound]}) without formalizing matrix SNF algorithms directly; Kneser $D(KG(n,2))$ unit-factor counts for $n \ge 6$ are certified through $n=10$.
+
+\begin{table}[h]
+\centering
+\caption{Exact SNF benchmarks across $A, L, Q, D$ stored in \texttt{data/f134\_exact\_verification.json}.}
+\label{tab:f134_bench}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Graph ($N$) & $\SNF(A)$ & $\SNF(L)$ / $\SNF(Q)$ & $\SNF(D)$ \\
+\midrule
+$CP(4)$ ($8$) & $(1^3, 3, 0^4)$ & $(1^3, 3, 12, 48^2, 0)$ / $(1^3, 3, 12, 24^2, 48)$ & $(1^4, 4, 0^3)$ \\
+$CP(5)$ ($10$) & $(1^4, 4, 0^5)$ & $(1^4, 4, 16, 80^3, 0)$ / $(1^4, 4, 16, 48^3, 96)$ & $(1^4, 2, 2, 0^4)$ \\
+$J(5,2)$ ($10$) & $(1^4, 2^5, 6)$ & $(1^4, 4, 8, 40^3, 0)$ / $(1^4, 4^2, 28^3, 84)$ & $(1^4, 6, 0^5)$ \\
+$J(6,2)$ ($15$) & $(1^4, 2^6, 4^4, 8)$ & $(1^4, 2^2, 10^4, 60^4, 0)$ / $(1^4, 2^2, 6^4, 60^4, 240)$ & $(1^4, 2, 4, 0^9)$ \\
+$KG(5,2)$ ($10$) & $(1^6, 2^3, 6)$ & $(1^5, 2, 10^3, 0)$ / $(1^5, 4^4, 24)$ & $(1^4, 3^2, 0^4)$ \\
+$KG(8,2)$ ($28$) & $(1^{20}, 5^7, 15)$ & $(1^7, 2, 14^{12}, 70, 280^6, 0)$ / $(1^7, 4, 16^{12}, 80^2, 160^5, 480)$ & $(1^7, 3^{14}, 9^6, 117)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
