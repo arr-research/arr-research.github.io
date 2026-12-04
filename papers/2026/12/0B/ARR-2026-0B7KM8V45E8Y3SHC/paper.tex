@@ -1,0 +1,326 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\Tors}{Tors}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\nullity}{nullity}
+\DeclareMathOperator{\im}{im}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Cvetkovi\'c's $R$-Graphs, Generalized $(a,k)$-Parallel-Subdivision Operators, and Generalized Mycielskians: Local-Global Cut/Flow Coupling, Bipartite/Non-Bipartite Rigidity, and Iterated Congruence Splitting}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish an exact integral Smith normal form (SNF) theory over $\mathbb{Z}$ for three classical graph operators: Cvetkovi\'c's $R$-graph $R_{\mathrm{op}}(G)$, its generalized $(a,k)$-parallel-subdivision multigraph family $R_{a,k}(G)$, and Stiebitz's generalized $r$-level Mycielskians $M_r(G)$ acting on arbitrary finite simple graphs $G$. First, we prove the \emph{Local-Global Cut/Flow Coupling Theorem}: for any connected graph $G = (V, E)$ ($n \ge 2$ vertices, $m = |E|$ edges, cyclomatic number $c = m - n + 1$) with Smith cut/flow matrices $W_1 \in \mathbb{Z}^{(n-1) \times m}$ and $V_2 \in \mathbb{Z}^{m \times c}$, and any coprime positive integers $\gcd(p, q) = 1$, localizing the $m \times m$ coupled matrix $M(p, q) = \begin{psmallmatrix} p W_1 \\ q V_2^T \end{psmallmatrix}$ at primes $r \nmid q$ versus $r \mid q$ determines $\SNF(M(p, q))$ completely from $\SNF(L(G))$ in two exact regimes ($c \le n - 1$ versus $c \ge n - 1$) without any matrix reduction (Theorem~\ref{thm:coupling}). Second, applying Theorem~\ref{thm:coupling} via a five-line unimodular cycle-space reduction yields the exact integral Laplacian SNF of $R_{a,k}(G)$ (replacing every edge of $G$ by $a \ge 1$ parallel direct edges and one parallel path of length $k \ge 2$; $a = 1, k = 2$ is Cvetkovi\'c's $R$-graph $R_{\mathrm{op}}(G)$) for every connected $G$ across both regimes, together with $\tau(R_{a,k}(G)) = k^c (ak + 1)^{n-1} \tau(G)$ (Theorem~\ref{thm:rak}). Third, we prove universal graph-independent integral rigidity for the $R$-graph adjacency $A(R_{\mathrm{op}}(G))$: every connected bipartite $G$ satisfies $\SNF(A(R_{\mathrm{op}}(G))) = (1^{2(n-1)}, 2m, 0^{m-n+1})$, whereas every connected non-bipartite $G$ collapses identically to $\SNF(A(R_{\mathrm{op}}(G))) = (1^{2(n-1)}, 2^2, 0^{m-n}) = \SNF(A(S(G)))$ driven by the universal parity identity $\mathbf{1}_n^T A(G) \mathbf{1}_n = 2m$ (Theorem~\ref{thm:radj}). Fourth, for \emph{every} finite simple graph $G$ ($n \ge 1$, including non-regular, singular, and disconnected graphs) and every level $r \ge 2$, an explicit unit block lower-triangular matrix $P_r \in \GL_{rn+1}(\mathbb{Z})$ ($\det P_r = 1$) establishes the exact integral congruence $P_r A(M_r(G)) P_r^T = \bigoplus_{j=0}^{r-2} (-1)^j A(G) \oplus \begin{psmallmatrix} (-1)^{r-1} A(G) & \mathbf{1}_n \\ \mathbf{1}_n^T & 0 \end{psmallmatrix}$, yielding exact nullity conservation and closed-form SNFs for $M_r(K_n)$ and $M_r(K_{p,q})$ (Theorem~\ref{thm:mycielski}). All four theorems are corroborated on $287/287$ exact zero-float, zero-division integer assertions in Python, accompanied by $16$ constructive scalar/combinatorial lemmas in standalone Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+For any rectangular integer matrix $M \in \mathbb{Z}^{a \times b}$, its unique \emph{Smith normal form} $\SNF(M)$ over $\mathbb{Z}$ is the sequence of $\min(a, b)$ diagonal entries $(s_1, \dots, s_r, 0^{\min(a,b)-r})$ with $s_i > 0$ and $s_i \mid s_{i+1}$ such that $U M V = \diag(s_1, \dots, s_r, 0, \dots, 0)$ (padded with zero rows or columns as appropriate) for unimodular $U \in \GL_a(\mathbb{Z})$ and $V \in \GL_b(\mathbb{Z})$~\cite{Newman1972}. We write $M \sim_{\mathbb{Z}} N$ for unimodular equivalence ($U M V = N$) and $M \cong_{\mathbb{Z}} N$ for integral congruence ($P M P^T = N$, $P \in \GL_N(\mathbb{Z})$).
+
+Let $G = (V, E)$ be a finite simple graph on $n = |V|$ vertices and $m = |E|$ edges, with adjacency matrix $A(G) \in \{0, 1\}^{n \times n}$, unsigned vertex-edge incidence matrix $B(G) \in \{0, 1\}^{n \times m}$, and (fixing an arbitrary edge orientation) oriented incidence matrix $\partial_1(G) \in \{-1, 0, 1\}^{n \times m}$ and combinatorial Laplacian $L(G) = \partial_1(G)\partial_1(G)^T$~\cite{CvetkovicDoobSachs1980,BrouwerHaemers2012}. When $G$ is connected ($n \ge 2$, $m \ge n - 1$, cyclomatic number $c = m - n + 1$), the torsion subgroup $K(G) \coloneqq \Tors(\coker_{\mathbb{Z}} L(G))$ is the \emph{critical group} (Jacobian) of order $\tau(G)$ equal to the number of spanning trees~\cite{Lorenzini2008}, and $K(G)$ is canonically isomorphic to the discriminant group of both the integral cut lattice and the integral flow lattice of $G$~\cite{BacherDeLaHarpeNagnibeda1997}.
+
+We investigate the exact integral SNFs of three classical graph constructions:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \emph{Cvetkovi\'c's $R$-graph $R_{\mathrm{op}}(G)$~\cite{CvetkovicDoobSachs1980}:} Obtained from $G$ by adding, for each edge $e = \{u, v\} \in E(G)$, a new vertex $w_e$ adjacent to $u$ and $v$ while retaining $e$ (turning each edge into a triangle). Its adjacency matrix is $A(R_{\mathrm{op}}(G)) = \begin{psmallmatrix} A(G) & B(G) \\ B(G)^T & \mathbf{0}_{m \times m} \end{psmallmatrix}$, whereas the subdivision graph $S(G)$ has $A(S(G)) = \begin{psmallmatrix} \mathbf{0} & B(G) \\ B(G)^T & \mathbf{0} \end{psmallmatrix}$.
+  \item \emph{Generalized $(a, k)$-parallel-subdivision multigraph $R_{a,k}(G)$ ($a \ge 1, k \ge 2$):} Replace each edge $e = \{u, v\} \in E(G)$ by $a$ parallel direct edges between $u$ and $v$ together with one parallel path of length $k$ (inserting $k - 1$ internal degree-$2$ vertices). Thus $R_{1,2}(G) = R_{\mathrm{op}}(G)$ is a simple graph, and $R_{a,k}(G)$ has $N = n + m(k - 1)$ vertices and $M = m(a + k)$ edges.
+  \item \emph{Generalized $r$-level Mycielskian $M_r(G)$ ($r \ge 2$)~\cite{Mycielski1955,Stiebitz1985}:} Formed from $r$ vertex copies $V_0, V_1, \dots, V_{r-1}$ of $V(G)$ plus an apex vertex $w$ ($N = rn + 1$ vertices), where $V_0$ induces $G$, consecutive layers $(V_t, V_{t+1})$ ($0 \le t \le r - 2$) are joined by the adjacency edges of $G$ ($u^{(t)} \sim v^{(t+1)}$ iff $uv \in E(G)$), and $w$ is adjacent to every vertex of $V_{r-1}$. At $r = 2$, $M_2(G) = \mu(G)$ is Mycielski's original construction~\cite{Mycielski1955}.
+\end{enumerate}
+
+\paragraph{Relation to prior work and main contributions.}
+Grossman, Kulkarni, and Schochetman~\cite{GrossmanKulkarniSchochetman1995} determined the minors and Smith normal form of the unsigned incidence matrix $B(G)$ for arbitrary undirected graphs; Bacher, de la Harpe, and Nagnibeda~\cite{BacherDeLaHarpeNagnibeda1997} established cut/flow lattice duality; Berget, Manion, Maxwell, Potechin, and Reiner~\cite{BergetManionMaxwellPotechinReiner2012} studied critical groups of line graphs via exact sequences; and Yan and Zhang~\cite{YanZhang2011} studied spanning-tree counts of derived graphs. Here we prove four unified integral theorems over $\mathbb{Z}$:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Theorem~\ref{thm:coupling} (Local-Global Cut/Flow Coupling):} Determines $\SNF\begin{psmallmatrix} p W_1 \\ q V_2^T \end{psmallmatrix}$ for arbitrary connected $G$ and arbitrary coprime $\gcd(p, q) = 1$ via prime localization, revealing an exact regime switch between $c \le n - 1$ and $c \ge n - 1$.
+  \item \textbf{Theorem~\ref{thm:rak} ($R$-Graph \& $(a,k)$-Parallel-Subdivision Laplacian Law):} Reduces $G_{\mathrm{cyc}}(R_{a,k}(G))$ in five elementary unimodular steps to $M(ak + 1, k)$, delivering the complete integral SNF of $L(R_{a,k}(G))$ and $\tau(R_{a,k}(G)) = k^c (ak + 1)^{n-1} \tau(G)$ for all connected $G$ and all $a \ge 1, k \ge 2$.
+  \item \textbf{Theorem~\ref{thm:radj} ($R$-Graph Adjacency Rigidity):} Proves $\SNF(A(R_{\mathrm{op}}(G))) = (1^{2(n-1)}, 2m, 0^{m-n+1})$ for bipartite $G$ versus $(1^{2(n-1)}, 2^2, 0^{m-n}) = \SNF(A(S(G)))$ for non-bipartite $G$.
+  \item \textbf{Theorem~\ref{thm:mycielski} (Generalized Mycielskian Congruence Splitting):} Proves an exact integral congruence $P_r A(M_r(G)) P_r^T$ decoupling $(r - 1)$ signed copies of $A(G)$ plus one bordered copy $\begin{psmallmatrix} (-1)^{r-1} A(G) & \mathbf{1}_n \\ \mathbf{1}_n^T & 0 \end{psmallmatrix}$ for every graph $G$ and $r \ge 2$, with closed-form SNFs for $M_r(K_n)$ and $M_r(K_{p,q})$.
+\end{itemize}
+
+\paragraph{Honest Verification Scope.}
+We separate three verification layers explicitly: (1) all four main theorems are proved analytically over $\mathbb{Z}$ in Sections~\ref{sec:coupling}--\ref{sec:mycielski}; (2) \texttt{src/python/verify\_f122\_rgraph\_parallel\_mycielskian.py} executes $287/287$ exact arbitrary-precision integer assertions (AST self-audited with \texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across five suites---including explicit congruence $P_r A(M_r(G)) P_r^T$ and Bareiss $\det P_r = 1$ checks in Suite~4 and exact SNF-equality assertions for all ten showcase rows in Suite~5---recording outputs in \texttt{data/f122\_exact\_verification.json}; (3) \texttt{src/lean/RGraphMycielskianSNFCore.lean} formalizes $16$ auxiliary scalar, dimension, coprimality, multiplicity, and divisibility-chain lemmas in standalone Mathlib-free Lean~4.36.0 (\texttt{-DwarningAsError=true}, zero \texttt{Classical.choice}, zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}). The Lean~4 file does \emph{not} formalize matrix-level Smith normal forms or prime localizations; those rest on our analytical proofs and exact Python verification.
+
+\section{The Local-Global Cut/Flow Coupling Theorem}\label{sec:coupling}
+
+Let $G = (V, E)$ be a connected finite simple graph on $n \ge 2$ vertices and $m = |E| \ge n - 1$ edges ($c = m - n + 1$), with Smith factorization $U_G \partial_1(G) V_G = \begin{psmallmatrix} I_{n-1} & \mathbf{0} \\ \mathbf{0} & \mathbf{0} \end{psmallmatrix}$ ($U_G \in \GL_n(\mathbb{Z})$, $V_G = [V_1 \mid V_2] \in \GL_m(\mathbb{Z})$) and inverse $W_G \coloneqq V_G^{-1} = \begin{psmallmatrix} W_1 \\ W_2 \end{psmallmatrix} \in \GL_m(\mathbb{Z})$, where $W_1 \in \mathbb{Z}^{(n-1) \times m}$ and $V_2 \in \mathbb{Z}^{m \times c}$. Then $U_G L(G) U_G^T = (W_1 W_1^T) \oplus 0_1$, so the reduced Laplacian $L_{\mathrm{red}}(G) \coloneqq W_1 W_1^T$ has invariant factors $(s_1, \dots, s_{n-1})$ with $s_1 \mid \cdots \mid s_{n-1}$ (the nonzero invariant factors of $L(G)$), and the cycle-space Gram matrix $G_{\mathrm{cyc}}(G) \coloneqq V_2^T V_2$ has invariant factors $(g_1, \dots, g_c)$ with $g_1 \mid \cdots \mid g_c$. By cut/flow duality~\cite{BacherDeLaHarpeNagnibeda1997}, $L_{\mathrm{red}}(G) \oplus I_c \sim_{\mathbb{Z}} I_{n-1} \oplus G_{\mathrm{cyc}}(G)$, so $(s_1, \dots, s_{n-1})$ and $(g_1, \dots, g_c)$ share the exact same non-unit invariant factors aligned at the top of their diagonals.
+
+\begin{theorem}[Local-Global Cut/Flow Coupling Theorem]\label{thm:coupling}
+Let $G$ be a connected finite simple graph on $n \ge 2$ vertices and $m$ edges ($c = m - n + 1$), with cut/flow matrices $W_1 \in \mathbb{Z}^{(n-1) \times m}$ and $V_2 \in \mathbb{Z}^{m \times c}$ as above. For any pair of coprime positive integers $p, q \ge 1$ ($\gcd(p, q) = 1$), consider the $m \times m$ integer coupling matrix
+\[
+  M(p, q) \;\coloneqq\; \begin{pmatrix} p\, W_1 \\ q\, V_2^T \end{pmatrix} \;\in\; \mathbb{Z}^{m \times m}.
+\]
+Then the exact Smith normal form of $M(p, q)$ over $\mathbb{Z}$ is determined completely by $\SNF(L(G))$ in two regimes:
+\begin{equation}\label{eq:coupling}
+  \SNF\big(M(p, q)\big) \;=\;
+  \begin{cases}
+    \big(1^c,\; p^{(n-1)-c},\; p q g_1, \dots, p q g_c\big), & \text{if } c \le n - 1, \\[3pt]
+    \big(1^{n-1},\; q^{c-(n-1)},\; p q s_1, \dots, p q s_{n-1}\big), & \text{if } c \ge n - 1.
+  \end{cases}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Since $\SNF(M(p, q))$ over $\mathbb{Z}$ is uniquely determined by its $r$-primary Smith normal forms $\SNF_{\mathbb{Z}_{(r)}}(M(p, q))$ across all rational primes $r$~\cite{Newman1972}, fix any prime $r$ and localize at $\mathbb{Z}_{(r)}$. Because $\gcd(p, q) = 1$, at least one of $p, q$ is a unit in $\mathbb{Z}_{(r)}$:
+
+\emph{Case 1 ($r \nmid q$).} Then $q \in \mathbb{Z}_{(r)}^{\times}$, so scaling the bottom $c$ rows by $q^{-1} \in \mathbb{Z}_{(r)}^{\times}$ gives
+\[
+  M(p, q) \;\sim_{\mathbb{Z}_{(r)}}\; \begin{pmatrix} p W_1 \\ V_2^T \end{pmatrix}
+  \;\sim_{\mathbb{Z}_{(r)}}\; \begin{pmatrix} p W_1^T & V_2 \end{pmatrix}.
+\]
+Left-multiplying $\begin{psmallmatrix} p W_1^T & V_2 \end{psmallmatrix}$ by $W_G = \begin{psmallmatrix} W_1 \\ W_2 \end{psmallmatrix} \in \GL_m(\mathbb{Z})$ (using $W_1 V_2 = \mathbf{0}$ and $W_2 V_2 = I_c$) yields
+\[
+  W_G \begin{pmatrix} p W_1^T & V_2 \end{pmatrix}
+  \;=\; \begin{pmatrix} p W_1 W_1^T & \mathbf{0} \\ p W_2 W_1^T & I_c \end{pmatrix}
+  \;\sim_{\mathbb{Z}}\; \big(p\, L_{\mathrm{red}}(G)\big) \oplus I_c.
+\]
+Hence, for every prime $r \nmid q$, the $m$ invariant factors of $M(p, q)$ over $\mathbb{Z}_{(r)}$ are identical to those of $I_c \oplus p L_{\mathrm{red}}(G)$, namely $(1^c,\; p s_1, \dots, p s_{n-1})$ localized at $r$.
+
+\emph{Case 2 ($r \mid q$, hence $r \nmid p$).} Then $p \in \mathbb{Z}_{(r)}^{\times}$, so scaling the top $n - 1$ rows by $p^{-1} \in \mathbb{Z}_{(r)}^{\times}$ and right-multiplying by $V_G = [V_1 \mid V_2] \in \GL_m(\mathbb{Z})$ (using $W_1 V_1 = I_{n-1}$ and $W_1 V_2 = \mathbf{0}$) yields
+\[
+  \begin{pmatrix} W_1 \\ q V_2^T \end{pmatrix} V_G
+  \;=\; \begin{pmatrix} I_{n-1} & \mathbf{0} \\ q V_2^T V_1 & q V_2^T V_2 \end{pmatrix}
+  \;\sim_{\mathbb{Z}}\; I_{n-1} \oplus \big(q\, G_{\mathrm{cyc}}(G)\big).
+\]
+Hence, for every prime $r \mid q$, the $m$ invariant factors of $M(p, q)$ over $\mathbb{Z}_{(r)}$ are identical to those of $I_{n-1} \oplus q G_{\mathrm{cyc}}(G)$, namely $(1^{n-1},\; q g_1, \dots, q g_c)$ localized at $r$.
+
+Finally, recombine the two prime-disjoint valuations at each diagonal index $1 \le i \le m$. Note that $(s_1, \dots, s_{n-1})$ and $(g_1, \dots, g_c)$ agree on their top $\min(n - 1, c)$ entries (with all lower entries equal to~$1$):
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item If $c \le n - 1$, then $s_1 = \cdots = s_{(n-1)-c} = 1$ and $s_{(n-1)-c+j} = g_j$ ($1 \le j \le c$). Comparing $(1^c,\; p^{(n-1)-c},\; p g_1, \dots, p g_c)$ (at $r \nmid q$) against $(1^{n-1},\; q g_1, \dots, q g_c)$ (at $r \mid q$) componentwise across all $m$ positions yields $(1^c,\; p^{(n-1)-c},\; p q g_1, \dots, p q g_c)$ since $r$-valuations of $p$ vanish for $r \mid q$ and $r$-valuations of $q$ vanish for $r \nmid q$.
+  \item If $c \ge n - 1$, then $g_1 = \cdots = g_{c-(n-1)} = 1$ and $g_{c-(n-1)+j} = s_j$ ($1 \le j \le n - 1$). Comparing $(1^c,\; p s_1, \dots, p s_{n-1})$ (at $r \nmid q$) against $(1^{n-1},\; q^{c-(n-1)},\; q s_1, \dots, q s_{n-1})$ (at $r \mid q$) componentwise yields $(1^{n-1},\; q^{c-(n-1)},\; p q s_1, \dots, p q s_{n-1})$.
+\end{itemize}
+In both regimes the divisibility chain holds automatically, completing the proof of~\eqref{eq:coupling}.
+\end{proof}
+
+\section{Universal Laplacian SNF of $R_{\mathrm{op}}(G)$ and $R_{a,k}(G)$}\label{sec:rak}
+
+We now apply Theorem~\ref{thm:coupling} to determine the exact integral Laplacian SNF of Cvetkovi\'c's $R$-graph $R_{\mathrm{op}}(G) = R_{1,2}(G)$ and the entire generalized $(a, k)$-parallel-subdivision multigraph family $R_{a,k}(G)$.
+
+\begin{theorem}[Universal $(a,k)$-Parallel-Subdivision and $R$-Graph Laplacian Law]\label{thm:rak}
+Let $G = (V, E)$ be a connected finite simple graph on $n \ge 2$ vertices and $m$ edges ($c = m - n + 1$), with nonzero Laplacian invariant factors $(s_1, \dots, s_{n-1})$ and cycle-space invariant factors $(g_1, \dots, g_c)$. For any integers $a \ge 1$ and $k \ge 2$, let $p \coloneqq ak + 1$ (so $\gcd(p, k) = 1$) and let $R_{a,k}(G)$ be the multigraph obtained by replacing every edge of $G$ with $a$ parallel direct edges and one parallel path of length $k$ (having $N = n + m(k - 1)$ vertices). Then:
+\begin{equation}\label{eq:rak-snf}
+  \SNF\big(L(R_{a,k}(G))\big) \;=\;
+  \begin{cases}
+    \big(1^{m(k-1)},\; p^{(n-1)-c},\; p k g_1, \dots, p k g_c,\; 0\big), & \text{if } c \le n - 1, \\[3pt]
+    \big(1^{m(k-1) - (c - (n-1))},\; k^{c-(n-1)},\; p k s_1, \dots, p k s_{n-1},\; 0\big), & \text{if } c \ge n - 1.
+  \end{cases}
+\end{equation}
+In particular, the spanning-tree count of $R_{a,k}(G)$ satisfies
+\begin{equation}\label{eq:rak-tau}
+  \tau\big(R_{a,k}(G)\big) \;=\; k^c (ak + 1)^{n-1} \tau(G),
+\end{equation}
+and specializing to Cvetkovi\'c's $R$-graph $R_{\mathrm{op}}(G) = R_{1,2}(G)$ ($p = 3, k = 2$) yields $\tau(R_{\mathrm{op}}(G)) = 2^c 3^{n-1} \tau(G)$ with exact SNF $(1^m, 3^{(n-1)-c}, 6 g_1, \dots, 6 g_c, 0)$ for $c \le n - 1$ and $(1^{2n-2}, 2^{c-(n-1)}, 6 s_1, \dots, 6 s_{n-1}, 0)$ for $c \ge n - 1$.
+\end{theorem}
+
+\begin{proof}
+For each edge $e_j = (u_j, v_j)$ of $G$, orient the $a$ parallel direct edges $e_j^{(1)}, \dots, e_j^{(a)}$ and the $k$ consecutive sub-edges $f_{j,1}, \dots, f_{j,k}$ of the parallel path consistently from $u_j$ to $v_j$. Since $R_{a,k}(G)$ is a connected multigraph on $N = n + m(k - 1)$ vertices and $M = m(a + k)$ edges, its oriented incidence matrix satisfies $\SNF(\partial_1(R_{a,k}(G))) = (1^{N-1})$ (or $(1^{N-1}, 0)$ when $M \ge N$), and its cyclomatic number is $C \coloneqq M - N + 1 = am + c$. By cut/flow duality~\cite{BacherDeLaHarpeNagnibeda1997}, $L(R_{a,k}(G)) \oplus I_C \sim_{\mathbb{Z}} I_{N-1} \oplus G_{\mathrm{cyc}}(R_{a,k}(G)) \oplus 0_1$.
+
+Construct an explicit $\mathbb{Z}$-basis of $\ker_{\mathbb{Z}}(\partial_1(R_{a,k}(G)))$ as follows: for each $j \in \{1, \dots, m\}$ and $r \in \{1, \dots, a\}$, let $\gamma_j^{(r)} \coloneqq e_j^{(r)} - (f_{j,1} + \cdots + f_{j,k})$ be the $(k + 1)$-cycle combining direct edge $e_j^{(r)}$ with the reverse of the parallel path; and let $\widetilde{V}_2$ embed the cycle-space $\mathbb{Z}$-basis $V_2 \in \mathbb{Z}^{m \times c}$ of $G$ purely onto the first direct-edge layer $e^{(1)}$. Every integral cycle of $R_{a,k}(G)$ has constant flow $y_j$ along $f_{j,1}, \dots, f_{j,k}$; subtracting $\sum_{j, r \ge 2} x_j^{(r)} \gamma_j^{(r)}$ clears all layers $e^{(2)}, \dots, e^{(a)}$, and then adding $\sum_j y_j' \gamma_j^{(1)}$ clears all parallel paths, leaving a cycle of $G$ on $e^{(1)}$ (uniquely in $\im_{\mathbb{Z}}(\widetilde{V}_2)$). Thus $\{\gamma_j^{(1)}, \dots, \gamma_j^{(a)}\}_{j=1}^m \cup \widetilde{V}_2$ is a $\mathbb{Z}$-basis of $\ker_{\mathbb{Z}}(\partial_1(R_{a,k}(G)))$. Ordering the $a$ layers $\gamma^{(1)}, \dots, \gamma^{(a)}$ followed by $\widetilde{V}_2$, its $(am + c) \times (am + c)$ Gram matrix is
+\[
+  G_{\mathrm{cyc}}\big(R_{a,k}(G)\big) \;=\;
+  \begin{pmatrix}
+    (1 + k) I_m & k I_m & \cdots & k I_m & V_2 \\
+    k I_m & (1 + k) I_m & \cdots & k I_m & \mathbf{0} \\
+    \vdots & \vdots & \ddots & \vdots & \vdots \\
+    k I_m & k I_m & \cdots & (1 + k) I_m & \mathbf{0} \\
+    V_2^T & \mathbf{0} & \cdots & \mathbf{0} & V_2^T V_2
+  \end{pmatrix}.
+\]
+We reduce $G_{\mathrm{cyc}}(R_{a,k}(G))$ over $\mathbb{Z}$ in five elementary block steps:
+\begin{enumerate}[leftmargin=2.0em,itemsep=1pt]
+  \item Subtract $V_2^T$ times block-row~$1$ from the bottom block-row: the bottom row becomes $(-k V_2^T, -k V_2^T, \dots, -k V_2^T \mid \mathbf{0}_c)$.
+  \item For each $r = 2, \dots, a$, subtract block-col~$1$ from block-col~$r$: block-row~$1$ becomes $((1+k)I_m, -I_m, \dots, -I_m \mid V_2)$, each block-row~$r$ ($2 \le r \le a$) becomes $(k I_m, \mathbf{0}, \dots, I_m, \dots, \mathbf{0} \mid \mathbf{0})$, and the bottom block-row becomes $(-k V_2^T, \mathbf{0}, \dots, \mathbf{0} \mid \mathbf{0}_c)$.
+  \item Add block-rows $2, \dots, a$ to block-row~$1$: this clears all $-I_m$ entries in block-row~$1$ and turns block $(1, 1)$ into $(1 + k + (a - 1)k) I_m = (ak + 1) I_m = p I_m$, while leaving $(1, \text{last}) = V_2$.
+  \item Subtract $k$ times block-col~$r$ from block-col~$1$ for each $r = 2, \dots, a$: since block-row~$1$ and the bottom block-row are zero in block-cols $2, \dots, a$, this clears $(r, 1) = k I_m$ and decouples $I_{m(a-1)}$ completely, leaving the $(m + c) \times (m + c)$ core $\begin{psmallmatrix} p I_m & V_2 \\ -k V_2^T & \mathbf{0}_c \end{psmallmatrix}$.
+  \item Multiply block-row~$1$ on the left by $W_G = \begin{psmallmatrix} W_1 \\ W_2 \end{psmallmatrix} \in \GL_m(\mathbb{Z})$ and block-col~$1$ on the right by $V_G = [V_1 \mid V_2] \in \GL_m(\mathbb{Z})$ (using $W_G V_G = I_m$ and $W_G V_2 = \begin{psmallmatrix} \mathbf{0} \\ I_c \end{psmallmatrix}$):
+  \[
+    \begin{pmatrix} p I_{n-1} & \mathbf{0} & \mathbf{0} \\ \mathbf{0} & p I_c & I_c \\ -k V_2^T V_1 & -k V_2^T V_2 & \mathbf{0}_c \end{pmatrix}.
+  \]
+  Pivoting on the unit block $I_c$ at $(2, 3)$ clears $(2, 2) = p I_c$ and decouples $I_c$, leaving $\begin{psmallmatrix} p I_{n-1} & \mathbf{0} \\ -k V_2^T V_1 & -k V_2^T V_2 \end{psmallmatrix} = \begin{psmallmatrix} p W_1 \\ -k V_2^T \end{psmallmatrix} V_G \sim_{\mathbb{Z}} M(p, k)$.
+\end{enumerate}
+Hence $G_{\mathrm{cyc}}(R_{a,k}(G)) \sim_{\mathbb{Z}} I_{m(a-1) + c} \oplus M(p, k)$. Substituting into $L(R_{a,k}(G)) \oplus I_{am+c} \sim_{\mathbb{Z}} I_{N-1} \oplus G_{\mathrm{cyc}}(R_{a,k}(G)) \oplus 0_1$ and cancelling $I_{am+c}$ (noting that $N - 1 + m(a - 1) + c - (am + c) = m(k - 1) - c$ when $c \le n - 1$, plus the $c$ units from $M(p, k)$, yields exactly $m(k - 1) \ge m \ge 1$ leading units; when $c \ge n - 1$, $N - 1 + m(a-1) + c - (am + c) + (n - 1) = m(k - 1) - (c - (n - 1)) \ge m - c + (n - 1) = 2(n - 1) \ge 2$ leading units) and applying Theorem~\ref{thm:coupling} directly proves~\eqref{eq:rak-snf} (Figure~\ref{fig:fig1}). Multiplying the nonzero invariant factors gives~\eqref{eq:rak-tau}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_cutflow_coupling_and_rak_regimes.pdf}
+  \caption{(a) Exact regime switch in $\SNF(L(R_{\mathrm{op}}(G)))$ between $c < n - 1$ ($K_{3,3}$: intermediate $3^1$ step) and $c > n - 1$ ($K_5$: intermediate $2^2$ step) at $N = 15$ (Theorem~\ref{thm:rak}). (b) Exact spanning-tree growth $\tau(R_{a,k}(G)) = k^c (ak + 1)^{n-1} \tau(G)$ across $(a, k)$ for $K_4$ and $K_{3,3}$.}
+  \label{fig:fig1}
+\end{figure}
+
+\section{Universal $R$-Graph Adjacency Rigidity}\label{sec:radj}
+
+We next prove that the integral SNF of the $R$-graph adjacency matrix $A(R_{\mathrm{op}}(G)) = \begin{psmallmatrix} A(G) & B(G) \\ B(G)^T & \mathbf{0} \end{psmallmatrix}$ is \emph{completely graph-independent} given only $(n, m)$ and whether $G$ is bipartite.
+
+\begin{theorem}[Universal $R$-Graph Adjacency Rigidity]\label{thm:radj}
+Let $G = (V, E)$ be a connected finite simple graph on $n \ge 2$ vertices and $m = |E|$ edges. Then over $\mathbb{Z}$,
+\begin{equation}\label{eq:radj}
+  \SNF\big(A(R_{\mathrm{op}}(G))\big) \;=\;
+  \begin{cases}
+    \big(1^{2(n-1)},\; 2m,\; 0^{m - n + 1}\big), & \text{if } G \text{ is bipartite}, \\[3pt]
+    \big(1^{2(n-1)},\; 2^2,\; 0^{m - n}\big) \;=\; \SNF\big(A(S(G))\big), & \text{if } G \text{ is non-bipartite}.
+  \end{cases}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+We analyze the two cases using the exact integer column lattice of the unsigned incidence matrix $B = B(G) \in \{0, 1\}^{n \times m}$~\cite{GrossmanKulkarniSchochetman1995}.
+
+\emph{Case 1 ($G$ is bipartite).} Let $V = V_+ \sqcup V_-$ be the bipartition and $D_{\pm} \in \GL_n(\mathbb{Z})$ the diagonal sign matrix with $+1$ on $V_+$ and $-1$ on $V_-$. Orienting all edges from $V_+$ to $V_-$, we have $D_{\pm} B = \partial_1(G)$ and $D_{\pm} A(G) D_{\pm} = -A(G)$ (since every edge joins $V_+$ to $V_-$). Choose unimodular $U \in \GL_n(\mathbb{Z})$ and $V \in \GL_m(\mathbb{Z})$ such that $U \partial_1(G) V = \begin{psmallmatrix} I_{n-1} & \mathbf{0}_{(n-1) \times c} \\ \mathbf{0}_{1 \times (n-1)} & \mathbf{0}_{1 \times c} \end{psmallmatrix}$ (where $c = m - n + 1 \ge 0$; for trees $c = 0$ the right zero columns are empty). Since the last row of $U$ spans $\ker_{\mathbb{Z}}(\partial_1(G)^T) = \mathbb{Z}\mathbf{1}_n^T$, replacing the last row of $U$ by $\pm \mathbf{1}_n^T$ if necessary ensures $e_n^T U = \mathbf{1}_n^T$. Conjugating $A(R_{\mathrm{op}}(G))$ first by $\diag(D_{\pm}, I_m)$ and then by $\diag(U, V^T) \in \GL_{n+m}(\mathbb{Z})$ gives
+\[
+  \begin{pmatrix} U & \mathbf{0} \\ \mathbf{0} & V^T \end{pmatrix}
+  \begin{pmatrix} -A(G) & \partial_1(G) \\ \partial_1(G)^T & \mathbf{0}_m \end{pmatrix}
+  \begin{pmatrix} U^T & \mathbf{0} \\ \mathbf{0} & V \end{pmatrix}
+  \;=\;
+  \begin{pmatrix}
+    C_{11} & c_{12} & I_{n-1} & \mathbf{0} \\
+    c_{12}^T & -\mathbf{1}_n^T A(G) \mathbf{1}_n & \mathbf{0} & \mathbf{0} \\
+    I_{n-1} & \mathbf{0} & \mathbf{0}_{n-1} & \mathbf{0} \\
+    \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0}_c
+  \end{pmatrix}.
+\]
+The two unit blocks $I_{n-1}$ at $(1, 3)$ and $(3, 1)$ clear $C_{11}$, $c_{12}$, and $c_{12}^T$ completely by elementary row and column operations, decoupling $I_{2(n-1)}$ and leaving the single scalar entry $-\mathbf{1}_n^T A(G) \mathbf{1}_n = -2m$ together with $0^{m-n+1}$. Thus $\SNF(A(R_{\mathrm{op}}(G))) = (1^{2(n-1)}, 2m, 0^{m-n+1})$.
+
+\emph{Case 2 ($G$ is non-bipartite, hence $n \ge 3$ and $m \ge n$).} Because $G$ is connected and contains an odd cycle, the integer column lattice of $B$ equals the $D_n$ checkerboard lattice $\{x \in \mathbb{Z}^n : \sum_{i=1}^n x_i \equiv 0 \pmod{2}\}$ of index~$2$ in $\mathbb{Z}^n$, so $\SNF(B) = (1^{n-1}, 2)$~\cite{GrossmanKulkarniSchochetman1995}. Specifically, define the unimodular matrix $U \in \GL_n(\mathbb{Z})$ whose first $n - 1$ rows are $e_1^T, \dots, e_{n-1}^T$ and whose last row is $\mathbf{1}_n^T$ ($\det U = 1$). Then for every $x \in \mathbb{Z}^n$, $(U x)_n = \sum_{i=1}^n x_i$, so $U(D_n) = \mathbb{Z}^{n-1} \oplus 2\mathbb{Z}$. Consequently, there exist unimodular $U' = \diag(U_0, 1) U \in \GL_n(\mathbb{Z})$ (preserving the last row $e_n^T U' = \mathbf{1}_n^T$) and $V \in \GL_m(\mathbb{Z})$ such that
+\[
+  U' B V \;=\; \begin{pmatrix} I_{n-1} & \mathbf{0} & \mathbf{0} \\ \mathbf{0} & 2 & \mathbf{0} \end{pmatrix}.
+\]
+Conjugating $A(R_{\mathrm{op}}(G))$ by $\diag(U', V^T) \in \GL_{n+m}(\mathbb{Z})$ yields
+\[
+  \begin{pmatrix}
+    C_{11} & c_{12} & I_{n-1} & \mathbf{0} & \mathbf{0} \\
+    c_{12}^T & \mathbf{1}_n^T A(G) \mathbf{1}_n & \mathbf{0} & 2 & \mathbf{0} \\
+    I_{n-1} & \mathbf{0} & \mathbf{0}_{n-1} & \mathbf{0} & \mathbf{0} \\
+    \mathbf{0} & 2 & \mathbf{0} & 0 & \mathbf{0} \\
+    \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0} & \mathbf{0}_{m-n}
+  \end{pmatrix}.
+\]
+Again, the unit blocks $I_{n-1}$ at $(1, 3)$ and $(3, 1)$ clear $C_{11}$, $c_{12}$, and $c_{12}^T$ completely, decoupling $I_{2(n-1)}$ and leaving the exact $2 \times 2$ core
+\[
+  \begin{pmatrix} \mathbf{1}_n^T A(G) \mathbf{1}_n & 2 \\ 2 & 0 \end{pmatrix}
+  \;=\; \begin{pmatrix} 2m & 2 \\ 2 & 0 \end{pmatrix}
+  \;\sim_{\mathbb{Z}}\; \begin{pmatrix} 2 & 0 \\ 0 & 2 \end{pmatrix}
+\]
+(subtracting $m$ times col~$2$ from col~$1$ clears $2m$ unconditionally because $\mathbf{1}_n^T A(G) \mathbf{1}_n = 2m$ is always even!), plus $0^{m-n}$. Since $A(S(G)) = \begin{psmallmatrix} \mathbf{0} & B \\ B^T & \mathbf{0} \end{psmallmatrix} \sim_{\mathbb{Z}} D_B \oplus D_B^T$ also has SNF $(1^{2(n-1)}, 2^2, 0^{m-n})$, this proves~\eqref{eq:radj} (Figure~\ref{fig:fig2}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_rgraph_adjacency_rigidity.pdf}
+  \caption{Universal $R$-graph adjacency rigidity across twelve graphs in Suite~3 (Theorem~\ref{thm:radj}): (a) bipartite $2m$-law versus non-bipartite $2^2$ collapse; (b) nullity drops by~$1$ relative to $A(S(G))$ for bipartite graphs, while remaining identically rigid for non-bipartite graphs.}
+  \label{fig:fig2}
+\end{figure}
+
+\section{Universal Generalized Mycielskian Congruence Splitting}\label{sec:mycielski}
+
+Finally, we establish an exact integral congruence splitting for the adjacency matrix of Stiebitz's generalized $r$-level Mycielskian $M_r(G)$ ($r \ge 2$) on \emph{any} finite simple graph $G$ (without connectivity, regularity, or nonsingularity hypotheses).
+
+\begin{theorem}[Universal Generalized Mycielskian Integral Congruence Splitting]\label{thm:mycielski}
+Let $G$ be any finite simple graph on $n \ge 1$ vertices with adjacency matrix $A = A(G)$, and let $r \ge 2$ be any integer. Ordering the $rn + 1$ vertices of the $r$-level Mycielskian $M_r(G)$ by layers $(V_0, V_1, \dots, V_{r-1}, w)$, define the explicit unit block lower-triangular matrix $P_r \coloneqq E_{r-1} \cdots E_2 E_1 \in \GL_{rn+1}(\mathbb{Z})$ ($\det P_r = 1$), where each $E_t$ ($1 \le t \le r - 1$) adds $(-1)^t$ times block-row~$t - 1$ to block-row~$t$. Then:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Exact integral congruence splitting:}
+  \begin{equation}\label{eq:myc-cong}
+    P_r \, A\big(M_r(G)\big) \, P_r^T \;=\;
+    \bigoplus_{j=0}^{r-2} (-1)^j A(G) \;\oplus\;
+    \begin{pmatrix} (-1)^{r-1} A(G) & \mathbf{1}_n \\ \mathbf{1}_n^T & 0 \end{pmatrix}.
+  \end{equation}
+  In particular, writing $B_A(G) \coloneqq \begin{psmallmatrix} A(G) & \mathbf{1}_n \\ \mathbf{1}_n^T & 0 \end{psmallmatrix}$, we have $A(M_r(G)) \sim_{\mathbb{Z}} A(G)^{\oplus (r-1)} \oplus B_A(G)$ and
+  \begin{equation}\label{eq:myc-null}
+    \nullity\big(A(M_r(G))\big) \;=\; (r - 1)\nullity\big(A(G)\big) + \nullity\big(B_A(G)\big).
+  \end{equation}
+  \item \emph{Closed-form SNFs for cliques and complete bipartite graphs:} For all $r \ge 2$,
+  \begin{align}
+    \SNF\big(A(M_r(K_n))\big) &\;=\; \big(1^{rn - r + 2},\; (n - 1)^{r-2},\; n(n - 1)\big) \qquad (n \ge 2), \label{eq:myc-Kn} \\
+    \SNF\big(A(M_r(K_{p,q}))\big) &\;=\; \big(1^{2r},\; 2,\; 0^{r(p+q-2)}\big) \qquad (p, q \ge 1). \label{eq:myc-Kpq}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) The adjacency matrix $A(M_r(G))$ is block-tridiagonal with $(0, 0)$ block $A$, off-diagonal blocks $(t, t+1) = (t+1, t) = A$ for $0 \le t \le r - 2$, all other layer diagonal blocks $(t, t) = \mathbf{0}$ ($1 \le t \le r - 1$), and apex couplings $(r-1, r) = \mathbf{1}_n$, $(r, r-1) = \mathbf{1}_n^T$. Induct on $t = 1, \dots, r - 1$: prior to applying $E_t$ on the left and $E_t^T$ on the right, block $(t - 1, t - 1)$ equals $(-1)^{t-1} A$, blocks $(t-1, t)$ and $(t, t-1)$ equal $A$, and block $(t, t)$ equals $\mathbf{0}$ (while all earlier blocks $0, \dots, t - 2$ are already completely decoupled, and the apex block $\mathbf{1}_n$ lies in block-row $r - 1 \ge t$). Adding $(-1)^t$ times block-row~$t - 1$ to block-row~$t$ and $(-1)^t$ times block-col~$t - 1$ to block-col~$t$ leaves blocks $(t - 1, t)$ and $(t, t - 1)$ equal to $A + (-1)^t (-1)^{t-1} A = A - A = \mathbf{0}$ and sets block $(t, t)$ to
+\[
+  \mathbf{0} + (-1)^t A + (-1)^t A + ((-1)^t)^2 (-1)^{t-1} A \;=\; \big(2(-1)^t + (-1)^{t-1}\big) A \;=\; (-1)^t A,
+\]
+without altering blocks $(t, t+1)$ or the apex coupling $(r-1, r) = \mathbf{1}_n$. After $t = r - 1$ steps, every off-diagonal block between layers is zero, proving~\eqref{eq:myc-cong}. Since $\begin{psmallmatrix} -A & \mathbf{1}_n \\ \mathbf{1}_n^T & 0 \end{psmallmatrix} = \diag(-I_n, 1) \begin{psmallmatrix} A & \mathbf{1}_n \\ \mathbf{1}_n^T & 0 \end{psmallmatrix} \diag(I_n, -1)$ has the exact same SNF as $B_A(G)$, equation~\eqref{eq:myc-null} follows immediately.
+
+(ii) For $G = K_n$ ($n \ge 2$), $A(K_n) = J_n - I_n$ has $\SNF(A(K_n)) = (1^{n-1}, n - 1)$. For $B_A(K_n) = \begin{psmallmatrix} J_n - I_n & \mathbf{1}_n \\ \mathbf{1}_n^T & 0 \end{psmallmatrix}$, subtracting column~$n+1$ from columns~$1, \dots, n$ turns $B_A(K_n)$ into $\begin{psmallmatrix} -I_n & \mathbf{1}_n \\ \mathbf{1}_n^T & 0 \end{psmallmatrix}$; clearing row~$n+1$ via $-I_n$ decouples $I_n$ and leaves $(n)$ at $(n+1, n+1)$, so $\SNF(B_A(K_n)) = (1^n, n)$. Combining $(r - 1)$ copies of $(1^{n-1}, n - 1)$ with one copy of $(1^n, n)$ via $\gcd(n - 1, n) = 1$ merges one $(n - 1)$ with $n$ into $(1, n(n-1))$, leaving $(1^{(r-1)(n-1) + n + 1}, (n-1)^{r-2}, n(n-1)) = (1^{rn - r + 2}, (n-1)^{r-2}, n(n-1))$ and proving~\eqref{eq:myc-Kn}.
+
+For $G = K_{p,q}$ ($p, q \ge 1$), $A(K_{p,q}) = \begin{psmallmatrix} \mathbf{0}_p & J_{p \times q} \\ J_{q \times p} & \mathbf{0}_q \end{psmallmatrix} \sim_{\mathbb{Z}} I_2 \oplus \mathbf{0}_{p+q-2}$. In $B_A(K_{p,q}) = \begin{psmallmatrix} \mathbf{0} & J_{p \times q} & \mathbf{1}_p \\ J_{q \times p} & \mathbf{0} & \mathbf{1}_q \\ \mathbf{1}_p^T & \mathbf{1}_q^T & 0 \end{psmallmatrix}$, subtracting row~$1$ from rows~$2 \dots p$, row~$p+1$ from rows~$p+2 \dots p+q$, col~$1$ from cols~$2 \dots p$, and col~$p+1$ from cols~$p+2 \dots p+q$ decouples $\mathbf{0}_{p+q-2}$ and leaves the $3 \times 3$ core $\begin{psmallmatrix} 0 & 1 & 1 \\ 1 & 0 & 1 \\ 1 & 1 & 0 \end{psmallmatrix} \sim_{\mathbb{Z}} \diag(1, 1, 2)$, so $\SNF(B_A(K_{p,q})) = (1^2, 2, 0^{p+q-2})$. Taking direct sum with $(r - 1)$ copies of $(1^2, 0^{p+q-2})$ proves~\eqref{eq:myc-Kpq} (Figure~\ref{fig:fig3}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_generalized_mycielskian_congruence.pdf}
+  \caption{Exact generalized Mycielskian laws from Theorem~\ref{thm:mycielski}: (a) clique determinant $|\det A(M_r(K_n))| = n(n-1)^{r-1}$ across $r \in \{2,\dots,6\}$; (b) exact nullity law $\nullity(A(M_r(K_{p,q}))) = r(p+q-2)$.}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Exact Computational Verification and Concluding Remarks}\label{sec:verify}
+
+All four theorems were verified in \texttt{src/python/verify\_f122\_rgraph\_parallel\_mycielskian.py} (\texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across $287/287$ exact integer assertions in five suites:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Suite~1 ($48$ assertions):} Exact $\SNF(M(p, q))$ verification of Theorem~\ref{thm:coupling} across twelve connected graphs ($P_5$, $C_4$, $C_6$, $K_{2,3}$, $K_{3,3}$, $C_5$, $\mathrm{Paw}$, $\mathrm{House}$, $K_4$, $W_5$, $\mathrm{Prism}_3$, $K_5$---spanning $c < n - 1$, $c = n - 1$, and $c > n - 1$) and four coprime pairs $(p, q) \in \{(3, 2), (5, 2), (4, 3), (7, 3)\}$.
+  \item \emph{Suite~2 ($120$ assertions):} Exact $\SNF(L(R_{a,k}(G)))$ and spanning-tree law $\tau(R_{a,k}(G)) = k^c (ak + 1)^{n-1} \tau(G)$ verification of Theorem~\ref{thm:rak} across all twelve graphs and $(a, k) \in \{(1, 2), (1, 3), (2, 2), (2, 3), (3, 2)\}$ (for $N \le 35$).
+  \item \emph{Suite~3 ($19$ assertions):} Exact bipartite $2m$-law and non-bipartite $A(R_{\mathrm{op}}(G)) \sim_{\mathbb{Z}} A(S(G))$ verification of Theorem~\ref{thm:radj} across all twelve graphs.
+  \item \emph{Suite~4 ($90$ assertions):} Explicit congruence $P_r A(M_r(G)) P_r^T$ checks with Bareiss $\det P_r = 1$ (for $rn + 1 \le 21$) and nullity conservation~\eqref{eq:myc-null} across nine graphs (including disconnected $K_2 \sqcup K_3$) and $r \in \{2, 3, 4\}$ ($70$ assertions), plus closed-form SNF verification of~\eqref{eq:myc-Kn}--\eqref{eq:myc-Kpq} for $M_r(K_n)$ and $M_r(K_{p,q})$ ($20$ assertions).
+  \item \emph{Suite~5 ($10$ assertions):} Exact SNF-equality verification for all ten showcase instances in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms verified in Suite~5 across Theorems~\ref{thm:coupling}--\ref{thm:mycielski} (exponents denote invariant-factor multiplicities).}
+\label{tab:showcase}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Graph / Coupling Operator & Theorem & Order $N$ & Exact $\SNF(M)$ over $\mathbb{Z}$ \\
+\midrule
+$M(4, 3)$ on $K_{3,3}$ [$c = 4 < n - 1 = 5$] & Thm.~\ref{thm:coupling} & $9$ & $(1^4,\; 4,\; 12,\; 36^2,\; 108)$ \\
+$M(3, 2)$ on $K_5$ [$c = 6 > n - 1 = 4$] & Thm.~\ref{thm:coupling} & $10$ & $(1^4,\; 2^2,\; 6,\; 30^3)$ \\
+$L(R_{\mathrm{op}}(K_{3,3}))$ [$c < n - 1$] & Thm.~\ref{thm:rak} & $15$ & $(1^9,\; 3,\; 6,\; 18^2,\; 54,\; 0)$ \\
+$L(R_{\mathrm{op}}(K_5))$ [$c > n - 1$] & Thm.~\ref{thm:rak} & $15$ & $(1^8,\; 2^2,\; 6,\; 30^3,\; 0)$ \\
+$L(R_{2,3}(K_4))$ [$a = 2, k = 3$] & Thm.~\ref{thm:rak} & $16$ & $(1^{12},\; 21,\; 84^2,\; 0)$ \\
+$A(R_{\mathrm{op}}(K_{3,3}))$ [bipartite] & Thm.~\ref{thm:radj} & $15$ & $(1^{10},\; 18,\; 0^4)$ \\
+$A(R_{\mathrm{op}}(K_5))$ [non-bipartite] & Thm.~\ref{thm:radj} & $15$ & $(1^8,\; 2^2,\; 0^5)$ \\
+$A(M_3(K_4))$ [$3$-Mycielskian] & Thm.~\ref{thm:mycielski} & $13$ & $(1^{11},\; 3,\; 12)$ \\
+$A(M_4(K_3))$ [$4$-Mycielskian] & Thm.~\ref{thm:mycielski} & $13$ & $(1^{10},\; 2^2,\; 6)$ \\
+$A(M_3(K_{2,3}))$ [bip.\ $3$-Mycielskian] & Thm.~\ref{thm:mycielski} & $16$ & $(1^6,\; 2,\; 0^9)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Open problems.}
+Extending Theorem~\ref{thm:coupling} to non-coprime weights $\gcd(p, q) > 1$ (arising when $b > 1$ parallel paths of length $k$ share common prime factors with $k$), resolving the integral Laplacian SNF of generalized Mycielskians $L(M_r(G))$ and Cvetkovi\'c's total graph $A(T_{\mathrm{op}}(G))$~\cite{CvetkovicDoobSachs1980}, and characterizing the critical-group extensions of arbitrary inhomogeneous $2$-terminal edge replacements remain open directions.
+
+\paragraph{Reproducibility and AI Assistance Disclosure.}
+All Python scripts, Lean~4.36.0 source, exact verification JSON, and figure generators are bundled with this record under open licenses (CC-BY-4.0 / CC0-1.0 / MIT). Research workflow, symbolic prototyping, Python verification, Lean~4 formalization, and manuscript drafting were assisted by Google Antigravity; all proofs, theorems, and computational certificates were audited by the author.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
