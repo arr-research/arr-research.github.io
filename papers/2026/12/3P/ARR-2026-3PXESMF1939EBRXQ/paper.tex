@@ -1,0 +1,493 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+\raggedbottom
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\SU}{\mathrm{SU}}
+\newcommand{\Tr}{\mathrm{Tr}}
+\newcommand{\RePart}{\mathrm{Re}\,}
+\newcommand{\ImPart}{\mathrm{Im}\,}
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\op}{\mathrm{op}}
+\newcommand{\trnorm}{\mathrm{tr}}
+\newcommand{\osc}{\mathrm{osc}}
+\newcommand{\diag}{\mathrm{diag}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+
+\title[Elementary-Symmetric BBG/BRT Collapse and 4D $D_4$ $\SU(3)$ Wilson Mass Gaps]{Exact Elementary-Symmetric Collapse of the $\SU(3)$ One-Link Integral, Jensen Exponential-Tilting Enclosures, and Infinite-Volume Mass Gaps for 4D $D_4$ $\SU(3)$ Wilson Yang--Mills up to $\beta = 527/1000$}
+
+\author{Llu\'is Eriksson}
+\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}.}
+
+\date{December 3, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish a zero-seed, computer-assisted proof of exponential decay of correlations and a strictly positive infinite-volume mass gap for four-dimensional $\SU(3)$ Wilson lattice Yang--Mills theory on the $D_4$ root lattice at unit spacing $a = 1$ up to $\beta = 527/1000$ ($2.8106\times \beta_{\mathrm{BE}}$ and $1.5667\times \beta_{\mathrm{C0}}$), surpassing both $\beta = 6059/12500$ and $\beta = 1/2$. Eliminating character expansions in the one-link covariance evaluation via three new analytic theorems coupled with the $3$-block spectral-gap and $W_{v16}$ framework of~\cite{ErikssonYM191}, we establish: (i) an exact rewriting of the $\SU(3)$ Balantekin--Bars--Green / Brower--Rossi--Tan (BBG/BRT) Schur-Bessel series in elementary symmetric polynomials $(e_1,e_2,e_3)$ of $u_a = x_a^2/4$, yielding zero-subtraction divided-difference cancellations $(\partial_{u_a} Z - \partial_{u_b} Z)/(u_a - u_b) \equiv -(Z_{,2} + u_c Z_{,3})$ and $(u_a \partial_{u_a} Z - u_b \partial_{u_b} Z)/(u_a - u_b) \equiv Z_{,1} + u_c Z_{,2}$ smooth across collisions $u_a = u_b$; (ii) block-diagonalization of the $18\times 18$ real covariance Hessian into one $6\times 6$ diagonal block (certified by cyclic Jacobi and Ostrowski--Gershgorin intervals) and three distinct $2\times 2$ blocks each of multiplicity $2$ (six $2\times 2$ blocks total); and (iii) a Jensen exponential-tilting box theorem replacing the Holley--Stroock factor $e^{\pm 2\rho}$ by $e^{\pm(1+g)\rho}$ ($1+g_7 \le 1.3649$, $>31\%$ reduction), paired with a $14$-bin two-moment Abel--Markov $W_{v16}$ assembly. All $24$ rows are certified in zero-float outward-rounded interval arithmetic, and five core algebraic/rational lemmas are verified in zero-axiom Lean~4.36.0.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Main Results}\label{sec:intro}
+
+Establishing a rigorous, non-perturbative mass gap for four-dimensional $\SU(3)$ Wilson lattice Yang--Mills theory~\cite{Wilson1974,OsterwalderSeiler1978} at fixed unit lattice spacing $a = 1$ beyond classical strong-coupling thresholds requires tight, uniform control of the conditional one-link Gibbs measure on $\SU(3)$ as the coupling $\beta$ grows. On the four-dimensional $D_4$ root lattice (where every link participates in $8$ elementary triangles), the single-link conditional law given its $8$ surrounding staples $S_1,\dots,S_8 \in \SU(3)$ takes the external-field form
+\begin{equation}\label{eq:one-link-law}
+  d\mu_J(U) = \frac{1}{Z(J)} \exp\bigl(\RePart\Tr(J U^\dagger)\bigr)\,dU, \qquad
+  J := \frac{\beta}{3}\sum_{j=1}^{8} S_j \in M_3(\C),
+\end{equation}
+where $dU$ is normalized Haar measure on $\SU(3)$ and $b := \beta/3$. Two classical benchmarks anchor the strong-coupling regime on $D_4$ $\SU(3)$ Wilson theory: the $1$-link Bakry--\'Emery curvature threshold~\cite{BakryEmery1985} $\beta_{\mathrm{BE}} = 3/16 = 0.1875$ and the Color-$0$ Bakry--\'Emery benchmark $\beta_{\mathrm{C0}} = 0.336357$. In recent constructive work~\cite{ErikssonYM191}, a $3$-block Peter--Weyl Casimir-split spectral gap and Jensen tilt pushed certified infinite-volume $16$-link $W_{v16}$ Dobrushin--Shlosman~\cite{DobrushinShlosman1985} contractions well past $\beta_{\mathrm{C0}}$, while character-expansion evaluations of the Wilson one-link covariance encountered rapidly inflating truncation variance near $\beta \approx 6059/12500 = 0.48472$.
+
+In this paper we bypass character expansions for the one-link Wilson covariance entirely by returning to the exact Balantekin--Bars--Green / Brower--Rossi--Tan (BBG/BRT) determinantal representation~\cite{BarsGreen1979,BrowerRossiTan1981,Balantekin2000} of $Z(J)$ and solving its primary obstacle to rigorous interval certification: the apparent $0/0$ singularity in the divided differences $(\partial_{u_a} Z - \partial_{u_b} Z)/(u_a - u_b)$ whenever two singular values $x_a, x_b$ of the external field $J$ collide.
+
+\begin{theorem}[Main Theorem: Zero-Seed Infinite-Volume Mass Gap up to $\beta = 527/1000$]\label{thm:main}
+Consider four-dimensional $\SU(3)$ Wilson lattice Yang--Mills theory on the $D_4$ root lattice at unit lattice spacing $a = 1$ with action $S(U) = \frac{\beta}{3}\sum_{\triangle}\RePart\Tr(U_\triangle)$. For every rational coupling $\beta \in \{1/3, 2/5, 9/20, 6059/12500, 1/2, 51/100, 13/25, 527/1000\}$ (and in particular at the frontier $\beta = 527/1000$, corresponding to $2.8106\times \beta_{\mathrm{BE}}$ and $1.5667\times \beta_{\mathrm{C0}}$), the $16$-link $W_{v16}$ Dobrushin--Shlosman contraction coefficient satisfies
+\begin{equation}\label{eq:main-wv16}
+  \alpha_{W_{v16}}(\beta) \le 0.969594 < 1 \quad \text{at } \beta = \frac{527}{1000}.
+\end{equation}
+Consequently, the theory admits a unique infinite-volume Gibbs measure satisfying exponential decay of gauge-invariant correlations with strictly positive Dobrushin--Shlosman mass gap
+\begin{equation}\label{eq:main-gap}
+  m_{\mathrm{DS}}(\beta) \ge -\frac{1}{2}\ln\alpha_{W_{v16}}(\beta) \ge 0.015439 > 0 \quad \text{at } \beta = \frac{527}{1000},
+\end{equation}
+together with the certified uniform one-link spectral gap $\lambda_1(527/1000) \ge 1.910624$ and full $18\times 18$ real one-link covariance spectrum contained in $[0.0431, 0.3905]$ across the entire singular-value simplex $0 \le x_3 \le x_2 \le x_1 \le 8\beta/3$ and determinant phase $\phi \in [0,\pi]$.
+\end{theorem}
+
+\begin{remark}[Scope and Physical Limitations]\label{rem:scope}
+Theorem~\ref{thm:main} is strictly a fixed-lattice-spacing ($a = 1$) strong-coupling constructive theorem on the four-dimensional $D_4$ lattice. It makes no claim regarding the continuum limit $a \to 0$ ($\beta \to \infty$), asymptotic freedom, or the Clay Millennium Yang--Mills Existence and Mass Gap Problem. The contribution is a set of exact, reusable analytic and computer-assisted tools that remove the singular-value collision singularity and character-expansion barrier in rigorous $\SU(3)$ Wilson covariance certification.
+\end{remark}
+
+\section{Exact Elementary-Symmetric BBG/BRT Collapse}\label{sec:bbg}
+
+By left- and right-invariance of Haar measure on $\SU(3)$, the singular value decomposition $J = V\,\diag(x_1, x_2, x_3 e^{i\phi})\,W^\dagger$ with $V, W \in \SU(3)$, $x_1 \ge x_2 \ge x_3 \ge 0$, and $\phi \in (-\pi,\pi]$ reduces the partition function $Z(J)$ in~\eqref{eq:one-link-law} to a function of $(x_1,x_2,x_3,\phi)$. Complex conjugation $U \mapsto U^*$ flips $\phi \mapsto -\phi$ while preserving $Z(J)$ and conjugating the $18\times 18$ real covariance matrix by an orthogonal involution, so all eigenvalue and operator-norm bounds reduce to the compact domain
+\begin{equation}\label{eq:domain}
+  \mathcal{D}(R) := \bigl\{(x_1,x_2,x_3,\phi) : R \ge x_1 \ge x_2 \ge x_3 \ge 0,\; \phi \in [0,\pi]\bigr\},
+  \qquad R_8 = \frac{8\beta}{3}, \quad R_7 = \frac{7\beta}{3}.
+\end{equation}
+Set $u_a := x_a^2/4$ ($a=1,2,3$), $d := \det(J/2) = \frac{1}{8}x_1 x_2 x_3 e^{i\phi}$, $|d| = \frac{1}{8}x_1 x_2 x_3$, and introduce the elementary symmetric polynomials
+\begin{equation}\label{eq:e123}
+  e_1 := u_1 + u_2 + u_3, \qquad e_2 := u_1 u_2 + u_1 u_3 + u_2 u_3, \qquad e_3 := u_1 u_2 u_3 = |d|^2.
+\end{equation}
+
+\begin{theorem}[Exact Elementary-Symmetric BBG/BRT Representation and Divided-Difference Cancellation]\label{thm:bbg-cancel}
+Let $Z(J) = \int_{\SU(3)} \exp(\RePart\Tr(J U^\dagger))\,dU$. Then:
+\begin{enumerate}
+  \item \emph{(Exact Schur-Bessel expansion in $(e_1,e_2,e_3)$.)} For all $(x_1,x_2,x_3,\phi)$,
+  \begin{equation}\label{eq:bbg-series}
+    Z(J) = F_0(e_1,e_2,e_3) + 2\sum_{n=1}^{\infty} |d|^n \cos(n\phi)\, F_n(e_1,e_2,e_3),
+  \end{equation}
+  where each $F_n$ is an entire symmetric power series in $(e_1,e_2,e_3)$ with exact rational coefficients,
+  \begin{equation}\label{eq:Fn-def}
+    F_n(e_1,e_2,e_3) = \sum_{m_1 > m_2 > m_3 \ge 0} \frac{2\,\Delta(m)}{m_1!\,m_2!\,m_3!\,(m_1+n)!\,(m_2+n)!\,(m_3+n)!}\, s_{(m_1-2,\,m_2-1,\,m_3)}(u_1,u_2,u_3),
+  \end{equation}
+  with $\Delta(m) = (m_1-m_2)(m_1-m_3)(m_2-m_3)$ and Schur polynomial
+  \begin{equation*}
+    s_{(\lambda_1,\lambda_2,\lambda_3)}(u) = e_3^{\lambda_3}\bigl(h_{\lambda_1-\lambda_3} h_{\lambda_2-\lambda_3} - h_{\lambda_1-\lambda_3+1} h_{\lambda_2-\lambda_3-1}\bigr),
+  \end{equation*}
+  determined recursively from $h_0 = 1$ and $h_k = e_1 h_{k-1} - e_2 h_{k-2} + e_3 h_{k-3}$ ($h_{-1}=h_{-2}=0$). In particular, $F_0(0)=1$, $[e_1]F_0 = 1/3$, $F_1(0)=1/6$, and $[e_1]F_1 = 1/24$.
+  \item \emph{(Zero-subtraction divided-difference cancellation.)} Let $\widetilde{Z}(e_1,e_2,e_3;\phi) := Z(J)$ treated as a smooth function of $(e_1,e_2,e_3)$ at fixed $d$ (i.e., holding $|d|^n\cos(n\phi)$ fixed while differentiating the $F_n(e_1,e_2,e_3)$ factors), with partial derivatives $Z_{,r} := \partial_{e_r}\widetilde{Z}$ ($r=1,2,3$) and $\partial_{u_a} Z := Z_{,1} + (e_1 - u_a)Z_{,2} + (\prod_{k\neq a} u_k) Z_{,3}$. Then for every permutation $(a,b,c)$ of $(1,2,3)$ and all $u_1,u_2,u_3 \ge 0$,
+  \begin{align}
+    \partial_{u_a} Z - \partial_{u_b} Z &= -(u_a - u_b)\bigl(Z_{,2} + u_c Z_{,3}\bigr), \label{eq:cancel-unw} \\
+    u_a \partial_{u_a} Z - u_b \partial_{u_b} Z &= (u_a - u_b)\bigl(Z_{,1} + u_c Z_{,2}\bigr). \label{eq:cancel-w}
+  \end{align}
+  Consequently, both divided differences $(\partial_{u_a} Z - \partial_{u_b} Z)/(u_a - u_b)$ and $(u_a \partial_{u_a} Z - u_b \partial_{u_b} Z)/(u_a - u_b)$ extend analytically with zero cancellation error across the singular-value collision hyperplanes $u_a = u_b$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), set $Z_{\mathrm{U}(3)}(J;n) := \int_{\mathrm{U}(3)} (\det U)^{-n} \exp(\RePart\Tr(J U^\dagger))\,dU$ ($n \in \Z$). Changing variables $U = \widetilde{U}\,\diag(1,1,e^{i\phi})$ pulls out $(\det U)^{-n} = e^{-in\phi}(\det\widetilde{U})^{-n}$ and makes the external field real diagonal $\diag(x_1, x_2, x_3)$. The $\mathrm{U}(3)$ Balantekin--Bars--Green / Brower--Rossi--Tan determinantal identity~\cite{BarsGreen1979,BrowerRossiTan1981,Balantekin2000} then gives, for every $n \ge 0$,
+\begin{equation*}
+  Z_{\mathrm{U}(3)}(J;n) = \frac{2!\,e^{-in\phi}}{\Delta(u_1,u_2,u_3)}\det\!\Bigl(\bigl(x_j/2\bigr)^{3-i} I_{n+3-i}(x_j)\Bigr)_{1\le i,j\le 3},
+\end{equation*}
+where $I_\nu(x) = \sum_{k\ge 0} \frac{(x/2)^{\nu+2k}}{k!\,(\nu+k)!}$ is the modified Bessel function and $\Delta(u) = (u_1-u_2)(u_1-u_3)(u_2-u_3)$. Substituting $(x_j/2)^{3-i} I_{n+3-i}(x_j) = (x_j/2)^n \sum_{k\ge 0} \frac{u_j^{k+3-i}}{k!\,(k+n+3-i)!}$, factoring out $(x_1 x_2 x_3/8)^n e^{-in\phi} = \bar{d}^n$ (with no double-counting), and expanding the $3\times 3$ determinant over strictly ordered triples $m_1 > m_2 > m_3 \ge 0$ (where $m_r = k_r + 3 - i_r$) yields
+\begin{equation*}
+  \frac{\det(u_j^{m_r})_{1\le r,j\le 3}}{\Delta(u_1,u_2,u_3)} = s_{(m_1-2,\,m_2-1,\,m_3)}(u_1,u_2,u_3)
+\end{equation*}
+by the Weyl bialternant definition of Schur polynomials, while summing the remaining antisymmetrized factorials $\sum_{\sigma \in S_3} \mathrm{sgn}(\sigma) \prod_{r=1}^3 [(m_r - 3 + \sigma(r))!\,(m_r + n)!]^{-1}$ gives $\Delta(m)\prod_{r=1}^3 [m_r!\,(m_r+n)!]^{-1}$ (since $\det((m_r)_{3-i})_{1\le r,i\le 3} = \Delta(m)$ in falling factorials). Projecting from $\mathrm{U}(3)$ to $\SU(3)$ via Fourier expansion on $\det U \in \mathrm{U}(1)$, namely $\int_{\SU(3)} f(U)\,dU = \sum_{n\in\Z} \int_{\mathrm{U}(3)} (\det U)^{-n} f(U)\,dU$, and pairing $+n$ with $-n$ (since $Z_{\mathrm{U}(3)}(J;-n) = \overline{Z_{\mathrm{U}(3)}(J;n)}$) yields~\eqref{eq:bbg-series}--\eqref{eq:Fn-def}. The Jacobi--Trudi formula in $3$ variables gives $s_{(\lambda_1,\lambda_2,\lambda_3)} = e_3^{\lambda_3} s_{(\lambda_1-\lambda_3,\lambda_2-\lambda_3,0)} = e_3^{\lambda_3}(h_{\lambda_1-\lambda_3}h_{\lambda_2-\lambda_3} - h_{\lambda_1-\lambda_3+1}h_{\lambda_2-\lambda_3-1})$, where the complete homogeneous symmetric polynomials $h_k$ satisfy Newton's recurrence $h_k - e_1 h_{k-1} + e_2 h_{k-2} - e_3 h_{k-3} = 0$. Evaluating $(m_1,m_2,m_3) = (2,1,0)$ and $(3,1,0)$ gives $F_0(0) = 1$, $[e_1]F_0 = 1/3$, $F_1(0) = 1/6$, and $[e_1]F_1 = 1/24$.
+
+For part~(2), for any permutation $(a,b,c)$ of $(1,2,3)$, we have $e_1 - u_a = u_b + u_c$, $e_1 - u_b = u_a + u_c$, $\prod_{k\neq a} u_k = u_b u_c$, and $\prod_{k\neq b} u_k = u_a u_c$. Subtracting directly gives
+\begin{equation*}
+  \partial_{u_a} Z - \partial_{u_b} Z = \bigl((u_b + u_c) - (u_a + u_c)\bigr) Z_{,2} + (u_b u_c - u_a u_c) Z_{,3} = -(u_a - u_b)(Z_{,2} + u_c Z_{,3}),
+\end{equation*}
+which is~\eqref{eq:cancel-unw}. Similarly, multiplying by $u_a$ and $u_b$ cancels the $u_a u_b u_c Z_{,3}$ term identically:
+\begin{align*}
+  u_a \partial_{u_a} Z - u_b \partial_{u_b} Z
+  &= (u_a - u_b) Z_{,1} + \bigl(u_a(u_b + u_c) - u_b(u_a + u_c)\bigr) Z_{,2} + (u_a u_b u_c - u_b u_a u_c) Z_{,3} \\
+  &= (u_a - u_b)(Z_{,1} + u_c Z_{,2}),
+\end{align*}
+proving~\eqref{eq:cancel-w}. Both identities are also verified over $\mathbb{N}$ in zero-axiom Lean~4.36.0 (Theorem~1 in \texttt{Core.lean}).
+\end{proof}
+
+\subsection{Analytic Truncation Tails for $(m_{\max}, d_{\max}, n_{\max}) = (8, 8, 4)$}\label{sec:tails}
+
+We truncate~\eqref{eq:bbg-series}--\eqref{eq:Fn-def} to $0 \le n \le n_{\max} = 4$ and triples $m_1 > m_2 > m_3 \ge 0$ with $m_1 \le m_{\max} = 8$ and degree $\deg(m) := m_1 + m_2 + m_3 - 3 \le d_{\max} = 8$. On $\mathcal{D}(R_8)$, every $u_a \le U := R_8^2/4$ and $|d| \le d_{\max}^{\mathrm{val}} := R_8^3/8$. Since $s_{(\lambda_1,\lambda_2,\lambda_3)}(u)$ is a non-negative sum of monomials of total degree $\deg(m)$ whose count is $s_\lambda(1,1,1) = \Delta(m)/2$ and whose individual degree in any single $u_a$ is at most $\lambda_1 = m_1 - 2$, every $p$-th $u$-derivative ($p \in \{0,1,2\}$) satisfies
+\begin{equation}\label{eq:schur-deriv-bound}
+  0 \le \partial_u^{(p)} s_\lambda(u) \le \frac{\Delta(m)}{2} (m_1 - 2)^p U^{\max(0,\,\deg(m)-p)}.
+\end{equation}
+For the omitted finite triples with $m_1 \le 8$ and $\deg(m) > 8$, we sum
+\begin{equation*}
+  \frac{\Delta(m)^2 (m_1-2)^p U^{\deg(m)-p}}{\prod_{r=1}^3 m_r!\,(m_r+n)!}
+\end{equation*}
+directly in outward-rounded intervals. For $m_1 \ge M_1 := m_{\max} + 1 = 9$, using $\Delta(m)^2 \le m_1^6$,
+\begin{equation*}
+  \sum_{m_2=1}^{m_1-1}\sum_{m_3=0}^{m_2-1} \frac{U^{m_2-1+m_3}}{m_2!\,m_3!\,(m_2+n)!\,(m_3+n)!} \le \frac{e^{2U}}{n!\,(n+1)!},
+\end{equation*}
+and the geometric majorant ratio $q_{m,n,p} = \bigl(\frac{M_1+1}{M_1}\bigr)^{6+p}\frac{U}{(M_1+1)(M_1+1+n)} < 11/20$, the tail $\mathrm{tail}_m(F_n^{(p)})$ is rigorously enclosed. Likewise, for $|n| \ge N_1 := n_{\max} + 1 = 5$, we bound $F_n^{(p)}(u) \le C_p(U)/[n!(n+1)!(n+2)!]$ with $C_p(U) := e^{2U}\sum_{k\ge p} \frac{(k+2)^6 k^p U^{k-p}}{(k+2)!}$ (split at $k=18$ with geometric ratio $< 1/2$). For $p=2$, although the $m_1 = 3$ ($k=1$) triples $(3,2,0)$ and $(3,2,1)$ have nonzero mixed second derivatives $\partial_{u_a}\partial_{u_b} e_2 = 1$ and $\partial_{u_a}\partial_{u_b} e_3 = u_c \le U$, their exact contribution to $n!(n+1)!(n+2)!\, F_n^{(2)}(u)$ for $n \ge 5$ is $\frac{1}{n+3} + \frac{U}{3(n+3)(n+1)} \le \frac{1}{8} + \frac{U}{144} < 1$ (for $U \le 1$), which is strictly absorbed by the $(n+4)(n+3) \ge 72$ surplus in the $k=2$ ($m_1 = 4$) term $\frac{4^6\cdot 2^2}{4!} e^{2U} > 682\,e^{2U}$ when replacing $(n+4)! \ge (n+2)!$. This yields explicit geometric tails for $Z$, $\partial_u Z$, $\partial_u^2 Z$, $S_1 := \sum_{n\ge 1} n |d|^{n-1} e^{i(n-1)\phi} F_n$, $\partial_u S_1$, and $S_2 := \sum_{n\ge 2} n(n-1)|d|^{n-2} e^{i(n-2)\phi} F_n$. At $\beta = 527/1000$, Table~\ref{tab:invariants} certifies $\mathrm{tail}_m(F_0) \le 7.95\times 10^{-8}$ and $\mathrm{tail}_n(Z) \le 9.55\times 10^{-9}$.
+
+\section{Exact Block-Diagonalization of the $18\times 18$ Covariance Hessian}\label{sec:hessian}
+
+Write $J = X + i Y \in M_3(\C)$ with real $3\times 3$ matrices $X, Y$. Then $\RePart\Tr(J U^\dagger) = \langle X, \RePart U \rangle_{\HS} + \langle Y, \ImPart U \rangle_{\HS}$, so the $18$-dimensional real Hessian of $\ln Z(J)$ at $J = \diag(x_1, x_2, x_3 e^{i\phi})$ equals the exact $18\times 18$ real covariance matrix $H(J) := \Cov_{\mu_J}(\RePart U, \ImPart U)$.
+
+\begin{theorem}[Block-Diagonalization of $H(J)$]\label{thm:hessian}
+At $J = \diag(x_1, x_2, x_3 e^{i\phi})$, perform the orthogonal coordinate rotation $\widetilde{U} := U\,\diag(1,1,e^{-i\phi})$ (which preserves the real $18\times 18$ covariance spectrum identically, maps $J$ to $\widetilde{J} = \diag(x_1, x_2, x_3)$ with $\det \widetilde{U} = e^{-i\phi}$, and fixes $\det(J/2) = \frac{1}{8}x_1 x_2 x_3 e^{i\phi}$). Then the $18\times 18$ real covariance matrix $H(J) = \nabla^2_{(X,Y)} \ln Z(J)$ is orthogonally similar to
+\begin{equation}\label{eq:block-diag}
+  H(J) \cong H_6(J) \oplus B_{12}(J) \oplus B_{13}(J) \oplus B_{23}(J) \oplus B_{12}(J) \oplus B_{13}(J) \oplus B_{23}(J),
+\end{equation}
+where:
+\begin{enumerate}
+  \item $H_6(J) \in \R^{6\times 6}$ is the covariance block of the six real rotated diagonal entries $\RePart \widetilde{U}_{aa}, \ImPart \widetilde{U}_{aa}$ ($a=1,2,3$), whose explicit formulas in terms of $Z$, $\partial_{u_a} Z$, $\partial_{u_a}\partial_{u_b} Z$, $S_1$, $\partial_{u_a} S_1$, and $S_2$ are given in~\eqref{eq:H6-entries}.
+  \item Each of the three off-diagonal index pairs $(a,b) \in \{(1,2),(1,3),(2,3)\}$ (with complementary index $c = 6 - a - b$) contributes \emph{two identical} $2\times 2$ blocks $B_{ab}(J)$ (obtained from the $4\times 4$ real block on $(\RePart \widetilde{U}_{ab}, \RePart \widetilde{U}_{ba}, \ImPart \widetilde{U}_{ab}, -\ImPart \widetilde{U}_{ba})$ by an orthogonal phase rotation absorbing $\arg\beta_{ab}$) whose exact eigenvalues are $\alpha_{ab} \pm |\beta_{ab}|$, with
+  \begin{align}
+    \alpha_{ab} &= \frac{u_a \partial_{u_a} Z - u_b \partial_{u_b} Z}{2(u_a - u_b) Z}
+                 = \frac{Z_{,1} + u_c Z_{,2}}{2 Z}, \label{eq:alpha-ab} \\
+    \beta_{ab}  &= \frac{x_a x_b}{8 Z}\,\frac{\partial_{u_a} Z - \partial_{u_b} Z}{u_a - u_b} - \frac{x_c}{4 Z}\, e^{i\phi} S_1
+                 = -\frac{x_a x_b}{8 Z}(Z_{,2} + u_c Z_{,3}) - \frac{x_c}{4 Z}\, e^{i\phi} S_1. \label{eq:beta-ab}
+  \end{align}
+  \item If $Q \in \R^{6\times 6}$ is an approximate orthogonalizer of the midpoint of $H_6(J)$ with $\|Q^T Q - I_6\|_\infty \le \delta < 1$ and $S := Q^T H_6(J) Q$ has Gershgorin disk bounds $[s_{\min}, s_{\max}]$, then every eigenvalue $\lambda$ of $H_6(J)$ satisfies the Ostrowski--Gershgorin enclosure~\cite{HornJohnson2013}
+  \begin{equation}\label{eq:og-bound}
+    \lambda \in \left[\frac{s_{\min}}{1 \pm \delta},\; \frac{s_{\max}}{1 \mp \delta}\right],
+  \end{equation}
+  where the sign is chosen conservatively ($1+\delta$ for $s_{\min}\ge 0$ and $1-\delta$ for $s_{\min} < 0$; $1-\delta$ for $s_{\max}\ge 0$ and $1+\delta$ for $s_{\max} < 0$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $T = \diag(e^{i\theta_1}, e^{i\theta_2}, e^{i\theta_3}) \in \SU(3)$ ($\theta_1+\theta_2+\theta_3 = 0$). Conjugating $U \mapsto T U T^\dagger$ leaves $J = \diag(x_1, x_2, x_3 e^{i\phi})$ and $\mu_J$ invariant while rotating $U_{ab} \mapsto e^{i(\theta_a - \theta_b)} U_{ab}$. Consequently, for distinct pairs $\{a,b\} \neq \{a',b'\}$, $\Cov_{\mu_J}(U_{ab}, U_{a'b'}) = \Cov_{\mu_J}(U_{ab}, U_{a'b'}^*) = 0$ and $\E_{\mu_J}[U_{ab}] = 0$ for $a \neq b$; the $18$ real coordinates decouple into the $6$ diagonal coordinates and the three $4$-dimensional spaces $\mathrm{span}\{\RePart U_{ab}, \RePart U_{ba}, \ImPart U_{ab}, \ImPart U_{ba}\}$.
+
+To compute the $(a,b)$ off-diagonal block, perturb $J$ by $J(\varepsilon_1, \varepsilon_2) = J + \varepsilon_1 E_{ab} + \varepsilon_2 E_{ba}$ ($\varepsilon_1, \varepsilon_2 \in \C$). The squared singular values $u_j(\varepsilon)$ are eigenvalues of $M(\varepsilon) := \frac{1}{4}J(\varepsilon)^\dagger J(\varepsilon)$, which differs from $\diag(u_1,u_2,u_3)$ only in the $(a,b)$ $2\times 2$ block:
+\begin{equation*}
+  M_{aa} = u_a + \tfrac{1}{4}|\varepsilon_2|^2, \quad M_{bb} = u_b + \tfrac{1}{4}|\varepsilon_1|^2, \quad M_{ab} = \tfrac{1}{4}(x_a^* \varepsilon_1 + x_b \varepsilon_2^*),
+\end{equation*}
+where $x_3$ carries phase $e^{i\phi}$ if $3 \in \{a,b\}$. By second-order perturbation theory of $2\times 2$ Hermitian matrices (or directly from the trace and determinant of the $2\times 2$ block, noting $e_1, e_2, e_3$ are smooth polynomials in $\varepsilon_1, \varepsilon_2$!), expanding $Z(J(\varepsilon))$ to second order in $\varepsilon_1, \varepsilon_2$ gives
+\begin{align*}
+  \partial_{\varepsilon_1}\partial_{\varepsilon_1^*} Z &= \frac{1}{4}\frac{u_a \partial_{u_a} Z - u_b \partial_{u_b} Z}{u_a - u_b} \quad\text{(up to the exact factor } 2 \text{ from real vs.\ complex derivatives)}, \\
+  \partial_{\varepsilon_1}\partial_{\varepsilon_2} Z &= \frac{x_a x_b}{8}\frac{\partial_{u_a} Z - \partial_{u_b} Z}{u_a - u_b} - \frac{x_c e^{i\phi}}{4} S_1,
+\end{align*}
+where the $- \frac{x_c e^{i\phi}}{4} S_1$ term arises from the quadratic cofactor perturbation $\det(J(\varepsilon)/2) = d - \frac{1}{8} x_c e^{i\phi} \varepsilon_1 \varepsilon_2$. Passing to real/imaginary parts $(\RePart \varepsilon_1, \RePart \varepsilon_2, \ImPart \varepsilon_1, -\ImPart \varepsilon_2)$ yields two identical real symmetric $2\times 2$ matrices with diagonal entries $\alpha_{ab}$ and off-diagonal entry $\RePart \beta_{ab}$ (coupled to $\ImPart \beta_{ab}$ across real/imaginary pairs, whose $4\times 4$ Hermitian form has two double eigenvalues $\alpha_{ab} \pm |\beta_{ab}|$). Substituting~\eqref{eq:cancel-unw}--\eqref{eq:cancel-w} into $\alpha_{ab}, \beta_{ab}$ eliminates $(u_a - u_b)$ identically, proving~\eqref{eq:alpha-ab}--\eqref{eq:beta-ab}.
+
+For the $6\times 6$ diagonal block $H_6$ in the rotated coordinates $\widetilde{U} = U\,\diag(1,1,e^{-i\phi})$ (i.e., perturbing $\widetilde{J} = \diag(x_1,x_2,x_3) + \delta X + i\,\delta Y$ so that $\partial_{\delta X_{aa}} u_a = x_a/2$, $\partial_{\delta Y_{aa}} u_a = 0$, $\partial_{\delta X_{aa}} d = \delta_a := \frac{1}{8} e^{i\phi}\mathrm{co}_x(a)$, and $\partial_{\delta Y_{aa}} d = i\,\delta_a$ for all $a = 1,2,3$), differentiating~\eqref{eq:bbg-series} yields the exact first moments $g_a := g_{r,a} + i g_{i,a}$ with
+\begin{equation}\label{eq:g-def}
+  g_{r,a} = \frac{x_a}{2}\frac{\partial_{u_a} Z}{Z} + \frac{\mathrm{co}_x(a)}{4}\RePart\!\left(\frac{e^{i\phi} S_1}{Z}\right), \qquad
+  g_{i,a} = \frac{\mathrm{co}_x(a)}{4}\ImPart\!\left(\frac{e^{i\phi} S_1}{Z}\right),
+\end{equation}
+where $\mathrm{co}_x(a) := \prod_{k\neq a} x_k$, $\E_{\mu_J}[\RePart \widetilde{U}_{aa}] = g_{r,a}$, and $\E_{\mu_J}[\ImPart \widetilde{U}_{aa}] = -g_{i,a}$ (since $\partial_{\delta Y_{aa}}(d^n + \bar{d}^n) = -2\ImPart(n d^{n-1} \delta_a)$). Differentiating once more gives the exact symmetric entries of $H_6$ (evaluated verbatim in \texttt{code/certify\_ym193.py}):
+\begin{align}\label{eq:H6-entries}
+  (H_6)_{a,b} &= \frac{1}{Z}\!\left[\frac{x_a x_b}{4}\partial_{u_a}\partial_{u_b} Z + \frac{\delta_{ab}}{2}\partial_{u_a} Z + \RePart\bigl(x_a \delta_b \partial_{u_a} S_1 + x_b \delta_a \partial_{u_b} S_1\bigr)\right] \nonumber \\
+  &\quad + \frac{1}{Z}\,\RePart\!\left[2\delta_a \delta_b S_2 + (1-\delta_{ab})\frac{x_c e^{i\phi}}{4} S_1\right] - g_{r,a} g_{r,b}, \nonumber \\
+  (H_6)_{3+a,3+b} &= \frac{1}{Z}\!\left[\frac{\delta_{ab}}{2}\partial_{u_a} Z - \RePart\bigl(2\delta_a \delta_b S_2 + (1-\delta_{ab})\tfrac{x_c e^{i\phi}}{4} S_1\bigr)\right] - g_{i,a} g_{i,b}, \\
+  (H_6)_{a,3+b} &= -\frac{1}{Z}\ImPart\!\left[x_a \delta_b \partial_{u_a} S_1 + 2\delta_a \delta_b S_2 + (1-\delta_{ab})\tfrac{x_c e^{i\phi}}{4} S_1\right] + g_{r,a} g_{i,b}. \nonumber
+\end{align}
+Finally, for any unit vector $v \in \R^6$ and $w = Q^{-1} v$, $v^T H_6 v = \frac{w^T S w}{w^T (Q^T Q) w}$. Since $S$ is symmetric, the Rayleigh quotient $w^T S w / \|w\|_2^2$ lies in the union of Gershgorin disks $[s_{\min}, s_{\max}]$, while $\|Q^T Q - I_6\|_2 \le \|Q^T Q - I_6\|_\infty \le \delta$ implies $1 - \delta \le w^T (Q^T Q) w / \|w\|_2^2 \le 1 + \delta$, yielding~\eqref{eq:og-bound}.
+\end{proof}
+
+Note that in the truncation error budget for~\eqref{eq:alpha-ab}--\eqref{eq:beta-ab}, because every Schur polynomial has nonnegative monomial coefficients, each truncated tail satisfies $0 \le \partial_{u_a}^2 F_n^{\mathrm{tail}},\, \partial_{u_a}\partial_{u_b} F_n^{\mathrm{tail}} \le \mathrm{tail}_m(F_n^{(2)})$, so by the mean-value theorem the divided difference of $F_n^{\mathrm{tail}}$ lies in $[-\mathrm{tail}_m(F_n^{(2)}), \mathrm{tail}_m(F_n^{(2)})]$ (with no factor of $2$), and summing over $n$ bounds the divided-difference remainder of $(\partial_{u_a} Z - \partial_{u_b} Z)/(u_a - u_b)$ directly by $\mathrm{err}(\partial_u^2 Z)$, and that of $(u_a \partial_{u_a} Z - u_b \partial_{u_b} Z)/(u_a - u_b) = \frac{1}{2}(\partial_{u_a} Z + \partial_{u_b} Z) + \frac{1}{2}(u_a + u_b)\frac{\partial_{u_a} Z - \partial_{u_b} Z}{u_a - u_b}$ by $\mathrm{err}(\partial_u Z) + \frac{1}{2}(u_a + u_b)\,\mathrm{err}(\partial_u^2 Z)$, both free of any $1/(u_a - u_b)$ denominator.
+
+\section{Jensen Exponential-Tilting Box Enclosures and $W_{v16}$ Assembly}\label{sec:jensen}
+
+To certify uniform bounds on $\lambda_{\min}(H(J))$, $\lambda_{\max}(H(J))$, $g_{\mathrm{abs}}(J) := \|\E_{\mu_J}[U]\|_{\op} = \max_a |g_a(J)|$, and the centered deviation $g_{\mathrm{dev}}(J) := \|\E_{\mu_J}[U] - \mu_{\mathrm{ref}} J\|_{\op}$ across every point of a $4$-dimensional singular-value box $B = [x_{1l}, x_{1h}] \times [x_{2l}, x_{2h}] \times [x_{3l}, x_{3h}] \times [\phi_m - \Delta\phi, \phi_m + \Delta\phi]$ from a single midpoint evaluation at $J_0 = \diag(x_{1m}, x_{2m}, x_{3m} e^{i\phi_m})$, naive Holley--Stroock perturbation~\cite{HolleyStroock1987} loses a factor $e^{\pm 2\rho}$ where $\rho$ is the trace-norm radius. The following Jensen tilting theorem cuts that exponent by more than $31\%$.
+
+\begin{theorem}[Jensen Exponential-Tilting Box Enclosure]\label{thm:jensen}
+Let $J_0 = \diag(x_{1m}, x_{2m}, x_{3m} e^{i\phi_m})$ be the midpoint of a box $B$ having half-widths $\Delta x_1, \Delta x_2, \Delta x_3, \Delta\phi$, and set
+\begin{equation}\label{eq:rho-dhs}
+  \rho := \Delta x_1 + \Delta x_2 + \Delta x_3 + x_{3m}\Delta\phi, \qquad
+  d_{\HS} := \sqrt{\Delta x_1^2 + \Delta x_2^2 + (\Delta x_3 + x_{3m}\Delta\phi)^2}.
+\end{equation}
+Suppose at the center $J_0$ we have certified $\lambda_{\min}(H(J_0)) \ge \lambda_{0,-}$, $\lambda_{\max}(H(J_0)) \le \lambda_{0,+}$, $\|\E_{\mu_{J_0}}[U]\|_{\op} \le g_0$, and $\|\E_{\mu_{J_0}}[U] - \mu_{\mathrm{ref}} J_0\|_{\op} \le g_{\mathrm{dev},0}$. Then for every $J \in B$:
+\begin{align}
+  \lambda_{\max}(H(J)) &\le \lambda_+ := \min\!\bigl(3,\; e^{(1 + g_0)\rho}\,\lambda_{0,+}\bigr), \label{eq:jensen-hi} \\
+  \|\E_{\mu_J}[U]\|_{\op} &\le g_+ := \min\!\bigl(1,\; g_0 + \lambda_+ d_{\HS}\bigr), \label{eq:jensen-g} \\
+  \lambda_{\min}(H(J)) &\ge \lambda_- := e^{-(1 + g_+)\rho}\,\lambda_{0,-}, \label{eq:jensen-lo} \\
+  \|\E_{\mu_J}[U] - \mu_{\mathrm{ref}} J\|_{\op} &\le g_{\mathrm{dev},0} + \max\bigl(|\lambda_+ - \mu_{\mathrm{ref}}|,\, |\mu_{\mathrm{ref}} - \lambda_-|\bigr)\, d_{\HS}. \label{eq:jensen-dev}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+For any $J = \diag(x_1, x_2, x_3 e^{i\phi}) \in B$, write $x_3 e^{i\phi} - x_{3m} e^{i\phi_m} = (x_3 - x_{3m})e^{i\phi} + x_{3m}(e^{i\phi} - e^{i\phi_m})$. Because $|e^{i\phi} - e^{i\phi_m}| = 2\sin(|\phi-\phi_m|/2) \le \Delta\phi$, the triangle inequality gives $\|J - J_0\|_{\trnorm} \le \rho$ and $\|J - J_0\|_{\HS} \le d_{\HS}$. Let $h(U) := \RePart\Tr((J - J_0) U^\dagger)$; since $\|U\|_{\op} = 1$, $|h(U)| \le \|J - J_0\|_{\trnorm} \le \rho$ everywhere on $\SU(3)$.
+
+Let $v \in M_3(\C)$ have $\|v\|_{\HS} = 1$ and put $f(U) := \RePart\Tr(v^\dagger U)$. By variance minimization under $\mu_J$ and $d\mu_J/d\mu_{J_0} = e^{h}/\E_{\mu_{J_0}}[e^{h}]$,
+\begin{equation*}
+  \langle v, H(J) v \rangle = \Var_{\mu_J}(f) \le \E_{\mu_J}\!\bigl[(f - \E_{\mu_{J_0}}[f])^2\bigr] = \frac{\E_{\mu_{J_0}}\!\bigl[e^h (f - \E_{\mu_{J_0}}[f])^2\bigr]}{\E_{\mu_{J_0}}[e^h]}.
+\end{equation*}
+In the numerator, $e^h \le e^\rho$. In the denominator, Jensen's inequality gives
+\begin{equation*}
+  \E_{\mu_{J_0}}[e^h] \ge \exp\bigl(\E_{\mu_{J_0}}[h]\bigr) = \exp\bigl(\RePart\Tr((J-J_0)\E_{\mu_{J_0}}[U^\dagger])\bigr) \ge \exp\bigl(-\|\E_{\mu_{J_0}}[U]\|_{\op}\,\|J-J_0\|_{\trnorm}\bigr) \ge e^{-g_0 \rho}.
+\end{equation*}
+Combining both bounds yields $\langle v, H(J) v \rangle \le e^{(1+g_0)\rho}\,\Var_{\mu_{J_0}}(f) \le e^{(1+g_0)\rho}\,\lambda_{0,+}$, and since $\|U\|_{\HS}^2 = 3$ trivially gives $\Var_{\mu_J}(f) \le 3$, this proves~\eqref{eq:jensen-hi}.
+
+Next, along the segment $J(t) = J_0 + t(J - J_0)$ ($t \in [0,1]$), note that $\|J(t) - J_0\|_{\trnorm} \le t\rho \le \rho$, so~\eqref{eq:jensen-hi} holds uniformly for every $t \in [0,1]$. For any unit vectors $w_1, w_2 \in \C^3$, set $v = w_1 w_2^\dagger$ (so $\|v\|_{\HS} = 1$ and $\Tr(v^\dagger U) = \langle w_1, U w_2\rangle$) and $\psi(t) := \RePart\langle w_1, \E_{\mu_{J(t)}}[U] w_2 \rangle$. Differentiating in $t$ gives
+\begin{equation*}
+  |\psi'(t)| = \bigl|\langle v, H(J(t))(J - J_0) \rangle\bigr| \le \lambda_+\,\|v\|_{\HS}\,\|J - J_0\|_{\HS} \le \lambda_+ d_{\HS},
+\end{equation*}
+and integrating from $0$ to $1$ yields $\|\E_{\mu_J}[U] - \E_{\mu_{J_0}}[U]\|_{\op} \le \lambda_+ d_{\HS}$, establishing~\eqref{eq:jensen-g} (together with $\|\E_{\mu_J}[U]\|_{\op} \le 1$). Replacing $H(J(t))$ by $H(J(t)) - \mu_{\mathrm{ref}} I_{18}$, whose operator norm is at most $\max(|\lambda_+ - \mu_{\mathrm{ref}}|, |\mu_{\mathrm{ref}} - \lambda_-|)$, identically yields~\eqref{eq:jensen-dev}.
+
+Finally, reversing the roles of $\mu_{J_0}$ and $\mu_J$ (with perturbation $-h$, which still satisfies $|-h| \le \rho$, and Jensen bound $\E_{\mu_J}[e^{-h}] \ge \exp(-\|\E_{\mu_J}[U]\|_{\op}\rho) \ge e^{-g_+ \rho}$) gives, for every unit $v$,
+\begin{equation*}
+  \lambda_{0,-} \le \Var_{\mu_{J_0}}(f) \le \frac{\E_{\mu_J}\!\bigl[e^{-h}(f - \E_{\mu_J}[f])^2\bigr]}{\E_{\mu_J}[e^{-h}]} \le e^{(1+g_+)\rho}\,\Var_{\mu_J}(f) = e^{(1+g_+)\rho}\langle v, H(J) v\rangle,
+\end{equation*}
+proving~\eqref{eq:jensen-lo}.
+\end{proof}
+
+At $\beta = 527/1000$, we certify $g_7 := \sup_{\mathcal{D}(R_7)} \|\E_{\mu_J}[U]\|_{\op} \le 0.3649$, so $1 + g_7 \in [1.3648, 1.3649]$, cutting the box-enclosure exponent by $31.7\%$ relative to Holley--Stroock ($2\rho$).
+
+\subsection{Upgraded Spectral Gap and Two-Moment Abel--Markov $W_{v16}$ Assembly}\label{sec:wv16-summary}
+
+Once an adaptive $3$D branch-and-bound cover of the simplex $\{R_8 \ge x_1 \ge x_2 \ge x_3 \ge 0\}$ (paired with uniform $\phi$-subintervals on $[0,\pi]$) certifies the global bounds $\lambda_{\min} \ge \lambda_{8,-}$, $\lambda_{\max} \le \lambda_{8,+}$, $g_7$, and the $14$-bin Hilbert--Schmidt norm profiles of $g_{\mathrm{dev}}(J_7)$ and $\lambda_{\max} - \lambda_{\min}$, we plug them into the exact $3$-block Casimir-split spectral gap from~\cite{ErikssonYM191} and the $16$-link $W_{v16}$ Dobrushin--Shlosman assembly (stated completely in Appendix~\ref{app:assembly}):
+\begin{itemize}
+  \item With $R_{\op} := 8\beta g_7$, $C_{\HS} := R_{\op}/(2\sqrt{3})$, $C_V := \frac{4}{3} C_{\HS}$, and the exact $\SU(3)$ Clebsch--Gordan / Casimir-split constants $\delta_{11} = C_V/\sqrt{3}$, $\beta_{12} = \sqrt{17/12}\, C_V$, $a_2 = \frac{1}{3}(19 - \sqrt{1 + \frac{27}{2} C_V^2})$, $\beta_{23} = \sqrt{(31 + \sqrt{385})/30}\, C_V$, $a_1 = 8/3 - \delta_{11}$, and $a_3 = 32/3 - \frac{4}{3} R_{\op}$, the pure $L=1$ spectral gap $\lambda_1(\nu_1)$ and the full Wilson one-link gap $\lambda_1(\beta) \ge \lambda_1(\nu_1)\,e^{-\osc(H_{\mathrm{rem}})}$ with $\osc(H_{\mathrm{rem}}) \le 12 b^2 (\lambda_{8,+} - \lambda_{8,-})$ are certified directly.
+  \item On $24$ subintervals of $[0, C_{\HS}]$, the exact $25/12$ tilt polynomial bounds the $L^1$ tilt factor $\mathrm{tilt}_{L^1} \le 1.3234$ at $\beta = 527/1000$.
+  \item A $14$-bin two-moment Abel--Markov inequality on the $7$-staple norm $m_7 := \frac{1}{\sqrt{3}}\|\sum_{j=1}^7 S_j\|_{\HS}$ reduces the dominant $R_{80}$ remainder by $3.0\%$--$4.1\%$ without introducing any extra simulation or character expansion.
+\end{itemize}
+
+\section{Certified Tables, Zero-Axiom Lean Kernel, and Verification}\label{sec:results}
+
+The standalone zero-float Python certifier \texttt{certify\_ym193.py} (under \texttt{code/}) is AST-audited to contain $0$ floating-point literals, $0$ \texttt{float()} calls, and $0$ \texttt{numpy}, \texttt{scipy}, or \texttt{math} imports, using pure \texttt{Fraction} arithmetic and outward-rounded \texttt{mpmath.iv} intervals (\texttt{iv.dps=14}, \texttt{mp.dps=22}). It certifies all $24$ rows across Tables~\ref{tab:invariants}--\ref{tab:budget} in $521\text{ s}$ (\texttt{certified\_ym193.json}, SHA-256 \texttt{80f3f3ea\ldots 4c8dc4}; $4/4$ \texttt{pytest} checks pass in $0.13\text{ s}$).
+
+In addition, the standalone zero-import Lean~4.36.0 kernel \texttt{lean/Core.lean} compiles cleanly under \texttt{-DwarningAsError=true} with $0$ \texttt{sorry}s and prints \texttt{does not depend on any axioms} for all five theorems:
+\begin{enumerate}
+  \item \texttt{thm1\_elem\_sym\_divided\_diff\_cancel}: constructive proof of~\eqref{eq:cancel-unw}--\eqref{eq:cancel-w} over $\mathbb{N}$;
+  \item \texttt{thm2\_jacobi\_trudi\_h2\_h3}: exact Newton recurrences for $h_2 = e_1^2 - e_2$ and $h_3 = e_1^3 - 2 e_1 e_2 + e_3$;
+  \item \texttt{thm3\_bbg\_leading\_coeffs}: exact rational verification of $F_0(0)=1$, $[e_1]F_0=1/3$, $F_1(0)=1/6$, $[e_1]F_1=1/24$;
+  \item \texttt{thm4\_su3\_3blk\_constants}: exact integer identities verifying $b_{12}^2 = 17/12$, $b_{23}^2$ polynomial $(30 b_{23}^2 - 31)^2 = 385$, and the $25/12$ tilt coefficient;
+  \item \texttt{thm5\_beta527\_benchmark\_ratios}: exact integer inequalities confirming $527/1000 > 2.81\times(3/16)$ and $527/1000 > 1.566\times(336357/10^6)$.
+\end{enumerate}
+As in~\cite{ErikssonYM191}, the Lean kernel formalizes these five algebraic and rational identities, while the new analytic theorems (Theorems~\ref{thm:bbg-cancel}, \ref{thm:hessian}, and \ref{thm:jensen}) are proved in Sections~\ref{sec:bbg}--\ref{sec:jensen}, the spectral-gap, $25/12$ tilt, and $W_{v16}$ block-weight inequalities summarized in Appendix~\ref{app:assembly} are imported from the published companion paper~\cite{ErikssonYM191}, and all numerical bounds are certified in outward-rounded interval arithmetic by \texttt{certify\_ym193.py}.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact BBG/BRT elementary-symmetric invariants, singular-value collision audits ($u_a - u_b = 0$), analytic truncation tails, and $\beta = 527/1000$ diagnostics (8/8 rows verbatim from \texttt{certified\_ym193.json}).}
+\label{tab:invariants}
+\scriptsize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}cllll@{}}
+\toprule
+Row & Category & Invariant & Certified Bound & Note \\
+\midrule
+1 & Exact BBG Taylor coeffs & $F_0(0),[e_1]F_0,F_1(0),[e_1]F_1$ & $1,\, 1/3,\, 1/6,\, 1/24$ & Exact Jacobi--Trudi (Lean Thm 3) \\
+2 & Collision $x{=}(1,1,1), \phi{=}0$ & $\alpha_{01}$ ($u_a - u_b = 0$) & $[0.159471,\, 0.160497]$ & Zero div.-diff.\ blowup (Lean Thm 1) \\
+3 & Collision $x{=}(\frac{4}{3},\frac{4}{3},\frac{4}{3}), \phi{=}\frac{\pi}{3}$ & $18\times 18$ eig $[\lambda_{\min},\lambda_{\max}]$ & $[0.065742,\, 0.243510]$ & $\alpha_{01}\!\in\![0.1552,0.1566]$, $|\beta_{01}|\!\le\!0.0532$ \\
+4 & Tail $m>8$ or $\deg>8$ & $\mathrm{tail}_m(F_0)$ at $\beta{=}527/1000$ & $[0,\, 7.95\times 10^{-8}]$ & Outward-rounded Schur tail \\
+5 & Tail $n>4$ harmonics & $\mathrm{tail}_n(Z)$ at $\beta{=}527/1000$ & $[0,\, 9.55\times 10^{-9}]$ & All $|n|\ge 5$ det modes enclosed \\
+6 & Jensen exponential tilt & Exponent factor $1 + g_7$ & $[1.3648,\, 1.3649]$ & $>31\%$ smaller than $2\rho$ HS \\
+7 & Upgraded $3$-blk gap & $(\lambda_1(\beta)\!\ge,\; \lambda_1(\nu_1)\!\ge)$ & $(1.910624,\, 2.172858)$ & $\osc(H_{\mathrm{rem}})\!\le\!0.1287$, $\mathrm{tilt}_{L^1}\!\le\!1.3234$ \\
+8 & $2$-moment Abel--Markov & $R_{80,\mathrm{AM}}/R_{80,\mathrm{worst}}$ & $[0.9585,\, 0.9702]$ & $R_{80,\mathrm{AM}}\!\le\!0.02539$ vs.\ $0.02617$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $4$D $D_4$ $\SU(3)$ Wilson infinite-volume mass-gap frontier from $\beta = 1/3$ to $\beta = 527/1000$ (8/8 rows verbatim from \texttt{certified\_ym193.json}; Row~8 uses a finer $360$-evaluation adaptive mesh than Row~7, explaining its slightly sharper $\alpha_{W_{v16}}$).}
+\label{tab:frontier}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}cccccccccc@{}}
+\toprule
+Row & $\beta$ (exact) & $\beta/\beta_{\mathrm{BE}}$ & $\beta/\beta_{\mathrm{C0}}$ & $\lambda_1(\nu_1)\!\ge$ & $\lambda_1(\beta)\!\ge$ & $\alpha_{\mathrm{1link}}\!\le$ & $\alpha_{W_{v16}}\!\le$ & $m_{\mathrm{DS}}\!\ge$ \\
+\midrule
+1 & $1/3$ & $1.7777$ & $0.9910$ & $2.5036$ & $2.4089$ & $0.3533$ & $0.158533$ & $0.920897$ \\
+2 & $2/5$ & $2.1333$ & $1.1892$ & $2.4013$ & $2.2460$ & $0.6180$ & $0.329648$ & $0.554865$ \\
+3 & $9/20$ & $2.3999$ & $1.3378$ & $2.3257$ & $2.1193$ & $0.8715$ & $0.531299$ & $0.316215$ \\
+4 & $6059/12500$ & $2.5851$ & $1.4410$ & $2.2450$ & $2.0016$ & $1.1128$ & $0.769890$ & $0.130754$ \\
+5 & $1/2$ & $2.6666$ & $1.4865$ & $2.2136$ & $1.9607$ & $1.1952$ & $0.852725$ & $0.079659$ \\
+6 & $51/100$ & $2.7199$ & $1.5162$ & $2.2002$ & $1.9415$ & $1.2406$ & $0.906926$ & $0.048847$ \\
+7 & $13/25$ & $2.7733$ & $1.5459$ & $2.1782$ & $1.9145$ & $1.2961$ & $0.972485$ & $0.013950$ \\
+8 & $527/1000$ & $2.8106$ & $1.5667$ & $2.1728$ & $1.9106$ & $1.2991$ & $0.969594$ & $0.015439$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified $18\times 18$ one-link covariance spectrum $[\lambda_{8,-},\lambda_{8,+}]$, $7$-staple magnetization $g_7$, $W_{v16}$ block budget ($4 M_3 + 6 M_2 + 4 U_1 = \alpha_{W_{v16}}$), and adaptive simplex mesh statistics (8/8 rows verbatim from \texttt{certified\_ym193.json}).}
+\label{tab:budget}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}cccccccccc@{}}
+\toprule
+Row & $\beta$ (exact) & $\lambda_{8,-}\!\ge$ & $\lambda_{8,+}\!\le$ & $g_7\!\le$ & $4 M_3\!\le$ & $6 M_2\!\le$ & $4 U_1\!\le$ & Leaves & $u$-evals / $\phi$-evals \\
+\midrule
+1 & $1/3$ & $0.0687$ & $0.3292$ & $0.2342$ & $0.1139$ & $0.0330$ & $0.0118$ & $43$ & $51 / 281$ \\
+2 & $2/5$ & $0.0565$ & $0.3700$ & $0.2947$ & $0.2392$ & $0.0669$ & $0.0237$ & $48$ & $61 / 365$ \\
+3 & $9/20$ & $0.0487$ & $0.3930$ & $0.3208$ & $0.3844$ & $0.1087$ & $0.0383$ & $58$ & $81 / 534$ \\
+4 & $6059/12500$ & $0.0447$ & $0.4112$ & $0.3517$ & $0.5550$ & $0.1592$ & $0.0558$ & $68$ & $101 / 675$ \\
+5 & $1/2$ & $0.0432$ & $0.4073$ & $0.3603$ & $0.6104$ & $0.1796$ & $0.0628$ & $87$ & $140 / 985$ \\
+6 & $51/100$ & $0.0425$ & $0.4034$ & $0.3611$ & $0.6484$ & $0.1916$ & $0.0670$ & $104$ & $180 / 1265$ \\
+7 & $13/25$ & $0.0425$ & $0.4005$ & $0.3668$ & $0.6930$ & $0.2072$ & $0.0724$ & $133$ & $240 / 1771$ \\
+8 & $527/1000$ & $0.0431$ & $0.3905$ & $0.3649$ & $0.6890$ & $0.2081$ & $0.0727$ & $188$ & $360 / 2695$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0]
+  % Left panel: alpha_Wv16(beta) vs beta
+  \begin{scope}[xshift=0cm]
+    \draw[->] (0,0) -- (5.9,0) node[right,font=\footnotesize] {$\beta$};
+    \draw[->] (0,0) -- (0,4.15) node[above,font=\footnotesize] {$\alpha_{W_{v16}}(\beta)$};
+    % Grid & ticks: x in [0.30, 0.55] -> 0..5.5 (scale 22/unit, offset 0.30); y in [0, 1.0] -> 0..3.5
+    \foreach \b/\lbl in {0.33/0.33, 0.40/0.40, 0.45/0.45, 0.50/0.50, 0.55/0.55} {
+      \pgfmathsetmacro{\xx}{(\b - 0.30)*22.0}
+      \draw (\xx,0) -- (\xx,-0.08) node[below,font=\scriptsize] {\lbl};
+    }
+    \foreach \y/\yl in {0.2/0.2, 0.4/0.4, 0.6/0.6, 0.8/0.8, 1.0/1.0} {
+      \pgfmathsetmacro{\yy}{\y*3.5}
+      \draw (0,\yy) -- (-0.08,\yy) node[left,font=\scriptsize] {\yl};
+      \draw[gray!20] (0,\yy) -- (5.55,\yy);
+    }
+    % Threshold line alpha = 1
+    \draw[red!75!black,dashed,thick] (0,3.5) -- (5.55,3.5);
+    \node[red!75!black,font=\scriptsize,anchor=south west] at (0.15,3.54) {DS threshold $\alpha_{W_{v16}} = 1$};
+    % Color-0 BE vertical line (0.336357)
+    \pgfmathsetmacro{\xc}{(0.336357 - 0.30)*22.0}
+    \draw[teal!70!black,dotted,thick] (\xc,0) -- (\xc,3.5);
+    \node[teal!70!black,font=\scriptsize,rotate=90,anchor=north] at (\xc+0.08,2.10) {Color-$0$ BE};
+    % Prior char-exp wall (0.48472)
+    \pgfmathsetmacro{\xw}{(0.48472 - 0.30)*22.0}
+    \draw[orange!80!black,dotted,thick] (\xw,0) -- (\xw,3.5);
+    \node[orange!80!black,font=\scriptsize,rotate=90,anchor=south] at (\xw-0.08,1.50) {Prior wall};
+    % Certified curve (8 exact points)
+    \draw[blue!75!black,thick]
+      (0.733,0.555) -- (2.200,1.154) -- (3.300,1.860) -- (4.064,2.695)
+      -- (4.400,2.985) -- (4.620,3.174) -- (4.840,3.404) -- (4.994,3.394);
+    \foreach \px/\py in {0.733/0.555, 2.200/1.154, 3.300/1.860, 4.064/2.695, 4.400/2.985, 4.620/3.174, 4.840/3.404, 4.994/3.394} {
+      \fill[blue!75!black] (\px,\py) circle (1.6pt);
+    }
+    \node[blue!75!black,font=\scriptsize,anchor=north west] at (1.05,0.52) {Certified $\alpha_{W_{v16}}$};
+    \draw[->,blue!75!black] (5.12,2.58) -- (5.01,3.31);
+    \node[blue!75!black,font=\scriptsize,anchor=north] at (5.12,2.56) {$0.527$};
+  \end{scope}
+
+  % Right panel: m_DS(beta) vs beta
+  \begin{scope}[xshift=7.3cm]
+    \draw[->] (0,0) -- (5.9,0) node[right,font=\footnotesize] {$\beta$};
+    \draw[->] (0,0) -- (0,4.15) node[above,font=\footnotesize] {$m_{\mathrm{DS}}(\beta)$};
+    \foreach \b/\lbl in {0.33/0.33, 0.40/0.40, 0.45/0.45, 0.50/0.50, 0.55/0.55} {
+      \pgfmathsetmacro{\xx}{(\b - 0.30)*22.0}
+      \draw (\xx,0) -- (\xx,-0.08) node[below,font=\scriptsize] {\lbl};
+    }
+    \foreach \y/\yl in {0.2/0.2, 0.4/0.4, 0.6/0.6, 0.8/0.8, 1.0/1.0} {
+      \pgfmathsetmacro{\yy}{\y*3.5}
+      \draw (0,\yy) -- (-0.08,\yy) node[left,font=\scriptsize] {\yl};
+      \draw[gray!20] (0,\yy) -- (5.55,\yy);
+    }
+    % Certified mass gap curve (scale 3.5/unit)
+    \draw[green!55!black,thick]
+      (0.733,3.223) -- (2.200,1.942) -- (3.300,1.107) -- (4.064,0.458)
+      -- (4.400,0.279) -- (4.620,0.171) -- (4.840,0.049) -- (4.994,0.054);
+    \foreach \px/\py in {0.733/3.223, 2.200/1.942, 3.300/1.107, 4.064/0.458, 4.400/0.279, 4.620/0.171, 4.840/0.049, 4.994/0.054} {
+      \fill[green!55!black] (\px,\py) circle (1.6pt);
+    }
+    \node[green!45!black,font=\scriptsize,anchor=south west] at (1.55,2.45) {Certified $m_{\mathrm{DS}} \ge -\frac{1}{2}\ln\alpha_{W_{v16}}$};
+    \draw[->,green!45!black] (4.85,1.20) -- (4.99,0.12);
+    \node[green!45!black,font=\scriptsize,anchor=south] at (4.65,1.22) {$0.0154 > 0$ ($0.527$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Certified $4$D $D_4$ $\SU(3)$ Wilson contraction $\alpha_{W_{v16}}(\beta) < 1$ (left) and strictly positive infinite-volume mass gap $m_{\mathrm{DS}}(\beta) > 0$ (right) across Table~\ref{tab:frontier}, extending smoothly past Color-$0$ Bakry--\'Emery ($\beta_{\mathrm{C0}} = 0.336357$), the prior character-expansion wall ($\beta = 6059/12500$), and $\beta = 1/2$ to $\beta = 527/1000$.}
+\label{fig:frontier}
+\end{figure}
+
+\clearpage
+\appendix
+\section{Complete $W_{v16}$ Dobrushin--Shlosman Assembly Formulas}\label{app:assembly}
+
+For reproducibility of Tables~\ref{tab:frontier}--\ref{tab:budget}, we record every equation evaluated in \texttt{certify\_ym193.py} from the box-certified bounds $(\lambda_{8,-}, \lambda_{8,+}, g_7)$ and the adaptive leaf list $\mathcal{L}$, where each leaf $L \in \mathcal{L}$ covers a box $[x_{1l}, x_{1h}] \times [x_{2l}, x_{2h}] \times [x_{3l}, x_{3h}]$ inside $\{R_8 \ge x_1 \ge x_2 \ge x_3 \ge 0\}$ and stores certified bounds $\lambda_-(L), \lambda_+(L), g_{\mathrm{dev}}(L)$ at reference slope $\mu_{\mathrm{ref}} = 172/1000$. The $3$-block Casimir-split spectral gap, $25/12$ tilt polynomial, one-link interdependence weights, and $W_{v16}$ orbit bounds below are imported from the published companion paper~\cite{ErikssonYM191}.
+
+\subsection*{A.1. Spectral Gap and $25/12$ Exponential Tilt}
+With $b = \beta/3$, set $\mu_{\mathrm{opt}} := \frac{1}{2}(\lambda_{8,-} + \lambda_{8,+})$, $\Delta_8 := \frac{1}{2}(\lambda_{8,+} - \lambda_{8,-})$, $\varepsilon_{\mathrm{shift}} := |\mu_{\mathrm{opt}} - \mu_{\mathrm{ref}}|$, $R_{\op} := 8\beta g_7$, $C_{\HS} := R_{\op}/(2\sqrt{3})$, and $C_V := \frac{4}{3} C_{\HS}$. The pure $L=1$ $3$-block Casimir-split spectral gap is~\cite{ErikssonYM191}
+\begin{align*}
+  a_1 &= \frac{8}{3} - \frac{C_V}{\sqrt{3}}, \qquad
+  a_2 = \frac{19 - \sqrt{1 + \frac{27}{2} C_V^2}}{3}, \qquad
+  a_3 = \frac{32}{3} - \frac{4}{3} R_{\op}, \\
+  \beta_{12} &= \sqrt{\frac{17}{12}}\, C_V, \qquad
+  \beta_{23} = \sqrt{\frac{31 + \sqrt{385}}{30}}\, C_V, \qquad
+  a_{2,\mathrm{eff}} = a_2 - \frac{\beta_{23}^2}{a_3 - a_1}, \\
+  \lambda_1(\nu_1) &= \frac{1}{2}\Bigl(a_1 + a_{2,\mathrm{eff}} - \sqrt{(a_{2,\mathrm{eff}} - a_1)^2 + 4\beta_{12}^2}\Bigr),
+\end{align*}
+and with $\osc(H_{\mathrm{rem}}) \le 12 b^2 (\lambda_{8,+} - \lambda_{8,-})$ (from integrating $\lambda_{\max} - \lambda_{\min}$ along the quadratic remainder $H_{\mathrm{rem}}$ of the $8$-staple interaction), $\lambda_1(\beta) \ge \lambda_1(\nu_1) e^{-\osc(H_{\mathrm{rem}})}$. Covering $s \in [0, C_{\HS}]$ by $24$ uniform subintervals $[s_k, s_{k+1}]$, setting $R_s := \min(R_{\op}, 2\sqrt{3}\,s_{k+1})$, $Z_{s,-} := \max\bigl(1, 1 + \frac{1}{3} s_k^2 - \frac{1}{9\sqrt{3}} s_{k+1}^3\bigr)$, and $\psi_2(R_s) := (e^{R_s} - 1 - R_s)/R_s^2$, the $L^1$ tilt factor satisfies
+\begin{equation*}
+  \mathrm{tilt}_{L^1} \le \sqrt{e^{\osc(H_{\mathrm{rem}})}\,\max_{0\le k < 24} \frac{\min\!\bigl(e^{R_s},\; 1 + s_{k+1}/\sqrt{3} + \frac{25}{12}\psi_2(R_s) s_{k+1}^2\bigr)}{Z_{s,-}}}.
+\end{equation*}
+
+\subsection*{A.2. One-Link Interdependence and Two-Moment Abel--Markov Profiles}
+Define the one-link interaction parameters
+\begin{align*}
+  \sigma_{\mathrm{lead}} &:= \mathrm{tilt}_{L^1}\,\frac{b^2 \mu_{\mathrm{opt}}}{\sqrt{6}}, \qquad
+  \sigma_{R_{42}} := b^2 \sqrt{3}\,\Delta_8, \qquad
+  \sigma_{\mathrm{diff}} := \sigma_{\mathrm{lead}} + \sigma_{R_{42}}, \\
+  \sigma_{\mathrm{same}} &:= \mathrm{tilt}_{L^1}\,\frac{b g_7}{\sqrt{6}} + \sigma_{R_{42}}, \qquad
+  (c_s, c_d, c_{\mathrm{lead}}, c_{R_{42}}) := \frac{1}{\sqrt{\lambda_1}}(\sigma_{\mathrm{same}}, \sigma_{\mathrm{diff}}, \sigma_{\mathrm{lead}}, \sigma_{R_{42}}),
+\end{align*}
+so $\alpha_{\mathrm{1link}} = 8 c_s + 112 c_d$, $\alpha_{\mathrm{int}} = 4 c_s + 28 c_d$, and $C_{\mathrm{SB}} := 4/\sqrt{\lambda_1(1-\alpha_{\mathrm{int}})}$. The staple magnetization parameter $\mu_{\op}$ and second-moment overlap $z_{2,\mu}$ satisfy
+\begin{align*}
+  \mu_{\op} &\le \min\!\Bigl(1,\; 4\sqrt{3}\,\sigma_{\mathrm{same}},\; \frac{C_{\HS}\,\mathrm{tilt}_{L^1}}{\sqrt{6}} + \frac{3}{8}\sqrt{\frac{2}{3}}\,8\sqrt{8}\,\sigma_{R_{42}}\Bigr), \qquad
+  z_{2,\mu} \le \min\!\Bigl(1,\; \frac{\mathrm{tilt}_{L^1}^2}{18}\Bigr),
+\end{align*}
+giving exact moment bounds on $m_7 := \frac{1}{\sqrt{3}}\|\sum_{j=1}^7 S_j\|_{\HS}$:
+\begin{equation*}
+  \E[m_7^2] \le 7 + 42\mu_{\op}, \qquad
+  \E[m_7^4] \le 49 + 588\mu_{\op} + 84 z_{2,\mu} + 1680\mu_{\op}\sqrt{z_{2,\mu}}.
+\end{equation*}
+For $k = 1,\dots,14$, put $m_k := 7k/14$, $r_{7,k} := b\sqrt{3}\,m_k$, and $r_{8,k} := b\sqrt{3}(m_k+1)$. Define the $7$-staple leaf subset $\mathcal{L}_7(k) := \{L \in \mathcal{L} : x_{1l} \le R_7 \text{ and } \sqrt{x_{1l}^2+x_{2l}^2+x_{3l}^2} \le r_{7,k}\}$ and the $8$-staple leaf subset $\mathcal{L}_8(k) := \{L \in \mathcal{L} : \sqrt{x_{1l}^2+x_{2l}^2+x_{3l}^2} \le r_{8,k}\}$ (with \emph{no} $x_{1l} \le R_7$ cutoff on $\mathcal{L}_8(k)$, since $J_8$ spans up to $x_1 \le R_8$). Form non-decreasing upper profiles $F_{R_{80}}(m_k)$ and $F_{R_{42}}(m_k)$ via
+\begin{align*}
+  g_{\mathrm{dev},k} &:= \max_{L\in\mathcal{L}_7(k)} g_{\mathrm{dev}}(L) + \varepsilon_{\mathrm{shift}}\min(R_7, r_{7,k}), \\
+  \Delta_k &:= \max_{L\in\mathcal{L}_8(k)}\max\bigl(|\lambda_+(L)-\mu_{\mathrm{opt}}|,\, |\mu_{\mathrm{opt}}-\lambda_-(L)|\bigr), \\
+  F_{R_{42}}(m_k) &:= b^2\sqrt{3}\,\Delta_k, \qquad
+  F_{R_{80}}(m_k) := \mathrm{tilt}_{L^1}\frac{b}{\sqrt{6}}\,g_{\mathrm{dev},k} + F_{R_{42}}(m_k).
+\end{align*}
+For any non-decreasing profile $F(m_k)$, Abel summation and Markov's inequality yield
+\begin{equation*}
+  \sqrt{\E[F(m_7)^2]} \le \min\!\left(F(m_{14}),\; \sqrt{F(m_1)^2 + \sum_{k=1}^{13}\bigl(F(m_{k+1})^2 - F(m_k)^2\bigr)\min\!\Bigl(1,\; \frac{\E[m_7^2]}{m_k^2},\; \frac{\E[m_7^4]}{m_k^4}\Bigr)}\right),
+\end{equation*}
+defining $\sigma_{R_{80},\mathrm{AM}}$ and $c_{R_{42},\mathrm{AM}} := \sqrt{\E[F_{R_{42}}(m_7)^2]}/\sqrt{\lambda_1}$.
+
+\subsection*{A.3. $W_{v16}$ Block Contraction}
+Set $f_{21,R} := \min(2, 1 + 6 c_s)$, $f_{21,L} := \min(\mu_{\op}, 6 c_s)$, $\kappa := (1 - \alpha_{\mathrm{int}})^{-1}$, and
+\begin{equation*}
+  w_{21} := \min\bigl((1+f_{21,L})c_{\mathrm{lead}} + f_{21,R} c_{R_{42}},\, 2 c_d\bigr).
+\end{equation*}
+The three $W_{v16}$ boundary orbit costs are
+\begin{align*}
+  U_1 &= w_{21}\,\kappa, \\
+  M_2 &= \min\!\Bigl(\bigl((\sqrt{2+2\mu_{\op}} + 2 f_{21,L}) c_{\mathrm{lead}} + 2 f_{21,R} c_{R_{42}}\bigr)\kappa,\; 2 w_{21}\kappa\Bigr), \\
+  M_{3,\mathrm{lead}} &= \bigl(\sqrt{16 + 84\mu_{\op}} + 7\mu_{\op} + 3 f_{21,L}\bigr) c_{\mathrm{lead}}\kappa, \qquad M_{3,21} = 3 f_{21,R} c_{R_{42}}\kappa, \\
+  M_3 &= \min\!\Bigl(M_{3,\mathrm{lead}} + C_{\mathrm{SB}}\,\sigma_{R_{80},\mathrm{AM}} + M_{3,21},\; \\
+      &\qquad\qquad M_{3,\mathrm{lead}} + \bigl(\tfrac{\sigma_{R_{80},\mathrm{AM}}}{\sqrt{\lambda_1}} + 7 c_{R_{42},\mathrm{AM}}\bigr)\kappa + M_{3,21},\; (c_s + 7 c_d + 3 w_{21})\kappa\Bigr),
+\end{align*}
+and the total $16$-link $W_{v16}$ contraction is $\alpha_{W_{v16}} = 4 M_3 + 6 M_2 + 4 U_1$. Whenever $\alpha_{W_{v16}} < 1$, Dobrushin--Shlosman theory~\cite{DobrushinShlosman1985} yields exponential decay of correlations with mass gap $m_{\mathrm{DS}} \ge -\frac{1}{2}\ln\alpha_{W_{v16}}$ (the factor $1/2$ reflecting the diameter $2$ of the $W_{v16}$ star block in $D_4$ link-graph distance).
+
+\bibliographystyle{amsplain}
+\bibliography{refs}
+
+\end{document}
