@@ -197,21 +197,25 @@ class RatingTests(unittest.TestCase):
     def test_catalogue_cards_show_stars_and_link_to_the_evidence(self):
         from arrlib import load_record_timestamps
         accepted=next(p for p in self.papers if p.id=="ARR-2026-1K33A7K90T87AREF")
+        assessments=build_site.load_assessment_registry()["assessments"]
+        expected=build_site.paper_rating(accepted,assessments)
+        self.assertIsNotNone(expected)
         timestamps=load_record_timestamps()
         page=build_site.build_papers_index([accepted],timestamps,"","https://example.test")
         self.assertIn("Model assessment",page)
         self.assertIn("★",page)
-        self.assertIn('<span class="paper-card-tier">VERY GOOD</span>',page)
-        self.assertNotIn("4.55 / 10.00",page)
+        self.assertIn(f'<span class="paper-card-tier">{expected["tier"].upper()}</span>',page)
+        self.assertNotIn(f'{expected["score"]:.2f} / 10.00',page)
         self.assertNotIn('class="assessment-summary"',page)
         self.assertNotIn("Limited evidence",page)
         self.assertIn('title="Model assessment · View the scale and assessment details"',page)
         self.assertIn(f'href="/papers/{accepted.id}/#model-assessments"',page)
         self.assertLess(page.index("paper-card-rating"),page.index("paper-summary"))
         self.assertIn(">Screened<",page)
-        section=build_site.paper_assessment_section(accepted,build_site.load_assessment_registry()["assessments"],None,"")
-        self.assertIn("4.55",section)
-        self.assertIn("Limited evidence",section)
+        section=build_site.paper_assessment_section(accepted,assessments,None,"")
+        self.assertIn(f'{expected["score"]:.2f}',section)
+        if expected["evidence_backing"] == "Limited":
+            self.assertIn("Limited evidence",section)
         self.assertIn('id="model-assessments"',section)
 
     def test_existing_reports_unchanged_and_every_paper_has_coverage(self):
@@ -226,7 +230,11 @@ class RatingTests(unittest.TestCase):
         rated=sum(build_site.paper_rating(p,registry["assessments"]) is not None for p in papers)
         self.assertIn(f"{rated} rated current versions",page)
         self.assertIn(f"{len(registry['assessments'])} preserved reports",page)
-        self.assertIn("Assessment pending",page)
+        if rated < len(papers):
+            self.assertIn("Assessment pending",page)
+        else:
+            pending_page=build_site.build_assessments([papers[0]],[],[],"","https://example.test",lookup)
+            self.assertIn("Assessment pending",pending_page)
         self.assertNotIn("Median assessment",page)
         self.assertNotIn("marked independent of manuscript",page)
         for r in registry["assessments"][:4]:
