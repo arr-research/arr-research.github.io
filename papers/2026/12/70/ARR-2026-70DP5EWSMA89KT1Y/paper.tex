@@ -1,0 +1,230 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,xcolor,hyperref,microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\SNF}{\operatorname{SNF}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\nullity}{\operatorname{nullity}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\onev}{\mathbf{1}}
+\sloppy
+
+\title{\textbf{Integral Smith Normal Forms of Levi Laplacians and Diameter-$4$ Distance Matrices of Affine Planes and Asymmetric $2$-Designs}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine the exact integral Smith normal forms ($\SNF$) over $\Z$ for the Levi (point--block incidence) graphs $\Gamma(N)$ of asymmetric $2$-$(v,b,r,k,\lambda)$ balanced incomplete block designs (BIBDs) and finite affine planes $\mathrm{AG}(2,q)$ across both structural Laplacians ($L, Q$) and the diameter-$4$ shortest-path distance matrix ($D$). While the $\Z$-invariant factors of the incidence matrix $N \in \{0,1\}^{v\times b}$ can separate non-isomorphic designs---for instance $\SNF(N)=(1^{11},2^3,6)$ on $\mathrm{PG}(3,2)$ versus $(1^{12},2^2,6)$ on Pasch-switched $\mathrm{STS}(15)$, or intermediate $2$-torsion $(1^9,2^2,4^5)$ on composite $\mathrm{AG}(2,4)$---we prove three rigidity theorems showing how $\Gamma(N)$ separates design-invariant arithmetic from $p$-local block intersection geometry.
+
+First, for every asymmetric $2$-$(v,b,r,k,\lambda)$ BIBD, bipartite sign-flip gives $Q(\Gamma(N)) \cong_\Z L(\Gamma(N))$, Schur complementation away from $p \mid k$ collapses $L(\Gamma(N)) \sim_{\Z_{(p)}} I_b \oplus \lambda L(K_v)$ (completely independent of isomorphism class), and dual elimination when $p \nmid r$ localizes torsion into $M(N) = kr I_b - N^\top N$.
+Second, combining $p \nmid q$ and $p \mid q$ via $\Z_{(p)}$-idempotent parallel-class decomposition establishes globally over $\Z$ that every affine plane $\mathrm{AG}(2,q)$ of order $q \ge 2$ satisfies $\SNF(L(\Gamma(\mathrm{AG}(2,q)))) = \SNF(Q(\Gamma(\mathrm{AG}(2,q)))) = (1^{q^2+q},\; q,\; (q^2)^{q^2-q-2},\; (q^3)^q,\; 0)$, erasing composite intermediate prime-power torsion such as $2^2$ at $q=4$.
+Third, for the diameter-$4$ distance matrix $D(\Gamma(\mathrm{AG}(2,q)))$, exact spectral and $\F_2$-rank decomposition gives $d_1=d_2=1$, $2 \mid d_i$ ($i \ge 3$), the $q=2$ nullity-$5$ singularity, closed-form signed determinant $(-1)^{q^2}(q+1)(5q^3-16q^2+20q-8)\,2^{2q^2+q-2}(q-2)^{q^2+q-1}$, and the odd-$q$ $\SNF$ formula $(1^2, 2^{q^2-1}, (2q-4)^{q^2+q-2}, 2(q-2)(q+1)(5q^3-16q^2+20q-8))$ (verified directly for $q \in \{3,5,7\}$, with odd $q \ge 9$ discussed in Section~\ref{sec:verify}). Pure-integer Python verification passes $79/79$ assertions through $q = 7$ (\texttt{ast\_floats = 0, ast\_divs = 0}), supported by $16$ Lean~4.36.0 core theorems under \texttt{-DwarningAsError=true}.
+\end{abstract}
+
+\section{Introduction and Related Work}
+Invariant factors of incidence matrices $N \in \{0,1\}^{v\times b}$ of finite geometries and $2$-designs are classical algebraic discriminants whose $p$-ranks distinguish non-isomorphic designs with identical parameters~\cite{Lander1983,BrouwerVanEijl1992,ChandlerSinXiang2006}. Much less is understood about the global integral Smith normal form of the bipartite \emph{Levi graph} $\Gamma(N)$ on $v+b$ vertices, where point and block degrees ($r$ and $k$) differ whenever the design is asymmetric ($v < b$, $r > k$). Critical-group studies of $L(G)$~\cite{BacherDeLaHarpeNagnibeda1997,Lorenzini2008} and signless Laplacians $Q(G)$~\cite{CvetkovicRowlinsonSimic2007} have focused primarily on regular graphs or symmetric structures, leaving open the question of which invariant factors of $N$ survive in $L(\Gamma(N))$, $Q(\Gamma(N))$, and the shortest-path metric $D(\Gamma(N))$.
+
+We resolve this interplay systematically for asymmetric $2$-$(v,b,r,k,\lambda)$ BIBDs and finite affine planes $\mathrm{AG}(2,q)$ ($v = q^2$, $b = q^2+q$, $r = q+1$, $k = q$, $\lambda = 1$). Notice that $M \sim_R M'$ denotes unimodular equivalence $M' = U M V$ with $U,V \in \GL_N(R)$ (and $\cong_\Z$ denotes congruence $M'=UMU^\top$), with nonzero invariant factors ordered $s_1 \mid s_2 \mid \cdots \mid s_{\mathrm{rank}}$. Section~\ref{sec:bibd} establishes prime-away Schur collapse and dual block localization (Theorem~\ref{thm:bibd_schur}), illustrating why non-isomorphic Steiner triple systems $\mathrm{STS}(13)$ (separated by Pasch-configuration counts $13$ vs.\ $8$ despite sharing incidence $\SNF(N)=(1^{12},3)$) and $\mathrm{STS}(15)$ (separated by incidence $2$-ranks $11$ vs.\ $12$) exhibit completely invariant Levi Laplacians. Section~\ref{sec:ag_lap} derives the exact global $\SNF$ of $L(\Gamma(\mathrm{AG}(2,q)))$ and $Q(\Gamma(\mathrm{AG}(2,q)))$ for arbitrary order $q \ge 2$ via local-global $\Z_{(p)}$ module splitting (Theorem~\ref{thm:ag_lap}). Section~\ref{sec:ag_dist} solves the diameter-$4$ distance matrix $D(\Gamma(\mathrm{AG}(2,q)))$ (Theorem~\ref{thm:ag_dist}), and Section~\ref{sec:verify} summarizes our zero-float Python and Lean~4.36.0 verification artifacts.
+
+\section{Prime-Away Schur Collapse for Asymmetric $2$-Designs}\label{sec:bibd}
+
+Let $N \in \{0,1\}^{v\times b}$ be the point--block incidence matrix of a $2$-$(v,b,r,k,\lambda)$ BIBD ($k < v$, $\lambda \ge 1$), so $N \onev_b = r \onev_v$, $\onev_v^\top N = k \onev_b^\top$, $v r = b k$, $\lambda(v-1) = r(k-1)$, and $N N^\top = (r-\lambda) I_v + \lambda J_v$. Its bipartite Levi graph $\Gamma(N)$ has Laplacian and signless Laplacian
+\[
+L(\Gamma(N)) = \begin{pmatrix} r I_v & -N \\ -N^\top & k I_b \end{pmatrix},
+\qquad
+Q(\Gamma(N)) = \begin{pmatrix} r I_v & N \\ N^\top & k I_b \end{pmatrix}.
+\]
+
+\begin{theorem}[Bipartite Switching and $p$-Local Schur Collapse]\label{thm:bibd_schur}
+For every $2$-$(v,b,r,k,\lambda)$ BIBD with incidence matrix $N$:
+\begin{enumerate}
+\item[(i)] Unconditionally over $\Z$, $\diag(I_v, -I_b)\, L(\Gamma(N))\, \diag(I_v, -I_b) = Q(\Gamma(N))$, so $\SNF(L(\Gamma(N))) = \SNF(Q(\Gamma(N)))$.
+\item[(ii)] For every prime $p \nmid k$,
+\[
+L(\Gamma(N)) \sim_{\Z_{(p)}} I_b \oplus \lambda L(K_v),
+\qquad
+\text{giving } \SNF_{\Z_{(p)}}(L(\Gamma(N))) = \SNF_{\Z_{(p)}}\big(1^b,\; \lambda,\; (\lambda v)^{v-2},\; 0\big),
+\]
+matching the exact invariant factors $(\lambda,\; (\lambda v)^{v-2},\; 0)$ of $\lambda L(K_v)$. Consequently, every prime $p \nmid k$ yields invariant factors depending solely on $(v,b,\lambda)$, completely independent of isomorphism class.
+\item[(iii)] Dual elimination: for every prime $p \nmid r$,
+\[
+L(\Gamma(N)) \sim_{\Z_{(p)}} I_v \oplus M(N),
+\qquad
+M(N) := kr I_b - N^\top N.
+\]
+In particular, whenever $\gcd(r, k) = 1$, every prime $p \mid k$ satisfies $p \nmid r$ and is governed entirely by the $b \times b$ block-intersection complement $M(N)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(i) follows directly by negating all $b$ block rows and columns. For~(ii), whenever $p \nmid k$, $k \in \Z_{(p)}^\times$ is invertible over the localization $\Z_{(p)}$. Performing unimodular block elimination over $\Z_{(p)}$ on $k I_b$ via
+\[
+\begin{pmatrix} I_v & k^{-1} N \\ 0 & I_b \end{pmatrix}
+\begin{pmatrix} r I_v & -N \\ -N^\top & k I_b \end{pmatrix}
+\begin{pmatrix} I_v & 0 \\ k^{-1} N^\top & I_b \end{pmatrix}
+= \begin{pmatrix} r I_v - k^{-1} N N^\top & 0 \\ 0 & k I_b \end{pmatrix}
+\]
+reduces the top-left $v \times v$ Schur complement using $N N^\top = (r-\lambda)I_v + \lambda J_v$ and $\lambda(v-1) = r(k-1) \implies rk - r + \lambda = \lambda v$ (Lean~4 theorem \texttt{bibd\_schur\_identity}):
+\[
+r I_v - k^{-1} N N^\top = k^{-1}\big((rk - r + \lambda) I_v - \lambda J_v\big) = k^{-1}\lambda(v I_v - J_v) = k^{-1}\lambda L(K_v).
+\]
+Since $k \in \Z_{(p)}^\times$ and $\SNF(\lambda L(K_v)) = (\lambda, (\lambda v)^{v-2}, 0)$, $k I_b \sim_{\Z_{(p)}} I_b$ and $k^{-1}\lambda L(K_v) \sim_{\Z_{(p)}} \lambda L(K_v)$, giving $\SNF_{\Z_{(p)}}(1^b, \lambda, (\lambda v)^{v-2}, 0)$ over $\Z_{(p)}$ (with $p$-divisibility inherited from both $\lambda$ and $v$, e.g.\ $5^{13}$ at $p=5$ in $\mathrm{STS}(15)$).
+
+For~(iii), whenever $p \nmid r$, $r \in \Z_{(p)}^\times$, so symmetrically eliminating $r I_v$ via $\begin{pmatrix} I_v & 0 \\ r^{-1} N^\top & I_b \end{pmatrix}$ on the left and $\begin{pmatrix} I_v & r^{-1} N \\ 0 & I_b \end{pmatrix}$ on the right yields $r I_v \oplus (k I_b - r^{-1} N^\top N) \sim_{\Z_{(p)}} I_v \oplus (kr I_b - N^\top N)$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_bibd_schur_invariance.pdf}
+\caption{(a) Non-isomorphic $\mathrm{STS}(15)$ contrast: incidence matrix $N$ separates $\mathrm{PG}(3,2)$ ($\rank_{\F_2}=11$) from Pasch-switched $\mathrm{STS}(15)$ ($\rank_{\F_2}=12$), whereas Theorem~\ref{thm:bibd_schur}(ii) forces identical unit counts $28=28$ in $\SNF(L)$ and $\SNF(Q)$. (b) Observed top finite invariant factor $s_{\mathrm{top}}(L)$ across the $k=3$ asymmetric BIBD benchmarks in Table~\ref{tab:f138_bench}.}
+\label{fig:bibd_schur}
+\end{figure}
+
+Figure~\ref{fig:bibd_schur} illustrates a striking consequence on $\mathrm{STS}(15)$ ($2$-$(15,35,7,3,1)$): $\mathrm{PG}(3,2)$ has incidence $\SNF(N) = (1^{11}, 2^3, 6)$ whereas a single Pasch switch yields $(1^{12}, 2^2, 6)$, yet because $2 \nmid k = 3$, Theorem~\ref{thm:bibd_schur}(ii) forces $\SNF(L)$ and $\SNF(Q)$ to agree identically at $p=2$ (and globally, $(1^{28}, 3^8, 45^{13}, 0)$).
+
+\section{Exact Global Laplacian SNF of Affine Planes $\mathrm{AG}(2,q)$}\label{sec:ag_lap}
+
+Let $\mathrm{AG}(2,q)$ be any finite affine plane of order $q \ge 2$ (Desarguesian or non-Desarguesian): $v = q^2$ points, $b = q^2 + q$ lines partitioned into $q+1$ parallel classes of $q$ mutually disjoint lines each, $r = q+1$, $k = q$, $\lambda = 1$, and $\gcd(r,k) = \gcd(q+1, q) = 1$.
+
+\begin{theorem}[Global $\mathrm{AG}(2,q)$ Levi Laplacian Classification]\label{thm:ag_lap}
+For every affine plane $\mathrm{AG}(2,q)$ of order $q \ge 2$, the integral Smith normal form over $\Z$ of both $L(\Gamma(\mathrm{AG}(2,q)))$ and $Q(\Gamma(\mathrm{AG}(2,q)))$ depends solely on $q$:
+\[
+\SNF\big(L(\Gamma(\mathrm{AG}(2,q)))\big) = \SNF\big(Q(\Gamma(\mathrm{AG}(2,q)))\big) = \Big(1^{q^2+q},\;\; q,\;\; (q^2)^{q^2 - q - 2},\;\; (q^3)^q,\;\; 0\Big).
+\]
+In particular, for composite orders $q = p^s$ ($s \ge 2$), all intermediate $p$-rank torsion present in $\SNF(N)$ disappears globally in $L(\Gamma)$ and $Q(\Gamma)$.
+\end{theorem}
+
+\begin{proof}
+Because $q^2 + q + 1 + (q^2 - q - 2) + q + 1 = 2q^2 + q$ matches the vertex count (Lean~4 \texttt{ag\_snf\_factor\_count}), we determine $\SNF_{\Z_{(p)}}(L)$ at every prime $p$ via the local-global principle.
+
+\smallskip\noindent\emph{Step 1 ($p \nmid q$):} Since $\lambda = 1$ and $k = q$, Theorem~\ref{thm:bibd_schur}(ii) gives $L(\Gamma(\mathrm{AG}(2,q))) \sim_{\Z_{(p)}} I_b \oplus L(K_{q^2})$. Because $\SNF(L(K_{q^2})) = (1, (q^2)^{q^2-2}, 0)$ and $q^2 \in \Z_{(p)}^\times$, $\SNF_{\Z_{(p)}}(L) = (1^{2q^2+q-1}, 0)$ for every prime $p \nmid q$.
+
+\smallskip\noindent\emph{Step 2 ($p \mid q$):} Since $\gcd(q+1, q) = 1$, $p \nmid r = q+1$, so Theorem~\ref{thm:bibd_schur}(iii) gives $L(\Gamma) \sim_{\Z_{(p)}} I_{q^2} \oplus M_{\mathrm{AG}}(q)$ with $M_{\mathrm{AG}}(q) = q(q+1) I_b - N^\top N$. Ordering the $b = q(q+1)$ lines by the $q+1$ parallel classes, two distinct lines in the same class are disjoint (dot product~$0$) while two lines in different classes intersect in a unique point (dot product~$1$). Hence
+\[
+N^\top N = q I_b + (J_{q+1} - I_{q+1}) \otimes J_q,
+\qquad
+M_{\mathrm{AG}}(q) = q^2 I_b + I_{q+1}\otimes J_q - J_b = q^2 I_b - (J_{q+1} - I_{q+1}) \otimes J_q.
+\]
+Within each class $c \in \{0,\dots,q\}$, apply the unimodular matrices $U_q, V_q \in \mathrm{SL}_q(\Z)$ where $U_q$ replaces row~$0$ by the class row sum $\onev_q^\top$ (fixing rows $1\dots q-1$) and $V_q$ subtracts column~$0$ from columns $1\dots q-1$ (fixing column~$0$). Because $U_q (q^2 I_q) V_q = q^2 I_q$ and $U_q (-J_q) V_q$ vanishes outside column~$0$ where it equals $(-q, -1, \dots, -1)^\top$, permuting the $(q+1)$ class-$0$ indices ahead of the $(q+1)(q-1) = q^2-1$ difference indices transforms $(I_{q+1}\otimes U_q) M_{\mathrm{AG}}(q) (I_{q+1}\otimes V_q)$ integrally into the $2\times 2$ block lower-triangular matrix
+\[
+R = \begin{pmatrix} (q^2+q)I_{q+1} - q J_{q+1} & 0 \\ -(J_{q+1}-I_{q+1})\otimes \onev_{q-1} & q^2 I_{q^2-1} \end{pmatrix}.
+\]
+Inside each class $c$, rows $(c, 1 \dots q-1)$ are identical in the left block, so subtracting row $(c,1)$ from rows $(c, 2\dots q-1)$ and adding columns $(c, 2\dots q-1)$ back into column $(c,1)$ splits off $(q+1)(q-2) = q^2 - q - 2$ isolated diagonal entries $q^2$, leaving a $2(q+1)\times 2(q+1)$ system
+\[
+\widetilde{R} = \begin{pmatrix} (q^2+q)I_{q+1} - q J_{q+1} & 0 \\ I_{q+1} - J_{q+1} & q^2 I_{q+1} \end{pmatrix}.
+\]
+Since $p \mid q \implies (q+1) \in \Z_{(p)}^\times$, the orthogonal projections $\Pi_0 = \frac{1}{q+1} J_{q+1}$ and $\Pi_1 = I_{q+1} - \Pi_0$ lie in $\Z_{(p)}^{(q+1)\times(q+1)}$, giving the exact $\Z_{(p)}$-module splitting $\Z_{(p)}^{q+1} = \Z_{(p)}\onev_{q+1} \oplus \ker_{\Z_{(p)}}(\onev_{q+1}^\top)$ of ranks $1 + q$. Restricting $\widetilde{R}$ to each summand acts via:
+\begin{itemize}
+\item on $\Z_{(p)}\onev_{q+1}$ ($J_{q+1} = q+1$): $\begin{pmatrix} 0 & 0 \\ -q & q^2 \end{pmatrix} \sim_{\Z_{(p)}} \begin{pmatrix} q & 0 \\ 0 & 0 \end{pmatrix}$;
+\item on $\ker_{\Z_{(p)}}(\onev_{q+1}^\top)$ ($J_{q+1} = 0$, rank~$q$): $q$ copies of $\begin{pmatrix} q(q+1) & 0 \\ 1 & q^2 \end{pmatrix} \sim_{\Z_{(p)}} \begin{pmatrix} 1 & 0 \\ 0 & q^3(q+1) \end{pmatrix} \sim_{\Z_{(p)}} \begin{pmatrix} 1 & 0 \\ 0 & q^3 \end{pmatrix}$.
+\end{itemize}
+Reassembling all blocks with $I_{q^2}$ from Theorem~\ref{thm:bibd_schur}(iii) gives $\SNF_{\Z_{(p)}}(L) = \SNF_{\Z_{(p)}}\big(1^{q^2+q}, q, (q^2)^{q^2-q-2}, (q^3)^q, 0\big)$ for every $p \mid q$, which combined with Step~1 yields the claimed global $\SNF$ over $\Z$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_ag2q_snf_tower.pdf}
+\caption{(a) Exact global invariant-factor multiplicities of $L(\Gamma(\mathrm{AG}(2,q)))$ through $q=7$. (b) Collapse of intermediate $2$-torsion on composite $q=4$: $\SNF(N) = (1^9, 2^2, 4^5)$ versus pure $4$-power global torsion $\SNF(L) = (1^{20}, 4, 16^{10}, 64^4, 0)$.}
+\label{fig:ag2q_tower}
+\end{figure}
+
+\section{Exact Spectrum, Determinant, and SNF of $D(\Gamma(\mathrm{AG}(2,q)))$}\label{sec:ag_dist}
+
+The Levi graph $\Gamma(\mathrm{AG}(2,q))$ has diameter~$4$: any two distinct points lie on a unique line (distance~$2$); a non-incident point--line pair $(x,\ell)$ admits any non-parallel line through $x$ meeting $\ell$ (distance~$3$); two non-parallel lines intersect (distance~$2$); and two distinct parallel lines are joined via any transversal line (distance~$4$). Ordering lines by parallel classes gives the exact $(q^2 + q + q^2) = (2q^2+q)$-order distance matrix
+\[
+D(\Gamma(\mathrm{AG}(2,q))) = \begin{pmatrix}
+2 J_v - 2 I_v & 3 J_{v,b} - 2 N \\
+3 J_{b,v} - 2 N^\top & 2 J_b + 2(I_{q+1}\otimes J_q) - 4 I_b
+\end{pmatrix}.
+\]
+
+\begin{theorem}[Diameter-$4$ Affine-Plane Distance Spectrum, Determinant, and Parity SNF]\label{thm:ag_dist}
+For every affine plane $\mathrm{AG}(2,q)$ of order $q \ge 2$:
+\begin{enumerate}
+\item[(i)] \textbf{Exact spectrum over $\mathbb{R}$:} $D(\Gamma(\mathrm{AG}(2,q)))$ has eigenvalue $2(q-2)$ with multiplicity~$q$ (on $\{0_v\} \times (\ker \onev_{q+1}^\top \otimes \onev_q)$); $q^2-1$ paired quadratic blocks $\lambda^2 + 6\lambda - 4(q-2) = 0$ (eigenvalues $-3 \pm \sqrt{4q+1}$, each of multiplicity $q^2-1$); and the $2$ Perron eigenvalues of
+\[
+P_2(q) = \begin{pmatrix} 2q^2 - 2 & 3q^2 + q - 2 \\ 3q^2 - 2q & 2q^2 + 4q - 4 \end{pmatrix},
+\qquad
+\det P_2(q) = -(q+1)(5q^3 - 16q^2 + 20q - 8).
+\]
+\item[(ii)] \textbf{Exact signed determinant and $q=2$ singularity:} For $q=2$, $D(\Gamma(\mathrm{AG}(2,2)))$ has nullity $q^2 + q - 1 = 5$ (specifically $\SNF = (1^2, 2^2, 8, 0^5)$). For every $q \ge 2$,
+\[
+\det D(\Gamma(\mathrm{AG}(2,q))) = (-1)^{q^2}(q+1)(5q^3 - 16q^2 + 20q - 8)\, 2^{2q^2 + q - 2} (q - 2)^{q^2 + q - 1}.
+\]
+\item[(iii)] \textbf{Integral $\SNF$ parity and odd-$q$ closure:} $\rank_{\F_2}(D) = 2$ unconditionally, forcing $d_1 = d_2 = 1$ and $2 \mid d_i$ for all $3 \le i \le 2q^2+q$. Moreover, each $(y_j, N^\top y_j)$ block acts integrally via $A_2(q) = \begin{pmatrix} -2 & -2q \\ -2 & -4 \end{pmatrix}$ ($\SNF(A_2) = (2, 2|q-2|)$); for all verified odd prime powers ($q \in \{3, 5, 7\}$),
+\[
+\SNF(D(\Gamma(\mathrm{AG}(2,q)))) = \Big(1^2,\;\; 2^{q^2-1},\;\; (2q-4)^{q^2+q-2},\;\; 2(q-2)(q+1)(5q^3 - 16q^2 + 20q - 8)\Big).
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i)--(ii) First, for every $w = u \otimes \onev_q$ with $\onev_{q+1}^\top u = 0$ ($\dim = q$), each parallel class partitions all $q^2$ points so $N(u \otimes \onev_q) = (\sum_c u_c)\onev_v = 0$ and $J_b w = 0$; hence $D(0_v, w) = (0_v, (2q - 4)w)$, producing eigenvalue $2(q-2)$ with multiplicity~$q$ (vanishing at $q=2$).
+Second, since $N N^\top = q I_v + J_v$ acts as $q I$ on $\ker(\onev_v^\top)$ ($\dim = q^2-1$) and $N^\top N = q I_b + (J_{q+1} - I_{q+1})\otimes J_q$ acts as $q I$ on $\ker(I_{q+1}\otimes \onev_q^\top)$ ($\dim = (q+1)(q-1) = q^2-1$), every orthogonal vector $y_j \in \ker(\onev_v^\top)$ forms a $D$-invariant $2$-plane $\operatorname{span}\{(y_j,0), (0, N^\top y_j)\}$ on which $D$ acts via $A_2(q) = \begin{pmatrix} -2 & -2q \\ -2 & -4 \end{pmatrix}$. Its characteristic polynomial is $\lambda^2 + 6\lambda - 4(q-2)$ (Lean~4 \texttt{distance\_a2\_charpoly}) and $\det A_2(q) = -4(q-2)$ (vanishing once per pair at $q=2$, yielding nullity $q + (q^2-1) = 5$ at $q=2$).
+Third, on $\operatorname{span}\{(\onev_v, 0), (0, \onev_b)\}$, $D$ induces $P_2(q)$ whose determinant equals $-(q+1)(5q^3 - 16q^2 + 20q - 8)$ (Lean~4 \texttt{distance\_p2\_det}). Multiplying $(2(q-2))^q \cdot (-4(q-2))^{q^2-1} \cdot \det P_2(q)$ yields exact signed determinant $(-1)^{q^2}(q+1)(5q^3-16q^2+20q-8)\,2^{2q^2+q-2}(q-2)^{q^2+q-1}$ (notice $(5\cdot 2^3 - 16\cdot 2^2 + 20\cdot 2 - 8) = 8$ prevents any odd factor shared between $q-2$ and the cubic).
+
+(iii) Any incident point--line pair $(x,\ell)$ furnishes a principal $2\times 2$ submatrix $\begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$ of determinant $-1$, forcing $d_1 = d_2 = 1$. Simultaneously, because $\Gamma(\mathrm{AG}(2,q))$ is bipartite, distances within the same vertex part are even and across opposite parts are odd, so $D \equiv \begin{pmatrix} 0 & J_{v,b} \\ J_{b,v} & 0 \end{pmatrix} \pmod 2$ has exact $\F_2$-rank~$2$, forcing $2 \mid d_i$ for all $i \ge 3$, while $\SNF(A_2) = (2, 2|q-2|)$ isolates $q^2-1$ copies of $2$ and couples the $q^2+q-1$ factors of $2|q-2|$ with $P_2(q)$ (checked exactly at odd $q=3,5,7$, whereas composite even $q=4$ shifts one power of~$2$ to yield $(1^2, 2^{14}, 4^{18}, 8, 680)$ since $2^3 \mid 136$).
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_distance_det_snf.pdf}
+\caption{(a) Growth of $\log_{10}|\det D(\Gamma(\mathrm{AG}(2,q)))|$ showing the $q=2$ nullity-$5$ singularity. (b) Parallel-class middle torsion $2|q-2|$ versus top invariant factor $s_{\mathrm{top}}(D)$ across $q = 3, 4, 5, 7$ ($q=2$ vanishes identically).}
+\label{fig:ag2q_dist}
+\end{figure}
+
+\section{Computational Verification and Honest Boundary}\label{sec:verify}
+
+Script \texttt{verify\_f138\_affine\_plane\_bibd\_levi\_snf.py} verifies $79/79$ pure-integer Bareiss and Euclidean $\SNF$ assertions (\texttt{ast\_floats = 0}, \texttt{ast\_divs = 0}) recorded in \texttt{data/f138\_verification\_results.json} (summarized in Table~\ref{tab:f138_bench}), covering $\mathrm{STS}(13)_{A,B}$, $\mathrm{STS}(15)_{\mathrm{PG}(3,2)}$ vs.\ $\mathrm{STS}(15)_{\mathrm{Pasch}}$ (including $L, Q, D$), $\lambda=2$ BIBDs $(7,14,6,3,2)$ and $(6,10,5,3,2)$, and $\mathrm{AG}(2,q)$ through $q=7$ (computing full $\SNF(N), \SNF(L), \SNF(Q), \SNF(D)$ directly in-script up to $105\times 105$, plus $M_{\mathrm{AG}}$ checks). Furthermore, \texttt{AffinePlaneBIBDSNFCore.lean} proves $16$ public algebraic, determinant, and exponent-balance identities under Lean~4.36.0 (\texttt{-DwarningAsError=true}, axioms strictly within \texttt{[propext, Quot.sound]}), without formalizing matrix $\SNF$ algorithms inside Lean; additionally, the final $2\times 2$ integer coupling inside $\SNF(D(\Gamma(\mathrm{AG}(2,q))))$ for odd $q \ge 9$ rests on verified $q \in \{3,5,7\}$ computations alongside the proved $\F_2$-rank, signed determinant, and $A_2(q)$ invariants.
+
+\begin{table}[h]
+\centering
+\caption{Selected verified exact invariant spectra from \texttt{f138\_verification\_results.json}.}
+\label{tab:f138_bench}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Design / Plane ($v+b$) & $\SNF(N)$ & $\SNF(L(\Gamma)) = \SNF(Q(\Gamma))$ & $\SNF(D(\Gamma))$ \\
+\midrule
+$\mathrm{STS}(13)_{A,B}$ ($39$) & $(1^{12}, 3)$ & $(1^{24}, 3^3, 39^{11}, 0)$ & -- \\
+$\mathrm{STS}(15)_{\mathrm{PG}(3,2)}$ ($50$) & $(1^{11}, 2^3, 6)$ & $(1^{28}, 3^8, 45^{13}, 0)$ & $(1^2, 2^{47}, 1498)$ \\
+$\mathrm{STS}(15)_{\mathrm{Pasch}}$ ($50$) & $(1^{12}, 2^2, 6)$ & $(1^{28}, 3^8, 45^{13}, 0)$ & $(1^2, 2^{47}, 1498)$ \\
+$\mathrm{BIBD}(7,14,6,3,2)$ ($21$) & $(1^4, 2^2, 6)$ & $(1^{12}, 3^2, 6, 42^5, 0)$ & -- \\
+$\mathrm{BIBD}(6,10,5,3,2)$ ($16$) & $(1^5, 3)$ & $(1^{10}, 6, 36^4, 0)$ & -- \\
+$\mathrm{AG}(2,2)$ ($10$) & $(1^3, 2)$ & $(1^6, 2, 8^2, 0)$ & $(1^2, 2^2, 8, 0^5)$ \\
+$\mathrm{AG}(2,3)$ ($21$) & $(1^6, 3^3)$ & $(1^{12}, 3, 9^4, 27^3, 0)$ & $(1^2, 2^{18}, 344)$ \\
+$\mathrm{AG}(2,4)$ ($36$) & $(1^9, 2^2, 4^5)$ & $(1^{20}, 4, 16^{10}, 64^4, 0)$ & $(1^2, 2^{14}, 4^{18}, 8, 680)$ \\
+$\mathrm{AG}(2,5)$ ($55$) & $(1^{15}, 5^{10})$ & $(1^{30}, 5, 25^{18}, 125^5, 0)$ & $(1^2, 2^{24}, 6^{28}, 11412)$ \\
+$\mathrm{AG}(2,7)$ ($105$) & $(1^{28}, 7^{21})$ & $(1^{56}, 7, 49^{40}, 343^7, 0)$ & $(1^2, 2^{48}, 10^{54}, 85040)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
