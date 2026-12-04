@@ -1,0 +1,27 @@
+import CertifiedOptimizationV2
+
+open CertifiedOptimizationV2
+
+#print axioms mat_transpose_dot_assoc
+#print axioms lp_weak_duality
+#print axioms lp_strong_duality_opt
+#print axioms lp_strict_complementarity_partition
+#print axioms lp_trichotomy_excl_opt_ray
+#print axioms lp_trichotomy_excl_feas_farkas
+#print axioms diagonal_price_rescaling_invariance
+#print axioms staircase_lp_unique_strict_opt
+#print axioms staircase_circuit_complete_classification
+#print axioms staircase_block_is_circuit
+#print axioms staircase_blocks_projectively_distinct
+#print axioms staircase_circuit_imbalance_upper
+#print axioms staircase_circuit_imbalance_attained
+#print axioms pivoted_ldlt_psd_soundness
+#print axioms convex_qp_kkt_global_optimality
+#print axioms monotone_lcp_matrix_global_optimality
+#print axioms quadForm_sym_part
+#print axioms mpg_multivalue_max_monotone_and_telescoping
+#print axioms mpg_multivalue_min_monotone_and_telescoping
+#print axioms mpg_multivalue_finite_stabilization
+#print axioms mpg_multivalue_infinite_liminf_bound
+#print axioms mpg_multivalue_infinite_limsup_bound
+#print axioms mpg_multivalue_saddle_uniqueness
