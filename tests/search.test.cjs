@@ -63,6 +63,22 @@ test('full ARR identifiers are preferred to incidental mentions', () => {
   assert.equal(search(index, id)[0].record.id, id);
 });
 
+test('partial paper identifier prefixes and substrings find matching records without broadening math symbols', () => {
+  const target = 'ARR-2026-10K61V251K9NX9NG';
+  const other = 'ARR-2026-7EYWQ171AR8T5AZH';
+  const index = makeIndex([
+    record(target, 'Continuous autocorrelation reduction'),
+    record(other, 'Notes citing ARR-2026-10K61V251K9NX9NG', { abstract: '1 case of SU(21)' }),
+  ]);
+  for (const query of ['10K61', '10k61', '10K6', 'V251K', '9NX9NG', '2026-10K61', 'ARR-2026-10K61', 'ARR-2026-10K', 'ARR-2026-10']) {
+    assert.deepEqual(search(index, query).map(hit => hit.record.id), [target], query);
+  }
+  assert.equal(search(index, 'ARR-2026-1')[0].record.id, target);
+  assert.deepEqual(search(index, '7EYWQ').map(hit => hit.record.id), [other]);
+  assert.deepEqual(search(index, '8T5AZH').map(hit => hit.record.id), [other]);
+  assert.deepEqual(search(index, 'SU2'), []);
+});
+
 test('word prefixes work without broadening short mathematical terms', () => {
   const index = makeIndex([record('quantum', 'Quantum information'), record('prefix', 'SU(21)')]);
   assert.equal(search(index, 'quant')[0].record.id, 'quantum');
