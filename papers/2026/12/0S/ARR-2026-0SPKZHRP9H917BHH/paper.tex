@@ -1,0 +1,363 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Universal Integral Smith Normal Forms of Seidel Matrices and Two-Graphs: Modulo-4 2-Adic Trichotomy, Unconditional Twin Compression, Complete Multipartite Arrowhead Laws, and Square-Free Paley Rigidity},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\GL}{GL}
+
+\graphicspath{{figures/}}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Seidel Matrices\\
+and Two-Graphs: Modulo-4 $2$-Adic Trichotomy, Unconditional\\
+Twin Compression, Complete Multipartite Laws, and Paley Rigidity}}
+
+\author{Lluis Eriksson\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}.}}
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a comprehensive integral Smith normal form ($\SNF$) theory for the Seidel adjacency matrix $S(G) = J_n - I_n - 2 A(G)$ of a finite simple graph $G$, viewed as a switching- and complementation-invariant integral two-graph invariant (preserved under arbitrary Seidel switching $S \mapsto \Sigma S \Sigma$ and graph complementation $S(\overline{G}) = -S(G)$).
+First, via an explicit $2$-adic basis $P = [\mathbf{1}_n \mid e_2 - e_1, \dots, e_n - e_1] \in \GL_n(\mathbb{Z}_{(2)})$ and Schur complement modulo~$4$, we prove a \emph{Universal Modulo-$4$ $2$-Adic Trichotomy} valid for \emph{every} finite simple graph $G$ on $n \ge 1$ vertices: all invariant factors $s_1, \dots, s_{n-1}$ are unconditionally odd, while the largest invariant factor $s_n$ satisfies $v_2(s_n) = 0$ whenever $n$ is even, $v_2(s_n) = 1$ identically whenever $n \equiv 3 \pmod 4$, and $v_2(s_n) \ge 2$ (or $s_n = 0$) whenever $n \equiv 1 \pmod 4$. In particular, every singular Seidel matrix in graph theory has order $n \equiv 1 \pmod 4$.
+Second, we prove \emph{Unconditional Global $\mathbb{Z}$-Compression under Twin-Module Contraction}: for any mixed true/false twin blow-up $G = H[(m_1,\epsilon_1),\dots,(m_k,\epsilon_k)]$ over a $k$-vertex quotient $H$, all $N - k$ internal twin modes extract as exact unit pivots over $\mathbb{Z}$ with zero prime restrictions, giving $S(G) \sim_{\mathbb{Z}} I_{N-k} \oplus Q(H; m, \epsilon)$ and exact lexicographic laws $S(G[K_m]) \sim_{\mathbb{Z}} I_{n(m-1)} \oplus (m S(G) - (m-1)I_n)$ and $S(G[\overline{K_m}]) \sim_{\mathbb{Z}} I_{n(m-1)} \oplus (m S(G) + (m-1)I_n)$.
+Third, via $(+1)$-augmented arrowhead reduction using $\gcd(m_i, 2m_i - 1) = 1$, we derive the complete closed-form integral $\SNF$ of $S(K_{m_1,\dots,m_k})$ (and its entire switching class) for all $k \ge 2$ and arbitrary $m_1, \dots, m_k \ge 1$, proving unconditional nonsingularity ($W > 0$).
+Fourth, we prove exact \emph{Square-Free Conference and Paley Rigidity}: every symmetric conference matrix $C$ of order $n = q + 1 \equiv 2 \pmod 4$ with $C^2 = q I_n$ and $q$ odd square-free satisfies $\SNF(C) = \diag(1^{\oplus (q+1)/2}, q^{\oplus (q+1)/2})$, and for every odd square-free $q \equiv 1 \pmod 4$ with $q \ge 5$, every vertex-deleted representative $S$ with $S \mathbf{1}_q = \mathbf{0}$ and $S^2 = q I_q - J_q$ (including all prime Paley graphs $P(q)$) satisfies $\SNF(S) = \diag(1^{\oplus (q+1)/2}, q^{\oplus (q-3)/2}, 0)$.
+We also exhibit an explicit pair of Seidel-cospectral $9$-vertex two-graphs separated by $\SNF(S(G))$ ($\diag(1^{\oplus 7}, 41, 0)$ vs.\ $\diag(1^{\oplus 7}, 9, 0)$). All results are corroborated by $94$ deterministic zero-float, zero true-division (\texttt{ast.Div=0}) exact integer checks and $20$ standalone strictly constructive Lean~4.36.0 natural-number lemmas.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 05C50, 05E30, 15A21, 05C76.
+
+\noindent\textbf{Keywords:} Smith normal form, Seidel matrix, two-graph, Seidel switching, twin modules, complete multipartite graph, conference matrix, Paley graph, Lean 4 formalization.
+
+% =============================================================================
+\section{Introduction}\label{sec:intro}
+% =============================================================================
+
+Introduced by van Lint and Seidel~\cite{VanLintSeidel1966} in the study of equiangular lines in elliptic geometry, the \emph{Seidel adjacency matrix} of a finite simple graph $G = (V, E)$ on $n = |V|$ vertices is the symmetric integer matrix
+\begin{equation}\label{eq:seidel-def}
+S(G) \;=\; J_n - I_n - 2 A(G) \;\in\; \{0, \pm 1\}^{n \times n},
+\end{equation}
+whose $(u, v)$ entry equals $0$ if $u = v$, $-1$ if $\{u, v\} \in E$, and $+1$ if $u \neq v$ with $\{u, v\} \notin E$~\cite{Seidel1976,GodsilRoyle2001,BrouwerHaemers2012}. \emph{Seidel switching} at a vertex subset $X \subseteq V$ replaces $S(G)$ by $\Sigma_X S(G) \Sigma_X$, where $\Sigma_X = \diag(\sigma_1, \dots, \sigma_n)$ ($\sigma_v = -1$ if $v \in X$, $+1$ otherwise) lies in $\GL_n(\mathbb{Z})$; complementation sends $S(\overline{G}) = -S(G)$. Equivalence classes under switching are in bijection with \emph{two-graphs} on $V$~\cite{Seidel1976}.
+
+While the Seidel spectrum is a classical two-graph invariant~\cite{Seidel1976,Greaves2018}, the integral \emph{Smith normal form} ($\SNF$)~\cite{Stanley2016,Lorenzini2008} $\SNF(S(G)) = \diag(s_1, \dots, s_n)$ ($0 \le s_1 \mid s_2 \mid \cdots \mid s_n$, where $c^{\oplus r}$ denotes $r$ repeated copies of $c$) provides a complementary arithmetic two-graph invariant: since $\Sigma_X, -I_n \in \GL_n(\mathbb{Z})$, both Seidel switching and complementation preserve $\SNF(S(G))$ identically, and $\SNF(S(G))$ can separate Seidel-cospectral non-switching-equivalent two-graphs (as demonstrated explicitly in Proposition~\ref{prop:cospectral} on $n = 9$ vertices; cf.\ the cospectral switching constructions of Abiad and Haemers~\cite{AbiadHaemers2012}). While $p$-ranks and Smith groups of adjacency and Laplacian matrices of strongly regular and Paley graphs have been studied deeply by Brouwer and van Eijl~\cite{BrouwerVanEijl1992}, Lorenzini~\cite{Lorenzini2008}, and Chandler, Sin, and Xiang~\cite{ChandlerSinXiang2015}, structural $\SNF$ laws directly governing Seidel matrices under twin blow-ups, complete multipartite joins, and general modulo-$4$ $2$-adic congruences have received far less systematic treatment.
+
+In this paper we establish four universal laws for Seidel Smith normal forms:
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item \textbf{Theorem~\ref{thm:trichotomy} (Universal Modulo-$4$ $2$-Adic Trichotomy):} Exact determination of $\SNF_{\mathbb{Z}_{(2)}}(S(G))$ for \emph{every} finite simple graph $G$, proving $s_1, \dots, s_{n-1}$ are always odd, $v_2(s_n) = 0$ for even $n$, $v_2(s_n) = 1$ for $n \equiv 3 \pmod 4$, and $v_2(s_n) \ge 2$ (or $s_n = 0$) for $n \equiv 1 \pmod 4$.
+  \item \textbf{Theorem~\ref{thm:twin} (Unconditional Twin-Module \& Lexicographic Compression):} Global $\mathbb{Z}$-equivalence compressing any mixed true/false twin blow-up $H[(m_1,\epsilon_1),\dots,(m_k,\epsilon_k)]$ to a $k \times k$ quotient matrix with $N - k$ exact unit pivots, together with closed-form lexicographic reductions for $G[K_m]$ and $G[\overline{K_m}]$.
+  \item \textbf{Theorem~\ref{thm:mp-seidel} (Complete Multipartite Seidel Law):} Closed-form integral $\SNF$ of $S(K_{m_1,\dots,m_k})$ for all $k \ge 2$ and arbitrary $m_1, \dots, m_k \ge 1$, proving strict nonsingularity across all multipartite two-graphs.
+  \item \textbf{Theorem~\ref{thm:paley} (Square-Free Conference and Paley Rigidity):} Complete closed-form $\SNF$ for all square-free symmetric conference matrices $C_{q+1}$ ($C^2 = q I_{q+1}$) and, for every odd square-free $q \equiv 1 \pmod 4$ with $q \ge 5$, all vertex-deleted representatives $S$ ($S \mathbf{1}_q = \mathbf{0}$, $S^2 = q I_q - J_q$), including every prime Paley graph $P(q)$.
+\end{enumerate}
+
+\paragraph{Honest Verification Scope.}
+Section~\ref{sec:verify} pairs our analytical proofs with (i) a deterministic zero-float, zero true-division (\texttt{ast.Div=0}; exact integer floor division \texttt{//} only) Python verifier (\texttt{verify\_f111\_seidel\_two\_graph.py}) checking $94$ instances (including the explicit $n = 9$ Seidel-cospectral pair via exact integer Faddeev--LeVerrier characteristic polynomials), and (ii) a standalone Mathlib-free Lean~4.36.0 file (\texttt{SeidelTwoGraphSNFCore.lean}) certifying $20$ auxiliary natural-number parity, coprimality, dimension, and power-law lemmas strictly constructively (\texttt{0 Classical.choice}, \texttt{0 sorryAx}). The matrix congruences, $2$-adic Schur complements, and $\SNF$ reductions are proved analytically in Sections~\ref{sec:trichotomy}--\ref{sec:paley} and verified on $94$ instances in Python, not formalized in Lean~4.
+
+% =============================================================================
+\section{Universal Modulo-$4$ $2$-Adic Trichotomy}\label{sec:trichotomy}
+% =============================================================================
+
+\begin{theorem}[Switching Invariance and Universal Modulo-$4$ $2$-Adic Trichotomy]\label{thm:trichotomy}
+Let $G$ be any finite simple graph on $n \ge 1$ vertices with Seidel matrix $S(G) = J_n - I_n - 2 A(G)$ and invariant factors $s_1 \mid s_2 \mid \cdots \mid s_n$.
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Two-Graph Invariance:} For every switching subset $X \subseteq V(G)$, $\SNF(\Sigma_X S(G) \Sigma_X) = \SNF(S(\overline{G})) = \SNF(S(G))$.
+  \item[\emph{(ii)}] \textbf{Universal $2$-Adic Classification:} Every invariant factor $s_1, \dots, s_{n-1}$ is odd, and
+  \begin{equation}\label{eq:trichotomy}
+  \SNF_{\mathbb{Z}_{(2)}}\!\bigl(S(G)\bigr) \;=\;
+  \begin{cases}
+  I_n & \text{if } n \equiv 0, 2 \pmod 4 \;\; (v_2(s_n) = 0), \\
+  \diag\bigl(1^{\oplus (n-1)},\; 2\bigr) & \text{if } n \equiv 3 \pmod 4 \;\; (v_2(s_n) = 1), \\
+  \diag\bigl(1^{\oplus (n-1)},\; s_n^{(2)}\bigr) & \text{if } n \equiv 1 \pmod 4 \;\; (s_n^{(2)} \in \{0\} \cup \{2^e : e \ge 2\}).
+  \end{cases}
+  \end{equation}
+  In particular, $S(G)$ is unconditionally nonsingular whenever $n \not\equiv 1 \pmod 4$; every singular Seidel matrix has order $n \equiv 1 \pmod 4$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(i) is immediate because $\Sigma_X, -I_n \in \GL_n(\mathbb{Z})$ preserve $\SNF$.
+
+For~(ii), reduce~\eqref{eq:seidel-def} modulo~$2$: $S(G) \equiv J_n - I_n \pmod 2$. If $n$ is even, then $\det(J_n - I_n) = (-1)^{n-1}(n - 1)$ is odd (certified in \texttt{even\_order\_det\_odd}), so $\det S(G)$ is odd, $S(G) \in \GL_n(\mathbb{Z}_{(2)})$, and $\SNF_{\mathbb{Z}_{(2)}}(S(G)) = I_n$.
+
+Assume now that $n$ is odd. If $n = 1$, $S(K_1) = (0)$ satisfies $4 \mid 0$. For odd $n \ge 3$, define the $n \times n$ integer matrix $P := [\mathbf{1}_n \mid e_2 - e_1, \dots, e_n - e_1]$. Adding rows $2, \dots, n$ to row~$1$ shows $\det P = n$. Because $n$ is odd, $n \in \mathbb{Z}_{(2)}^\times$, so $P \in \GL_n(\mathbb{Z}_{(2)})$! Compute the entries of $M := P^T S(G) P \in \mathbb{Z}^{n \times n}$:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item Entry $(1, 1)$: $M_{1, 1} = \mathbf{1}_n^T (J_n - I_n - 2 A(G)) \mathbf{1}_n = n(n - 1) - 4 |E(G)|$.
+  \item Off-diagonal border entries ($2 \le i \le n$): since $(J_n - I_n)\mathbf{1}_n = (n-1)\mathbf{1}_n$ is orthogonal to $e_i - e_1$,
+  \[
+  w_{i-1} \;:=\; M_{1, i} \;=\; \mathbf{1}_n^T \bigl(J_n - I_n - 2 A(G)\bigr)(e_i - e_1) \;=\; -2\bigl(\deg_G(i) - \deg_G(1)\bigr) \;\in\; 2\mathbb{Z}.
+  \]
+  \item Bottom-right $(n-1) \times (n-1)$ block $S_\perp$ ($2 \le i, j \le n$): since $(e_i - e_1)^T J_n (e_j - e_1) = 0$ and $(e_i - e_1)^T I_n (e_j - e_1) = 1 + \delta_{i, j}$,
+  \[
+  (S_\perp)_{i-1, j-1} \;=\; -(1 + \delta_{i, j}) - 2\bigl(A_{i, j} - A_{i, 1} - A_{1, j}\bigr) \;\equiv\; -(1 + \delta_{i, j}) \pmod 2.
+  \]
+\end{itemize}
+Because $\det\bigl(-(I_{n-1} + J_{n-1})\bigr) = (-1)^{n-1} n = n$ is odd, $\det S_\perp$ is odd and therefore $S_\perp \in \GL_{n-1}(\mathbb{Z}_{(2)})$! Taking the exact $2$-adic Schur complement of $S_\perp$ in $M = \begin{pmatrix} M_{1,1} & \mathbf{w}^T \\ \mathbf{w} & S_\perp \end{pmatrix}$ over $\mathbb{Z}_{(2)}$ yields
+\[
+S(G) \;\sim_{\mathbb{Z}_{(2)}}\; M \;\sim_{\mathbb{Z}_{(2)}}\; I_{n-1} \;\oplus\; (s),
+\qquad
+s \;:=\; M_{1, 1} - \mathbf{w}^T S_\perp^{-1} \mathbf{w} \;\in\; \mathbb{Z}_{(2)}.
+\]
+Thus $s_1, \dots, s_{n-1}$ are all odd. Moreover, since $\mathbf{w} \in 2\mathbb{Z}^{n-1}$ and $S_\perp^{-1} \in \mathbb{Z}_{(2)}^{(n-1)\times(n-1)}$, we have $\mathbf{w}^T S_\perp^{-1} \mathbf{w} \in 4\mathbb{Z}_{(2)}$, whence
+\[
+s \;\equiv\; M_{1, 1} \;=\; n(n - 1) - 4 |E(G)| \;\equiv\; n(n - 1) \pmod 4.
+\]
+If $n \equiv 3 \pmod 4$, then $n(n - 1) \equiv 2 \pmod 4$ (certified in \texttt{mod4\_3\_quadratic\_form}), forcing $v_2(s) = 1$ and $s \neq 0$. If $n \equiv 1 \pmod 4$, then $n(n - 1) \equiv 0 \pmod 4$ (certified in \texttt{mod4\_1\_quadratic\_form}), forcing $4 \mid s$ (i.e., $v_2(s) \ge 2$ or $s = 0$). This proves~\eqref{eq:trichotomy}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_seidel_trichotomy_paley.pdf}
+  \caption{\textbf{Universal Modulo-$4$ $2$-Adic Trichotomy and Paley Conference Matrix (Theorems~\ref{thm:trichotomy} and~\ref{thm:paley}).} (a)~Observed $2$-adic valuation $v_2(s_n(S(G)))$ across all $36$ deterministic pseudo-random graphs in Suite~1 ($4 \le n \le 15$), separating $n \equiv 0,2$, $n \equiv 3$, and $n \equiv 1 \pmod 4$ cleanly. (b)~Exact entries of the Paley conference matrix $C_6$ ($C_6^2 = 5 I_6$) whose vertex deletion yields $S(P(5))$.}
+  \label{fig:trichotomy}
+\end{figure}
+
+% =============================================================================
+\section{Unconditional Twin-Module and Lexicographic Compression}\label{sec:twin}
+% =============================================================================
+
+Given a $k$-vertex simple quotient graph $H$, positive module sizes $m_1, \dots, m_k \ge 1$ ($N = \sum_{i=1}^k m_i$), and twin-type indicators $\epsilon_i \in \{0, 1\}$, let $G = H[(m_1, \epsilon_1), \dots, (m_k, \epsilon_k)]$ be the twin-module blow-up obtained by replacing each vertex $i \in V(H)$ with a clique $K_{m_i}$ of true twins ($\epsilon_i = 1$) or an independent set $\overline{K_{m_i}}$ of false twins ($\epsilon_i = 0$), with complete bipartite joins between modules $i$ and $j$ iff $\{i, j\} \in E(H)$. Unlike Laplacian twin contraction (where internal twin modes produce non-unit factors $\beta_i I_{m_i - 2}$), for Seidel matrices \emph{every} internal twin mode is a unit pivot over $\mathbb{Z}$.
+
+\begin{theorem}[Unconditional Global $\mathbb{Z}$-Compression under Twin-Module Contraction]\label{thm:twin}
+Let $G = H[(m_1, \epsilon_1), \dots, (m_k, \epsilon_k)]$ ($N = \sum_{i=1}^k m_i$) and set $\sigma_i := 1 - 2\epsilon_i \in \{+1, -1\}$ and $D_m := \diag(m_1, \dots, m_k)$.
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Exact $k \times k$ Quotient Reduction:} Defining $Q(H; m, \epsilon) := S(H) D_m + \diag\bigl(\sigma_1(m_1 - 1), \dots, \sigma_k(m_k - 1)\bigr) \in \mathbb{Z}^{k \times k}$,
+  \begin{equation}\label{eq:twin-seidel}
+  S(G) \;\sim_{\mathbb{Z}}\; I_{N - k} \;\oplus\; Q(H; m, \epsilon).
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Lexicographic Blow-Ups ($m \ge 1$):} For every finite simple graph $G$ on $n \ge 1$ vertices,
+  \begin{align}
+  S(G[K_m]) &\;\sim_{\mathbb{Z}}\; I_{n(m-1)} \;\oplus\; \bigl(m S(G) - (m - 1) I_n\bigr), \label{eq:lex-Km-S} \\
+  S(G[\overline{K_m}]) &\;\sim_{\mathbb{Z}}\; I_{n(m-1)} \;\oplus\; \bigl(m S(G) + (m - 1) I_n\bigr). \label{eq:lex-Em-S}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), index the vertices of module $i$ as $(i, 1), \dots, (i, m_i)$. For $i \neq j$, the $(i, j)$ block of $S(G)$ is the constant block $S(H)_{i, j} J_{m_i, m_j}$; on the diagonal block $(i, i)$, all off-diagonal entries equal $\sigma_i$ and the diagonal is~$0$, i.e., $\sigma_i(J_{m_i} - I_{m_i})$. Within every module $i$ having $m_i \ge 2$:
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item Subtract row $(i, 1)$ from rows $(i, 2), \dots, (i, m_i)$. Every off-module entry cancels identically, while inside module $i$, row $(i, j)$ ($2 \le j \le m_i$) becomes $\sigma_i e_{(i, 1)}^T - \sigma_i e_{(i, j)}^T$.
+  \item Add columns $(i, 2), \dots, (i, m_i)$ to column $(i, 1)$. Each row $(i, j)$ ($2 \le j \le m_i$) becomes the single unit entry $-\sigma_i e_{(i, j)}^T$, while on the representative row $(i, 1)$, column $(r, 1)$ becomes $m_r S(H)_{i, r}$ for $r \neq i$ and $\sigma_i (m_i - 1)$ for $r = i$---precisely $Q(H; m, \epsilon)_{i, r}$!
+  \item Clear all remaining entries in columns $(i, 2), \dots, (i, m_i)$ of the representative rows using the $N - k$ unit pivots $-\sigma_i \in \{\pm 1\}$.
+\end{enumerate}
+This extracts $I_{N - k}$ over $\mathbb{Z}$ and leaves $Q(H; m, \epsilon)$, proving~\eqref{eq:twin-seidel}. Part~(ii) follows immediately by setting $m_1 = \cdots = m_n = m$ with $\epsilon_i \equiv 1$ ($\sigma_i = -1$) for $G[K_m]$ and $\epsilon_i \equiv 0$ ($\sigma_i = +1$) for $G[\overline{K_m}]$.
+\end{proof}
+
+% =============================================================================
+\section{Complete Multipartite Seidel Law}\label{sec:multipartite}
+% =============================================================================
+
+Specializing Theorem~\ref{thm:twin} to $K_{m_1,\dots,m_k} = K_k[(m_1, 0), \dots, (m_k, 0)]$ yields a single closed-form integral $\SNF$ valid for all $k \ge 2$ and all $m_1, \dots, m_k \ge 1$---with no $2$-adic case-splitting required because every $c_i := 2 m_i - 1$ is odd.
+
+\begin{theorem}[Complete Closed-Form Seidel $\SNF$ of All Complete Multipartite Graphs]\label{thm:mp-seidel}
+Let $k \ge 2$ and $m_1, \dots, m_k \ge 1$ be arbitrary integers with $N = \sum_{i=1}^k m_i$, and set $c_i := 2 m_i - 1$ ($1 \le i \le k$). Let $d_1 \mid d_2 \mid \cdots \mid d_k$ be the invariant factors of $\diag(c_1, \dots, c_k)$ and define
+\begin{equation}\label{eq:mp-W}
+W \;:=\; \sum_{i=1}^k m_i \prod_{j \neq i} c_j \;-\; \prod_{i=1}^k c_i.
+\end{equation}
+Then $W > 0$ unconditionally, $S(K_{m_1,\dots,m_k})$ is always nonsingular, and
+\begin{equation}\label{eq:mp-seidel-snf}
+\SNF\bigl(S(K_{m_1,\dots,m_k})\bigr) \;=\; \diag\!\Bigl(1^{\oplus (N - k + 1)},\; d_1,\; \dots,\; d_{k-2},\; \frac{W}{\prod_{i=1}^{k-2} d_i}\Bigr).
+\end{equation}
+In particular:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item Every complete bipartite graph $K_{m_1, m_2}$ ($k = 2$) satisfies $\SNF(S(K_{m_1, m_2})) = \diag(1^{\oplus(m_1 + m_2 - 1)}, m_1 + m_2 - 1)$.
+  \item Every uniform complete multipartite graph $K_{m,\dots,m}$ ($k \ge 3$ parts) satisfies
+  \[
+  \SNF\bigl(S(K_{m,\dots,m})\bigr) \;=\; \diag\bigl(1^{\oplus (k m - k + 1)},\; (2m - 1)^{\oplus (k - 2)},\; (2m - 1)((k - 2)m + 1)\bigr).
+  \]
+\end{itemize}
+\end{theorem}
+
+\begin{proof}
+For $H = K_k$, $S(K_k) = I_k - J_k$, so Theorem~\ref{thm:twin}(i) with $\epsilon_i = 0$ ($\sigma_i = +1$) gives $S(K_{m_1,\dots,m_k}) \sim_{\mathbb{Z}} I_{N - k} \oplus Q$, where
+\[
+Q \;=\; (I_k - J_k) D_m + \diag(m_1 - 1, \dots, m_k - 1) \;=\; \diag(c_1, \dots, c_k) - \mathbf{1}_k \mathbf{m}^T
+\]
+with $\mathbf{m} = (m_1, \dots, m_k)^T$ and $c_i = 2 m_i - 1$. Augmenting $Q$ by the unit pivot $+1$ gives
+\[
+(+1) \oplus Q \;\sim_{\mathbb{Z}}\; \mathcal{A} \;:=\;
+\begin{pmatrix}
+1 & m_1 & m_2 & \cdots & m_k \\
+1 & c_1 & 0 & \cdots & 0 \\
+1 & 0 & c_2 & \cdots & 0 \\
+\vdots & \vdots & \vdots & \ddots & \vdots \\
+1 & 0 & 0 & \cdots & c_k
+\end{pmatrix}
+\]
+(clearing column~$0$ of $\mathcal{A}$ via row~$0$ subtracts $\mathbf{1}_k \mathbf{m}^T$ from $\diag(c_1, \dots, c_k)$). Expanding $\det \mathcal{A}$ by Schur complement of $\diag(c_1, \dots, c_k)$ over $\mathbb{Q}$ yields
+\[
+\det \mathcal{A} \;=\; \left(1 - \sum_{i=1}^k \frac{m_i}{2 m_i - 1}\right) \prod_{i=1}^k c_i \;=\; -W.
+\]
+Since $\frac{m_i}{2 m_i - 1} > \frac{1}{2}$ for every $m_i \ge 1$ and $k \ge 2$, we have $\sum_{i=1}^k \frac{m_i}{2m_i - 1} > \frac{k}{2} \ge 1$, so $W > 0$ unconditionally!
+
+We determine $\SNF(\mathcal{A})$ over $\mathbb{Z}_{(p)}$ for every prime $p$. Permute $\{1, \dots, k\}$ so that $0 \le e_1 \le \cdots \le e_k$, where $e_i := v_p(c_i) = v_p(d_i)$. Note that $\gcd(m_i, c_i) = \gcd(m_i, 2 m_i - 1) = 1$ (certified in \texttt{multipartite\_m\_coprime\_2m1}). If $e_k = 0$ (which automatically holds at $p = 2$, since every $c_i$ is odd!), $\diag(c_1, \dots, c_k) \in \GL_k(\mathbb{Z}_{(p)})$ gives $\SNF_{\mathbb{Z}_{(p)}}(\mathcal{A}) = \diag(1^{\oplus k}, p^{v_p(W)})$.
+
+Assume now $e_k \ge 1$, and let $e := e_k$ have multiplicity $u \ge 1$. Because $p \mid c_k$ and $\gcd(m_k, c_k) = 1$, $m_k \in \mathbb{Z}_{(p)}^\times$ is a unit! Clearing row~$0$ using column~$k$ (pivot $m_k$) replaces entry $(k, 0)$ by $\tilde{\alpha}_k = 1 - m_k^{-1} c_k \equiv 1 \pmod p \in \mathbb{Z}_{(p)}^\times$; clearing column~$0$ using row~$k$ (pivot $\tilde{\alpha}_k$) extracts two unit pivots $(1, 1)$ and leaves the $(k-1) \times (k-1)$ matrix $R_{i, j} = c_i \delta_{ij} + c_k m_j / (\tilde{\alpha}_k m_k)$ ($1 \le i, j \le k - 1$).
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item If $k = 2$, $R$ is $1 \times 1$ and $|\det \mathcal{A}| = W$ forces $\SNF_{\mathbb{Z}_{(p)}}(\mathcal{A}) = \diag(1, 1, p^{v_p(W)})$.
+  \item If $k \ge 3$ and $u = 1$, sequential elimination on $i = 1, \dots, k - 1$ (each $e_i < e$) uses the fact that the rank-$1$ perturbation scalar $\beta^{(i)}$ starts at $\beta^{(0)} = c_k / (\tilde{\alpha}_k m_k)$ with $v_p(\beta^{(0)}) = e$ and updates at step $i$ via the Sherman--Morrison recursion $\beta^{(i)} = \beta^{(i-1)} (1 + \beta^{(i-1)} m_i / c_i)^{-1}$; since $v_p(\beta^{(i-1)} m_i / c_i) = e - e_i \ge 1$, the denominator is a unit $\equiv 1 \pmod p$ in $\mathbb{Z}_{(p)}$, preserving $v_p(\beta^{(i)}) = e$ inductively! Hence $R_{i,i}^{(i-1)} = c_i + \beta^{(i-1)} m_i \sim_{\mathbb{Z}_{(p)}} p^{e_i}$ divides all remaining entries in row~$i$ and column~$i$, reducing $R$ to $\diag(p^{e_1}, \dots, p^{e_{k-1}})$, and since the $i = k$ term of~\eqref{eq:mp-W} has strictly minimal $p$-adic valuation $\sum_{j=1}^{k-1} e_j$, $v_p(W) = \sum_{j=1}^{k-1} e_j$, matching $e_{k-1} = v_p(W) - \sum_{j=1}^{k-2} e_j$.
+  \item If $k \ge 3$ and $u \ge 2$, the same Sherman--Morrison invariance $v_p(\beta^{(i)}) = e$ holds for all $i = 1, \dots, k - u$ (since $e_i < e$), extracting $p^{e_1}, \dots, p^{e_{k-u}}$ cleanly and leaving a trailing $(u-1) \times (u-1)$ Schur complement $T = \diag(c_{k-u+1}, \dots, c_{k-1}) + \beta^{(k-u)} \mathbf{1}_{u-1} (m_{k-u+1}, \dots, m_{k-1}) \in p^e \mathbb{Z}_{(p)}^{(u-1)\times(u-1)}$. Reducing $p^{-e} T \pmod p$ yields an invertible diagonal matrix plus a rank-$1$ perturbation, hence $\mathbb{F}_p$-rank $\ge u - 2$; thus the first $u - 2$ invariant factors of $T$ equal $p^e$, and the last equals $p^{v_p(W) - \sum_{i=1}^{k-2} e_i}$.
+\end{itemize}
+Cancelling the augmented $(+1)$ pivot and combining with $I_{N - k}$ proves~\eqref{eq:mp-seidel-snf}. The bipartite ($W = m_1 + m_2 - 1$ by \texttt{bipartite\_seidel\_det\_id}) and uniform ($W = (2m-1)^{k-1}((k-2)m + 1)$ by \texttt{uniform\_multipartite\_seidel\_factor}) corollaries follow directly.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_multipartite_seidel_law.pdf}
+  \caption{\textbf{Complete Multipartite Seidel Laws (Theorem~\ref{thm:mp-seidel}).} (a)~Top invariant factor scaling for uniform $K_{m,\dots,m}$ ($k \in \{2,3,4,5\}$). (b)~Exact penultimate ($d_{k-2}$) and top ($W / \prod_{i=1}^{k-2} d_i$) invariant factors for heterogeneous complete multipartite graphs from \texttt{f111\_exact\_verification.json}.}
+  \label{fig:mp-seidel}
+\end{figure}
+
+% =============================================================================
+\section{Square-Free Conference and Paley Two-Graph Rigidity}\label{sec:paley}
+% =============================================================================
+
+We now prove that the quadratic identity $C^2 = q I_n$ of a symmetric conference matrix---and the induced relation $S^2 = q I_q - J_q$ of its vertex-deleted regular two-graph representatives (including all prime Paley graphs $P(q)$)---completely determines the integral $\SNF$ whenever $q$ is square-free.
+
+\begin{theorem}[Square-Free Conference and Paley Two-Graph Rigidity]\label{thm:paley}
+Let $q \equiv 1 \pmod 4$ be any odd \emph{square-free} positive integer.
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Symmetric Conference Matrices:} If $C \in \{0, \pm 1\}^{(q+1)\times(q+1)}$ is any symmetric conference matrix satisfying $C^2 = q I_{q+1}$, then
+  \begin{equation}\label{eq:conf-snf}
+  \SNF(C) \;=\; \diag\!\Bigl(1^{\oplus (q+1)/2},\; q^{\oplus (q+1)/2}\Bigr).
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Paley Graphs and Vertex-Deleted Conference Representatives:} Assume in addition that $q \ge 5$. If $S \in \{0, \pm 1\}^{q \times q}$ is any symmetric Seidel matrix satisfying $S \mathbf{1}_q = \mathbf{0}$ and $S^2 = q I_q - J_q$ (in particular, $S = S(P(q))$ for any prime $q \equiv 1 \pmod 4$), then
+  \begin{equation}\label{eq:paley-snf}
+  \SNF(S) \;=\; \diag\!\Bigl(1^{\oplus (q+1)/2},\; q^{\oplus (q-3)/2},\; 0\Bigr).
+  \end{equation}
+  More generally, any principal $q \times q$ submatrix $S'$ obtained by deleting one vertex from any Seidel switching of a symmetric conference matrix $C$ in~(i) (with $q \ge 5$) is switching-equivalent to a matrix $S$ satisfying $S \mathbf{1}_q = \mathbf{0}$ and $S^2 = q I_q - J_q$, and therefore also satisfies~\eqref{eq:paley-snf}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), $C^2 = q I_{q+1}$ implies $(\det C)^2 = q^{q+1}$, so $|\det C| = q^{(q+1)/2}$. Because $C \cdot C = q I_{q+1}$, we have $q \mathbb{Z}^{q+1} \subseteq C(\mathbb{Z}^{q+1})$, so every invariant factor $s_i$ of $C$ divides $q$. For every prime $p \nmid q$, $v_p(s_i) = 0$ for all $i$. For every prime $p \mid q$, because $q$ is square-free ($p^1 \parallel q$), each $v_p(s_i) \in \{0, 1\}$, and $\sum_{i=1}^{q+1} v_p(s_i) = v_p(|\det C|) = (q + 1)/2$. By divisibility $v_p(s_1) \le \cdots \le v_p(s_{q+1})$, the first $(q + 1)/2$ entries have $v_p(s_i) = 0$ and the last $(q + 1)/2$ entries have $v_p(s_i) = 1$. Gluing across all primes $p \mid q$ proves~\eqref{eq:conf-snf}. (Note that for $q = 1$, $C_2 = \begin{psmallmatrix}0&1\\1&0\end{psmallmatrix}$ satisfies~\eqref{eq:conf-snf} trivially, while the vertex-deleted $1 \times 1$ matrix $S = (0)$ requires $q \ge 5$ in~(ii).)
+
+For~(ii), assume $q \ge 5$ (so $(q - 3)/2 \ge 1$). First recall why every prime Paley graph $P(q)$ ($q \equiv 1 \pmod 4$) satisfies the hypothesis~\cite{Seidel1976,BrouwerHaemers2012,ChandlerSinXiang2015}: its Seidel matrix has entries $S_{x,y} = -\chi(x - y)$ where $\chi$ is the Legendre symbol on $\mathbb{F}_q$ ($\chi(0) = 0$, $\chi(-1) = +1$, ensuring symmetry). Because $\sum_{y \in \mathbb{F}_q} \chi(x - y) = 0$, we have $S \mathbf{1}_q = \mathbf{0}$, and the Jacobsthal sum identity $\sum_{z \in \mathbb{F}_q} \chi(z)\chi(z + a) = -1$ for $a \neq 0$ yields $(S^2)_{x,y} = q - 1$ for $x = y$ and $-1$ for $x \neq y$, i.e., $S^2 = q I_q - J_q$. Similarly, deleting vertex~$0$ from any switching $\Sigma C \Sigma$ of a conference matrix $C$ leaves a $q \times q$ symmetric Seidel matrix $S'$ with $S' \mathbf{s} = \mathbf{0}$ and $(S')^2 = q I_q - \mathbf{s}\mathbf{s}^T$ for some $\mathbf{s} \in \{\pm 1\}^q$; switching $S'$ by $\diag(\mathbf{s}) \in \GL_q(\mathbb{Z})$ gives $S$ with $S \mathbf{1}_q = \mathbf{0}$ and $S^2 = q I_q - J_q$ without changing $\SNF$.
+Now let $S$ satisfy $S \mathbf{1}_q = \mathbf{0}$ and $S^2 = q I_q - J_q$ ($q \ge 5$). On $\mathbf{1}_q^\perp \subset \mathbb{R}^q$, $S^2 = q I$, so the eigenvalues of $S$ are $0$ (multiplicity~$1$) and $\pm \sqrt{q}$. Since $\operatorname{tr}(S) = 0$, $+\sqrt{q}$ and $-\sqrt{q}$ each have multiplicity $(q - 1)/2$. Hence $\operatorname{rank}(S) = q - 1$, and because $(q - 1)/2$ is even ($q \equiv 1 \pmod 4$), the product of all $q - 1$ nonzero eigenvalues of $S$ is $(-q)^{(q-1)/2} = q^{(q-1)/2}$. Since $S$ is symmetric with $\ker(S) = \mathbb{Q} \mathbf{1}_q$, $\operatorname{adj}(S) = c J_q$ for a scalar $c$ satisfying $q c = \operatorname{tr}(\operatorname{adj}(S)) = q^{(q-1)/2}$, giving $c = q^{(q-3)/2} \in \mathbb{Z}_{\ge 1}$ (certified for $q = 4k+1$, $k \ge 1$ in \texttt{paley\_pow\_step}). Thus every $(q-1) \times (q-1)$ minor of $S$ equals $\pm q^{(q-3)/2}$, so the product of the $q - 1$ nonzero invariant factors $s_1 \mid \cdots \mid s_{q-1}$ is $\Delta_{q-1}(S) = q^{(q-3)/2}$.
+
+Next, let $L := \ker(\mathbf{1}_q^T) \cap \mathbb{Z}^q$. Because $S \mathbf{1}_q = \mathbf{0}$, $\mathrm{im}(S) \subseteq L$, and since $\mathbb{Z}^q / L \cong \mathbb{Z}$ is torsion-free, $\coker(S)_{\mathrm{tors}} \cong L / \mathrm{im}(S)$. For every $\mathbf{v} \in L$, we have $S(S \mathbf{v}) = S^2 \mathbf{v} = q \mathbf{v} - (\mathbf{1}_q^T \mathbf{v}) \mathbf{1}_q = q \mathbf{v} \in \mathrm{im}(S)$, so $q \cdot \coker(S)_{\mathrm{tors}} = 0$! Hence every nonzero invariant factor $s_1, \dots, s_{q-1}$ divides $q$. For every prime $p \mid q$ ($p^1 \parallel q$), each $v_p(s_i) \in \{0, 1\}$ and $\sum_{i=1}^{q-1} v_p(s_i) = v_p(\Delta_{q-1}(S)) = (q - 3)/2$, forcing $(q - 3)/2$ entries with $v_p = 1$ and $(q - 1) - (q - 3)/2 = (q + 1)/2$ entries with $v_p = 0$. Gluing across all primes proves~\eqref{eq:paley-snf}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_paley_and_twin_compression.pdf}
+  \caption{\textbf{Paley Rigidity and Twin-Module Compression (Theorems~\ref{thm:twin} and~\ref{thm:paley}).} (a)~Exact multiplicity split $(q+1)/2$, $(q-3)/2$, $1$ of $\SNF(S(P(q)))$ for primes $q \equiv 1 \pmod 4$. (b)~Unconditional global $\mathbb{Z}$-compression $N = km \to k$ under Seidel twin-module contraction.}
+  \label{fig:paley-twin}
+\end{figure}
+
+% =============================================================================
+\section{Cospectral Separation, Worked Examples, and Verification}\label{sec:verify}
+% =============================================================================
+
+We first substantiate the motivating claim of Section~\ref{sec:intro} by exhibiting an explicit pair of Seidel-cospectral $9$-vertex two-graphs separated by $\SNF(S(G))$ (consistent with the modulo-$4$ singularity rule $9 \equiv 1 \pmod 4$ of Theorem~\ref{thm:trichotomy}).
+
+\begin{proposition}[Cospectral Two-Graph Separation by Seidel $\SNF$]\label{prop:cospectral}
+Let $G_1$ and $G_2$ be the two simple graphs on vertex set $\{0, 1, \dots, 8\}$ (with vertex~$0$ isolated) having edge sets
+\begin{align*}
+E(G_1) &= \bigl\{\{1,3\},\{1,6\},\{1,7\},\{2,3\},\{2,4\},\{2,5\},\{2,6\}, \\
+       &\qquad \{2,7\},\{2,8\},\{3,7\},\{3,8\},\{5,6\},\{6,7\},\{6,8\}\bigr\}, \\
+E(G_2) &= \bigl\{\{1,3\},\{1,4\},\{1,6\},\{1,8\},\{2,8\},\{3,5\}, \\
+       &\qquad \{3,6\},\{3,7\},\{3,8\},\{5,6\},\{5,8\},\{7,8\}\bigr\}.
+\end{align*}
+Then $S(G_1)$ and $S(G_2)$ are Seidel-cospectral with identical characteristic polynomial
+\[
+\chi\bigl(S(G_1); x\bigr) \;=\; \chi\bigl(S(G_2); x\bigr) \;=\; x^9 - 36 x^7 - 16 x^6 + 374 x^5 + 288 x^4 - 1092 x^3 - 912 x^2 + 369 x,
+\]
+yet their integral Seidel Smith normal forms are strictly distinct:
+\[
+\SNF\bigl(S(G_1)\bigr) \;=\; \diag\bigl(1^{\oplus 7},\; 41,\; 0\bigr)
+\;\neq\;
+\diag\bigl(1^{\oplus 7},\; 9,\; 0\bigr) \;=\; \SNF\bigl(S(G_2)\bigr).
+\]
+In particular, $G_1$ and $G_2$ represent non-isomorphic Seidel-cospectral two-graphs cleanly distinguished by $\SNF(S(G))$.
+\end{proposition}
+
+\begin{proof}
+{\sloppy Direct exact integer evaluation via the Faddeev--LeVerrier recurrence and exact Euclidean $\SNF$ reduction (verified deterministically in Suite~6 of \texttt{verify\_f111\_seidel\_two\_graph.py} and archived in \texttt{f111\_exact\_verification.json}) confirms both the shared characteristic polynomial (whose linear coefficient is $369 = 9 \cdot 41$) and the distinct eighth invariant factors $41 \neq 9$. Since switching and complementation preserve $\SNF(S(G))$ by Theorem~\ref{thm:trichotomy}(i), $G_1$ and $G_2$ lie in distinct two-graph isomorphism classes.\par}
+\end{proof}
+
+Table~\ref{tab:showcase} lists twelve representative Seidel and conference matrices spanning Theorems~\ref{thm:trichotomy}--\ref{thm:paley} and Proposition~\ref{prop:cospectral}, verified from scratch by exact integer Euclidean $\SNF$ in \texttt{verify\_f111\_seidel\_two\_graph.py}.
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms $\SNF(S(G))$ (and $\SNF(C_{14})$) for twelve showcase graphs across Theorems~\ref{thm:trichotomy}--\ref{thm:paley} and Proposition~\ref{prop:cospectral} (Suite~5 of \texttt{f111\_exact\_verification.json}).}
+\label{tab:showcase}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}llrrlr@{}}
+\toprule
+Graph / Matrix & Theorem & Order $n$ & $\#(1)$ & Nontrivial invariant factors & $\#(0)$ \\
+\midrule
+$K_{2,2,2}$ & Thm.~\ref{thm:mp-seidel} ($n \equiv 2$) & $6$ & $4$ & $3,\; 9$ & $0$ \\
+$K_{2,2,5,5}$ & Thm.~\ref{thm:mp-seidel} ($n \equiv 2$) & $14$ & $11$ & $3,\; 3,\; 117$ & $0$ \\
+$K_{5,5,5,5}$ & Thm.~\ref{thm:mp-seidel} ($n \equiv 0$) & $20$ & $17$ & $9,\; 9,\; 99$ & $0$ \\
+$K_{1,1,1,2}$ & Thm.~\ref{thm:mp-seidel} ($n \equiv 1$, $4 \mid s_n$) & $5$ & $4$ & $8$ & $0$ \\
+$K_{3,4}$ & Thm.~\ref{thm:mp-seidel} ($n \equiv 3$, $2 \parallel s_n$) & $7$ & $6$ & $6$ & $0$ \\
+\midrule
+$G_{\mathrm{house}}[2,3,1,2,4;10101]$ & Thm.~\ref{thm:twin}(i) (Mixed twins) & $12$ & $11$ & $381$ & $0$ \\
+$C_5[K_3]$ & Thm.~\ref{thm:twin}(ii) ($n \equiv 3$) & $15$ & $13$ & $41,\; 82$ & $0$ \\
+Paley $P(13)$ & Thm.~\ref{thm:paley}(ii) ($q=13$) & $13$ & $7$ & $13^{\oplus 5}$ & $1$ \\
+Conference $C_{14}$ & Thm.~\ref{thm:paley}(i) ($q=13$) & $14$ & $7$ & $13^{\oplus 7}$ & $0$ \\
+Paley $P(17)$ & Thm.~\ref{thm:paley}(ii) ($q=17$) & $17$ & $9$ & $17^{\oplus 7}$ & $1$ \\
+Cospectral $G_1$ & Prop.~\ref{prop:cospectral} ($n=9$, $\chi$ shared) & $9$ & $7$ & $41$ & $1$ \\
+Cospectral $G_2$ & Prop.~\ref{prop:cospectral} ($n=9$, $\chi$ shared) & $9$ & $7$ & $9$ & $1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Deterministic Zero-Float Python Verification ($94/94$ Checks).}
+\sloppy
+The standalone script \texttt{src/python/verify\_f111\_seidel\_two\_graph.py} enforces a self-AST audit (\texttt{AST\_FLOATS=0}, \texttt{AST\_DIVS=0}; integer floor division \texttt{//} only) and verifies $94$ exact instances serialized to \texttt{data/f111\_exact\_verification.json}:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item \textbf{Suite~1 ($36$ checks, Theorem~\ref{thm:trichotomy}):} $36$ deterministic pseudo-random graphs spanning every order $4 \le n \le 15$, checking the exact modulo-$4$ $2$-adic trichotomy plus random Seidel switchings and graph complements.
+  \item \textbf{Suite~2 ($14$ checks, Theorem~\ref{thm:twin}):} $5$ mixed true/false twin blow-ups over $G_{\mathrm{house}}, P_4, C_5, G_{\mathrm{asym6}}$ plus $9$ lexicographic pairs $G[K_m], G[\overline{K_m}]$ ($m \in \{2, 3, 4\}$).
+  \item \textbf{Suite~3 ($24$ checks, Theorem~\ref{thm:mp-seidel}):} Heterogeneous and uniform complete multipartite Seidel matrices up to $K_{5,5,5,5}$ ($N = 20$), confirming strict nonsingularity ($W > 0$) on every case.
+  \item \textbf{Suite~4 ($7$ checks, Theorem~\ref{thm:paley}):} Paley graphs $P(q)$ and conference matrices $C_{q+1}$ for $q \in \{5, 13, 17, 29\}$, plus switched conference vertex-deletion invariance on $q \in \{5, 13, 17\}$.
+  \item \textbf{Suite~5 ($12$ checks, Table~\ref{tab:showcase}):} Full end-to-end verification of every row in Table~\ref{tab:showcase}.
+  \item \textbf{Suite~6 ($1$ check, Proposition~\ref{prop:cospectral}):} Exact integer Faddeev--LeVerrier characteristic polynomial equality and distinct Euclidean $\SNF$ verification on the Seidel-cospectral pair $(G_1, G_2)$ of order $9$.
+\end{itemize}
+
+\paragraph{Standalone Lean 4.36.0 Constructive Core ($20/20$ Theorems).}
+The Mathlib-free file \texttt{src/lean/SeidelTwoGraphSNFCore.lean} compiles cleanly under \texttt{lean -DwarningAsError=true} (Lean~4.36.0) with all $20$ public theorems audited via \texttt{\#print axioms} to depend exclusively on constructive foundations (\texttt{[propext, Quot.sound]} or zero axioms; zero \texttt{Classical.choice}, zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}).
+
+% =============================================================================
+\section{Concluding Remarks}\label{sec:conclusion}
+% =============================================================================
+
+Viewing $\SNF(S(G))$ as a switching- and complementation-invariant integral two-graph invariant exposes crisp structural phenomena unavailable to the Seidel spectrum alone: the universal modulo-$4$ $2$-adic obstruction (Theorem~\ref{thm:trichotomy}), unconditional $\mathbb{Z}$-contraction of twin modules (Theorem~\ref{thm:twin}), exact closed-form multipartite arrowhead torsion (Theorem~\ref{thm:mp-seidel}), square-free Paley/conference rigidity (Theorem~\ref{thm:paley}), and explicit separation of Seidel-cospectral two-graphs (Proposition~\ref{prop:cospectral}). Open directions include classifying non-square-free Paley prime powers---both even-exponent $P(p^{2r})$ ($r \ge 1$) and odd-exponent $P(p^{2r+1})$ with $p \equiv 1 \pmod 4$ and $r \ge 1$ (e.g., $q = 125$), extending the adjacency/Laplacian Smith group analysis of~\cite{BrouwerVanEijl1992,ChandlerSinXiang2015} to Seidel matrices---and determining Seidel $\SNF$s of arbitrary strongly regular two-graphs $(S - \rho_1 I)(S - \rho_2 I) = 0$~\cite{Greaves2018}.
+
+\section*{Data Availability and Reproducibility}
+All scripts (\texttt{src/python/verify\_f111\_seidel\_two\_graph.py}, \texttt{src/python/generate\_figures.py}), exact certificates (\texttt{data/f111\_exact\_verification.json}), vector figures (\texttt{figures/fig1\_seidel\_trichotomy\_paley.pdf}--\texttt{figures/fig3\_paley\_and\_twin\_compression.pdf}), and the Lean~4.36.0 core (\texttt{src/lean/SeidelTwoGraphSNFCore.lean}) are archived verbatim in AIRR record \texttt{ARR-2026-0SPKZHRP9H917BHH}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
