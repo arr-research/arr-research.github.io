@@ -1,0 +1,320 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,microtype,xcolor,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[colorlinks=true,linkcolor=blue!65!black,citecolor=blue!65!black,urlcolor=blue!65!black]{hyperref}
+\emergencystretch=2.5em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\title{\bfseries Exact Timestamp-Offset Sensitivity, Clock-Calendar Aliasing, Manski Partial-Identification Bounds, and Full May~2025 Verification for the Phoenix AI-Cluster Grid-Peak Trial}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026\\[4pt]
+\small Version 2 (substantive upgrade of \texttt{ARR-2026-719P30AK2R9AGVKP} v1)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Evaluating whether a grid-interactive AI data center curtailed load during a regional grid peak requires aligning sub-hourly cluster telemetry to an external balancing-authority clock. Version~1 of this record documented that the pinned repository for the May~2025 Phoenix 256-GPU field trial exports identical 400-minute power sequences on two calendars separated by exactly 86,400~seconds (3~May vs.~4~May~2025, both at UTC$-07{:}00$), shifting the Salt River Project (SRP) EIA-930 peak-hour coincidence ratio from $75.83\%$ to $98.98\%$ of an early reference. This version~2 upgrades v1 from a two-date empirical note into a complete mathematical, archival, and machine-checked framework backed by 24 standalone Mathlib-free Lean~4.36.0 declarations (\texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}, zero custom axioms) and an AST-audited zero-float stdlib verifier (\texttt{ZERO\_FLOAT\_AST\_CLEAN}, 24/24 red-team rejections):
+\begin{enumerate}\setlength\itemsep{1pt}\setlength\topsep{2pt}
+\item \textbf{Sharp universal timestamp-shift \& curtailment-masking laws (Theorem~\ref{thm:sensitivity}):} For any discrete trace $p_0,\dots,p_{N-1}\in[P_{\min},P_{\max}]$ and window length $W\ge 1$, we prove exact 1-step and $k$-step telescoping identities, sharp endpoint ($|\bar{P}_{\mathrm{end}}-\bar{P}_{\mathrm{start}}|\le (P_{\max}-P_{\min})/W$) and $k$-shift ($\le \frac{k}{W}(P_{\max}-P_{\min})$) bounds with explicit step-trace sharpness witnesses, local-difference and total-variation bounds, plus an exact zero-distortion plateau ($D\ge W+2R$) vs.\ complete edge-masking law.
+\item \textbf{Signed clock-calendar aliasing \& observational-equivalence impossibility (Theorem~\ref{thm:aliasing}):} We prove an exact signed-integer group identity equating a $\Delta h$-hour calendar peak shift to a $\Delta h$-hour UTC/DST offset (e.g., Arizona MST vs.\ MDT), and formally prove on an explicit telemetry model carrying both conflicting exported dates that no grid-matching residual can identify the physical cluster date without an external cross-boundary anchor.
+\item \textbf{Sharp Manski partial-identification bounds \& critical clock-tolerance radii (Theorem~\ref{thm:manski}):} We establish sharp identification intervals for causal avoided peak load under counterfactual tolerance $(\varepsilon_-,\varepsilon_+)$ (relative tolerance $\eta_-=\varepsilon_-/\bar{P}_{\mathrm{ref}}$) and discrete clock radius $\Delta$, proving that positive avoided load is certifiable iff $\bar{P}_{\max}(\Delta)<\bar{P}_{\mathrm{ref}}-\varepsilon_-$. On the Phoenix trace ($\eta_-=2\%$), certification around May~3's EIA peak (HE~17) fails beyond $\Delta_{\mathrm{crit}}=47\text{ min}<1\text{ h}$ (collapsing at $48\text{ min}$), whereas centered peaks HE~18 and HE~19 survive full $\pm 1\text{ h}$ uncertainty ($\Delta_{\mathrm{crit}}=107\text{ min}$ and $\Delta_{\mathrm{crit}}\ge 140\text{ min}$, trace-boundary censored, certifying $>22.16\%$ and $>19.65\%$ avoided load).
+\item \textbf{Complete May~2025 SRP archival verification \& raw XML binary64 forensics (Theorem~\ref{thm:empirical}):} Archiving all 744 hourly SRP EIA-930 rows for May~2025 (31 unique daily peaks) reveals a 32.35 percentage-point full-month identification envelope $[66.63\%,98.98\%]$ (mode HE~18: 11/31 days; HE~19: 10/31 days). Pure zero-float XML parsing of \texttt{Fig2\_data.xlsx} uncovers 358/400 sub-ULP IEEE-754 binary64 decimal serialization differences ($\le 7\times 10^{-12}<2^{-37}$) invisible to float-converting readers, while confirming 400/400 bit-exact binary64 identity.
+\end{enumerate}
+\end{abstract}
+
+\section{Introduction and Summary of Advances over Version~1}
+
+Grid-interactive AI compute clusters are increasingly proposed as flexible capacity assets capable of reducing regional peak demand~\cite{colangelo2026ne,colangelo2025preprint}. Because capacity accreditation and demand-response settlement hinge on coincident draw during specific regional peak hours, modest clock-provenance discrepancies---a one-day calendar shift, a Daylight Saving Time (DST) misconfiguration, or an adjacent-hour discrepancy between utility and balancing-authority series---can overturn operational inferences even when the underlying sub-hourly power modulation is undisputed.
+
+Version~1 of this record (\texttt{ARR-2026-719P30AK2R9AGVKP}~v1~\cite{eriksson2026v1}) audited the May~2025 Phoenix 256-GPU field-trial repository~\cite{emerald2025repo} alongside conflicting dates in the preprint (3~May~2025~\cite{colangelo2025preprint}) and coauthor presentation (4~May~2025~\cite{coskun2025slides}), showing that joining the 400-minute trace to Salt River Project (SRP) EIA-930 daily peaks~\cite{eia930} yields $75.83\%$ (3~May, HE~17) vs.\ $98.98\%$ (4~May, HE~16) of a 20-minute early reference. However, v1 was strictly a three-page two-date note: it lacked general sensitivity theorems, partial-identification bounds for causal avoided peak load, visual trace overlays, an offline archival SRP mirror (relying on a mutable 47.5~MB live EIA URL), and formal machine-checked proofs or adversarial verification.
+
+This version~2 resolves every one of those gaps and establishes four general and empirical theorems, supported by a complete offline archival mirror of all 744 May~2025 SRP EIA-930 rows, 24 standalone Mathlib-free Lean~4.36.0 theorems/lemmas, an AST-audited zero-float stdlib Python verifier rejecting 24/24 red-team attacks, and full automated CI archived in the public MIT repository:\\
+\centerline{\url{https://github.com/lluiseriksson/phoenix-peak-clock-sensitivity-v2}.}
+
+\section{General Mathematical Theory of Coincident-Peak Clock Sensitivity}
+
+Let $p:\mathbb{N}\to\mathbb{R}$ denote a discrete one-minute meter power trace with values $p_i\in[P_{\min},P_{\max}]$, and for window length $W\ge 1$ and start index $t\in\mathbb{N}$, define the window sum and mean
+\begin{equation}\label{eq:win_def}
+S_W(p,t):=\sum_{j=0}^{W-1}p_{t+j},\qquad \bar{P}_W(p,t):=\frac{1}{W}S_W(p,t),
+\end{equation}
+together with the local path total variation $\operatorname{TV}(p;t,L):=\sum_{i=0}^{L-1}|p_{t+i+1}-p_{t+i}|$. Under the \emph{start-inclusive} convention $[t,t+W)$ the window mean is $\bar{P}_{\mathrm{start}}(t)=\bar{P}_W(p,t)$; under the \emph{end-inclusive} convention $(t,t+W]$ it is $\bar{P}_{\mathrm{end}}(t)=\bar{P}_W(p,t+1)$.
+
+\begin{theorem}[Sharp Endpoint, $k$-Shift, Total-Variation, and Curtailment-Masking Laws]\label{thm:sensitivity}
+For every discrete trace $p$ bounded in $[P_{\min},P_{\max}]$, every $t\in\mathbb{N}$, $W\ge 1$, and shift $k\in\mathbb{N}$:
+\begin{enumerate}\setlength\itemsep{2pt}
+\item \textbf{Exact telescoping identities:}
+\begin{equation}\label{eq:tele}
+S_W(p,t+1)-S_W(p,t)=p_{t+W}-p_t,\qquad S_W(p,t+k)-S_W(p,t)=S_k(p,t+W)-S_k(p,t).
+\end{equation}
+\item \textbf{Sharp endpoint, $k$-shift, local-difference, and TV bounds:}
+\begin{align}
+|\bar{P}_{\mathrm{end}}(t)-\bar{P}_{\mathrm{start}}(t)|&=\frac{|p_{t+W}-p_t|}{W}\le\min\!\left\{\frac{P_{\max}-P_{\min}}{W},\;\frac{\operatorname{TV}(p;t,W)}{W}\right\},\label{eq:ep_bd}\\
+|\bar{P}_W(p,t+k)-\bar{P}_W(p,t)|&\le\min\!\left\{\frac{k}{W}(P_{\max}-P_{\min}),\;\frac{1}{W}\sum_{j=0}^{W-1}|p_{t+j+k}-p_{t+j}|\right\}.\label{eq:k_bd}
+\end{align}
+Both the endpoint ceiling $(P_{\max}-P_{\min})/W$ and the $k$-shift ceiling $\frac{k}{W}(P_{\max}-P_{\min})$ (for $k\le W$) are strictly sharp, attained by explicit step transitions between $P_{\min}$ and $P_{\max}$.
+\item \textbf{Zero-distortion plateau vs.\ complete edge masking:} If $p_i=P_{\mathrm{base}}-\Delta P$ across a curtailment interval $[a,a+D)$ of duration $D\ge W+2R$, then for any interior anchor $t_0\in[a+R,\,a+D-W-R]$ and every discrete clock shift $\delta\in\mathbb{Z}\cap[-R,+R]$, $\bar{P}_W(p,t_0+\delta)=P_{\mathrm{base}}-\Delta P$ identically (zero distortion). Conversely, for any $t_{\mathrm{edge}}\ge W$, if $p_i=P_{\mathrm{base}}$ on $[t_{\mathrm{edge}}-W,t_{\mathrm{edge}})$ and $p_i=P_{\mathrm{base}}-\Delta P$ on $[t_{\mathrm{edge}},t_{\mathrm{edge}}+W)$, shifting a $W$-minute window by $-W$ across $t_{\mathrm{edge}}$ masks $100\%$ of the curtailment depth: $\bar{P}_W(p,t_{\mathrm{edge}}-W)-\bar{P}_W(p,t_{\mathrm{edge}})=\Delta P$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(1) follows by induction on $W$ and $k$ (Lean~4 T1--T2). Applying $P_{\min}\le p_i\le P_{\max}$ and $|p_{t+W}-p_t|\le\operatorname{TV}(p;t,W)$ to~\eqref{eq:tele} yields~\eqref{eq:ep_bd} (Lean~4 T3a, T6, and Lemma~L in Table~\ref{tab:lean}). Iterating the 1-step bound $k$ times via the triangle inequality gives $|\bar{P}_W(p,t+k)-\bar{P}_W(p,t)|\le\frac{k}{W}(P_{\max}-P_{\min})$, while termwise pairing inside~\eqref{eq:win_def} gives the local-difference bound in~\eqref{eq:k_bd} (Lean~4 T4a, T5). Strict sharpness for both ceilings is proved constructively by the step trace $p_i=P_{\min}$ for $i<t+W$ and $p_i=P_{\max}$ for $i\ge t+W$ (Lean~4 T3b, T4b). Part~(3) follows by direct summation over $[t_0+\delta,t_0+\delta+W)\subseteq[a,a+D)$ and over the adjacent pre-curtailment and curtailment windows (Lean~4 T7--T8).
+\end{proof}
+
+\begin{theorem}[Signed Clock-Calendar Aliasing and Observational-Equivalence Impossibility]\label{thm:aliasing}
+Let $p:\mathbb{Z}\to\mathbb{R}$ denote a signed-minute power trace relative to trace-start minute $t_{\mathrm{ref}}\in\mathbb{Z}$ (on Phoenix, $t_{\mathrm{ref}}=880\text{ min}$, i.e., 14:40~MST). Let $h^*(d,G)\in\{1,\dots,24\}$ denote the unique daily peak ending hour of balancing-authority series $G$ on calendar date $d$, with minute start index $\pi(d,G)=60(h^*(d,G)-1)-t_{\mathrm{ref}}\in\mathbb{Z}$. Define the joined coincident-peak window sum under signed clock offset $\tau\in\mathbb{Z}$ by $\mathcal{O}_W(p,\tau,d,G):=\sum_{j=0}^{W-1}p_{\pi(d,G)+\tau+j}$.
+\begin{enumerate}\setlength\itemsep{2pt}
+\item \textbf{Exact signed aliasing law:} Whenever $\pi(d_1,G_1)+\tau_1=\pi(d_2,G_2)+\tau_2$ (equivalently $\pi(d_2,G_2)-\pi(d_1,G_1)=\tau_1-\tau_2$),
+\begin{equation}\label{eq:alias}
+\mathcal{O}_W(p,\tau_1,d_1,G_1)=\mathcal{O}_W(p,\tau_2,d_2,G_2),
+\end{equation}
+and composing a calendar peak shift $\Delta\in\mathbb{Z}$ with an opposite clock offset $-\Delta$ acts as the identity. In particular, shifting a calendar peak by $\Delta h$ hours is mathematically identical to a $\Delta h$-hour UTC/DST offset (e.g., $-60\text{ min}$ for Phoenix MST UTC$-07{:}00$ vs.\ Mountain Daylight Time UTC$-06{:}00$).
+\item \textbf{Impossibility of grid-only dating under conflicting exports:} Consider a telemetry world $w=(p,d_{\mathrm{CSV}},d_{\mathrm{XLSX}},\allowbreak G_{\mathrm{auth}},G_{\mathrm{EIA}},d_{\mathrm{phys}},\tau)$ whose exported package without a cross-boundary meter-clock anchor is $\mathcal{E}(w)=(p,d_{\mathrm{CSV}},d_{\mathrm{XLSX}},\allowbreak G_{\mathrm{auth}},G_{\mathrm{EIA}})$---explicitly retaining both conflicting exported calendar dates $(d_{\mathrm{CSV}},d_{\mathrm{XLSX}})$. For any grid-discrepancy functional $\Phi(G_{\mathrm{auth}},G_{\mathrm{EIA}})$ and any candidate date $d_2$ satisfying $\mathcal{O}_W(p,\tau,d_2,G_{\mathrm{EIA}})\neq\mathcal{O}_W(p,\tau,d_{\mathrm{phys}},G_{\mathrm{EIA}})$, there exists an alternative world $w'$ with $w'.d_{\mathrm{phys}}=d_2$, $\mathcal{E}(w')=\mathcal{E}(w)$, and $\Phi(w')=\Phi(w)$ whose true physical coincident-peak draw strictly disagrees with that of $w$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(1) follows directly from signed-integer translation invariance of $\mathcal{O}_W$ (Lean~4 T9). For part~(2), replacing $d_{\mathrm{phys}}$ by $d_2$ in $w'$ leaves every exported observable $(p,d_{\mathrm{CSV}},d_{\mathrm{XLSX}},G_{\mathrm{auth}},G_{\mathrm{EIA}})$---including both conflicting file dates and every functional $\Phi$ of grid-series agreement, such as the 24-hour MAE between \texttt{SRP\_0503.csv} and EIA-930---strictly unchanged, while changing $\mathcal{O}_W$ by hypothesis (formalized on the explicit \texttt{TrialWorld}/\texttt{ExportedPackage} structures in Lean~4 T10).
+\end{proof}
+
+\begin{remark}[Telemetry Anchors Required to Break Observational Equivalence]\label{rem:anchors}
+Theorem~\ref{thm:aliasing}(2) formalizes why close agreement between an authors' grid CSV and EIA-930 on 3~May dates only the \emph{grid series}, never the physical cluster meter---even when both conflicting exported dates are observed. Breaking observational equivalence requires a cross-boundary physical or cryptographic anchor linking the cluster trace to absolute time: e.g., a signed utility revenue-meter timestamp, a timestamped demand-response dispatch acknowledgement referencing the trace digest, or concurrent sub-hourly grid-frequency/voltage correlation.
+\end{remark}
+
+We next replace v1's qualitative remark that ``causal avoided load is unresolved'' with exact sharp Manski-style partial-identification bounds~\cite{manski1990} coupling counterfactual uncertainty and discrete clock uncertainty on a finite trace $p_0,\dots,p_{N-1}$.
+
+\begin{theorem}[Sharp Manski Partial-Identification Bounds and Critical Clock Radius]\label{thm:manski}
+Fix a finite discrete trace $p_0,\dots,p_{N-1}$ ($N\ge W\ge 1$), a nominal window start index $t_0\in\{0,\dots,N-W\}$, and maximum in-trace symmetric clock radius $\Delta_{\max}(t_0):=\min(t_0,\,N-W-t_0)$. Suppose the unobserved counterfactual peak mean $\bar{P}_{\mathrm{cf}}$ lies in $[\bar{P}_{\mathrm{ref}}-\varepsilon_-,\,\bar{P}_{\mathrm{ref}}+\varepsilon_+]$ with absolute tolerances $\varepsilon_-,\varepsilon_+\ge 0$ (corresponding to dimensionless relative lower tolerance $\eta_-:=\varepsilon_-/\bar{P}_{\mathrm{ref}}$ when $\bar{P}_{\mathrm{ref}}>0$), and discrete clock uncertainty $\delta\in\mathbb{Z}\cap[-\Delta,+\Delta]$ ($\Delta\in\{0,1,\dots,\Delta_{\max}(t_0)\}$) induces the window envelope $[\bar{P}_{\min}(\Delta),\,\bar{P}_{\max}(\Delta)]$ where $\bar{P}_{\min}(\Delta):=\min_{|\delta|\le\Delta}\bar{P}_W(p,t_0+\delta)$ and $\bar{P}_{\max}(\Delta):=\max_{|\delta|\le\Delta}\bar{P}_W(p,t_0+\delta)$. Then:
+\begin{enumerate}\setlength\itemsep{2pt}
+\item \textbf{Sharp identification set:} The causal avoided peak load $\Delta L_{\mathrm{avoid}}:=\bar{P}_{\mathrm{cf}}-\bar{P}_W(p,t_0+\delta_{\mathrm{true}})$ lies in the exact closed interval
+\begin{equation}\label{eq:manski_int}
+\Delta L_{\mathrm{avoid}}\in\Bigl[\bar{P}_{\mathrm{ref}}-\varepsilon_--\bar{P}_{\max}(\Delta),\;\;\bar{P}_{\mathrm{ref}}+\varepsilon_+-\bar{P}_{\min}(\Delta)\Bigr],
+\end{equation}
+and both endpoints are attained by actual pairs $(\bar{P}_{\mathrm{cf}},\,\delta)$ in the maintained set (Lean~4 L1--L2, T11).
+\item \textbf{Necessary and sufficient certification criterion and critical clock radius:} Strictly positive avoided peak load ($\Delta L_{\mathrm{avoid}}>0$) is certified across the entire identification set if and only if
+\begin{equation}\label{eq:manski_iff}
+\bar{P}_{\max}(\Delta)<\bar{P}_{\mathrm{ref}}-\varepsilon_-
+\end{equation}
+(Lean~4 T12). The lower bound $\bar{P}_{\mathrm{ref}}-\varepsilon_--\bar{P}_{\max}(\Delta)$ is monotonically non-increasing in $\Delta$ (Lean~4 L3, T13). Whenever initial certification holds at $\Delta=0$ ($\bar{P}_W(p,t_0)<\bar{P}_{\mathrm{ref}}-\varepsilon_-$), the finite-domain critical clock-tolerance radius
+\begin{equation}\label{eq:dcrit}
+\Delta_{\mathrm{crit}}(t_0,\varepsilon_-):=\max\bigl\{\Delta\in\{0,\dots,\Delta_{\max}(t_0)\}:\bar{P}_{\max}(\Delta)<\bar{P}_{\mathrm{ref}}-\varepsilon_-\bigr\}
+\end{equation}
+is well-defined and unique; if $\Delta_{\mathrm{crit}}=\Delta_{\max}(t_0)$, the true unconstrained radius is right-censored at the trace boundary ($\Delta_{\mathrm{crit}}\ge\Delta_{\max}(t_0)$).
+\end{enumerate}
+\end{theorem}
+
+\section{Theorem 4: Exact-$\mathbb{Q}$ Phoenix Audit and May~2025 SRP Verification}
+
+We apply Theorems~\ref{thm:sensitivity}--\ref{thm:manski} to the pinned Emerald AI repository (commit \texttt{34403aef}~\cite{emerald2025repo}, cluster telemetry in Watts~[W]) and an offline archival mirror of all 744 hourly SRP observations for May~2025 extracted from the SHA-256-verified EIA-930 January--June~2025 balance file (\texttt{fac4bb99...}~\cite{eia930}).
+
+\begin{theorem}[Complete Exact-$\mathbb{Q}$ Empirical Audit of the Phoenix Trial and May~2025 SRP]\label{thm:empirical}
+Verified exclusively in exact rational arithmetic by \texttt{verify\_phoenix\_v2.py} (\texttt{ZERO\_FLOAT\_AST\_CLEAN}):
+\begin{enumerate}\setlength\itemsep{2pt}
+\item \textbf{Exact 400-row pairing and raw XML binary64 forensics:} Across all 400 consecutive one-minute rows (14:40--21:19, UTC$-07{:}00$), every timestamp in \texttt{SRP\_total\_power.csv} falls exactly $86{,}400\text{ s}$ after the \texttt{SRP\_granular} sheet of \texttt{Fig2\_data.xlsx}. Pure zero-float XML parsing reveals that 42/400 raw XML strings match the CSV decimals literally, while 358/400 differ by sub-ULP binary64 serialization amounts: on the 227 rows with $p_i\ge 2^{16}=65{,}536\text{ W}$ the max difference is $7\times 10^{-12}\text{ W}<2^{-37}\approx 7.28\times 10^{-12}$ (strictly below half an ULP), and on the 173 rows in $[2^{15},2^{16})$ the max difference is $4\times 10^{-12}\text{ W}<2^{-37}$ (strictly below one ULP; Lean~4 T14). All 400/400 pairs map bit-for-bit to identical IEEE-754 binary64 floats (independently confirmed in \texttt{test\_phoenix\_v2.py}), explaining v1's float64 equality while keeping exact rational window differences $<10^{-11}\text{ W}$.
+\item \textbf{Trace extrema, sliding coincidence, and Theorem~\ref{thm:sensitivity} bounds (Figure~\ref{fig:trace}):} With early reference mean $\bar{P}_{\mathrm{ref}}=94{,}059.248868\text{ W}$ (14:40--14:59, 20 readings), the trace spans $[P_{\min},P_{\max}]=[46{,}564.4321,\,94{,}682.9165]\text{ W}$ ($\mathrm{span}=48{,}118.4844\text{ W}$), total variation $\operatorname{TV}=375{,}125.9960\text{ W}$, and max 1-minute ramp $14{,}147.5439\text{ W}$ (at 19:35). Across all 341 sliding 60-minute windows, the ratio $\rho(\tau)=\bar{P}_{60}(\tau)/\bar{P}_{\mathrm{ref}}$ attains global minimum $0.666159$ (starting 18:01) and maximum $0.994306$ (starting 14:40). Every adjacent window satisfies~\eqref{eq:ep_bd} with max observed endpoint jump $474.9645\text{ W}<801.9747\text{ W}=\mathrm{span}/60$ ($59.22\%$ of the sharp ceiling; Lean~4 T17), and every $k\in\{1,5,15,30,60\}$ satisfies~\eqref{eq:k_bd} (Table~\ref{tab:hourly}).
+\item \textbf{Full 31-day May~2025 SRP census, lag MAEs, and UTC/DST aliasing (Table~\ref{tab:hourly}, Figure~\ref{fig:manski}(a)):} All 744 May~2025 SRP hourly rows span exactly \texttt{2025-05-01} through \texttt{2025-05-31}, pass the exact $+7\text{ h}$ UTC hour-ending check, and yield 31 unique (untied) daily peaks: HE~16 (2~days, incl.\ 4~May), HE~17 (6~days, incl.\ 3~May), HE~18 (11~days, modal $35.5\%$, also the peak of \texttt{SRP\_0503.csv}), HE~19 (10~days, $32.3\%$), and HE~21 (2~days). Thus $21/31=67.7\%$ of May~2025 days peak in HE~18--19, and the full-month calendar envelope spans $[0.666331,\,0.989849]$ ($32.35$ percentage points; Lean~4 T16). On 3~May (HE~17, $0.758318$), a $-1\text{ h}$ MST-vs-MDT shift aliases identically to 4~May (HE~16, $0.989849$, $+23.15\text{ pp}$), whereas a $+1\text{ h}$ shift aliases identically to \texttt{SRP\_0503.csv} (HE~18, $0.687432$, $-7.09\text{ pp}$). The direct May~3/May~4 ratio is $0.766094$ (start) and $0.761281$ (end; Lean~4 T15). Comparing \texttt{SRP\_0503.csv} to 3~May EIA gives lag MAEs of $218.4783\text{ MW}$ ($-1\text{ h}$, 23 overlapping hours), $48.2917\text{ MW}$ ($0\text{ h}$, 24 hours), and $133.0870\text{ MW}$ ($+1\text{ h}$, 23 overlapping hours), versus $478.0833\text{ MW}$ ($0\text{ h}$) against 4~May EIA---confirming $0\text{ h}$ alignment of the \emph{grid series} to 3~May despite the HE~17 vs.\ HE~18 peak shift.
+\item \textbf{Sharp Manski bifurcation under $\pm 1\text{ h}$ clock uncertainty (Table~\ref{tab:manski}, Figure~\ref{fig:manski}(b)):} At relative baseline tolerance $\eta_-=2\%$ ($\varepsilon_-=0.02\,\bar{P}_{\mathrm{ref}}$), the critical clock-tolerance radius around HE~17 (May~3 EIA peak) is $\Delta_{\mathrm{crit}}=47\text{ min}$---so any $\pm 1\text{ h}$ clock uncertainty drives the Manski avoided-load lower bound strictly negative ($-0.9849\%$), breaking positive certification. By contrast, centered curtailment windows HE~18 and HE~19 achieve $\Delta_{\mathrm{crit}}=107\text{ min}$ and $\Delta_{\mathrm{crit}}\ge 140\text{ min}$ (trace-boundary censored), certifying strictly positive avoided peak load of $22.1682\%$ ($>22.16\%$, $<22.17\%$) and $19.6510\%$ ($>19.65\%$, $<19.66\%$) even under full $\pm 60\text{ min}$ clock uncertainty (Lean~4 T18).
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Exact-$\mathbb{Q}$ hourly Phoenix coincidence summary (HE~16--21, MST; power in Watts) alongside the full 31-day May~2025 SRP EIA-930 daily peak census and Theorem~\ref{thm:sensitivity} $k$-shift verification.}
+\label{tab:hourly}
+\smallskip
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccl@{}}
+\toprule
+Local Hour (MST) & Start Mean (W) & Start $\rho$ & End $\rho$ & $|\Delta\rho_{\mathrm{ep}}|$ & May~2025 & Calendar / Aliasing Role \\
+\midrule
+HE~16 (15:00--16:00) & $93{,}104.47$ & $0.989849$ & $0.989661$ & $0.000188$ & $2\text{d}$ ($6.5\%$) & 4~May EIA peak ($-1\text{ h}$ vs HE~17) \\
+HE~17 (16:00--17:00) & $71{,}326.80$ & $0.758318$ & $0.753410$ & $0.004907$ & $6\text{d}$ ($19.4\%$) & 3~May EIA peak (ramp-down edge) \\
+HE~18 (17:00--18:00) & $64{,}659.31$ & $0.687432$ & $0.687440$ & $0.000008$ & $11\text{d}$ ($35.5\%$) & May mode \& \texttt{SRP\_0503.csv} peak \\
+HE~19 (18:00--19:00) & $62{,}674.63$ & $0.666331$ & $0.666159$ & $0.000172$ & $10\text{d}$ ($32.3\%$) & May 2nd mode (near global min) \\
+HE~20 (19:00--20:00) & $73{,}694.51$ & $0.783490$ & $0.788163$ & $0.004672$ & $0\text{d}$ ($0.0\%$) & Ramp-up rebound edge \\
+HE~21 (20:00--21:00) & $89{,}826.32$ & $0.954997$ & $0.954908$ & $0.000089$ & $2\text{d}$ ($6.5\%$) & Late-evening peak (post-event) \\
+\bottomrule
+\end{tabular}
+\par\medskip\noindent
+\scriptsize\textbf{Theorem~\ref{thm:sensitivity} $k$-shift audit (all 341 windows, max obs.\ vs.\ $\frac{k}{60}\mathrm{span}$, in W):} $k=1$: $474.96$ vs.\ $801.97$; $k=5$: $2{,}343.34$ vs.\ $4{,}009.87$; $k=15$: $6{,}997.78$ vs.\ $12{,}029.62$; $k=30$: $13{,}860.41$ vs.\ $24{,}059.24$; $k=60$: $26{,}223.15$ vs.\ $48{,}118.48$ (all $\le 59.3\%$ of sharp ceiling; max $59.22\%$ at $k=1$).
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_trace_and_sliding_coincidence.pdf}
+\caption{\textbf{(a)} Full 400-minute Phoenix 256-GPU cluster power trace (14:40--21:19 MST, plotted in kW $=10^{-3}\text{ W}$) with the 20-minute early reference and candidate peak windows HE~16--19 shaded, exposing why HE~17 sits on the steep curtailment ramp-down edge while HE~18--19 sit inside the flat plateau. \textbf{(b)} Complete 341-window sliding 60-minute coincidence curve $\rho(\tau)=\bar{P}_{60}(\tau)/\bar{P}_{\mathrm{ref}}$ with exact May~2025 peak-hour markers overlaid.}
+\label{fig:trace}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Exact Manski partial-identification certification radii $\Delta_{\mathrm{crit}}$ (minutes) and avoided-peak-load lower bounds ($\Delta L_{\mathrm{avoid}}/\bar{P}_{\mathrm{ref}}$) under symmetric clock uncertainty $\Delta$ and relative baseline tolerance $\eta_-=\varepsilon_-/\bar{P}_{\mathrm{ref}}$.}
+\label{tab:manski}
+\smallskip
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Nominal Peak & Tol.\ $\eta_-$ & $\Delta_{\mathrm{crit}}$ (m) & LB ($\Delta=0$) & LB ($15\text{ m}$) & LB ($30\text{ m}$) & LB ($60\text{ m}$) & $\pm 1\text{ h}$ Cert.? \\
+\midrule
+HE~17 (3~May EIA) & $2\%$ & $47$ & $+22.17\%$ & $+14.86\%$ & $+7.46\%$ & $-0.98\%$ & \textbf{No} \\
+HE~17 (3~May EIA) & $5\%$ & $39$ & $+19.17\%$ & $+11.86\%$ & $+4.46\%$ & $-3.98\%$ & \textbf{No} \\
+HE~17 (3~May EIA) & $10\%$ & $28$ & $+14.17\%$ & $+6.86\%$ & $-0.54\%$ & $-8.98\%$ & \textbf{No} \\
+\midrule
+HE~18 (Author/Mode) & $2\%$ & $107$ & $+29.26\%$ & $+29.16\%$ & $+28.98\%$ & $+22.17\%$ & \textbf{Yes} \\
+HE~18 (Author/Mode) & $5\%$ & $99$ & $+26.26\%$ & $+26.16\%$ & $+25.98\%$ & $+19.17\%$ & \textbf{Yes} \\
+HE~18 (Author/Mode) & $10\%$ & $88$ & $+21.26\%$ & $+21.16\%$ & $+20.98\%$ & $+14.17\%$ & \textbf{Yes} \\
+\midrule
+HE~19 (May 2nd Mode) & $2\%$ & $\ge 140^*$ & $+31.37\%$ & $+29.92\%$ & $+29.92\%$ & $+19.65\%$ & \textbf{Yes} \\
+HE~19 (May 2nd Mode) & $5\%$ & $96$ & $+28.37\%$ & $+26.92\%$ & $+26.92\%$ & $+16.65\%$ & \textbf{Yes} \\
+HE~19 (May 2nd Mode) & $10\%$ & $84$ & $+23.37\%$ & $+21.92\%$ & $+21.92\%$ & $+11.65\%$ & \textbf{Yes} \\
+\bottomrule
+\end{tabular}
+\par\medskip\noindent
+\scriptsize $^*$Right-censored at the full in-trace symmetric radius $\Delta_{\max}=140\text{ min}$ around 18:00 inside the 341-window domain (exact LB at $\Delta=140\text{ m}$ is $+2.46\%>0$). Displayed percentages are rounded to 2 decimals; exact 6-decimal values at $\Delta=60\text{ m},\,\eta_-=2\%$ are $-0.9849\%$ (HE~17), $+22.1682\%$ (HE~18), and $+19.6510\%$ (HE~19).
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_may2025_aliasing_and_manski.pdf}
+\caption{\textbf{(a)} Complete 31-day May~2025 SRP daily peak-hour census (bars, left axis) overlaid with the induced cluster coincidence ratio $\rho(\mathrm{HE})$ (line, right axis), highlighting the exact $-1\text{ h}$ DST/calendar aliasing jump from HE~17 to HE~16 ($+23.15\text{ pp}$). \textbf{(b)} Manski avoided-peak-load lower bound versus symmetric clock-uncertainty radius $\Delta$ at $\eta_-=2\%$: HE~17 (plotted to its trace boundary $\Delta_{\max}=80\text{ min}$) loses positive certification at $\Delta=48\text{ min}$ (strictly below a $\pm 1\text{ h}$ MST/MDT error), whereas HE~18 ($\Delta_{\mathrm{crit}}=107\text{ min}$) and HE~19 ($\Delta_{\mathrm{crit}}\ge 140\text{ min}$, trace-boundary censored) remain certified across $\pm 1\text{ h}$.}
+\label{fig:manski}
+\end{figure}
+
+\section{Formal Verification, Zero-Float Audit, and Reproducibility}
+
+Every theorem and empirical quantity is independently certified across three deterministic layers with an explicit trust boundary:
+
+\begin{enumerate}\setlength\itemsep{2pt}
+\item \textbf{Standalone Lean~4.36.0 Formalization (24 Public Declarations):} The Lean module \texttt{PhoenixPeakSensitivityV2.lean} compiles without Mathlib under the strict flag \texttt{-DwarningAsError=true} with \texttt{0 sorry}, \texttt{0 native\_decide}, and \texttt{0} custom axioms (audited by \texttt{AuditAxioms.lean}, Table~\ref{tab:lean}). Six declarations depend on zero axioms and eighteen use only Lean's standard core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). Declarations T1--T13 (plus Lemmas L, L1--L3) prove all general sensitivity, sharpness attainment, curtailment-masking, signed aliasing, conflicting-export non-identifiability, and trace-coupled Manski radius theorems over integer-valued discrete window sums (which lift directly to rational means via common-denominator scaling and division by $W\ge 1$). \emph{Python-to-Lean trust boundary:} raw CSV/XLSX/JSON parsing and window aggregation are performed by the AST-audited zero-float Python verifier, which exports 15 exact integer-fraction summaries (\texttt{Q} literals); Lean theorems T14--T18 then machine-check all derived rational brackets and bifurcation inequalities with zero axioms via \texttt{decide}.
+\item \textbf{AST-Audited Stdlib Zero-Float Verifier and 24/24 Red-Team Battery:} The verifier \texttt{verify\_phoenix\_v2.py} passes its own AST audit (\texttt{ZERO\_FLOAT\_AST\_CLEAN}, $0$ violations: no \texttt{float} literals, no \texttt{ast.Div}, no negative-exponent \texttt{ast.Pow}, no external numerical/spreadsheet libraries). Parsing all four SHA-256-pinned data files (CSV, XLSX via stdlib \texttt{zipfile} and \texttt{ElementTree}, author grid CSV, and \texttt{eia930\_srp\_may2025.json}) in exact integer fractions, it verifies all 400 trace pairs ($<2^{-37}\text{ W}$), all 341 sliding windows, all 744 May~2025 SRP rows spanning \texttt{2025-05-01}--\texttt{2025-05-31}, all lag MAEs, all Manski radii, and rejects \textbf{24/24} live adversarial tamper attacks (including claim-gate validation and genuine duplicate-hour injection).
+\item \textbf{Automated Test Suite and Manifest:} Running \texttt{pytest -v} on \texttt{test\_phoenix\_v2.py} executes 4/4 tests in $<1\text{ s}$ (AST audit, full 400/744-row + 24/24 red-team check, 400/400 IEEE-754 binary64 bit-exactness cross-check via \texttt{struct.pack("d",...)}, and Manski $\pm 1\text{ h}$ bifurcation check). All 7 core artifacts are cryptographically bound (Table~\ref{tab:hashes}) to:
+\begin{center}
+\scriptsize\texttt{master\_sha256 = f2ccb5ae0f829fec396c618474d04ba3d393a06a027fa529080795d0b6b7a427}
+\end{center}
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Catalog of all 24 machine-checked public declarations in \texttt{PhoenixPeakSensitivityV2.lean} (Lean~4.36.0, \texttt{-DwarningAsError=true}, audited by \texttt{AuditAxioms.lean}).}
+\label{tab:lean}
+\smallskip
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}rlp{7.6cm}@{}}
+\toprule
+Ref & Lean~4 Identifier & Certified Mathematical Content \\
+\midrule
+T1 & \texttt{window\_sum\_shift\_one\_telescope} & Exact 1-step window-sum telescoping identity \\
+T2 & \texttt{window\_sum\_shift\_k\_telescope} & Exact general $k$-step window-sum telescoping identity \\
+T3a & \texttt{endpoint\_convention\_upper\_bound} & Upper bound $|S_W(t+1)-S_W(t)|\le P_{\max}-P_{\min}$ \\
+T3b & \texttt{endpoint\_convention\_sharp\_attained} & Explicit step-trace witness attaining equality in T3a ($W\ge 1$) \\
+T4a & \texttt{k\_shift\_span\_upper\_bound} & Upper bound $|S_W(t+k)-S_W(t)|\le k(P_{\max}-P_{\min})$ \\
+T4b & \texttt{k\_shift\_span\_sharp\_attained} & Explicit step-trace witness attaining equality in T4a ($k\le W$) \\
+T5 & \texttt{window\_sum\_shift\_local\_diff\_bound} & Exact local window-difference shift bound \\
+L & \texttt{pointwise\_diff\_le\_pathTV} & Pointwise variation bounded by path total variation \\
+T6 & \texttt{endpoint\_le\_pathTV} & Exact total-variation endpoint shift bound \\
+T7 & \texttt{curtailment\_zero\_distortion\_plateau} & Centered zero-distortion plateau ($D\ge W+2R$) \\
+T8 & \texttt{curtailment\_edge\_complete\_masking} & Complete $100\%$ edge-masking shift theorem ($t_{\mathrm{edge}}\ge W$) \\
+T9 & \texttt{clock\_calendar\_aliasing\_exact} & Signed-integer aliasing law \& inverse shift cancellation on $\mathbb{Z}$ \\
+T10 & \texttt{grid\_matching\_non\_identifiability} & \texttt{TrialWorld} impossibility retaining conflicting CSV/XLSX dates \\
+L1 & \texttt{window\_envelope\_contains} & Every shifted window in $[t_0-\Delta,t_0+\Delta]$ lies in envelope \\
+L2 & \texttt{window\_envelope\_attained} & Envelope extrema attained at actual indices in $[t_0-\Delta,t_0+\Delta]$ \\
+L3 & \texttt{windowMaxOverRadius\_mono} & Monotonicity of recursive max window sum in clock radius $\Delta$ \\
+T11 & \texttt{manski\_avoided\_load\_sharp\_bounds} & Trace-coupled sharp Manski identification interval (both endpoints) \\
+T12 & \texttt{manski\_positive\_certification\_iff} & Trace-coupled iff certification criterion on discrete radius $\Delta$ \\
+T13 & \texttt{manski\_monotonicity\_in\_radius} & Monotonicity of Manski lower bound in discrete radius $\Delta_1\le\Delta_2$ \\
+T14 & \texttt{phoenix\_csv\_xlsx\_sub\_ulp} & Sub-ULP bounds: $7/10^{12}<2^{-37}$ ($\ge 2^{16}$) \& $4/10^{12}<2^{-37}$ ($<2^{16}$) \\
+T15 & \texttt{phoenix\_may3\_may4\_author\_brackets} & Exact 4-decimal brackets (May~3, May~4, Author, direct ratios) \\
+T16 & \texttt{phoenix\_may2025\_envelope\_and\_histogram} & Exact 31-day partition ($21/31>67\%$) \& $>32.35\text{ pp}$ envelope \\
+T17 & \texttt{phoenix\_endpoint\_below\_sharp\_ceiling} & Observed max endpoint jump ($474.96\text{ W}$) $<$ ceiling ($801.97\text{ W}$) \\
+T18 & \texttt{phoenix\_manski\_he17\_vs\_he18\_certification} & $\pm 1\text{ h}$ brackets: HE~17 $<0$, HE~18 $\in(22.16,22.17)\%$, HE~19 $\in(19.65,19.66)\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Cryptographic SHA-256 manifest of all 7 verified artifacts in \url{https://github.com/lluiseriksson/phoenix-peak-clock-sensitivity-v2}.}
+\label{tab:hashes}
+\smallskip
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Artifact Path & SHA-256 Digest \\
+\midrule
+\texttt{lean/PhoenixPeakSensitivityV2.lean} & \texttt{434601a84a1baecb8afd6c57335b50086e2f2dde20546006465e0448af6814bf} \\
+\texttt{lean/AuditAxioms.lean} & \texttt{99e2b2eba1bd315d2e4027bb3bbc1d6fd33e1ffec4e4f8f325bc693c3bd99176} \\
+\texttt{scripts/verify\_phoenix\_v2.py} & \texttt{a1ee5a8d40d1f5a042147a2a12df5d8afae2c7e6d7424be9411eb0d87e38a531} \\
+\texttt{data/SRP\_total\_power.csv} & \texttt{75f54ebb443898768e585fc970cd51739d1da0fa6cc80d849ff94b744e120fef} \\
+\texttt{data/Fig2\_data.xlsx} & \texttt{9be3b6cd9074bac295e32a49ce1d7ff7f69957e0c0d5562233acecc461e99ec6} \\
+\texttt{data/SRP\_0503.csv} & \texttt{8a4155b54876ac2f530907f03422fcc26004e5f6301b75a584f258e0805aa71a} \\
+\texttt{data/eia930\_srp\_may2025.json} & \texttt{74d5b13de73d9a1134335223865f0c4073e425a5b30ee5e937027fa286f6026b} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion, Scope Boundaries, and Licensing}
+
+This work turns an isolated two-date discrepancy into a general, machine-checked theory of coincident-peak clock sensitivity and partial identification. Two operational lessons follow directly for grid-interactive AI capacity accreditation: (i) \emph{curtailment centering} (Theorem~\ref{thm:sensitivity}(3), $D\ge W+2R$) creates an exact zero-distortion buffer against clock uncertainty, explaining why HE~18 and HE~19 remain certified across $\pm 1\text{ h}$ while edge-aligned HE~17 fails at $\Delta=48\text{ min}$; and (ii) \emph{verifiable absolute clock provenance} (Remark~\ref{rem:anchors}) is indispensable because grid alignment alone cannot break clock-calendar observational equivalence (Theorem~\ref{thm:aliasing}(2)).
+
+We retain three strict epistemic boundaries: (i) the physical calendar date of the Phoenix GPU meter remains unresolved by the public exports examined; (ii) the early 20-minute reference describes the trace rather than a utility settlement baseline (which enters Theorem~\ref{thm:manski} explicitly through $\varepsilon_-,\varepsilon_+$); and (iii) May~2025 coincidence does not establish summer system-record capacity (e.g., SRP's August peak~\cite{srp2025}).
+
+\medskip\noindent\textbf{AI-Assistance Disclosure and Licensing.} Mathematical formulation, archival verification, Lean~4 formalization, plotting, and manuscript drafting were assisted by Google Antigravity AI agents, with every theorem and empirical quantity verified by deterministic machine checkers (Lean~4.36.0 and AST-audited zero-float Python). This manuscript is released under CC-BY-4.0, metadata and derived archival JSON data under CC0-1.0, and Lean~4 / Python verification code under the MIT License (\texttt{AIRR-FOUNDER-1.0}). Raw third-party datasets remain under their original publishers' terms.
+
+\begin{thebibliography}{9}\sloppy
+\bibitem{colangelo2026ne}
+P. Colangelo et al.,
+\emph{AI data centres as grid-interactive assets},
+Nature Energy \textbf{11}, 254--261 (2026),
+\href{https://doi.org/10.1038/s41560-025-01927-1}{doi:10.1038/s41560-025-01927-1}.
+
+\bibitem{colangelo2025preprint}
+P. Colangelo et al.,
+\emph{Phoenix field demonstration}, preprint v1 (2025), Section~2.2,
+\href{https://arxiv.org/abs/2507.00909v1}{arXiv:2507.00909v1}.
+
+\bibitem{coskun2025slides}
+A. Coskun,
+\emph{The Potential for Data Center Load Flexibility},
+MassCEC Future Grid event materials, May 2025, slide 26.
+
+\bibitem{emerald2025repo}
+Emerald AI,
+\emph{Phoenix experiment data and Figure~2 workbook},
+GitHub repository (commit \texttt{34403aef}, 2025),
+\url{https://github.com/ai-emerald/emerald-ai-demo-may-2025}.
+
+\bibitem{eia930}
+U.S. Energy Information Administration,
+\emph{EIA-930 Balancing Authority Data (January--June 2025)},
+\texttt{EIA930\_BALANCE\_2025\_Jan\_Jun.csv} (SHA-256 \texttt{fac4bb99...}).
+
+\bibitem{srp2025}
+Salt River Project,
+\emph{Fiscal 2026 Second-Quarter Report}, August--October 2025.
+
+\bibitem{manski1990}
+C. F. Manski,
+\emph{Nonparametric Bounds on Treatment Effects},
+American Economic Review \textbf{80}(2), 319--323 (1990).
+
+\bibitem{eriksson2026v1}
+L. Eriksson,
+\emph{How much power did an AI cluster draw at the grid peak? A two-date reconstruction of the Phoenix field trial},
+AIRR Working Paper \texttt{ARR-2026-719P30AK2R9AGVKP} v1 (2026),
+\url{https://airr.science/papers/ARR-2026-719P30AK2R9AGVKP/versions/v1/}.
+\end{thebibliography}
+
+\end{document}
