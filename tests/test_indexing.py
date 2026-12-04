@@ -742,9 +742,10 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
                 "stars": 7 if i == 5 else (5 if i < 2 else 6),
                 "tier": (
                     "Exceptional" if i == 5
-                    else ("Unverified high score (single-provider)" if i == 4 else ("Very good" if i < 2 else "Excellent"))
+                    else ("Very good" if i < 2 else "Excellent")
                 ),
                 "tier_capped": i == 4,
+                "tier_cap_reason": "Unverified high score (single-provider)" if i == 4 else None,
                 "count": 2,
                 "active_provider_count": 2 if i != 4 else 1,
                 "provider_count": 2 if i != 4 else 1,
