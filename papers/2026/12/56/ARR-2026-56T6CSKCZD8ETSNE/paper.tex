@@ -1,0 +1,389 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\nullity}{nullity}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\tors}{tors}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Combinatorial Hodge Laplacians on Simplicial Complexes: Exact Join K\"unneth Splitting, $m$-Point Suspension Factorization, Complete Multipartite/Cross-Polytope Laws, and Simplex-Skeleton Duality}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For a finite abstract simplicial complex $\Delta$, we investigate the integral Smith normal forms (SNFs) over $\mathbb{Z}$ of its augmented combinatorial Hodge Laplacians $L_k^{\mathrm{aug}}(\Delta) = \partial_k^T \partial_k + \partial_{k+1} \partial_{k+1}^T$, together with its up-Laplacians $L_k^{\mathrm{up}}(\Delta) = \partial_{k+1}\partial_{k+1}^T$ and down-Laplacians $L_k^{\mathrm{down}}(\Delta) = \partial_k^T \partial_k$. We establish four exact structural theorems. First, we formulate the exact integral K\"unneth block decomposition of $L_k^{\mathrm{aug}}(\Delta_1 * \Delta_2)$ under simplicial joins, derive the exact iterated $s$-cone decomposition $L_k^{\mathrm{aug}}(C^s(\Delta)) = \bigoplus_{j=0}^s (L_{k-j}^{\mathrm{aug}}(\Delta) + s I)^{\oplus \binom{s}{j}}$, and prove a Universal Cone Up-Laplacian Congruence $U L_{d-1}^{\mathrm{up}}(C(\Delta)) U^T = (I_{f_{d-1}(\Delta)} + L_{d-1}^{\mathrm{up}}(\Delta)) \oplus \mathbf{0}_{f_{d-2}(\Delta)}$ valid for every finite complex $\Delta$ and every $d \ge 1$ via an explicit matrix $U \in \GL(\mathbb{Z})$ (Theorem~\ref{thm:kunneth}). Second, we prove a universal matrix factorization $I_m \otimes M + J_m \otimes I_r \sim_{\mathbb{Z}} I_r \oplus M^{\oplus(m-2)} \oplus M(M + m I_r)$ for every $m \ge 2$ and every (not necessarily symmetric) $M \in \mathbb{Z}^{r \times r}$, yielding an unconditional integral Hodge SNF recurrence for $m$-point joins $\overline{K}_m * \Delta$ and topological suspensions $\Sigma \Delta = S^0 * \Delta$, together with exact harmonic nullity scaling $\nullity(L_k^{\mathrm{aug}}(\overline{K}_m * \Delta)) = (m-1)\nullity(L_{k-1}^{\mathrm{aug}}(\Delta))$ (Theorem~\ref{thm:mpoint}). Third, iterating this factorization yields complete closed-form integral Hodge SNFs for arbitrary complete multipartite complexes $K_{m_1,\dots,m_r}$ in dimensions $k = 0, 1$ and for all $r$-dimensional cross-polytopes $\diamondsuit_r = (S^0)^{*r}$ ($r \ge 3$) in dimensions $k = 0, 1, 2$, including an explicit $4 \times 4$ lower-triangular similarity showing that $k = 2$ exhibits exact $3$-adic periodicity governed by $g_3 = \gcd(3, r) \in \{1, 3\}$ (Theorem~\ref{thm:multipartite}). Fourth, combining Theorem~\ref{thm:kunneth}(iii) with an explicit block similarity $V^{-1}(I + L_{d-1}^{\mathrm{up}}(\Delta_{n-2}))V = \begin{psmallmatrix} n I & -(\partial_{d-1}'')^T \\ \mathbf{0} & I \end{psmallmatrix}$ and Alexander complement duality gives a spectrum-free, elementary matrix proof of both the Duval--Klivans--Martin simplex-skeleton critical group theorem $\SNF(L_{d-1}^{\mathrm{up}}(\Delta_{n-1}^{(d)})) = \diag(1^{\binom{n-2}{d-1}}, n^{\binom{n-2}{d}}, 0^{\binom{n-1}{d-1}})$ and its exact down-Laplacian dual $\SNF(L_d^{\mathrm{down}}(\Delta_{n-1}^{(d)})) = \diag(1^{\binom{n-2}{d}}, n^{\binom{n-2}{d-1}}, 0^{\binom{n-1}{d+1}})$ for all $n \ge 3$ and $1 \le d \le n-2$ (Theorem~\ref{thm:simplex}). All four theorems are cross-checked on $114$ exact zero-float integer assertions (including explicit matrix verification of $P M Q$, $U L^{\mathrm{up}} U^T$, $U^{-1} N_4 U$, and $V^{-1} M V$) and accompanied by $20$ constructive scalar lemmas in standalone Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+Let $\Delta$ be a finite abstract simplicial complex on a totally ordered vertex set $V(\Delta)$, containing the unique empty face $\emptyset$ of dimension $-1$. For each $k \ge -1$, let $\Delta_k$ denote the set of $k$-dimensional faces (ordered lexicographically) and $f_k(\Delta) = |\Delta_k|$ (so $f_{-1}(\Delta) = 1$, and $f_k(\Delta) = 0$ for $k < -1$ or $k > \dim(\Delta)$). Let $\tilde{C}_k(\Delta) = \mathbb{Z}^{\Delta_k}$ be the augmented integral $k$-chain group with standard boundary map $\partial_k : \tilde{C}_k(\Delta) \to \tilde{C}_{k-1}(\Delta)$ defined on each ordered $k$-face $\sigma = (v_0 < v_1 < \cdots < v_k)$ by
+\[
+  \partial_k(\sigma) = \sum_{p=0}^k (-1)^p (v_0, \dots, \widehat{v_p}, \dots, v_k),
+\]
+so that $\partial_{k-1} \partial_k = 0$ for all $k \ge 0$ (with $\partial_0(v) = \emptyset$ and $\partial_{-1} = 0$)~\cite{Hatcher2002}. Following Eckmann~\cite{Eckmann1944}, Friedman~\cite{Friedman1998}, and Duval--Reiner~\cite{DuvalReiner2002}, the \emph{up-Laplacian}, \emph{down-Laplacian}, and \emph{augmented combinatorial Hodge Laplacian} in dimension $k \ge -1$ are the symmetric positive semidefinite integer matrices of order $f_k(\Delta)$ given by
+\[
+  L_k^{\mathrm{up}}(\Delta) = \partial_{k+1}\partial_{k+1}^T, \qquad
+  L_k^{\mathrm{down}}(\Delta) = \partial_k^T \partial_k, \qquad
+  L_k^{\mathrm{aug}}(\Delta) = L_k^{\mathrm{down}}(\Delta) + L_k^{\mathrm{up}}(\Delta).
+\]
+By discrete Hodge theory~\cite{Eckmann1944}, $\ker_{\mathbb{R}}(L_k^{\mathrm{aug}}(\Delta)) \cong \tilde{H}_k(\Delta; \mathbb{R})$, so $\nullity(L_k^{\mathrm{aug}}(\Delta)) = \tilde{\beta}_k(\Delta)$, the $k$-th reduced Betti number. For any $M \in \mathbb{Z}^{m \times n}$, its Smith normal form over $\mathbb{Z}$ is $\SNF(M) = P M Q = \diag(s_1, \dots, s_r, 0, \dots, 0)$ with $P \in \GL_m(\mathbb{Z})$, $Q \in \GL_n(\mathbb{Z})$, and positive integers $s_1 \mid \cdots \mid s_r$~\cite{Newman1972}; we write $M \sim_{\mathbb{Z}} N$ for two-sided unimodular equivalence ($P M Q = N$) and $M \cong_{\GL_n(\mathbb{Z})} N$ for unimodular congruence ($U M U^T = N$). Extending the graph critical group (sandpile group)~\cite{Lorenzini2008}, Duval, Klivans, and Martin~\cite{DuvalKlivansMartin2009,DuvalKlivansMartin2013} defined the $k$-dimensional simplicial critical group $K_k(\Delta) = \tors(\mathbb{Z}^{f_k(\Delta)} / \im_{\mathbb{Z}}(L_k^{\mathrm{up}}(\Delta)))$, determined directly by the nonzero invariant factors of $\SNF(L_k^{\mathrm{up}}(\Delta))$.
+
+\paragraph{Context and main contributions.}
+While real eigenvalues of combinatorial Laplacians under simplicial joins have been studied extensively~\cite{DuvalReiner2002,HorakJost2013}, real spectra do not determine integral invariant factors over $\mathbb{Z}$ (where orthogonal projections are non-integral). Our four main theorems provide a unified integral matrix framework:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Theorem~\ref{thm:kunneth}} establishes the exact integral join K\"unneth decomposition of $L_k^{\mathrm{aug}}(\Delta_1 * \Delta_2)$, the exact iterated $s$-cone decomposition, and a universal $\GL(\mathbb{Z})$-congruence $U L_{d-1}^{\mathrm{up}}(C(\Delta)) U^T = (I + L_{d-1}^{\mathrm{up}}(\Delta)) \oplus \mathbf{0}$ lifting the classical graph-cone Laplacian shift to every simplicial dimension $d \ge 1$.
+  \item \textbf{Theorem~\ref{thm:mpoint}} proves the exact block-unimodular factorization $I_m \otimes M + J_m \otimes I_r \sim_{\mathbb{Z}} I_r \oplus M^{\oplus(m-2)} \oplus M(M + m I_r)$ for arbitrary $M \in \mathbb{Z}^{r \times r}$ and $m \ge 2$, yielding an unconditional integral Hodge SNF recurrence for $m$-point joins $\overline{K}_m * \Delta$ and suspensions $\Sigma \Delta$.
+  \item \textbf{Theorem~\ref{thm:multipartite}} derives complete closed-form Hodge SNFs for arbitrary complete multipartite complexes $K_{m_1,\dots,m_r}$ in dimensions $k = 0, 1$ and for all $r$-dimensional cross-polytopes $\diamondsuit_r = (S^0)^{*r}$ ($r \ge 3$) in dimensions $k = 0, 1, 2$, uncovering an exact $3$-adic periodicity $g_3 = \gcd(3, r) \in \{1, 3\}$ at $k = 2$ via a $4 \times 4$ lower-triangular similarity.
+  \item \textbf{Theorem~\ref{thm:simplex}} combines Theorem~\ref{thm:kunneth}(iii) with an explicit block similarity $V^{-1}(I + L_{d-1}^{\mathrm{up}}(\Delta_{n-2}))V$ and Alexander complement duality to give a self-contained, spectrum-free six-line matrix proof of the Duval--Klivans--Martin simplex-skeleton critical group theorem~\cite{DuvalKlivansMartin2013} together with its exact down-Laplacian dual $\SNF(L_d^{\mathrm{down}}(\Delta_{n-1}^{(d)}))$.
+\end{enumerate}
+
+\paragraph{Honest Verification Scope.}
+We distinguish three verification tiers transparently: (a) \emph{Analytical proofs} in Sections~\ref{sec:kunneth}--\ref{sec:simplex} prove all four matrix-level theorems over $\mathbb{Z}$ for all parameters; (b) \emph{Exact zero-float Python verification} (\texttt{src/python/verify\_f115\_simplicial\_hodge.py}, self-AST-audited with \texttt{ast\_floats=0} and \texttt{ast\_divs=0}) independently verifies $114$ exact integer assertions across five suites---including explicit matrix-multiplication checks of $P(I_m \otimes M + J_m \otimes I_r)Q$, $U L_{d-1}^{\mathrm{up}}(C(\Delta)) U^T$, $U^{-1} N_4(c) U$, and $V^{-1}(I + L_{d-1}^{\mathrm{up}}(\Delta_{n-2}))V$, plus every row of Table~\ref{tab:showcase}---serialized to \texttt{data/f115\_exact\_verification.json}; and (c) \emph{Auxiliary Lean~4.36.0 formalization} (\texttt{src/lean/SimplicialHodgeSNFCore.lean}, standalone Mathlib-free, compiled under \texttt{-DwarningAsError=true} with zero \texttt{Classical.choice}, zero \texttt{sorryAx}, and zero \texttt{Lean.ofReduceBool}) formally proves $20$ constructive scalar \texttt{Nat}-arithmetic, divisibility, and Pascal/Alexander binomial lemmas supporting Theorems~\ref{thm:kunneth}--\ref{thm:simplex}. The Lean file certifies only these $20$ auxiliary scalar lemmas; all matrix-level unimodular equivalences, congruences, and similarities are proved analytically and checked computationally in exact integer Python, not formalized in Lean.
+
+\section{Exact Join K\"unneth Splitting and Universal Cone Congruence}\label{sec:kunneth}
+
+Given two finite simplicial complexes $\Delta_1$ and $\Delta_2$ on disjoint ordered vertex sets (with all vertices of $\Delta_1$ preceding those of $\Delta_2$), their \emph{simplicial join} is $\Delta_1 * \Delta_2 = \{\sigma \cup \tau : \sigma \in \Delta_1,\, \tau \in \Delta_2\}$, where $\dim(\sigma \cup \tau) = \dim(\sigma) + \dim(\tau) + 1$. Ordering $(\Delta_1 * \Delta_2)_k$ by grouping pairs $(\sigma, \tau) \in (\Delta_1)_i \times (\Delta_2)_j$ with $i + j = k - 1$ gives the canonical integral isomorphism
+\[
+  \tilde{C}_k(\Delta_1 * \Delta_2) = \bigoplus_{i + j = k - 1} \tilde{C}_i(\Delta_1) \otimes_{\mathbb{Z}} \tilde{C}_j(\Delta_2)
+\]
+with boundary operator $\partial_k(\sigma \otimes \tau) = (\partial_i^{(1)} \sigma) \otimes \tau + (-1)^{i+1} \sigma \otimes (\partial_j^{(2)} \tau)$. Writing $C(\Delta) = \{v\} * \Delta$ for the cone over $\Delta$ (with $v$ preceding all vertices of $\Delta$) and $C^s(\Delta) = \Delta_{s-1} * \Delta$ for the $s$-fold cone ($s \ge 1$), we obtain:
+
+\begin{theorem}[Exact Integral Join K\"unneth Splitting and Universal Cone Congruence]\label{thm:kunneth}
+Let $\Delta, \Delta_1, \Delta_2$ be finite simplicial complexes.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=3pt]
+  \item \emph{Exact integral K\"unneth block decomposition:} For every $k \ge -1$, in the canonical join face basis,
+  \begin{equation}\label{eq:kunneth}
+    L_k^{\mathrm{aug}}(\Delta_1 * \Delta_2)
+    = \bigoplus_{i + j = k - 1} \Big( L_i^{\mathrm{aug}}(\Delta_1) \otimes I_{f_j(\Delta_2)}
+      \;+\; I_{f_i(\Delta_1)} \otimes L_j^{\mathrm{aug}}(\Delta_2) \Big).
+  \end{equation}
+  \item \emph{Iterated $s$-cone formula:} For every $s \ge 1$ and every $k \ge -1$,
+  \begin{equation}\label{eq:scone}
+    L_k^{\mathrm{aug}}\big(C^s(\Delta)\big)
+    = \bigoplus_{j=0}^s \Big( L_{k-j}^{\mathrm{aug}}(\Delta) + s I_{f_{k-j}(\Delta)} \Big)^{\oplus \binom{s}{j}},
+  \end{equation}
+  where summands with $k - j < -1$ or $f_{k-j}(\Delta) = 0$ are empty. In particular, for the full $(n-1)$-simplex $\Delta_{n-1} = C^n(\{\emptyset\})$, $L_k^{\mathrm{aug}}(\Delta_{n-1}) = n I_{\binom{n}{k+1}}$ for all $-1 \le k \le n - 1$.
+  \item \emph{Universal Cone Up-Laplacian $\GL(\mathbb{Z})$-Congruence:} For every $d \ge 1$, ordering $(C(\Delta))_{d-1} = \Delta_{d-1} \sqcup (\{v\} * \Delta_{d-2})$, the unimodular matrix
+  \[
+    U = \begin{pmatrix} I_{f_{d-1}(\Delta)} & \mathbf{0} \\ \partial_{d-1}^{\Delta} & I_{f_{d-2}(\Delta)} \end{pmatrix} \in \GL_{f_{d-1}(C(\Delta))}(\mathbb{Z})
+  \]
+  satisfies the exact integral congruence
+  \begin{equation}\label{eq:cone-up}
+    U\, L_{d-1}^{\mathrm{up}}\big(C(\Delta)\big)\, U^T
+    = \Big( I_{f_{d-1}(\Delta)} + L_{d-1}^{\mathrm{up}}(\Delta) \Big) \;\oplus\; \mathbf{0}_{f_{d-2}(\Delta)}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Write $\partial = \partial^{(1)} \otimes I + \varepsilon \otimes \partial^{(2)}$, where $\varepsilon(\sigma) = (-1)^{i+1}\sigma$ on $\tilde{C}_i(\Delta_1)$. Notice that $\varepsilon$ is symmetric ($\varepsilon^T = \varepsilon$, $\varepsilon^2 = I$) and anticommutes with both $\partial^{(1)}$ and $(\partial^{(1)})^T$: for $\sigma \in (\Delta_1)_i$, $\partial^{(1)}(\varepsilon \sigma) = (-1)^{i+1}\partial^{(1)}\sigma = -\varepsilon(\partial^{(1)}\sigma)$. Computing $\partial^T \partial + \partial \partial^T$ on $\tilde{C}_i(\Delta_1) \otimes \tilde{C}_j(\Delta_2)$:
+\begin{align*}
+  \partial^T \partial
+  &= \big((\partial^{(1)})^T \partial^{(1)}\big) \otimes I + I \otimes \big((\partial^{(2)})^T \partial^{(2)}\big)
+     + \big((\partial^{(1)})^T \varepsilon\big) \otimes \partial^{(2)} + \big(\varepsilon \partial^{(1)}\big) \otimes (\partial^{(2)})^T,\\
+  \partial \partial^T
+  &= \big(\partial^{(1)} (\partial^{(1)})^T\big) \otimes I + I \otimes \big(\partial^{(2)} (\partial^{(2)})^T\big)
+     + \big(\partial^{(1)} \varepsilon\big) \otimes (\partial^{(2)})^T + \big(\varepsilon (\partial^{(1)})^T\big) \otimes \partial^{(2)}.
+\end{align*}
+Because $(\partial^{(1)})^T \varepsilon + \varepsilon (\partial^{(1)})^T = 0$ and $\varepsilon \partial^{(1)} + \partial^{(1)} \varepsilon = 0$, every off-diagonal cross-term connecting distinct $(i, j)$ pairs cancels identically over $\mathbb{Z}$, leaving~\eqref{eq:kunneth} (cf.~\cite{DuvalReiner2002,HorakJost2013}).
+
+(ii) For a single vertex $\{v\}$, $f_{-1}(\{v\}) = f_0(\{v\}) = 1$ and $\partial_0 = (1)$, so $L_{-1}^{\mathrm{aug}}(\{v\}) = (1)$ and $L_0^{\mathrm{aug}}(\{v\}) = (1)$. Applying~\eqref{eq:kunneth} once gives $L_k^{\mathrm{aug}}(C(\Delta)) = (L_k^{\mathrm{aug}}(\Delta) + I) \oplus (L_{k-1}^{\mathrm{aug}}(\Delta) + I)$, and induction on $s \ge 1$ yields~\eqref{eq:scone}. Applying~\eqref{eq:scone} to the void complex $\{\emptyset\}$ ($f_{-1} = 1$, $L_{-1}^{\mathrm{aug}} = (0)$) gives $L_k^{\mathrm{aug}}(\Delta_{n-1}) = n I_{\binom{n}{k+1}}$.
+
+(iii) Order $(C(\Delta))_d = \Delta_d \sqcup (\{v\} * \Delta_{d-1})$ and $(C(\Delta))_{d-1} = \Delta_{d-1} \sqcup (\{v\} * \Delta_{d-2})$. Because $v$ precedes every vertex of $\Delta$, for any $\tau \in \Delta_{d-1}$ we have $\partial_d^{C(\Delta)}(v \cup \tau) = \tau - v \cup \partial_{d-1}^\Delta(\tau)$. Hence the boundary matrix $\partial_d^{C(\Delta)}$ takes the exact block form
+\[
+  \partial_d^{C(\Delta)} = \begin{pmatrix} \partial_d^\Delta & I_{f_{d-1}(\Delta)} \\ \mathbf{0} & -\partial_{d-1}^\Delta \end{pmatrix}.
+\]
+Multiplying on the left by $U = \begin{psmallmatrix} I & \mathbf{0} \\ \partial_{d-1}^\Delta & I \end{psmallmatrix}$ (which has $\det(U) = 1$) and using $\partial_{d-1}^\Delta \partial_d^\Delta = \mathbf{0}$ yields
+\[
+  U\, \partial_d^{C(\Delta)} = \begin{pmatrix} \partial_d^\Delta & I_{f_{d-1}(\Delta)} \\ \mathbf{0} & \mathbf{0} \end{pmatrix}.
+\]
+Therefore $U L_{d-1}^{\mathrm{up}}(C(\Delta)) U^T = (U \partial_d^{C(\Delta)})(U \partial_d^{C(\Delta)})^T = (\partial_d^\Delta (\partial_d^\Delta)^T + I_{f_{d-1}(\Delta)}) \oplus \mathbf{0}_{f_{d-2}(\Delta)}$, proving~\eqref{eq:cone-up}.
+\end{proof}
+
+\section{Universal $m$-Point Join and Suspension Factorization}\label{sec:mpoint}
+
+Let $\overline{K}_m$ denote the $0$-dimensional simplicial complex consisting of $m \ge 2$ isolated vertices (no edges); its augmented Laplacians are $L_{-1}^{\mathrm{aug}}(\overline{K}_m) = (m)$ and $L_0^{\mathrm{aug}}(\overline{K}_m) = J_m$ (the $m \times m$ all-ones matrix). At $m = 2$, $\overline{K}_2 = S^0$ and $\overline{K}_2 * \Delta = \Sigma \Delta$ is the topological suspension of $\Delta$.
+
+\begin{theorem}[Universal $m$-Point Join and Suspension Factorization]\label{thm:mpoint}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=3pt]
+  \item \emph{Universal matrix factorization over $\mathbb{Z}$:} For every integer $m \ge 2$ and every integer matrix $M \in \mathbb{Z}^{r \times r}$ (arbitrary, not necessarily symmetric), there exist explicit block-unimodular matrices $P, Q \in \GL_{mr}(\mathbb{Z})$ such that
+  \begin{equation}\label{eq:mpoint-mat}
+    P \big(I_m \otimes M + J_m \otimes I_r\big) Q
+    = I_r \;\oplus\; M^{\oplus(m-2)} \;\oplus\; M(M + m I_r).
+  \end{equation}
+  \item \emph{Exact $m$-point join Hodge recurrence:} For every finite simplicial complex $\Delta$, every $m \ge 2$, and every dimension $k \ge 0$,
+  \begin{equation}\label{eq:mpoint-hodge}
+  \begin{aligned}
+    L_k^{\mathrm{aug}}(\overline{K}_m * \Delta)
+    \sim_{\mathbb{Z}}\;& I_{f_{k-1}(\Delta)}
+    \;\oplus\; \big(L_k^{\mathrm{aug}}(\Delta) + m I_{f_k(\Delta)}\big) \\
+    &\oplus\; \big(L_{k-1}^{\mathrm{aug}}(\Delta)\big)^{\oplus(m-2)}
+    \;\oplus\; L_{k-1}^{\mathrm{aug}}(\Delta)\big(L_{k-1}^{\mathrm{aug}}(\Delta) + m I_{f_{k-1}(\Delta)}\big).
+  \end{aligned}
+  \end{equation}
+  In particular, for the topological suspension $\Sigma \Delta = S^0 * \Delta$ ($m = 2$),
+  \[
+    L_k^{\mathrm{aug}}(\Sigma \Delta)
+    \sim_{\mathbb{Z}} I_{f_{k-1}(\Delta)}
+    \;\oplus\; \big(L_k^{\mathrm{aug}}(\Delta) + 2 I_{f_k(\Delta)}\big)
+    \;\oplus\; L_{k-1}^{\mathrm{aug}}(\Delta)\big(L_{k-1}^{\mathrm{aug}}(\Delta) + 2 I_{f_{k-1}(\Delta)}\big).
+  \]
+  \item \emph{Exact harmonic nullity transfer:} For every finite complex $\Delta$, every $m \ge 2$, and every $k \ge 0$,
+  \begin{equation}\label{eq:nullity-shift}
+    \nullity\!\big(L_k^{\mathrm{aug}}(\overline{K}_m * \Delta)\big)
+    = (m - 1)\,\nullity\!\big(L_{k-1}^{\mathrm{aug}}(\Delta)\big).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) View $A = I_m \otimes M + J_m \otimes I_r$ as an $m \times m$ array of $r \times r$ blocks, with $M + I_r$ on the block diagonal and $I_r$ in every off-diagonal block. Apply six elementary block operations over $\mathbb{Z}$ (each corresponding to left or right multiplication by a block-elementary matrix of determinant $\pm 1$):
+\begin{enumerate}[leftmargin=1.8em,itemsep=1pt]
+  \item Subtract block-row $m$ from block-rows $1, \dots, m-1$. Block-row $i$ ($1 \le i \le m-1$) becomes $(0, \dots, M, \dots, 0 \mid -M)$, while block-row $m$ remains $(I_r, \dots, I_r \mid M + I_r)$.
+  \item Add block-columns $1, \dots, m-1$ to block-column $m$. Block-column $m$ becomes $\mathbf{0}$ in block-rows $1, \dots, m-1$, and $M + m I_r$ in block-row $m$.
+  \item For each $i \in \{2, \dots, m-1\}$, subtract block-column~$1$ from block-column~$i$ (clearing $(m, i)$ to $\mathbf{0}$ and placing $-M$ at $(1, i)$ while leaving $(i, i) = M$ unchanged), and then add block-row~$i$ to block-row~$1$ (restoring $(1, i) = \mathbf{0}$ without modifying block-row~$m$). Now block-rows and block-columns $2, \dots, m-1$ are completely decoupled as $M^{\oplus(m-2)}$, leaving on blocks $\{1, m\}$ the $2r \times 2r$ matrix $\begin{psmallmatrix} M & \mathbf{0} \\ I_r & M + m I_r \end{psmallmatrix}$.
+  \item Subtract $M \times (\text{block-row } m)$ from block-row $1$: the $\{1, m\}$ block becomes $\begin{psmallmatrix} \mathbf{0} & -M(M + m I_r) \\ I_r & M + m I_r \end{psmallmatrix}$.
+  \item Subtract $(\text{block-column } 1) \times (M + m I_r)$ from block-column $m$: the $\{1, m\}$ block becomes $\begin{psmallmatrix} \mathbf{0} & -M(M + m I_r) \\ I_r & \mathbf{0} \end{psmallmatrix}$.
+  \item Negate block-row $1$ and permute block-rows $(m, 2, \dots, m-1, 1)$ and block-columns $(1, 2, \dots, m-1, m)$ to obtain $I_r \oplus M^{\oplus(m-2)} \oplus M(M + m I_r)$.
+\end{enumerate}
+
+(ii) By Theorem~\ref{thm:kunneth}(i), since $L_{-1}^{\mathrm{aug}}(\overline{K}_m) = (m)$ and $L_0^{\mathrm{aug}}(\overline{K}_m) = J_m$, we have the exact direct sum
+\[
+  L_k^{\mathrm{aug}}(\overline{K}_m * \Delta)
+  = \big(L_k^{\mathrm{aug}}(\Delta) + m I_{f_k(\Delta)}\big)
+    \;\oplus\; \big(I_m \otimes L_{k-1}^{\mathrm{aug}}(\Delta) + J_m \otimes I_{f_{k-1}(\Delta)}\big).
+\]
+Applying~\eqref{eq:mpoint-mat} to the second summand with $M = L_{k-1}^{\mathrm{aug}}(\Delta)$ yields~\eqref{eq:mpoint-hodge}.
+
+(iii) Since every combinatorial Hodge Laplacian $L_j^{\mathrm{aug}}(\Delta)$ is symmetric positive semidefinite and $m \ge 2$, both $L_k^{\mathrm{aug}}(\Delta) + m I$ and $L_{k-1}^{\mathrm{aug}}(\Delta) + m I$ are strictly positive definite (hence nonsingular over $\mathbb{Q}$). Consequently, $\nullity(L_k^{\mathrm{aug}}(\Delta) + m I) = 0$ and $\nullity(M(M + mI)) = \nullity(M)$ for $M = L_{k-1}^{\mathrm{aug}}(\Delta)$. Reading the total nullity off~\eqref{eq:mpoint-hodge} gives $0 + 0 + (m-2)\nullity(M) + \nullity(M) = (m-1)\nullity(M)$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_mpoint_suspension_and_cones.pdf}
+  \caption{(a) Block-dimension decomposition and exact harmonic nullity transfer $\nullity(L_k^{\mathrm{aug}}(\overline{K}_m * C_5)) = (m-1)\nullity(L_{k-1}^{\mathrm{aug}}(C_5))$ (Theorem~\ref{thm:mpoint}). (b) Rank/nullity split realized by the explicit $\GL(\mathbb{Z})$-congruence $U L_{d-1}^{\mathrm{up}}(C(\Delta)) U^T = (I + L_{d-1}^{\mathrm{up}}(\Delta)) \oplus \mathbf{0}_{f_{d-2}(\Delta)}$ (Theorem~\ref{thm:kunneth}(iii)) across $C(C_5), C(T_4), C(S^2)$.}
+  \label{fig:fig1}
+\end{figure}
+
+\section{Complete Multipartite Complexes and $r$-Dimensional Cross-Polytopes}\label{sec:multipartite}
+
+For integers $r \ge 2$ and $m_1, \dots, m_r \ge 2$, the \emph{complete multipartite simplicial complex} is the $r$-fold join $K_{m_1,\dots,m_r} = \overline{K}_{m_1} * \cdots * \overline{K}_{m_r}$ (whose $1$-skeleton is the complete multipartite graph). When $m_1 = \cdots = m_r = 2$, $\diamondsuit_r = (S^0)^{*r}$ is the boundary complex of the $r$-dimensional cross-polytope (a triangulated $(r-1)$-sphere: the $4$-cycle for $r=2$, the octahedron for $r=3$, the $16$-cell for $r=4$). Recall the elementary identity for any integers $a, b$ and $m \ge 2$:
+\begin{equation}\label{eq:aI-bJ}
+  a I_m + b J_m \sim_{\mathbb{Z}}
+  \begin{cases}
+    \diag\big(|b|,\; 0^{m-1}\big) & \text{if } a = 0,\\
+    \diag\!\left(g,\; |a|^{m-2},\; \dfrac{|a(a + mb)|}{g}\right) & \text{if } a \ne 0,\ g = \gcd(a, b).
+  \end{cases}
+\end{equation}
+
+\begin{theorem}[Complete Multipartite Complexes and $r$-Dimensional Cross-Polytopes]\label{thm:multipartite}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=3pt]
+  \item \emph{Complete multipartite complexes $K_{m_1,\dots,m_r}$ ($r \ge 2$, $m_i \ge 2$, $N = \sum_{i=1}^r m_i$):}
+  In dimension $k = 0$,
+  \begin{equation}\label{eq:multi-k0}
+    L_0^{\mathrm{aug}}(K_{m_1,\dots,m_r})
+    \sim_{\mathbb{Z}} \bigoplus_{i=1}^r \diag\!\Big(1,\; (N - m_i)^{m_i - 2},\; N(N - m_i)\Big).
+  \end{equation}
+  In particular, for balanced $K_{m^r}$ ($m_i = m$), $\SNF(L_0^{\mathrm{aug}}(K_{m^r})) = \diag(1^r,\; ((r-1)m)^{r(m-2)},\; (r(r-1)m^2)^r)$.
+  In dimension $k = 1$, writing $c_{ij} = N - m_i - m_j$ for each $1 \le i < j \le r$,
+  \begin{equation}\label{eq:multi-k1}
+    L_1^{\mathrm{aug}}(K_{m_1,\dots,m_r})
+    \sim_{\mathbb{Z}} \bigoplus_{1 \le i < j \le r} \Big( I_{m_i} \;\oplus\; (c_{ij} I_{m_i} + J_{m_i})^{\oplus(m_j - 2)}
+      \;\oplus\; \big(c_{ij}(c_{ij} + m_j) I_{m_i} + (2c_{ij} + m_i + m_j) J_{m_i}\big) \Big),
+  \end{equation}
+  where every summand diagonalizes over $\mathbb{Z}$ via~\eqref{eq:aI-bJ}. In particular, for balanced $K_{m^r}$ with $r \ge 3$ ($c = (r-2)m > 0$), each of the $\binom{r}{2}$ blocks is unimodularly equivalent over $\mathbb{Z}$ to the diagonal matrix
+  \[
+    \diag\!\left(1^{2m-2},\; c^{(m-2)^2},\; g,\; \big(c(c+m)\big)^{2m-4},\; \frac{c(c+m) \cdot r(r-1)m^2}{g}\right),
+  \]
+  where $g = \gcd(c(c+m),\, 2(c+m)) = (r-1)m \gcd((r-2)m, 2)$.
+  \item \emph{$r$-Dimensional Cross-Polytopes $\diamondsuit_r = (S^0)^{*r}$ ($r \ge 3$):}
+  Setting $c_k = 2(r - 1 - k)$ and $g_3 = \gcd(3, r) \in \{1, 3\}$, the exact integral Hodge SNFs in dimensions $k = 0, 1, 2$ are:
+  \begin{align}
+    \SNF\!\big(L_0^{\mathrm{aug}}(\diamondsuit_r)\big)
+      &= \diag\!\Big(1^r,\; \big(4r(r-1)\big)^r\Big), \label{eq:cp-k0}\\
+    \SNF\!\big(L_1^{\mathrm{aug}}(\diamondsuit_r)\big)
+      &= \diag\!\Big(1^{2\binom{r}{2}},\; \big(2(c_1 + 2)\big)^{\binom{r}{2}},\; \Big(\frac{c_1(c_1+2)(c_1+4)}{2}\Big)^{\binom{r}{2}}\Big), \label{eq:cp-k1}\\
+    \SNF\!\big(L_2^{\mathrm{aug}}(\diamondsuit_r)\big)
+      &= \diag\!\left(1^{4\binom{r}{3}},\; 2^{\binom{r}{3}},\; \big((c_2+2)(c_2+4)\big)^{\binom{r}{3}},\; \big(g_3(c_2+2)(c_2+4)\big)^{\binom{r}{3}},\right. \nonumber\\
+      &\qquad\qquad \left.\left(\frac{c_2(c_2+2)(c_2+4)(c_2+6)}{2 g_3}\right)^{\binom{r}{3}}\right). \label{eq:cp-k2}
+  \end{align}
+  (At $r = 3$, $c_2 = 0$, $g_3 = 3$, and the final entry of~\eqref{eq:cp-k2} is $0$, matching $\tilde{\beta}_2(\diamondsuit_3) = 1$.)
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Iterating Theorem~\ref{thm:kunneth}(i) across $K_{m_1,\dots,m_r} = \overline{K}_{m_1} * \cdots * \overline{K}_{m_r}$ decomposes $L_k^{\mathrm{aug}}(K_{m_1,\dots,m_r})$ into $\binom{r}{k+1}$ orthogonal blocks indexed by subsets $S \subseteq \{1,\dots,r\}$ of size $k + 1$:
+\begin{equation}\label{eq:multi-blocks}
+  L_k^{\mathrm{aug}}(K_{m_1,\dots,m_r})
+  = \bigoplus_{\substack{S \subseteq \{1,\dots,r\} \\ |S| = k + 1}}
+    \left( c_S I_{\prod_{i \in S} m_i} + \sum_{i \in S} I \otimes \cdots \otimes J_{m_i} \otimes \cdots \otimes I \right),
+  \qquad c_S \coloneqq \sum_{j \notin S} m_j.
+\end{equation}
+
+(i) For $k = 0$, each singleton $S = \{i\}$ gives $(N - m_i) I_{m_i} + J_{m_i}$, which reduces via~\eqref{eq:aI-bJ} (with $b = 1$, so $g = 1$) to $\diag(1, (N - m_i)^{m_i - 2}, N(N - m_i))$, proving~\eqref{eq:multi-k0}. For $k = 1$, each pair $S = \{i, j\}$ ($i < j$) has block $I_{m_j} \otimes M_i + J_{m_j} \otimes I_{m_i}$ where $M_i = c_{ij} I_{m_i} + J_{m_i}$. Applying Theorem~\ref{thm:mpoint}(i) with $m = m_j$ and $M = M_i$ gives $I_{m_i} \oplus M_i^{\oplus(m_j - 2)} \oplus M_i(M_i + m_j I_{m_i})$. Since $J_{m_i}^2 = m_i J_{m_i}$, expanding $M_i(M_i + m_j I_{m_i}) = (c_{ij} I_{m_i} + J_{m_i})((c_{ij} + m_j)I_{m_i} + J_{m_i})$ yields $c_{ij}(c_{ij} + m_j)I_{m_i} + (2c_{ij} + m_i + m_j)J_{m_i}$, proving~\eqref{eq:multi-k1}. In the balanced case $m_i = m$ with $r \ge 3$, $a + mb = c(c+m) + 2m(c+m) = (c+2m)(c+m) = r(r-1)m^2$ (\texttt{multipartite\_k1\_top\_factor}).
+
+(ii) Specializing~\eqref{eq:multi-blocks} to $m_1 = \cdots = m_r = 2$, every subset $S$ of size $k + 1$ has the identical block $M_k(c_k) = c_k I_{2^{k+1}} + J_2^{\oplus_{\mathrm{Kron}}(k+1)}$ where $c_k = 2(r - 1 - k)$ is even.
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{$k = 0$:} $M_0(c_0) = c_0 I_2 + J_2 \sim_{\mathbb{Z}} \diag(1, c_0(c_0 + 2)) = \diag(1, 4r(r-1))$ (\texttt{cross\_k0\_factor}), giving~\eqref{eq:cp-k0}.
+  \item \emph{$k = 1$:} From~\eqref{eq:multi-k1} with $m_i = m_j = 2$, $M_1(c_1) \sim_{\mathbb{Z}} I_2 \oplus (c_1(c_1+2)I_2 + 2(c_1+2)J_2)$. Because $c_1 = 2(r-2)$ is even, $\gcd(c_1(c_1+2), 2(c_1+2)) = 2(c_1+2)$, and by~\eqref{eq:aI-bJ}, $\SNF(M_1(c_1)) = \diag(1, 1, 2(c_1+2), c_1(c_1+2)(c_1+4)/2)$ (note $2(c_1+2) \mid c_1(c_1+2)(c_1+4)/2$ since $4 \mid c_1(c_1+4)$), giving~\eqref{eq:cp-k1}.
+  \item \emph{$k = 2$:} Set $c = c_2 = 2(r - 3) \ge 0$. Applying Theorem~\ref{thm:mpoint}(i) ($m = 2$) to $M_2(c) = I_2 \otimes M_1(c) + J_2 \otimes I_4$ gives $M_2(c) \sim_{\mathbb{Z}} I_4 \oplus N_4(c)$, where $N_4(c) = M_1(c)(M_1(c) + 2 I_4)$. Let $U_2 = \begin{psmallmatrix} 1 & -1 \\ 0 & 1 \end{psmallmatrix} \in \GL_2(\mathbb{Z})$, so $U_2^{-1} J_2 U_2 = \begin{psmallmatrix} 2 & 0 \\ 1 & 0 \end{psmallmatrix}$ and $U_4 = U_2 \otimes U_2 \in \GL_4(\mathbb{Z})$ transforms $M_1(c) = c I_4 + J_2 \otimes I_2 + I_2 \otimes J_2$ into the lower-triangular matrix
+  \[
+    U_4^{-1} M_1(c) U_4 = \begin{pmatrix} c+4 & 0 & 0 & 0 \\ 1 & c+2 & 0 & 0 \\ 1 & 0 & c+2 & 0 \\ 0 & 1 & 1 & c \end{pmatrix}.
+  \]
+  Multiplying $U_4^{-1} M_1(c) U_4$ by $U_4^{-1} M_1(c) U_4 + 2 I_4$ yields the exact lower-triangular matrix
+  \[
+    U_4^{-1} N_4(c) U_4 = \begin{pmatrix} (c+4)(c+6) & 0 & 0 & 0 \\ 2(c+4) & (c+2)(c+4) & 0 & 0 \\ 2(c+4) & 0 & (c+2)(c+4) & 0 \\ 2 & 2(c+2) & 2(c+2) & c(c+2) \end{pmatrix}.
+  \]
+  Subtract row~$2$ from row~$3$ (producing $(0, -(c+2)(c+4), (c+2)(c+4), 0)$) and add column~$3$ to column~$2$ (making row~$3$ equal to $(0, 0, (c+2)(c+4), 0)$ and row~$4$ equal to $(2, 4(c+2), 2(c+2), c(c+2))$). Because $c$ is even, $c(c+2)/2 \in \mathbb{Z}$ and every entry in column~$1$ and row~$4$ is even; pivoting on $(4, 1) = 2$ clears row~$4$ and column~$1$, splitting off $2$ and leaving on rows $\{1, 2, 3\}$ and columns $\{2, 3, 4\}$ the $3 \times 3$ matrix
+  \[
+    (c+2)(c+4) \begin{pmatrix} -2(c+6) & -(c+6) & -\frac{c(c+6)}{2} \\ -3 & -2 & -c \\ 0 & 1 & 0 \end{pmatrix}.
+  \]
+  Pivoting on entry $(3, 2) = 1$ splits off $(c+2)(c+4)$ and leaves $(c+2)(c+4)$ times $\begin{psmallmatrix} -2(c+6) & -c(c+6)/2 \\ -3 & -c \end{psmallmatrix}$. This $2 \times 2$ integer matrix has determinant $2c(c+6) - \frac{3}{2}c(c+6) = \frac{1}{2}c(c+6)$ and entry gcd $\gcd(2(c+6), c(c+6)/2, 3, c) = \gcd(3, c) = \gcd(3, 2(r-3)) = \gcd(3, r) = g_3 \in \{1, 3\}$ (\texttt{cross\_k2\_g3\_mod3}). Hence its SNF is $\diag(g_3, c(c+6)/(2g_3))$ (including $c = 0$, where $g_3 = 3$ and $c(c+6)/(2g_3) = 0$). Since $2 \mid (c+2)(c+4)$ and $g_3 \mid c(c+6)/(2g_3)$ whenever $3 \mid c$ (because $c = 6t$ gives $c(c+6)/6 = 6t(t+1)$ divisible by $3$), the divisibility chain $1 \mid 2 \mid (c+2)(c+4) \mid g_3(c+2)(c+4) \mid \frac{c(c+2)(c+4)(c+6)}{2 g_3}$ holds for every $r \ge 3$. Taking $\binom{r}{3}$ identical copies establishes~\eqref{eq:cp-k2}. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_multipartite_and_cross_polytopes.pdf}
+  \caption{(a) Growth of exact $k=0, 1, 2$ invariant factors of $L_k^{\mathrm{aug}}(\diamondsuit_r)$ across $3 \le r \le 10$ (Theorem~\ref{thm:multipartite}(ii)), highlighting the exact $3 \mid r$ periodicity ($g_3 = 3$, gold markers at $r = 3, 6, 9$). (b) Normalized nonzero Hodge SNF profiles of $K_{3,3,3}$, $K_{2,3,4}$, and $\diamondsuit_3$ from Suite~5.}
+  \label{fig:fig2}
+\end{figure}
+
+\section{Elementary Matrix Proof of Simplex-Skeleton Duality}\label{sec:simplex}
+
+Let $\Delta_{n-1}^{(d)}$ denote the $d$-skeleton of the $(n-1)$-simplex on $\{0, 1, \dots, n-1\}$ ($n \ge 3$, $1 \le d \le n - 2$). Duval, Klivans, and Martin~\cite{DuvalKlivansMartin2013} proved via shifted-complex homology and spectral/combinatorial methods that its $(d-1)$-dimensional critical group is $K_{d-1}(\Delta_{n-1}^{(d)}) \cong (\mathbb{Z}/n\mathbb{Z})^{\binom{n-2}{d}}$. Theorem~\ref{thm:kunneth}(iii) yields an immediate six-line, spectrum-free matrix proof of both $\SNF(L_{d-1}^{\mathrm{up}}(\Delta_{n-1}^{(d)}))$ and its exact down-Laplacian dual $\SNF(L_d^{\mathrm{down}}(\Delta_{n-1}^{(d)}))$.
+
+\begin{theorem}[Simplex-Skeleton Critical Group and Up/Down Hodge Duality]\label{thm:simplex}
+For every integer $n \ge 3$ and every $1 \le d \le n - 2$,
+\begin{align}
+  \SNF\!\Big(L_{d-1}^{\mathrm{up}}\big(\Delta_{n-1}^{(d)}\big)\Big)
+    &= \diag\!\left(1^{\binom{n-2}{d-1}},\; n^{\binom{n-2}{d}},\; 0^{\binom{n-1}{d-1}}\right), \label{eq:simp-up}\\
+  \SNF\!\Big(L_d^{\mathrm{down}}\big(\Delta_{n-1}^{(d)}\big)\Big)
+    &= \diag\!\left(1^{\binom{n-2}{d}},\; n^{\binom{n-2}{d-1}},\; 0^{\binom{n-1}{d+1}}\right). \label{eq:simp-dn}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+Identify $\Delta_{n-1}$ on $\{0, \dots, n-1\}$ as the cone $C(\Delta_{n-2})$ with cone vertex $0$ over $\Delta_{n-2}$ on $\{1, \dots, n-1\}$, and in turn $\Delta_{n-2} = C(\Delta_{n-3})$ with cone vertex $1$ over $\Delta_{n-3}$ on $\{2, \dots, n-1\}$. Notice that $L_{d-1}^{\mathrm{up}}(\Delta_{n-1}^{(d)}) = L_{d-1}^{\mathrm{up}}(\Delta_{n-1})$ depends only on $\partial_d$. By Theorem~\ref{thm:kunneth}(iii) applied to $C(\Delta_{n-2})$,
+\[
+  L_{d-1}^{\mathrm{up}}(\Delta_{n-1}^{(d)})
+  \;\cong_{\GL_{\binom{n}{d}}(\mathbb{Z})}\;
+  \Big(I_{\binom{n-1}{d}} + L_{d-1}^{\mathrm{up}}(\Delta_{n-2})\Big) \;\oplus\; \mathbf{0}_{\binom{n-1}{d-1}}.
+\]
+By Theorem~\ref{thm:kunneth}(ii), $L_{d-1}^{\mathrm{aug}}(\Delta_{n-2}) = (n-1)I_{\binom{n-1}{d}}$, so setting $\partial' = \partial_{d-1}^{\Delta_{n-2}}$ gives
+\[
+  M \coloneqq I_{\binom{n-1}{d}} + L_{d-1}^{\mathrm{up}}(\Delta_{n-2})
+  = n I_{\binom{n-1}{d}} - (\partial')^T \partial'.
+\]
+Order the $(d-1)$-faces of $\Delta_{n-2}$ as $(\Delta_{n-3})_{d-1}$ (size $\binom{n-2}{d}$) followed by $\{1\} * (\Delta_{n-3})_{d-2}$ (size $\binom{n-2}{d-1}$), and order the $(d-2)$-faces of $\Delta_{n-2}$ as $(\Delta_{n-3})_{d-2}$ followed by $\{1\} * (\Delta_{n-3})_{d-3}$. Writing $\partial_{d-1}'' = \partial_{d-1}^{\Delta_{n-3}}$ and $\partial_{d-2}'' = \partial_{d-2}^{\Delta_{n-3}}$, the cone boundary block structure gives
+\[
+  \partial' = \begin{pmatrix} \partial_{d-1}'' & I_{\binom{n-2}{d-1}} \\ \mathbf{0} & -\partial_{d-2}'' \end{pmatrix}.
+\]
+Define the unimodular matrix $V = \begin{psmallmatrix} I_{\binom{n-2}{d}} & \mathbf{0} \\ -\partial_{d-1}'' & I_{\binom{n-2}{d-1}} \end{psmallmatrix} \in \GL_{\binom{n-1}{d}}(\mathbb{Z})$, with $V^{-1} = \begin{psmallmatrix} I & \mathbf{0} \\ \partial_{d-1}'' & I \end{psmallmatrix}$. Using $\partial_{d-2}'' \partial_{d-1}'' = \mathbf{0}$, we compute
+\[
+  \partial' V = \begin{pmatrix} \mathbf{0} & I_{\binom{n-2}{d-1}} \\ \mathbf{0} & -\partial_{d-2}'' \end{pmatrix}, \qquad
+  (\partial')^T (\partial' V) = \begin{pmatrix} \mathbf{0} & (\partial_{d-1}'')^T \\ \mathbf{0} & I_{\binom{n-2}{d-1}} + (\partial_{d-2}'')^T \partial_{d-2}'' \end{pmatrix}.
+\]
+Multiplying on the left by $V^{-1}$ gives
+\[
+  V^{-1} (\partial')^T \partial' V
+  = \begin{pmatrix} \mathbf{0} & (\partial_{d-1}'')^T \\ \mathbf{0} & I_{\binom{n-2}{d-1}} + \partial_{d-1}''(\partial_{d-1}'')^T + (\partial_{d-2}'')^T \partial_{d-2}'' \end{pmatrix}.
+\]
+By Theorem~\ref{thm:kunneth}(ii) on $\Delta_{n-3}$, the $(2,2)$-block is $I + L_{d-2}^{\mathrm{aug}}(\Delta_{n-3}) = I + (n-2)I = (n-1)I_{\binom{n-2}{d-1}}$. Subtracting from $n I_{\binom{n-1}{d}}$ yields the exact unimodular similarity
+\begin{equation}\label{eq:simp-sim}
+  V^{-1} M V = \begin{pmatrix} n I_{\binom{n-2}{d}} & -(\partial_{d-1}'')^T \\ \mathbf{0} & I_{\binom{n-2}{d-1}} \end{pmatrix}
+  \;\sim_{\mathbb{Z}}\; I_{\binom{n-2}{d-1}} \;\oplus\; n I_{\binom{n-2}{d}},
+\end{equation}
+where the final equivalence simply adds $(\partial_{d-1}'')^T$ times the second block-row to the first. Adjoining $\mathbf{0}_{\binom{n-1}{d-1}}$ proves~\eqref{eq:simp-up}.
+
+For~\eqref{eq:simp-dn}, define the signed Alexander complement bijection $\Phi_k : (\Delta_{n-1})_k \to (\Delta_{n-1})_{n-2-k}$ sending $\sigma \mapsto \bar{\sigma} = \{0,\dots,n-1\} \setminus \sigma$ with sign $\varepsilon(\sigma) = (-1)^{\sum_{v \in \sigma} v}$. For any $\tau \subset \sigma$ with $\sigma \setminus \tau = \{x\}$, if $x$ has position $p$ in $\sigma$ and position $q$ in $\bar{\tau} = \bar{\sigma} \cup \{x\}$, then $p + q = x$ (the number of vertices $< x$ in $\sigma$ plus those in $\bar{\sigma}$ equals $x$), so $(-1)^p \varepsilon(\sigma) = (-1)^q \varepsilon(\tau)$. Hence the signed permutation matrices $S_d, S_{d-1}$ satisfy $S_{d-1} \partial_d S_d^T = \partial_{n-1-d}^T$, and therefore
+\[
+  S_d\, L_d^{\mathrm{down}}(\Delta_{n-1}^{(d)})\, S_d^T
+  = S_d (\partial_d^T \partial_d) S_d^T
+  = \partial_{n-1-d} \partial_{n-1-d}^T
+  = L_{n-2-d}^{\mathrm{up}}(\Delta_{n-1}^{(n-1-d)}).
+\]
+Replacing $d$ by $n - 1 - d$ in~\eqref{eq:simp-up} and applying binomial symmetry $\binom{n-2}{n-2-d} = \binom{n-2}{d}$, $\binom{n-2}{n-1-d} = \binom{n-2}{d-1}$, and $\binom{n-1}{n-2-d} = \binom{n-1}{d+1}$ (\texttt{simplex\_alexander\_duality}) yields~\eqref{eq:simp-dn}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_simplex_skeleton_duality.pdf}
+  \caption{(a) Exact multiplicity swap between $L_{d-1}^{\mathrm{up}}(\Delta_5^{(d)})$ and $L_d^{\mathrm{down}}(\Delta_5^{(d)})$ across $d \in \{1, 2, 3, 4\}$ (Theorem~\ref{thm:simplex}). (b) Critical group exponents $\binom{n-2}{d}$ in $K_{d-1}(\Delta_{n-1}^{(d)}) \cong (\mathbb{Z}/n\mathbb{Z})^{\binom{n-2}{d}}$ certified across $n \in \{4, 5, 6, 7\}$ by explicit matrix verification of~\eqref{eq:simp-sim}.}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Exact Computational Verification and Showcase}\label{sec:verify}
+
+The script \texttt{src/python/verify\_f115\_simplicial\_hodge.py} executes $114$ exact zero-float, zero-true-division assertions (\texttt{ast\_floats=0, ast\_divs=0}) serialized to \texttt{data/f115\_exact\_verification.json}:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item \textbf{Suite~1 ($41$ checks, Theorem~\ref{thm:kunneth}):} Exact join K\"unneth SNF equality across four multi-dimensional joins ($C_4 * P_4$, $P_4 * T_4$, $C_5 * K_2$, $T_4 * \overline{K}_2$), iterated cones $C^1, C^2$ of $C_5$ and $T_4$, and explicit matrix-multiplication verification of the cone up-Laplacian congruence $U L_{d-1}^{\mathrm{up}}(C(\Delta)) U^T = (I + L_{d-1}^{\mathrm{up}}(\Delta)) \oplus \mathbf{0}$ across $C(C_5)$, $C(T_4)$, and $C(S^2)$ ($\det(U) = 1$).
+  \item \textbf{Suite~2 ($39$ checks, Theorem~\ref{thm:mpoint}):} Explicit construction and matrix verification of $P, Q \in \GL_{mr}(\mathbb{Z})$ ($\det = \pm 1$) satisfying~\eqref{eq:mpoint-mat} for $m \in \{2, 3, 4\}$ on both non-symmetric and singular integer matrices $M$, plus all $30$ simplicial $m$-point joins $\overline{K}_m * C_5$, $\overline{K}_m * P_4$, and $\overline{K}_m * T_4$ across all dimensions $k \ge 0$, verifying~\eqref{eq:mpoint-hodge} and~\eqref{eq:nullity-shift}.
+  \item \textbf{Suite~3 ($13$ checks, Theorem~\ref{thm:multipartite}):} Complete multipartite complexes $K_{2,3,4}, K_{3,3,3}, K_{2,2,5}, K_{2,3,3}, K_{2,2,2,2}$ in dimensions $k = 0, 1$, plus all eight cross-polytope orders $3 \le r \le 10$ in dimensions $k = 0, 1, 2$ including explicit verification of the lower-triangular similarity $U_4^{-1} N_4(c_2) U_4$.
+  \item \textbf{Suite~4 ($11$ checks, Theorem~\ref{thm:simplex}):} All simplex skeleta $\Delta_{n-1}^{(d)}$ for $n \in \{4, 5, 6\}$ ($1 \le d \le n-2$) and $n = 7$ ($d \in \{1, 2\}$, up to order $35$), verifying~\eqref{eq:simp-up}--\eqref{eq:simp-dn} and explicit matrix equality~\eqref{eq:simp-sim} with $\det(V) = 1$.
+  \item \textbf{Suite~5 ($10$ showcase assertions):} Direct verification of every row of Table~\ref{tab:showcase}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms of combinatorial Hodge, up-, and down-Laplacians for ten representative simplicial complexes certified in Suite~5 of \texttt{data/f115\_exact\_verification.json} (exponents denote multiplicities).}
+\label{tab:showcase}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccl@{}}
+\toprule
+Complex \& Operator & Order & Theorem & Exact $\SNF$ over $\mathbb{Z}$ \\
+\midrule
+Octahedron $\diamondsuit_3$, $L_1^{\mathrm{aug}}$ & $12$ & Thm.~\ref{thm:multipartite}(ii) & $(1^6,\; 8^3,\; 24^3)$ \\
+Octahedron $\diamondsuit_3$, $L_2^{\mathrm{aug}}$ & $8$ & Thm.~\ref{thm:multipartite}(ii) & $(1^4,\; 2,\; 8,\; 24,\; 0)$ \\
+$16$-cell $\diamondsuit_4$, $L_1^{\mathrm{aug}}$ & $24$ & Thm.~\ref{thm:multipartite}(ii) & $(1^{12},\; 12^6,\; 96^6)$ \\
+$16$-cell $\diamondsuit_4$, $L_2^{\mathrm{aug}}$ & $32$ & Thm.~\ref{thm:multipartite}(ii) & $(1^{16},\; 2^4,\; 24^8,\; 192^4)$ \\
+$K_{3,3,3}$, $L_0^{\mathrm{aug}}$ & $9$ & Thm.~\ref{thm:multipartite}(i) & $(1^3,\; 6^3,\; 54^3)$ \\
+$K_{3,3,3}$, $L_1^{\mathrm{aug}}$ & $27$ & Thm.~\ref{thm:multipartite}(i) & $(1^{12},\; 3^3,\; 6^3,\; 18^6,\; 162^3)$ \\
+$K_{2,3,4}$, $L_0^{\mathrm{aug}}$ & $9$ & Thm.~\ref{thm:multipartite}(i) & $(1^5,\; 3,\; 45,\; 90,\; 1890)$ \\
+Suspension $\Sigma(C_5)$, $L_2^{\mathrm{aug}}$ & $10$ & Thm.~\ref{thm:mpoint}(ii) & $(1^7,\; 19,\; 95,\; 0)$ \\
+Simplex skeleton $\Delta_5^{(2)}$, $L_1^{\mathrm{up}}$ & $15$ & Thm.~\ref{thm:simplex} & $(1^4,\; 6^6,\; 0^5)$ \\
+Simplex skeleton $\Delta_5^{(2)}$, $L_2^{\mathrm{down}}$ & $20$ & Thm.~\ref{thm:simplex} & $(1^6,\; 6^4,\; 0^{10})$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Open Problems and Disclosures}
+
+Three natural directions remain open: (1) characterizing the exact $p$-adic periodicity of $\SNF(L_k^{\mathrm{aug}}(\diamondsuit_r))$ for $k \ge 3$ (extending the $g_3 = \gcd(3, r)$ phenomenon at $k = 2$ to the $2^k \times 2^k$ lower-triangular hypercube operators $U_2^{\otimes k}$); (2) determining whether the up-Laplacian critical group $K_k(\overline{K}_m * \Delta)$ admits an integral factorization analogous to Theorem~\ref{thm:mpoint}(ii) for acyclic or Cohen--Macaulay complexes $\Delta$; and (3) extending the explicit block-similarity proof of Theorem~\ref{thm:simplex} to shifted complexes~\cite{DuvalReiner2002} and matroid independence complexes.
+
+\paragraph{AI Disclosure, Funding, and Licensing (\texttt{AIRR-FOUNDER-1.0}).}
+This research was conducted by Lluis Eriksson as an independent researcher in \"Ostersund, Sweden, with zero external funding and no competing interests. In accordance with \texttt{AIRR-FOUNDER-1.0}, Google Antigravity assisted with symbolic exploration, exact-integer verification scripting, Lean~4 scalar lemma formalization, figure generation, and \LaTeX{} typesetting; all theorem statements, proof steps, and verification artifacts were audited and certified by the author. The manuscript and figures are released under CC-BY-4.0, data under CC0-1.0, and Python/Lean source code under the MIT License.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
