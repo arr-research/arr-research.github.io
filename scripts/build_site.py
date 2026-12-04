@@ -66,7 +66,7 @@ SITE_FULL_NAME = "Archive for Independent & Rigorous Research"
 # EXTERNAL_CITED maps (paper id, version) to the title, route and local-PDF flag of the cited version.
 EXTERNAL_CITATIONS: list[dict] = []
 EXTERNAL_CITED: dict[tuple[str, str], dict] = {}
-HOME_CITATION_LIMIT = 3
+HOME_CITATION_LIMIT = 10
 
 
 def parse_args() -> argparse.Namespace:
@@ -1227,7 +1227,7 @@ def archive_counts(items: list[tuple[int, str]]) -> str:
 
 # The home page lists the newest records so readers see the archive is active.
 HOME_RECENT_LIMIT = 25
-HOME_TOP_PAPERS_LIMIT = 10
+HOME_TOP_PAPERS_LIMIT = 3
 FEATURED_MIN_SCORE = 7.0
 HOME_FEATURED_LIMIT = 6
 # Retired: raw model-assessment scores across providers, models, and calibration eras
@@ -1447,9 +1447,9 @@ def build_home(papers: list, timestamps: dict, base: str, canonical_url: str, au
 {submission_invitation(base, PUBLIC_INTAKE_URL)}
 <section class="archive-responsibility" aria-label="Scholarly standards"><h2>A scholarly record carries responsibility.</h2><p>AIRR provides citable records, machine-readable bibliographic exports, official sovereign ARK identifiers (<a href="https://arks.org/" rel="external noopener">NAAN 77985</a> via <code>n2t.net</code>), and permanent DOIs (via Crossref membership in progress and existing/eligible Zenodo DataCite records) so work can be cited permanently across Google Scholar, OpenAlex and reference managers. An ARK or DOI is a persistent citation identifier, not journal peer review; indexing is decided by each service and does not imply scientific endorsement.</p><p><strong>Minimum standards apply to every paper.</strong> AIRR reserves the right to decline publication or withdraw published work that fails its minimum standards of scholarly relevance, clarity, evidence or integrity, including Working papers. <a href="{base}/protocol/#minimum-standards">Read the publication and withdrawal standards →</a></p></section>
 <nav class="home-subjects" aria-label="Research subjects"><span class="eyebrow">Subjects</span><div class="subject-strip">{subject_links(papers, base, 6)}</div><a class="home-all-subjects" href="{base}/subjects/">All subjects →</a></nav>
+{external_citations_home(base)}
 {home_top_papers_section(papers, assessments, base, author_lookup)}
 {featured_home_section(papers, assessments, base)}
-{external_citations_home(base)}
 <section class="recent"><div class="section-heading"><div><span>Catalogue</span><h2>Latest research</h2></div><a href="{base}/papers/">View papers</a></div>{recent}</section>
 <section class="stats" aria-label="Archive statistics">
   {archive_counts([(accepted_papers, "screened papers"), (doi_papers, "papers with DataCite DOIs"), (working_papers, "working papers"), (archived_papers, "historical imports"), (accepted_notes, "technical notes")])}
