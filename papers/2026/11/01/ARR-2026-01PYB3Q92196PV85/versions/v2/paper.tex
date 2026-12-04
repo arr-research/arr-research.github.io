@@ -1,0 +1,390 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.45cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
+\sloppy
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{definition}{Definition}[section]
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\emb}{\mathrm{emb}}
+\newcommand{\Aut}{\mathrm{Aut}}
+\newcommand{\DE}{\mathcal{D}_E}
+
+\title{\textbf{Standalone Lean~4 Mechanization of Kelly's Edge Lemma, Lovász's 1972 Edge Reconstruction Theorem, Formal $n=4$ Threshold Sharpness, and Exact Prime Legendre Valuation}\\[0.55em]
+\large\normalfont Major Revision (v2) of \texttt{ARR-2026-01PYB3Q92196PV85}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, Östersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a complete, standalone, zero-dependency Lean~4.36.0 mechanization (\texttt{EdgeReconV2.lean}, 2,200 lines, zero Mathlib imports, compiled with \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms) of the foundational combinatorial theorems of graph edge reconstruction together with repaired arithmetic and degree-excess kernels.
+This major revision (v2) completely replaces v1's decoupled arithmetic fragments with real finite simple graphs (\texttt{SimpleGraph n}), real symmetric-group permutations (\texttt{Perm n} with duplicate-free complete enumeration \texttt{allPerms n} of $S_n$), real edge-decks (\texttt{EdgeDeckIso}), and complete machine-checked proofs across four pillars: (1)~complement edge-count identity $2(|E(G)|+|E(\overline{G})|)=n(n-1)$, single-edge deletion, and embedding-to-isomorphism rigidity at equal edge counts; (2)~isomorphism invariance of embedding counts and \emph{Kelly's Edge-Reconstruction Lemma} $(|E(G)|-|E(F)|)\,\emb(F,G) = \sum_{e \in E(G)} \emb(F, G-e)$, proving that the edge-deck $\DE(G)$ uniquely determines $\emb(F, G)$ for every proper subgraph $F$ with $|E(F)| < |E(G)|$; (3)~pointwise and global alternating inclusion--exclusion over all $2^{|E(X)|}$ edge subsets, edge-deck difference cancellation, \emph{Lovász's 1972 Edge Reconstruction Theorem} ($4|E(G)| > n(n-1) \land \DE(G) \cong \DE(H) \implies G \cong H$), and a constructive proof of \emph{threshold sharpness at $n=4, m=3$} via $K_{1,3} \not\cong K_3 \sqcup K_1$ with identical edge-decks at $4m = 12 = n(n-1)$; and (4)~exact prime Legendre $p$-adic factorial valuation $\nu_p(R!) = \sum_{j=1}^s \lfloor R/p^j\rfloor$ (with repaired explicit hypotheses \texttt{IsPrime p} and $R < p^s$), graph-level Handshaking and high-degree excess over $H_{\ge \Delta}$, and cross-multiplied scaled density closure eliminating v1's vacuous floor division.
+\texttt{AuditAxioms.lean} verifies all 20 primary theorems (12 strictly in $\{\texttt{propext}, \texttt{Quot.sound}\}$; 8 adding only \texttt{Classical.choice}), paired with an AST-audited zero-float Python certifier (2,720 AST nodes, 0 violations) and a 6/6 passing adversarial red-team suite.
+\end{abstract}
+
+\noindent\textbf{Subjects:} Mathematics; Computer and information sciences.\\
+\textbf{Companion repository (MIT, tagged \texttt{v1.0.0}):}\\
+\url{https://github.com/lluiseriksson/edge-reconstruction-certificates-v2}
+
+\section{Introduction, Resolution of v1 Defects, and Epistemic Scope}
+
+Harary's Edge Reconstruction Conjecture (1964) asserts that every finite simple graph $G$ on $n$ vertices with $m = |E(G)| \ge 4$ edges is uniquely determined up to isomorphism by its multiset of single-edge-deleted cards $\DE(G) = \{G - e : e \in E(G)\}$.
+Two classical pillars anchor the entire theory: Kelly's Edge Lemma~\cite{Kelly1957} (showing that $\DE(G)$ determines the number of embeddings of every graph $F$ with $|E(F)| < |E(G)|$) and Lovász's 1972 Edge Reconstruction Theorem~\cite{Lovasz1972} (proving via alternating inclusion--exclusion over edge subsets that every graph with $m > \frac{1}{2}\binom{n}{2}$ is edge-reconstructible, a bound that is strictly sharp at $n=4, m=3$ because $K_{1,3}$ and $K_3 \sqcup K_1$ share identical edge-decks).
+Later work by Müller~\cite{Muller1977} lowered the sufficient density to $m > n \log_2 n$, and recent linear-density approaches combine graph degree-excess decompositions, $p$-adic Legendre factorial bounds, and multi-term error closures.
+
+\subsection{Complete Resolution of v1 Structural Defects}
+
+Version~1 of \texttt{ARR-2026-01PYB3Q92196PV85} was downgraded during calibrated screening because its Lean artifact formalized only 18 decoupled integer/list inequalities without real graphs, permutations, or edge-decks, while exhibiting three concrete technical errors: (i)~Proposition~1 conflated the truncated Legendre sum $\sum_{j=1}^s \lfloor R/p^j \rfloor$ (valid as an upper bound for all $p \ge 2$) with exact $\nu_p(R!)$ without requiring primality and $p^s > R$; (ii)~Table~1 \#18 wrote $S_1, E_3, W < m / 10^{34}$ without specifying numeric type (vacuously false in $\N$ floor division at $m = 4000$) and mixed $10^{-34}$ with $10^{-59}$; and (iii)~C14 mismatched degree-excess indexing over $H_5$ vs.\ $H_{k-1}$ and referenced undefined external operators $H_w(P), \gamma_{\mathrm{hi}}$.
+Table~\ref{tab:v1v2} summarizes how v2 completely resolves every defect using Lean~4~\cite{MouraUllrich2021}.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact defect-by-defect resolution from v1 to v2 of \texttt{ARR-2026-01PYB3Q92196PV85}.}
+\label{tab:v1v2}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.6cm}@{}}
+\toprule
+\textbf{v1 Defect} & \textbf{Root Cause in v1} & \textbf{Complete Resolution in v2} \\
+\midrule
+No real graphs, $S_n$, or edge-decks in Lean & Only 18 decoupled arithmetic/list fragments & Real \texttt{SimpleGraph n}, \texttt{Perm n}, \texttt{allPerms n}, \texttt{EdgeDeckIso}, Kelly's Lemma, and full Lovász 1972 Theorem + $n=4$ sharpness (Thms.~\ref{thm:graph-basic}--\ref{thm:lovasz-sharp}) \\
+Proposition~1 conflated truncated Legendre sum with $\nu_p(R!)$ & Omitted primality and $p^s > R$ hypotheses & Clean split: universal bound $(p-1)L(p,s,R) \le R$ for all $p \ge 2$ (Thm.~\ref{thm:leg-bound}) vs.\ exact $\nu_p(R!) = L(p,s,R)$ for \texttt{IsPrime p} and $R < p^s$ (Thm.~\ref{thm:leg-exact}) \\
+Vacuous $m/10^{34}$ floor division in Table~1 \#18 & Unspecified numeric type; $4000 / 10^{34} = 0$ in $\N$ & Exact cross-multiplied scaled closure $B S_1, B E_3, B W < m \implies B(S_1+E_3+W) < 3m$ and $S_1+E_3+W < m$ for every $B \ge 3$ (Thm.~\ref{thm:hand-scaled}) \\
+C14 degree-excess index mismatch & Abstract sum without graph vertices & Graph-level Handshaking and unified excess over $H_{\ge \Delta} = \{u : \deg_G(u) \ge \Delta\}$ for all $\Delta \ge 1$ (Thm.~\ref{thm:hand-scaled}) \\
+Undefined external operators ($H_w, \gamma_{\mathrm{hi}}$) & Relied on unprinted external monograph & Self-contained PDF with complete proofs of all 20 audited Lean theorems, 2,720-node zero-float verifier, and 6/6 red-team suite \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Explicit Epistemic Scope Boundary}
+\label{sec:scope}
+
+To ensure strict epistemic precision:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{100\% machine-checked in Lean~4.36.0 (\texttt{EdgeReconV2.lean}, 2,200 lines, 20 audited theorems, zero \texttt{sorry}, zero custom axioms):} Real finite simple graphs, complement edge-count identity, edge deletion, complete duplicate-free symmetric group $S_n$ enumeration, embedding-to-isomorphism rigidity, isomorphism invariance, Kelly's Edge Lemma, edge-deck determination of proper subgraphs, pointwise and global Lovász alternating inclusion--exclusion over all $2^{|E(X)|}$ subsets, Lovász's 1972 Edge Reconstruction Theorem ($4|E(G)| > n(n-1) \implies G \cong H$), formal sharpness at $n=4, m=3$ ($K_{1,3} \not\cong K_3 \sqcup K_1$), universal truncated Legendre upper bound, prime multiplicativity of $\nu_p$, exact prime Legendre factorial valuation ($R < p^s$), graph-level Handshaking and high-degree excess over $H_{\ge \Delta}$, and exact cross-multiplied scaled density closure.
+\item \textbf{Explicitly outside formal scope:} This paper does \emph{not} formalize Müller's $m > n \log_2 n$ theorem, linear-density ($m \ge 1000 n$) analytic van der Corput / Charlier / Lie-commutator edge reconstruction arguments, or Kruskal MST / bridge-restriction group decompositions; rather, it provides a self-contained, zero-dependency Lean~4 formalization of the classical Kelly--Lovász edge-reconstruction core together with exact repaired $p$-adic Legendre and degree-excess kernels.
+\end{enumerate}
+
+\section{Pillars 1--2: Finite Simple Graphs, $S_n$, Edge-Decks, and Kelly's Edge Lemma}
+
+A finite simple undirected graph on vertex set $\mathrm{Fin}\,n$ is modeled by \texttt{SimpleGraph n} (symmetric, loopless Boolean adjacency \texttt{adj}).
+Let \texttt{allPairs n} enumerate all canonical ordered pairs $(u,v)$ with $u < v$, let $\texttt{graphEdgeList}\;G := (\texttt{allPairs}\;n).\mathrm{filter}\;(G.\mathrm{adj})$, and let $|E(G)| = \texttt{graphEdgeCount}\;G$.
+The complement $\overline{G} = \texttt{complGraph}\;G$ has $\overline{G}.\mathrm{adj}\;u\;v = (u \neq v) \land \neg G.\mathrm{adj}\;u\;v$, and \texttt{delEdge G a b} deletes the single undirected edge $\{a, b\}$.
+
+\begin{theorem}[Canonical Pair Count, Complement Identity, and Edge Deletion]
+\label{thm:graph-basic}
+\emph{Lean~4:} \texttt{\small length\_allPairs}, \texttt{\small edgeCount\_add\_compl}, \texttt{\small edgeCount\_delEdge}.\\
+For every $n \in \N$ and $G : \texttt{SimpleGraph}\;n$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item $2 \cdot |\texttt{allPairs}\;n| = n(n - 1)$;
+\item $2 \cdot (|E(G)| + |E(\overline{G})|) = n(n - 1)$;
+\item If $G.\mathrm{adj}\;a\;b = \mathrm{true}$, then $|E(\texttt{delEdge}\;G\;a\;b)| + 1 = |E(G)|$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), each $u \in \mathrm{Fin}\,n$ contributes $n - 1 - u$ pairs $(u, v)$ with $u < v$, and induction gives $2 \sum_{u=0}^{n-1} (n - 1 - u) = n(n-1)$.
+For~(2), every pair $(u, v) \in \texttt{allPairs}\;n$ has $u \neq v$ and therefore belongs to exactly one of $E(G)$ or $E(\overline{G})$.
+For~(3), deleting $\{a, b\}$ removes the unique canonical pair $(\min(a,b), \max(a,b))$ from the duplicate-free list $\texttt{graphEdgeList}\;G$, reducing its length by $1$.
+\end{proof}
+
+We represent permutations $\pi \in S_n$ as bijections \texttt{Perm n} with explicit inverse (\texttt{fwd}, \texttt{inv}, \texttt{left\_inv}, \texttt{right\_inv}) and construct \texttt{allPerms n} inductively by extending each $(k, \sigma) \in \mathrm{Fin}(n+1) \times S_n$ via \texttt{extendPerm k $\sigma$} (mapping $n \mapsto k$ and $i < n$ to $\texttt{skipFin}\;k\;(\sigma(i))$).
+A permutation $\pi$ is a \emph{subgraph embedding} of $F$ into $G$ (\texttt{IsSubgraphEmb F G $\pi$}) if $F.\mathrm{adj}\;u\;v = \mathrm{true} \implies G.\mathrm{adj}\;(\pi(u))\;(\pi(v)) = \mathrm{true}$, and a \emph{graph isomorphism} (\texttt{IsGraphIso G H $\pi$}) if both $\pi$ embeds $G$ into $H$ and $\pi^{-1}$ embeds $H$ into $G$.
+Let $\emb(F, G) := \texttt{embCount}\;F\;G := |\{\pi \in \texttt{allPerms}\;n : \texttt{IsSubgraphEmb}\;F\;G\;\pi = \mathrm{true}\}|$.
+
+\begin{theorem}[Complete $S_n$ Enumeration, Embedding Rigidity, and Counting Bounds]
+\label{thm:sn-emb}
+\emph{Lean~4:} \texttt{\small mem\_allPerms}, \texttt{\small nodup\_allPerms}, \texttt{\small subgraphEmb\_eq\_edgeCount\_implies\_iso}, \texttt{\small embCount\_pos\_self\_and\_zero\_of\_more\_edges}.\\
+For every $n \in \N$ and $F, G, H : \texttt{SimpleGraph}\;n$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \texttt{allPerms n} is duplicate-free and contains every $\pi : \texttt{Perm}\;n$.
+\item If $\texttt{IsSubgraphEmb}\;G\;H\;\pi = \mathrm{true}$ and $|E(G)| = |E(H)|$, then $\texttt{IsGraphIso}\;G\;H\;\pi = \mathrm{true}$.
+\item $\emb(G, G) \ge 1$ (witnessed by $\mathrm{id}_n \in S_n$), and whenever $|E(G)| < |E(F)|$, $\emb(F, G) = 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows by induction on $n$ using the exact inverse pair \texttt{extendPerm} / \texttt{restrictPerm} and injectivity of \texttt{extendPerm}.
+For~(2), $\pi$ maps the duplicate-free list $E(G)$ injectively (via \texttt{mapCanonEdge}) into $E(H)$. Because both lists are duplicate-free of equal cardinality, the image covers all of $E(H)$ (\texttt{nodup\_subset\_eq\_length\_mem}), so $\pi^{-1}$ embeds $H$ into $G$.
+For~(3), $\mathrm{id}_n$ embeds $G$ into $G$, while any embedding of $F$ into $G$ injects $E(F)$ into $E(G)$, forcing $|E(F)| \le |E(G)|$.
+\end{proof}
+
+Two graphs $G, H : \texttt{SimpleGraph}\;n$ have \emph{isomorphic edge-decks} (\texttt{EdgeDeckIso G H}) if $|E(G)| = |E(H)|$ and there exists a bijection $\phi \colon \mathrm{Fin}\,|E(G)| \to \mathrm{Fin}\,|E(H)|$ such that $G - e_i \cong H - e'_{\phi(i)}$ for every $i$.
+
+\begin{theorem}[Isomorphism Invariance and Kelly's Edge-Reconstruction Lemma]
+\label{thm:kelly}
+\emph{Lean~4:} \texttt{\small embCount\_iso\_invariant}, \texttt{\small kelly\_edge\_lemma}, \texttt{\small kelly\_edge\_deck\_determines\_proper\_subgraphs}.\\
+For every $n \in \N$ and $F, G, H : \texttt{SimpleGraph}\;n$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item If $G_1 \cong G_2$, then $\emb(F, G_1) = \emb(F, G_2)$.
+\item \textbf{Kelly's Edge Lemma:} If $|E(F)| \le |E(G)|$, then
+\[
+\bigl(|E(G)| - |E(F)|\bigr) \cdot \emb(F, G) \;=\; \sum_{e \in E(G)} \emb(F, G - e).
+\]
+\item \textbf{Edge-deck determination:} If $\texttt{EdgeDeckIso}\;G\;H$ and $|E(F)| < |E(G)|$, then $\emb(F, G) = \emb(F, H)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), left-composition $\pi \mapsto \tau \circ \pi$ by an isomorphism $\tau \colon G_1 \cong G_2$ bijects embeddings of $F$ into $G_1$ with embeddings of $F$ into $G_2$.
+For~(2), expand the right-hand side as a double sum over $e \in E(G)$ and $\pi \in \texttt{allPerms}\;n$, then exchange summation order (\texttt{sum\_map\_double}). For a fixed $\pi$, if $\pi$ does not embed $F$ into $G$ then it cannot embed $F$ into any $G - e$ (inner sum $0$). If $\pi$ embeds $F$ into $G$, then $\pi$ embeds $F$ into $G - e$ if and only if $e \notin \pi(E(F))$; since $|\pi(E(F))| = |E(F)|$ inside $E(G)$, exactly $|E(G)| - |E(F)|$ edges survive. Summing over all $\pi$ yields $(|E(G)| - |E(F)|)\,\emb(F, G)$.
+For~(3), reindex the deck sum via the edge-deck bijection $\phi$ and apply~(1) to each paired card $G - e_i \cong H - e'_{\phi(i)}$, yielding $(|E(G)| - |E(F)|)\,\emb(F, G) = (|E(G)| - |E(F)|)\,\emb(F, H)$; canceling the positive factor $|E(G)| - |E(F)| > 0$ gives $\emb(F, G) = \emb(F, H)$.
+\end{proof}
+
+\section{Pillar 3: Lovász's 1972 Edge Reconstruction Theorem and Formal $n=4$ Sharpness}
+
+For any edge list $S$, let $\texttt{graphOfEdges}\;S$ be the simple graph with edge set $S$, let \texttt{allSubsets L} enumerate all $2^{|L|}$ sublists of $L$, and let $\texttt{altSign}\;k := (-1)^k \in \Z$.
+
+\begin{theorem}[Pointwise and Global Lovász Alternating Inclusion--Exclusion]
+\label{thm:lovasz-ie}
+\emph{Lean~4:} \texttt{\small lovasz\_inclusion\_exclusion\_perm}, \texttt{\small lovasz\_inclusion\_exclusion\_global}.\\
+For every $n \in \N$ and $X, G : \texttt{SimpleGraph}\;n$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item For every $\pi \in S_n$ and every non-diagonal edge list $E$,
+\[
+\mathbf{1}_{\pi(E) \subseteq E(\overline{G})} \;=\; \sum_{S \subseteq E} (-1)^{|S|}\,\mathbf{1}_{\pi(S) \subseteq E(G)} \quad \text{in } \Z.
+\]
+\item Summing over all $\pi \in S_n$ gives the exact complement-embedding identity:
+\[
+\emb(X, \overline{G}) \;=\; \sum_{S \subseteq E(X)} (-1)^{|S|}\,\emb(\texttt{graphOfEdges}\;S,\; G) \quad \text{in } \Z.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) is proved by structural induction on $E$: prepending an edge $e$ splits $\texttt{allSubsets}(e :: E)$ into sublists $S \subseteq E$ (sign $(-1)^{|S|}$) and $e :: S$ (sign $-(-1)^{|S|}$, indicator $\mathbf{1}_{\pi(e) \in E(G)} \cdot \mathbf{1}_{\pi(S) \subseteq E(G)}$), factoring the sum as $(1 - \mathbf{1}_{\pi(e) \in E(G)}) \cdot \mathbf{1}_{\pi(E) \subseteq E(\overline{G})} = \mathbf{1}_{\pi(e :: E) \subseteq E(\overline{G})}$.
+Part~(2) sums~(1) over $\pi \in \texttt{allPerms}\;n$ and swaps summation order (\texttt{sumIntList\_swap}).
+\end{proof}
+
+\begin{theorem}[Lovász Edge-Deck Difference Cancellation]
+\label{thm:lovasz-diff}
+\emph{Lean~4:} \texttt{\small lovasz\_edge\_deck\_difference\_identity}.\\
+If $\texttt{EdgeDeckIso}\;G\;H$ and $|E(X)| = |E(G)|$, then
+\[
+\emb(X, \overline{G}) - \emb(X, \overline{H}) \;=\; (-1)^{|E(X)|}\,\bigl(\emb(X, G) - \emb(X, H)\bigr) \quad \text{in } \Z.
+\]
+\end{theorem}
+
+\begin{proof}
+Subtract Theorem~\ref{thm:lovasz-ie}(2) for $G$ and $H$. In the duplicate-free list $\texttt{allSubsets}(E(X))$, every sublist $S \neq E(X)$ has $|S| < |E(X)| = |E(G)|$, so $|E(\texttt{graphOfEdges}\;S)| \le |S| < |E(G)|$. By Kelly's Edge Lemma (Theorem~\ref{thm:kelly}(3)), $\emb(\texttt{graphOfEdges}\;S, G) = \emb(\texttt{graphOfEdges}\;S, H)$ for every proper sublist $S \neq E(X)$, canceling all $2^{|E(X)|} - 1$ proper terms and leaving only $S = E(X)$.
+\end{proof}
+
+\begin{theorem}[Lovász's 1972 Edge Reconstruction Theorem]
+\label{thm:lovasz-main}
+\emph{Lean~4:} \texttt{\small lovasz\_edge\_reconstruction\_theorem}.\\
+For every $n \in \N$ and every pair of graphs $G, H : \texttt{SimpleGraph}\;n$, if $\texttt{EdgeDeckIso}\;G\;H$ and $n(n - 1) < 4|E(G)|$ (equivalently $|E(G)| > \frac{1}{2}\binom{n}{2}$), then there exists $\pi \in S_n$ with $\texttt{IsGraphIso}\;G\;H\;\pi = \mathrm{true}$.
+\end{theorem}
+
+\begin{proof}
+From $|E(G)| = |E(H)|$, Theorem~\ref{thm:graph-basic}(2), and $n(n-1) < 4|E(G)|$, both complements satisfy $|E(\overline{G})| < |E(G)|$ and $|E(\overline{H})| < |E(G)|$. By Theorem~\ref{thm:sn-emb}(3), $\emb(G, \overline{G}) = \emb(G, \overline{H}) = 0$. Setting $X = G$ in Theorem~\ref{thm:lovasz-diff} gives $(-1)^{|E(G)|}(\emb(G, G) - \emb(G, H)) = 0$; multiplying by $(-1)^{|E(G)|}$ yields $\emb(G, H) = \emb(G, G) \ge 1$. Extracting any $\pi$ witnessing $\emb(G, H) \ge 1$ and applying Theorem~\ref{thm:sn-emb}(2) yields $\texttt{IsGraphIso}\;G\;H\;\pi = \mathrm{true}$.
+\end{proof}
+
+\begin{theorem}[Formal Sharpness of Lovász's Threshold at $n=4, m=3$]
+\label{thm:lovasz-sharp}
+\emph{Lean~4:} \texttt{\small lovasz\_threshold\_sharp\_n4\_m3}.\\
+On $n = 4$ vertices, the star $K_{1,3}$ (\texttt{graphK13}) and triangle-plus-isolated-vertex $K_3 \sqcup K_1$ (\texttt{graphK3Iso}) satisfy:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item $4|E(K_{1,3})| = 12 = 4(4 - 1)$ (exact equality at the Lovász threshold);
+\item $\texttt{EdgeDeckIso}\;K_{1,3}\;(K_3 \sqcup K_1)$ (all three cards of both graphs are isomorphic to $P_3 \sqcup K_1$);
+\item $\forall \pi \in S_4,\; \texttt{IsGraphIso}\;K_{1,3}\;(K_3 \sqcup K_1)\;\pi = \mathrm{false}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Explicit permutations pair all three edge-deleted cards: $(0\,2)(1\,3)$ for card~0, $(0\,1)(2\,3)$ for card~1, and $\mathrm{id}_4$ for card~2. Conversely, if $\pi$ were an isomorphism $K_{1,3} \cong K_3 \sqcup K_1$, then since vertex $0$ is adjacent to $1, 2, 3$ in $K_{1,3}$, all four images $\pi(0), \pi(1), \pi(2), \pi(3)$ would lie in $\{0, 1, 2\}$, contradicting $\pi(\pi^{-1}(3)) = 3$.
+\end{proof}
+
+\section{Pillar 4: Exact Prime Legendre Valuation, Degree-Excess, and Scaled Closure}
+
+Let $\texttt{legendreSum}\;p\;s\;R := \sum_{j=1}^s \lfloor R / p^j \rfloor$ and let $\texttt{padicVal}\;p\;m$ denote the exact $p$-adic valuation $\nu_p(m)$ defined by well-founded division recursion for $p \ge 2$.
+
+\begin{theorem}[Universal Truncated Legendre Upper Bound and Prime Multiplicativity]
+\label{thm:leg-bound}
+\emph{Lean~4:} \texttt{\small legendre\_truncated\_upper\_bound}, \texttt{\small padicVal\_mul}.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item For \emph{every} integer $p \ge 2$ (prime or composite) and all $s, R \in \N$, $(p - 1)\,\texttt{legendreSum}\;p\;s\;R \le R$.
+\item If \texttt{IsPrime p} and $a, b > 0$, then $\nu_p(a b) = \nu_p(a) + \nu_p(b)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), induction on $k$ proves the stronger invariant $(p-1)\,\texttt{legendreSum}\;p\;k\;R + \lfloor R/p^k\rfloor \le R$ using $p\lfloor R/p^{k+1}\rfloor \le \lfloor R/p^k\rfloor$.
+For~(2), write $a = p^{\nu_p(a)} q_a$ and $b = p^{\nu_p(b)} q_b$ with $p \nmid q_a$ and $p \nmid q_b$; then $p^{\nu_p(a)+\nu_p(b)} \mid ab$, and Euclid's primality lemma precludes $p \mid q_a q_b$, giving $\nu_p(ab) = \nu_p(a) + \nu_p(b)$.
+\end{proof}
+
+\begin{theorem}[Exact Prime Legendre Factorial Valuation (Repaired Proposition~1)]
+\label{thm:leg-exact}
+\emph{Lean~4:} \texttt{\small legendre\_prime\_factorial\_exact}.\\
+For every prime $p$ (\texttt{IsPrime p}), every $R \in \N$, and every truncation depth $s \in \N$ with $R < p^s$:
+\[
+\nu_p(R!) \;=\; \sum_{j=1}^s \left\lfloor \frac{R}{p^j} \right\rfloor, \qquad p^{\nu_p(R!)} \mid R!, \qquad p^{\nu_p(R!)+1} \nmid R!.
+\]
+\end{theorem}
+
+\begin{proof}
+Induct on $R$. For $R = 0$, $\nu_p(1) = 0 = \texttt{legendreSum}\;p\;s\;0$. For $R \to R + 1$ with $R + 1 < p^s$, each term satisfies $\lfloor (R+1)/p^j \rfloor = \lfloor R/p^j \rfloor + \mathbf{1}_{p^j \mid (R+1)}$; summing over $j = 1, \dots, s$ adds $\min(s, \nu_p(R+1)) = \nu_p(R+1)$ (since $p^{\nu_p(R+1)} \le R+1 < p^s \implies \nu_p(R+1) < s$). Combining with Theorem~\ref{thm:leg-bound}(2) yields $\nu_p((R+1)!) = \nu_p(R+1) + \nu_p(R!) = \texttt{legendreSum}\;p\;s\;(R+1)$.
+\end{proof}
+
+\begin{theorem}[Graph-Level Handshaking, High-Degree Excess, and Scaled Closure]
+\label{thm:hand-scaled}
+\emph{Lean~4:} \texttt{\small handshaking\_and\_high\_degree\_excess}, \texttt{\small scaled\_density\_contradiction\_closure}.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item For every $G : \texttt{SimpleGraph}\;n$ and $\Delta \ge 1$, letting $H_{\ge \Delta} := \{u \in \mathrm{Fin}\,n : \deg_G(u) \ge \Delta\}$:
+\[
+\sum_{u \in \mathrm{Fin}\,n} \deg_G(u) \;=\; 2|E(G)| \qquad\text{and}\qquad 2|E(G)| \;\le\; \sum_{u \in H_{\ge \Delta}} \deg_G(u) + (\Delta - 1)\,n.
+\]
+\item For any scale $B \ge 3$ (e.g.\ $B = 10^{34}$ or $B = 10^{59}$), $m \ge 1$, and $S_1, E_3, W \in \N$ satisfying $B S_1 < m$, $B E_3 < m$, and $B W < m$, we have $B(S_1 + E_3 + W) < 3m$ and strictly $S_1 + E_3 + W < m$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), partition each vertex's neighbors into $v > u$ and $v < u$; by symmetry of $G.\mathrm{adj}$ and double-sum exchange, each half sums to $|E(G)|$. Every vertex outside $H_{\ge \Delta}$ has degree $\le \Delta - 1$, bounding their combined contribution by $(\Delta - 1)n$.
+For~(2), adding the three inequalities gives $B(S_1 + E_3 + W) < 3m \le B m$, whence $S_1 + E_3 + W < m$.
+\end{proof}
+
+\section{Mechanization Audit, Zero-Float Verification, and Red-Team Suite}
+
+\subsection{Complete 20-Theorem Lean~4.36.0 Axiom Ledger}
+
+\texttt{lean/EdgeReconV2.lean} (2,200 lines, zero Mathlib imports) compiles cleanly under Lean~4.36.0 with \texttt{-DwarningAsError=true} (exit code 0, zero warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, zero custom axioms).
+Table~\ref{tab:axioms} lists all 20 primary theorems audited by \texttt{lean/AuditAxioms.lean}: 12 depend strictly on $\{\texttt{propext}, \texttt{Quot.sound}\}$ and 8 add only \texttt{Classical.choice}.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 20-theorem Lean~4.36.0 axiom audit (\texttt{AuditAxioms.lean}, \texttt{-DwarningAsError=true}).}
+\label{tab:axioms}
+\scriptsize
+\begin{tabular}{@{}clll@{}}
+\toprule
+\textbf{\#} & \textbf{Lean Theorem Symbol} & \textbf{Paper Ref.} & \textbf{Verified Axiom Footprint} \\
+\midrule
+1  & \texttt{length\_allPairs} & Thm.~\ref{thm:graph-basic} & \texttt{\{propext, Quot.sound\}} \\
+2  & \texttt{edgeCount\_add\_compl} & Thm.~\ref{thm:graph-basic} & \texttt{\{propext, Quot.sound\}} \\
+3  & \texttt{edgeCount\_delEdge} & Thm.~\ref{thm:graph-basic} & \texttt{\{propext, Quot.sound\}} \\
+4  & \texttt{mem\_allPerms} & Thm.~\ref{thm:sn-emb} & \texttt{\{propext, Quot.sound\}} \\
+5  & \texttt{nodup\_allPerms} & Thm.~\ref{thm:sn-emb} & \texttt{\{propext, Quot.sound\}} \\
+6  & \texttt{subgraphEmb\_eq\_edgeCount\_implies\_iso} & Thm.~\ref{thm:sn-emb} & \texttt{\{propext, Quot.sound\}} \\
+7  & \texttt{embCount\_pos\_self\_and\_zero\_of\_more\_edges} & Thm.~\ref{thm:sn-emb} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+8  & \texttt{embCount\_iso\_invariant} & Thm.~\ref{thm:kelly} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+9  & \texttt{kelly\_edge\_lemma} & Thm.~\ref{thm:kelly} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+10 & \texttt{kelly\_edge\_deck\_determines\_proper\_subgraphs} & Thm.~\ref{thm:kelly} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+11 & \texttt{lovasz\_inclusion\_exclusion\_perm} & Thm.~\ref{thm:lovasz-ie} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+12 & \texttt{lovasz\_inclusion\_exclusion\_global} & Thm.~\ref{thm:lovasz-ie} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+13 & \texttt{lovasz\_edge\_deck\_difference\_identity} & Thm.~\ref{thm:lovasz-diff} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+14 & \texttt{lovasz\_edge\_reconstruction\_theorem} & Thm.~\ref{thm:lovasz-main} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+15 & \texttt{legendre\_truncated\_upper\_bound} & Thm.~\ref{thm:leg-bound} & \texttt{\{propext, Quot.sound\}} \\
+16 & \texttt{padicVal\_mul} & Thm.~\ref{thm:leg-bound} & \texttt{\{propext, Quot.sound\}} \\
+17 & \texttt{legendre\_prime\_factorial\_exact} & Thm.~\ref{thm:leg-exact} & \texttt{\{propext, Quot.sound\}} \\
+18 & \texttt{handshaking\_and\_high\_degree\_excess} & Thm.~\ref{thm:hand-scaled} & \texttt{\{propext, Quot.sound\}} \\
+19 & \texttt{scaled\_density\_contradiction\_closure} & Thm.~\ref{thm:hand-scaled} & \texttt{\{propext, Quot.sound\}} \\
+20 & \texttt{lovasz\_threshold\_sharp\_n4\_m3} & Thm.~\ref{thm:lovasz-sharp} & \texttt{\{propext, Quot.sound\}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Zero-Float Computational Certificates and Red-Team Verification}
+
+The pure-stdlib certifier \texttt{scripts/verify\_edge\_recon\_v2.py} passes its self-AST zero-float audit (2,720 AST nodes, 0 violations) and emits \texttt{verification\_report.json}:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Seven dense graphs plus sharp $n=4$ boundary (Table~\ref{tab:graph-bench}, Figure~\ref{fig:lovasz}a):} Across $K_4{-}e, K_4, W_4, K_5{-}e, K_5, K_{3,3}, K_6{-}3e$ (up to $6! = 720$ permutations), independently verifies Kelly's Edge Lemma across 5 proper subgraphs each, exact $|\Aut(G)|$ and $\emb(G, \overline{G}) = 0$, the full alternating inclusion--exclusion sum over up to $2^{10} = 1{,}024$ subsets, and Handshaking/degree-excess across $\Delta \in \{2,3,4,5\}$. At the sharp boundary $n=4, m=3$, verifies $K_{1,3} \not\cong K_3 \sqcup K_1$, identical edge-decks, and the exact difference identity $0 - 6 = (-1)^3(6 - 0)$.
+\item \textbf{Exact prime Legendre valuation up to $100!$ (Table~\ref{tab:leg-bench}, Figure~\ref{fig:lovasz}b):} Across $p \in \{2,3,5,7,11\}$ and $R \in \{10,25,50,100\}$, verifies $\nu_p(R!) = \texttt{legendreSum}\;p\;s\;R$ by exact arbitrary-precision division of $R!$, plus necessity counterexamples ($p=2, s=1, R=10$: $5 < 8$; composite $p=6, s=2, R=10$: $1 < 4$ while $5 \cdot 1 \le 10$).
+\item \textbf{6/6 adversarial red-team suite (\texttt{tests/test\_redteam.py}):} Tests AST tamper rejection, Kelly card forgery detection, Lovász sharpness boundary, truncated/composite Legendre rejection, scaled closure vs.\ v1's vacuous $4000 // 10^{59} = 0$, and live Lean~4.36.0 compilation plus exact 20-theorem name-by-name and 12/8 axiom-split verification.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_lovasz_threshold_and_legendre.pdf}
+\caption{Zero-float computational verification of Theorems~\ref{thm:lovasz-main}, \ref{thm:lovasz-sharp}, \ref{thm:leg-bound}, and~\ref{thm:leg-exact}. (a)~Edge counts vs.\ the Lovász threshold $\frac{1}{2}\binom{n}{2}$ across the sharp non-reconstructible $n=4, m=3$ pair ($K_{1,3}$ vs.\ $K_3 \sqcup K_1$) and 7 dense benchmark graphs. (b)~Exact prime Legendre valuations $\nu_p(R!)$ verified by exact factorial divisibility up to $100!$ compared against the universal upper bound $R/(p-1)$.}
+\label{fig:lovasz}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified Kelly's Edge Lemma, Lovász inclusion--exclusion, and $|\Aut(G)|$ across 7 dense graphs + sharp boundary.}
+\label{tab:graph-bench}
+\scriptsize
+\begin{tabular}{@{}lrrrrrrrc@{}}
+\toprule
+Graph $G$ & $n$ & $|E(G)|$ & $|E(\overline{G})|$ & $|\Aut(G)|$ & $\emb(G, \overline{G})$ & Kelly & IE subsets & $4m > n(n{-}1)$ \\
+\midrule
+$K_{1,3}$ vs.\ $K_3 \sqcup K_1$ & 4 & 3 & 3 & 6 & $0 / 6$ & sharp & $8$ & No ($12 = 12$) \\
+$K_4{-}e$ & 4 &  5 & 1 &   4 & 0 & 5 &    32 & Yes \\
+$K_4$     & 4 &  6 & 0 &  24 & 0 & 5 &    64 & Yes \\
+$W_4$     & 5 &  8 & 2 &   8 & 0 & 5 &   256 & Yes \\
+$K_5{-}e$ & 5 &  9 & 1 &  12 & 0 & 5 &   512 & Yes \\
+$K_5$     & 5 & 10 & 0 & 120 & 0 & 5 & 1,024 & Yes \\
+$K_{3,3}$ & 6 &  9 & 6 &  72 & 0 & 5 &   512 & Yes \\
+$K_6{-}3e$& 6 & 12 & 3 &  48 & 0 & 5 &   --- & Yes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact prime Legendre factorial valuations $\nu_p(R!)$ verified by exact big-integer division up to $100!$.}
+\label{tab:leg-bench}
+\footnotesize
+\begin{tabular}{@{}rrrrrr|rrrrrr@{}}
+\toprule
+$p$ & $R$ & $s$ & $p^s$ & $\nu_p(R!)$ & $(p-1)\nu_p$ & $p$ & $R$ & $s$ & $p^s$ & $\nu_p(R!)$ & $(p-1)\nu_p$ \\
+\midrule
+2 &  10 & 4 &  16 &  8 &  8 &  5 &  50 & 3 & 125 & 12 & 48 \\
+2 &  25 & 5 &  32 & 22 & 22 &  5 & 100 & 3 & 125 & 24 & 96 \\
+2 &  50 & 6 &  64 & 47 & 47 &  7 &  10 & 2 &  49 &  1 &  6 \\
+2 & 100 & 7 & 128 & 97 & 97 &  7 &  25 & 2 &  49 &  3 & 18 \\
+3 &  10 & 3 &  27 &  4 &  8 &  7 &  50 & 3 & 343 &  8 & 48 \\
+3 &  25 & 3 &  27 & 10 & 20 &  7 & 100 & 3 & 343 & 16 & 96 \\
+3 &  50 & 4 &  81 & 22 & 44 & 11 &  10 & 1 &  11 &  0 &  0 \\
+3 & 100 & 5 & 243 & 48 & 96 & 11 &  25 & 2 & 121 &  2 & 20 \\
+5 &  10 & 2 &  25 &  2 &  8 & 11 &  50 & 2 & 121 &  4 & 40 \\
+5 &  25 & 3 & 125 &  6 & 24 & 11 & 100 & 2 & 121 &  9 & 90 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Licensing, Provenance, and AI Assistance Disclosure}
+The manuscript text and figures are licensed under CC-BY-4.0; metadata and verification JSON data under CC0-1.0; and all Lean~4 proofs, Python scripts, and tests under the MIT License at \url{https://github.com/lluiseriksson/edge-reconstruction-certificates-v2} (release \texttt{v1.0.0}).
+This work was produced with the assistance of Google Antigravity for Lean~4 proof engineering, zero-float verification scripting, and manuscript preparation; all mathematical claims are independently machine-checked by Lean~4.36.0 and reproduced by the public continuous-integration suite.
+
+\begin{thebibliography}{9}
+\bibitem{Kelly1957}
+P.~J.~Kelly,
+``A congruence theorem for trees,''
+\emph{Pacific Journal of Mathematics}, vol.~7, no.~1, pp.~961--968, 1957.
+
+\bibitem{Lovasz1972}
+L.~Lovász,
+``A note on the line reconstruction problem,''
+\emph{Journal of Combinatorial Theory, Series B}, vol.~13, no.~3, pp.~309--310, 1972.
+
+\bibitem{Muller1977}
+V.~Müller,
+``The edge reconstruction hypothesis is true for graphs with more than $n \cdot \log_2 n$ edges,''
+\emph{Journal of Combinatorial Theory, Series B}, vol.~22, no.~3, pp.~281--283, 1977.
+
+\bibitem{MouraUllrich2021}
+L.~de~Moura and S.~Ullrich,
+``The Lean~4 theorem prover and programming language,''
+in \emph{CADE-28}, LNCS vol.~12699, Springer, pp.~625--635, 2021.
+\end{thebibliography}
+
+\end{document}
