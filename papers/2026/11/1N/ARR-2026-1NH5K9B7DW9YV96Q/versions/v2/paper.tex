@@ -1,0 +1,436 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.45cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
+\sloppy
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{definition}{Definition}[section]
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Res}{\operatorname{Res}_0}
+\newcommand{\Mat}{\mathrm{Mat}}
+
+\title{\textbf{Arbitrary-Prime Characteristic-$p$ Cartier Operator, Laurent Pole-Order Contraction, and $d \times d$ Residue-Pin Eigenvector Invariance in Standalone Lean~4}\\[0.55em]
+\large\normalfont Major Revision (v2) of \texttt{ARR-2026-1NH5K9B7DW9YV96Q}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, Östersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a complete, standalone, zero-dependency Lean~4.36.0 mechanization (\texttt{CartierLaurentV2.lean}, 2,115 lines, zero Mathlib imports, compiled with \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms) of the characteristic-$p$ Cartier operator on formal Laurent differentials $\F_p[t, t^{-1}]\,dt$, exact pole-order contraction and simple-pole stabilization, and arbitrary-dimension $d \times d$ matrix residue-pin eigenvector invariance over every prime field $\F_p$.
+This major revision (v2) completely replaces v1's elementary $p \in \{2,3,5\}$ and $2 \times 2$ scalar identities with 26 audited primary theorems across five pillars: (1)~arbitrary prime fields $\F_p$ (\texttt{IsPrime p}), prime binomial divisibility $p \mid \binom{p}{k}$, Freshman's Dream, Fermat's Little Theorem, and exact modular inverses $a \cdot a^{p-2} \equiv 1 \pmod p$; (2)~the formal Laurent polynomial ring $\F_p[t, t^{-1}]$ with Cauchy convolution ring laws, universal Frobenius identity $(f(t))^p \equiv \sum_k f_k t^{pk}$, Leibniz formal derivative $D$, exact kernel $\ker(D) = \F_p[t^p]$, and residue annihilation $\Res(D(f)\,dt) = 0$; (3)~the Cartier operator $C_p(f)(m) = f(pm+p-1)$, its fundamental projection $C_p(f^p g) \equiv f C_p(g)$, the complete exact sequence $0 \to \F_p[t^p] \to \F_p[t, t^{-1}] \xrightarrow{D} \F_p[t, t^{-1}] \xrightarrow{C_p} \F_p[t, t^{-1}] \to 0$ with constructive antiderivative, exact residue invariance $\Res(C_p^r(f)) = \Res(f)$, one-step pole contraction $\lceil N/p \rceil$, finite-step simple-pole stabilization for $N \le p^r$, and simple-pole rigidity of Cartier fixed points; (4)~arbitrary-dimension $d \times d$ matrices over $\F_p$, Frobenius-twisted matrix projection $C_p(A(t^p) v(t)) \equiv A(t) C_p(v(t))$, exact residue-pin eigenvector invariance whenever $A v(t) - \lambda v(t) \in \ker(C_p) = \operatorname{im}(D)$, and general leading-pole cancellation $v_{-M} \in \ker(A_{-L})$; and (5)~the repaired super-polynomial crossover $2^{u^5} > (2^{u^4})^k$ with explicit tight hypothesis $u \ge k + 1$ and counterexample $u = k = 1$.
+\texttt{AuditAxioms.lean} verifies all 26 theorems (17 strictly in $\{\texttt{propext}, \texttt{Quot.sound}\}$; 9 adding only \texttt{Classical.choice}), paired with an AST-audited zero-float Python certifier (4,327 AST nodes, 0 violations, verified up to $8 \times 8$ matrices over $\F_{17}$ and pole order $N=100$) and a 6/6 passing adversarial red-team suite.
+\end{abstract}
+
+\noindent\textbf{Subjects:} Computer and information sciences; Mathematics.\\
+\textbf{Companion repository (MIT, tagged \texttt{v1.0.0}):}\\
+\url{https://github.com/lluiseriksson/cartier-laurent-residue-certificates-v2}
+
+\section{Introduction, Resolution of v1 Defects, and Epistemic Scope}
+
+The characteristic-$p$ Cartier operator~\cite{Cartier1957,Katz1970} on differential forms $\omega = f(t)\,dt \in \F_p[t, t^{-1}]\,dt$ is a central algebraic tool in positive-characteristic algebraic geometry, $p$-curvature computations, and residue-pin boundary extraction arguments in algebraic complexity.
+When analyzing a formal Laurent family $v(t) \in \F_p[t, t^{-1}]^d$ with arbitrarily high-order poles as $t \to 0$, applying $C_p$ kills all exact differentials $D(w(t))$, strictly contracts every pole of order $N \ge 2$ down to $\lceil N/p \rceil$, preserves the residue $\Res(v) = [t^{-1}] v$ identically across all iterates, and projects Frobenius-twisted matrix actions $A(t^p) v(t)$ cleanly onto $A(t) C_p(v(t))$.
+
+\subsection{Complete Resolution of v1 Structural Defects}
+
+Version~1 of \texttt{ARR-2026-1NH5K9B7DW9YV96Q} received a low calibrated rating because its Lean kernel consisted solely of 18 elementary integer identities specialized to $p \in \{2,3,5\}$ and $2 \times 2$ matrices without formalizing general prime fields $\F_p$, Laurent polynomials $\F_p[t, t^{-1}]$, the Cartier operator $C_p$, or $d \ge 3$ linear algebra, while omitting the necessary hypothesis $u \ge k + 1$ on $2^{u^5} > (2^{u^4})^k$ in the Abstract and Section~1, referencing undefined external labels, and mismatching variable names across tables.
+Table~\ref{tab:v1v2} documents the complete defect-by-defect resolution in v2.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact defect-by-defect resolution from v1 to v2 of \texttt{ARR-2026-1NH5K9B7DW9YV96Q}.}
+\label{tab:v1v2}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.6cm}@{}}
+\toprule
+\textbf{v1 Defect} & \textbf{Root Cause in v1} & \textbf{Complete Resolution in v2} \\
+\midrule
+Restricted to $p \in \{2,3,5\}$ scalar identities & No general prime predicate, binomial theorem, or field inverses & Arbitrary prime \texttt{IsPrime p}, full binomial theorem, $p \mid \binom{p}{k}$, Freshman's Dream, Fermat, and $a \cdot a^{p-2} \equiv 1$ (Thms.~\ref{thm:prime-binom}--\ref{thm:fp-field}) \\
+No formal $\F_p[t,t^{-1}]$, $D$, or Cartier operator $C_p$ & Only Python checks; Lean had 0 polynomials or operators & Full \texttt{Laurent p}, Cauchy convolution ring laws, $f^p \equiv f^{(p)}$, Leibniz $D$, exact sequence $\operatorname{im}(D)=\ker(C_p)$, projection $C_p(f^p g)\equiv f C_p(g)$, and pole contraction (Thms.~\ref{thm:laurent-ring}--\ref{thm:cartier-stab}) \\
+Only $2 \times 2$ toy matrices in Lean & No general $d \times d$ linear algebra over $\F_p$ & Arbitrary-dimension \texttt{FpMat p d}, \texttt{LaurentMat p d}, $C_p(A(t^p)v)\equiv A C_p(v)$, residue-pin eigenvector invariance, and leading-pole pin $v_{-M} \in \ker(A_{-L})$ (Thms.~\ref{thm:mat-proj}--\ref{thm:lead-pin}) \\
+Omitted $u \ge k + 1$ hypothesis in Abstract/Sec.~1 & False at $u=k=1$ ($2^1 = 2^1$); unlinked to $\exp((\ln n)^{5/4})$ & Explicit hypothesis $u \ge k + 1$, formally proved tightness equality at $u = k = 1$, and exact log-exponent link (Thm.~\ref{thm:superpoly}) \\
+Undefined external labels / missing source in PDF & Referenced external lemmas without proofs or audit ledger & Complete self-contained proofs of all 26 Lean theorems, 26-row \texttt{AuditAxioms.lean} ledger (17/9 split), 4,327-node AST audit, and 6/6 red-team suite \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Explicit Epistemic Scope Boundary}
+\label{sec:scope}
+
+We draw an unmistakable boundary between what is formally proved here and what lies outside the scope of this work:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{100\% machine-checked in Lean~4.36.0 (\texttt{CartierLaurentV2.lean}, 2,115 lines, 26 audited theorems, zero \texttt{sorry}, zero custom axioms):} Every prime-field theorem over arbitrary \texttt{IsPrime p}, the entire Laurent ring $\F_p[t, t^{-1}]$ with Cauchy convolution, Frobenius, Leibniz derivative, exact sequence $0 \to \F_p[t^p] \to \F_p[t, t^{-1}] \xrightarrow{D} \F_p[t, t^{-1}] \xrightarrow{C_p} \F_p[t, t^{-1}] \to 0$, Cartier projection, pole-order contraction $\lceil N/p \rceil$, finite-step simple-pole stabilization, fixed-point simple-pole rigidity, arbitrary-dimension $d \times d$ matrix projection, residue-pin eigenvector invariance, leading-pole cancellation $v_{-M} \in \ker(A_{-L})$, and the tight super-polynomial crossover inequality.
+\item \textbf{Explicitly outside formal scope:} This paper does \emph{not} formalize algebraic circuit classes ($\mathrm{VP}$, $\mathrm{VNP}$, border complexity $\overline{\mathrm{VP}}$), curve-slicing geometry over algebraic varieties, or new circuit lower-bound separations; rather, it provides a completely verified, self-contained algebraic kernel for the characteristic-$p$ Cartier, Laurent pole-contraction, and $d \times d$ residue-pin mechanisms that underlie such analyses.
+\end{enumerate}
+
+\section{Pillars 1--2: Arbitrary Prime Fields $\F_p$ and the Laurent Ring $\F_p[t, t^{-1}]$}
+
+We formalize primality via Euclid's characterization: $\texttt{IsPrime}\;p := (2 \le p) \land (\forall a, b \in \N,\; p \mid ab \implies p \mid a \lor p \mid b)$.
+
+\begin{theorem}[Divisor Equivalence and Prime Binomial Divisibility]
+\label{thm:prime-binom}
+\emph{Lean~4:} \texttt{\small isPrime\_divisors}, \texttt{\small isPrime\_of\_dvd\_all}, \texttt{\small prime\_dvd\_binom}.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item $\texttt{IsPrime}\;p$ holds if and only if $p \ge 2$ and every divisor $d \mid p$ satisfies $d = 1$ or $d = p$.
+\item For every prime $p$ and every $k$ with $0 < k < p$, $p \mid \binom{p}{k}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), if $\texttt{IsPrime}\;p$ and $p = d q$ with $d, q \ge 1$, then $p \mid dq$ forces $p \mid d$ (so $d = p$) or $p \mid q$ (so $q = p$ and $d = 1$). Conversely, if $p$ has only trivial divisors and $p \mid ab$, then $g = \gcd(p, a) \mid p$ gives $g = p$ (hence $p \mid a$) or $g = 1$ (hence $\gcd(p, a) = 1$, so $p \mid b$ by coprime divisibility).
+For~(2), induction on $n$ establishes the absorption identity $(k+1)\binom{n+1}{k+1} = (n+1)\binom{n}{k}$, so $k \binom{p}{k} = p \binom{p-1}{k-1}$. Hence $p \mid k \binom{p}{k}$; since $0 < k < p$ precludes $p \mid k$, Euclid's lemma yields $p \mid \binom{p}{k}$.
+\end{proof}
+
+\begin{theorem}[Freshman's Dream, Fermat's Little Theorem, and Field Inverses]
+\label{thm:fp-field}
+\emph{Lean~4:} \texttt{\small fp\_freshman\_dream}, \texttt{\small fp\_fermat\_little}, \texttt{\small fp\_mul\_inv\_eq\_one}.\\
+For every prime $p$ and all $a, b \in \N$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item $(a + b)^p \equiv a^p + b^p \pmod p$;
+\item $a^p \equiv a \pmod p$;
+\item If $p \nmid a$, then setting $\texttt{fpInv}\;p\;a := a^{p-2} \bmod p$ satisfies $(a \cdot \texttt{fpInv}\;p\;a) \bmod p = 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By the binomial theorem $(a+b)^p = b^p + \sum_{k=1}^{p-1} \binom{p}{k} a^k b^{p-k} + a^p$, every middle summand is divisible by $p$ via Theorem~\ref{thm:prime-binom}(2), yielding~(1).
+Part~(2) follows by induction on $a$ using $(a+1)^p \equiv a^p + 1^p \equiv a + 1 \pmod p$.
+For~(3), if $p \nmid a$ then $a > 0$ and $a \cdot (a^{p-1} - 1) = a^p - a \equiv 0 \pmod p$ by~(2); by Euclid's lemma $p \mid (a^{p-1} - 1)$, so $a \cdot a^{p-2} = a^{p-1} \equiv 1 \pmod p$.
+\end{proof}
+
+\begin{definition}[Formal Laurent Polynomials \texttt{Laurent p}]
+A formal Laurent polynomial $f \in \F_p[t, t^{-1}]$ is a structure \texttt{Laurent p} consisting of a coefficient function $f.\mathrm{coeff} \colon \Z \to \N$ satisfying $f.\mathrm{coeff}(k) < p$ for all $k \in \Z$, together with a finite support window $[\mathrm{lo}, \mathrm{lo} + \mathrm{span})$ outside which $f.\mathrm{coeff}(k) = 0$. Two Laurent polynomials are equivalent ($f \equiv g$, \texttt{Laurent.Equiv}) if they agree at every $k \in \Z$.
+Cauchy multiplication is defined by
+\[
+(f \cdot g)_k \;=\; \left(\sum_{i = f.\mathrm{lo}}^{f.\mathrm{lo}+f.\mathrm{span}-1} f_i\, g_{k-i}\right) \bmod p,
+\]
+the formal derivative by $(D f)_m := \bigl(((m+1) \bmod p) \cdot f_{m+1}\bigr) \bmod p$, the Frobenius image by $(f^{(p)})_k := f_{k/p}$ if $p \mid k$ and $0$ otherwise, and the formal residue by $\Res(f) := f_{-1}$.
+\end{definition}
+
+\begin{theorem}[Laurent Ring Laws and Universal Frobenius Power Identity]
+\label{thm:laurent-ring}
+\emph{Lean~4:} \texttt{\small lMul\_comm}, \texttt{\small lMul\_add}, \texttt{\small lMul\_assoc}, \texttt{\small lPow\_prime\_eq\_lFrob}.\\
+For every prime $p$ and all $f, g, h \in \F_p[t, t^{-1}]$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item Cauchy multiplication is commutative ($f \cdot g \equiv g \cdot f$), distributive ($f \cdot (g + h) \equiv f \cdot g + f \cdot h$), and associative ($(f \cdot g) \cdot h \equiv f \cdot (g \cdot h)$).
+\item $(f(t))^p \equiv f^{(p)}(t) = \sum_{k \in \Z} f_k\, t^{pk}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) is proved by expanding summation windows beyond finite supports (\texttt{sumInt\_expand}), reflecting index $i \mapsto k - i$ for commutativity, splitting summands modulo $p$ for distributivity, and exchanging nested finite sums (\texttt{sumInt\_swap}) with shift $j = u - i$ for associativity.
+For~(2), the binomial theorem in $\F_p[t, t^{-1}]$ together with Theorem~\ref{thm:prime-binom}(2) yields $(f+g)^p \equiv f^p + g^p$. Decomposing $f$ as a finite sum of monomials $f \equiv \sum_{i=0}^{\mathrm{span}-1} f_{\mathrm{lo}+i} t^{\mathrm{lo}+i}$ reduces the claim to single monomials: $(c t^d)^p = c^p t^{pd} \equiv c t^{pd} = (c t^d)^{(p)}$ by Fermat's Little Theorem (Theorem~\ref{thm:fp-field}(2)).
+\end{proof}
+
+\begin{theorem}[Leibniz Rule, Exact Derivative Kernel, and Residue Annihilation]
+\label{thm:deriv-res}
+\emph{Lean~4:} \texttt{\small lDeriv\_leibniz}, \texttt{\small lDeriv\_ker\_iff\_frob}, \texttt{\small lRes\_deriv\_eq\_zero}.\\
+For every prime $p$ and all $f, g \in \F_p[t, t^{-1}]$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item $D(f \cdot g) \equiv D(f) \cdot g + f \cdot D(g)$;
+\item $D(f) \equiv 0 \iff \exists h \in \F_p[t, t^{-1}],\; f \equiv h^p$;
+\item $\Res(D(f)\,dt) = 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), at degree $m$ split $(m+1) \equiv i + (m+1-i) \pmod p$ inside the Cauchy sum for $D(f \cdot g)$ and reindex the first half by $j = i - 1$ to obtain $(D(f) \cdot g + f \cdot D(g))_m$.
+For~(2), if $D(f) \equiv 0$, then $(k \bmod p) f_k \equiv 0 \pmod p$ for all $k \in \Z$; whenever $p \nmid k$, Euclid's lemma forces $f_k = 0$ (since $f_k < p$). Defining $h_m := f_{pm}$ gives $f \equiv h^{(p)} \equiv h^p$ by Theorem~\ref{thm:laurent-ring}(2). Conversely, if $f \equiv h^p \equiv h^{(p)}$, every nonzero term of $f$ has degree $m+1$ divisible by $p$, so $((m+1) \bmod p) f_{m+1} \equiv 0 \pmod p$.
+For~(3), $(D f)_{-1} = (((-1)+1) \bmod p) \cdot f_0 \bmod p = 0$.
+\end{proof}
+
+\section{Pillar 3: The Characteristic-$p$ Cartier Operator, Exact Sequence, and Pole Contraction}
+
+\begin{definition}[Characteristic-$p$ Cartier Operator \texttt{lCartier}]
+For prime $p$ and $f \in \F_p[t, t^{-1}]$ representing the differential $\omega = f(t)\,dt$, define
+\[
+(C_p f)_m \;:=\; f_{pm + p - 1} \qquad (m \in \Z),
+\]
+with finite support bounded within $[f.\mathrm{lo}/p - 2,\; (f.\mathrm{lo}+f.\mathrm{span})/p + 2]$. Let $C_p^r$ (\texttt{lCartierIter}) denote its $r$-fold iterate.
+\end{definition}
+
+\begin{theorem}[Linearity and Fundamental Cartier Projection Formula]
+\label{thm:cartier-proj}
+\emph{Lean~4:} \texttt{\small lCartier\_linear}, \texttt{\small lCartier\_projection}.\\
+For every prime $p$, $c \in \N$, and $f, g \in \F_p[t, t^{-1}]$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item $C_p(f + g) \equiv C_p(f) + C_p(g)$ and $C_p(c \cdot f) \equiv c \cdot C_p(f)$;
+\item $C_p(f^p \cdot g) \equiv f \cdot C_p(g)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) is immediate from the coordinatewise definition. For~(2), by Theorem~\ref{thm:laurent-ring}(2) we replace $f^p$ by $f^{(p)}$. Evaluating $(f^{(p)} \cdot g)_{pm+p-1}$ sums $f^{(p)}_i g_{pm+p-1-i}$ over $i \in [p \cdot f.\mathrm{lo},\, p \cdot (f.\mathrm{lo} + f.\mathrm{span}))$. Partitioning this interval into $f.\mathrm{span}$ consecutive blocks of length $p$, only the initial index $i = pj$ in each block satisfies $p \mid i$, where $f^{(p)}_{pj} = f_j$ and $pm + p - 1 - pj = p(m-j) + (p-1)$. Thus $(C_p(f^p g))_m = \bigl(\sum_j f_j (C_p g)_{m-j}\bigr) \bmod p = (f \cdot C_p(g))_m$.
+\end{proof}
+
+\begin{theorem}[Complete Characteristic-$p$ Cartier Exact Sequence]
+\label{thm:cartier-exact}
+\emph{Lean~4:} \texttt{\small lCartier\_deriv\_eq\_zero}, \texttt{\small lCartier\_ker\_iff\_im\_deriv}, \texttt{\small lCartier\_surjective}.\\
+For every prime $p$, the sequence
+\[
+0 \;\longrightarrow\; \F_p[t^p] \;\hookrightarrow\; \F_p[t, t^{-1}] \;\xrightarrow{\;D\;}\; \F_p[t, t^{-1}] \;\xrightarrow{\;C_p\;}\; \F_p[t, t^{-1}] \;\longrightarrow\; 0
+\]
+is exact:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item $C_p(D(f)) \equiv 0$ for all $f \in \F_p[t, t^{-1}]$;
+\item $C_p(g) \equiv 0 \iff \exists f \in \F_p[t, t^{-1}],\; D(f) \equiv g$, witnessed constructively by $(\texttt{lAntideriv}\;p\;g)_k := (k^{-1} \bmod p) \cdot g_{k-1} \bmod p$ when $p \nmid k$ and $0$ when $p \mid k$;
+\item $C_p(h^p \cdot t^{p-1}) \equiv h$ for every $h \in \F_p[t, t^{-1}]$, so $C_p$ is surjective.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), $(C_p(D f))_m = (D f)_{pm+p-1} = ((p(m+1) \bmod p) \cdot f_{p(m+1)}) \bmod p = 0$.
+For~(2), if $C_p(g) \equiv 0$, set $f = \texttt{lAntideriv}\;p\;g$. At degree $m$: if $p \mid (m+1)$, write $m+1 = pq$, so $m = p(q-1)+(p-1)$ and hence $g_m = (C_p g)_{q-1} = 0 = (D f)_m$; if $p \nmid (m+1)$, then $(D f)_m = ((m+1) \cdot \texttt{fpInv}\;p\;(m+1) \cdot g_m) \bmod p = g_m$ by Theorem~\ref{thm:fp-field}(3).
+For~(3), $C_p(t^{p-1}) \equiv 1$, so Theorem~\ref{thm:cartier-proj}(2) gives $C_p(h^p \cdot t^{p-1}) \equiv h \cdot C_p(t^{p-1}) \equiv h$.
+\end{proof}
+
+We say $f \in \F_p[t, t^{-1}]$ has \emph{pole order at most $N$} (\texttt{HasPoleOrderLe f N}) if $f_k = 0$ for all $k < -N$.
+
+\begin{theorem}[Residue Invariance and One-Step Pole-Order Contraction]
+\label{thm:cartier-pole}
+\emph{Lean~4:} \texttt{\small lCartierIter\_res\_invariant}, \texttt{\small lCartier\_pole\_contraction}.\\
+For every prime $p$, $f \in \F_p[t, t^{-1}]$, and $r, N \in \N$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item $\Res(C_p^r(f)) = \Res(f)$;
+\item If \texttt{HasPoleOrderLe f N}, then $\texttt{HasPoleOrderLe}\;(C_p f)\;Q$ where $Q := \lfloor (N + p - 1)/p \rfloor = \lceil N/p \rceil$. In particular, $Q < N$ strictly whenever $N \ge 2$, while $Q = N$ for $N \le 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), $p(-1) + (p-1) = -1$ gives $(C_p f)_{-1} = f_{-1}$; induction on $r$ yields $\Res(C_p^r(f)) = \Res(f)$.
+For~(2), writing $N + p - 1 = pQ + s$ with $0 \le s \le p - 1$ gives $pQ \ge N$. For any $m < -Q$ (so $m \le -Q - 1$), we have $pm + (p-1) \le -pQ - 1 \le -N - 1 < -N$, whence $(C_p f)_m = f_{pm+p-1} = 0$.
+\end{proof}
+
+\begin{theorem}[Finite-Step Simple-Pole Stabilization and Fixed-Point Rigidity]
+\label{thm:cartier-stab}
+\emph{Lean~4:} \texttt{\small lCartierIter\_simple\_pole\_stabilization}, \texttt{\small lCartier\_fixed\_point\_simple\_pole}.\\
+For every prime $p$ and $f \in \F_p[t, t^{-1}]$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item If \texttt{HasPoleOrderLe f N} and $N \le p^r$, then $C_p^r(f)$ has at most a simple pole (\texttt{HasPoleOrderLe ($C_p^r f$) 1}) and $(C_p^r f)_{-1} = \Res(f)$.
+\item Every Cartier fixed point $C_p(f) \equiv f$ satisfies \texttt{HasPoleOrderLe f 1} (all poles of order $\ge 2$ vanish identically).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), induct on $r$. At $r = 0$, $N \le p^0 = 1$ gives \texttt{HasPoleOrderLe f 1} directly. For $r + 1$, if $N \le p^{r+1} = p^r \cdot p$, then $N + p - 1 < (p^r + 1)p$, so $Q = \lfloor (N+p-1)/p \rfloor \le p^r$. Applying Theorem~\ref{thm:cartier-pole}(2) and the inductive hypothesis to $C_p(f)$ yields $\texttt{HasPoleOrderLe}\;(C_p^{r+1} f)\;1$ and $(C_p^{r+1} f)_{-1} = \Res(C_p f) = \Res(f)$.
+For~(2), any $f$ has some finite pole order $N = \max(0, -f.\mathrm{lo}) \le 2^N \le p^N$; since $C_p^N(f) \equiv f$, Part~(1) at $r = N$ forces \texttt{HasPoleOrderLe f 1}.
+\end{proof}
+
+\section{Pillar 4: Arbitrary-Dimension $d \times d$ Matrices and Residue-Pin Eigenvector Invariance}
+
+Let \texttt{FpVec p d} and \texttt{FpMat p d} denote $\F_p^d$ and $\Mat_d(\F_p)$ with entries $< p$, and let \texttt{LaurentVec p d} and \texttt{LaurentMat p d} denote $\F_p[t, t^{-1}]^d$ and $\Mat_d(\F_p[t, t^{-1}])$.
+A vector $w \in \F_p^d$ satisfies $\texttt{IsEigenvector}\;p\;A\;\lambda\;w$ if $(A w)_i \equiv \lambda w_i \pmod p$ for all $i \in \mathrm{Fin}\,d$.
+The Cartier operator and residue extraction act coordinatewise on Laurent vectors: $(C_p v)_i := C_p(v_i)$, $\Res(v)_i := \Res(v_i)$, and $[t^k]v \in \F_p^d$ extracts the degree-$k$ coefficient vector.
+
+\begin{theorem}[$d \times d$ Frobenius-Twisted Cartier Matrix Projection]
+\label{thm:mat-proj}
+\emph{Lean~4:} \texttt{\small lCartier\_matVec\_projection}.\\
+For every prime $p$, dimension $d \in \N$, Laurent matrix $A(t) \in \Mat_d(\F_p[t, t^{-1}])$, and Laurent vector $v(t) \in \F_p[t, t^{-1}]^d$, let $A^{(p)}(t)_{ij} := (A_{ij}(t))^p$. Then for every coordinate $i \in \mathrm{Fin}\,d$,
+\[
+C_p\bigl(A^{(p)}(t)\, v(t)\bigr)_i \;\equiv\; \bigl(A(t)\, C_p(v(t))\bigr)_i.
+\]
+\end{theorem}
+
+\begin{proof}
+By $\F_p$-linearity of $C_p$ over finite sums (\texttt{lCartier\_lSum}) and Theorem~\ref{thm:cartier-proj}(2) applied to each entry,
+\[
+C_p\!\left(\sum_{j=0}^{d-1} A_{ij}(t)^p v_j(t)\right) \;\equiv\; \sum_{j=0}^{d-1} C_p\bigl(A_{ij}(t)^p v_j(t)\bigr) \;\equiv\; \sum_{j=0}^{d-1} A_{ij}(t)\, C_p(v_j(t)). \qedhere
+\]
+\end{proof}
+
+\begin{theorem}[$d \times d$ Residue-Pin Eigenvector Invariance]
+\label{thm:res-pin}
+\emph{Lean~4:} \texttt{\small residue\_pin\_eigenvector\_invariance}.\\
+Let $p$ be prime, $d \in \N$, $A \in \Mat_d(\F_p)$ a constant matrix, $\lambda \in \N$, and $v(t) \in \F_p[t, t^{-1}]^d$. Suppose the residual vector lies in the Cartier kernel:
+\[
+\forall i \in \mathrm{Fin}\,d,\qquad C_p\bigl((A v(t) - \lambda v(t))_i\bigr) \;\equiv\; 0
+\]
+(equivalently, by Theorem~\ref{thm:cartier-exact}(2), $A v(t) - \lambda v(t) \equiv D(w(t))$ is an exact differential). Then:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item For every iterate $r \ge 1$ and every Laurent degree $k \in \Z$, the coefficient vector $[t^k](C_p^r v) \in \F_p^d$ is an exact eigenvector of $A$ with eigenvalue $\lambda$: $A \cdot [t^k](C_p^r v) = \lambda \cdot [t^k](C_p^r v)$.
+\item The residue vector $\Res(v) \in \F_p^d$ is an exact eigenvector of $A$: $A \cdot \Res(v) = \lambda \cdot \Res(v)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because $A$ is constant, $(A u)_k = A \cdot [t^k]u$ at every degree $k$, so $C_p(A u) \equiv A C_p(u)$ directly.
+From $C_p((Av - \lambda v)_i) \equiv 0$, we obtain $(A C_p(v))_i \equiv C_p((Av)_i) \equiv C_p(\lambda v_i) \equiv \lambda C_p(v_i)$ at every degree $k$ (since two residues $a, b \in \{0, \dots, p-1\}$ with $a - b \equiv 0 \pmod p$ are equal).
+Applying $C_p$ inductively propagates exact equality $A C_p^r(v) \equiv \lambda C_p^r(v)$ to every $r \ge 1$ and every degree $k \in \Z$, proving~(1).
+Specializing~(1) to $r = 1$ and $k = -1$ and using $\Res(C_p v) = \Res(v)$ (Theorem~\ref{thm:cartier-pole}(1)) yields $A \cdot \Res(v) = \lambda \cdot \Res(v)$, proving~(2).
+\end{proof}
+
+\begin{theorem}[General $d \times d$ Laurent Pole-Cancellation Leading-Vector Pin]
+\label{thm:lead-pin}
+\emph{Lean~4:} \texttt{\small laurent\_pole\_cancellation\_leading\_pin}.\\
+Let $p$ be prime, $d, L, M \in \N$, $A(t) \in \Mat_d(\F_p[t, t^{-1}])$ with \texttt{HasPoleOrderLe ($A_{ij}$) L} for all $i, j$, and $v(t) \in \F_p[t, t^{-1}]^d$ with \texttt{HasPoleOrderLe ($v_j$) M} for all $j$. Define the leading polar coefficient matrix $(A_{-L})_{ij} := [t^{-L}] A_{ij}$ and leading vector $(v_{-M})_j := [t^{-M}] v_j$. Then:
+\[
+\forall i \in \mathrm{Fin}\,d,\qquad [t^{-(L+M)}]\bigl(A(t)\,v(t)\bigr)_i \;=\; \bigl(A_{-L}\, v_{-M}\bigr)_i.
+\]
+Consequently, if $A(t)v(t)$ cancels the leading pole $t^{-(L+M)}$, then $A_{-L} v_{-M} = 0$, i.e., $v_{-M} \in \ker(A_{-L})$.
+\end{theorem}
+
+\begin{proof}
+In the Cauchy convolution for $(A_{ij} \cdot v_j)_{-(L+M)} = \sum_k (A_{ij})_k (v_j)_{-(L+M)-k} \bmod p$, any term with $k < -L$ vanishes by \texttt{HasPoleOrderLe ($A_{ij}$) L}, while any term with $k > -L$ satisfies $-(L+M)-k < -M$ and therefore vanishes by \texttt{HasPoleOrderLe ($v_j$) M}. Only the single index $k = -L$ survives, giving $(A_{-L})_{ij} (v_{-M})_j$; summing over $j \in \mathrm{Fin}\,d$ modulo $p$ yields $(A_{-L} v_{-M})_i$.
+\end{proof}
+
+\section{Pillar 5: Tight Super-Polynomial Crossover Inequality}
+
+\begin{theorem}[Tight Super-Polynomial Crossover and Counterexample]
+\label{thm:superpoly}
+\emph{Lean~4:} \texttt{\small superpoly\_crossover\_exact}.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item For all $u, k \in \N$ satisfying $u \ge k + 1$,
+\[
+\bigl(2^{u^4}\bigr)^k \;<\; 2^{u^5}.
+\]
+\item The hypothesis $u \ge k + 1$ is tight: at $u = k = 1$, $(2^{1^4})^1 = 2 = 2^{1^5}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), $u \ge k + 1 \ge 1$ implies $u^4 > 0$ and $k < u$, hence $u^4 \cdot k < u^4 \cdot u = u^5$; monotonicity of $x \mapsto 2^x$ gives $(2^{u^4})^k = 2^{u^4 k} < 2^{u^5}$. Part~(2) holds by direct evaluation ($2 = 2$).
+Setting $n := 2^{u^4}$ gives $\log_2 n = u^4$ and $(\log_2 n)^{5/4} = u^5 = k u^4 + (u - k) u^4 \ge k \log_2 n + u^4$, linking the discrete inequality directly to the continuous super-polynomial separation $2^{(\log_2 n)^{5/4}} > n^k$ for every fixed degree $k \in \N$ once $\log_2 n \ge (k+1)^4$.
+\end{proof}
+
+\section{Mechanization Audit, Zero-Float Verification, and Red-Team Suite}
+
+\subsection{Complete 26-Theorem Lean~4.36.0 Axiom Ledger}
+
+\texttt{lean/CartierLaurentV2.lean} (2,115 lines, zero Mathlib imports) compiles cleanly under Lean~4.36.0 with \texttt{-DwarningAsError=true} (exit code 0, zero warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, zero custom axioms).
+Table~\ref{tab:axioms} records the exact axiom footprint of all 26 primary theorems audited by \texttt{lean/AuditAxioms.lean}: **17** depend strictly on $\{\texttt{propext}, \texttt{Quot.sound}\}$ (purely constructive) and **9** add only standard \texttt{Classical.choice}.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 26-theorem Lean~4.36.0 axiom audit (\texttt{AuditAxioms.lean}, \texttt{-DwarningAsError=true}).}
+\label{tab:axioms}
+\scriptsize
+\begin{tabular}{@{}clll@{}}
+\toprule
+\textbf{\#} & \textbf{Lean Theorem Symbol} & \textbf{Paper Ref.} & \textbf{Verified Axiom Footprint} \\
+\midrule
+1  & \texttt{isPrime\_divisors} & Thm.~\ref{thm:prime-binom} & \texttt{\{propext, Quot.sound\}} \\
+2  & \texttt{isPrime\_of\_dvd\_all} & Thm.~\ref{thm:prime-binom} & \texttt{\{propext, Quot.sound\}} \\
+3  & \texttt{prime\_dvd\_binom} & Thm.~\ref{thm:prime-binom} & \texttt{\{propext, Quot.sound\}} \\
+4  & \texttt{fp\_freshman\_dream} & Thm.~\ref{thm:fp-field} & \texttt{\{propext, Quot.sound\}} \\
+5  & \texttt{fp\_fermat\_little} & Thm.~\ref{thm:fp-field} & \texttt{\{propext, Quot.sound\}} \\
+6  & \texttt{fp\_mul\_inv\_eq\_one} & Thm.~\ref{thm:fp-field} & \texttt{\{propext, Quot.sound\}} \\
+7  & \texttt{lMul\_comm} & Thm.~\ref{thm:laurent-ring} & \texttt{\{propext, Quot.sound\}} \\
+8  & \texttt{lMul\_add} & Thm.~\ref{thm:laurent-ring} & \texttt{\{propext, Quot.sound\}} \\
+9  & \texttt{lMul\_assoc} & Thm.~\ref{thm:laurent-ring} & \texttt{\{propext, Quot.sound\}} \\
+10 & \texttt{lPow\_prime\_eq\_lFrob} & Thm.~\ref{thm:laurent-ring} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+11 & \texttt{lDeriv\_leibniz} & Thm.~\ref{thm:deriv-res} & \texttt{\{propext, Quot.sound\}} \\
+12 & \texttt{lDeriv\_ker\_iff\_frob} & Thm.~\ref{thm:deriv-res} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+13 & \texttt{lRes\_deriv\_eq\_zero} & Thm.~\ref{thm:deriv-res} & \texttt{\{propext, Quot.sound\}} \\
+14 & \texttt{lCartier\_linear} & Thm.~\ref{thm:cartier-proj} & \texttt{\{propext, Quot.sound\}} \\
+15 & \texttt{lCartier\_projection} & Thm.~\ref{thm:cartier-proj} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+16 & \texttt{lCartier\_deriv\_eq\_zero} & Thm.~\ref{thm:cartier-exact} & \texttt{\{propext, Quot.sound\}} \\
+17 & \texttt{lCartier\_ker\_iff\_im\_deriv} & Thm.~\ref{thm:cartier-exact} & \texttt{\{propext, Quot.sound\}} \\
+18 & \texttt{lCartier\_surjective} & Thm.~\ref{thm:cartier-exact} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+19 & \texttt{lCartierIter\_res\_invariant} & Thm.~\ref{thm:cartier-pole} & \texttt{\{propext, Quot.sound\}} \\
+20 & \texttt{lCartier\_pole\_contraction} & Thm.~\ref{thm:cartier-pole} & \texttt{\{propext, Quot.sound\}} \\
+21 & \texttt{lCartierIter\_simple\_pole\_stabilization} & Thm.~\ref{thm:cartier-stab} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+22 & \texttt{lCartier\_fixed\_point\_simple\_pole} & Thm.~\ref{thm:cartier-stab} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+23 & \texttt{lCartier\_matVec\_projection} & Thm.~\ref{thm:mat-proj} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+24 & \texttt{residue\_pin\_eigenvector\_invariance} & Thm.~\ref{thm:res-pin} & \texttt{\{propext, Quot.sound\}} \\
+25 & \texttt{laurent\_pole\_cancellation\_leading\_pin} & Thm.~\ref{thm:lead-pin} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+26 & \texttt{superpoly\_crossover\_exact} & Thm.~\ref{thm:superpoly} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Zero-Float Computational Certificates and Red-Team Verification}
+
+The companion pure-stdlib certifier \texttt{scripts/verify\_cartier\_v2.py} self-audits its Python AST (**4,327 AST nodes, 0 violations**: zero floats, zero \texttt{/} true-division operators, zero numeric libraries) and generates \texttt{verification\_report.json}:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Prime fields ($p \in \{2,3,5,7,11,13,17,23\}$):} Exhaustive verification of $p \mid \binom{p}{k}$, Freshman's Dream across all $p^2$ pairs (up to $529$ pairs at $p=23$), Fermat's Little Theorem, and $a \cdot a^{p-2} \equiv 1 \pmod p$ for all $p-1$ units.
+\item \textbf{Cartier exact sequence and pole contraction from $N=100$ (Table~\ref{tab:cartier-bench}, Figure~\ref{fig:cartier}a):} Across $p \in \{2,3,5,7,11,13\}$, verifies Cauchy ring laws, $f^p = f^{(p)}$, Leibniz rule, $C_p(f^p g) = f C_p(g)$, constructive antiderivative $D(\texttt{lAntideriv}(g)) = g$, surjectivity, and full $N=100 \to 1$ contraction trajectories with exact residue invariance.
+\item \textbf{$d \times d$ matrix Cartier projection and residue-pin eigenvectors (Table~\ref{tab:mat-bench}):} Across $(d,p) \in \{(3,5),(4,7),(5,11),(6,13),(8,17)\}$, constructs border-approximating Laurent vectors $v(t)$ with nonzero non-eigenvector residual at $t^{-2}$ lying strictly in $\ker(C_p) = \operatorname{im}(D)$, verifies $A C_p(v) = \lambda C_p(v)$, $A C_p^2(v) = \lambda C_p^2(v)$, and $A \Res(v) = \lambda \Res(v)$ verbatim, verifies $C_p(A^{(p)}(t) v(t)) = A(t) C_p(v(t))$, and verifies multi-pole leading cancellation $v_{-M} \in \ker(A_{-L})$ up to $(L, M) = (4, 6)$ in $\Mat_8(\F_{17})$.
+\item \textbf{Super-polynomial crossover and 6/6 red-team suite (Figure~\ref{fig:cartier}b):} Verifies $u^5 - k u^4 = (k+1)^4 > 0$ at $u = k+1$ across $k=1,\dots,12$ (plus exact arbitrary-precision powers up to $2^{3125}$ and boundary equality at $u=k=1$). \texttt{tests/test\_redteam.py} passes 6/6 adversarial suites: AST tamper rejection, composite modulus $p=6$ Fermat/inverse failure, \texttt{lAntideriv} rejection of $t^{-1}, t^{-6} \notin \ker(C_5)$, failure of residue-pin when $Av - \lambda v \notin \ker(C_7)$, non-canceling leading-pole and $u=k=1,2$ boundary checks, and live Lean~4.36.0 compilation plus strict regex-parsed 26-theorem axiom validation (asserting the exact 17 constructive / 9 classical split).
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_cartier_pole_contraction_and_pin.pdf}
+\caption{Zero-float computational verification of Theorems~\ref{thm:cartier-pole}, \ref{thm:cartier-stab}, and~\ref{thm:superpoly}. (a)~Exact iterated Cartier pole-order contraction trajectories $N_r = \lceil N_{r-1}/p \rceil$ from $N = 100$ across $p \in \{2,3,5,7,11,13\}$, stabilizing at the simple-pole floor $N=1$ once $p^r \ge 100$ while preserving $\Res(C_p^r f) = \Res(f)$. (b)~Tight super-polynomial crossover $2^{u^5} > (2^{u^4})^k$ evaluated at $u = k + 1$ for $k = 1,\dots,12$ with strict certified exponent margin $(k+1)^4$ and boundary equality at $u = k = 1$.}
+\label{fig:cartier}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified iterated Cartier pole-order contraction from $N = 100$ with exact residue invariance.}
+\label{tab:cartier-bench}
+\footnotesize
+\begin{tabular}{@{}rrrrll@{}}
+\toprule
+$p$ & $r$ & $p^r$ & $\Res(f)$ & Pole-order bound trajectory $N_0 \to \dots \to N_r$ & Actual pole trajectory \\
+\midrule
+2  & 7 & 128 &  1 & $100 \to 50 \to 25 \to 13 \to 7 \to 4 \to 2 \to 1$ & $100 \to 1 \to \dots \to 1$ \\
+3  & 5 & 243 &  2 & $100 \to 34 \to 12 \to 4 \to 2 \to 1$ & $100 \to 34 \to 12 \to 1 \to 1 \to 1$ \\
+5  & 3 & 125 &  4 & $100 \to 20 \to 4 \to 1$ & $100 \to 1 \to 1 \to 1$ \\
+7  & 3 & 343 &  6 & $100 \to 15 \to 3 \to 1$ & $100 \to 8 \to 2 \to 1$ \\
+11 & 2 & 121 & 10 & $100 \to 10 \to 1$ & $100 \to 10 \to 1$ \\
+13 & 2 & 169 & 12 & $100 \to 8 \to 1$ & $100 \to 1 \to 1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Verified $d \times d$ matrix Cartier projection, residue-pin eigenvectors, and leading-pole cancellation.}
+\label{tab:mat-bench}
+\scriptsize
+\begin{tabular}{@{}rrrrrccc@{}}
+\toprule
+$d$ & $p$ & $\lambda$ & $L$ & $M$ & $Av-\lambda v \in \ker(C_p)=\operatorname{im}(D)$ & $C_p, C_p^2, \Res$ eigvecs & $C_p(A^{(p)}v)=AC_p(v)$ \& $v_{-M}\in\ker(A_{-L})$ \\
+\midrule
+3 &  5 & 3 & 2 & 3 & \checkmark & \checkmark & \checkmark \\
+4 &  7 & 3 & 3 & 4 & \checkmark & \checkmark & \checkmark \\
+5 & 11 & 3 & 3 & 5 & \checkmark & \checkmark & \checkmark \\
+6 & 13 & 3 & 4 & 5 & \checkmark & \checkmark & \checkmark \\
+8 & 17 & 3 & 4 & 6 & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Licensing, Provenance, and AI Assistance Disclosure}
+The manuscript text and figures are licensed under CC-BY-4.0; metadata and verification JSON data under CC0-1.0; and all Lean~4 proofs, Python scripts, and tests under the MIT License at \url{https://github.com/lluiseriksson/cartier-laurent-residue-certificates-v2} (release \texttt{v1.0.0}).
+This work was produced with the assistance of Google Antigravity for Lean~4 proof engineering, zero-float verification scripting, and manuscript preparation; all mathematical claims are independently machine-checked by Lean~4.36.0 and reproduced by the public continuous-integration suite.
+
+\begin{thebibliography}{9}
+\bibitem{Cartier1957}
+P.~Cartier,
+``Une nouvelle opération sur les formes différentielles,''
+\emph{Comptes Rendus de l'Académie des Sciences}, vol.~244, pp.~426--428, 1957.
+
+\bibitem{Katz1970}
+N.~M.~Katz,
+``Nilpotent connections and the monodromy theorem: applications of a result of Turrittin,''
+\emph{Publications Mathématiques de l'IHÉS}, vol.~39, pp.~175--232, 1970.
+
+\bibitem{MouraUllrich2021}
+L.~de~Moura and S.~Ullrich,
+``The Lean~4 theorem prover and programming language,''
+in \emph{CADE-28}, LNCS vol.~12699, Springer, pp.~625--635, 2021.
+\end{thebibliography}
+
+\end{document}
