@@ -1,0 +1,213 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\SNF}{\operatorname{SNF}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\Jac}{\operatorname{Jac}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\LineG}{\mathcal{L}}
+
+\title{\textbf{Integral and Prime-Local Smith Normal Form Reductions of Complete Multipartite Graphs, $r$-Cones, Arbitrary Joins, and Line Graphs Across Adjacency, Laplacian, and Signless Laplacian Matrices}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{4 December 2026}
+
+\sloppy
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish exact integral and $p$-local Smith normal form (SNF) reductions across the adjacency matrix $A$, combinatorial Laplacian $L = D - A$, and signless Laplacian $Q = D + A$ for unbalanced complete multipartite graphs $K_{m_1, \dots, m_a}$, $r$-cones $K_r \vee G$ and joins $G_1 \vee G_2$, and line graphs $\LineG(G)$ (with regularity needed only for $L$ and $Q$).
+First, for arbitrary part sizes $m_1, \dots, m_a \ge 1$ ($a \ge 2$, $n = \sum_{i=1}^a m_i$, $d_i = n - m_i$, $b = |\{i : m_i \ge 2\}|$), we prove $A(K_{m_1, \dots, m_a}) \sim_{\Z} I_{a - 1} \oplus (a - 1) \oplus 0_{n - a}$ unconditionally, and prove simultaneous false-twin collapse of both $L$ and $Q$ into explicit shelves $\bigoplus_{m_i \ge 3} d_i I_{m_i - 2}$ plus $(a+b) \times (a+b)$ reduced cores $C_{L/Q}(\mathbf{m})$ compatible with the known spanning-tree product $\tau = n^{a-2} \prod d_i^{m_i - 1}$ (Theorem~\ref{thm:multipartite}).
+Second, for arbitrary base graphs $G$ on $n \ge 1$ vertices, we prove $1$-cone reductions for $L$ and $Q$, extract exact true-twin torsion shelves across all three operators ($I_{r-2}$, $(n+r)I_{r-2}$, and $(n+r-2)I_{r-2}$ for $A$, $L$, and $Q$ when $r \ge 2$, each admitting one further $I_1$ pivot to order $n+1$), and prove dense-to-rank-$1$ cross-block collapse for arbitrary joins $G_1 \vee G_2$ across $A, L, Q$ (Theorem~\ref{thm:cones_joins}).
+Third, using unoriented incidence factorization $B B^T = Q(G)$ and $B^T B = A(\LineG(G)) + 2 I_m$ inside a single $\Z_{(p)}$-unimodular Sylvester block identity, we prove for \emph{every} simple graph $G$ ($n \ge 1$ vertices, $m \ge 1$ edges) that $I_n \oplus (c I_m - B^T B) \sim_{\Z_{(p)}} I_m \oplus (c I_n - Q(G))$ whenever $p \nmid c$, implying unconditionally for all graphs with $m \ge n$ that $A(\LineG(G)) \sim_{\Z_{(p)}} I_{m - n} \oplus (Q(G) - 2 I_n)$ at every odd prime $p$; specialization to $k$-regular graphs ($m = nk/2$) yields $L(\LineG(G)) \sim_{\Z_{(p)}} I_{m - n} \oplus L(G)$ ($\Jac(\LineG(G))[p^\infty] \cong \Jac(G)[p^\infty]$) for $p \nmid 2k$ and $Q(\LineG(G)) \sim_{\Z_{(p)}} I_{m - n} \oplus (Q(G) + (2k - 4)I_n)$ for $k \ge 3$ and $p \nmid (2k - 4)$ (Theorem~\ref{thm:line}).
+All theorems are corroborated by pure-integer Python verification (\texttt{ast\_floats=0, ast\_divs=0}) and 16 non-trivial auxiliary scalar/determinant theorems in Lean~4.36.0 (\texttt{-DwarningAsError=true}).
+\end{abstract}
+
+\section{Introduction}
+Integral Smith normal forms $\SNF(M)$ over $\Z$ determine the exact finite abelian cokernel structure of graph matrices, unifying Kirchhoff's Matrix-Tree Theorem with Laplacian critical groups $\Jac(G)$~\cite{Lorenzini2008,BacherDeLaHarpeNagnibeda1997}. Foundational structural results already exist in several adjacent settings: Jacobson, Niedermaier, and Reiner~\cite{JacobsonNiedermaierReiner2003} solved the Laplacian critical groups of complete multipartite graphs via recursive $\gcd$ relations; Alfaro and Valencia~\cite{AlfaroValencia2012} analyzed the sandpile group of cones via critical ideals; Berget, Manion, Maxwell, Potechin, and Reiner~\cite{BergetManionMaxwellPotechinReiner2012} established exact sequences and $p$-primary critical-group structure for regular line graphs; and Cvetkovi\'c, Rowlinson, and Simi\'c~\cite{CvetkovicRowlinsonSimic2007} together with Grossman, Kulkarni, and Schochetman~\cite{GrossmanKulkarniSchochetman1995} characterized signless Laplacians and unoriented incidence minors. Our contribution is a unified unimodular reduction package placing $A, L$, and $Q$ side by side: collapsing both $L$ and $Q$ on unbalanced $K_{m_1, \dots, m_a}$ to explicit $(a+b)$-order false-twin cores alongside $A$, extending explicit true-twin core matrices $M_A, M_L, M_Q$ to $r$-cones and arbitrary joins $G_1 \vee G_2$, and deriving prime-local dualities for $A(\LineG(G))$ unconditionally (for arbitrary simple graphs with $m \ge n$) and for $L(\LineG(G)), Q(\LineG(G))$ ($k$-regular) from one Sylvester $\Z_{(p)}$-block congruence.
+
+\paragraph{Honest Verification Scope.}
+Analytical proofs of Theorems~\ref{thm:multipartite}--\ref{thm:cones_joins} and Theorem~\ref{thm:line}(1)--(2) apply to all integers $a \ge 2, m_i \ge 1, r \ge 1$ and arbitrary finite simple graphs $G, G_1, G_2$ (plus arbitrary finite $k$-regular simple graphs, connected or disconnected, for Theorem~\ref{thm:line}(3)--(4)).
+The pure-integer Python script \texttt{verify\_f129\_line\_join\_multipartite\_snf.py} passes all exact assertions—including balanced $b=0$ multipartite boundary cases $K_a$, $(u_1, h)$ unit-pivot reductions for all three operators $M_A, M_L, M_Q$, non-regular graph dualities ($m \ge n$), and primes up to $p = 29$ (audited via AST for zero floating-point constants and zero division operators \texttt{/}), saving full showcase tables to \texttt{data/f129\_exact\_verification.json}.
+The standalone Mathlib-free Lean~4.36.0 module \texttt{LineJoinMultipartiteSNFCore.lean} formally proves 16 non-trivial scalar, handshake, Kirchhoff degree-balance, $\gcd\text{-}\operatorname{lcm}$ conservation, and $2 \times 2$ apex/auxiliary determinant identities under \texttt{-DwarningAsError=true} using only Lean core axioms \texttt{[propext, Quot.sound]}; it does not formalize $n \times n$ integer matrices or general $\Z$-module SNFs.
+
+\section{Unbalanced Complete Multipartite Graphs \texorpdfstring{$K_{m_1, \dots, m_a}$}{Km1...ma}}
+\label{sec:multipartite}
+
+Write $M \sim_R N$ if $N = U M V$ with $U, V \in \GL(R)$ over a principal ideal domain $R \in \{\Z, \Z_{(p)}\}$. Recall that for any nonzero integers $x, y \in \Z \setminus \{0\}$, $(x) \oplus (y) \sim_{\Z} (\gcd(x, y), \operatorname{lcm}(x, y))$ inside direct sums.
+
+\begin{theorem}[Unbalanced Multipartite Integral SNFs]
+\label{thm:multipartite}
+Let $a \ge 2$ and let $m_1, \dots, m_a \ge 1$ be arbitrary integers with $n = \sum_{i=1}^a m_i$ and $d_i = n - m_i$. Let $\mathcal{I}_2 = \{i \in \{1, \dots, a\} : m_i \ge 2\}$ with $b = |\mathcal{I}_2|$.
+\begin{enumerate}
+  \item \emph{Part-size-invariant adjacency:}
+  \begin{equation}
+  \label{eq:multA}
+    A(K_{m_1, \dots, m_a}) \sim_{\Z} I_{a - 1} \oplus (a - 1) \oplus 0_{n - a}.
+  \end{equation}
+  \item \emph{False-twin collapse for $L$ and $Q$:} Both operators admit exact direct-sum decompositions
+  \begin{equation}
+  \label{eq:multLQ}
+    L(K_{m_1, \dots, m_a}) \sim_{\Z} \Big(\bigoplus_{m_i \ge 3} d_i I_{m_i - 2}\Big) \oplus C_L(\mathbf{m}), \qquad
+    Q(K_{m_1, \dots, m_a}) \sim_{\Z} \Big(\bigoplus_{m_i \ge 3} d_i I_{m_i - 2}\Big) \oplus C_Q(\mathbf{m}),
+  \end{equation}
+  where $C_L(\mathbf{m}), C_Q(\mathbf{m}) \in \Z^{(a+b) \times (a+b)}$ are indexed on head vertices $(h_1, \dots, h_a)$ and auxiliary slots $(w_i)_{i \in \mathcal{I}_2}$ by:
+  $(C_{L/Q})_{h_i, h_i} = d_i$, off-diagonal $(C_L)_{h_i, h_j} = -1$ whereas $(C_Q)_{h_i, h_j} = +1$ ($i \neq j$), and for each $i \in \mathcal{I}_2$, $(C)_{h_i, w_i} = -(m_i - 1)d_i$, $(C)_{w_i, h_i} = -d_i$, and $(C)_{w_i, w_i} = m_i d_i$ (all other cross-couplings on $w_i$ zero). Moreover, the finite torsion product of $L(K_{m_1, \dots, m_a})$ equals $\tau(K_{m_1, \dots, m_a}) = n^{a-2} \prod_{i=1}^a d_i^{m_i - 1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Partition vertices into false-twin independent parts $V_1, \dots, V_a$, choosing head $h_i \in V_i$. Subtracting row~$h_i$ from all other rows in $V_i$ and column~$h_i$ from all other columns in $V_i$ zeroes every non-head row and column completely (since vertices in $V_i$ share identical adjacency outside $V_i$ and zero adjacency inside $V_i$). This leaves $(J_a - I_a) \oplus 0_{n - a}$ on $(h_1, \dots, h_a)$. For $a = 2$, $J_2 - I_2 = \begin{psmallmatrix} 0 & 1 \\ 1 & 0 \end{psmallmatrix} \sim_{\Z} I_1 \oplus 1$ (since $a-1=1$ merges into $I_2$). For $a \ge 3$, subtracting row~$1$ from rows~$2 \dots a$, adding columns~$2 \dots a$ to column~$1$, and pivoting on $(1, 2) = 1$ (clearing row~$1$ and column~$2$, adding rows~$3 \dots a$ to row~$2$, and zeroing entries $(1, 1)$ and $(2, 3 \dots a)$ to leave $(2, 1) = a - 1$ alongside unit pivots $(1, 2), (3, 3), \dots, (a, a)$) yields $\SNF(J_a - I_a) = (1^{a - 1}, a - 1)$ over $\Z$, proving~\eqref{eq:multA}.
+
+(2) In both $L$ and $Q$, every vertex of $V_i$ has degree $d_i = n - m_i$ and internal off-diagonal entry $0$, while cross-part entries equal $\sigma = -1$ ($L$) or $\sigma = +1$ ($Q$). For each part $i \in \mathcal{I}_2$ ($m_i \ge 2$), label $V_i = \{h_i, t_{i,1}, \dots, t_{i, m_i - 1}\}$. Subtracting row~$h_i$ from each row~$t_{i,s}$ and column~$h_i$ from each column~$t_{i,s}$ annihilates all couplings to $V_j$ ($j \neq i$), preserves the $(h_1 \dots h_a)$ subblock ($d_i$ on diagonal, $\sigma$ off-diagonal), places $-d_i$ in $(h_i, t_{i,s})$ and $(t_{i,s}, h_i)$, and turns the $(t_{i,1}, \dots, t_{i, m_i - 1})$ subblock into $d_i(I_{m_i - 1} + J_{m_i - 1})$. Setting $w_i = t_{i,1}$, when $m_i \ge 3$, subtracting row~$w_i$ from rows $t_{i,2 \dots m_i - 1}$ and adding columns $t_{i,2 \dots m_i - 1}$ to column~$w_i$ clears row~$t_{i,s}$ ($s \ge 2$) in column~$w_i$ and isolates $(t_{i,s}, t_{i,s}) = d_i$; subsequently adding row~$t_{i,s}$ into row~$h_i$ and subtracting row~$t_{i,s}$ from row~$w_i$ (i.e., clearing the $-d_i$ and $+d_i$ entries in column~$t_{i,s}$) decouples $d_i I_{m_i - 2}$, leaving $(h_i, w_i) = -(m_i - 1)d_i$, $(w_i, h_i) = -d_i$, and $(w_i, w_i) = m_i d_i$ (whose $2 \times 2$ auxiliary determinant contribution $d_i(m_i d_i) - (-(m_i - 1)d_i)(-d_i) = d_i^2$ preserves total torsion exponent $(a-2) + (n-a) = n - 2$ alongside the shelf $d_i^{m_i - 2}$). Unlike balanced Tur\'an graphs ($d_i = d$ uniform), when part sizes are unbalanced, distinct $d_i I_{m_i - 2}$ blocks and $C_{L/Q}(\mathbf{m})$ merge inside global SNF via iterated $(x) \oplus (y) \sim_{\Z} (\gcd(x, y), \operatorname{lcm}(x, y))$. While $C_L(\mathbf{m})$ still requires a further $\gcd$-reduction (resolved recursively in~\cite{JacobsonNiedermaierReiner2003}), the shelf collapse already reduces the ambient matrix order from $n$ to $a + b$ and reproduces the spanning-tree product $\tau(K_{m_1,\dots,m_a}) = n^{a-2} \prod d_i^{m_i-1}$~\cite{JacobsonNiedermaierReiner2003}.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_unbalanced_multipartite.pdf}
+\caption{(a) Twin-module reduction schema for arbitrary unbalanced multipartite graphs $K_{m_1, \dots, m_a}$ (Theorem~\ref{thm:multipartite}). (b) Verified largest invariant factors across unbalanced multipartite families: adjacency stays constant at $a - 1$ while $L$ and $Q$ grow combinatorially.}
+\label{fig:mult}
+\end{figure}
+
+\section{\texorpdfstring{$r$-Cones $K_r \vee G$}{r-Cones Kr v G} and Arbitrary Joins \texorpdfstring{$G_1 \vee G_2$}{G1 v G2}}
+\label{sec:cones_joins}
+Whereas Alfaro and Valencia~\cite{AlfaroValencia2012} analyzed sandpile groups of cones via critical ideals, Theorem~\ref{thm:cones_joins} writes down explicit integral core matrices $M_A, M_L, M_Q$ simultaneously across all three graph operators and extracts the true-twin cone torsion shelves verbatim.
+
+\begin{theorem}[Exact Reduced Cores for $r$-Cones and Joins]
+\label{thm:cones_joins}
+Let $G, G_1, G_2$ be finite simple graphs with $|V(G)| = n \ge 1$, $|V(G_1)| = n_1 \ge 1$, $|V(G_2)| = n_2 \ge 1$; pick fixed base representatives $u_1 \in V(G)$ (or $u_1 \in V(G_1)$) and $v_1 \in V(G_2)$, and in $K_r \vee G$ label $V(K_r) = \{h, t_1, \dots, t_{r-1}\}$ with $w = t_1$ when $r \ge 2$.
+\begin{enumerate}
+  \item \emph{$1$-Cones ($r = 1$):} Over $\Z$, $L(K_1 \vee G) \sim_{\Z} (L(G) + I_n) \oplus 0_1$, whereas $Q(K_1 \vee G)$ admits a direct $I_1$ pivot on $(u_1, h) = +1$ reducing its matrix size to $n \times n$.
+  \item \emph{Arbitrary $r$-Cones ($r \ge 2$):} For all $r \ge 2$,
+  \begin{align}
+  \label{eq:rcone_LQ}
+    A(K_r \vee G) &\sim_{\Z} I_{r - 2} \oplus M_A(G, r), \qquad
+    L(K_r \vee G) \sim_{\Z} (n + r) I_{r - 2} \oplus M_L(G, r), \nonumber \\
+    Q(K_r \vee G) &\sim_{\Z} (n + r - 2) I_{r - 2} \oplus M_Q(G, r),
+  \end{align}
+  where on block coordinates $[V(G), h, w]$, $M_A(G, r)$ has top-left $A(G)$, borders $(V(G), h) = \mathbf{1}_n$, $(h, V(G)) = \mathbf{1}_n^T$, and apex block $\begin{psmallmatrix} 0 & 1 \\ r - 1 & -r \end{psmallmatrix}$; $M_L(G, r)$ has top-left $L(G) + r I_n$, apex block $\begin{psmallmatrix} n + r - 1 & -(r - 1)(n + r) \\ -(n + r) & r(n + r) \end{psmallmatrix}$, and $(V(G), h) = -\mathbf{1}_n$, $(h, V(G)) = -\mathbf{1}_n^T$; while $M_Q(G, r)$ has top-left $Q(G) + r I_n$, apex block $\begin{psmallmatrix} n + r - 1 & -(r - 1)(n + r - 2) \\ -(n + r - 2) & r(n + r - 2) \end{psmallmatrix}$, and $(V(G), h) = +\mathbf{1}_n$, $(h, V(G)) = +\mathbf{1}_n^T$ (all cross-couplings on $w$ zero). Moreover, pivoting on $(u_1, h) = \pm 1$ extracts one additional unit $I_1$ from each of $M_A, M_L$, and $M_Q$ down to order $n + 1$.
+  \item \emph{Arbitrary Joins $G_1 \vee G_2$:} Subtracting row~$u_1$ and column~$u_1$ of $G_1$ from all remaining rows and columns of $G_1$, and row~$v_1$ and column~$v_1$ of $G_2$ from all remaining rows and columns of $G_2$, reduces both dense cross-blocks of $G_1 \vee G_2$ simultaneously across $A, L$, and $Q$ to the single rank-$1$ coupling pair $\sigma e_{u_1} e_{v_1}^T$ and $\sigma e_{v_1} e_{u_1}^T$ ($\sigma = -1$ for $L$, $\sigma = +1$ for $A$ and $Q$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Write $L(K_1 \vee G) = \begin{pmatrix} L(G) + I_n & -\mathbf{1}_n \\ -\mathbf{1}_n^T & n \end{pmatrix}$. Adding all $n$ rows of $V(G)$ to the apex row and all $n$ columns of $V(G)$ to the apex column zeroes the apex border identically (since $L(G)\mathbf{1}_n = 0$ and $\mathbf{1}_n^T L(G) = 0$), yielding $(L(G) + I_n) \oplus 0_1$. For $Q(K_1 \vee G)$, $(u_1, h) = +1$ clears the remaining $u_i$ entries of col~$h$ and row~$u_1$, decoupling $I_1$.
+
+(2) Vertices $K_r = \{h, t_1, \dots, t_{r-1}\}$ form a true-twin module of size $r$ joined uniformly to all $n$ vertices of $G$ ($\deg(v \in K_r) = n + r - 1$). In $L(K_r \vee G)$, subtracting row~$h$ from $t_1 \dots t_{r-1}$ and column~$h$ from $t_1 \dots t_{r-1}$ annihilates $(V(G), t_j)$ and $(t_j, V(G))$ simultaneously, keeps $(h, h) = n + r - 1$ and $L(G) + r I_n$ on $V(G)$, puts $-(n + r)$ in $(h, t_j), (t_j, h)$, and produces $(n + r)(I_{r - 1} + J_{r - 1})$ on $t_1 \dots t_{r - 1}$. Collapsing $t_2 \dots t_{r - 1}$ via $w = t_1$ (as in Theorem~\ref{thm:multipartite}(2)) decouples $(n + r) I_{r - 2}$ and leaves $M_L(G, r)$. Identically for $Q(K_r \vee G)$, the $K_r$ diagonal block is $(n + r - 2) I_r + J_r$, so the exact same true-twin sequence yields $(n + r - 2) I_{r - 2} \oplus M_Q(G, r)$. For $A(K_r \vee G)$, subtracting row~$h$ and column~$h$ from $t_1 \dots t_{r-1}$ produces $(0, \mathbf{1}_{r-1}^T; \mathbf{1}_{r-1}, -(I_{r-1} + J_{r-1}))$ on $K_r$, and adding rows $t_2 \dots t_{r-1}$ into $w = t_1$ followed by subtracting col~$t_1$ from $t_2 \dots t_{r-1}$ and clearing the nonzero off-diagonal entries of rows~$t_2 \dots t_{r-1}$ via column operations from the isolated unit pivots $(t_s, t_s) = -1$ yields $I_{r - 2} \oplus M_A(G, r)$. Finally, since $n \ge 1$, entry $(u_1, h) = \pm 1$ is a unit inside $M_A, M_L$, and $M_Q$ whose row and column operations extract $I_1$ (while Theorem~\ref{thm:cones_joins}(3) isolates rank-$1$ couplings prior to reducing $M_1^{\mathrm{red}}, M_2^{\mathrm{red}}$).
+
+(3) Denote the three join matrices collectively with $M_1, M_2$ ($A_1, A_2$ for $A$; $L_1 + n_2 I_{n_1}, L_2 + n_1 I_{n_2}$ for $L$; $Q_1 + n_2 I_{n_1}, Q_2 + n_1 I_{n_2}$ for $Q$) and cross-blocks $\sigma J_{n_1 \times n_2}, \sigma J_{n_2 \times n_1}$. Because subtracting row~$u_1$ from rows $u_2 \dots u_{n_1}$ and row~$v_1$ from rows $v_2 \dots v_{n_2}$ zeroes rows $2 \dots n_1$ of $\sigma J_{n_1 \times n_2}$ and rows $2 \dots n_2$ of $\sigma J_{n_2 \times n_1}$, and subtracting col~$u_1$ from $u_2 \dots u_{n_1}$ and col~$v_1$ from $v_2 \dots v_{n_2}$ zeroes all remaining off-diagonal columns, only entry $(u_1, v_1) = \sigma$ and $(v_1, u_1) = \sigma$ survive between blocks $M_1^{\mathrm{red}}$ and $M_2^{\mathrm{red}}$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig2_cones_and_joins.pdf}
+\caption{(a) True-twin $r$-cone shelf extraction and arbitrary join rank-$1$ coupling collapse (Theorem~\ref{thm:cones_joins}). (b) Verified torsion growth across $K_r \vee C_4$ and $K_r \vee C_5$ ($r = 1, 2, 3$).}
+\label{fig:cones}
+\end{figure}
+
+\section{Universal \texorpdfstring{$\Z_{(p)}$}{Z(p)} Line-Graph Duality}
+\label{sec:line}
+
+For \emph{every} finite simple graph $G$ on $n \ge 1$ vertices and $m \ge 1$ edges with unoriented incidence matrix $B \in \{0, 1\}^{n \times m}$ and line graph $\LineG(G)$ on $m$ vertices, we have unconditionally $B B^T = Q(G)$ and $B^T B = A(\LineG(G)) + 2 I_m$~\cite{CvetkovicRowlinsonSimic2007}. If in addition $G$ is $k$-regular ($m = nk/2$), then $\LineG(G)$ is $(2k - 2)$-regular, giving
+\begin{equation}
+\label{eq:line_ops}
+  A(\LineG(G)) = B^T B - 2 I_m,\qquad
+  L(\LineG(G)) = 2k I_m - B^T B,\qquad
+  Q(\LineG(G)) = B^T B + (2k - 4) I_m,
+\end{equation}
+where the first identity in~\eqref{eq:line_ops} holds unconditionally for every simple graph without regularity. While Berget, Manion, Maxwell, Potechin, and Reiner~\cite{BergetManionMaxwellPotechinReiner2012} obtained the $p$-primary critical-group isomorphism in part~(3) via exact sequences of cut and flow lattices, Theorem~\ref{thm:line} recovers it from a single $(m+n) \times (m+n)$ Sylvester $\Z_{(p)}$-congruence that governs $A(\LineG(G))$ unconditionally and covers $Q(\LineG(G))$ simultaneously; primes dividing $2k$ or $2k-4$ remain excluded because $c^{-1} \notin \Z_{(p)}$ there.
+
+\begin{theorem}[Prime-Local Line-Graph Duality]
+\label{thm:line}
+Let $G$ be any finite simple graph (connected or disconnected) on $n \ge 1$ vertices and $m \ge 1$ edges, and let $\Jac(G) := \operatorname{Tor}(\Z^n / L(G)\Z^n)$ denote its Laplacian torsion cokernel:
+\begin{enumerate}
+  \item \emph{General Sylvester PID duality:} For any simple graph $G$, any integer $c \neq 0$, and any prime $p \nmid c$,
+  \begin{equation}
+  \label{eq:sylvester}
+    I_n \oplus (c I_m - B^T B) \;\sim_{\Z_{(p)}}\; I_m \oplus \bigl(c I_n - Q(G)\bigr).
+  \end{equation}
+  \item \emph{General odd-$p$ adjacency duality ($c = 2$):} For any simple graph $G$ with $m \ge n$ and every odd prime $p \ge 3$,
+  \begin{equation}
+  \label{eq:lineA}
+    A(\LineG(G)) \;\sim_{\Z_{(p)}}\; I_{m - n} \oplus \bigl(Q(G) - 2 I_n\bigr).
+  \end{equation}
+  \item \emph{Critical-group $p$-Sylow isomorphism ($k$-regular, $c = 2k$):} If $G$ is $k$-regular ($k \ge 2$, so $m = nk/2 \ge n$), then for every prime $p \nmid 2k$,
+  \begin{equation}
+  \label{eq:lineL}
+    L(\LineG(G)) \;\sim_{\Z_{(p)}}\; I_{m - n} \oplus L(G),
+  \end{equation}
+  and in particular $\Jac(\LineG(G))[p^\infty] \cong \Jac(G)[p^\infty]$ for every prime $p \nmid 2k$ (recovering~\cite{BergetManionMaxwellPotechinReiner2012} via $Q(G)$ duality).
+  \item \emph{Signless line-graph duality ($k$-regular, $k \ge 3, c = 4 - 2k$):} If $G$ is $k$-regular with $k \ge 3$, then for every prime $p \nmid (2k - 4)$,
+  \begin{equation}
+  \label{eq:lineQ}
+    Q(\LineG(G)) \;\sim_{\Z_{(p)}}\; I_{m - n} \oplus \bigl(Q(G) + (2k - 4)I_n\bigr).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Over the local ring $\Z_{(p)}$, whenever $p \nmid c$, $c$ is a unit in $\Z_{(p)}^\times$. Consider the $(m + n) \times (m + n)$ block matrix $W = \begin{pmatrix} c I_m & B^T \\ B & I_n \end{pmatrix}$. Clearing $B^T$ and $B$ via the lower-right pivot $I_n$ maps $W$ unimodularly to $(c I_m - B^T B) \oplus I_n$. Conversely, clearing $B^T$ and $B$ via the $\Z_{(p)}$-invertible upper-left block $c I_m$ (subtracting $\frac{1}{c} B$ times block-row~$1$ and $\frac{1}{c} B^T$ times block-col~$1$, both entries in $\Z_{(p)}$) transforms $W$ unimodularly over $\Z_{(p)}$ to $(c I_m) \oplus (I_n - \frac{1}{c} B B^T)$. Multiplying the upper-left $c I_m$ by $c^{-1} \in \Z_{(p)}^\times$ and the lower-right $n \times n$ block by $c \in \Z_{(p)}^\times$ yields $I_m \oplus (c I_n - Q(G))$, proving~\eqref{eq:sylvester}.
+
+(2) Substituting $c = 2$ into~\eqref{eq:sylvester} gives $I_n \oplus (2 I_m - B^T B) \sim_{\Z_{(p)}} I_m \oplus (2 I_n - Q(G))$ for every odd prime $p$. Canceling the common $I_n$ direct summand over the PID $\Z_{(p)}$ and negating yields~\eqref{eq:lineA}.
+
+(3) Setting $c = 2k$ into~\eqref{eq:sylvester} with $p \nmid 2k$ gives $I_n \oplus (2k I_m - B^T B) \sim_{\Z_{(p)}} I_m \oplus (2k I_n - Q(G))$. Since $G$ is $k$-regular, $2k I_n - Q(G) = 2k I_n - (k I_n + A(G)) = k I_n - A(G) = L(G)$. Canceling $I_n$ gives~\eqref{eq:lineL}, whose torsion cokernel at prime $p$ yields $\Jac(\LineG(G))[p^\infty] \cong \Jac(G)[p^\infty]$.
+
+(4) For $k \ge 3$ and $p \nmid (2k - 4)$, substituting $c = 4 - 2k$ into~\eqref{eq:sylvester} gives $I_n \oplus \bigl(-(B^T B + (2k - 4)I_m)\bigr) \sim_{\Z_{(p)}} I_m \oplus \bigl(-(Q(G) + (2k - 4)I_n)\bigr)$. Canceling $I_n$ and reversing signs yields~\eqref{eq:lineQ}.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig3_line_graph_zp_duality.pdf}
+\caption{(a) Ambient dimension uplift $n \mapsto m$ and $\Z_{(p)}$ collapse (Theorem~\ref{thm:line}: parts (1)--(2) general simple graphs; parts (3)--(4) $k$-regular). (b) Verified exact integral factor growth across $T(a) = \LineG(K_a)$ ($a = 3 \dots 6$).}
+\label{fig:line}
+\end{figure}
+
+\section{Computational Certificates and Summary Table}
+\label{sec:verify}
+
+Table~\ref{tab:showcases} compiles verified exact SNFs computed by \texttt{verify\_f129\_line\_join\_multipartite\_snf.py} (pure-integer assertions passed across Suite~1 unbalanced and $b=0$ balanced multipartite graphs, Suite~2 $r$-cones with $(u_1,h)$ unit-pivot reductions for $M_A, M_L, M_Q$ and arbitrary joins, Suite~3 $\Z_{(p)}$ line-graph dualities on non-regular and connected/disconnected regular families up to $p=29$, and Suite~4 AST purity: \texttt{ast\_floats=0, ast\_divs=0}). Module \texttt{LineJoinMultipartiteSNFCore.lean} proves all 16 non-trivial auxiliary scalar/determinant identities cleanly under \texttt{-DwarningAsError=true}.
+
+\begin{table}[h]
+\centering
+\caption{Selected exact SNF outputs from \texttt{f129\_exact\_verification.json} matching Theorems~\ref{thm:multipartite}--\ref{thm:line}.}
+\label{tab:showcases}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Graph Instance & $\SNF(A)$ & $\SNF(L)$ & $\SNF(Q)$ \\
+\midrule
+$K_{1,2,3}$ ($n=6$) & $(1^2, 2, 0^3)$ & $(1^3, 3, 72, 0)$ & $(1^4, 12, 72)$ \\
+$K_{2,3,4}$ ($n=9$) & $(1^2, 2, 0^6)$ & $(1^5, 5, 30, 1890, 0)$ & $(1^6, 10, 30, 10080)$ \\
+$K_{2,3,5,7}$ ($n=17$) & $(1^3, 3, 0^{13})$ & $(1^4, 2^5, 10^2, 30, 60^2, 7140^2, 0)$ & $(1^4, 2^6, 10^2, 60^3, 420, 1410780)$ \\
+$K_2 \vee C_4$ ($n=6$) & $(1^3, 3, 0^2)$ & $(1^3, 24^2, 0)$ & $(1^3, 8^2, 56)$ \\
+$K_3 \vee C_5$ ($n=8$) & $(1^7, 11)$ & $(1^5, 232^2, 0)$ & $(1^5, 2, 114, 2736)$ \\
+$\LineG(K_{3,3})$ ($m=9$) & $(1^4, 2^4, 4)$ & $(1^4, 6^2, 18^2, 0)$ & $(1^4, 2, 10^3, 40)$ \\
+$\LineG(\mathrm{Petersen})$ ($m=15$) & $(1^8, 2^2, 4^5)$ & $(1^8, 2^2, 12, 60^3, 0)$ & $(1^8, 2^2, 12, 36^3, 72)$ \\
+$\LineG(K_5)$ ($m=10$) & $(1^4, 2^5, 6)$ & $(1^4, 4, 8, 40^3, 0)$ & $(1^4, 4^2, 28^3, 84)$ \\
+$\LineG(K_6)$ ($m=15$) & $(1^4, 2^6, 4^4, 8)$ & $(1^4, 2^2, 10^4, 60^4, 0)$ & $(1^4, 2^2, 6^4, 60^4, 240)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

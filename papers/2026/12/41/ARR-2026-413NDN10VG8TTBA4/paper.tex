@@ -1,0 +1,226 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\SNF}{\operatorname{SNF}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\diag}{\operatorname{diag}}
+
+\title{\textbf{Integral Smith Normal Forms of Simple Signed Graphs: Signed Incidence Parity, Signature-Invariant $\mathbb{F}_2$-Coranks, Unicyclic Dichotomies, and Mixed-Parity Frustrated Cactus Flowers}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{4 December 2026}
+
+\sloppy
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish an exact integral Smith normal form (SNF) theory over $\Z$ for finite simple signed graphs $(G, \sigma)$ ($\sigma : E(G) \to \{+1, -1\}$) through their signed vertex-edge incidence matrices $B^\sigma(G)$ and signed Laplacians $L(G, \sigma) = B^\sigma(G) B^\sigma(G)^T$, unifying ordinary Laplacians ($\sigma \equiv +1$) and signless Laplacians ($\sigma \equiv -1$) while resolving mixed odd/even frustrated cactus families.
+First, for any simple signed graph with $c_b$ balanced components and $c_u$ unbalanced components, switching-tree classification proves $\SNF(B^\sigma(G)) = (1^{n - c_b - c_u}, 2^{c_u}, 0^{\min(n, m) - (n - c_b)})$ and Cauchy--Binet $4^{c_u} \mid \prod_{s_i > 0} s_i(L(G, \sigma))$, while $L(G, \sigma) \equiv L(G) \pmod 2$ proves \emph{signature-invariant $\F_2$-corank rigidity}: the count of even (or zero) invariant factors of $L(G, \sigma)$ equals $n - \rank_{\F_2}(L(G))$ identically for all $\sigma$ (Theorem~\ref{thm:incidence}).
+Second, signed pendant congruence $P L(G + uv, \sigma) P^T = L(G, \sigma) \oplus I_1$ ($\det P = 1$) gives arbitrary rooted-forest invariance and the complete $4$-regime unicyclic classification: $(1^{n-2}, k, 0)$ for balanced cycles, $(1^{n-1}, 4)$ for frustrated odd cycles, and $(1^{n-2}, 2, 2)$ for frustrated even cycles (Theorem~\ref{thm:unicyclic}).
+Third, for any mixed-sign arbitrary-parity cactus flower $W(C_{\ell_1}^{\varepsilon_1}, \dots, C_{\ell_b}^{\varepsilon_b}) \ast F$ (coalescing a signed rooted forest $F$ onto hub~$0$ and allowing even and odd petals simultaneously), explicit unimodular matrices $U, V \in \GL_n(\Z)$ yield literal collapse $U L(W \ast F, \sigma) V = I_{n - b - 1} \oplus \diag(\{\ell_i^+\}) \oplus M_{\mathrm{arrow}}(\{\ell_j^-\})$, paired with universal $3$-way parity laws for frustrated-frustrated and balanced-frustrated bicyclic bridges $C_a^{\varepsilon_1} \text{--} P_d \text{--} C_b^{\varepsilon_2} \ast F$ across bridge path length $d \ge 0$ edges (Theorem~\ref{thm:flower}).
+Certified via pure-integer SNF checks in Python (\texttt{ast\_floats=0, ast\_divs=0}) and 16 auxiliary scalar lemmas in Lean~4.36.0 (\texttt{-DwarningAsError=true}).
+\end{abstract}
+
+\section{Introduction}
+Signed graphs $(G, \sigma)$ with edge signs $\sigma : E(G) \to \{+1, -1\}$, developed by Zaslavsky~\cite{Zaslavsky1982}, interpolate between classical combinatorial Laplacians $L(G)$ ($\sigma \equiv +1$)~\cite{Lorenzini2008,BacherDeLaHarpeNagnibeda1997} and signless Laplacians $Q(G)$ ($\sigma \equiv -1$)~\cite{CvetkovicRowlinsonSimic2007}. Switching equivalence ($\sigma^U(uv) = \chi_U(u)\sigma(uv)\chi_U(v)$ for $\chi_U : V \to \{\pm 1\}$) preserves cycle sign products $\prod_{e \in C} \sigma(e)$ and conjugates $L(G, \sigma)$ over $\GL_n(\Z)$ via diagonal sign matrices $D_U = \diag(\chi_U)$.
+Whereas ordinary unoriented incidence SNF~\cite{GrossmanKulkarniSchochetman1995} relies strictly on graph bipartiteness (the all-$-1$ parity equals cycle-length parity), general signed graphs allow \emph{even frustrated cycles} (even length, cycle sign $-1$) and \emph{odd balanced cycles} (odd length, cycle sign $+1$), breaking the parity-versus-bipartiteness correspondence of $Q(G)$ while creating clean new $2$-adic invariants governed by $\F_2$ rank.
+
+\paragraph{Honest Verification Scope.}
+Analytical proofs of Theorems~\ref{thm:incidence}--\ref{thm:flower} cover arbitrary finite simple signed graphs $(G, \sigma)$ ($n \ge 1, m \ge 0$), all unicyclic cycles $k \ge 3$, all mixed-sign cactus flowers ($\ell_i \ge 3$), and all signed bicyclic bridges ($a, b \ge 3, d \ge 0$).
+The zero-float Python verifier \texttt{verify\_f130\_signed\_incidence\_frustrated\_snf.py} (alongside plotting module \texttt{generate\_figures.py}) checks all theorem suites (\texttt{ast\_floats=0, ast\_divs=0}) and records showcases in \texttt{data/f130\_exact\_verification.json}.
+Standalone Mathlib-free Lean~4.36.0 module \texttt{SignedFrustratedSNFCore.lean} proves 16 scalar dimension, $4^{c_u}$ exponent, mod-$2$ parity, flower border, and bridge determinant identities under \texttt{-DwarningAsError=true} with axioms strictly in \texttt{[propext, Quot.sound]}; it does not formalize matrices or general $\Z$-module SNFs.
+
+\section{Signed Incidence SNF, \texorpdfstring{$4^{c_u}$}{4\^{}cu} Law, and \texorpdfstring{$\F_2$}{F2}-Corank Rigidity}
+\label{sec:incidence}
+
+Given a fixed arbitrary reference orientation $e = (u \to v)$ for each edge of $G$, define the \emph{signed incidence matrix} $B^\sigma(G) \in \{-1, 0, +1\}^{n \times m}$ by setting column $e$ equal to $e_u - \sigma(e) e_v$. Then $(B^\sigma(G) B^\sigma(G)^T)_{xy} = \deg(x)\delta_{xy} - \sum_{e=xy}\sigma(e) = L(G, \sigma)_{xy}$, generalizing both $\partial_1(G)$ ($\sigma \equiv +1$) and $B(G)$ ($\sigma \equiv -1$). Recall that a connected component is \emph{balanced} if every cycle has positive sign product (equivalently, $\sigma$ switches to all $+1$ on that component) and \emph{unbalanced} otherwise~\cite{Zaslavsky1982}.
+
+\begin{theorem}[Signed Incidence SNF, $4^{c_u}$ Divisibility, and $\F_2$-Corank Invariance]
+\label{thm:incidence}
+Let $(G, \sigma)$ be any finite simple signed graph on $n \ge 1$ vertices and $m \ge 0$ edges with $c_b$ balanced connected components and $c_u$ unbalanced connected components. Then:
+\begin{enumerate}
+  \item \emph{Signed incidence SNF:} $\rank(B^\sigma(G)) = n - c_b$ ($m \ge n - c_b$), and over $\Z$,
+  \begin{equation}
+  \label{eq:signedB}
+    \SNF\big(B^\sigma(G)\big) \;=\; \Big(1^{n - c_b - c_u},\; 2^{c_u},\; 0^{\min(n, m) - (n - c_b)}\Big).
+  \end{equation}
+  \item \emph{Signed Laplacian rank and $4^{c_u}$ law:} $\rank(L(G, \sigma)) = n - c_b$ and $4^{c_u} \mid \prod_{s_i(L(G, \sigma)) > 0} s_i(L(G, \sigma))$.
+  \item \emph{Signature-invariant $\F_2$-corank rigidity:} For \emph{every} edge signature $\sigma$ on $G$, the count of even invariant factors of $L(G, \sigma)$ (counting zero invariant factors) depends solely on the underlying graph $G$:
+  \begin{equation}
+  \label{eq:f2corank}
+    \big|\{i \in \{1,\dots,n\} : 2 \mid s_i(L(G, \sigma))\}\big| \;=\; n - \rank_{\F_2}(L(G)).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Decompose $B^\sigma(G) = \bigoplus_{j=1}^c B^\sigma(H_j)$ over connected components $H_j$ of order $N_j$. On each component $H_j$, choose a spanning tree $T_j$ and diagonal switching matrix $D_j = \diag(\pm 1)$ so that $D_j B^\sigma(H_j)$ has $\sigma' = +1$ along every edge of $T_j$:
+\begin{itemize}
+  \item If $H_j$ is \emph{balanced}, every chord edge $e \notin T_j$ necessarily also has switched sign $+1$~\cite{Zaslavsky1982}. Scaling edges by the diagonal switching column-sign matrix $\Lambda_j = \diag(\chi_U(\mathrm{tail}(e))) \in \GL_{M_j}(\Z)$ yields $D_j B^\sigma(H_j)\Lambda_j = \partial_1(H_j)$, which contains an $(N_j - 1) \times (N_j - 1)$ tree minor $\pm 1$ and satisfies $\mathbf{1}_{N_j}^T \partial_1(H_j) = \mathbf{0}^T$~\cite{GrossmanKulkarniSchochetman1995}, contributing $N_j - 1$ ones and rank $N_j - 1$.
+  \item If $H_j$ is \emph{unbalanced}, there exists at least one chord edge $e_0 = uv$ with switched sign $-1$~\cite{Zaslavsky1982}. After the same tree-edge sign orientation $\Lambda_j$, the tree columns of $D_j B^\sigma(H_j)\Lambda_j$ yield $\partial_1(T_j)$ (spanning $\ker(\mathbf{1}_{N_j}^T) \cap \Z^{N_j}$) while column $e_0$ equals $\pm(e_u + e_v)$ with $\mathbf{1}_{N_j}^T(e_u + e_v) = 2$. Thus $|\det(D_j B^\sigma(T_j + e_0))| = 2$ and $\mathbf{1}_{N_j}^T (D_j B^\sigma(H_j)\Lambda_j) \in 2\Z^{M_j}$, giving nonzero invariant factors $(1^{N_j - 1}, 2)$ and rank $N_j$.
+\end{itemize}
+Because every nonzero factor across components belongs to $\{1, 2\}$ (a valid chain $1 \mid 2$), direct-sum SNF concatenates nonzero invariant factors across the $c_b$ balanced and $c_u$ unbalanced components, leaving $n - c_b - c_u$ ones, $c_u$ twos, rank $n - c_b$, and $\min(n, m) - (n - c_b)$ zeros, proving~\eqref{eq:signedB}.
+
+(2) Since $L(G, \sigma) = B^\sigma(G) B^\sigma(G)^T = \bigoplus_{j=1}^c L(H_j, \sigma)$ decomposes orthogonally over components, $\rank(L(G, \sigma)) = \rank(B^\sigma(G)) = n - c_b$, and the top determinantal divisor $d_{n - c_b}(L(G, \sigma)) = \prod_{s_i > 0} s_i(L(G, \sigma))$ factors multiplicatively across the $c$ nonzero component blocks. For each unbalanced component $H_j$, $L(H_j, \sigma) = B^\sigma(H_j) B^\sigma(H_j)^T$ is nonsingular with Cauchy--Binet sum $\det L(H_j, \sigma) = \sum_{|S|=N_j} (\det B^\sigma(H_j)_S)^2$; since $2 \mid \det B^\sigma(H_j)_S$ by part~(1), $4 \mid \det L(H_j, \sigma)$. Multiplying over all $c_u$ unbalanced components gives $4^{c_u} \mid \prod_{s_i > 0} s_i(L(G, \sigma))$.
+
+(3) Over $\F_2$, $-1 \equiv +1 \pmod 2$, so $L(G, \sigma) \equiv L(G) \pmod 2$ entrywise regardless of $\sigma$. Writing $U L(G, \sigma) V = \diag(s_1, \dots, s_n)$ with $U, V \in \GL_n(\Z)$ and reducing modulo~$2$ preserves rank over $\F_2$ (since $\overline{U}, \overline{V} \in \GL_n(\F_2)$). Hence $\rank_{\F_2}(L(G)) = |\{i : s_i \equiv 1 \pmod 2\}|$, so $|\{i : 2 \mid s_i\}| = n - \rank_{\F_2}(L(G))$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_signed_parity_and_f2_corank.pdf}
+\caption{(a) Complete $4$-regime signed unicyclic dichotomy over balanced vs.\ frustrated odd/even cycles (Theorem~\ref{thm:unicyclic}). (b) Verified signature-invariance of even-factor counts matching $n - \rank_{\F_2}(L(G))$ across random signatures on 5 graph families (Theorem~\ref{thm:incidence}).}
+\label{fig:inc}
+\end{figure}
+
+\section{Signed Pendant Congruence and Complete Unicyclic Dichotomy}
+\label{sec:unicyclic}
+
+\begin{theorem}[Signed Forest Invariance and $4$-Regime Unicyclic Law]
+\label{thm:unicyclic}
+\begin{enumerate}
+  \item \emph{Signed pendant invariance:} For any signed graph $(G, \sigma)$ ($n \ge 1$) and pendant edge $e = uv$ of sign $\sigma(e) \in \{+1, -1\}$, letting $P \in \GL_{n+1}(\Z)$ ($\det P = 1$) be the elementary matrix adding $\sigma(e) \cdot \mathrm{row}_v$ to $\mathrm{row}_u$,
+  \begin{equation}
+  \label{eq:pendant}
+    P\, L(G + uv, \sigma)\, P^T \;=\; L(G, \sigma) \oplus I_1.
+  \end{equation}
+  Thus attaching any signed rooted forest $F$ with $t \ge 0$ added vertices yields $L(G \ast F, \sigma) \cong_{\Z} L(G, \sigma) \oplus I_t$.
+  \item \emph{Complete $4$-regime unicyclic SNF:} Every connected signed unicyclic graph $(G, \sigma)$ on $n \ge 3$ vertices with unique cycle $C_k$ of sign product $\varepsilon = \prod_{e \in C_k} \sigma(e) \in \{+1, -1\}$ satisfies
+  \begin{equation}
+  \label{eq:unicyclic}
+    \SNF\big(L(G, \sigma)\big) \;=\;
+    \begin{cases}
+      (1^{n - 2},\; k,\; 0) & \text{if } \varepsilon = +1 \text{ (balanced, any } k \ge 3\text{)}, \\
+      (1^{n - 1},\; 4) & \text{if } \varepsilon = -1 \text{ and } k \text{ is odd}, \\
+      (1^{n - 2},\; 2,\; 2) & \text{if } \varepsilon = -1 \text{ and } k \text{ is even}.
+    \end{cases}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Block-partitioning $L(G + uv, \sigma) = \begin{pmatrix} L(G, \sigma) + e_u e_u^T & -\sigma(e) e_u \\ -\sigma(e) e_u^T & 1 \end{pmatrix}$, adding $\sigma(e)\mathrm{row}_v$ to $\mathrm{row}_u$ and $\sigma(e)\mathrm{col}_v$ to $\mathrm{col}_u$ replaces the top-left corner by $L(G, \sigma) + (1 - \sigma(e)^2)e_u e_u^T = L(G, \sigma)$ and zeroes $(u, v)$ and $(v, u)$, leaving $1$ in $(v, v)$. Inducting leaf-by-leaf handles arbitrary attached signed forests $F$.
+
+(2) By part~(1), peeling all $n - k$ non-cycle vertices yields $L(G, \sigma) \cong_{\Z} L(C_k, \sigma) \oplus I_{n - k}$. If $\varepsilon = +1$, switching makes all cycle edges $+1$, giving $L(C_k)$ with SNF $(1^{k-2}, k, 0)$. If $\varepsilon = -1$, switching concentrates sign $-1$ on one edge $e_0 = (v_{k-1}, 0)$ and $+1$ on the remaining $k - 1$ edges. Deleting hub~$0$ leaves $2 I_{k-1} - A(P_{k-1})$ of determinant $k$, while the full square signed incidence matrix $B^\sigma(C_k) \in \Z^{k \times k}$ has $|\det B^\sigma(C_k)| = 2$ by Theorem~\ref{thm:incidence}(1), giving $\det L(C_k, \sigma) = (\det B^\sigma(C_k))^2 = 4$ directly. Because $\rank_{\F_2}(L(C_k)) = k - 1$ when $k$ is odd versus $k - 2$ when $k$ is even (since $\mathbf{1}_k$ and alternating $(+1, 0, +1, 0, \dots)$ span the $\F_2$ kernel of even cycles), Theorem~\ref{thm:incidence}(3) shows $L(C_k, \sigma)$ has $1$ even factor (forcing $(1^{k-1}, 4)$) for odd $k$, and $2$ even factors (forcing $(1^{k-2}, 2, 2)$ since their product is $4$) for even $k$.
+\end{proof}
+
+\section{Mixed-Sign Arbitrary-Parity Cactus Flowers and Bicyclic Bridges}
+\label{sec:flower}
+
+Let $W(C_{\ell_1}^{\varepsilon_1}, \dots, C_{\ell_b}^{\varepsilon_b})$ denote the signed cactus flower consisting of $b \ge 1$ cycles of arbitrary lengths $\ell_i \ge 3$ (even or odd) and cycle signs $\varepsilon_i \in \{+1, -1\}$ sharing a single hub vertex~$0$, and write $G \ast F$ for coalescing a signed rooted forest $F$ with $t \ge 0$ added vertices onto vertices of $G$. For $a, b \ge 3$ and $d \ge 0$, write $C_a^{\varepsilon_1} \text{--} P_d \text{--} C_b^{\varepsilon_2}$ for two cycles with hubs $u_0 \in C_a$ and $u_d \in C_b$ joined by a path $P_d$ of $d$ edges ($d + 1$ vertices, with $u_0 = u_d$ when $d = 0$). Partition petals of $W$ into balanced $\mathcal{B}_+ = \{i : \varepsilon_i = +1\}$ ($b_+ = |\mathcal{B}_+|$) and frustrated $\mathcal{B}_- = \{j : \varepsilon_j = -1\}$ ($b_- = |\mathcal{B}_-|$).
+
+\begin{theorem}[Mixed-Sign Flower Arrow Collapse and Bicyclic Bridge Laws]
+\label{thm:flower}
+\begin{enumerate}
+  \item \emph{Literal mixed-sign flower collapse:} For every mixed-sign arbitrary-parity flower $W \ast F$ ($b = b_+ + b_-$, total order $n = |V(W)| + t$ with $t \ge 0$ forest vertices), explicit unimodular matrices $U, V \in \GL_n(\Z)$ ($|\det U| = |\det V| = 1$) satisfy
+  \begin{equation}
+  \label{eq:mixed_flower}
+    U\, L(W \ast F, \sigma)\, V \;=\; I_{n - b - 1} \;\oplus\; \diag(\{\ell_i^+\}_{i \in \mathcal{B}_+}) \;\oplus\; M_{\mathrm{arrow}}(\{\ell_j^-\}_{j \in \mathcal{B}_-}),
+  \end{equation}
+  where $M_{\mathrm{arrow}}(\ell_1^-, \dots, \ell_{b_-}^-)$ is the $(b_- + 1) \times (b_- + 1)$ matrix with $(1,1)$ entry $0$, row/col~$1$ entries $2$, and diagonal $(-\ell_1^-, \dots, -\ell_{b_-}^-)$ (and equals $0_1$ if $\mathcal{B}_- = \emptyset$). Consequently, when $b_- \ge 1$,
+  \[
+    |\det L(W \ast F, \sigma)| \;=\; 4 \Big(\prod_{i \in \mathcal{B}_+} \ell_i\Big) \sum_{j \in \mathcal{B}_-} \prod_{r \in \mathcal{B}_- \setminus \{j\}} \ell_r.
+  \]
+  \item \emph{Both-frustrated bicyclic bridges ($C_a^- \text{--} P_d \text{--} C_b^- \ast F$, $d \ge 0$):} Putting $s \coloneqq a + b + 4d$, we have $\det L = 4s$ for all $a, b \ge 3$ and
+  \begin{equation}
+  \label{eq:bridge_ff}
+    \SNF\big(L(C_a^- \text{--} P_d \text{--} C_b^- \ast F)\big) \;=\;
+    \begin{cases}
+      (1^{n - 1},\; 4s) & \text{if } a, b \text{ are both odd}, \\
+      (1^{n - 2},\; 2,\; 2s) & \text{if } a + b \text{ is odd}, \\
+      (1^{n - 3},\; 2,\; 2,\; s) & \text{if } a, b \text{ are both even}.
+    \end{cases}
+  \end{equation}
+  \item \emph{Balanced-frustrated bicyclic bridges ($C_a^+ \text{--} P_d \text{--} C_b^- \ast F$, $d \ge 0$):} Independent of bridge length $d \ge 0$, the matrix is integrally equivalent to $I_{n - 3} \oplus (a) \oplus M_{\mathrm{arrow}}(b)$ where $M_{\mathrm{arrow}}(b) = \begin{psmallmatrix} 0 & 2 \\ 2 & -b \end{psmallmatrix}$ is the single-frustrated-petal block from part~(1), giving $\det L = 4a$ and
+  \begin{equation}
+  \label{eq:bridge_bf}
+    \SNF\big(L(C_a^+ \text{--} P_d \text{--} C_b^- \ast F)\big) \;=\;
+    \begin{cases}
+      (1^{n - 1},\; 4a) & \text{if } b \text{ is odd and } \gcd(a, 4) = 1, \\
+      (1^{n - 2},\; \gcd(a, 4),\; \operatorname{lcm}(a, 4)) & \text{if } b \text{ is odd and } \gcd(a, 4) > 1, \\
+      (1^{n - 2},\; 2,\; 2a) & \text{if } b \text{ is even and } 2 \nmid a, \\
+      (1^{n - 3},\; 2,\; 2,\; a) & \text{if } b \text{ is even and } 2 \mid a.
+    \end{cases}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Peel the $t$ forest vertices using Theorem~\ref{thm:unicyclic}(1), isolating $I_t$ on $F$ and leaving $L(W, \sigma)$. Switch vertex signs on each petal $i$ so that edges $(0, v_{i,1}), (v_{i,1}, v_{i,2}), \dots, (v_{i, m_i - 1}, v_{i, m_i})$ ($m_i = \ell_i - 1 \ge 2$) all carry sign $+1$ and only the closing edge $(v_{i, m_i}, 0)$ carries sign $\varepsilon_i$. Then the non-hub petal subblock is $2I_{m_i} - A(P_{m_i})$, coupled to hub~$0$ via $-e_1 - \varepsilon_i e_{m_i}$.
+On each petal $i$, perform interleaved steps $r = 1, \dots, m_i - 1$: directly before step~$r$, row~$v_{i, r}$ holds $(-r, r+1)$ at cols~$(0, v_{i, 1})$, $0$ in cols $v_{i, 2..r}$, and $-1$ at col~$v_{i, r+1}$; meanwhile for $r < m_i - 1$, row~$v_{i, r+1}$ holds $(r - 1, -r)$ at $(0, v_{i,1})$ (starting at $(0, -1)$ for $r=1$) and $+2$ at col~$v_{i, r+1}$, while hub~$0$ and remaining rows $v_{i, k}$ ($k \ge r+2$) vanish at col~$v_{i, r+1}$ except row~$v_{i, m_i}$ when $r = m_i - 2$. Adding $(-r)\mathrm{col}_{v_{i, r+1}}$ to $\mathrm{col}_0$ and $(r+1)\mathrm{col}_{v_{i, r+1}}$ to $\mathrm{col}_{v_{i, 1}}$ turns row~$v_{i, r}$ into $-e_{v_{i, r+1}}^T$, updating row~$v_{i, r+1}$ in $(0, v_{i,1})$ to $\big((r-1)-2r,\; -r + 2(r+1)\big) = \big(-(r+1),\; r+2\big)$. Next, adding appropriate multiples of row~$v_{i, r}$ clears col~$v_{i, r+1}$ from hub~$0$ and later rows, and negating row~$v_{i, r}$ turns $-e_{v_{i, r+1}}^T$ into $+e_{v_{i, r+1}}^T$, cleanly isolating $I_{m_i - 1}$ regardless of parity!
+At completion of step~$r = m_i - 1$, entry $(v_{i, m_i}, v_{i, 1})$ equals $+\ell_i$, while each petal initially contributes $+2$ to $(0,0)$. For balanced petals ($\varepsilon_i = +1$, pre-step $(0, v_{i, m_i}) = -1$), step~$r = m_i - 1$ shifts $(0,0)$ by $+(\ell_i - 2)$ (to contribution $\ell_i$) and sets border entries $(0, v_{i, 1})$ and $(v_{i, m_i}, 0)$ to $-\ell_i$; adding $\mathrm{row}_{v_{i, m_i}}$ to $\mathrm{row}_0$ and $\mathrm{col}_{v_{i, 1}}$ to $\mathrm{col}_0$ decouples $(\ell_i)$ and zeroes $(0,0)$ via $\ell_i - \ell_i = 0$.
+For frustrated petals ($\varepsilon_j = -1$, pre-step $(0, v_{j, m_j}) = +1$), step~$r = m_j - 1$ subtracts $(\ell_j - 2)$ from $(0,0)$ giving contribution $4 - \ell_j$ and borders $(0, v_{j, 1}) = +(\ell_j - 2)$ and $(v_{j, m_j}, 0) = -(\ell_j - 2)$. Negating row~$v_{j, m_j}$ sets $(v_{j, m_j}, v_{j, 1}) = -\ell_j$ and $(v_{j, m_j}, 0) = +(\ell_j - 2)$; adding $\mathrm{row}_{v_{j, m_j}}$ to $\mathrm{row}_0$ and $\mathrm{col}_{v_{j, 1}}$ to $\mathrm{col}_0$ turns both borders $(0, v_{j, 1})$ and $(v_{j, m_j}, 0)$ to $-2$, and finally simultaneously negating row~$v_{j, m_j}$ and col~$v_{j, 1}$ flips both off-diagonal borders to $+2$ while contributing $4 - \ell_j + 2(\ell_j - 2) - \ell_j = 0$ to $(0,0)$. Reordering indices gives~\eqref{eq:mixed_flower} literally, and expanding $\det M_{\mathrm{arrow}}$ along row~$1$ yields $|\det L|$.
+
+(2)--(3) Peel forest vertices by Theorem~\ref{thm:unicyclic}(1), leaving $n_0 = a + b + d - 1$ cycle-and-bridge vertices ($d = 0$ shares one hub $u_0 = u_d$). Switching concentrates $\varepsilon_1, \varepsilon_2$ on single cycle chords of $C_a, C_b$ with $+1$ along all $d$ bridge edges. By Cauchy--Binet on $L = B^\sigma (B^\sigma)^T$ ($n_0$ vertices, $n_0 + 1$ edges), deleting an edge of $C_a$ ($a$ ways) or $C_b$ ($b$ ways) leaves a connected signed unicyclic spanning subgraph, while deleting a bridge edge ($d$ ways) splits $G$ into two signed unicyclic components; every remaining tree/disconnected-tree deletion leaves at least one balanced or acyclic rank-deficient component ($\det = 0$):
+- When $\varepsilon_1 = \varepsilon_2 = -1$: every single-cycle or split two-cycle subgraph has unbalanced components, so $|\det B^\sigma_S|^2 = 4$ ($a+b$ ways) or $16$ ($d$ ways), giving $\det L = 4a + 4b + 16d = 4s$. Over $\F_2$, a vector $x \in \F_2^{n_0}$ lies in $\ker_{\F_2}(L)$ iff $x$ sums to $0 \pmod 2$ over neighbors at every vertex: along an even cycle $C_a$, alternating indicator $(1, 0, 1, 0, \dots)$ supported only on $C_a$ contributes two neighbors ($0 + 0$ or $1 + 1 \equiv 0 \pmod 2$) at $u_0$ (which has degree $2$ inside $C_a$ plus bridge degree $1$ outside $C_a$, unaffected since the bridge carries $0$!), so even cycles $C_a, C_b$ span linearly independent $\F_2$-kernel vectors alongside $\mathbf{1}_{n_0}$, giving $\dim \ker_{\F_2}(L) = 1$ ($a, b$ odd), $2$ ($a+b$ odd), and $3$ ($a, b$ even). For the invariant-factor divisibility, applying the petal elimination of part~(1) at $u_0 \in C_a^-$ and $u_d \in C_b^-$ isolates $I_{a + b - 4}$ and leaves a $(d+3) \times (d+3)$ core indexed by $[w_a, u_0, \dots, u_d, w_b]$ whose bridge block on $\{u_0, \dots, u_d\}$ is $L(P_d)$ coupled to $w_a, w_b$ solely via $+2$ at $(w_a, u_0), (u_0, w_a)$ and $(w_b, u_d), (u_d, w_b)$ with diagonals $-a, -b$. Deleting row~$w_a$ and column~$w_b$ exposes a $(d+2)\times(d+2)$ submatrix whose Laplacian rows $u_0, \dots, u_d$ sum to $+2 e_{w_a}^T$, leaving a $1\times(d+1)$ path cofactor of determinant $\pm 1$ times $2 \cdot 2 = \pm 4$, so $d_{n_0 - 1} \mid 4$ for all $a, b \ge 3$ and $d \ge 0$. Because $4 s$ has $\F_2$-corank $1$ ($a, b$ odd) $\implies (1^{n-1}, 4s)$, $\F_2$-corank $2$ ($a+b$ odd, where $s = a + b + 4d$ is odd so $4 \nmid s$ and $d_{n_0 - 1} \mid 4$ forces $s_{n_0-1} = 2$) $\implies (1^{n-2}, 2, 2s)$, and $\F_2$-corank $3$ with $d_{n_0 - 1} \mid 4$ and $d_{n_0-2}$ even ($a,b$ even) forces $s_{n_0-2} = 2, s_{n_0-1} = 2 \implies (1^{n-3}, 2, 2, s)$, establishing~\eqref{eq:bridge_ff}.
+- When $\varepsilon_1 = +1, \varepsilon_2 = -1$: deleting a bridge edge leaves one balanced unicyclic component ($\det = 0$), and deleting an edge of $C_b^-$ leaves balanced $C_a^+$ ($\det = 0$), so only the $a$ deletions inside $C_a^+$ survive ($\det L = 4a$). Moreover, switching all edges of $C_a^+$ and $P_d$ to $+1$ leaves $L(C_a^+)$ coupled only through $u_0$; applying the balanced-petal collapse of part~(1) on $C_a^+$ turns the $C_a^+$ subblock into $I_{a-2} \oplus (a)$ decoupled from $u_0$ (leaving $u_0$ with zero entry on the cycle side, hence a pendant leaf of $P_d$!), after which peeling $P_d$ down to $C_b^-$ yields $I_{n-3} \oplus (a) \oplus M_{\mathrm{arrow}}(b)$. Because $\SNF(M_{\mathrm{arrow}}(b))$ equals $(1, 4)$ for odd $b$ and $(2, 2)$ for even $b$, merging with $(a)$ via $(a) \oplus (x) \sim_\Z (\gcd(a, x), \operatorname{lcm}(a, x))$ yields~\eqref{eq:bridge_bf} across all four cases.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig2_mixed_signed_flower.pdf}
+\caption{(a) Exact unimodular decomposition of arbitrary mixed-sign even/odd cactus flowers into $I_{n-b-1}$, decoupled balanced diagonals $\ell_i^+$, and frustrated arrow core $M_{\mathrm{arrow}}(\ell_j^-)$ (Theorem~\ref{thm:flower}). (b) Verified determinant scaling across 5 mixed-parity flowers.}
+\label{fig:flower}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig3_signed_bridges.pdf}
+\caption{Theorem~\ref{thm:flower}(2)--(3): (a) linear bridge-length scaling $4(a+b+4d)$ for both-frustrated bridges versus flat bridge-invariance when one cycle is balanced; (b) $3$-way $\F_2$-parity split at $d=2$.}
+\label{fig:bridge}
+\end{figure}
+
+\section{Exact Computational Certificates and Showcase Table}
+\label{sec:verify}
+
+Table~\ref{tab:showcases} compiles verified exact SNFs computed by \texttt{verify\_f130\_signed\_incidence\_frustrated\_snf.py} (pure-integer assertions passed across Suites~1--5; \texttt{ast\_floats=0, ast\_divs=0}, with signed $K_{3,3}$ and Petersen instances matching trial~$0$ of PRNG seed~$2026130$ in \texttt{f130\_exact\_verification.json}). Module \texttt{SignedFrustratedSNFCore.lean} proves all 16 auxiliary scalar identities under \texttt{-DwarningAsError=true} with zero non-core axioms.
+
+\begin{table}[h]
+\centering
+\caption{Selected exact SNFs from \texttt{f130\_exact\_verification.json} matching Theorems~\ref{thm:incidence}--\ref{thm:flower}.}
+\label{tab:showcases}
+\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Signed Graph Instance & Result & Exact Verified SNF \\
+\midrule
+$B^\sigma(K_{3,3})$ ($c_b=0, c_u=1, \mathrm{corank}_{\F_2}=1$) & Thm.~\ref{thm:incidence} & $(1^5, 2)$ \\
+$L(K_{3,3}, \sigma)$ ($n=6$, $1$ even factor) & Thm.~\ref{thm:incidence} & $(1^4, 3, 48)$ \\
+$L(\mathrm{Petersen}, \sigma)$ ($n=10$, $5$ even factors) & Thm.~\ref{thm:incidence} & $(1^5, 2^2, 4^2, 80)$ \\
+$C_4^- \ast F_4$ (frustrated even, $n=8$) & Thm.~\ref{thm:unicyclic} & $(1^6, 2, 2)$ \\
+$C_5^- \ast F_4$ (frustrated odd, $n=9$) & Thm.~\ref{thm:unicyclic} & $(1^8, 4)$ \\
+$W(C_4^-, C_6^-, C_8^-)$ ($n=16$, all-even) & Thm.~\ref{thm:flower} & $(1^{12}, 2^3, 52)$ \\
+$W(C_3^-, C_5^-, C_4^-) \ast F_2$ ($n=12$) & Thm.~\ref{thm:flower} & $(1^{10}, 2, 94)$ \\
+$W(C_5^+, C_4^-, C_6^-) \ast F_2$ ($n=15$, mixed) & Thm.~\ref{thm:flower} & $(1^{12}, 2, 10^2)$ \\
+$C_3^- \text{--} P_2 \text{--} C_4^- \ast F_2$ ($n=10$) & Thm.~\ref{thm:flower} & $(1^8, 2, 30)$ \\
+$C_4^- \text{--} P_1 \text{--} C_6^- \ast F_2$ ($n=12$) & Thm.~\ref{thm:flower} & $(1^9, 2^2, 14)$ \\
+$C_4^+ \text{--} P_1 \text{--} C_3^- \ast F_2$ ($n=9$, $\gcd(4,4)=4$) & Thm.~\ref{thm:flower} & $(1^7, 4^2)$ \\
+$C_4^+ \text{--} P_2 \text{--} C_6^- \ast F_2$ ($n=13$) & Thm.~\ref{thm:flower} & $(1^{10}, 2^2, 4)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
