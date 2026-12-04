@@ -1,0 +1,286 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\nullity}{nullity}
+
+\title{\textbf{Integral Smith Normal Forms of Threshold Graphs and Modular Blowups Across Adjacency, Seidel, Distance, and Laplacian Matrices}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a unified integral Smith normal form (SNF) theory over $\mathbb{Z}$ for twin-modular graphs and threshold graphs across all four classical graph matrices: adjacency $A(G)$, Seidel $S(G)$, distance $D(G)$, and combinatorial Laplacian $L(G)$. First, for \emph{every} finite simple graph $G = H[G_1, \dots, G_k]$ obtained by blowing up an arbitrary quotient graph $H$ into $k$ twin modules ($G_i = \overline{K}_{m_i}$ for false twins $\tau_i = 0$, or $G_i = K_{m_i}$ for true twins $\tau_i = 1$), we construct explicit unimodular matrices in $\GL_n(\mathbb{Z})$ that collapse $A(G)$ and $S(G)$ to $k \times k$ cores, collapse $D(G)$ (for connected $G$ of arbitrary diameter) by decoupling $(-I_{m_i - 1})$ on true twins and $(-2 I_{m_i - 2})$ on false twins, and collapse $L(G)$ by decoupling $\Delta_i I_{m_i - 2}$ where $\Delta_i = d_i^{\mathrm{ext}} + \tau_i m_i$ (Theorem~\ref{thm:twin}). Second, for every threshold graph $G = T((a_1, b_1), \dots, (a_r, b_r))$, we prove the complete closed-form adjacency SNF $A(G) \sim_{\mathbb{Z}} I_B \oplus \diag(b_1, \dots, b_r) \oplus \mathbf{0}_{A - r}$ when $a_1 \ge 1$ (and $I_{B - 1} \oplus \diag(b_1 - 1, b_2, \dots, b_r) \oplus \mathbf{0}_{A - r + 1}$ when $a_1 = 0, b_1 \ge 2$), showing that all nonzero invariant factors depend solely on the clique run sizes $b_j$ (Theorem~\ref{thm:adj}). Third, we prove \emph{universal Seidel cyclicity}: every threshold graph $G$ on $n \ge 1$ vertices (connected or disconnected, with alternating twin-block sizes $m_1, \dots, m_k$) satisfies $\SNF(S(G)) = (1^{n - 1}, \Delta_S(m_1, \dots, m_k))$, where $\Delta_S$ is an explicit tridiagonal continuant strictly positive for all $n \ge 2$, specializing to exact Pell numbers $P_{k - 1}$ at $m_j = 1$ and every-third Fibonacci numbers $F_{3k - 1}$ at $m_j = 2$ (Theorem~\ref{thm:seidel}). Fourth, we prove exact mod-$2$ distance-adjacency parity rigidity for all graphs of diameter $\le 2$ (in particular all connected cographs and threshold graphs), together with the complete closed-form distance SNF of complete split graphs $K_b \vee \overline{K}_a$ ($a, b \ge 1$) and their unique singularity locus $(a, b) \in \{(3, 4), (4, 3)\}$ (Theorem~\ref{thm:dist}). All four theorems are corroborated on $277/277$ exact integer assertions in Python (zero floating-point constants, zero true-division operators), accompanied by $16$ constructive scalar/continuant/singularity lemmas in standalone Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+Threshold graphs---graphs built recursively from $K_1$ by adjoining either an isolated vertex or a dominating vertex---form the canonical extremal subclass of complement-reducible graphs (\emph{cographs}, $P_4$-free graphs)~\cite{CorneilLerchsBurlingham1981,MahadevPeled1995}. Their spectral theory has been extensively studied: Sciriha and Farrugia~\cite{ScirihaFarrugia2011} and Jacobs, Trevisan, and Tura~\cite{JacobsTrevisanTura2013} analyzed adjacency eigenvalues, inertia, and characteristic polynomials of threshold graphs; Christianson and Reiner~\cite{ChristiansonReiner2002} determined the Laplacian critical group (i.e., the torsion cokernel of $L(G)$) of every threshold graph; and Hou and Woo~\cite{HouWoo2008} and Alfaro, Corrales, and Valencia~\cite{AlfaroCorralesValencia2017} computed distance Smith normal forms for specific complete multipartite and wheel/join families. By contrast, here we establish closed-form integral Smith normal forms~\cite{Newman1972} over $\mathbb{Z}$ for the adjacency matrix $A(G)$ and Seidel adjacency matrix $S(G) = J_n - I_n - 2A(G)$~\cite{Seidel1976,BrouwerHaemers2012} of \emph{every} threshold graph, give the explicit complete-split distance SNF locus for $K_b \vee \overline{K}_a$, and prove uniform matrix-level twin-module collapses valid for \emph{arbitrary} finite simple graphs $H[G_1,\dots,G_k]$ simultaneously across $A, S, D$, and $L$.
+
+Throughout, for $M \in \mathbb{Z}^{N \times N}$, $\SNF(M) = (s_1, \dots, s_r, 0^{N - r})$ ($s_i > 0$, $s_i \mid s_{i+1}$) denotes its unique Smith normal form over $\mathbb{Z}$, $M \sim_{\mathbb{Z}} N$ denotes unimodular equivalence ($P M Q = N$ with $P, Q \in \GL_N(\mathbb{Z})$), and $M \sim_{\mathrm{perm}} N$ denotes equality up to simultaneous row and column permutation.
+
+\paragraph{Honest Verification Scope.}
+We separate three verification layers explicitly: (1) all four main theorems (Theorems~\ref{thm:twin}--\ref{thm:dist}) are proved analytically over $\mathbb{Z}$ in Sections~\ref{sec:twin}--\ref{sec:dist}; (2) \texttt{src/\allowbreak python/\allowbreak verify\_\allowbreak f125\_\allowbreak threshold\_\allowbreak twin\_\allowbreak snf.py} runs $279/279$ exact arbitrary-precision integer assertions (AST self-audited with \texttt{ast\_floats=0}, \texttt{ast\_divs=0}, using only exact integer arithmetic and exact floor division \texttt{//}) across five suites---verifying explicit unimodular $P, Q \in \GL_n(\mathbb{Z})$ with Bareiss $|\det P| = |\det Q| = 1$ and exact reduced core entries across $A, S, D, L$ on six non-threshold modular blowups in Suite~1, $40$ multi-stage threshold adjacency SNFs in Suite~2, all $64$ threshold creation sequences of order $7$ plus arbitrary continuant/Pell/Fibonacci instances in Suite~3, $20$ mod-$2$ threshold distance checks and all $36$ complete split graphs $1 \le a, b \le 6$ in Suite~4, and all $10$ showcase instances in Suite~5---recording output in \texttt{data/\allowbreak f125\_\allowbreak exact\_\allowbreak verification.json}; (3) \texttt{src/\allowbreak lean/\allowbreak Threshold\allowbreak Twin\allowbreak SNFCore.lean} proves $16$ auxiliary scalar, dimension, continuant recurrence, Pell/Fibonacci, and unique singularity-locus lemmas in standalone Mathlib-free Lean~4.36.0 (\texttt{-DwarningAsError=true}, zero \texttt{Classical.choice}, zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}). The Lean~4 file does \emph{not} formalize graph matrices, unimodular matrices, or matrix SNFs; those rest on our analytical proofs and Python verification.
+
+\section{Universal Twin-Module Unimodular Collapse for Arbitrary Graphs}\label{sec:twin}
+
+Let $H$ be an arbitrary finite simple graph on $k \ge 1$ vertices with adjacency matrix $A(H)$ and Seidel matrix $S(H) = J_k - I_k - 2A(H)$. Given positive module sizes $\mathbf{m} = (m_1, \dots, m_k)$ ($n = \sum_{i=1}^k m_i$) and twin types $\boldsymbol{\tau} = (\tau_1, \dots, \tau_k) \in \{0, 1\}^k$, let $G = H[G_1, \dots, G_k]$ be the modular blowup replacing vertex $i$ of $H$ by $G_i = \overline{K}_{m_i}$ (false twins, $\tau_i = 0$) or $G_i = K_{m_i}$ (true twins, $\tau_i = 1$). Let $b_0 = |\{i : \tau_i = 0, m_i \ge 2\}|$ and $b_{\ge 2} = |\{i : m_i \ge 2\}|$.
+
+\begin{theorem}[Universal Twin-Module Unimodular Collapse across $A, S, D, L$]\label{thm:twin}
+Let $G = H[G_1, \dots, G_k]$ be any modular blowup of order $n = \sum_{i=1}^k m_i \ge 2$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Adjacency $k \times k$ collapse:} Explicit $P_A, Q_A \in \GL_n(\mathbb{Z})$ satisfy
+  \begin{equation}\label{eq:twin-adj}
+    P_A \, A(G) \, Q_A \;\sim_{\mathrm{perm}}\; (-I_{n_1}) \;\oplus\; \mathbf{0}_{n_0} \;\oplus\; M_A(H, \mathbf{m}, \boldsymbol{\tau}),
+  \end{equation}
+  where $n_1 = \sum_{\tau_i = 1}(m_i - 1)$, $n_0 = \sum_{\tau_i = 0}(m_i - 1)$, and $\big(M_A\big)_{ij} = \tau_i(m_i - 1)\delta_{ij} + A(H)_{ij}\big(1 + \tau_j(m_j - 1)\big)$ ($1 \le i, j \le k$).
+  \item \emph{Seidel $k \times k$ collapse:} Setting $\sigma_i \coloneqq 1 - 2\tau_i \in \{+1, -1\}$, explicit $P_S, Q_S \in \GL_n(\mathbb{Z})$ satisfy
+  \begin{equation}\label{eq:twin-seidel}
+    P_S \, S(G) \, Q_S \;\sim_{\mathrm{perm}}\; \Big(\bigoplus_{i=1}^k (-\sigma_i) I_{m_i - 1}\Big) \;\oplus\; M_S(H, \mathbf{m}, \boldsymbol{\tau}),
+  \end{equation}
+  where $\big(M_S\big)_{ij} = \sigma_i(m_i - 1)\delta_{ij} + S(H)_{ij} m_j$ ($1 \le i, j \le k$).
+  \item \emph{Distance $(k + b_0) \times (k + b_0)$ collapse (connected $G$, arbitrary diameter):} If $G$ is connected, explicit $P_D, Q_D \in \GL_n(\mathbb{Z})$ decouple $(-I_{m_i - 1})$ for every true-twin module ($\tau_i = 1$) and $(-2 I_{m_i - 2})$ for every false-twin module of size $m_i \ge 3$ ($\tau_i = 0$), leaving an explicit $(k + b_0) \times (k + b_0)$ core $M_D$ on the $k$ module heads $(h_1,\dots,h_k)$ plus one auxiliary slot $w_i$ per false-twin module with $m_i \ge 2$:
+  \[
+    (M_D)_{h_i, h_j} = \tau_i(m_i - 1)\delta_{ij} + D(H)_{ij}\big(1 + \tau_j(m_j - 1)\big),
+  \]
+  together with $(M_D)_{h_i, w_i} = 2(m_i - 1)$, $(M_D)_{w_i, h_i} = 2$, $(M_D)_{w_i, w_i} = -2 m_i$, and all remaining entries involving $w_i$ equal to $0$.
+  \item \emph{Laplacian $(k + b_{\ge 2}) \times (k + b_{\ge 2})$ collapse:} Letting $d_i^{\mathrm{ext}} = \sum_{j \neq i} A(H)_{ij} m_j$ and $\Delta_i \coloneqq d_i^{\mathrm{ext}} + \tau_i m_i$, explicit $P_L, Q_L \in \GL_n(\mathbb{Z})$ decouple $\Delta_i I_{m_i - 2}$ for every module of size $m_i \ge 3$, leaving an explicit $(k + b_{\ge 2}) \times (k + b_{\ge 2})$ core $M_L$ on the $k$ module heads $(h_1,\dots,h_k)$ plus one auxiliary slot $w_i$ per module with $m_i \ge 2$:
+  \[
+    (M_L)_{h_i, h_j} = (\Delta_i - \tau_i)\delta_{ij} - A(H)_{ij},
+  \]
+  together with $(M_L)_{h_i, w_i} = -(m_i - 1)\Delta_i$, $(M_L)_{w_i, h_i} = -\Delta_i$, $(M_L)_{w_i, w_i} = m_i \Delta_i$, and all remaining entries involving $w_i$ equal to $0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Index the vertices of module $i$ as $h_i$ (the \emph{head}) and $t \in \text{part } i \setminus \{h_i\}$ ($m_i - 1$ non-heads). Every row and column outside module $i$ takes a constant value across all $m_i$ vertices of module $i$.
+
+(i) For each false-twin module ($\tau_i = 0$), the $m_i$ rows and columns in module $i$ are identical; subtracting row $h_i$ from each non-head row $t$ and column $h_i$ from each non-head column $t$ zeroes all non-head rows and columns, decoupling $\mathbf{0}_{m_i - 1}$ without altering head entries. For each true-twin module ($\tau_i = 1$), the diagonal block is $J_{m_i} - I_{m_i}$; subtracting row $h_i$ from each non-head row $t$ yields $+e_{h_i}^T - e_t^T$, and adding all non-head columns $t$ to column $h_i$ turns row $t$ into $-e_t^T$ while multiplying head column $h_i$ entries in other modules by $m_i$ and setting $(h_i, h_i)$ to $m_i - 1$. Finally, using the pure unit pivots $-e_t^T$, clear all remaining non-head entries in every head row without modifying any head column, yielding~\eqref{eq:twin-adj}.
+
+(ii) In $S(G)$, diagonal block $i$ is $\sigma_i(J_{m_i} - I_{m_i})$ with $\sigma_i = 1 - 2\tau_i \in \{\pm 1\}$, and off-diagonal block $(i, j)$ ($i \neq j$) is $S(H)_{ij} J_{m_i \times m_j}$. Subtracting row $h_i$ from non-head rows $t$ gives $\sigma_i(e_{h_i}^T - e_t^T)$; adding non-head columns $t$ to column $h_i$ turns row $t$ into $-\sigma_i e_t^T$ (a unit pivot since $\sigma_i^2 = 1$), scales off-diagonal head entries $(h_i, h_j)$ by $m_j$, and sets $(h_i, h_i) = \sigma_i(m_i - 1)$. Clearing non-head entries from head rows via $-\sigma_i e_t^T$ yields~\eqref{eq:twin-seidel}.
+
+(iii) Since $G$ is connected with $n \ge 2$, true twins lie at distance $1$ and false twins share at least one external neighbor so they lie at distance $2$, while all vertices in module $i$ have identical distances to every vertex outside module $i$. On each true-twin module ($\tau_i = 1$), diagonal block $J_{m_i} - I_{m_i}$ collapses identically to part~(i), decoupling $(-I_{m_i - 1})$ after clearing non-head entries from head rows. On each false-twin module ($\tau_i = 0$) of size $m_i \ge 2$, diagonal block $2(J_{m_i} - I_{m_i})$ undergoes symmetric subtraction of row $h_i$ from non-head rows $t$ and column $h_i$ from non-head columns $t$, annihilating all off-block entries on non-head indices and transforming module $i$ into $\begin{psmallmatrix} 0 & 2\mathbf{1}_{m_i - 1}^T \\ 2\mathbf{1}_{m_i - 1} & -2(I_{m_i - 1} + J_{m_i - 1}) \end{psmallmatrix}$. Designating the first non-head as $w_i$, if $m_i \ge 3$ we subtract row $w_i$ from the remaining $m_i - 2$ non-heads $t$, add those $m_i - 2$ columns to column $w_i$ (turning each row $t$ into purely $-2 e_t^T$, setting $(h_i, w_i) = 2(m_i - 1)$ and $(w_i, w_i) = -2 m_i$), and clear the remaining entries $+2$ in row $h_i$ and $-2$ in row $w_i$ using $-2 e_t^T$. This decouples $(-2 I_{m_i - 2})$ completely.
+
+On head indices $(h_i, h_j)$, off-block additions do not touch other heads for $\tau_j = 0$ while column $h_j$ receives $m_j$ copies of $D(H)_{ij}$ for $\tau_j = 1$ (and $(h_j, h_j)$ becomes $m_j - 1$), yielding the stated $M_D$ formula (Figure~\ref{fig:adj_twin}(b)).
+
+(iv) In $L(G)$, diagonal block $i$ equals $\Delta_i I_{m_i} - \tau_i J_{m_i}$ with $\Delta_i = d_i^{\mathrm{ext}} + \tau_i m_i$ (so $(L(G))_{h_i, h_i} = \Delta_i - \tau_i$ and $(L(G))_{h_i, h_j} = -A(H)_{ij}$ for $i \neq j$). For any module of size $m_i \ge 2$, subtracting row $h_i$ from non-head rows $t$ and column $h_i$ from non-head columns $t$ kills all off-block entries on non-head indices without altering $(M_L)_{h_i, h_j}$ ($1 \le i, j \le k$), and transforms the non-head block into $\Delta_i(I_{m_i - 1} + J_{m_i - 1})$ bordered by $-\Delta_i \mathbf{1}_{m_i - 1}^T$ and $-\Delta_i \mathbf{1}_{m_i - 1}$. Executing the exact same $w_i$-reduction as in part~(iii) turns the remaining $m_i - 2$ rows into $+\Delta_i e_t^T$, clears columns $t$ from rows $h_i$ and $w_i$ (whose entries are $-\Delta_i$ and $+\Delta_i$), sets $(h_i, w_i) = -(m_i - 1)\Delta_i$, $(w_i, h_i) = -\Delta_i$, and $(w_i, w_i) = m_i \Delta_i$, and decouples $\Delta_i I_{m_i - 2}$ cleanly (Figure~\ref{fig:adj_twin}(b)).
+\end{proof}
+
+\section{Complete Closed-Form Adjacency SNF of Every Threshold Graph}\label{sec:adj}
+
+Every threshold graph on $n \ge 1$ vertices is uniquely written as $G = T\big((a_1, b_1), \dots, (a_r, b_r)\big) \sqcup \overline{K}_{a_0}$ with $a_0 \ge 0$ trailing isolated vertices: either $r = 0$ ($G = \overline{K}_{a_0}$, edgeless, $\SNF(A) = \mathbf{0}_{a_0}$), or $r \ge 1$ ($a_2, \dots, a_r \ge 1$, $b_1, \dots, b_r \ge 1$, and either $a_1 \ge 1$ or $(a_1 = 0 \text{ and } b_1 \ge 2)$, avoiding $a_1 = 0, b_1 = 1$ since an initial $K_1$ has the same adjacency relations as $\overline{K}_1$), constructed recursively from $G_0 = \emptyset$ by $G_j = (G_{j-1} \sqcup \overline{K}_{a_j}) \vee K_{b_j}$ ($1 \le j \le r$)~\cite{MahadevPeled1995}. Set $A = \sum_{j=1}^r a_j$ and $B = \sum_{j=1}^r b_j$ ($n = A + B + a_0$).
+
+\begin{theorem}[Closed-Form Adjacency SNF of Every Threshold Graph]\label{thm:adj}
+Let $G = T\big((a_1, b_1), \dots, (a_r, b_r)\big) \sqcup \overline{K}_{a_0}$ with $r \ge 1$, $a_0 \ge 0$, $a_2, \dots, a_r \ge 1$, and $b_1, \dots, b_r \ge 1$ (if $r = 0$, $\SNF(A(\overline{K}_{a_0})) = \mathbf{0}_{a_0}$).
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{General case ($a_1 \ge 1$):}
+  \begin{equation}\label{eq:thresh-adj-pos}
+    A(G) \;\sim_{\mathbb{Z}}\; I_B \;\oplus\; \diag(b_1, b_2, \dots, b_r) \;\oplus\; \mathbf{0}_{A + a_0 - r}.
+  \end{equation}
+  In particular, $\nullity(A(G)) = A + a_0 - r$, $\rank(A(G)) = B + r$, and the nonzero invariant factors of $A(G)$ are $1^B$ followed by $\SNF(\diag(b_1, \dots, b_r))$, completely independent of $a_0, a_1, \dots, a_r$.
+  \item \emph{Initial-clique case ($a_1 = 0$, $b_1 \ge 2$):}
+  \begin{equation}\label{eq:thresh-adj-zero}
+    A(G) \;\sim_{\mathbb{Z}}\; I_{B - 1} \;\oplus\; \diag(b_1 - 1, b_2, \dots, b_r) \;\oplus\; \mathbf{0}_{A + a_0 - (r - 1)}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Apply Theorem~\ref{thm:twin}(i) to the $r$ false-twin modules $\overline{K}_{a_1}, \dots, \overline{K}_{a_r}$ and $r$ true-twin modules $K_{b_1}, \dots, K_{b_r}$. This decouples $\mathbf{0}_{A - r}$ and $(-I_{B - r})$, leaving the $2r \times 2r$ head matrix $M_A$ ordered by independent-set heads $(u_1, \dots, u_r)$ followed by clique heads $(v_1, \dots, v_r)$:
+\[
+  M_A \;=\; \begin{pmatrix} \mathbf{0}_{r \times r} & U_{\mathbf{b}} \\ L_r & C_{\mathbf{b}} \end{pmatrix},
+\]
+where $(L_r)_{ij} = 1$ if $i \ge j$ and $0$ if $i < j$ (unit lower-triangular!), $(U_{\mathbf{b}})_{ij} = b_j$ if $i \le j$ and $0$ if $i > j$ (upper-triangular with diagonal $(b_1, \dots, b_r)$!), and $(C_{\mathbf{b}})_{ij} = b_j - \delta_{ij}$. Because $L_r \in \GL_r(\mathbb{Z})$ is unit lower-triangular, left-multiplying the bottom block row by $L_r^{-1}$ transforms $(L_r, C_{\mathbf{b}})$ into $(I_r, L_r^{-1} C_{\mathbf{b}})$. Subtracting multiples of the top-left-swapped $I_r$ columns clears $L_r^{-1} C_{\mathbf{b}}$ completely to $\mathbf{0}_{r \times r}$, decoupling $I_r$ and leaving $U_{\mathbf{b}}$ on the remaining $r \times r$ block. Finally, for $i = 1, \dots, r - 1$, subtracting row $i + 1$ of $U_{\mathbf{b}}$ from row $i$ turns $U_{\mathbf{b}}$ directly into $\diag(b_1, \dots, b_r)$! Combining $(-I_{B - r}) \oplus I_r \oplus \diag(b_1, \dots, b_r) \oplus \mathbf{0}_{A + a_0 - r}$ (after restoring the $a_0$ trailing isolated rows/columns as $\mathbf{0}_{a_0}$) proves~\eqref{eq:thresh-adj-pos} (Figure~\ref{fig:adj_twin}(a)).
+
+(ii) When $a_1 = 0$ and $b_1 \ge 2$, the independent-set heads are $(u_2, \dots, u_r)$ (size $r - 1$) while the clique heads are $(v_1, \dots, v_r)$ (size $r$), and Theorem~\ref{thm:twin}(i) decouples $\mathbf{0}_{A - (r - 1)}$ and $(-I_{B - r})$. In the resulting $(2r - 1) \times (2r - 1)$ matrix $M_A$, the $(v_2 \dots v_r, u_2 \dots u_r)$ subblock is unit lower-triangular $L_{r-1}$ while row $v_1$ has $\mathbf{0}_{1 \times (r-1)}$ on $u_2 \dots u_r$ and $(b_1 - 1, b_2, \dots, b_r)$ on $v_1 \dots v_r$; similarly, on $(u_2 \dots u_r, v_1 \dots v_r)$, column $v_1$ is $\mathbf{0}$ and columns $v_2 \dots v_r$ form $U_{(b_2, \dots, b_r)}$. Decoupling $I_{r - 1}$ via $L_{r - 1}$ clears the $(v_2 \dots v_r, v_1 \dots v_r)$ block completely, leaving the $r \times r$ upper-triangular matrix whose first row is $(b_1 - 1, b_2, \dots, b_r)$ and whose remaining $r - 1$ rows are $(0 \mid U_{(b_2, \dots, b_r)})$. Subtracting row $2$ from row $1$ (and row $i + 1$ from row $i$ for $2 \le i \le r - 1$) yields $\diag(b_1 - 1, b_2, \dots, b_r)$, proving~\eqref{eq:thresh-adj-zero} after adjoining $\mathbf{0}_{a_0}$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_adjacency_and_twin_collapse.pdf}
+  \caption{(a) Theorem~\ref{thm:adj}: exact $a_j$-invariance of $\rank(A)$ and nonzero invariant factors on $T((a,2),(a,3))$; (b) Theorem~\ref{thm:twin}: universal twin-module core collapse dimensions across $A, S, D, L$ on five non-threshold modular blowups.}
+  \label{fig:adj_twin}
+\end{figure}
+
+\section{Universal Seidel Cyclicity and Continuant Pell/Fibonacci Laws}\label{sec:seidel}
+
+Every finite threshold graph $G$ (connected or disconnected) is partitioned into $k \ge 1$ alternating twin creation runs $B(m_1, \dots, m_k)$ of sizes $\mathbf{m} = (m_1, \dots, m_k)$ ($m_i \ge 1$, $n = \sum_{i=1}^k m_i$) and alternating signs $\sigma_i = (-1)^{i-1}\sigma_1 \in \{+1, -1\}$ (where $\sigma_i = +1$ denotes an independent block $\overline{K}_{m_i}$ added disjointly and $\sigma_i = -1$ denotes a clique block $K_{m_i}$ joined to all earlier blocks). Here the twin modules are maximal when $m_1 \ge 2$ (while if $m_1 = 1$, $G_1 = K_1$ agrees for both $\sigma_1 = \pm 1$, giving $T((a_1,b_1),\dots,(a_r,b_r)) = B(a_1, b_1, \dots, a_r, b_r)$ when $a_1 \ge 1$ or $B(b_1, a_2, b_2, \dots, a_r, b_r)$ when $a_1 = 0$). Because $S(\overline{G}) = -S(G)$, negating $\sigma_1$ leaves $\SNF(S(G))$ unchanged.
+
+\begin{theorem}[Universal Seidel Cyclicity and Continuant Law for Threshold Graphs]\label{thm:seidel}
+Let $G$ be any threshold graph on $n \ge 1$ vertices with alternating twin-block sizes $(m_1, \dots, m_k)$ ($k \ge 1, m_i \ge 1$). Define the integer continuant sequence $x_1 = 1$, $x_2 = 2 m_1 - 1$ (for $k \ge 2$), and $x_{i + 1} = 2 m_i x_i + x_{i - 1}$ ($2 \le i \le k - 1$), and set
+\begin{equation}\label{eq:seidel-delta}
+  \Delta_S(m_1, \dots, m_k) \;\coloneqq\; \sum_{j=1}^{k-1} m_j x_j \;+\; (m_k - 1) x_k.
+\end{equation}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Universal Seidel cyclicity:} Every threshold graph $G$ has a cyclic Seidel cokernel:
+  \begin{equation}\label{eq:seidel-cyclic}
+    \SNF\big(S(G)\big) \;=\; \Big(1^{n - 1},\; \Delta_S(m_1, \dots, m_k)\Big).
+  \end{equation}
+  \item \emph{Universal nonsingularity and exact Pell/Fibonacci specializations:} For every threshold graph on $n \ge 2$ vertices, $\Delta_S(m_1, \dots, m_k) \ge 1$, so $K_1$ is the unique threshold graph with singular Seidel matrix. Moreover,
+  \begin{align}
+    \Delta_S(\underbrace{1, \dots, 1}_{k}) &\;=\; P_{k - 1} \qquad (P_0 = 0,\; P_1 = 1,\; P_j = 2 P_{j-1} + P_{j-2}), \label{eq:pell} \\
+    \Delta_S(\underbrace{2, \dots, 2}_{k}) &\;=\; F_{3k - 1} \qquad (F_0 = 0,\; F_1 = 1,\; F_j = F_{j-1} + F_{j-2}). \label{eq:fib3}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) At $k = 1$, $G \in \{\overline{K}_{m_1}, K_{m_1}\}$, so $S(G) = \pm(J_{m_1} - I_{m_1})$ has $\SNF = (1^{m_1 - 1}, m_1 - 1)$, matching $\Delta_S(m_1) = m_1 - 1$. Now let $k \ge 2$; without loss of generality (passing to $\overline{G}$ if needed) assume $\sigma_j = (-1)^{j - 1}$. By Theorem~\ref{thm:twin}(ii), $S(G) \sim_{\mathbb{Z}} I_{n - k} \oplus M_S$, where for $1 \le i, j \le k$,
+\[
+  (M_S)_{ij} \;=\; \begin{cases}
+    \sigma_i (m_i - 1) & \text{if } i = j, \\
+    \sigma_j m_j & \text{if } i < j, \\
+    \sigma_i m_j & \text{if } i > j.
+  \end{cases}
+\]
+Apply two elementary unimodular row phases to $M_S$:
+\begin{enumerate}[leftmargin=2.0em,itemsep=1pt]
+  \item For $i = 1, \dots, k - 1$ in order, replace row $i$ by $\text{row } i - \text{row }(i + 1)$. Since $\sigma_{i+1} = -\sigma_i$, every entry with $j > i + 1$ cancels ($\sigma_j m_j - \sigma_j m_j = 0$), entry $(i, i + 1)$ equals $\sigma_{i+1} m_{i+1} - \sigma_{i+1}(m_{i+1} - 1) = \sigma_{i+1} = -\sigma_i \in \{\pm 1\}$, entry $(i, i)$ equals $\sigma_i(2 m_i - 1)$, and every entry with $j < i$ equals $2 \sigma_i m_j$.
+  \item For $i = k - 1$ down to $2$, add row $i - 1$ to row $i$. Because $2 \sigma_i m_j + 2 \sigma_{i-1} m_j = 0$ for all $j < i - 1$, every entry below the subdiagonal cancels to $0$; entry $(i, i - 1)$ becomes $2\sigma_i m_{i-1} + \sigma_{i-1}(2 m_{i-1} - 1) = +\sigma_i$, entry $(i, i)$ becomes $\sigma_i(2 m_i - 1) + \sigma_i = 2 \sigma_i m_i$, and entry $(i, i + 1)$ remains $-\sigma_i$.
+\end{enumerate}
+Multiplying each row $i \in \{1, \dots, k\}$ by $\sigma_i \in \{\pm 1\}$ produces the unimodularly equivalent matrix
+\[
+  T_S(\mathbf{m}) \;=\; \begin{pmatrix}
+    2 m_1 - 1 & -1 & 0 & \cdots & 0 \\
+    1 & 2 m_2 & -1 & \cdots & 0 \\
+    0 & 1 & 2 m_3 & \cdots & 0 \\
+    \vdots & & \ddots & \ddots & -1 \\
+    m_1 & m_2 & \cdots & m_{k-1} & m_k - 1
+  \end{pmatrix}.
+\]
+In row $i$ ($1 \le i \le k - 1$) of $T_S(\mathbf{m})$, entry $(i, i + 1)$ equals $-1$ and all entries with $j > i + 1$ vanish. Hence the $(k - 1) \times (k - 1)$ submatrix on rows $1, \dots, k - 1$ and columns $2, \dots, k$ is lower-triangular with every diagonal entry equal to $-1$, so its determinant is $(-1)^{k - 1} = \pm 1$. This immediately forces the $(k - 1)$-st determinantal divisor $d_{k - 1}(T_S(\mathbf{m})) = 1$, i.e., $\SNF(T_S(\mathbf{m})) = (1^{k - 1}, |\det T_S(\mathbf{m})|)$ unconditionally. Combining with $I_{n - k}$ proves $\SNF(S(G)) = (1^{n - 1}, |\det T_S(\mathbf{m})|)$.
+
+To evaluate $|\det T_S(\mathbf{m})|$, form the primitive integer vector $x = (x_1, \dots, x_k)^T \in \mathbb{Z}^k$ defined by $x_1 = 1$, $x_2 = 2 m_1 - 1$, and $x_{i+1} = 2 m_i x_i + x_{i-1}$ ($2 \le i \le k - 1$), which satisfies $(T_S(\mathbf{m}) x)_i = 0$ for all $1 \le i \le k - 1$. Replacing column~$1$ of $T_S(\mathbf{m})$ by $\sum_{j=1}^k x_j \cdot \text{col } j$ (a unimodular column operation since $x_1 = 1$) zeroes entries $(1, 1), \dots, (k - 1, 1)$ identically and places $\Delta_S(\mathbf{m}) = \sum_{j=1}^{k-1} m_j x_j + (m_k - 1) x_k$ in entry $(k, 1)$. Expanding along column~$1$ gives $|\det T_S(\mathbf{m})| = |\Delta_S(\mathbf{m})| \cdot |(-1)^{k-1}| = \Delta_S(\mathbf{m})$ (as every $x_j \ge 1$ and $m_j \ge 1$, so $\Delta_S(\mathbf{m}) \ge 0$), proving~\eqref{eq:seidel-cyclic}.
+
+(ii) If $n \ge 2$, then either $k = 1, m_1 \ge 2$ ($\Delta_S = m_1 - 1 \ge 1$) or $k \ge 2$ (all $x_j \ge 1$, $m_1 \ge 1$, so $\Delta_S \ge m_1 x_1 \ge 1$), establishing universal nonsingularity for $n \ge 2$. For $m_1 = \dots = m_k = 1$, $x_1 = 1 = P_1 - P_0$, $x_2 = 1 = P_2 - P_1$, and $x_{i+1} = 2 x_i + x_{i-1}$, so $x_j = P_j - P_{j-1}$ for all $j \ge 1$ and telescoping yields $\Delta_S(1^k) = \sum_{j=1}^{k-1}(P_j - P_{j-1}) = P_{k - 1}$, proving~\eqref{eq:pell}. For $m_1 = \dots = m_k = 2$, $x_1 = 1 = F_1$, $x_2 = 3 = F_4$, and $x_{i+1} = 4 x_i + x_{i-1}$; since the Fibonacci sequence satisfies $F_{3j + 1} = 4 F_{3j - 2} + F_{3j - 5}$, induction gives $x_j = F_{3j - 2}$ for every $j \ge 1$. Using the identity $2 F_{3j - 2} = F_{3j} - F_{3j - 3}$ (as $F_{3j} = F_{3j - 1} + F_{3j - 2} = 2 F_{3j - 2} + F_{3j - 3}$), telescoping gives
+\[
+  \Delta_S(2^k) \;=\; F_{3k - 2} + \sum_{j=1}^{k-1} (F_{3j} - F_{3j - 3}) \;=\; F_{3k - 2} + F_{3k - 3} - F_0 \;=\; F_{3k - 1},
+\]
+proving~\eqref{eq:fib3} (Figure~\ref{fig:seidel_cont}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_threshold_seidel_continuant.pdf}
+  \caption{Exact cyclic Seidel top invariant factor $\Delta_S(m_1, \dots, m_k)$ from Theorem~\ref{thm:seidel}: (a) Pell numbers $P_{k-1}$ at $m_j = 1$ and every-third Fibonacci numbers $F_{3k-1}$ at $m_j = 2$; (b) continuant growth across six multi-stage threshold graphs.}
+  \label{fig:seidel_cont}
+\end{figure}
+
+\section{Mod-$2$ Distance Rigidity and Complete Split-Graph Distance SNF}\label{sec:dist}
+
+\begin{theorem}[Mod-$2$ Distance-Adjacency Law and Complete Split-Graph Distance SNF]\label{thm:dist}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Mod-$2$ rigidity for diameter $\le 2$ and connected threshold graphs:} Let $G$ be any connected finite simple graph of diameter at most $2$ (in particular, any connected cograph or connected threshold graph). Then $D(G) \equiv A(G) \pmod 2$, so the number of odd invariant factors of $D(G)$ equals $\rank_{\mathbb{F}_2}(A(G))$. For any connected threshold graph $G = T((a_1, b_1), \dots, (a_r, b_r))$ with $B = \sum_{j=1}^r b_j$,
+  \begin{equation}\label{eq:dist-mod2}
+    \#\{\text{odd invariant factors of } D(G)\} \;=\; \begin{cases}
+      B + \#\{1 \le j \le r : b_j \text{ odd}\} & \text{if } a_1 \ge 1, \\[2pt]
+      (B - 1) + \mathbf{1}_{b_1 \text{ even}} + \#\{2 \le j \le r : b_j \text{ odd}\} & \text{if } a_1 = 0, b_1 \ge 2.
+    \end{cases}
+  \end{equation}
+  \item \emph{Exact distance SNF and unique singularity locus of complete split graphs:} For every $a, b \ge 1$, let $\delta(a, b) \coloneqq |(a - 2)(b - 2) - 2| = |ab - 2a - 2b + 2|$. Then
+  \begin{equation}\label{eq:split-dist-snf}
+    \SNF\big(D(K_b \vee \overline{K}_a)\big) \;=\; \begin{cases}
+      \big(1^b,\; b\big) & \text{if } a = 1, \\[2pt]
+      \big(1^{b + 1},\; 2^{a - 2},\; 2\delta(a, b)\big) & \text{if } a \ge 2,\; b \text{ odd}, \\[2pt]
+      \big(1^b,\; 2^{a - 1},\; \delta(a, b)\big) & \text{if } a \ge 2,\; b \text{ even} \quad (\text{where } 2 \mid \delta(a, b)).
+    \end{cases}
+  \end{equation}
+  Consequently, among all complete split graphs $K_b \vee \overline{K}_a$ ($a, b \ge 1$), $D(K_b \vee \overline{K}_a)$ is singular if and only if $(a, b) \in \{(3, 4), (4, 3)\}$ (uniquely two $7$-vertex graphs, both with $\SNF = (1^4, 2^2, 0)$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Whenever $\operatorname{diam}(G) \le 2$, every distinct non-adjacent pair has distance $2$ and every adjacent pair has distance $1$, so $D(G) = A(G) + 2 A(\overline{G}) \equiv A(G) \pmod 2$. Since the number of odd invariant factors of an integer matrix equals its $\mathbb{F}_2$-rank~\cite{Newman1972}, $D(G)$ and $A(G)$ have identical numbers of odd invariant factors. Substituting Theorem~\ref{thm:adj} into $\rank_{\mathbb{F}_2}(A(G))$ yields~\eqref{eq:dist-mod2}.
+
+(ii) If $a = 1$, $K_b \vee \overline{K}_1 = K_{b+1}$, so $D = J_{b+1} - I_{b+1}$ and $\SNF(D) = (1^b, b)$. Now assume $a \ge 2$ and apply Theorem~\ref{thm:twin}(iii) to $H = K_2$ with false-twin module $\overline{K}_a$ (head $u$, auxiliary slot $w$) and true-twin module $K_b$ (head $v$). This decouples $(-I_{b - 1})$ and $(-2 I_{a - 2})$, leaving the $3 \times 3$ core on $(u, v, w)$:
+\[
+  M_D(a, b) \;=\; \begin{pmatrix} 0 & b & 2(a - 1) \\ 1 & b - 1 & 0 \\ 2 & 0 & -2a \end{pmatrix}.
+\]
+Pivoting on $(2, 1) = 1$ (subtracting $2 \cdot \text{row } 2$ from row~$3$, then subtracting $(b - 1) \cdot \text{col } 1$ from col~$2$) decouples $I_1$ and leaves the $2 \times 2$ matrix
+\[
+  C_2(a, b) \;=\; \begin{pmatrix} b & 2(a - 1) \\ -2(b - 1) & -2a \end{pmatrix},
+\]
+whose determinant is $-2ab + 4(a - 1)(b - 1) = 2\big((a - 2)(b - 2) - 2\big)$, so $|\det C_2(a, b)| = 2\delta(a, b)$.
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item If $b$ is \emph{odd}, then $\gcd(b, 2(b - 1)) = 1$ (as $\gcd(b, b - 1) = 1$ and $b$ is odd), so $\gcd(\text{entries of } C_2) = 1$ and $\SNF(C_2) = (1, 2\delta(a, b))$. Combining with $I_{b - 1} \oplus I_1 \oplus (-2 I_{a - 2})$ gives $(1^{b + 1}, 2^{a - 2}, 2\delta(a, b))$.
+  \item If $b$ is \emph{even}, every entry of $C_2(a, b)$ is divisible by $2$, and $\frac{1}{2} C_2(a, b) = \begin{psmallmatrix} b/2 & a - 1 \\ -(b - 1) & -a \end{psmallmatrix}$ has $\gcd(a - 1, -a) = 1$, so $\SNF(\frac{1}{2} C_2) = (1, \delta(a, b)/2)$ (note $\delta(a, b)$ is even whenever $b$ is even), giving $\SNF(C_2) = (2, \delta(a, b))$. Combining with $I_b \oplus (-2 I_{a - 2})$ gives $(1^b, 2^{a - 1}, \delta(a, b))$.
+\end{itemize}
+Finally, $D(K_b \vee \overline{K}_a)$ is singular iff $\delta(a, b) = 0 \iff (a - 2)(b - 2) = 2$. Over positive integers $a, b \ge 1$, since $a - 2, b - 2 \ge -1$, both factors must be positive divisors of $2$, forcing $\{a - 2, b - 2\} = \{1, 2\}$, i.e., $(a, b) \in \{(3, 4), (4, 3)\}$ (Figure~\ref{fig:fig3}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_split_distance_singularity.pdf}
+  \caption{Theorem~\ref{thm:dist}: (a) split factor $\delta(a, b) = |(a-2)(b-2)-2|$ showing the unique singularity locus $(a, b) \in \{(3, 4), (4, 3)\}$; (b) mod-$2$ unit/factor-$2$ shift between odd and even clique size $b$ at $a = 5$.}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Exact Computational Verification and Concluding Remarks}\label{sec:verify}
+
+All four theorems were verified in \texttt{src/python/verify\_f125\_threshold\_twin\_snf.py} (\texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across $279/279$ exact integer assertions in five suites:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Suite~1 ($69$ assertions):} Explicit $P M Q$ block collapse with Bareiss $|\det P| = |\det Q| = 1$ and full reduced core matrix equality ($M_A, M_S, M_D, M_L$) across $A$ ($18$), $S$ ($18$), $D$ ($15$), and $L$ ($18$) on six non-threshold modular blowups (using $P_4$, $C_5$, the cograph $C_4$, and disconnected $K_2 \sqcup K_2$ as quotients).
+  \item \emph{Suite~2 ($40$ assertions):} Closed-form threshold adjacency SNFs~\eqref{eq:thresh-adj-pos}--\eqref{eq:thresh-adj-zero} across all $32$ cases with $a_1 \ge 1$ ($16$ signatures $\times \{0, 2\}$ trailing isolated vertices, zero skipped cases) and $8$ cases with $a_1 = 0, b_1 \ge 2$.
+  \item \emph{Suite~3 ($103$ assertions):} Exhaustive Seidel cyclicity and nonsingularity across all $64$ threshold creation sequences of order $7$, $22$ arbitrary alternating block sequences (both connected and disconnected), $10$ Pell instances $P_0 \dots P_9$, and $7$ every-third Fibonacci instances $F_2 \dots F_{20}$.
+  \item \emph{Suite~4 ($57$ assertions):} Mod-$2$ distance-adjacency odd-factor identity~\eqref{eq:dist-mod2} across $20$ multi-stage threshold graphs, exact distance SNFs~\eqref{eq:split-dist-snf} across all $36$ complete split pairs $1 \le a, b \le 6$, and exact unique singularity-locus verification.
+  \item \emph{Suite~5 ($10$ assertions):} Exact SNF-equality checks for all ten showcase instances in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms verified in Suite~5 across Theorems~\ref{thm:adj}--\ref{thm:dist}.}
+\label{tab:showcase}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Threshold / Split Matrix Instance & Theorem & Order $N$ & Exact $\SNF(M)$ over $\mathbb{Z}$ \\
+\midrule
+$A(T((3,2),(2,3)))$ & Thm.~\ref{thm:adj} & $10$ & $(1^6,\; 6,\; 0^3)$ \\
+$A(T((1,3),(3,4),(2,2),(4,3)))$ & Thm.~\ref{thm:adj} & $22$ & $(1^{14},\; 6,\; 12,\; 0^6)$ \\
+$A(T((0,3),(2,2)))$ [$a_1 = 0$] & Thm.~\ref{thm:adj} & $7$ & $(1^4,\; 2^2,\; 0)$ \\
+$S(B(1^8))$ [Pell $P_7$] & Thm.~\ref{thm:seidel} & $8$ & $(1^7,\; 169)$ \\
+$S(B(2^5))$ [Fibonacci $F_{14}$] & Thm.~\ref{thm:seidel} & $10$ & $(1^9,\; 377)$ \\
+$S(B(1,3,3,4,2,2,4,3))$ & Thm.~\ref{thm:seidel} & $22$ & $(1^{21},\; 129467)$ \\
+$D(K_3 \vee \overline{K}_4)$ [unique singular] & Thm.~\ref{thm:dist} & $7$ & $(1^4,\; 2^2,\; 0)$ \\
+$D(K_4 \vee \overline{K}_3)$ [unique singular] & Thm.~\ref{thm:dist} & $7$ & $(1^4,\; 2^2,\; 0)$ \\
+$D(K_5 \vee \overline{K}_5)$ [odd $b$] & Thm.~\ref{thm:dist} & $10$ & $(1^6,\; 2^3,\; 14)$ \\
+$D(K_4 \vee \overline{K}_5)$ [even $b$] & Thm.~\ref{thm:dist} & $9$ & $(1^4,\; 2^4,\; 4)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Open problems.}
+Extending Theorem~\ref{thm:seidel}'s universal cyclicity characterization from threshold graphs to general cographs (determining which cotrees admit non-cyclic Seidel cokernels), obtaining a closed-form distance SNF for multi-stage threshold graphs $r \ge 2$ beyond the mod-$2$ law~\eqref{eq:dist-mod2} (where higher singularities such as $T((3,2),(4,2))$ and $T((2,3),(2,3))$ arise), and characterizing the adjacency SNF of arbitrary $P_4$-free cographs via bottom-up cotree invariants remain open directions.
+
+\paragraph{Reproducibility and AI Assistance Disclosure.}
+All Python scripts, Lean~4.36.0 source, exact verification JSON, and figure generators are bundled with this record under open licenses (CC-BY-4.0 / CC0-1.0 / MIT). Research workflow, symbolic prototyping, Python verification, Lean~4 formalization, and manuscript drafting were assisted by Google Antigravity; all proofs, theorems, and computational certificates were audited by the author.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

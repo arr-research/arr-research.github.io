@@ -1,0 +1,281 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+
+\title{\textbf{Integral Smith Normal Forms of Unoriented Incidence Matrices and Signless Laplacians: Tur\'an False-Twin Collapses, Pendant Invariance, and Odd-Cycle Cactus Flowers}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a unified integral Smith normal form (SNF) theory over $\mathbb{Z}$ for the unoriented vertex-edge incidence matrix $B(G) \in \{0, 1\}^{n \times m}$ and signless Laplacian $Q(G) = \Delta(G) + A(G) = B(G) B(G)^T$ across arbitrary finite simple graphs, complete multipartite Tur\'an graphs, attached rooted forests, and odd-cycle cactus flowers. First, synthesizing the component incidence classification of Grossman, Kulkarni, and Schochetman with bipartite sign conjugation and Cauchy--Binet minor parity, we package the universal parity law $\SNF(B(G)) = (1^{n - c_b - c_o}, 2^{c_o}, 0^{\min(n,m) - (n - c_b)})$, forcing $Q(G) \cong_{\mathbb{Z}} L(G)$ whenever $c_o = 0$ and $4^{c_o} \mid \prod_{s_i > 0} s_i(Q(G))$ in general (Proposition~\ref{thm:incidence}). Second, we prove the complete, entirely gcd-free closed-form signless Laplacian SNF of balanced Tur\'an graphs $K_a[\overline{K}_m]$ across all $(a, m)$ with $a \ge 2, m \ge 1$: in the main regime ($a \ge 3, m \ge 2$), letting $d = (a - 1)m$ and $P = (a - 1)m^2$, false-twin collapse reduces $Q(K_a[\overline{K}_m])$ to an explicit $2a \times 2a$ core giving $\SNF(Q(K_a[\overline{K}_m])) = (1^{a-1},\; a - 1,\; d^{a(m-2)},\; P,\; ((a - 2)P)^{a-2},\; 2(a - 2)P)$ (Theorem~\ref{thm:turanq}). Third, for \emph{every} graph $G$ and pendant edge $e = uv$, explicit unimodular congruence gives $P Q(G + uv) P^T = Q(G) \oplus I_1$ ($\det P = 1$), rendering any attached rooted forest of $t$ added non-root vertices invisible to the non-unit invariant factors of $Q(G)$ and collapsing every connected unicyclic odd graph to $(1^{n - 1}, 4)$ (Theorem~\ref{thm:pendant}). Fourth, we construct explicit unimodular matrices $U, V \in \GL_n(\mathbb{Z})$ ($|\det U| = |\det V| = 1$) giving literal equality $U Q(W \ast F) V = I_{n - b - 1} \oplus M_{\mathrm{arrow}}$, where $M_{\mathrm{arrow}}$ is the $(b + 1) \times (b + 1)$ symmetric arrow core having $0$ at $(1,1)$, row/col~$1$ entries $2$, and diagonal $(-\ell_1, \dots, -\ell_b)$, yielding $(1^{n - b + 1}, \ell^{b - 2}, 4 b \ell)$ for uniform flowers $W(C_\ell^b)$ ($b \ge 2$), universal cyclicity whenever $\ell_1, \dots, \ell_b$ are pairwise coprime, and the exact bicyclic bridge law $\SNF(Q(C_a \text{--} P_d \text{--} C_b \ast F)) = (1^{n - 1}, 4(a + b + 4d))$ for all odd $a, b \ge 3, d \ge 0$ (Theorem~\ref{thm:flower}). Verified across $170/170$ exact integer assertions in Python and $16$ constructive lemmas in Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+Let $G = (V, E)$ be a finite simple graph on $n = |V| \ge 1$ vertices and $m = |E| \ge 0$ edges with adjacency matrix $A(G)$, degree matrix $\Delta(G)$, unoriented vertex-edge incidence matrix $B(G) \in \{0, 1\}^{n \times m}$ (where column $e = uv$ equals $e_u + e_v$), oriented incidence matrix $\partial_1(G) \in \{-1, 0, 1\}^{n \times m}$, combinatorial Laplacian $L(G) = \Delta(G) - A(G) = \partial_1(G)\partial_1(G)^T$, and \emph{signless Laplacian}~\cite{CvetkovicRowlinsonSimic2007,CvetkovicSimic2009,BrouwerHaemers2012}
+\[
+  Q(G) \;\coloneqq\; \Delta(G) + A(G) \;=\; B(G) B(G)^T \;\in\; \mathbb{Z}^{n \times n}.
+\]
+While Cvetkovi\'c, Rowlinson, and Simi\'c~\cite{CvetkovicRowlinsonSimic2007,CvetkovicSimic2009} developed an extensive spectral theory of $Q(G)$, Grossman, Kulkarni, and Schochetman~\cite{GrossmanKulkarniSchochetman1995} analyzed the minors and $2$-adic determinantal divisors of unoriented incidence matrices $B(G)$, and Lorenzini~\cite{Lorenzini2008} and Jacobson, Niedermaier, and Reiner~\cite{JacobsonNiedermaierReiner2003} classified Laplacian critical groups~\cite{Newman1972}, the corresponding exact \emph{integral Smith normal form} ($\SNF$) theory for $Q(G)$ over $\mathbb{Z}$ exhibits equally clean universal structural laws, yet sharp sign-cancellation differences from $L(G)$.
+
+Throughout, for $M \in \mathbb{Z}^{a \times b}$, $\SNF(M) = (s_1, \dots, s_r, 0^{\min(a,b)-r})$ ($s_i > 0$, $s_i \mid s_{i+1}$) denotes its unique integral Smith normal form, $M \sim_{\mathbb{Z}} N$ denotes unimodular equivalence ($U M V = N$, $U \in \GL_a(\mathbb{Z}), V \in \GL_b(\mathbb{Z})$), and $M \cong_{\mathbb{Z}} N$ denotes integral congruence ($P M P^T = N$, $P \in \GL_n(\mathbb{Z})$).
+
+\paragraph{Honest Verification Scope.}
+We separate three layers cleanly: (1) our analytical framework covers the incidence/parity synthesis (Proposition~\ref{thm:incidence}) and proves Theorems~\ref{thm:turanq}--\ref{thm:flower} over $\mathbb{Z}$ in Sections~\ref{sec:incidence}--\ref{sec:flower}; (2) \texttt{src/\allowbreak python/\allowbreak verify\_\allowbreak f126\_\allowbreak signless\_\allowbreak incidence\_\allowbreak snf.py} checks $170/170$ exact arbitrary-precision integer assertions (AST self-audited with \texttt{ast\_floats=0}, \texttt{ast\_divs=0}, using integer operations and exact floor division \texttt{//}) across five suites---covering $B(G)$ and $Q(G)$ parity across $15$ graphs (including mixed-aspect $K_1 \sqcup K_4$) in Suite~1, $19$ Tur\'an signless Laplacians in Suite~2, explicit Bareiss $|\det P| = 1$ pendant congruences and $6$ unicyclic forests in Suite~3, explicit $U, V \in \GL_n(\mathbb{Z})$ flower arrow collapses (literal $U Q(W \ast F) V = I_{n-b-1} \oplus M_{\mathrm{arrow}}$, signed $\det Q$ and $\det M_{\mathrm{arrow}}$ checks), uniform/coprime/non-coprime flowers, and $16$ bicyclic bridges in Suite~4, and all $10$ showcase entries in Suite~5---recording output in \texttt{data/\allowbreak f126\_\allowbreak exact\_\allowbreak verification.json}; (3)~\texttt{src/\allowbreak lean/\allowbreak Signless\allowbreak Incidence\allowbreak SNF\allowbreak Core.lean} proves $16$ constructive scalar, dimension, divisibility, and flower-cancellation lemmas in standalone Mathlib-free Lean~4.36.0 (\texttt{-DwarningAsError=true}, zero \texttt{Classical.choice}, zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}). The Lean~4 file does \emph{not} formalize graph matrices, determinants, or matrix SNFs; those rest on our analytical proofs and Python verification.
+
+\section{Unoriented Incidence SNF Synthesis and $2$-Adic $Q(G)$ Rigidity}\label{sec:incidence}
+
+\begin{proposition}[Incidence SNF Synthesis and $2$-Adic $Q(G)$ Rigidity~\cite{GrossmanKulkarniSchochetman1995,CvetkovicRowlinsonSimic2007}]\label{thm:incidence}
+Let $G = (V, E)$ be any finite simple graph on $n \ge 1$ vertices and $m \ge 0$ edges with $c_b$ bipartite connected components and $c_o$ non-bipartite connected components.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Exact rectangular SNF of $B(G)$:} The unoriented incidence matrix $B(G) \in \{0, 1\}^{n \times m}$ has $\rank(B(G)) = n - c_b$ (so $m \ge n - c_b$ unconditionally) and exact integral SNF
+  \begin{equation}\label{eq:snf-B}
+    \SNF\big(B(G)\big) \;=\; \Big(1^{n - c_b - c_o},\; 2^{c_o},\; 0^{\min(n, m) - (n - c_b)}\Big).
+  \end{equation}
+  \item \emph{Bipartite equivalence:} If $G$ is bipartite ($c_o = 0$), then the diagonal sign matrix $S_{\mathrm{bip}} = \diag(\pm 1)$ assigning $+1$ to one bipartition class and $-1$ to the other in each component satisfies $Q(G) = S_{\mathrm{bip}} L(G) S_{\mathrm{bip}} \cong_{\mathbb{Z}} L(G)$, so $\SNF(Q(G)) = \SNF(L(G))$.
+  \item \emph{Non-bipartite $4^{c_o}$ divisibility:} Always $\rank(Q(G)) = \rank(B(G)) = n - c_b$, and the product of the nonzero invariant factors of $Q(G)$ is divisible by $4^{c_o}$ (in particular, if $G$ is connected non-bipartite, $Q(G)$ is nonsingular with $4 \mid \det Q(G)$).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(i) Decomposing $B(G)$ into connected component blocks writes $B(G) = \bigoplus_{j=1}^c B(H_j)$, and because every \emph{nonzero} invariant factor of each component belongs to $\{1, 2\}$ (preserving divisibility $1 \mid 2$), direct-sum SNF concatenates all nonzero invariant factors across components~\cite{GrossmanKulkarniSchochetman1995} while padding the remaining $\min(n, m) - \sum_j \rank(B(H_j))$ diagonal slots with zeros. For a single connected graph $H$ on $N$ vertices and $M$ edges (note $M \ge N - 1$, and $M \ge N$ if $H$ is non-bipartite), fix a spanning tree $T$ rooted at $r$ with orientation $\partial_1(T)$ away from $r$:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item If $H$ is \emph{bipartite} ($V = X \sqcup Y$), flipping signs on rows $y \in Y$ gives $S_{\mathrm{bip}} B(H) = \partial_1(H)$, whose $(N - 1) \times (N - 1)$ tree minor is $\pm 1$ while $(\mathbf{1}_X - \mathbf{1}_Y)^T B(H) = \mathbf{0}^T$~\cite{GrossmanKulkarniSchochetman1995}, yielding $N - 1$ unit invariant factors ($\rank = N - 1$, padded with $0$ whenever $M \ge N$).
+  \item If $H$ is \emph{non-bipartite}, pick a spanning tree $T$ and one fundamental odd-cycle edge $e_0 = uv$ forming an odd cycle in $T + e_0$. Because $T$ is bipartite ($X_T \sqcup Y_T$) and $e_0$ joins two vertices in the same class ($u, v \in X_T$), flipping signs on $Y_T$ converts the tree columns of $B(H)$ into $\partial_1(T)$ (with $\ker(\mathbf{1}_N^T) \cap \mathbb{Z}^N$ in their image) and sends column $e_0$ to $e_u + e_v$ ($\mathbf{1}_N^T(e_u + e_v) = 2$), giving $|\det B(T + e_0)| = 2$ and $\mathbf{1}_N^T B(H) \in 2\mathbb{Z}^M$, so the nonzero invariant factors of $B(H)$ are $(1^{N-1}, 2)$ ($\rank = N$)~\cite{GrossmanKulkarniSchochetman1995}.
+\end{itemize}
+Concatenating nonzero invariant factors across the $c_b$ bipartite and $c_o$ non-bipartite components yields $n - c_b - c_o$ ones, $c_o$ twos, rank $\sum_j \rank = n - c_b$, and $\min(n, m) - (n - c_b)$ zeros, proving~\eqref{eq:snf-B}.
+
+(ii) On every edge $e = xy$ of a bipartite graph, $(S_{\mathrm{bip}})_{xx} = -(S_{\mathrm{bip}})_{yy}$, so $(S_{\mathrm{bip}} Q(G) S_{\mathrm{bip}})_{xy} = -Q(G)_{xy} = L(G)_{xy}$ while diagonal degrees are unchanged; since $S_{\mathrm{bip}}^T = S_{\mathrm{bip}}^{-1}$, $Q(G) \cong_{\mathbb{Z}} L(G)$~\cite{CvetkovicRowlinsonSimic2007}.
+
+(iii) Over $\mathbb{Q}$, $Q(G) = B(G) B(G)^T$ has $\rank(Q(G)) = \rank(B(G)) = n - c_b$. Decomposing $G$ into connected components $H_1, \dots, H_c$ writes $Q(G) = \bigoplus_{j=1}^c Q(H_j)$, so its torsion cokernel (finite part of $\mathbb{Z}^n / Q(G)\mathbb{Z}^n$, of order $\prod_{s_i(Q(G)) > 0} s_i(Q(G))$) decomposes as the direct sum of the component torsion cokernels, multiplying $\prod_{s_i > 0} s_i(Q(H_j))$ across $j = 1 \dots c$. For each non-bipartite component $H_j$ on $N_j$ vertices, $Q(H_j) = B(H_j) B(H_j)^T$ is nonsingular with $\det Q(H_j) = \sum_{|S| = N_j} (\det B(H_j)_S)^2$ by the Cauchy--Binet formula. Because $\SNF(B(H_j)) = (1^{N_j - 1}, 2)$ by part~(i), $2 \mid \det B(H_j)_S$ for every $N_j$-edge subset $S$, so $4 \mid \det Q(H_j)$. Multiplying over all $c_o$ non-bipartite components yields $4^{c_o} \mid \prod_{s_i(Q(G)) > 0} s_i(Q(G))$ (Figure~\ref{fig:fig2}(a)).
+\end{proof}
+
+\section{Balanced Tur\'an Signless Laplacian Closed Form}\label{sec:turanq}
+
+Recall that the balanced complete $a$-partite Tur\'an graph $K_a[\overline{K}_m]$ ($a \ge 2, m \ge 1, n = am$) is regular of degree $d = (a - 1)m$. Note that for $a \ge 3$, $K_a[\overline{K}_m]$ is non-bipartite, so $Q(K_a[\overline{K}_m])$ is nonsingular, whereas for $a = 2$ ($K_{m,m}$) it is bipartite and singular.
+
+\begin{theorem}[Completely GCD-Free Tur\'an Signless Laplacian SNF]\label{thm:turanq}
+For all integers $a \ge 2$ and $m \ge 1$, let $d \coloneqq (a - 1)m$ and $P \coloneqq (a - 1)m^2 = m d$. Then:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Bipartite complete ($a = 2$):} $\SNF(Q(K_{1,1})) = (1, 0)$, and for all $m \ge 2$, $\SNF(Q(K_{m,m})) = \SNF(L(K_{m,m})) = (1^2,\; m^{2m - 4},\; m^2,\; 0)$.
+  \item \emph{Complete graph ($m = 1, a \ge 3$):}
+  \begin{equation}\label{eq:q-ka}
+    \SNF\big(Q(K_a)\big) \;=\; \Big(1,\; (a - 2)^{a - 2},\; 2(a - 1)(a - 2)\Big).
+  \end{equation}
+  \item \emph{Balanced multipartite Tur\'an ($a \ge 3, m \ge 2$):}
+  \begin{equation}\label{eq:q-turan}
+    \SNF\big(Q(K_a[\overline{K}_m])\big) \;=\; \Big(1^{a - 1},\; (a - 1),\; d^{a(m - 2)},\; P,\; \big((a - 2)P\big)^{a - 2},\; 2(a - 2)P\Big).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) For $K_{1,1}$, $Q(K_{1,1}) = \begin{psmallmatrix} 1 & 1 \\ 1 & 1 \end{psmallmatrix} \sim_{\mathbb{Z}} \diag(1, 0)$. For $m \ge 2$, $K_{m,m}$ is bipartite so Proposition~\ref{thm:incidence}(ii) gives $\SNF(Q(K_{m,m})) = \SNF(L(K_{m,m}))$: subtracting head rows and head columns within each part of $L(K_{m,m}) = m I_{2m} - \begin{psmallmatrix} \mathbf{0} & J_m \\ J_m & \mathbf{0} \end{psmallmatrix}$ yields $m I_{2m - 4}$ paired with the $4 \times 4$ head/auxiliary core, whose elementary reduction gives $(1^2, m^2, 0)$ (matching~\cite{JacobsonNiedermaierReiner2003}) and hence $(1^2, m^{2m - 4}, m^2, 0)$.
+
+(ii) Since $Q(K_a) = (a - 2)I_a + J_a$, subtracting row~$1$ from rows~$2 \dots a$ leaves $-(a - 2)$ in entries $(2 \dots a, 1)$ and $(a - 2)I_{a-1}$ in $(2 \dots a, 2 \dots a)$ (zero off-diagonal), and then adding columns~$2 \dots a$ to column~$1$ sends $(2 \dots a, 1)$ to $0$ and $(1, 1)$ to $2(a - 1)$, putting $(2(a - 1), 1, \dots, 1)$ in row~$1$. Pivoting on $(1, 2) = 1$ (clearing $1$s in columns~$3 \dots a$ of row~$1$ via column additions from column~$2$, adding rows~$3 \dots a$ to row~$2$ to cancel the introduced $-(a - 2)$ entries at $(2, 3 \dots a)$, subtracting $2(a - 1)\cdot \text{col } 2$ from col~$1$ to zero $(1,1)$ while placing $-2(a - 1)(a - 2)$ in $(2, 1)$, subtracting $(a - 2)\cdot \text{row } 1$ from row~$2$ to zero $(2, 2)$, and swapping columns~$1$ and~$2$) decouples $I_1$ cleanly and leaves $(-2(a - 1)(a - 2)) \oplus (a - 2)I_{a-2}$, whose invariant factors give~\eqref{eq:q-ka}.
+
+(iii) Now let $a \ge 3$, $m \ge 2$, and $d = (a - 1)m$. Within each \emph{false-twin module} $i \in \{1, \dots, a\}$ (an independent set $\overline{K}_m$ whose $m$ vertices share identical external neighborhoods; label one head $h_i$ and the $m - 1$ non-heads $t$), all off-block entries of $Q(K_a[\overline{K}_m]) = d I_{am} + (J_a - I_a) \otimes J_m$ equal $1$ across distinct modules and $0$ inside each module. Subtracting row~$h_i$ from all non-head rows~$t$ and column~$h_i$ from all non-head columns~$t$ annihilates all off-block couplings on non-heads, turning each part~$i$ into diagonal block $d(I_{m-1} + J_{m-1})$ bordered by $(-d \mathbf{1}_{m-1}^T, -d \mathbf{1}_{m-1})$, while the $a \times a$ head block stays $(d - 1)I_a + J_a$. Picking one auxiliary slot $w_i$ per part~$i$, when $m \ge 3$ subtracting row~$w_i$ from the remaining $m - 2$ non-heads, adding those $m - 2$ columns to col~$w_i$, and clearing their $+d$ and $-d$ entries from rows~$h_i$ and $w_i$ decouples $d I_{m - 2}$ per part ($a(m - 2)$ copies total), leaving the $2a \times 2a$ core on $(h_1 \dots h_a, w_1 \dots w_a)$:
+\[
+  M_{2a} \;=\; \begin{pmatrix} (d - 1) I_a + J_a & -(m - 1)d I_a \\ -d I_a & m d I_a \end{pmatrix}.
+\]
+Execute two elementary block operations and one unimodular change of basis:
+\begin{enumerate}[leftmargin=2.0em,itemsep=1pt]
+  \item Add row~$w_i$ to row~$h_i$ for $1 \le i \le a$ (changing top-left to $(d - 1)I_a + J_a - d I_a = J_a - I_a$ and top-right to $d I_a$), then add $m$ times col~$h_i$ to col~$w_i$ for $1 \le i \le a$ (zeroing bottom-right identically and turning top-right into $d I_a + m(J_a - I_a)$):
+  \[
+    M_{2a} \;\sim_{\mathbb{Z}}\; \begin{pmatrix} J_a - I_a & d I_a + m(J_a - I_a) \\ -d I_a & \mathbf{0} \end{pmatrix}.
+  \]
+  \item Choose $U_0, V_0 \in \GL_a(\mathbb{Z})$ realizing the Smith factorization $U_0 (J_a - I_a) V_0 = D_0 \coloneqq \diag(1^{a - 1}, a - 1)$ (obtained explicitly by subtracting row~$1$ from rows~$2 \dots a$, adding cols~$2 \dots a$ to col~$1$, and pivoting on $(1, 2) = 1$ via the same clearing sequence as part~(ii) together with column permutation and sign normalization to put $1^{a-1}$ first and $a-1$ last). Left-multiplying by $\diag(U_0, I_a)$ and right-multiplying by $\diag(V_0, U_0^{-1})$ yields
+  \[
+    M'_{2a} \;=\; \begin{pmatrix} D_0 & d I_a + m U_0 (J_a - I_a) U_0^{-1} \\ -d V_0 & \mathbf{0} \end{pmatrix}.
+  \]
+  \item Because every diagonal entry of $D_0$ belongs to $\{1, a - 1\}$ and $(a - 1) \mid d = (a - 1)m$, every column entry of $-d V_0$ is divisible by its corresponding pivot in $D_0$, and similarly the last row of $d I_a + m U_0 (J_a - I_a) U_0^{-1}$ is divisible by $a - 1$ (since $U_0(J_a - I_a) = D_0 V_0^{-1}$ puts $D_0$ on the left of $U_0(J_a - I_a)$). Clearing $-d V_0$ to $\mathbf{0}$ by adding $(d V_0 D_0^{-1}) \cdot (\text{top block-row})$ to the bottom block-row, and then clearing top-right to $\mathbf{0}$ via integer multiples of $D_0$'s columns, reduces $M'_{2a}$ unimodularly to $D_0 \oplus B_a$, where
+  \[
+    B_a \;=\; d V_0 D_0^{-1}\big(d I_a + m U_0 (J_a - I_a) U_0^{-1}\big) \;=\; \big(d^2 (J_a - I_a)^{-1} + m d I_a\big) U_0^{-1}.
+  \]
+  Using the exact rational inverse $(J_a - I_a)^{-1} = \frac{1}{a - 1} J_a - I_a$ and substituting $d = (a - 1)m$, all denominators $(a - 1)$ cancel identically:
+  \[
+    d^2 (J_a - I_a)^{-1} + m d I_a \;=\; (a - 1)m^2 J_a - (a - 1)^2 m^2 I_a + (a - 1)m^2 I_a \;=\; P \big(J_a - (a - 2) I_a\big),
+  \]
+  with $P = (a - 1)m^2$. Finally, subtracting row~$1$ from rows~$2 \dots a$ and adding cols~$2 \dots a$ to col~$1$ on $J_a - (a - 2)I_a$ puts $(2, 1, \dots, 1)$ in row~$1$ and $-(a - 2)I_{a-1}$ in rows~$2 \dots a$ columns~$2 \dots a$; pivoting on $(1, 2) = 1$ (clearing $1$s via col~$2$, adding rows~$3 \dots a$ to row~$2$, subtracting $2 \cdot \text{col } 2$ from col~$1$, and swapping cols~$1$ and~$2$) gives $\SNF(J_a - (a - 2)I_a) = (1, (a - 2)^{a - 2}, 2(a - 2))$, so $\SNF(B_a) = (P, ((a - 2)P)^{a - 2}, 2(a - 2)P)$. Combining $D_0 \oplus B_a$ with $d I_{a(m - 2)}$ gives~\eqref{eq:q-turan} unconditionally (Figure~\ref{fig:fig1}).
+\end{enumerate}
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_turan_signless_laplacian.pdf}
+  \caption{Theorem~\ref{thm:turanq}: (a) quadratic growth of top factor $2(a-2)(a-1)m^2$ across $a \in \{3, 4, 5\}$; (b) exact multiplicity profile $(1^3, 3, 9^4, 27, 54^2, 108)$ of $Q(K_4[\overline{K}_3])$.}
+  \label{fig:fig1}
+\end{figure}
+
+\section{Pendant-Vertex Invariance and Complete Unicyclic Dichotomy}\label{sec:pendant}
+
+\begin{theorem}[Pendant-Vertex Congruence Invariance and Unicyclic Dichotomy]\label{thm:pendant}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Exact pendant congruence:} Let $G$ be any finite simple graph on $n \ge 1$ vertices, let $u \in V(G)$, and form $G + uv$ by adjoining a degree-$1$ leaf vertex $v$. Letting $P \in \GL_{n+1}(\mathbb{Z})$ ($\det P = 1$) be the elementary matrix subtracting row~$v$ from row~$u$,
+  \begin{equation}\label{eq:pendant}
+    P \, Q(G + uv) \, P^T \;=\; Q(G) \;\oplus\; I_1.
+  \end{equation}
+  In particular, attaching any rooted forest $F$ with $t \ge 0$ non-root (added) vertices by identifying each tree root with an arbitrary vertex of $G$ (denoted $G \ast F$, of total order $n + t$) preserves $Q(G)$ up to $Q(G \ast F) \cong_{\mathbb{Z}} Q(G) \oplus I_t$.
+  \item \emph{Complete unicyclic dichotomy:} Every connected unicyclic graph $G$ on $n \ge 3$ vertices with unique cycle $C_k$ satisfies
+  \begin{equation}\label{eq:unicyclic}
+    \SNF\big(Q(G)\big) \;=\; \begin{cases}
+      (1^{n - 1},\; 4) & \text{if } k \text{ is odd}, \\
+      (1^{n - 2},\; k,\; 0) & \text{if } k \text{ is even}.
+    \end{cases}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Write $Q(G + uv) = \begin{psmallmatrix} Q(G) + e_u e_u^T & e_u \\ e_u^T & 1 \end{psmallmatrix}$. Subtracting row~$v$ from row~$u$ and column~$v$ from column~$u$ decrements the $(u, u)$ diagonal entry by $1$, zeroes the off-diagonal entries $(u, v)$ and $(v, u)$, and leaves $(v, v) = 1$, proving~\eqref{eq:pendant}. Peeling all $t$ non-root vertices leaf by leaf gives $Q(G \ast F) \cong_{\mathbb{Z}} Q(G) \oplus I_t$.
+
+(ii) By part~(i), peeling all $n - k$ non-cycle leaves reduces $Q(G) \cong_{\mathbb{Z}} Q(C_k) \oplus I_{n - k}$. If $k$ is even, $C_k$ is bipartite so Proposition~\ref{thm:incidence}(ii) gives $\SNF(Q(C_k)) = \SNF(L(C_k)) = (1^{k - 2}, k, 0)$. If $k$ is odd, $C_k$ is the $b=1$ odd-cycle flower $W(C_k)$ ($m_1 = k - 1$ even), so Theorem~\ref{thm:flower}(i) reduces $Q(C_k)$ via explicit $U, V \in \GL_k(\mathbb{Z})$ to $I_{k - 2} \oplus \begin{psmallmatrix} 0 & 2 \\ 2 & -k \end{psmallmatrix}$. Because $\gcd(2, k) = 1$ and $\det \begin{psmallmatrix} 0 & 2 \\ 2 & -k \end{psmallmatrix} = -4$, $\SNF(\begin{psmallmatrix} 0 & 2 \\ 2 & -k \end{psmallmatrix}) = (1, 4)$ unconditionally, proving~\eqref{eq:unicyclic} (Figure~\ref{fig:fig2}(b)).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_incidence_and_unicyclic_q.pdf}
+  \caption{(a) Proposition~\ref{thm:incidence}: exact decomposition of $\SNF(B(G))$ into $1$-factors, $2$-factors, and $0$-factors; (b) Theorem~\ref{thm:pendant}: odd-versus-even unicyclic signless Laplacian top factors invariant to attached trees.}
+  \label{fig:fig2}
+\end{figure}
+
+\section{Odd-Cycle Cactus Flowers and Bicyclic Bridge Law}\label{sec:flower}
+
+Let $W(C_{\ell_1}, \dots, C_{\ell_b})$ denote the \emph{odd-cycle flower} ($b \ge 1$ odd cycles of lengths $\ell_i = 2k_i + 1 \ge 3$) sharing a single hub vertex $v_0$ ($n = 1 + \sum_{i=1}^b (\ell_i - 1)$ vertices).
+
+\begin{theorem}[Odd-Cycle Flower Arrow Collapse and Bicyclic Bridge Law]\label{thm:flower}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Explicit $(b + 1) \times (b + 1)$ arrow collapse:} For any odd-cycle flower $W = W(C_{\ell_1}, \dots, C_{\ell_b})$ with an arbitrary attached rooted forest $F$ adding $t \ge 0$ non-root vertices (total order $n = |V(W)| + t$, denoted $W \ast F$), explicit unimodular matrices $U, V \in \GL_n(\mathbb{Z})$ ($|\det U| = |\det V| = 1$, with $\det U \det V = (-1)^b$ after relabeling surviving row/column indices to align the core) yield the literal equality
+  \begin{equation}\label{eq:flower-arrow}
+    U \, Q(W \ast F) \, V \;=\; I_{n - b - 1} \;\oplus\; \begin{pmatrix} 0 & 2 & \cdots & 2 \\ 2 & -\ell_1 & \cdots & 0 \\ \vdots & \vdots & \ddots & \vdots \\ 2 & 0 & \cdots & -\ell_b \end{pmatrix}.
+  \end{equation}
+  The $(b + 1) \times (b + 1)$ arrow core $M_{\mathrm{arrow}}$ has determinant $(-1)^b \, 4 \sum_{i=1}^b \prod_{j \neq i} \ell_j$, matching $\det Q(W \ast F) = 4 \sum_{i=1}^b \prod_{j \neq i} \ell_j > 0$ via $\det U \det V = (-1)^b$.
+  \item \emph{Uniform and coprime odd-flower SNFs:} If $\ell_1 = \dots = \ell_b = \ell$ ($b \ge 2$, including Friendship graphs $\ell = 3$), then
+  \begin{equation}\label{eq:uniform-flower}
+    \SNF\big(Q(W(C_\ell^b) \ast F)\big) \;=\; \Big(1^{n - b + 1},\; \ell^{b - 2},\; 4 b \ell\Big).
+  \end{equation}
+  Whenever $\gcd_{1 \le i \le b} \big(\prod_{j \neq i} \ell_j\big) = 1$ (equivalently, $\ell_1, \dots, \ell_b$ are pairwise coprime), $Q$ has cyclic cokernel $\SNF = \big(1^{n - 1},\; 4 \sum_{i=1}^b \prod_{j \neq i} \ell_j\big)$.
+  \item \emph{Bicyclic odd-odd bridge law:} For any bicyclic graph consisting of two odd cycles $C_a, C_b$ ($a, b \ge 3$ odd) connected by a bridge path $P_d$ of $d \ge 0$ edges ($d = 0$ identifying one vertex) with any attached rooted forest $F$ adding $t \ge 0$ non-root vertices ($n = a + b + d - 1 + t$),
+  \begin{equation}\label{eq:bicyclic}
+    \SNF(Q) \;=\; \Big(1^{n - 1},\; 4(a + b + 4 d)\Big).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Let $t = |V(W \ast F)| - |V(W)| \ge 0$ denote the number of non-root vertices in $F$. Peeling the $t$ non-root forest vertices leaf-by-leaf via Theorem~\ref{thm:pendant}(i) via unitriangular congruences isolates $I_t$ on those $t$ vertices and reduces the remaining submatrix identically to $Q(W(C_{\ell_1}, \dots, C_{\ell_b}))$. Label the hub $0$ and petal~$i$'s non-hub vertices in cycle order $v_{i,1}, \dots, v_{i, m_i}$ ($m_i = \ell_i - 1 = 2k_i$ even), whose submatrix in $Q(W)$ is $T_{m_i} = 2 I_{m_i} + A(P_{m_i})$ coupled to hub~$0$ via $e_1 + e_{m_i}$. Fix petal~$i$ and execute the \emph{interleaved} elimination steps $r = 1, \dots, m_i - 1$, maintaining by induction that directly before step~$r$:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item row~$v_{i, r}$ has $(-1)^{r-1} r$ in col~$0$, $(-1)^{r-1} (r + 1)$ in col~$v_{i, 1}$, $0$ in cols $v_{i, 2}, \dots, v_{i, r}$ and all $v_{i, s}$ ($s > r + 1$), and $1$ in col~$v_{i, r+1}$;
+  \item for $r < m_i - 1$, row~$v_{i, r+1}$ has $(-1)^{r-1} (r - 1)$ in col~$0$ (note $0$ at $r = 1$), $(-1)^{r-1} r$ in col~$v_{i, 1}$ (note $+1$ at $r = 1$), $0$ in cols $v_{i, 2}, \dots, v_{i, r}$, and $2$ in col~$v_{i, r+1}$, while later rows $v_{i, s}$ ($s \ge r + 2$) remain unperturbed at $0$ in cols $0$ and $v_{i, 1..r}$ except for $(v_{i, m_i}, 0) = 1$ and $(v_{i, r+2}, v_{i, r+1}) = 1$; and
+  \item hub row~$0$ retains $1$ in col~$v_{i, m_i}$ and $0$ in cols $v_{i, 2..m_i - 1}$ (so $(0, v_{i, r+1}) = \mathbf{1}_{r = m_i - 1}$), while its col~$0$ entry is unperturbed by $r < m_i - 1$.
+\end{itemize}
+At step~$r$, subtract $(-1)^{r-1} r \cdot \text{col } v_{i, r+1}$ from col~$0$ and $(-1)^{r-1}(r + 1) \cdot \text{col } v_{i, r+1}$ from col~$v_{i, 1}$ (zeroing $(v_{i, r}, 0)$ and $(v_{i, r}, v_{i, 1})$, so row~$v_{i, r}$ becomes $+e_{v_{i, r+1}}^T$ identically). Then immediately clear col~$v_{i, r+1}$ below/above row~$v_{i, r}$ from remaining rows via integer multiples of row~$v_{i, r}$: because row~$v_{i, r}$ now vanishes outside col~$v_{i, r+1}$, these row additions zero col~$v_{i, r+1}$ in all remaining rows without altering any entries in cols $0, v_{i, 1}, \dots, v_{i, r}$!
+For $r < m_i - 1$: col~$v_{i, r+1}$ has $2$ in row~$v_{i, r+1}$ and $1$ in row~$v_{i, r+2}$ (and $0$ in hub row~$0$ and all other petal rows), so row~$v_{i, r+1}$ updates in $(0, v_{i, 1})$ to
+\[
+  \big((-1)^{r-1}(r - 1) - 2(-1)^{r-1}r,\; (-1)^{r-1}r - 2(-1)^{r-1}(r + 1)\big) = \big((-1)^r (r + 1),\; (-1)^r (r + 2)\big),
+\]
+and (if $r + 2 \le m_i - 1$) row~$v_{i, r+2}$ updates in $(0, v_{i, 1})$ to $((-1)^r r, (-1)^r(r + 1))$, advancing the induction (at $r = m_i - 2$, row~$v_{i, m_i}$ starts at $(1, 0)$ in $(0, v_{i,1})$ and receives $((-1)^{m_i-1}(m_i-2), (-1)^{m_i-1}(m_i-1)) = (m_i - 2, m_i - 1)$ since $m_i$ is even, reaching $(m_i - 1, m_i - 1)$ directly before step $r = m_i - 1$).
+At the final step $r = m_i - 1$ (since $m_i = \ell_i - 1$ is even, $(-1)^{m_i - 2} = +1$), row~$v_{i, m_i - 1}$ has $(m_i - 1, m_i)$ in $(0, v_{i, 1})$, so the two column operations shift row~$v_{i, m_i}$ ($2$ in col~$v_{i, m_i}$) to $(v_{i, m_i}, 0) = (m_i - 1) - 2(m_i - 1) = -(m_i - 1) = 2 - \ell_i$ and $(v_{i, m_i}, v_{i, 1}) = (m_i - 1) - 2 m_i = -(m_i + 1) = -\ell_i$, shift $(0, v_{i, 1})$ from $1$ to $1 - m_i = 2 - \ell_i$, and shift $(0, 0)$ by $-(m_i - 1) = -(\ell_i - 2)$, after which subtracting multiples of $e_{v_{i, m_i}}^T$ zeroes col~$v_{i, m_i}$ in rows~$0$ and $v_{i, m_i}$. Repeating across all $b$ disjoint petals sets $(0, 0) = 2b - \sum_{i=1}^b (\ell_i - 2) = 4b - \sum_{i=1}^b \ell_i$. Finally, subtracting row~$v_{i, m_i}$ from row~$0$ and column~$v_{i, 1}$ from column~$0$ for every $i = 1 \dots b$ sets $(0, v_{i, 1}) = (v_{i, m_i}, 0) = (2 - \ell_i) - (-\ell_i) = 2$ and sends $(0, 0)$ to $(4b - \sum \ell_i) - 2\sum(2 - \ell_i) + \sum(-\ell_i) = 0$ identically. All unitriangular row and column operations have determinant $+1$; permuting the $n - b - 1$ isolated unit rows $(F, v_{i, 1 \dots m_i - 1})$ and matching pivot columns $(F, v_{i, 2 \dots m_i})$ to the leading block, followed by core rows $(0, v_{1, m_1}, \dots, v_{b, m_b})$ and core columns $(0, v_{1, 1}, \dots, v_{b, 1})$ (absorbing the row and column permutations into $U, V \in \GL_n(\mathbb{Z})$), gives literal equality~\eqref{eq:flower-arrow} with $|\det U| = |\det V| = 1$. Because $M_{\mathrm{arrow}}$ has determinant $(-1)^b \cdot 4 \sum_{i=1}^b \prod_{j \neq i} \ell_j$ (by expansion in row~$1$) and $Q(W \ast F) = B B^T$ is positive definite ($\det Q > 0$), we necessarily have $\det U \det V = (-1)^b$ and $\det Q = 4 \sum_{i=1}^b \prod_{j \neq i} \ell_j$.
+
+(ii) Let $A(\ell_1, \dots, \ell_b)$ denote the $(b + 1) \times (b + 1)$ arrow matrix in~\eqref{eq:flower-arrow}. When $\ell_1 = \dots = \ell_b = \ell$ ($b \ge 2$), subtract row~$2$ from rows~$3 \dots b + 1$ and column~$2$ from columns~$3 \dots b + 1$ simultaneously. This preserves $0$ in row~$1$ and column~$1$ on indices $3 \dots b + 1$, keeps $\begin{psmallmatrix} 0 & 2 \\ 2 & -\ell \end{psmallmatrix}$ on $\{1, 2\}$, places $+\ell$ at $(2, i)$ and $(i, 2)$, and turns the $\{3 \dots b + 1\}$ subblock into $-\ell(I_{b - 1} + J_{b - 1})$. Next, subtract row~$3$ from rows~$4 \dots b + 1$, add columns~$4 \dots b + 1$ to column~$3$, and clear the resulting entries in rows~$2$ and $3$; this decouples $-\ell I_{b - 2}$ completely, leaving on $\{1, 2, 3\}$ the $3 \times 3$ core
+\[
+  C_3 \;=\; \begin{pmatrix} 0 & 2 & 0 \\ 2 & -\ell & (b - 1)\ell \\ 0 & \ell & -b \ell \end{pmatrix}.
+\]
+Because $\det C_3 = 4 b \ell$ and its $2 \times 2$ minors include $\det \begin{psmallmatrix} 0 & 2 \\ 2 & -\ell \end{psmallmatrix} = -4$ and $\det \begin{psmallmatrix} -\ell & (b - 1)\ell \\ \ell & -b \ell \end{psmallmatrix} = \ell^2$ (odd, since $\ell$ is odd), $\gcd(4, \ell^2) = 1$ gives $d_2(C_3) = 1$ and hence $\SNF(C_3) = (1, 1, 4 b \ell)$. Combining with $I_{n - b - 1} \oplus (-\ell I_{b - 2})$ proves~\eqref{eq:uniform-flower}.
+
+Similarly, for arbitrary odd $(\ell_1, \dots, \ell_b)$ satisfying $\gcd_{i}(\prod_{j \neq i} \ell_j) = 1$, deleting row~$1$ and column~$1$ of $A(\ell_1, \dots, \ell_b)$ gives a $b \times b$ minor of magnitude $\prod_{j=1}^b \ell_j$ (odd), while deleting column~$1$ and row~$i + 1$ ($1 \le i \le b$) gives magnitude $2 \prod_{j \neq i} \ell_j$. Their $\gcd$ over $i = 1 \dots b$ equals $2$, and $\gcd(2, \prod \ell_j) = 1$ yields $d_b(A) = 1$, forcing $\SNF(Q) = (1^{n - 1}, 4 \sum_{i=1}^b \prod_{j \neq i} \ell_j)$.
+
+(iii) By Theorem~\ref{thm:pendant}(i), peeling all $t = |V(G)| - |V(G_0)|$ non-root forest vertices reduces $Q$ to $Q(G_0) \oplus I_t$ where $G_0 = C_a \text{--} P_d \text{--} C_b$ ($n_0 = a + b + d - 1$ vertices, $m_0 = n_0 + 1$ edges). First, by the Cauchy--Binet formula $\det Q(G_0) = \sum_{e \in E(G_0)} (\det B(G_0 - e))^2$: removing any edge of $C_a$ or $C_b$ leaves a connected odd-unicyclic spanning subgraph with $(\det B)^2 = 4$ (Proposition~\ref{thm:incidence}(i)), whereas removing any of the $d$ bridge edges of $P_d$ splits $G_0 - e$ into two disjoint odd-unicyclic components with $(\det B)^2 = (2 \cdot 2)^2 = 16$. Summing across all $a + b + d$ edges yields $\det Q(G_0) = 4a + 4b + 16d = 4(a + b + 4d)$.
+
+For cyclicity ($d_{n - 1}(Q) = 1$), at $d = 0$ the $3 \times 3$ core~\eqref{eq:flower-arrow} has $2 \times 2$ minors $-4$ and $ab$ (odd), giving $\gcd(4, ab) = 1$ directly for all odd $a, b \ge 3$. For $d \ge 1$, applying the interleaved cycle-pivot reduction of part~(i) at endpoint $u_0 \in V(C_a)$ and endpoint $u_d \in V(C_b)$ (taking $u_0$ and $u_d$ as hubs for $C_a$ and $C_b$ while leaving bridge vertices $u_0 u_1 \dots u_d$ unperturbed; for $d = 1$ there are no degree-$2$ bridge internals so the central $(u_0, u_1)$ subblock is $\begin{psmallmatrix} 1 & 1 \\ 1 & 1 \end{psmallmatrix}$) decouples $I_{(a - 2) + (b - 2)}$ and leaves a symmetric $(d + 3) \times (d + 3)$ core $M_{d+3}$ whose rows are indexed by $[r_a,\; u_0,\; u_1,\; \dots,\; u_d,\; r_b]$ (with $r_a = v_{a, a-1}, r_b = v_{b, b-1}$) and columns by $[c_a,\; u_0,\; u_1,\; \dots,\; u_d,\; c_b]$ (with $c_a = v_{a, 1}, c_b = v_{b, 1}$), identified via $(r_a, r_b) \leftrightarrow (c_a, c_b)$ as $[c_a, u_0, u_1, \dots, u_d, c_b]$:
+\[
+  M_{d+3} \;=\; \begin{pmatrix}
+    -a & 2 & 0 & \cdots & 0 & 0 \\
+    2 & 1 & 1 & \cdots & 0 & 0 \\
+    0 & 1 & 2 & \ddots & 0 & 0 \\
+    \vdots & \vdots & \ddots & \ddots & 1 & \vdots \\
+    0 & 0 & \cdots & 1 & 1 & 2 \\
+    0 & 0 & \cdots & 0 & 2 & -b
+  \end{pmatrix}.
+\]
+Examine two $(d + 2) \times (d + 2)$ minors of $M_{d+3}$ (valid for all $d \ge 1$): deleting row~$c_a$ and column~$c_b$ yields an upper-triangular matrix on rows $[u_0, u_1, \dots, u_d, c_b]$ and columns $[c_a, u_0, \dots, u_d]$ with diagonal $(2, 1, \dots, 1, 2)$, of determinant $+4$; deleting row~$u_0$ and column~$u_d$ yields an upper-triangular block matrix on $[c_a, u_1 \dots u_d, c_b] \times [c_a, u_0 \dots u_{d-1}, c_b]$ with diagonal $(-a, 1, \dots, 1, -b)$, of determinant $+a b$ (odd). Because $\gcd(4, ab) = 1$, $d_{n-1}(Q) = 1$ unconditionally, proving~\eqref{eq:bicyclic} (Figure~\ref{fig:fig3}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_odd_flower_and_bicyclic_q.pdf}
+  \caption{Theorem~\ref{thm:flower}: (a) exact uniform odd-flower top factor $4 b \ell$ across $\ell \in \{3, 5, 7\}$; (b) linear growth $4(a + b + 4d)$ along bicyclic odd-odd bridge length $d$.}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Exact Computational Verification and Concluding Remarks}\label{sec:verify}
+
+All results were corroborated in \texttt{src/python/verify\_f126\_signless\_incidence\_snf.py} (\texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across $170/170$ exact integer assertions in five suites:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Suite~1 ($40$ assertions):} Universal incidence $\SNF(B(G))$~\eqref{eq:snf-B} ($15$ graphs, including mixed-aspect $K_1 \sqcup K_4$), bipartite $Q(G) \cong_{\mathbb{Z}} L(G)$, and non-bipartite $4^{c_o}$ divisibility ($25$ checks).
+  \item \emph{Suite~2 ($19$ assertions):} Closed-form balanced Tur\'an signless Laplacian $\SNF(Q(K_a[\overline{K}_m]))$ across all $a \in \{2..6\}, m \in \{1..4\}$ with $am \le 20$.
+  \item \emph{Suite~3 ($22$ assertions):} Explicit $P Q(G + uv) P^T = Q(G) \oplus I_1$ with Bareiss $|\det P| = 1$ ($16$ assertions) and unicyclic odd/even dichotomy across $k \in \{3..8\}$ with $5$ added forest vertices ($6$ assertions).
+  \item \emph{Suite~4 ($79$ assertions):} Explicit $U, V \in \GL_n(\mathbb{Z})$ flower arrow collapses giving literal $U Q(W \ast F) V = I_{n-b-1} \oplus M_{\mathrm{arrow}}$ and signed $\det Q, \det M_{\mathrm{arrow}}$ ($48$ assertions), uniform, coprime, and non-coprime ($W(C_3,C_9,C_{15})$) flowers with attached forests ($15$ assertions), and bicyclic odd-odd bridge law $4(a + b + 4d)$ across $a, b \in \{3, 5\}, d \in \{0..3\}$ with trees ($16$ assertions).
+  \item \emph{Suite~5 ($10$ assertions):} Exact SNF-equality assertions for all ten showcase rows in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms verified in Suite~5 across Proposition~\ref{thm:incidence} and Theorems~\ref{thm:turanq}--\ref{thm:flower}.}
+\label{tab:showcase}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Incidence / Signless Laplacian Instance & Result & Order $N \times M$ & Exact $\SNF(M)$ over $\mathbb{Z}$ \\
+\midrule
+$B(\text{Petersen})$ [non-bipartite] & Prop.~\ref{thm:incidence} & $10 \times 15$ & $(1^9,\; 2)$ \\
+$B(C_3 \sqcup C_4 \sqcup K_1)$ [mixed] & Prop.~\ref{thm:incidence} & $8 \times 7$ & $(1^5,\; 2,\; 0)$ \\
+$Q(K_6)$ [complete] & Thm.~\ref{thm:turanq} & $6 \times 6$ & $(1,\; 4^4,\; 40)$ \\
+$Q(K_3[\overline{K}_4])$ [Tur\'an] & Thm.~\ref{thm:turanq} & $12 \times 12$ & $(1^2,\; 2,\; 8^6,\; 32^2,\; 64)$ \\
+$Q(K_4[\overline{K}_3])$ [Tur\'an] & Thm.~\ref{thm:turanq} & $12 \times 12$ & $(1^3,\; 3,\; 9^4,\; 27,\; 54^2,\; 108)$ \\
+$Q(K_5[\overline{K}_3])$ [Tur\'an] & Thm.~\ref{thm:turanq} & $15 \times 15$ & $(1^4,\; 4,\; 12^5,\; 36,\; 108^3,\; 216)$ \\
+$Q(C_7 \ast F_5)$ [$5$ added leaves] & Thm.~\ref{thm:pendant} & $12 \times 12$ & $(1^{11},\; 4)$ \\
+$Q(W(C_3^4))$ [Friendship $F_4$] & Thm.~\ref{thm:flower} & $9 \times 9$ & $(1^6,\; 3^2,\; 48)$ \\
+$Q(W(C_3, C_5, C_7))$ [coprime] & Thm.~\ref{thm:flower} & $13 \times 13$ & $(1^{12},\; 284)$ \\
+$Q(C_3 \text{--} P_3 \text{--} C_5 \text{ + tree})$ & Thm.~\ref{thm:flower} & $12 \times 12$ & $(1^{11},\; 80)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Open problems.}
+Determining closed-form signless Laplacian SNFs for arbitrary mixed odd/even cacti with $b \ge 3$ cycles (including theta graphs $\Theta(p, q, r)$), classifying non-balanced multipartite $Q(K_{m_1, \dots, m_a})$, and resolving $\SNF(Q(G))$ for strongly regular and distance-regular graphs remain open directions.
+
+\paragraph{Reproducibility and AI Assistance Disclosure.}
+All Python scripts, Lean~4.36.0 source, exact verification JSON, and figure generators are bundled with this record under open licenses (CC-BY-4.0 / CC0-1.0 / MIT). Research workflow, symbolic prototyping, Python verification, Lean~4 formalization, and manuscript drafting were assisted by Google Antigravity; all proofs, theorems, and computational certificates were audited by the author.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
