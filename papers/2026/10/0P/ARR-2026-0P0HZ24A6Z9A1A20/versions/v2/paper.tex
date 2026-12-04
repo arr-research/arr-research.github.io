@@ -1,0 +1,389 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage{microtype}
+\usepackage{enumitem}
+\emergencystretch=2em
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  pdftitle={Small-Difference Diameter Compression, Complete Pure-RUP LRAT Certification of m(N,3) (N <= 15) and m(N,4) (N <= 11) in Z, and Lean 4 Verification for Green's Problem 37},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\title{\textbf{Small-Difference Diameter Compression, Complete Pure-RUP LRAT Certification of $m(N,3)$ ($N \le 15$) and $m(N,4)$ ($N \le 11$) in $\mathbb{Z}$, and Standalone Lean~4 Verification for Green's Problem~37}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For positive integers $N$ and $k \ge 2$, let $m(N,k)$ denote the minimum cardinality of a finite set $A \subset \mathbb{Z}$ containing, for every common difference $d \in \{1,\dots,N\}$, a $k$-term arithmetic progression $\{a, a+d, \dots, a+(k-1)d\} \subseteq A$ (Green's Problem~37, equivalent via Green--Ruzsa to the arithmetic Kakeya conjecture). Version~1 (\texttt{ARR-2026-0P0HZ24A6Z9A1A20} v1) backed $m(N,3)$ with unverified Go DRUP runs only for $N \le 10$, relied on uncertified OR-Tools CP-SAT runs for $k=3, N \ge 11$ and all $k=4$, and checked witnesses via compiler-trusted \texttt{native\_decide} with no formal link to the mathematical definition.
+
+In this major version~2 upgrade focused exclusively on Green's Problem~37, we establish:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Pair-Counting Lower Bound and Sharpened Upper Bound (Lean~4):} $2(k-1)N \le |A|(|A|-1)$ for every $(N,k)$-covering list $A \subset \mathbb{Z}$ ($k \ge 2$), giving $m(N,k) \ge \lceil(1+\sqrt{1+8(k-1)N})/2\rceil$, alongside $m(N,k) \le (k-1)N + 1$ (sharpening $kN+1$ in \texttt{formal-conjectures}).
+  \item \textbf{Small-Difference Diameter Compression (Lean~4):} Every gap-compressed $(N,k)$-covering set $B$ of size $s \ge k$ satisfies $\operatorname{diam}(B) \le D_k(N,s)$, where $D_k(N,k)=k-1$ and $D_k(N,t+1) = D_k(N,t) + \min(N, \lfloor D_k(N,t)/(k-1) \rfloor + 1)$. This cuts v1's $\mathbb{Z}$-reduction window $N(s-1)$ by $\ge 2\times$ (e.g., $130 \to 65$) and yields zero-SAT exact lower bounds for $k=3, N \le 4$ and $k=4, N \le 3$, plus non-tight arithmetic bounds $m(4,4) \ge 8$ and $m(5,4) \ge 9$.
+  \item \textbf{Complete Pure-RUP LRAT Certification in $\mathbb{Z}$ ($3{,}636{,}326$ Steps, $0$ Timeouts):} Using compressed windows $W=D_k(N,s)$ and gap-preserving reflection symmetry breaking, we generate and independently verify $12$ native CaDiCaL~1.9.5 pure-RUP LRAT refutations certifying all exact $m(N,3)$ ($N \le 15$, including the non-window optimum $m(15,3)=12$ of diameter $35>30$) and all exact $m(N,4)$ ($N \le 11$) across all finite subsets of $\mathbb{Z}$ ($0$ timeouts, $0$ RAT steps).
+  \item \textbf{Standalone Lean~4.36.0 Kernel ($73$ Theorems, Zero \texttt{native\_decide}) and Extended Witnesses ($N \le 30$):} Our Mathlib-free formalization (\nolinkurl{Green37V2.lean}, $2{,}097$ lines, \nolinkurl{-DwarningAsError=true}, zero \texttt{sorry}, zero custom axioms) proves all structural theorems, pure-RUP LRAT checker soundness (\nolinkurl{verifyLrat_sound}), all four CNF clause families, and pure-kernel \texttt{decide} witnesses for $k=3$ ($N=1\dots 30$; new records $m(28,3) \le 18$, $m(29,3), m(30,3) \le 19$) and $k=4$ ($N=1\dots 20$).
+\end{enumerate}
+\nolinkurl{Green37V2.verifyLrat} executes directly on six $\mathbb{Z}$-proofs ($5{,}370$ steps); an AST-clean zero-float Python verifier audits all $12$ CNFs, verifies all $3{,}636{,}326$ LRAT steps, and rejects $24/24$ red-team attacks. Asymptotic growth of $m(N,k)$ and exact values for $k=3, N \ge 16$ and $k=4, N \ge 12$ remain open.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Green's Problem 37; arithmetic Kakeya; arithmetic progressions; diameter compression; LRAT proof certificates; Lean~4 formal verification.\\
+\textbf{Subject:} Combinatorics\\
+\textbf{Code \& Artifacts:} \url{https://github.com/lluiseriksson/green-problem-37-certified-v2}
+
+\section{Introduction and Summary of Upgrade from v1}
+\label{sec:intro}
+
+Problem~37 in Ben Green's list of 100 open problems~\cite{green2025open} asks for the asymptotic growth of the minimum cardinality $m(N,k)$ of a finite set $A \subset \mathbb{Z}$ (equivalently $A \subset \mathbb{N}$ by translation) containing, for every $d \in \{1,\dots,N\}$, a $k$-term arithmetic progression $a, a+d, \dots, a+(k-1)d \in A$. Green and Ruzsa~\cite{green2018arithmetic} showed that the conjectural bound $m(N,k) \gg_k N^{1-c_k}$ with $c_k \to 0$ is equivalent to the arithmetic Kakeya conjecture of Katz and Tao. In Google DeepMind's \texttt{formal-conjectures} repository (\nolinkurl{GreensOpenProblems/37.lean}), only the elementary upper bound $m(N,k) \le kN+1$ is recorded alongside the open conjecture.
+
+Version~1 of this record (\texttt{ARR-2026-0P0HZ24A6Z9A1A20} v1, October 2026)~\cite{eriksson2026g37v1} initiated a computational tabulation of $m(N,3)$ and $m(N,4)$, but carried five major methodological limitations:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item Its finite-window reduction $\operatorname{diam}(A) \le N(|A|-1)$ produced prohibitively wide windows ($W=99$ for $N=11,s=10$; $W=130$ for $N=13,s=11$), so Glucose~4 / Go DRUP runs failed or timed out for all $k=3, N \ge 11$ in $\mathbb{Z}$ and were never even attempted for $k=4$.
+  \item Consequently, all exact claims for $k=3, N=11\dots 17$ and $k=4, N=1\dots 11$ rested solely on uncertified OR-Tools CP-SAT solver status.
+  \item Its Lean~4 file relied on compiler-trusted \texttt{native\_decide} and contained no formal theorem connecting the Boolean witness checker to the mathematical definition of $m(N,k)$, nor any Lean formalization of gap compression, monotonicity, CNF soundness, or proof checking.
+  \item Version~1 mixed Problem~37 with a non-novel reproduction of published Problem~27 tables; version~2 focuses $100\%$ on Green's Problem~37 to form a cohesive, self-contained monograph.
+  \item Certified upper-bound witnesses for $k=3$ stopped at $N=27$.
+\end{enumerate}
+
+Table~\ref{tab:v1-vs-v2} summarizes the complete quantitative upgrade achieved in version~2.
+
+\begin{table}[htb]
+\centering
+\caption{Quantitative comparison between v1 and v2 of \texttt{ARR-2026-0P0HZ24A6Z9A1A20}.}
+\label{tab:v1-vs-v2}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Metric} & \textbf{Version 1 (Oct 2026)} & \textbf{Version 2 (This Work)} \\
+\midrule
+Exact $\mathbb{Z}$-reduction diameter bound & $N(s-1)$ (informal) & \textbf{$D_k(N,s)$ ($\ge 2\times$ tighter, Lean~4 Thm~8)} \\
+Exact certified $m(N,3)$ in $\mathbb{Z}$ & $N \le 10$ (unverified Go DRUP) & \textbf{$N \le 15$ (pure-RUP LRAT + Lean~4, incl.\ $N{=}15$)} \\
+Exact certified $m(N,4)$ in $\mathbb{Z}$ & \textbf{None} (CP-SAT only) & \textbf{$N \le 11$ (pure-RUP LRAT + Lean~4, all NEW)} \\
+Proof format \& timeouts & Unhinted DRUP, Go checker, timeouts & \textbf{Native pure-RUP LRAT ($3{,}636{,}326$ steps, $0$ timeouts)} \\
+Lean~4 theoretical theorems & $0$ (unlinked \texttt{native\_decide} only) & \textbf{$26$ structural/soundness + $47$ kernel \texttt{decide} ($73$ total)} \\
+Lean-executed LRAT proofs & $0$ & \textbf{$6$ complete $\mathbb{Z}$-proofs ($5{,}370$ steps via \texttt{CheckLrat})} \\
+Certified $k=3$ witnesses & $N \le 27$ (\texttt{native\_decide}) & \textbf{$N \le 30$ (pure-kernel \texttt{decide}, new $N{=}28\dots 30$)} \\
+Adversarial red-team suite & $4$ ad-hoc checks on $N=8$ & \textbf{$24/24$ live attacks rejected}, \texttt{ZERO\_FLOAT\_AST\_CLEAN} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Structural Theorems and Small-Difference Diameter Compression}
+\label{sec:theory}
+
+Every mathematical theorem in this section is formally proved from first principles in our standalone Mathlib-free Lean~4.36.0 module \nolinkurl{lean/Green37V2.lean} ($2{,}097$ lines, Section~\ref{sec:lean}).
+
+\begin{definition}[$(N,k)$-AP-Covering Set]
+For $N, k \in \mathbb{N}$, a finite list $A \subset \mathbb{Z}$ satisfies $\mathrm{IsAPCovering}(N,k,A)$ if for every $1 \le d \le N$ there exists $a \in \mathbb{Z}$ such that $a + j d \in A$ for all $0 \le j < k$. Define
+\[
+  m(N,k) := \min\bigl\{ |A| : A \subset \mathbb{Z} \text{ strictly sorted},\; \mathrm{IsAPCovering}(N,k,A) \bigr\}.
+\]
+\end{definition}
+
+\begin{proposition}[Symmetries, Monotonicity, and Elementary Bounds; Lean Theorems 1--5]
+\label{prop:basic}
+For all $N, N_1, N_2 \ge 1$ and $k \ge 2$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \emph{Monotonicity:} $N_1 \le N_2 \implies m(N_1,k) \le m(N_2,k)$ (\nolinkurl{ap_covering_mono}).
+  \item \emph{Affine invariance:} Both translation $x \mapsto x + c$ and reflection $x \mapsto M - x$ preserve $\mathrm{IsAPCovering}(N,k,\cdot)$ and cardinality (\nolinkurl{ap_translate}, \nolinkurl{ap_reflect}).
+  \item \emph{Sharpened elementary upper bound:} $m(N,k) \le (k-1)N + 1$ (\nolinkurl{ap_trivial_ub}), realized by $\{0,1,\dots,(k-1)N\}$ (strictly sharpening the $kN+1$ bound in \nolinkurl{GreensOpenProblems/37.lean}; tight at $N=1$ and strict for $N \ge 2$).
+  \item \emph{Universal pair-counting lower bound (\nolinkurl{ap_pair_counting_lb}):} For \emph{every} finite list $A \subset \mathbb{Z}$ satisfying $\mathrm{IsAPCovering}(N,k,A)$,
+  \[
+    2(k-1)N \le |A|(|A|-1), \qquad\text{hence}\qquad m(N,k) \ge \left\lceil \frac{1 + \sqrt{1 + 8(k-1)N}}{2} \right\rceil.
+  \]
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For (4), each $d \in \{1,\dots,N\}$ supplies a $k$-AP $a_d, a_d+d, \dots, a_d+(k-1)d \in A$, yielding $k-1$ ordered index pairs $(p,q)$ with $A[q] - A[p] = +d$ and $k-1$ reversed pairs $(q,p)$ with $A[p] - A[q] = -d$. Because the signed difference uniquely recovers both $d$ and the orientation, and the first element value uniquely recovers the step index $j \in \{0,\dots,k-2\}$ within the chosen progression for $d$, all $2(k-1)N$ ordered pairs are pairwise distinct off-diagonal elements of $\{0,\dots,|A|-1\}^2$, which has size $|A|(|A|-1)$.
+\end{proof}
+
+\subsection{Exact Gap Compression and the Small-Difference Diameter Bound}
+
+\begin{lemma}[Exact Gap Compression in $\mathbb{Z}$; Lean Theorems 6--7]
+\label{lem:gap}
+For every $N \ge 1$, $k \ge 1$, and non-empty strictly sorted list $A \subset \mathbb{Z}$ satisfying $\mathrm{IsAPCovering}(N,k,A)$, there exists a strictly sorted list $B \subset \mathbb{Z}$ with $|B| = |A|$, $\min B = 0$, $\mathrm{IsAPCovering}(N,k,B)$, and every consecutive gap $b_{i+1} - b_i \le N$.
+\end{lemma}
+
+\begin{proof}
+Whenever two consecutive elements satisfy $b_{i+1} - b_i > N$, no $k$-AP of common difference $d \le N$ can straddle the gap $(b_i, b_{i+1})$, so every required progression lies wholly in $L = B \cap (-\infty, b_i]$ or wholly in $R = B \cap [b_{i+1}, \infty)$. Translating $R$ down by $\delta = b_{i+1} - b_i - 1 \ge N > 0$ preserves strict order, cardinality, and $\mathrm{IsAPCovering}(N,k,\cdot)$ while strictly decreasing $\operatorname{diam}(B)$ by $\delta$ (\nolinkurl{gap_compression_step}). Strong induction on diameter followed by translating $\min B$ to $0$ completes the proof (\nolinkurl{gap_compression}).
+\end{proof}
+
+Lemma~\ref{lem:gap} alone only gives $\operatorname{diam}(B) \le N(|B|-1)$. We now prove a sharp refinement that exploits the small common differences $d = 1, 2, \dots, N$ simultaneously.
+
+\begin{theorem}[Small-Difference Diameter Compression; Lean Theorem 8]
+\label{thm:small-diff}
+For $N \ge 1$ and $k \ge 2$, define the recursive diameter bound $D_k(N, s)$ by $D_k(N, s) = s - 1$ for $s \le k$, and for $s \ge k$:
+\[
+  D_k(N, s+1) := D_k(N, s) + \min\!\left(N,\; \left\lfloor \frac{D_k(N, s)}{k-1} \right\rfloor + 1\right).
+\]
+Then every strictly sorted, gap-compressed $(N,k)$-covering set $B \subset \mathbb{Z}$ of cardinality $s = |B| \ge k$ satisfies
+\[
+  \operatorname{diam}(B) = \max B - \min B \le D_k(N, s).
+\]
+\end{theorem}
+
+\begin{proof}
+Let $g_1, \dots, g_{s-1} \in \{1,\dots,N\}$ be the consecutive gaps of $B$, and let $g_{(1)} \le g_{(2)} \le \dots \le g_{(s-1)} \le N$ be their non-decreasing rearrangement, so $\operatorname{diam}(B) = \sum_{i=1}^{s-1} g_{(i)}$.
+
+\emph{Key observation:} For any $d \in \{1,\dots,N\}$, let $a, a+d, \dots, a+(k-1)d \in B$ be a $k$-AP of difference $d$. Every consecutive gap of $B$ falling inside $[a, a+(k-1)d]$ must lie within one sub-interval $[a+jd, a+(j+1)d]$ of length $d$, so every such gap satisfies $g_i \le d$; moreover, their total sum is exactly $(k-1)d$. Consequently,
+\begin{equation}
+\label{eq:filt}
+  \sum_{i : g_{(i)} \le d} g_{(i)} \ge (k-1)d \qquad \text{for every } 1 \le d \le N.
+\end{equation}
+Now suppose that for some $0 \le t < s-1$ and $1 \le d \le N$, the prefix sum satisfies $S_t := \sum_{i=1}^t g_{(i)} < (k-1)d$. We claim that $g_{(t+1)} \le d$. Indeed, if $g_{(t+1)} > d$, then by monotonicity of $g_{(i)}$ every gap $\le d$ lies strictly among the first $t$ sorted gaps, giving $\sum_{i : g_{(i)} \le d} g_{(i)} \le S_t < (k-1)d$, contradicting~\eqref{eq:filt}.
+
+Applying this claim iteratively:
+\begin{itemize}[leftmargin=*,nosep]
+  \item For $d=1$, induction on $t = 0, \dots, k-2$ yields $g_{(1)} = \dots = g_{(k-1)} = 1$, hence $S_{k-1} \le k-1 = D_k(N, k)$.
+  \item Given $S_t \le A_t$ for $t \ge k-1$, set $d := \lfloor A_t / (k-1) \rfloor + 1$. Then $(k-1)d = (k-1)\lfloor A_t/(k-1)\rfloor + (k-1) > A_t \ge S_t$. If $d \le N$, the claim forces $g_{(t+1)} \le d$; in all cases $g_{(t+1)} \le N$ by Lemma~\ref{lem:gap}. Hence $g_{(t+1)} \le \min(N, d)$ and $S_{t+1} \le A_t + \min(N, \lfloor A_t/(k-1)\rfloor + 1)$.
+\end{itemize}
+After $s - k$ steps, $\operatorname{diam}(B) = S_{s-1} \le D_k(N, s)$.
+\end{proof}
+
+\begin{corollary}[Zero-SAT Pure-Arithmetic Obstructions for All Sizes $\le s$; Lean Theorems 9--18]
+\label{cor:arith}
+If $N \ge 1$, $k \ge 2$, and $D_k(N, s) < (k-1)N$, then (by monotonicity of $D_k(N, \cdot)$ in $s$, proved in \nolinkurl{diamBound_mono}, and $|A| \ge k$) no strictly sorted $(N,k)$-covering set of size $|A| \le s$ exists anywhere in $\mathbb{Z}$. Pure arithmetic in Lean~4 (without invoking any SAT solver) immediately certifies:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \emph{Exact zero-SAT lower bounds ($k=3, N \le 4$ and $k=4, N \le 3$):} $m(1,3) \ge 3$, $m(2,3) \ge 4$ (pair counting); $m(3,3) \ge 5$ ($D_3(3,4)=4<6$); $m(4,3) \ge 6$ ($D_3(4,5)=7<8$); $m(1,4) \ge 4$; $m(2,4) \ge 6$ ($D_4(2,5)=5<6$); $m(3,4) \ge 7$ ($D_4(3,6)=7<9$).
+  \item \emph{Non-tight zero-SAT arithmetic lower bounds (sharpened to exact values via LRAT):} $m(4,4) \ge 8$ ($D_4(4,7)=10<12$, exact $9$) and $m(5,4) \ge 9$ ($D_4(5,8)=14<15$, exact $10$).
+\end{itemize}
+\end{corollary}
+
+Finally, combining Lemma~\ref{lem:gap}, Theorem~\ref{thm:small-diff}, and monotonicity of $D_k(N,\cdot)$ with gap-preserving reflection across $\max B$ followed by list reversal (\mbox{\texttt{reflection\_symmetry\_break}}, Lean Theorem~19) shows that any strictly sorted $(N,k)$-covering set of size $\le s$ in $\mathbb{Z}$ normalizes to a strictly sorted subset $C \subseteq \{0,\dots,W\}$ with $W = D_k(N,s)$, $\min C = 0$, all consecutive gaps $\le N$ (\texttt{SmallGaps N C}), and its $d=N$ progression starting at some $a$ satisfying $2a + (k-1)N \le W$.
+
+\section{Exact $\mathbb{Z}$-Reduction CNF Encoding and Pure-RUP LRAT Certification}
+\label{sec:sat}
+
+To decide whether there exists an $(N,k)$-covering set $A \subset \mathbb{Z}$ of size $|A| \le s$, Theorem~\ref{thm:small-diff} (with monotonicity of $D_k(N,\cdot)$) and Lean Theorem~19 (\mbox{\texttt{reflection\_symmetry\_break}}) reduce the entire infinite problem over $\mathbb{Z}$ to a compact finite DIMACS CNF $\Phi(N,k,s)$ over positions $\{0,\dots,W\}$ where $W = D_k(N,s)$.
+
+\subsection{Four Formally Certified CNF Clause Families}
+Let Boolean variables $x_0, x_1, \dots, x_W$ (DIMACS variables $1, \dots, W+1$) encode membership in $C \subseteq \{0,\dots,W\}$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Unit-expanded anchor $x_0 = 1$ (Lean Theorem~22, \mbox{\texttt{unit\_expand\_sound}}):} We introduce one fresh auxiliary variable $u$ and emit the two binary clauses $(x_0 \vee u)$ and $(x_0 \vee \neg u)$ (and identically for any single-start $d=N$ progression). Expanding unit clauses to binary pairs prevents CaDiCaL~1.9.5 from interleaving online derived unit IDs during clause loading, guaranteeing contiguous original clause IDs $1,\dots,M$ while remaining trivially sound for any truth value of $u$.
+  \item \textbf{AP-coverage clauses (Lean Thms.~19 \&~23, \texttt{ap\_coverage\_clauses\_sound}):} For each $d \in \{1,\dots,N\}$ and valid start $0 \le a \le a_{\max}(d)$---where $a_{\max}(d) = W - (k-1)d$ for $d < N$ and $a_{\max}(N) = \lfloor (W - (k-1)N)/2 \rfloor$---we introduce an indicator variable $y_{d,a}$ with clauses $(\neg y_{d,a} \vee x_{a+jd})$ ($0 \le j < k$) and the disjunction $\bigvee_{a=0}^{a_{\max}(d)} y_{d,a}$ (both indicator implications and positive disjunction are formally proved sound in Lean Theorem~23).
+  \item \textbf{Gap-compression clauses (Lean Thms.~7, 19 \&~24, \texttt{gap\_clauses\_sound}):} Whenever $W > N$, we define suffix-existence variables $t_i \leftrightarrow (x_i \vee t_{i+1})$ ($t_W \leftrightarrow x_W$) and emit $(\neg x_a \vee \neg t_{a+N+1} \vee \bigvee_{j=a+1}^{a+N} x_j)$ for $0 \le a < W - N$ (all three clause types---interior Tseitin, boundary $t_W \leftrightarrow x_W$, and gap-jump clauses---are formally proved sound in Lean Theorem~24).
+  \item \textbf{Sinz cardinality counter (Lean Thm.~25, \texttt{sinz\_atmost\_sound}):} Since $x_0 = 1$, $|C| \le s$ is equivalent to $\mathrm{AtMost}(x_1,\dots,x_W;\, s-1)$, encoded via Sinz's sequential counter~\cite{sinz2005towards}.
+\end{enumerate}
+
+\subsection{Complete Native Pure-RUP LRAT Certification Across All Step-Up Points}
+Because $m(N,k)$ is monotone non-decreasing in $N$ (Proposition~\ref{prop:basic}(1)), certifying all exact values of $m(N,3)$ for $N \le 15$ and $m(N,4)$ for $N \le 11$ in $\mathbb{Z}$ requires LRAT unsatisfiability certificates \emph{only at the step-up points} where $m(N,k) > m(N-1,k)$ and $D_k(N,s) \ge (k-1)N$ (6 instances for $k=3$ and 6 instances for $k=4$).
+
+Using CaDiCaL~1.9.5~\cite{biere2024cadical} in native text LRAT mode (\texttt{lrat=1}, \texttt{binary=0}), we generated, backward-trimmed from the empty clause $\bot$, and $100\%$ independently verified pure-RUP LRAT refutations~\cite{cruz2017efficient} for all $12$ instances. Table~\ref{tab:lrat} details every instance: total verified volume is $3{,}636{,}326$ trimmed pure-RUP steps with zero timeouts and zero RAT steps.
+
+\begin{table}[t]
+\centering
+\caption{All $12$ exact $\mathbb{Z}$-reduction native pure-RUP LRAT certificates for Green's Problem~37. Combined with monotonicity (Lean Thm~1) and zero-SAT obstructions (Cor.~\ref{cor:arith}), these $12$ proofs certify $m(N,3)$ for all $N \le 15$ and $m(N,4)$ for all $N \le 11$ across all finite subsets of $\mathbb{Z}$.}
+\label{tab:lrat}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cccrrrrrrrl@{}}
+\toprule
+$k$ & $N$ & $s$ (UNSAT) & \textbf{Proves} & $W{=}D_k$ & \textbf{v1 $N(s{-}1)$} & \textbf{Clauses} & \textbf{Trimmed LRAT} & \textbf{Empty ID} & \textbf{Solve} & \textbf{Verify} \\
+\midrule
+$3$ & $5$  & $6$  & $m(5,3)\ge 7$             & $11$ & $25$  & $197$   & $20$          & $218$       & $0.00\text{ s}$   & $0.00\text{ s}^*$ \\
+$3$ & $6$  & $7$  & $m(6..8,3)\ge 8$          & $17$ & $36$  & $398$   & $417$         & $917$       & $0.01\text{ s}$   & $0.01\text{ s}^*$ \\
+$3$ & $9$  & $8$  & $m(9,3)\ge 9$             & $26$ & $63$  & $833$   & $1{,}765$     & $2{,}825$   & $0.03\text{ s}$   & $0.05\text{ s}^*$ \\
+$3$ & $10$ & $9$  & $m(10,3)\ge 10$           & $36$ & $80$  & $1{,}372$ & $25{,}922$  & $31{,}170$  & $0.58\text{ s}$   & $0.92\text{ s}$ \\
+$3$ & $11$ & $10$ & \textbf{$m(11..12,3)\ge 11$} & $48$ & $99$  & $2{,}110$ & $202{,}648$ & $246{,}790$ & $7.57\text{ s}$   & $10.20\text{ s}$ \\
+$3$ & $13$ & $11$ & \textbf{$m(13..15,3)\ge 12$} & $65$ & $130$ & $3{,}377$ & $1{,}467{,}404$ & $1{,}892{,}494$ & $120.37\text{ s}$ & $133.34\text{ s}$ \\
+\midrule
+$4$ & $4$  & $8$  & \textbf{$m(4,4)\ge 9$}    & $14$ & $28$  & $274$   & $126$         & $426$       & $0.02\text{ s}$   & $0.07\text{ s}^*$ \\
+$4$ & $5$  & $9$  & \textbf{$m(5,4)\ge 10$}   & $19$ & $40$  & $471$   & $453$         & $954$       & $0.01\text{ s}$   & $0.01\text{ s}^*$ \\
+$4$ & $6$  & $10$ & \textbf{$m(6..7,4)\ge 11$} & $25$ & $54$  & $755$   & $2{,}589$     & $3{,}904$   & $0.05\text{ s}$   & $0.06\text{ s}^*$ \\
+$4$ & $8$  & $12$ & \textbf{$m(8,4)\ge 13$}   & $42$ & $88$  & $1{,}782$ & $83{,}907$  & $97{,}482$  & $2.97\text{ s}$   & $4.11\text{ s}$ \\
+$4$ & $9$  & $13$ & \textbf{$m(9,4)\ge 14$}   & $53$ & $108$ & $2{,}581$ & $388{,}037$ & $474{,}764$ & $23.68\text{ s}$  & $30.73\text{ s}$ \\
+$4$ & $10$ & $14$ & \textbf{$m(10..11,4)\ge 15$} & $65$ & $130$ & $3{,}563$ & $1{,}463{,}038$ & $1{,}874{,}181$ & $113.82\text{ s}$ & $122.89\text{ s}$ \\
+\bottomrule
+\multicolumn{11}{@{}l@{}}{\footnotesize $^*$All six starred proofs ($5{,}370$ steps total) are also executed directly by Lean-proved \nolinkurl{Green37V2.verifyLrat} (\nolinkurl{CheckLrat.lean}).}
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_green37_exact_values.pdf}
+\caption{\textbf{Exact certified values in $\mathbb{Z}$ and kernel-checked upper bounds for Green's Problem~37.} (a)~$k=3$: exact certified $m(N,3)$ for $N=1\dots 15$ (highlighting the non-window optimum $m(15,3)=12$ of diameter $35 > 30$), kernel-certified upper bounds for $N=16\dots 30$ (extending v1 with new records $N=28\dots 30$), and the Lean-proved pair-counting lower bound. (b)~$k=4$: all $11$ exact values $m(N,4)$ ($N=1\dots 11$, all newly LRAT-certified in $\mathbb{Z}$) and kernel-certified upper bounds through $N=20$.}
+\label{fig:exact}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_diameter_compression_lrat.pdf}
+\caption{\textbf{Small-Difference Diameter Compression and LRAT proof scaling.} (a)~Comparison between v1's gap-compression window $N(s-1)$ and v2's Lean-proved $D_k(N,s)$ (Theorem~\ref{thm:small-diff}), achieving a $\ge 2\times$ reduction across every non-trivial step-up point. (b)~Trimmed pure-RUP LRAT proof step counts vs.\ $W = D_k(N,s)$ across all $12$ step-up certificates ($3{,}636{,}326$ steps total, zero timeouts).}
+\label{fig:compress}
+\end{figure}
+
+\section{Certified Exact Tables and New Extended Witnesses ($N \le 30$)}
+\label{sec:tables}
+
+Combining our pure-kernel \texttt{decide} witnesses (connected directly to $\mathrm{IsAPCovering}$ via Lean Theorem~26, \nolinkurl{checkCovers_sound}) with Corollary~\ref{cor:arith}, Table~\ref{tab:lrat}, and monotonicity establishes the complete certified tables in Table~\ref{tab:exact-k3} ($k=3$) and Table~\ref{tab:exact-k4} ($k=4$).
+
+\begin{table}[t]
+\centering
+\caption{Certified exact values $m(N,3)$ in $\mathbb{Z}$ ($N=1\dots 15$) and pure-kernel \texttt{decide} upper bounds ($N=16\dots 30$). Monotonicity from $m(15,3)=12$ also forces $m(N,3) \ge 12$ for all $N \ge 16$.}
+\label{tab:exact-k3}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cccc|cccc|cccc@{}}
+\toprule
+$N$ & $m(N,3)$ & \textbf{Diam.} & \textbf{LB Cert.} & $N$ & $m(N,3)$ & \textbf{Diam.} & \textbf{LB Cert.} & $N$ & \textbf{Bound} & \textbf{Diam.} & \textbf{Status} \\
+\midrule
+$1$ & $3$  & $2$  & Lean (Pair) & $11$ & \textbf{$11$} & $22$ & \textbf{LRAT ($\mathbb{Z}$)} & $21$ & $12\text{--}15$ & $42$ & Kernel UB \\
+$2$ & $4$  & $4$  & Lean (Pair) & $12$ & \textbf{$11$} & $24$ & \textbf{Mono ($N{=}11$)}    & $22$ & $12\text{--}16$ & $44$ & Kernel UB \\
+$3$ & $5$  & $6$  & Lean ($D_3$) & $13$ & \textbf{$12$} & $26$ & \textbf{LRAT ($\mathbb{Z}$)} & $23$ & $12\text{--}16$ & $46$ & Kernel UB \\
+$4$ & $6$  & $8$  & Lean ($D_3$) & $14$ & \textbf{$12$} & $28$ & \textbf{Mono ($N{=}13$)}    & $24$ & $12\text{--}17$ & $48$ & Kernel UB \\
+$5$ & $7$  & $10$ & Lean+LRAT    & $15$ & \textbf{$12$} & \textbf{$35$} & \textbf{Mono ($N{=}13$)} & $25$ & $12\text{--}17$ & $50$ & Kernel UB \\
+$6$ & $8$  & $12$ & Lean+LRAT    & $16$ & $12\text{--}13$ & $32$ & Kernel UB & $26$ & $12\text{--}17$ & $52$ & Kernel UB \\
+$7$ & $8$  & $14$ & Mono ($N{=}6$) & $17$ & $12\text{--}13$ & $34$ & Kernel UB & $27$ & $12\text{--}18$ & $54$ & Kernel UB \\
+$8$ & $8$  & $16$ & Mono ($N{=}6$) & $18$ & $12\text{--}14$ & $36$ & Kernel UB & \textbf{$28$} & \textbf{$12\text{--}18$} & \textbf{$56$} & \textbf{NEW Kernel UB} \\
+$9$ & $9$  & $18$ & Lean+LRAT    & $19$ & $12\text{--}14$ & $38$ & Kernel UB & \textbf{$29$} & \textbf{$12\text{--}19$} & \textbf{$60$} & \textbf{NEW (via $N{=}30$)} \\
+$10$ & $10$ & $20$ & LRAT ($\mathbb{Z}$) & $20$ & $12\text{--}15$ & $40$ & Kernel UB & \textbf{$30$} & \textbf{$12\text{--}19$} & \textbf{$60$} & \textbf{NEW Kernel UB} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Certified exact values $m(N,4)$ in $\mathbb{Z}$ ($N=1\dots 11$, all newly LRAT-certified) and pure-kernel \texttt{decide} upper bounds ($N=12\dots 20$).}
+\label{tab:exact-k4}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cccc|cccc@{}}
+\toprule
+$N$ & $m(N,4)$ & \textbf{Diam.} & \textbf{LB Cert. in $\mathbb{Z}$} & $N$ & \textbf{Certified Bound} & \textbf{Diam.} & \textbf{Status} \\
+\midrule
+$1$  & $4$  & $3$  & Lean (Direct) & $11$ & \textbf{$15$} (exact!) & $33$ & \textbf{NEW Mono ($N{=}10$)} \\
+$2$  & $6$  & $6$  & Lean ($D_4$)  & $12$ & $15\text{--}16$ & $36$ & Kernel UB \\
+$3$  & $7$  & $9$  & Lean ($D_4$)  & $13$ & $15\text{--}17$ & $42$ & Kernel UB (via $N{=}14$) \\
+$4$  & \textbf{$9$}  & $12$ & \textbf{NEW Lean+LRAT} & $14$ & $15\text{--}17$ & $42$ & Kernel UB \\
+$5$  & \textbf{$10$} & $15$ & \textbf{NEW Lean+LRAT} & $15$ & $15\text{--}18$ & $45$ & Kernel UB \\
+$6$  & \textbf{$11$} & $18$ & \textbf{NEW Lean+LRAT} & $16$ & $15\text{--}19$ & $48$ & Kernel UB \\
+$7$  & \textbf{$11$} & $21$ & \textbf{NEW Mono ($N{=}6$)} & $17$ & $15\text{--}20$ & $51$ & Kernel UB \\
+$8$  & \textbf{$13$} & $24$ & \textbf{NEW LRAT ($\mathbb{Z}$)} & $18$ & $15\text{--}21$ & $57$ & Kernel UB (via $N{=}19$) \\
+$9$  & \textbf{$14$} & $27$ & \textbf{NEW LRAT ($\mathbb{Z}$)} & $19$ & $15\text{--}21$ & $57$ & Kernel UB \\
+$10$ & \textbf{$15$} & $30$ & \textbf{NEW LRAT ($\mathbb{Z}$)} & $20$ & $15\text{--}22$ & $60$ & Kernel UB \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{theorem}[New Extended $k=3$ Upper-Bound Witnesses for $N=28, 29, 30$; Lean Theorems 54--55]
+\label{thm:new-ub}
+The following explicit integer sets are certified inside the Lean~4.36.0 kernel via pure \texttt{decide} (zero \texttt{native\_decide}) to satisfy $\mathrm{IsAPCovering}(N,3,\cdot)$:
+\begin{align*}
+  W_{28} &= \{0,2,3,6,7,8,12,14,16,25,26,28,29,44,46,50,52,56\}, \\
+         &\qquad |W_{28}| = 18 \;\Longrightarrow\; m(28,3) \le 18, \\
+  W_{30} &= \{0,2,10,14,18,26,27,29,30,31,34,36,37,44,48,52,54,58,60\}, \\
+         &\qquad |W_{30}| = 19 \;\Longrightarrow\; m(29,3) \le m(30,3) \le 19.
+\end{align*}
+In addition, the non-window optimum $W_{15} = \{0,5,10,12,13,14,17,20,24,26,28,35\}$ ($|W_{15}|=12$, diameter $35 > 2 \cdot 15$) together with our LRAT refutation of $(k=3, N=13, s=11)$ in $\mathbb{Z}$ and monotonicity (Lean Theorem~1) rigorously certifies $m(15,3) = 12$ in all of $\mathbb{Z}$.
+\end{theorem}
+
+\section{Formal Verification Architecture, Epistemic Boundary, and Reproducibility}
+\label{sec:lean}
+
+\subsection{Standalone Lean 4.36.0 Kernel ($73$ Public Theorems)}
+The standalone Mathlib-free file \nolinkurl{lean/Green37V2.lean} ($2{,}097$ lines) compiles cleanly under Lean~4.36.0 with \nolinkurl{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms. Running \nolinkurl{lean/AuditAxioms.lean} (\mbox{\texttt{AUDIT\_EXIT=0}}, auditing all $73$ theorems) confirms that every theorem depends exclusively on Lean's standard core axioms \texttt{[propext, Classical.choice, Quot.sound]} (with \nolinkurl{ap_covering_mono} using zero axioms, \nolinkurl{unit_expand_sound} using \texttt{[propext]} only, and $8$ additional structural theorems using \texttt{[propext, Quot.sound]} only). Table~\ref{tab:lean-index} indexes all $73$ public theorems.
+
+\begin{table}[t]
+\centering
+\caption{Complete inventory of all $73$ standalone Mathlib-free Lean 4.36.0 public theorems in \nolinkurl{Green37V2.lean}.}
+\label{tab:lean-index}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}clll@{}}
+\toprule
+\textbf{\#} & \textbf{Lean Theorem(s)} & \textbf{Mathematical / Verification Statement} & \textbf{Axioms} \\
+\midrule
+1--4 & \texttt{ap\_covering\_mono}, \texttt{ap\_translate}, \texttt{ap\_reflect}, \texttt{ap\_trivial\_ub} & Monotonicity, affine invariance, $m(N,k)\le (k{-}1)N{+}1$ & $\emptyset$ / \texttt{p, Q} \\
+5 & \texttt{ap\_pair\_counting\_lb} & Universal bound $2(k-1)N \le |A|(|A|-1)$ & \texttt{p, C, Q} \\
+6--7 & \texttt{gap\_compression\_step}, \texttt{gap\_compression} & Exact gap compression in $\mathbb{Z}$ ($g_i \le N$, $\min B = 0$) & \texttt{p,(C),Q} \\
+8--9 & \texttt{small\_diff\_diameter\_bound}, \texttt{diam\_bound\_obstruction} & $\operatorname{diam}(B) \le D_k(N,|B|)$ \& $|A|\le s$ obstruction & \texttt{p, C, Q} \\
+10--18 & \texttt{m\_k3\_N1\_lb}--\texttt{N4\_lb}, \texttt{m\_k4\_N1\_lb}--\texttt{N5\_lb\_arith} & Zero-SAT LBs (exact $k{=}3,N{\le}4$; $k{=}4,N{\le}3$; arith $N{=}4,5$) & \texttt{p,(C),Q} \\
+19 & \texttt{reflection\_symmetry\_break} & Gap-preserving reflection ($2a+(k-1)N \le W$, \texttt{SmallGaps}) & \texttt{p, C, Q} \\
+20--21 & \texttt{checkRupHints\_sound}, \texttt{verifyLrat\_sound} & End-to-end pure-RUP LRAT checker soundness & \texttt{p, C, Q} \\
+22--25 & \texttt{unit\_expand\_sound}, \texttt{ap\_coverage\_clauses\_sound}, & Complete soundness of all 4 CNF clause families & \texttt{p} / \texttt{p, Q} \\
+       & \texttt{gap\_clauses\_sound}, \texttt{sinz\_atmost\_sound} & (incl.\ AP disjunction, $t_W\leftrightarrow x_W$, gap-jump, Sinz) & \\
+26 & \texttt{checkCovers\_sound} & Decidable witness verifier $\implies \mathrm{IsAPCovering}$ & \texttt{p, C, Q} \\
+27--55 & \texttt{ub\_k3\_N1} $\dots$ \texttt{ub\_k3\_N28}, \texttt{ub\_k3\_N30} & $29$ kernel \texttt{decide} witnesses for $k=3$ ($N \le 30$) & \texttt{p, C, Q} \\
+56--73 & \texttt{ub\_k4\_N1} $\dots$ \texttt{ub\_k4\_N20} & $18$ kernel \texttt{decide} witnesses for $k=4$ ($N \le 20$) & \texttt{p, C, Q} \\
+\bottomrule
+\multicolumn{4}{@{}l@{}}{\footnotesize Axiom key: \texttt{p}=\texttt{propext}, \texttt{C}=\texttt{Classical.choice}, \texttt{Q}=\texttt{Quot.sound}. Zero \texttt{sorry}, zero \texttt{native\_decide}, zero custom axioms.}
+\end{tabular}}
+\end{table}
+
+\subsection{Layered Verification, Red-Team Battery, and Explicit Epistemic Boundary}
+Our verification architecture layers three independent tiers:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{100\% Lean 4 kernel-proved:} All $73$ public theorems in \nolinkurl{Green37V2.lean}, including the pair-counting lower bound, gap compression, Small-Difference Diameter Compression ($\operatorname{diam}(B) \le D_k(N,s)$) with $D_k$-monotonicity, all nine zero-SAT arithmetic lower bounds for $|A|\le s$, gap-preserving reflection symmetry breaking (\texttt{StrictlySorted} and \texttt{SmallGaps}), all four CNF clause-family soundness theorems (including AP disjunction, $t_W \leftrightarrow x_W$, and gap-jump clauses), \nolinkurl{verifyLrat_sound}, and all $47$ explicit covering witnesses via pure \texttt{decide}.
+  \item \textbf{Directly executed by Lean-proved \nolinkurl{verifyLrat} (VM/IO):} \nolinkurl{lean/CheckLrat.lean} invokes \nolinkurl{Green37V2.verifyLrat} directly via \texttt{lean --run} on six complete $\mathbb{Z}$-reduction proofs ($k=3$: $N=5,6,9$; $k=4$: $N=4,5,6$; $5{,}370$ steps total), passing all six with \mbox{\texttt{CHECKLRAT\_EXIT=0}} (skipping \texttt{p cnf} header count checks and \texttt{d} deletion lines, which is sound for UNSAT since retaining clauses preserves satisfiability; strict header, deletion, and unique-ID checks are enforced by the Python verifier below).
+  \item \textbf{100\% verified by AST-clean zero-float Python (\nolinkurl{scripts/verify_green37_v2.py}):} Strictly integer and Boolean arithmetic (\nolinkurl{ZERO_FLOAT_AST_CLEAN}, $0$ violations, $24/24$ live adversarial red-team attacks rejected). Bridges Lean's abstract clause-family soundness theorems to all $12$ concrete DIMACS files (reconstructing prefix clauses and Sinz register roles from scratch) and verifies all $3{,}636{,}326$ trimmed pure-RUP LRAT steps ($0$ timeouts, $0$ RAT steps). Ten of the $12$ LRAT files ($\le 30$\,MiB) are committed directly in the public MIT repository and checked in CI via \nolinkurl{verify_green37_v2.py} (with \nolinkurl{tests/test_green37_v2.py} exercising $8$ fast proofs under \texttt{pytest}); the two large proofs (\nolinkurl{g37_k3_N13_s11.lrat.gz}, $139.5$\,MiB / $146.3$\,MB; \nolinkurl{g37_k4_N10_s14.lrat.gz}, $129.1$\,MiB / $135.4$\,MB) are provided as \texttt{v1.0.0} GitHub Release assets alongside committed CNFs, exact SHA-256 digests, and our deterministic CaDiCaL~1.9.5 regenerator (\nolinkurl{scripts/generate_lrat_proofs.py}, $\sim 9.6$\,min end-to-end for all $12$ proofs).
+  \item \textbf{Open problems unchanged:} Exact values of $m(N,3)$ for $N \ge 16$ (note v1's uncertified CP-SAT reported $m(16,3)=m(17,3)=13$, which we list conservatively as $12\text{--}13$ until LRAT-certified), exact values of $m(N,4)$ for $N \ge 12$, and Green's asymptotic conjecture $m(N,k) \gg_k N^{1-c_k}$ remain open.
+\end{itemize}
+
+The deterministic verification certificate (\nolinkurl{results/verification_certificate.json}) carries cryptographic master digest:
+\begin{center}
+\texttt{master\_sha256: dfc1faccd02ebcb829ae8ea468e6667e84e80b0570963ca952bef60f88d3ebd1}
+\end{center}
+
+\section*{Acknowledgments and AI-Assistance Disclosure}
+This work is authored by Lluis Eriksson under the AIRR Foundation governance framework (\texttt{AIRR-FOUNDER-1.0}). Manuscript text is licensed CC-BY-4.0, metadata and data CC0-1.0, and code/Lean formalizations MIT. Substantial AI assistance (Google Antigravity) was used in proof engineering, Lean~4 formalization, SAT/LRAT pipeline construction, independent verification tooling, and manuscript drafting; all $73$ Lean theorems, $3{,}636{,}326$ pure-RUP LRAT steps, and $24$ red-team checks were machine-verified.
+
+\begin{thebibliography}{9}
+\bibitem{green2025open}
+B.~Green,
+\newblock \emph{100 Open Problems},
+\newblock manuscript (Problem~37), University of Oxford, 2025. \url{https://people.maths.ox.ac.uk/greenbj/papers/open-problems.pdf}
+
+\bibitem{green2018arithmetic}
+B.~Green and I.~Z. Ruzsa,
+\newblock On the arithmetic Kakeya conjecture of Katz and Tao,
+\newblock \emph{Periodica Mathematica Hungarica}, 78(2):135--151, 2019 (arXiv:1712.02108).
+
+\bibitem{sinz2005towards}
+C.~Sinz,
+\newblock Towards an optimal CNF encoding of Boolean cardinality constraints,
+\newblock in \emph{CP 2005}, LNCS 3709, pp.~827--831, Springer, 2005.
+
+\bibitem{cruz2017efficient}
+L.~Cruz-Filipe, M.~J.~H. Heule, W.~A. Hunt, M.~Kaufmann, and P.~Schneider-Kamp,
+\newblock Efficient certified RAT verification,
+\newblock in \emph{CADE 26}, LNCS 10395, pp.~220--236, Springer, 2017.
+
+\bibitem{biere2024cadical}
+A.~Biere, T.~Faller, K.~Fazekas, M.~Fleury, N.~Froleyks, and F.~Pollitt,
+\newblock CaDiCaL 2.0 (and 1.9.x native LRAT proof generation),
+\newblock in \emph{CAV 2024}, LNCS 14681, pp.~133--152, Springer, 2024.
+
+\bibitem{eriksson2026g37v1}
+L.~Eriksson,
+\emph{Exact small values of $m(N,3)$ for arithmetic progressions with every common difference (Green's Problem~37), version~1},
+AIRR.SCIENCE, Record \texttt{ARR-2026-0P0HZ24A6Z9A1A20} v1, October 2026.
+\end{thebibliography}
+
+\end{document}
