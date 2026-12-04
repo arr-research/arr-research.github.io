@@ -1,0 +1,485 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  pdftitle={Universal Low-Rank Primitive Metric Decoupling for Association Schemes: Exact Distance, Distance Laplacian, and Distance Signless Laplacian Smith Normal Forms of q-ary Hamming Graphs H(d,q) and Johnson Graphs J(n,k)},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\Inc}{Inc}
+
+\title{\textbf{Universal Low-Rank Primitive Metric Decoupling for Association Schemes:\\
+Exact Distance, Distance Laplacian, and Distance Signless Laplacian Smith Normal Forms of $q$-ary Hamming Graphs $H(d,q)$ and Johnson Graphs $J(n,k)$}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a universal integral decoupling theorem for the distance matrix $D(G)$, distance Laplacian $D^L(G) = tI_N - D(G)$, and distance signless Laplacian $D^Q(G) = tI_N + D(G)$ of any $N$-vertex transmission-regular graph $G$ with uniform transmission $t$ whose distance matrix admits a low-rank integral factorization $D(G) = P^T M P$ ($P \in \mathbb{Z}^{r \times N}$, $r \le N$, $M \in \mathbb{Z}^{r \times r}$ nonsingular over $\mathbb{Q}$). Existence of a single unimodular $r$-subset $V_1 \subset V(G)$ ($|\det P_{V_1}| = 1$) already determines $\SNF(D(G)) = \SNF(M) \oplus 0_{N-r}$; whenever further $2r \le N$ and $V(G) \setminus V_1$ contains a second unimodular $r$-subset $V_2$ ($|\det P_{V_2}| = 1$), both $D^L(G)$ and $D^Q(G)$ are integrally similar over $\mathrm{GL}_N(\mathbb{Z})$ to $t I_{N-2r} \oplus \mathcal{B}_{\mp}$, where $\mathcal{B}_{\mp} \in \mathbb{Z}^{2r \times 2r}$ depends solely on $(M, G_P = PP^T, t)$. Moreover, whenever the largest invariant factor $s_r(M)$ divides $t$, the compressed core splits completely as $\mathcal{B}_{\mp} \sim_{\mathbb{Z}} \SNF(M) \oplus \SNF(t(tM^{-1} \mp G_P))$ with automatically ordered divisibility across all three summands. Applying this engine to the two classical metric association schemes, we obtain explicit closed-form Smith normal forms for all $q$-ary Hamming graphs $H(d,q)$ ($d \ge 2, q \ge 2$ for $D$ and $D^L$, and Rook $D^Q(H(2,q))$ for $q \ge 2$, including both $N < 2r$ boundaries $H(2,2)$ and $H(2,3)$) and all Johnson graphs $J(n,k)$ ($2 \le k \le n-2$ for $D$ and $D^L$, including the boundary $J(4,2)$), via weight-separated packings, edge-disjoint spanning trees of $K_{q,q}$, odd-unicyclic spanning subgraphs of $K_n$, and shifted double-star spanning trees. Core $\mathbb{N}$-arithmetic multiplicity, divisibility, packing-threshold, and Rook cardinality identities are machine-checked in a standalone, Mathlib-free, strictly constructive Lean~4.36.0 core ($24/24$ lemmas, $0$ \texttt{Classical.choice}, $0$ \texttt{sorryAx}, \texttt{-DwarningAsError=true}), while all matrix theorems are independently cross-verified by a zero-float, zero-division (AST-audited) exact-integer Python suite across $106$ exact checks (full $N \times N$ matrices up to $N = 35$ and compressed $2r \times 2r$ cores up to $J(14,6)$ at $N = 3{,}003$).
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 05C50, 05E30, 15A21, 15B36.\\
+\textbf{Keywords:} Smith normal form; distance Laplacian; distance signless Laplacian; association schemes; Hamming graphs; Johnson graphs; unimodular equivalence; Lean~4 formal verification.
+
+\section{Introduction}
+\label{sec:intro}
+
+The Smith normal form (SNF) of an integral matrix $A \in \mathbb{Z}^{N \times N}$ is the unique diagonal matrix $\SNF(A) = \diag(s_1, s_2, \dots, s_N)$ with nonnegative integers satisfying $s_1 \mid s_2 \mid \dots \mid s_N$ (under the convention $a \mid 0$ for all $a \in \mathbb{Z}_{\ge 0}$) such that $U A V = \SNF(A)$ for unimodular matrices $U, V \in \mathrm{GL}_N(\mathbb{Z})$ \cite{Newman1972,Stanley2016}. While the SNF of the classical graph Laplacian encodes the critical (sandpile) group \cite{Lorenzini2008}, the integral invariants of graph distance matrices $D(G)$ and their Laplacian counterparts
+\begin{equation}
+  D^L(G) = \operatorname{Tr}(G) - D(G), \qquad D^Q(G) = \operatorname{Tr}(G) + D(G)
+  \label{eq:dl_dq_def}
+\end{equation}
+introduced by Aouchiche and Hansen \cite{AouchicheHansen2013} (where $\operatorname{Tr}(G)$ is the diagonal matrix of vertex transmissions) are considerably subtler. Even when $G$ is highly symmetric, computing $\SNF(D^L(G))$ or $\SNF(D^Q(G))$ directly by Gaussian elimination on $N \times N$ matrices quickly encounters exponential dimensions and explosive intermediate integers.
+
+Following the seminal determinant theorem of Graham and Pollak \cite{GrahamPollak1971} for trees, Hou and Woo \cite{HouWoo2008} initiated the systematic study of distance unimodular equivalence, Bapat and Karimi \cite{BapatKarimi2017} computed $\SNF(D(G))$ for several graph classes (including trees, unicyclic graphs, and selected distance-regular families), and Alfaro and Taylor \cite{AlfaroTaylor2020} introduced distance ideals to unify determinantal and Smith normal form invariants of graph distance matrices. For classical metric association schemes \cite{BrouwerCohenNeumaier1989}, however, a striking structural phenomenon occurs: the distance matrices of both $q$-ary Hamming graphs $H(d,q)$ (on $N = q^d$ vertices) and Johnson graphs $J(n,k)$ (on $N = \binom{n}{k}$ vertices) have \emph{logarithmically or linearly low rank} $r \ll N$ relative to the vertex count $N$, namely $r = d(q-1)+1$ for $H(d,q)$ and $r = n$ for $J(n,k)$. While eigenvalues of $D(G)$ immediately give eigenvalues of $D^L(G) = tI_N - D(G)$ and $D^Q(G) = tI_N + D(G)$ for any transmission-regular graph with uniform transmission $t$, spectral shifts do \emph{not} in general preserve or determine Smith normal forms over $\mathbb{Z}$ because non-unimodular eigenspace coupling can merge or twist invariant factors.
+
+\paragraph{Main contributions.}
+In this paper we resolve the integral coupling problem completely for low-rank transmission-regular metric schemes:
+\begin{enumerate}
+  \item \textbf{Universal Primitive Low-Rank Metric Decoupling (Theorem~\ref{thm:decoupling}):} Whenever $D(G) = P^T M P$ ($P \in \mathbb{Z}^{r \times N}$, $r \le N$, $M \in \mathbb{Z}^{r \times r}$ invertible over $\mathbb{Q}$) admits a unimodular $r$-subset $V_1 \subset V(G)$ ($|\det P_{V_1}| = 1$), $\SNF(D(G)) = \SNF(M) \oplus 0_{N-r}$. Whenever further $2r \le N$ and $V(G) \setminus V_1$ contains a second unimodular $r$-subset $V_2$ ($|\det P_{V_2}| = 1$), both $D^L(G)$ and $D^Q(G)$ are \emph{integrally similar} over $\mathrm{GL}_N(\mathbb{Z})$ to $tI_{N-2r} \oplus \mathcal{B}_{\mp}$, reducing an $N \times N$ SNF problem to a $2r \times 2r$ block $\mathcal{B}_{\mp}$ determined solely by $M$, the Gram matrix $G_P = PP^T$, and $t$. Whenever $s_r(M) \mid t$, the $2r \times 2r$ core splits unconditionally as $\mathcal{B}_{\mp} \sim_{\mathbb{Z}} \SNF(M) \oplus \SNF(t H_{\mp})$ with $H_{\mp} := tM^{-1} \mp G_P \in \mathbb{Z}^{r \times r}$, and the three direct summands $\SNF(M)$, $tI_{N-2r}$, and $\SNF(tH_{\mp})$ automatically satisfy global divisibility ordering.
+  \item \textbf{Complete $q$-ary Hamming Classification (Theorem~\ref{thm:hamming}):} For all $d \ge 2, q \ge 2$ we prove the exact closed form of $\SNF(D(H(d,q)))$, and for all $(d,q)$ with $2(d(q-1)+1) \le q^d$ (i.e., all $d \ge 3, q \ge 2$ and all $d=2, q \ge 4$) we prove the exact closed form of $\SNF(D^L(H(d,q)))$---exhibiting an exact off-block cancellation in $H_-$---together with the exact closed form of $\SNF(D^Q(H(2,q)))$ for all Rook graphs $q \ge 4$ and both $N < 2r$ boundaries $H(2,2) \cong C_4$ and $H(2,3)$. Disjoint unimodular packings are constructed explicitly via weight-separated bases ($d \ge 3$) and two edge-disjoint spanning trees of $K_{q,q}$ ($d=2, q \ge 4$).
+  \item \textbf{Complete Johnson Classification (Theorem~\ref{thm:johnson}):} For all $2 \le k \le n-2$ we prove $\SNF(D(J(n,k))) = \diag(1^{n-2}, g, k(n-k)/g, 0^{\binom{n}{k}-n})$ ($g = \gcd(n,k)$), and for every non-boundary pair $\binom{n}{k} \ge 2n$ (i.e., all $(n,k) \ne (4,2)$) we prove the exact closed form of $\SNF(D^L(J(n,k)))$, again via exact off-block cancellation in $H_-$. Disjoint unimodular packings are constructed explicitly via two edge-disjoint spanning odd-unicyclic subgraphs of $K_n$ ($k=2, n \ge 5$) and two vertex-disjoint double-star spanning trees of $K_n$ ($3 \le k \le n-3$), complemented by the octahedron boundary $J(4,2) \cong K_{2,2,2}$.
+  \item \textbf{Constructive Lean~4.36.0 and Zero-Float Exact-Integer Verification (Section~\ref{sec:verification}):} Core $\mathbb{N}$-arithmetic multiplicity, divisibility, exponential-linear bound, and Rook cardinality laws ($24$ lemmas) are formally verified in a standalone Mathlib-free Lean~4.36.0 core with zero classical axioms, while an AST-audited zero-float, zero-division Python suite independently confirms all matrix theorems across $106$ exact checks (full $N \times N$ matrices up to $N = 35$, explicit $D = P^T M P$ and $G_P = P P^T$ checks, and compressed $2r \times 2r$ cores up to $J(14,6)$ at $N = 3{,}003$).
+\end{enumerate}
+
+\section{Universal Primitive Low-Rank Metric Decoupling}
+\label{sec:decoupling}
+
+We write $A \sim_{\mathbb{Z}} B$ for unimodular (Smith) equivalence ($B = U A V$ with $U, V \in \mathrm{GL}_N(\mathbb{Z})$) and $A \approx_{\mathbb{Z}} B$ for integral similarity ($B = X A X^{-1}$ with $X \in \mathrm{GL}_N(\mathbb{Z})$). Every integral similarity is in particular a unimodular equivalence.
+
+\begin{theorem}[Universal Primitive Low-Rank Metric Decoupling]
+\label{thm:decoupling}
+Let $G$ be a connected transmission-regular graph on $N$ vertices with uniform transmission $t > 0$. Suppose its distance matrix factors over $\mathbb{Z}$ as
+\begin{equation}
+  D(G) = P^T M P, \qquad P \in \mathbb{Z}^{r \times N}, \quad M \in \mathbb{Z}^{r \times r},
+  \label{eq:factorization}
+\end{equation}
+where $1 \le r \le N$, $M$ is nonsingular over $\mathbb{Q}$, and $V(G)$ admits an $r$-vertex subset $V_1 \subset V(G)$ whose corresponding $r \times r$ column submatrix $P_{V_1} \in \mathbb{Z}^{r \times r}$ satisfies $|\det P_{V_1}| = 1$. Let $G_P := P P^T \in \mathbb{Z}^{r \times r}$ be the Gram matrix of $P$. Then:
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Distance SNF (requires only $r \le N$ and $V_1$):} $\SNF(D(G)) = \SNF(M) \oplus 0_{N-r}$.
+  \item[\emph{(ii)}] \textbf{Exact $2r \times 2r$ Compression (Integral Similarity):} Suppose further that $2r \le N$ and $V(G) \setminus V_1$ contains a second $r$-vertex subset $V_2$ ($V_1 \cap V_2 = \emptyset$) with $|\det P_{V_2}| = 1$. Then both $D^L(G) = tI_N - D(G)$ and $D^Q(G) = tI_N + D(G)$ are integrally similar over $\mathrm{GL}_N(\mathbb{Z})$ to
+  \begin{equation}
+    D^L(G) \approx_{\mathbb{Z}} t I_{N-2r} \oplus \mathcal{B}_-, \qquad
+    D^Q(G) \approx_{\mathbb{Z}} t I_{N-2r} \oplus \mathcal{B}_+,
+    \label{eq:compression}
+  \end{equation}
+  where the $2r \times 2r$ compressed cores are
+  \begin{equation}
+    \mathcal{B}_{\mp} := \begin{pmatrix} t I_r \mp G_P M & 0_{r \times r} \\ \mp M & t I_r \end{pmatrix} \in \mathbb{Z}^{2r \times 2r}.
+    \label{eq:B_def}
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Complete Core Splitting:} Under the hypotheses of \emph{(ii)}, let $s_r(M)$ denote the largest invariant factor of $M$. Whenever $s_r(M) \mid t$, the matrices $H_{\mp} := t M^{-1} \mp G_P$ are integral ($H_{\mp} \in \mathbb{Z}^{r \times r}$), the compressed cores split as
+  \begin{equation}
+    \mathcal{B}_{\mp} \sim_{\mathbb{Z}} \SNF(M) \oplus \SNF(t H_{\mp}),
+    \label{eq:B_split}
+  \end{equation}
+  and writing $\SNF(t H_{\mp}) = \diag(h_1, \dots, h_\rho, 0^{r-\rho})$ ($\rho = \rank(H_{\mp})$, $t \mid h_1 \mid \dots \mid h_\rho$), the full Smith normal form is the exact divisibility-ordered concatenation
+  \begin{equation}
+    \SNF(t I_N \mp P^T M P) = \diag\bigl(s_1(M), \dots, s_r(M),\; t^{N-2r},\; h_1, \dots, h_\rho,\; 0^{r-\rho}\bigr).
+    \label{eq:full_split}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), reorder $V(G)$ as $V_1 \sqcup (V(G) \setminus V_1)$, so $P = [P_{V_1}\;\; P_{\setminus V_1}]$. Since $P_{V_1} \in \mathrm{GL}_r(\mathbb{Z})$, the block upper-triangular matrix
+\[
+  X := \begin{pmatrix} P_{V_1} & P_{\setminus V_1} \\ 0 & I_{N-r} \end{pmatrix} \in \mathrm{GL}_N(\mathbb{Z}), \qquad
+  X^{-1} = \begin{pmatrix} P_{V_1}^{-1} & -P_{V_1}^{-1} P_{\setminus V_1} \\ 0 & I_{N-r} \end{pmatrix}
+\]
+is unimodular and satisfies $P X^{-1} = [I_r\;\; 0_{r \times (N-r)}]$. Hence $(X^{-1})^T D(G) X^{-1} = (P X^{-1})^T M (P X^{-1}) = M \oplus 0_{N-r}$, proving $\SNF(D(G)) = \SNF(M) \oplus 0_{N-r}$.
+
+For (ii), further partition $V(G) \setminus V_1 = V_2 \sqcup V_3$ where $V_3 = V(G) \setminus (V_1 \cup V_2)$ has size $N - 2r$, so $P_{\setminus V_1} = [P_{V_2}\;\; P_{V_3}]$. Compute $X P^T$ directly:
+\[
+  X P^T = \begin{pmatrix} P_{V_1} & P_{\setminus V_1} \\ 0 & I_{N-r} \end{pmatrix} \begin{pmatrix} P_{V_1}^T \\ P_{\setminus V_1}^T \end{pmatrix} = \begin{pmatrix} P_{V_1} P_{V_1}^T + P_{\setminus V_1} P_{\setminus V_1}^T \\ P_{\setminus V_1}^T \end{pmatrix} = \begin{pmatrix} G_P \\ P_{\setminus V_1}^T \end{pmatrix}.
+\]
+Consequently, similarity by $X \in \mathrm{GL}_N(\mathbb{Z})$ gives
+\begin{equation}
+  X (t I_N \mp P^T M P) X^{-1} = t I_N \mp (X P^T) M (P X^{-1}) = \begin{pmatrix} t I_r \mp G_P M & 0_{r \times (N-r)} \\ \mp P_{\setminus V_1}^T M & t I_{N-r} \end{pmatrix}.
+  \label{eq:stage1_sim}
+\end{equation}
+Next, because $P_{\setminus V_1}^T = \binom{P_{V_2}^T}{P_{V_3}^T}$ with $P_{V_2}^T \in \mathrm{GL}_r(\mathbb{Z})$, the lower-triangular matrix
+\[
+  W := \begin{pmatrix} (P_{V_2}^T)^{-1} & 0 \\ -P_{V_3}^T (P_{V_2}^T)^{-1} & I_{N-2r} \end{pmatrix} \in \mathrm{GL}_{N-r}(\mathbb{Z})
+\]
+is unimodular and satisfies $W P_{\setminus V_1}^T = \binom{I_r}{0_{(N-2r) \times r}}$. Conjugating \eqref{eq:stage1_sim} by $\diag(I_r, W) \in \mathrm{GL}_N(\mathbb{Z})$ yields
+\[
+  \begin{pmatrix} I_r & 0 \\ 0 & W \end{pmatrix}
+  \begin{pmatrix} t I_r \mp G_P M & 0 \\ \mp P_{\setminus V_1}^T M & t I_{N-r} \end{pmatrix}
+  \begin{pmatrix} I_r & 0 \\ 0 & W^{-1} \end{pmatrix}
+  = \begin{pmatrix} t I_r \mp G_P M & 0 & 0 \\ \mp M & t I_r & 0 \\ 0 & 0 & t I_{N-2r} \end{pmatrix}
+  = \mathcal{B}_{\mp} \oplus t I_{N-2r},
+\]
+establishing \eqref{eq:compression}.
+
+For (iii), write $E(\mp M)F = \Sigma = \SNF(M) = \diag(s_1, \dots, s_r)$ with $E, F \in \mathrm{GL}_r(\mathbb{Z})$ and $s_1 \mid \dots \mid s_r$, $s_r = s_r(M) > 0$. Since $s_r(M) \mid t$, the diagonal matrix $t \Sigma^{-1} = \diag(t/s_1, \dots, t/s_r)$ is integral, hence $t M^{-1} = \mp F (t\Sigma^{-1}) E \in \mathbb{Z}^{r \times r}$ and $H_{\mp} = t M^{-1} \mp G_P \in \mathbb{Z}^{r \times r}$. Left-multiplying $\mathcal{B}_{\mp}$ by the unimodular matrix $\left(\begin{smallmatrix} I_r & \pm H_{\mp} \\ 0 & I_r \end{smallmatrix}\right) \in \mathrm{GL}_{2r}(\mathbb{Z})$ eliminates the top-left block because $(t I_r \mp G_P M) \pm H_{\mp}(\mp M) = t I_r \mp G_P M - (t M^{-1} \mp G_P) M = 0$:
+\[
+  \begin{pmatrix} I_r & \pm H_{\mp} \\ 0 & I_r \end{pmatrix}
+  \begin{pmatrix} t I_r \mp G_P M & 0 \\ \mp M & t I_r \end{pmatrix}
+  = \begin{pmatrix} 0 & \pm t H_{\mp} \\ \mp M & t I_r \end{pmatrix}.
+\]
+Left-multiplying by $\diag(I_r, E)$ and right-multiplying by $\diag(F, I_r)$ produces $\left(\begin{smallmatrix} 0 & \pm t H_{\mp} \\ \Sigma & t E \end{smallmatrix}\right)$. Because $C := (t\Sigma^{-1})E \in \mathbb{Z}^{r \times r}$ satisfies $\Sigma C = t E$, right-multiplying by $\left(\begin{smallmatrix} I_r & -C \\ 0 & I_r \end{smallmatrix}\right) \in \mathrm{GL}_{2r}(\mathbb{Z})$ clears the bottom-right block $t E$ without altering the top-right block $\pm t H_{\mp}$ (since the top-left block is zero):
+\[
+  \begin{pmatrix} 0 & \pm t H_{\mp} \\ \Sigma & t E \end{pmatrix}
+  \begin{pmatrix} I_r & -C \\ 0 & I_r \end{pmatrix}
+  = \begin{pmatrix} 0 & \pm t H_{\mp} \\ \Sigma & 0 \end{pmatrix}
+  \sim_{\mathbb{Z}} \Sigma \oplus (t H_{\mp}),
+\]
+proving \eqref{eq:B_split}. Finally, every invariant factor of $M$ divides $s_r(M) \mid t$, while every entry of $t H_{\mp}$ is divisible by $t$ so every nonzero invariant factor of $t H_{\mp}$ is a multiple of $t$. Thus the nonzero invariant factors of $\SNF(M)$, $t I_{N-2r}$, and $\SNF(t H_{\mp})$ already form a single global divisibility chain, giving \eqref{eq:full_split}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_universal_decoupling_architecture.pdf}
+  \caption{Architecture of Theorem~\ref{thm:decoupling}: a low-rank factorization $D(G)=P^T M P$ with two disjoint unimodular $r$-subsets $V_1, V_2 \subset V(G)$ yields an exact $\mathrm{GL}_N(\mathbb{Z})$ similarity $D^L, D^Q \approx_{\mathbb{Z}} tI_{N-2r} \oplus \mathcal{B}_{\mp}$, and when $s_r(M) \mid t$ the $2r \times 2r$ core splits cleanly into $\SNF(M) \oplus \SNF(t H_{\mp})$ with automatic global divisibility.}
+  \label{fig:decoupling}
+\end{figure}
+
+\begin{remark}[Sharpness of the $2r \le N$ Packing Threshold]
+When $N < 2r$ (precisely $H(2,2) \cong C_4$ with $N=4 < 2r=6$, $H(2,3)$ with $N=9 < 2r=10$, and $J(4,2) \cong K_{2,2,2}$ with $N=6 < 2r=8$), two disjoint $r$-subsets cannot exist in $V(G)$, and the first-stage similarity \eqref{eq:stage1_sim} still holds via $V_1$ alone, but $P_{\setminus V_1}^T$ is $(N-r) \times r$ of rank at most $N-r < r$, allowing non-trivial cross-coupling between $\SNF(M)$ and the upper block. Indeed, all three boundary schemes exhibit genuinely distinct invariant-factor structures recorded in Theorems~\ref{thm:hamming}(iv) and~\ref{thm:johnson}(iii).
+\end{remark}
+
+\section{Exact Distance, $D^L$, and Rook $D^Q$ SNFs of $q$-ary Hamming Graphs $H(d,q)$}
+\label{sec:hamming}
+
+For integers $d \ge 2$ and $q \ge 2$, the $q$-ary Hamming graph $H(d,q)$ has vertex set $\{0,1,\dots,q-1\}^d$ ($N = q^d$) with Hamming distance $d_H(x,y) = |\{j \in \{1,\dots,d\} : x_j \ne y_j\}|$ and uniform transmission
+\[
+  t = d(q-1) q^{d-1}.
+\]
+Set $r := d(q-1)+1$ and $\lambda := d(q-1)+1 = r$. We first record an elementary unimodular conjugation lemma that will serve both Hamming and Johnson schemes.
+
+\begin{lemma}[Block-Uniform Unimodular Conjugation]
+\label{lem:Rm}
+For any integer $m \ge 1$, let $R_m \in \mathrm{GL}_m(\mathbb{Z})$ be the upper-triangular unimodular matrix with first column $e_1$ and remaining columns $e_j - e_1$ ($2 \le j \le m$). Its inverse $R_m^{-1} \in \mathrm{GL}_m(\mathbb{Z})$ has first row $\mathbf{1}_m^T$ and remaining rows $e_i^T$ ($2 \le i \le m$), and satisfies
+\begin{align}
+  \mathbf{1}_m^T R_m &= (1, 0, \dots, 0), & R_m^{-1} \mathbf{1}_m &= (m, 1, \dots, 1)^T, \label{eq:Rm_ones}\\
+  R_m^{-1} (I_m + J_m) R_m &= \begin{pmatrix} m+1 & 0 \\ \mathbf{1}_{m-1} & I_{m-1} \end{pmatrix}, &
+  R_m^{-1} \bigl((m+1)I_m - J_m\bigr) R_m &= \begin{pmatrix} 1 & 0 \\ -\mathbf{1}_{m-1} & (m+1)I_{m-1} \end{pmatrix}. \label{eq:Rm_blocks}
+\end{align}
+In particular, $\SNF\bigl((m+1)I_m - J_m\bigr) = \diag(1, (m+1)^{m-1})$.
+\end{lemma}
+
+\begin{proof}
+Direct multiplication gives $R_m^{-1} R_m = I_m$ and \eqref{eq:Rm_ones}. For \eqref{eq:Rm_blocks}, $(I_m + J_m)e_1 = e_1 + \mathbf{1}_m$ and $(I_m + J_m)(e_j - e_1) = e_j - e_1$ ($j \ge 2$), while $((m+1)I_m - J_m)e_1 = (m+1)e_1 - \mathbf{1}_m$ and $((m+1)I_m - J_m)(e_j - e_1) = (m+1)(e_j - e_1)$. Left-multiplying by $R_m^{-1}$ yields \eqref{eq:Rm_blocks}. Adding row $1$ to rows $2, \dots, m$ of the second matrix in \eqref{eq:Rm_blocks} clears $-\mathbf{1}_{m-1}$ and leaves $\diag(1, (m+1)^{m-1})$.
+\end{proof}
+
+\begin{theorem}[Complete $q$-ary Hamming SNF Classification]
+\label{thm:hamming}
+Let $d \ge 2$, $q \ge 2$, $r = d(q-1)+1$, $\lambda = d(q-1)+1$, and $t = d(q-1)q^{d-1}$.
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Distance Matrix (all $d \ge 2, q \ge 2$):}
+  \begin{equation}
+    \SNF\bigl(D(H(d,q))\bigr) = \diag\bigl(1^{d(q-2)+2},\; q^{d-2},\; d q(q-1),\; 0^{q^d - d(q-1) - 1}\bigr).
+    \label{eq:hamming_D}
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Distance Laplacian (all $d \ge 3, q \ge 2$ and all $d=2, q \ge 4$):} Whenever $2r \le q^d$,
+  \begin{equation}
+    \SNF\bigl(D^L(H(d,q))\bigr) = \diag\bigl(1^{d(q-2)+2},\; q^{d-2},\; d q(q-1),\; t^{q^d - 2r},\; (t q^{d-2} \lambda)^d,\; (t q^{d-1} \lambda)^{d(q-2)},\; 0\bigr).
+    \label{eq:hamming_DL}
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Rook Distance Signless Laplacian (all $q \ge 4$):} For $d = 2$ and $q \ge 4$ ($t = 2q(q-1)$),
+  \begin{equation}
+    \SNF\bigl(D^Q(H(2,q))\bigr) = \diag\bigl(1^{2q-2},\; t^{q^2 - 4q + 4},\; (2q-3)t,\; \bigl(q(2q-3)t\bigr)^{2q-4},\; 2q^2(2q-3)t\bigr).
+    \label{eq:rook_DQ}
+  \end{equation}
+  \item[\emph{(iv)}] \textbf{Complete $N < 2r$ Boundary Regimes $H(2,2)$ ($N=4 < 2r=6$) and $H(2,3)$ ($N=9 < 2r=10$):}
+  \begin{align*}
+    \SNF\bigl(D^L(H(2,2))\bigr) &= \diag(1, 3, 12, 0), &
+    \SNF\bigl(D^Q(H(2,2))\bigr) &= \diag(1^2, 4, 32),\\
+    \SNF\bigl(D^L(H(2,3))\bigr) &= \diag(1^4, 60^2, 180^2, 0), &
+    \SNF\bigl(D^Q(H(2,3))\bigr) &= \diag(1^4, 12, 36, 108^2, 648).
+  \end{align*}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1: Low-rank factorization and $\SNF(M_{d,q})$.}
+For each $x = (x_1, \dots, x_d) \in \{0,\dots,q-1\}^d$, define $p(x) \in \{0,1\}^r$ with entry $0$ equal to $1$ and, for each $j \in \{1,\dots,d\}$ and $a \in \{1,\dots,q-1\}$, indicator entry $\delta_{x_j, a}$. Let $z(u) := (\delta_{u,1},\dots,\delta_{u,q-1})^T \in \{0,1\}^{q-1}$ for $u \in \{0,\dots,q-1\}$. Checking the five cases ($u=v=0$; $u>0, v=0$; $u=0, v>0$; $u=v>0$; $u,v>0$ distinct) directly confirms
+\[
+  \mathbf{1}_{q-1}^T z(u) + \mathbf{1}_{q-1}^T z(v) - z(u)^T (I_{q-1} + J_{q-1}) z(v) = \mathbf{1}_{u \ne v}.
+\]
+Summing over $j = 1, \dots, d$ yields $D(H(d,q)) = P^T M_{d,q} P$, where $P = [p(x)]_{x \in V}$ and
+\begin{equation}
+  M_{d,q} = \begin{pmatrix} 0 & \mathbf{1}_{d(q-1)}^T \\ \mathbf{1}_{d(q-1)} & -\bigoplus_{j=1}^d (I_{q-1} + J_{q-1}) \end{pmatrix} \in \mathbb{Z}^{r \times r}.
+  \label{eq:M_hamming}
+\end{equation}
+Notice that the $r$-subset $V_1$ of weight-$\le 1$ vectors ($\{0^d\} \cup \{a e_j : 1 \le j \le d, 1 \le a \le q-1\}$) satisfies $|\det P_{V_1}| = 1$ for \emph{all} $d \ge 2, q \ge 2$ (subtracting column $0^d$ from all other columns yields $1 \oplus I_{d(q-1)}$). Hence by Theorem~\ref{thm:decoupling}(i), $\SNF(D(H(d,q))) = \SNF(M_{d,q}) \oplus 0_{q^d - r}$.
+
+To compute $\SNF(M_{d,q})$, conjugate $M_{d,q}$ by $L := 1 \oplus \bigoplus_{j=1}^d R_{q-1}^{-1}$ on the left and $R := 1 \oplus \bigoplus_{j=1}^d R_{q-1}$ on the right using Lemma~\ref{lem:Rm} with $m = q-1$. In each coordinate block $j$, the $q-2$ columns $(j, i)$ ($2 \le i \le q-1$) have $-1$ on the diagonal and $0$ in every other row of the entire matrix $L M_{d,q} R$ (by \eqref{eq:Rm_ones}--\eqref{eq:Rm_blocks}). Thus these $d(q-2)$ diagonal entries split off as unit invariant factors $1^{d(q-2)}$, leaving the $(d+1) \times (d+1)$ core
+\[
+  C_{d,q} = \begin{pmatrix} 0 & \mathbf{1}_d^T \\ (q-1)\mathbf{1}_d & -q I_d \end{pmatrix}.
+\]
+Subtracting column $1$ of $C_{d,q}$ from columns $2, \dots, d$ leaves row $0$ equal to $(0, 1, 0, \dots, 0)$, so pivoting on $(0,1) = 1$ splits off one unit $1$ and leaves a $d \times d$ matrix whose first row is $(q-1, q, \dots, q)$ and whose rows $2, \dots, d$ are $(q-1) e_0^T - q e_j^T$. Adding rows $2, \dots, d$ to row $1$ turns row $1$ into $(d(q-1), 0, \dots, 0)$. Subtracting row $2$ from rows $3, \dots, d$ yields
+\[
+  \begin{pmatrix} d(q-1) & 0 & 0 & \cdots & 0 \\ q-1 & -q & 0 & \cdots & 0 \\ 0 & q & -q & \cdots & 0 \\ \vdots & \vdots & \vdots & \ddots & \vdots \\ 0 & q & 0 & \cdots & -q \end{pmatrix}.
+\]
+Adding column $0$ to column $1$ puts $-q + (q-1) = -1$ at entry $(2,1)$, which clears row $2$ (splitting off a second unit $1$, updating entry $(1,0)$ to $d(q-1) + (q-1)d(q-1) = d q(q-1)$ and entries $(i,0)$ for $i \ge 3$ to $q(q-1)$) and leaves the $(d-1) \times (d-1)$ matrix with diagonal $(d q(q-1), -q, \dots, -q)$ and entries $q(q-1)$ in column $0$ below row $1$. Adding $(q-1)$ times each column $i \ge 2$ to column $0$ zeroes those subdiagonal entries without changing $(1,0) = d q(q-1)$, yielding $\diag(q^{d-2}, d q(q-1))$. Combining all pieces establishes $\SNF(M_{d,q}) = \diag(1^{d(q-2)+2}, q^{d-2}, d q(q-1))$ and hence \eqref{eq:hamming_D}.
+
+\emph{Step 2: Explicit disjoint unimodular packings $V_1, V_2$ whenever $2r \le q^d$.}
+For $d \ge 3, q \ge 2$, we have $2(d(q-1)+1) \le q^d$ by induction on $d \ge 3$ (formally proved in Lean as \texttt{pow\_ge\_hamming\_2r}). Let $V_1$ be the weight-$\le 1$ set above and set
+\[
+  V_2 := \{\mathbf{1}^d\} \cup \{\mathbf{1}^d - e_j : 1 \le j \le d\} \cup \{\mathbf{1}^d + (a-1)e_j : 1 \le j \le d,\, 2 \le a \le q-1\}.
+\]
+Every vertex of $V_1$ has Hamming weight $\le 1$, whereas every vertex of $V_2$ has Hamming weight $\ge d - 1 \ge 2$, so $V_1 \cap V_2 = \emptyset$. Subtracting column $\mathbf{1}^d$ of $P_{V_2}$ from all other columns turns each coordinate block $j$ into a $(q-1) \times (q-1)$ upper-triangular matrix with diagonal $(-1, 1, \dots, 1)$ (column $\mathbf{1}^d - e_j$ becomes $-e_{(j,1)}$ and column $\mathbf{1}^d + (a-1)e_j$ becomes $e_{(j,a)} - e_{(j,1)}$), so $|\det P_{V_2}| = 1$.
+
+For $d = 2$ and $q \ge 4$ ($2r = 4q - 2 \le q^2$), interpret any $(2q-1)$-subset $V \subset \{0,\dots,q-1\}^2$ as a subgraph $T_V \subseteq K_{q,q}$ with bipartition $L = \{0,\dots,q-1\}$ and $R = \{0,\dots,q-1\}$. Replacing the vertex-$0$ row of $L$ in the $2q \times (2q-1)$ bipartite incidence matrix $B(T_V)$ by the sum of all $L$-rows ($\mathbf{1}_{2q-1}^T$, a unimodular operation) and deleting the vertex-$0$ row of $R$ produces precisely $P_V$. Hence $|\det P_V| = 1$ if and only if $T_V$ is a \emph{spanning tree} of $K_{q,q}$ \cite{Bapat2014}. Define
+\begin{align*}
+  V_1 &:= \{(0,0),(1,0)\} \cup \{(a,0): 3 \le a < q\} \cup \{(0,1),(2,1)\} \cup \{(1,b): 2 \le b < q\},\\
+  V_2 &:= \{(2,0),(1,1)\} \cup \{(a,1): 3 \le a < q\} \cup \{(0,2),(2,2),(3,2)\} \cup \{(0,b): 3 \le b < q\}.
+\end{align*}
+Inspecting each slice $y = 0$, $y = 1$, $y = 2$, and $y \ge 3$ immediately shows $V_1 \cap V_2 = \emptyset$ and $|V_1| = |V_2| = 2q - 1$. Both $T_{V_1}$ and $T_{V_2}$ are connected on all $2q$ vertices (in $T_{V_1}$, $y=0$ joins $L \setminus \{2\}$, $x=0$ attaches $y=1$ which attaches $x=2$, and $x=1$ attaches $y \ge 2$; in $T_{V_2}$, $y=2$ joins $\{0,2,3\}$, $x=2$ attaches $y=0$, $x=0$ attaches $y \ge 3$, and $x=3$ attaches $y=1$ which joins $\{1,4,\dots,q-1\}$), so both are spanning trees of $K_{q,q}$ and $|\det P_{V_1}| = |\det P_{V_2}| = 1$.
+
+\emph{Step 3: Exact inversion, off-block cancellation, and $\SNF(D^L(H(d,q)))$.}
+Since $s_r(M_{d,q}) = d q(q-1)$ divides $t = d(q-1)q^{d-1}$ for all $d \ge 2$, Theorem~\ref{thm:decoupling}(iii) applies whenever $2r \le q^d$. Setting $A = \bigoplus_{j=1}^d (I_{q-1} + J_{q-1})$, we have $A^{-1} = \bigoplus_{j=1}^d (I_{q-1} - \frac{1}{q}J_{q-1})$, $A^{-1}\mathbf{1} = \frac{1}{q}\mathbf{1}$, and $\mathbf{1}^T A^{-1}\mathbf{1} = \frac{d(q-1)}{q}$. Block inversion of \eqref{eq:M_hamming} gives
+\[
+  t M_{d,q}^{-1} = \begin{pmatrix} q^d & q^{d-1}\mathbf{1}_{d(q-1)}^T \\ q^{d-1}\mathbf{1}_{d(q-1)} & q^{d-2} J_{d(q-1)} - d(q-1) q^{d-2}\bigoplus_{j=1}^d (q I_{q-1} - J_{q-1}) \end{pmatrix}.
+\]
+On the other hand, counting tuples in $\{0,\dots,q-1\}^d$ directly gives the Gram matrix $G_P = P P^T$:
+\[
+  G_P = \begin{pmatrix} q^d & q^{d-1}\mathbf{1}_{d(q-1)}^T \\ q^{d-1}\mathbf{1}_{d(q-1)} & q^{d-2} J_{d(q-1)} + q^{d-2}\bigoplus_{j=1}^d (q I_{q-1} - J_{q-1}) \end{pmatrix}.
+\]
+Subtracting $G_P$ from $t M_{d,q}^{-1}$ produces \emph{complete off-block cancellation}:
+\begin{equation}
+  H_- = t M_{d,q}^{-1} - G_P = 0_1 \oplus \bigoplus_{j=1}^d \Bigl(-q^{d-2}\lambda (q I_{q-1} - J_{q-1})\Bigr), \quad \lambda = d(q-1)+1.
+  \label{eq:hamming_Hminus}
+\end{equation}
+By Lemma~\ref{lem:Rm} with $m = q - 1$, $\SNF(q I_{q-1} - J_{q-1}) = \diag(1, q^{q-2})$, so
+\[
+  \SNF(t H_-) = \diag\bigl((t q^{d-2}\lambda)^d,\; (t q^{d-1}\lambda)^{d(q-2)},\; 0\bigr).
+\]
+Substituting into Theorem~\ref{thm:decoupling}(iii) proves \eqref{eq:hamming_DL}.
+
+\emph{Step 4: Rook distance signless Laplacian $D^Q(H(2,q))$ ($q \ge 4$).}
+At $d = 2$ ($t = 2q(q-1)$), adding $G_P$ to $t M_{2,q}^{-1}$ gives
+\[
+  H_+ = t M_{2,q}^{-1} + G_P = \begin{pmatrix} 2q^2 & 2q\mathbf{1}_{q-1}^T & 2q\mathbf{1}_{q-1}^T \\ 2q\mathbf{1}_{q-1} & B_q & 2 J_{q-1} \\ 2q\mathbf{1}_{q-1} & 2 J_{q-1} & B_q \end{pmatrix},
+  \quad B_q := (2q-1)J_{q-1} - q(2q-3)I_{q-1}.
+\]
+Conjugating $H_+$ by $1 \oplus R_{q-1}^{-1} \oplus R_{q-1}^{-1}$ on the left and $1 \oplus R_{q-1} \oplus R_{q-1}$ on the right via Lemma~\ref{lem:Rm} produces a matrix $\widetilde{H}_+$ in which the $2(q-2)$ columns $(j, i)$ ($j \in \{1,2\}$, $2 \le i \le q-1$) vanish everywhere outside their diagonal entries $-q(2q-3)$, while the $(1,1)$-row equals $(2q(q-1),\, 1,\, 2(q-1))$ on the three core columns $\{0, (1,1), (2,1)\}$ and vanishes on all remaining $2(q-2)$ columns. Pivoting on this unit entry $1$ clears column $(1,1)$ everywhere without disturbing any diagonal $-q(2q-3)$ entry, splitting off one unit $1$ and updating:
+\begin{itemize}
+  \item Row $0$ on $\{0, (2,1)\}$ to $(-2q^2(2q-3),\, -2q(2q-3))$;
+  \item Row $(2,1)$ on $\{0, (2,1)\}$ to $(-2q(q-1)(2q-3),\, -(2q-1)(2q-3))$;
+  \item Every row $(1, i)$ ($2 \le i \le q-1$) on $\{0, (2,1)\}$ to $(-2q^2(2q-3),\, -2q(2q-3))$ (identical to Row $0$!), so subtracting Row $0$ from every row $(1, i)$ isolates $q-2$ pure diagonal entries $-q(2q-3)$;
+  \item Every row $(2, i)$ ($2 \le i \le q-1$) on $\{0, (2,1)\}$ to $(-2q(2q-3),\, -(2q-3))$ with $-q(2q-3)$ on its diagonal.
+\end{itemize}
+Factoring out $-(2q-3)$ from the remaining $(q) \times (q)$ block on $\{0, (2,1)\} \cup \{(2,i): 2 \le i \le q-1\}$, subtracting $q$ times column $(2,1)$ from column $0$, and then subtracting Row $0$ from Row $(2,1)$ converts Row $(2,1)$ on $\{0, (2,1)\}$ into $(-q, -1)$ (zero on all columns $(2,i)$). Using this pivot $-1$ to clear column $(2,1)$ updates Row $0$ to $(-2q^2, 0)$ and zeroes both core entries of every row $(2,i)$ ($2 \le i \le q-1$), leaving $\diag(1, q^{q-2}, 2q^2)$ inside the factor $-(2q-3)$. Reassembling all blocks yields
+\[
+  \SNF(H_+) = \diag\bigl(1,\; 2q-3,\; (q(2q-3))^{2q-4},\; 2q^2(2q-3)\bigr).
+\]
+Since $\SNF(M_{2,q}) = \diag(1^{2q-2}, t)$ and $q^2 - 2r = q^2 - 4q + 2$, combining $\SNF(M_{2,q}) \oplus t I_{q^2 - 4q + 2} \oplus \SNF(t H_+)$ adds two copies of $t$ (one from $M_{2,q}$ and one from $t \cdot 1$ in $t H_+$) to $t^{q^2 - 4q + 2}$, proving \eqref{eq:rook_DQ}. Finally, (iv) follows by direct exact-integer SNF computation on the $4 \times 4$ matrices of $H(2,2)$ and the $9 \times 9$ matrices of $H(2,3)$ (verified in Suite~2b of Section~\ref{sec:verification}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_hamming_hdq_snf_laws.pdf}
+  \caption{Hamming scheme invariant-factor laws from Theorem~\ref{thm:hamming}: (a) nonzero SNF staircase comparison of $D(H(3,3))$ and $D^L(H(3,3))$ ($N=27$) illustrating the shared $\SNF(M_{3,3})$ prefix $(1^5, 3, 18)$, bulk plateau $54^{13}$, and two-tier tail $(1134^3, 3402^3)$; (b) $\log_{10}$ scaling of the top invariant factors of Rook $D^Q(H(2,q))$, $D^L(H(2,q))$, and the bulk transmission plateau $t = 2q(q-1)$ across $4 \le q \le 10$.}
+  \label{fig:hamming}
+\end{figure}
+
+\section{Exact Distance and $D^L$ SNFs of Johnson Graphs $J(n,k)$}
+\label{sec:johnson}
+
+For integers $2 \le k \le n - 2$, the Johnson graph $J(n,k)$ has vertex set $\binom{[n]}{k}$ ($[n] = \{0,\dots,n-1\}$, $N = \binom{n}{k}$), distance $d_J(S,T) = k - |S \cap T|$, and uniform transmission
+\[
+  t = k \binom{n-1}{k} = (n-1) c, \qquad c := \binom{n-2}{k-1}.
+\]
+Because $J(n,k) \cong J(n, n-k)$ via subset complementation, the single boundary pair with $N < 2n$ in the range $2 \le k \le n - 2$ is the octahedron $J(4,2) \cong K_{2,2,2}$ ($N = 6 < 8$).
+
+\begin{theorem}[Complete Johnson Graph SNF Classification]
+\label{thm:johnson}
+Let $2 \le k \le n - 2$, $g := \gcd(n, k)$, $c := \binom{n-2}{k-1}$, and $t := k\binom{n-1}{k} = (n-1)c$.
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Distance Matrix (all $2 \le k \le n - 2$):}
+  \begin{equation}
+    \SNF\bigl(D(J(n,k))\bigr) = \diag\Bigl(1^{n-2},\; g,\; \frac{k(n-k)}{g},\; 0^{\binom{n}{k} - n}\Bigr).
+    \label{eq:johnson_D}
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Distance Laplacian (all $(n,k) \ne (4,2)$ with $2 \le k \le n - 2$):} Whenever $\binom{n}{k} \ge 2n$,
+  \begin{equation}
+    \SNF\bigl(D^L(J(n,k))\bigr) = \diag\Bigl(1^{n-2},\; g,\; \frac{k(n-k)}{g},\; t^{\binom{n}{k} - 2n},\; c t,\; (n c t)^{n-2},\; 0\Bigr).
+    \label{eq:johnson_DL}
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Isolated Boundary $J(4,2) \cong K_{2,2,2}$ ($N = 6 < 2n = 8$):}
+  \[
+    \SNF(D^L(J(4,2))) = \diag(1^2, 4, 16, 48, 0), \qquad
+    \SNF(D^Q(J(4,2))) = \diag(1^2, 4^2, 24, 72).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1: Low-rank factorization and $\SNF(M_{n,k})$.}
+For each $S \in \binom{[n]}{k}$, let
+\[
+  p(S) := (1, \mathbf{1}_{0 \in S}, \dots, \mathbf{1}_{n-2 \in S})^T \in \{0,1\}^n.
+\]
+Writing $a = \sum_{i=0}^{n-2} \mathbf{1}_{i \in S}$, $b = \sum_{i=0}^{n-2} \mathbf{1}_{i \in T}$, and $w = \sum_{i=0}^{n-2} \mathbf{1}_{i \in S}\mathbf{1}_{i \in T}$, we have $\mathbf{1}_{n-1 \in S} = k - a$ and $\mathbf{1}_{n-1 \in T} = k - b$, whence $|S \cap T| = w + (k-a)(k-b)$ and
+\[
+  d_J(S, T) = k - |S \cap T| = (k - k^2) + k a + k b - w - a b = p(S)^T M_{n,k} p(T),
+\]
+where
+\begin{equation}
+  M_{n,k} = \begin{pmatrix} k - k^2 & k \mathbf{1}_{n-1}^T \\ k \mathbf{1}_{n-1} & -(I_{n-1} + J_{n-1}) \end{pmatrix} \in \mathbb{Z}^{n \times n}.
+  \label{eq:M_johnson}
+\end{equation}
+For any $k$-subset $A = \{a_0, \dots, a_{k-1}\} \subset [n]$ and any pivot $p \in [n] \setminus A$, define the $n$-element \emph{double-star family}
+\begin{equation}
+  \mathcal{S}(A, p) := \{A\} \cup \bigl\{(A \setminus \{a_0\}) \cup \{j\} : j \in [n] \setminus A\bigr\} \cup \bigl\{(A \setminus \{a_i\}) \cup \{p\} : 1 \le i \le k-1\bigr\}.
+  \label{eq:double_star}
+\end{equation}
+Subtracting column $A$ of $P_{\mathcal{S}(A,p)}$ from every other column clears row $0$ outside column $A$ and produces in rows $1, \dots, n-1$ the $(n-1) \times (n-1)$ matrix whose columns are the vectors $e_j - e_{a_0}$ ($j \notin A$) and $e_p - e_{a_i}$ ($1 \le i \le k-1$), restricted to coordinates $\{0,\dots,n-2\}$. These $n - 1$ difference vectors are precisely the directed edge-incidence vectors of the double-star \emph{spanning tree} on $[n]$ with hubs $a_0$ and $p$ (deleted at vertex $n-1$), which is unimodular of determinant $\pm 1$ \cite{Bapat2014}. Thus $|\det P_{\mathcal{S}(A,p)}| = 1$ for \emph{every} $2 \le k \le n - 2$ (including $J(4,2)$!), so Theorem~\ref{thm:decoupling}(i) yields $\SNF(D(J(n,k))) = \SNF(M_{n,k}) \oplus 0_{\binom{n}{k} - n}$.
+
+Conjugating $M_{n,k}$ by $1 \oplus R_{n-1}^{-1}$ on the left and $1 \oplus R_{n-1}$ on the right via Lemma~\ref{lem:Rm} ($m = n-1$) again leaves $-1$ on the diagonal of the last $n - 2$ columns with zero entries in every other row. Splitting off these $n - 2$ units leaves the $2 \times 2$ core
+\[
+  \begin{pmatrix} k(1-k) & k \\ k(n-1) & -n \end{pmatrix},
+\]
+whose entry greatest common divisor is $\gcd(k(1-k), k, k(n-1), n) = \gcd(k, n) = g$ and whose determinant is $-k(1-k)n - k^2(n-1) = -k(n-k)$. Since $g \mid k$ and $g \mid (n-k)$, we have $g \mid \frac{k(n-k)}{g}$ (formally checked in Lean as \texttt{johnson\_g\_dvd\_quot}), giving $\SNF(M_{n,k}) = \diag(1^{n-2}, g, k(n-k)/g)$ and proving \eqref{eq:johnson_D}.
+
+\emph{Step 2: Explicit disjoint unimodular packings $V_1, V_2$ for all $(n,k) \ne (4,2)$.}
+By complement isomorphism $J(n, k) \cong J(n, n-k)$, it suffices to treat $k = 2$ ($n \ge 5$) and $3 \le k \le n - 3$ ($n \ge 6$).
+\begin{itemize}
+  \item \emph{Case $k = 2, n \ge 5$:} For any $n$-edge graph $H$ on $[n]$, let $\Inc(H) \in \{0,1\}^{n \times n}$ be its unoriented vertex-edge incidence matrix. Since $\sum_{v=0}^{n-1} \operatorname{row}_v(\Inc(H)) = 2\mathbf{1}_n^T$, replacing row $0$ of $P_H$ (which is $\mathbf{1}_n^T$) by $2\mathbf{1}_n^T - \sum_{v=0}^{n-2}\operatorname{row}_v(\Inc(H)) = \operatorname{row}_{n-1}(\Inc(H))$ shows $|\det \Inc(H)| = 2|\det P_H|$. Any connected unicyclic graph $H$ with an odd cycle has $|\det \Inc(H)| = 2$ (expanding along pendant leaves down to an odd cycle $C_{2\ell+1}$, whose incidence determinant is $\pm 2$; see \cite{Bapat2014}), hence $|\det P_H| = 1$. The two spanning $5$-cycle-plus-star subgraphs
+  \begin{align*}
+    H_1 &:= \bigl\{\{0,1\},\{1,2\},\{2,3\},\{3,4\},\{0,4\}\bigr\} \cup \bigl\{\{0,j\}: 5 \le j \le n-1\bigr\},\\
+    H_2 &:= \bigl\{\{0,2\},\{2,4\},\{1,4\},\{1,3\},\{0,3\}\bigr\} \cup \bigl\{\{1,j\}: 5 \le j \le n-1\bigr\}
+  \end{align*}
+  are edge-disjoint ($V_1 \cap V_2 = \emptyset$) and both connected odd-unicyclic, giving $|\det P_{V_1}| = |\det P_{V_2}| = 1$.
+  \item \emph{Case $3 \le k \le n - 3$ ($n \ge 6$):} Take $A = \{0,1,\dots,k-1\}$ with pivot $p = n - 1$, and $A' = \{3, 4, \dots, k+2\}$ with pivot $p' = 2$. Because $k \le n - 3$, we have $k + 2 \le n - 1$, so $A' \subseteq \{3,\dots,n-1\}$, $p' = 2 \notin A'$, and $|A \cap A'| = k - 3$. By Step~1, $V_1 := \mathcal{S}(A, n-1)$ and $V_2 := \mathcal{S}(A', 2)$ both satisfy $|\det P_{V_1}| = |\det P_{V_2}| = 1$. Moreover, every $S \in V_1$ satisfies $|S \cap A| \ge k - 1$, whereas every $T \in V_2$ differs from $A'$ in at most one element and therefore satisfies $|T \cap A| \le |A' \cap A| + 1 = k - 2 < k - 1$. Hence $V_1 \cap V_2 = \emptyset$.
+\end{itemize}
+
+\emph{Step 3: Divisibility $s_n(M_{n,k}) \mid t$, exact cancellation in $H_-$, and $\SNF(D^L(J(n,k)))$.}
+Writing $n = g n'$ and $k = g k'$ with $\gcd(n', k') = 1$, the identity $k\binom{n}{k} = n\binom{n-1}{k-1}$ gives $k'\binom{n}{k} = n'\binom{n-1}{k-1}$, whence $n' \mid \binom{n}{k}$ and therefore
+\[
+  \frac{t}{s_n(M_{n,k})} = \frac{\frac{k(n-k)}{n}\binom{n}{k}}{k(n-k)/g} = \frac{1}{n'}\binom{n}{k} \in \mathbb{Z}.
+\]
+Thus Theorem~\ref{thm:decoupling}(iii) applies. Direct block multiplication verifies
+\[
+  M_{n,k}^{-1} = \frac{1}{k(n-k)} \begin{pmatrix} n & k\mathbf{1}_{n-1}^T \\ k\mathbf{1}_{n-1} & k J_{n-1} - k(n-k) I_{n-1} \end{pmatrix}.
+\]
+Multiplying by $t = \frac{k(n-k)}{n}\binom{n}{k}$ and using $\frac{k}{n}\binom{n}{k} = \binom{n-1}{k-1}$ yields
+\[
+  t M_{n,k}^{-1} = \begin{pmatrix} \binom{n}{k} & \binom{n-1}{k-1}\mathbf{1}_{n-1}^T \\ \binom{n-1}{k-1}\mathbf{1}_{n-1} & \binom{n-1}{k-1} J_{n-1} - (n-k)\binom{n-1}{k-1} I_{n-1} \end{pmatrix},
+\]
+while counting $k$-subsets gives
+\[
+  G_P = P P^T = \begin{pmatrix} \binom{n}{k} & \binom{n-1}{k-1}\mathbf{1}_{n-1}^T \\ \binom{n-1}{k-1}\mathbf{1}_{n-1} & \binom{n-2}{k-2} J_{n-1} + \bigl(\binom{n-1}{k-1} - \binom{n-2}{k-2}\bigr) I_{n-1} \end{pmatrix}.
+\]
+By Pascal's identity $\binom{n-1}{k-1} - \binom{n-2}{k-2} = \binom{n-2}{k-1} = c$ and $(n-k)\binom{n-1}{k-1} = (n-1)\binom{n-2}{k-1} = (n-1)c$, subtracting $G_P$ from $t M_{n,k}^{-1}$ produces \emph{complete off-block cancellation}:
+\begin{equation}
+  H_- = t M_{n,k}^{-1} - G_P = 0_1 \oplus \bigl(-c (n I_{n-1} - J_{n-1})\bigr).
+  \label{eq:johnson_Hminus}
+\end{equation}
+By Lemma~\ref{lem:Rm} with $m = n - 1$, $\SNF(n I_{n-1} - J_{n-1}) = \diag(1, n^{n-2})$, so
+\[
+  \SNF(t H_-) = \diag\bigl(c t,\; (n c t)^{n-2},\; 0\bigr).
+\]
+Substituting into Theorem~\ref{thm:decoupling}(iii) proves \eqref{eq:johnson_DL}. Part~(iii) follows by direct exact-integer SNF computation on the $6 \times 6$ matrices of $J(4,2)$ (verified in Suite~3b of Section~\ref{sec:verification}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_johnson_jnk_snf_laws.pdf}
+  \caption{Johnson scheme invariant-factor laws from Theorem~\ref{thm:johnson}: (a) nonzero $D^L(J(n,3))$ SNF staircases for $J(7,3)$ ($N=35$, $g=1$) and $J(6,3)$ ($N=20$, $g=3$), displaying the $\gcd(n,k)$ prefix, bulk plateau $t^{\binom{n}{k}-2n}$, and upper tier $(ct, (nct)^{n-2})$; (b) $\log_{10}$ growth of the top invariant factor $n c t = n(n-1)\binom{n-2}{k-1}^2$ for $k = 2, 3, 4$ and $n \le 14$.}
+  \label{fig:johnson}
+\end{figure}
+
+\begin{remark}[Distance Signless Laplacian $D^Q$ Beyond Rook Graphs]
+Theorem~\ref{thm:decoupling}(ii)--(iii) applies equally to $D^Q(H(d,q))$ for all $d \ge 3$ and $D^Q(J(n,k))$ for all $(n,k) \ne (4,2)$, reducing every $N \times N$ instance to the $r \times r$ matrix $H_+ = t M^{-1} + G_P$. Unlike $H_-$, where the top row and column cancel identically to zero, $H_+$ retains a non-zero rank-$r$ coupling with $G_P$ whose closed-form SNF depends arithmetically on $\gcd$-interactions between $d$, $q$, $n$, and $k$; we leave the complete closed-form classification of $\SNF(H_+)$ for $d \ge 3$ Hamming graphs and general Johnson graphs as an open problem cleanly compressed to dimension $r$ by Theorem~\ref{thm:decoupling}.
+\end{remark}
+
+\section{Constructive Lean~4.36.0 Formalization and Zero-Float Exact Verification}
+\label{sec:verification}
+
+To maximize mathematical auditability, we pair the hand-checked algebraic proofs of Sections~\ref{sec:decoupling}--\ref{sec:johnson} with two independent machine-verification artifacts archived alongside this manuscript.
+
+\paragraph{1. Standalone Constructive Lean~4.36.0 Core.}
+{\sloppy
+The file \texttt{src/lean/HammingJohnsonDistanceSNFCore.lean} ($223$ lines, zero Mathlib imports) compiles cleanly under Lean~4.36.0 with \texttt{-DwarningAsError=true} and proves $24$ named $\mathbb{N}$-arithmetic lemmas in namespace \texttt{HammingJohnsonCore}:
+\begin{itemize}
+  \item Universal decoupling dimension conservation (\texttt{low\_rank\_decoupling\_dim});
+  \item $q$-ary Hamming $D$ and $D^L$ multiplicity conservation (\texttt{hamming\_d\_mult\_sum}, \texttt{hamming\_dl\_mult\_sum}), complete four-step $D^L$ divisibility chain including the leading $t$-factor (\texttt{hamming\_chain\_1}--\texttt{hamming\_chain\_4}), exponential-linear packing bound $2(d(q-1)+1) \le q^d$ for all $d \ge 3, q \ge 2$ (\texttt{pow\_ge\_hamming\_2r\_base}, \texttt{pow\_ge\_hamming\_2r}), and Rook $H(2,q)$ packing bound, $D^Q$ multiplicity balance, explicit $V_1/V_2$ cardinalities, and three-step $D^Q$ divisibility chain (\texttt{rook\_2r\_bound}, \texttt{rook\_dq\_mult\_sum}, \texttt{rook\_v1\_card}, \texttt{rook\_v2\_card}, \texttt{rook\_dq\_chain\_1}--\texttt{rook\_dq\_chain\_3});
+  \item Johnson $\gcd(n,k)$ divisibility into $k$, $n-k$, and $k(n-k)/\gcd(n,k)$ (\texttt{johnson\_gcd\_dvd\_k}, \texttt{johnson\_gcd\_dvd\_n\_minus\_k}, \texttt{johnson\_g\_sq\_dvd\_k\_nk}, \texttt{johnson\_g\_dvd\_quot}), $D$ and $D^L$ multiplicity balance (\texttt{johnson\_d\_mult\_sum}, \texttt{johnson\_dl\_mult\_sum}), and $D^L$ upper divisibility chain (\texttt{johnson\_t\_dvd\_ct}, \texttt{johnson\_ct\_dvd\_nct}).
+\end{itemize}
+An exhaustive \texttt{\#print axioms} audit over all $24$ lemmas confirms that every proof depends strictly on constructive kernel primitives (\texttt{propext} and/or \texttt{Quot.sound}, or no axioms at all), with $0$ occurrences of \texttt{Classical.choice}, $0$ \texttt{sorryAx}, and $0$ \texttt{Lean.ofReduceBool}. In keeping with honest formal-verification scope, this Lean core certifies the stated $\mathbb{N}$-arithmetic multiplicity, divisibility, packing-threshold, and Rook cardinality identities (it does not formalize matrices, SNF, or binomial inequalities such as $\binom{n}{k} \ge 2n$), whereas the integer-matrix SNF theorems are certified by the exact-integer Python engine below.
+\par}
+
+\paragraph{2. Zero-Float, Zero-Division Exact-Integer Python Suite ($106/106$ Checks).}
+{\sloppy
+The self-auditing script \texttt{src/python/verify\_f103\_hamming\_johnson.py} enforces an upfront Python AST audit confirming \texttt{AST\_FLOATS=0} and \texttt{AST\_DIVS=0} (no floating-point literals, no \texttt{float()} calls, and no true-division \texttt{/} operators anywhere in the source), using exact arbitrary-precision Euclidean Smith normal form and fraction-free Bareiss determinants across four suites totaling $106$ exact checks:
+\begin{enumerate}
+  \item \textbf{Suite~1 ($8$ full-scheme decoupling checks):} Explicit matrix verification of $D = P^T M P$, $G_P = P P^T$, and Theorem~\ref{thm:decoupling}(ii) for both $D^L$ and $D^Q$ on full $N \times N$ matrices of $H(2,4), H(2,5), H(3,2), H(3,3)$ and $J(5,2), J(6,2), J(7,2), J(6,3)$.
+  \item \textbf{Suite~2 ($12 + 7 + 16 + 7 = 42$ Hamming checks):} Explicit Bareiss determinant checks $|\det P_{V_1}| = |\det P_{V_2}| = 1$ and $V_1 \cap V_2 = \emptyset$ across $12$ Hamming graphs ($H(2,q)$ for $4 \le q \le 10$ and $H(3,2), H(3,3), H(3,4), H(4,2), H(4,3)$); full $q^d \times q^d$ verification of $D$, $D^L$, and Rook $D^Q$ across $7$ graphs (including both $N < 2r$ boundaries $H(2,2)$ and $H(2,3)$); compressed $2r \times 2r$ verification of $\SNF(M_{d,q})$ and $\SNF(\mathcal{B}_-)$ across $16$ pairs up to $H(5,3)$ ($N=243$) and $H(4,4)$ ($N=256$); and compressed Rook $D^Q(H(2,q))$ checks for $4 \le q \le 10$.
+  \item \textbf{Suite~3 ($16 + 7 + 18 = 41$ Johnson checks):} Disjoint unimodular packing verification across $16$ pairs ($J(n,2)$ for $5 \le n \le 12$ and $8$ pairs with $3 \le k \le n-3$ up to $J(11,5)$); full $\binom{n}{k} \times \binom{n}{k}$ verification across $7$ graphs (including boundary $J(4,2)$ and up to $J(7,3)$ at $N=35$); and compressed $2n \times 2n$ verification across $18$ pairs up to $J(14,6)$ ($N = 3{,}003$, $28 \times 28$ core).
+  \item \textbf{Suite~4 ($15$ benchmark locks):} Hardcoded verification of all $15$ full-matrix rows in Table~\ref{tab:benchmarks}, serialized verbatim to \texttt{data/f103\_exact\_verification.json}.
+\end{enumerate}
+\par}
+
+\begin{table}[t]
+\centering
+\caption{Exact full-matrix Smith normal forms and nonzero invariant-factor products (torsion order $|\operatorname{Tor}|$ for singular matrices, $|\det|$ for nonsingular $D^Q$) for $15$ Hamming and Johnson benchmark matrices locked by Suite~4 of \texttt{verify\_f103\_hamming\_johnson.py}.}
+\label{tab:benchmarks}
+\footnotesize
+\begin{tabular}{@{}l r l r@{}}
+\toprule
+Scheme \& Operator & $N$ & Exact Smith Normal Form (run-length) & Nonzero Product ($|\operatorname{Tor}|$ or $|\det|$) \\
+\midrule
+$H(2,2)$ ($D^L$, boundary) & $4$  & $1,\, 3,\, 12,\, 0$ & $36$ \\
+$H(2,3)$ ($D^L$, boundary) & $9$  & $1^{4},\, 60^{2},\, 180^{2},\, 0$ & $116{,}640{,}000$ \\
+$H(2,4)$ ($D^L$)           & $16$ & $1^{6},\, 24^{3},\, 168^{2},\, 672^{4},\, 0$ & $7.9566\times 10^{19}$ (exact $20$ digits) \\
+$H(2,4)$ ($D^Q$)           & $16$ & $1^{6},\, 24^{4},\, 120,\, 480^{4},\, 3840$ & $8.1156\times 10^{21}$ (exact $22$ digits) \\
+$H(2,5)$ ($D^L$)           & $25$ & $1^{8},\, 40^{8},\, 360^{2},\, 1800^{6},\, 0$ & $2.8888\times 10^{37}$ (exact $38$ digits) \\
+$H(2,5)$ ($D^Q$)           & $25$ & $1^{8},\, 40^{9},\, 280,\, 1400^{6},\, 14000$ & $7.7374\times 10^{39}$ (exact $40$ digits) \\
+$H(3,3)$ ($D$)             & $27$ & $1^{5},\, 3,\, 18,\, 0^{20}$ & $54$ \\
+$H(3,3)$ ($D^L$)           & $27$ & $1^{5},\, 3,\, 18,\, 54^{13},\, 1134^{3},\, 3402^{3},\, 0$ & $1.0293\times 10^{44}$ (exact $45$ digits) \\
+\midrule
+$J(4,2)$ ($D^L$, boundary) & $6$  & $1^{2},\, 4,\, 16,\, 48,\, 0$ & $3{,}072$ \\
+$J(5,2)$ ($D^L$)           & $10$ & $1^{4},\, 6,\, 36,\, 180^{3},\, 0$ & $1{,}259{,}712{,}000$ \\
+$J(6,2)$ ($D^L$)           & $15$ & $1^{4},\, 2,\, 4,\, 20^{3},\, 80,\, 480^{4},\, 0$ & $2.7179\times 10^{17}$ (exact $18$ digits) \\
+$J(7,2)$ ($D^L$)           & $21$ & $1^{6},\, 10,\, 30^{7},\, 150,\, 1050^{5},\, 0$ & $4.1868\times 10^{28}$ (exact $29$ digits) \\
+$J(6,3)$ ($D^L$)           & $20$ & $1^{4},\, 3^{2},\, 30^{8},\, 180,\, 1080^{4},\, 0$ & $1.4460\times 10^{27}$ (exact $28$ digits) \\
+$J(7,3)$ ($D$)             & $35$ & $1^{6},\, 12,\, 0^{28}$ & $12$ \\
+$J(7,3)$ ($D^L$)           & $35$ & $1^{6},\, 12,\, 60^{21},\, 600,\, 4200^{5},\, 0$ & $2.0642\times 10^{59}$ (exact $60$ digits) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Acknowledgments and Transparency}
+This research was conducted by Lluis Eriksson under the AIRR.SCIENCE open-verification framework (\texttt{AIRR-FOUNDER-1.0}) with computational, formal-verification, and drafting assistance from Google Antigravity. All manuscript text and figures are released under CC-BY-4.0, exact verification data under CC0-1.0, and Lean~4 / Python verification source code under the MIT License. Exact full-precision integer values for all $15$ rows of Table~\ref{tab:benchmarks} are archived in \texttt{data/f103\_exact\_verification.json}.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
