@@ -1,0 +1,240 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.45cm,top=2.35cm,bottom=2.35cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem,microtype}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hyphens]{url}
+\usepackage{hyperref}
+
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black,
+  pdftitle={Exact-Rational Lean 4 Mechanization of Degree-3 Local-Sum ReLU-MPNN Binary Run-Tree Verification, Parametric Base-b Tape Margins, and Degree-2 vs. Degree-3 Depth Thresholds},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\relu}{\operatorname{relu}}
+\newcommand{\enc}{\operatorname{enc}}
+\newcommand{\push}{\operatorname{push}}
+\newcommand{\pop}{\operatorname{pop}}
+\newcommand{\dist}{\operatorname{dist}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+
+\begin{document}
+
+% Page-1 vertical left-margin AIRR identifier stamp (15.4pt bold, non-overlapping)
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    rotate=90,
+    anchor=center,
+    text=black!48,
+    font=\fontsize{15.4}{17}\selectfont\bfseries\sffamily
+  ] at ([xshift=1.25cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-6F537FT31Z903828 v2 [cs.LO] 2026-12-04};
+\end{tikzpicture}
+
+\begin{center}
+  {\LARGE\bfseries Exact-Rational Lean~4 Mechanization of Degree-$3$ Local-Sum\\[3pt]
+  ReLU-MPNN Binary Run-Tree Verification, Parametric Base-$b$\\[3pt]
+  Tape Margins, and Degree-$2$ vs.\ Degree-$3$ Depth Thresholds\par}
+  \vspace{10pt}
+  {\large Lluis Eriksson\par}
+  \vspace{3pt}
+  {\small Independent Researcher, \"Ostersund, Sweden \quad$\cdot$\quad \texttt{editor@airr.science}\par}
+  \vspace{4pt}
+  {\small Version 2 (Major Extended Edition; supersedes v1) \quad$\cdot$\quad December 4, 2026\par}
+\end{center}
+
+\vspace{4pt}
+\begin{abstract}
+\noindent
+Degree-bounded satisfiability (\textsc{DegBSat}) for local-sum Message Passing Neural Networks (MPNNs) with $\relu$ activations and rational node labels asks whether an MPNN accepts any graph of maximum degree at most $d$. Accompanying S\"alzer's recent degree-$3$ \textsc{NEXPTIME}-hardness architecture~\cite{Salzer2026}, Version~1 of this record mechanized only cleared-denominator integer identities, omitted explicit nonnegativity hypotheses in its $\min$-tree proposition, and left the binary run-tree verification semantics outside Lean. Version~2 delivers a complete, standalone, zero-import \emph{exact-rational} (\texttt{RatQ}) Lean~4.36.0 mechanization (\code{lean/MpnnRunTreeRational.lean}, $44/44$ audited public theorems, $0$~\texttt{sorry}, $0$~warnings under \texttt{-DwarningAsError=true}, $0$~custom axioms) paired with a zero-float stdlib-only exact-$\QQ$ Python verifier (\code{src/verify_mpnn_runtree_v2.py}, \texttt{AST 0/0/0}, \texttt{4/4 pytest -W error}), establishing four self-contained results:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt,topsep=3pt]
+  \item \textbf{Parametric base-$b$ rational tape encoding and exact base-optimality trichotomy (Theorems~\ref{thm:tape}--\ref{thm:base}).} Directly over \texttt{RatQ} for any alphabet $\Gamma = \{1,\dots,k\}$ ($k \ge 1$), blank symbol $s \in \Gamma$, and integer base $b \ge k + 1$, we prove exact $\push$/$\pop$ inversion, interval preservation inside $I_b = [\frac{1}{b-1}, \frac{k}{b-1}]$, and the \emph{sharp} wrong-symbol separation gap $\dist(\pop_a(\push_c(z)), I_b) \ge \frac{b-k}{b-1}$ ($a \neq c$). We further establish a strict trichotomy for all $k \ge 2$: base $b = k$ suffers exact collision ($\pop_1(\push_2(\frac{1}{k-1})) = \frac{k}{k-1} \in I_k$), base $b = k + 1$ separates by $\frac{1}{k}$ but touches $1$ ($\sup I_{k+1} = 1$), and S\"alzer's base $b = k + 2$ is the minimal integer base keeping $I_{k+2} \subset (0, 1)$ strictly separated from both $0$ and $1$ (margin $\frac{1}{k+1}$, wrong-pop gap $\frac{2}{k+1}$).
+  \item \textbf{Exact $\relu$-FNN polyhedral union recognizer with quantitative violation margin (Theorem~\ref{thm:relu}).} Fixing v1's omitted nonnegativity hypotheses directly over \texttt{RatQ}, we prove that $\min(x, y) = \relu(x - \relu(x - y))$ for $x, y \ge 0$, that $N_S(x) \ge 0$ vanishes iff $x \in S = \bigcup_{i=1}^m \{x : A_i x \le b_i\}$, and that if every polyhedron $P_i$ is violated on some row by at least $\delta$, then $N_S(x) \ge \delta$.
+  \item \textbf{End-to-end arbitrary-height-$h$ binary run-tree MPNN soundness, completeness, and corrupted-node rejection margin (Theorem~\ref{thm:mpnn}).} Formalizing arbitrary-height-$h$ binary decomposition trees (\texttt{RunTree Conf h}, $2^{h+1}-1$ nodes, $2^h$ leaves, maximum degree $\le 3$) over any rational-error transition system, we prove in Lean~4.36.0 for \emph{all} $h \in \NN$ that the $(h+2)$-layer local-sum $\relu$-MPNN root output equals $1$ \emph{if and only if} there exists a valid $2^h$-step transition chain from $c_{\mathrm{start}}$ to an accepting configuration. Moreover, if \emph{any} single node at any depth $0 \le d \le h$ incurs local error $\ge \varepsilon$, the root output satisfies $M_w \le 1 - \varepsilon$ (for $\varepsilon \le 1$) and $M_w = 0$ (for $\varepsilon \ge 1$).
+  \item \textbf{Sharp degree-$2$ vs.\ degree-$3$ $L$-hop capacity threshold and concrete exact-$\QQ$ NTM execution (Theorem~\ref{thm:deg} and Table~\ref{tab:certs}).} We prove that graphs of maximum degree $\le 2$ contain at most $2L + 1$ vertices within $L$ hops of any root, strictly dominated by $2^{L+1} - 1$ for degree-$\le 3$ binary trees at every $L \ge 2$, and execute a complete concrete $3$-symbol NTM compiled to $\Delta \subset \QQ^6$ and $F \subset \QQ^3$ through all $h + 2$ exact-$\QQ$ MPNN layers for $h \in \{1,2,3,4\}$ (up to $16$-step runs on $31$-node degree-$\le 3$ trees) with exact corrupted-node rejection witnesses.
+\end{enumerate}
+\end{abstract}
+
+\section{Introduction and Scope Alignment from Version~1}\label{sec:intro}
+
+Formal verification of Graph Neural Networks asks whether a classifying MPNN accepts any finite labeled graph violating a safety property~\cite{Barcelo2020,SalzerLange2023,Benedikt2024}. While unbounded-degree satisfiability for local-sum $\relu$-MPNNs with rational node features is undecidable~\cite{SalzerLange2023}, restricting the input graph to maximum degree $d$ (\textsc{DegBSat}) restores decidability in \textsc{NEXPTIME}~\cite{Benedikt2024}. S\"alzer~\cite{Salzer2026} recently established matching \textsc{NEXPTIME}-hardness already at fixed degree $d = 3$ by combining base-$(|\Gamma|+2)$ rational tape encodings, finite unions of rational polyhedra $\Delta \subset \QQ^6$ and $F \subset \QQ^3$, exact $\relu$-FNN union recognizers, and $(h+2)$-layer local-sum message-passing verification over height-$h$ binary run trees of size $2^{h+1} - 1$.
+
+Version~1 of \texttt{ARR-2026-6F537FT31Z903828} suffered from four structural weaknesses identified in screening: (i) the title overstated complexity-class formalization while Lean~4 proved only cleared-denominator $\NN$/$\ZZ$ scalar identities; (ii) the binary run-tree soundness/completeness reduction and quantitative corruption propagation were left unformalized in Lean; (iii) Proposition~1.2 omitted the required nonnegativity hypotheses on \texttt{minReluList} and Section~1 left the blank symbol $s$ undefined; and (iv) prose latency/depth figures diverged from empirical runs. Version~2 resolves every deficiency by building a self-contained exact-rational (\texttt{RatQ}) Lean~4.36.0 mechanization of the full arbitrary-height-$h$ binary run-tree MPNN verification architecture, proving new quantitative separation, base-optimality, and corruption-margin theorems, and archiving a completely aligned exact-$\QQ$ Python verification suite directly inside this AIRR record. As explicitly stated in Section~\ref{sec:certs}, we mechanize the exact-rational encoding, polyhedral $\relu$-FNN, and arbitrary-height-$h$ binary run-tree MPNN soundness/completeness architecture rather than complexity-class many-one reductions or Turing-machine time hierarchies inside Lean~4.
+
+\section{Exact Rational Arithmetic and Parametric Base-$b$ Tape Margins}\label{sec:tape}
+
+In \code{lean/MpnnRunTreeRational.lean}, we construct an exact rational type \texttt{RatQ} consisting of pairs $(n, d) \in \ZZ \times \NN$ with $d > 0$, equipped with cross-multiplied equivalence $x \approx y \iff x.\mathrm{num}\cdot y.\mathrm{den} = y.\mathrm{num}\cdot x.\mathrm{den}$, total preorder $x \le_q y \iff x.\mathrm{num}\cdot y.\mathrm{den} \le y.\mathrm{num}\cdot x.\mathrm{den}$, exact arithmetic $+, -, \cdot$, exact positive integer division $x / b$, $\relu(x) = \max(0, x)$, and $\min_{\relu}(x, y) \coloneqq \relu(x - \relu(x - y))$.
+
+Fix an alphabet $\Gamma = \{1, \dots, k\}$ ($k \ge 1$), a designated blank symbol $s \in \Gamma$, and an integer base $b \ge k + 1$. Define the closed rational encoding interval
+\[
+  I_b \;\coloneqq\; \Bigl[\frac{1}{b-1},\; \frac{k}{b-1}\Bigr] \subset \QQ,
+\]
+and the exact affine tape-shift operators $\push_a(x) \coloneqq \frac{x + a}{b}$ and $\pop_a(x) \coloneqq b x - a$. Any finite tape prefix $w = a_1 a_2 \cdots a_m \in \Gamma^*$ padded infinitely with blank symbol $s \in \Gamma$ encodes recursively as
+\[
+  \enc_b(\varepsilon) \coloneqq \frac{s}{b - 1}, \qquad
+  \enc_b(a\, w') \coloneqq \push_a\bigl(\enc_b(w')\bigr) = \sum_{i=1}^m a_i b^{-i} + \frac{s}{(b-1)b^m}.
+\]
+
+\begin{theorem}[Parametric base-$b$ rational encoding and exact separation gap; Lean~4.36.0]\label{thm:tape}
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Exact inversion and interval preservation; \code{pushQ_popQ_inverses}, \code{encWord_in_interval}.)} For every $x \in \QQ$, $a \in \NN$, and $b > 0$, $\pop_a(\push_a(x)) \approx x$ and $\push_a(\pop_a(x)) \approx x$. Whenever $b \ge k + 1$, $s \in \Gamma$, and every symbol of $w \in \Gamma^*$ lies in $\Gamma$, $\enc_b(w) \in I_b$.
+  \item \emph{(Sharp wrong-symbol separation gap; \code{popQ_exact_separation_gap}.)} For every $k \ge 1$, $b \ge k + 1$, $z \in I_b$, and $a, c \in \NN$:
+  \[
+    a < c \;\Longrightarrow\; \pop_a(\push_c(z)) \ge \frac{k}{b-1} + \frac{b-k}{b-1}, \qquad
+    c < a \;\Longrightarrow\; \pop_a(\push_c(z)) \le \frac{1}{b-1} - \frac{b-k}{b-1}.
+  \]
+  Consequently, $\pop_a(\push_c(z)) \in I_b \iff a = c$, and every wrong symbol $a \neq c$ is separated from $I_b$ by at least $\frac{b-k}{b-1} > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Direct rational cross-multiplication gives $b\cdot\frac{x+a}{b} - a = x$ and $\frac{(bx-a)+a}{b} = x$. If $\frac{1}{b-1} \le x \le \frac{k}{b-1}$ and $1 \le a \le k$, then $\frac{1}{b-1} + 1 = \frac{b}{b-1} \le x + a \le \frac{k}{b-1} + k = \frac{kb}{b-1}$, so dividing by $b > 0$ preserves $I_b$; structural induction on $w$ yields $\enc_b(w) \in I_b$.
+(ii) By \code{popQ_pushQ_shift}, $\pop_a(\push_c(z)) \approx z + (c - a)$. If $a < c$, then $c - a \ge 1$ and $z \ge \frac{1}{b-1}$, giving $z + (c-a) \ge \frac{1}{b-1} + 1 = \frac{b}{b-1} = \frac{k}{b-1} + \frac{b-k}{b-1}$. Symmetrically, if $c < a$, then $c - a \le -1$ and $z \le \frac{k}{b-1}$, giving $z + (c-a) \le \frac{k}{b-1} - 1 = \frac{1}{b-1} - \frac{b-k}{b-1}$. Since $\frac{b-k}{b-1} > 0$ for $b \ge k+1$, $a \neq c$ forces $\pop_a(\push_c(z)) \notin I_b$, while $a = c$ recovers $z \in I_b$.
+\end{proof}
+
+\begin{theorem}[Strict base-optimality trichotomy; Lean~4.36.0]\label{thm:base}
+For every alphabet size $k \ge 2$ (\code{base_optimality_trichotomy}):
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Exact collision at $b = k$.)} Choosing $z = \frac{1}{k-1} \in I_k$ yields $\pop_1(\push_2(z)) \approx \frac{k}{k-1} \in I_k$ despite $1 \neq 2$, so base $b = k$ fails symbol disambiguation.
+  \item \emph{(Zero unit-boundary margin at $b = k + 1$.)} Base $b = k + 1$ achieves wrong-pop gap $\frac{1}{k} > 0$, but $\sup I_{k+1} = \frac{k}{k} = 1$, leaving zero margin to the unit boundary $1$.
+  \item \emph{(Minimal interior base $b = k + 2$.)} S\"alzer's base $b = k + 2$ is the smallest integer base with $I_b \subset (0, 1)$ strictly separated from both $0$ and $1$: $\inf I_{k+2} = 1 - \sup I_{k+2} = \frac{1}{k+1} > 0$, with exact wrong-pop gap $\frac{2}{k+1}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+At $b = k$, $\pop_1(\push_2(\frac{1}{k-1})) = \frac{1}{k-1} + (2 - 1) = \frac{k}{k-1} = \sup I_k \in I_k$. At $b = k + 1$, $\frac{k}{(k+1)-1} = 1$. At $b = k + 2$, $\frac{1}{k+1} \le \frac{k}{k+1}$ and $\frac{k}{k+1} + \frac{1}{k+1} = 1$, while Theorem~\ref{thm:tape}(ii) gives gap $\frac{(k+2)-k}{(k+2)-1} = \frac{2}{k+1}$.
+\end{proof}
+
+\section{Exact $\relu$-FNN Polyhedral Union Recognizer with Violation Margin}\label{sec:relu}
+
+For a list of rational constraint residuals $xs = [r_1, \dots, r_\ell]$ (representing $A_i x - b_i$) and a nonempty list of polyhedra $p :: ps$, define over \texttt{RatQ}:
+\[
+  \mathrm{sumRelu}_Q(xs) \coloneqq \sum_{r \in xs} \relu(r), \qquad
+  N_{p::ps} \coloneqq \mathrm{minReluList}_Q\bigl(\mathrm{sumRelu}_Q(p),\, [\mathrm{sumRelu}_Q(q)]_{q \in ps}\bigr),
+\]
+where $\mathrm{minReluList}_Q$ folds $\min_{\relu}(x, y) = \relu(x - \relu(x - y))$.
+
+\begin{theorem}[Exact $\relu$-FNN polyhedral union recognizer and margin; Lean~4.36.0]\label{thm:relu}
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Nonnegative $\relu$-minimum identity; \code{rrelu_min_exact}, \code{rmin_eq_zero_iff}.)} For all $x, y \in \QQ$ satisfying the explicit nonnegativity hypotheses $x \ge 0$ and $y \ge 0$, $\min_{\relu}(x, y) = \min(x, y) \ge 0$, and $\min_{\relu}(x, y) \approx 0 \iff x \approx 0 \lor y \approx 0$.
+  \item \emph{(Exact union zero-set; \code{polyUnionReluQ_exact_and_margin}.)} For every nonempty family of rational polyhedra $p :: ps$, $N_{p::ps} \ge 0$, and
+  \[
+    N_{p::ps} \approx 0 \;\Longleftrightarrow\; \exists q \in (p :: ps),\; \forall r \in q,\; r \le_q 0.
+  \]
+  \item \emph{(Quantitative violation margin.)} For any $\delta \in \QQ$, if every polyhedron $q \in (p :: ps)$ has at least one row residual $r \in q$ with $r \ge_q \delta$, then $N_{p::ps} \ge_q \delta$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) When $0 \le x \le y$, $x - y \le 0$ so $\relu(x - y) = 0$ and $\relu(x - 0) = x$; when $0 \le y < x$, $x - y > 0$ so $\relu(x - (x - y)) = \relu(y) = y$.
+(ii) By induction on $xs$, $\mathrm{sumRelu}_Q(xs) \ge 0$ vanishes iff every $\relu(r) \approx 0$, i.e., $r \le_q 0$ (\code{sumReluQ_exact_and_margin}). Since every $\mathrm{sumRelu}_Q(q) \ge 0$, induction on $ps$ using (i) preserves nonnegativity and yields $N_{p::ps} \approx 0 \iff \exists q \in (p :: ps),\; \mathrm{sumRelu}_Q(q) \approx 0$.
+(iii) If $r \in q$ satisfies $r \ge_q \delta$, then $\mathrm{sumRelu}_Q(q) \ge_q \relu(r) \ge_q r \ge_q \delta$; since $\min_{\relu}$ equals one of its two nonnegative arguments, folding over $p :: ps$ preserves the lower bound $\delta$.
+\end{proof}
+
+\section{Arbitrary-Height-$h$ Binary Run-Tree MPNN Soundness, Completeness, and Rejection Margin}\label{sec:mpnn}
+
+Let $\mathcal{S} = (\mathrm{Conf}, \mathrm{Step}, \mathrm{Acc}, e_{\mathrm{eq}}, e_{\mathrm{step}}, e_{\mathrm{acc}})$ be a rational-error transition system (\code{TransitionSystem} in Lean~4.36.0): $\mathrm{Step} \subseteq \mathrm{Conf}^2$ and $\mathrm{Acc} \subseteq \mathrm{Conf}$, paired with nonnegative rational error functions $e_{\mathrm{eq}}, e_{\mathrm{step}}, e_{\mathrm{acc}} \ge 0$ that vanish iff $a = b$, $\mathrm{Step}(a, b)$, or $\mathrm{Acc}(a)$, respectively. In S\"alzer's reduction, $\mathrm{Conf} = \QQ^3$, $e_{\mathrm{eq}}$ is $\ell_1$-error, $e_{\mathrm{step}} = N_\Delta$, and $e_{\mathrm{acc}} = N_F$.
+
+Define exact $2^h$-step reachability recursively by $\mathrm{Reach}_0(x, y) \iff \mathrm{Step}(x, y)$ and $\mathrm{Reach}_{h+1}(x, z) \iff \exists y,\; \mathrm{Reach}_h(x, y) \land \mathrm{Reach}_h(y, z)$. A \emph{height-$h$ binary run tree} $T \in \mathrm{RunTree}(\mathrm{Conf}, h)$ is either a leaf $(c_L, c_R)$ ($h = 0$) or an internal node $(c_L, c_M, c_R, L, R)$ with height-$h$ children $L, R$. Its underlying undirected graph has $2^{h+1} - 1$ nodes, $2^h$ leaves, and maximum degree $\le 3$ (root degree $2$, internal degree $3$, leaf degree $1$).
+
+The $(h + 2)$-layer local-sum $\relu$-MPNN operates on $T$ as follows:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Layer $1$ (Local nonnegative errors):} Each leaf computes $e_{\mathrm{loc}}(c_L, c_R) \coloneqq e_{\mathrm{step}}(c_L, c_R)$; each internal node computes endpoint-matching error $e_{\mathrm{loc}}(c_L, c_M, c_R, L, R) \coloneqq e_{\mathrm{eq}}(c_L, L.\mathrm{left}) + e_{\mathrm{eq}}(c_M, L.\mathrm{right}) + e_{\mathrm{eq}}(c_M, R.\mathrm{left}) + e_{\mathrm{eq}}(c_R, R.\mathrm{right})$. The root additionally evaluates boundary error $e_{\mathrm{bd}}(c_{\mathrm{start}}, T) \coloneqq e_{\mathrm{eq}}(T.\mathrm{left}, c_{\mathrm{start}}) + e_{\mathrm{acc}}(T.\mathrm{right})$.
+  \item \textbf{Layers $2, \dots, h + 1$ ($h$-hop local-sum aggregation):} Bottom-up local-sum aggregation accumulates $\mathrm{agg}(T) = e_{\mathrm{loc}}(T) + \mathrm{agg}(L) + \mathrm{agg}(R)$ at the root in $h$ message-passing layers.
+  \item \textbf{Layer $h + 2$ (Final acceptance):} The root outputs $M(c_{\mathrm{start}}, T) \coloneqq \relu\!\bigl(1 - (e_{\mathrm{bd}}(c_{\mathrm{start}}, T) + \mathrm{agg}(T))\bigr)$.
+\end{itemize}
+
+\begin{theorem}[Arbitrary-height-$h$ binary run-tree MPNN soundness, completeness, and corruption margin; Lean~4.36.0]\label{thm:mpnn}
+For every rational-error transition system $\mathcal{S}$, every initial configuration $c_{\mathrm{start}} \in \mathrm{Conf}$, and every height $h \in \NN$:
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Exact tree sizes; \code{tree_sizes_exact}.)} Every $T \in \mathrm{RunTree}(\mathrm{Conf}, h)$ has $\mathrm{nodeCount}(T) = 2^{h+1} - 1$ and $\mathrm{leafCount}(T) = 2^h$.
+  \item \emph{(End-to-end soundness and completeness; \code{mpnn_binary_tree_soundness_completeness}.)}
+  \[
+    \bigl(\exists T \in \mathrm{RunTree}(\mathrm{Conf}, h),\; M(c_{\mathrm{start}}, T) \approx 1\bigr)
+    \;\Longleftrightarrow\;
+    \bigl(\exists c_{\mathrm{end}},\; \mathrm{Reach}_h(c_{\mathrm{start}}, c_{\mathrm{end}}) \land \mathrm{Acc}(c_{\mathrm{end}})\bigr).
+  \]
+  \item \emph{(Quantitative corrupted-node rejection margin; \code{mpnn_corrupted_node_rejection_margin}.)} If \emph{any} node $u$ anywhere in $T$ (leaf, internal, or root) has $e_{\mathrm{loc}}(u) \ge_q \varepsilon$, then $\mathrm{agg}(T) \ge_q \varepsilon$, so:
+  \[
+    \varepsilon \le_q 1 \;\Longrightarrow\; M(c_{\mathrm{start}}, T) \le_q 1 - \varepsilon, \qquad
+    \varepsilon \ge_q 1 \;\Longrightarrow\; M(c_{\mathrm{start}}, T) \approx 0.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Induction on $h$: $1 + (2^{h+1}-1) + (2^{h+1}-1) = 2^{h+2} - 1$ and $2^h + 2^h = 2^{h+1}$.
+(ii) By \code{rrelu_one_sub_eq_one_iff}, since $e_{\mathrm{bd}}, \mathrm{agg}(T) \ge 0$, $M(c_{\mathrm{start}}, T) \approx 1 \iff e_{\mathrm{bd}}(c_{\mathrm{start}}, T) \approx 0 \land \mathrm{agg}(T) \approx 0$. Vanishing of $e_{\mathrm{bd}}$ gives $T.\mathrm{left} = c_{\mathrm{start}}$ and $\mathrm{Acc}(T.\mathrm{right})$. By structural induction on $h$ (\code{aggErr_zero_implies_reach}), $\mathrm{agg}(T) \approx 0$ forces all four endpoint-matching errors at each internal node to vanish ($c_L = L.\mathrm{left}$, $c_M = L.\mathrm{right} = R.\mathrm{left}$, $c_R = R.\mathrm{right}$) and both subtrees to satisfy $\mathrm{agg}(L) \approx \mathrm{agg}(R) \approx 0$, inductively certifying $\mathrm{Reach}_h(T.\mathrm{left}, T.\mathrm{right})$. Conversely, \code{reach_implies_zero_tree} builds $T$ top-down from any $\mathrm{Reach}_h$ witness with $\mathrm{agg}(T) \approx 0$ and $e_{\mathrm{bd}} \approx 0$, yielding $M(c_{\mathrm{start}}, T) \approx 1$.
+(iii) Since all local and child errors are nonnegative, structural induction on $T$ (\code{corrupted_node_propagates_to_root}) yields $\varepsilon \le_q \mathrm{agg}(T) \le_q e_{\mathrm{bd}} + \mathrm{agg}(T)$, and \code{rrelu_one_sub_corrupted_bound} gives $M(c_{\mathrm{start}}, T) \le_q 1 - \varepsilon$ when $\varepsilon \le_q 1$ and $M(c_{\mathrm{start}}, T) \approx 0$ when $\varepsilon \ge_q 1$.
+\end{proof}
+
+\section{Sharp Degree-$2$ vs.\ Degree-$3$ $L$-Hop Capacity Threshold}\label{sec:deg}
+
+Why does S\"alzer's construction achieve \textsc{NEXPTIME}-hardness at degree bound $d = 3$ rather than $d = 2$? An $L$-layer local-sum MPNN rooted at vertex $v$ can aggregate information only from vertices inside the closed $L$-hop neighborhood $B_L(v)$.
+
+\begin{theorem}[Sharp degree-$2$ vs.\ degree-$3$ $L$-hop capacity threshold; Lean~4.36.0]\label{thm:deg}
+In any graph of maximum degree $\le 2$, every connected component is a path or cycle, so $|B_L(v)| \le 2L + 1$ for every root $v$ and hop radius $L \in \NN$. In contrast, a height-$L$ binary run tree of maximum degree $\le 3$ has $|B_L(\mathrm{root})| = 2^{L+1} - 1$ nodes, and for every $L \ge 2$ (\code{degree3_strictly_dominates_degree2}),
+\[
+  2L + 1 \;<\; 2^{L+1} - 1.
+\]
+\end{theorem}
+
+\begin{proof}
+At $L = 2$, $2(2) + 1 = 5 < 7 = 2^3 - 1$. Inductively, if $2m + 1 < 2^{m+1} - 1$ ($m \ge 2$), then $2(m+1) + 1 = (2m + 1) + 2 < (2^{m+1} - 1) + 2^{m+1} = 2^{m+2} - 1$ since $2^{m+1} \ge 8 > 2$.
+\end{proof}
+
+\section{Exact-$\QQ$ NTM-to-MPNN Verification and Explicit Verification Boundary}\label{sec:certs}
+
+To instantiate Theorems~\ref{thm:tape}--\ref{thm:deg} end-to-end without floating-point arithmetic, \code{src/verify_mpnn_runtree_v2.py} (\texttt{AST 0/0/0}, \texttt{4/4 pytest -W error}) compiles a concrete $3$-symbol NTM ($\Gamma = \{1,2,3\}$, blank $s = 3$, base $b = 5$, $I_5 = [\frac{1}{4}, \frac{3}{4}]$) with right moves, a left move across all three left-tape head symbols, and accepting-state identity padding into $6$ exact rational polyhedra $\Delta \subset \QQ^6$ and $1$ accepting polyhedron $F \subset \QQ^3$, and executes all $h + 2$ exact-$\QQ$ MPNN layers on degree-$\le 3$ binary run trees for $h \in \{1,2,3,4\}$ (up to $16$-step runs on $31$-node trees). Table~\ref{tab:certs} summarizes every certified invariant.
+
+\begin{table}[t]
+\centering
+\caption{Exact-$\QQ$ certifications in \code{src/verify_mpnn_runtree_v2.py} (\texttt{AST 0/0/0}, \texttt{4/4 pytest -W error}).}\label{tab:certs}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}p{4.0cm}>{\raggedright\arraybackslash}p{4.8cm}@{}}
+\toprule
+Certified pillar & Parameters / instance & Verified exact-$\QQ$ invariants & Outcome \\
+\midrule
+Base-$b$ trichotomy (Thms.~\ref{thm:tape}--\ref{thm:base}) & $k \in \{2,3,4,6\}$; $b \in \{k, k+1, k+2\}$ & Collision at $b=k$; gap $\frac{1}{k}$ at $b=k+1$; margin $\frac{1}{k+1}$ \& gap $\frac{2}{k+1}$ at $b=k+2$ & Exact match: $k=3$ gives gap $\frac{1}{3}$ ($b=4$), $\frac{1}{2}$ ($b=5$), margin $\frac{1}{4}$ \\
+Polyhedral $\relu$-FNN (Thm.~\ref{thm:relu}) & $6$ polyhedra $\Delta \subset \QQ^6$, $1$ in $F \subset \QQ^3$ & $N_\Delta(x) = 0 \iff x \in \Delta$ on $8$ trace steps + $+\frac{1}{5}$ outside query & $8/8$ valid steps $= 0$; perturbed step-0 error $= \frac{1}{5}$ \\
+Accepting MPNN runs (Thm.~\ref{thm:mpnn}) & $h \in \{1,2,3,4\}$ ($2^h \in \{2,4,8,16\}$ steps) & Full $(h+2)$-layer local-sum $\relu$-MPNN on $3, 7, 15, 31$ nodes ($\deg \le 3$) & Exact root output $M_w = 1$ for all $h = 1,2,3,4$ \\
+Corrupted-node rejections (Thm.~\ref{thm:mpnn}(iii)) & Leaf $+\frac{1}{5}$ ($h=3$); internal $+\frac{3}{10}$ ($h=4$); state $+1$ ($h=4$) & Exact root error propagation and quantitative bound $M_w \le \max(0, 1 - \varepsilon)$ & Exact outputs $\frac{3}{5}$ (err $\frac{2}{5}$), $\frac{2}{5}$ (err $\frac{3}{5}$), and $0$ (saturated) \\
+Deg-$2$ vs.\ Deg-$3$ capacity (Thm.~\ref{thm:deg}) & $L = 1, \dots, 10$ message-passing hops & Closed ball $2L + 1$ vs.\ binary tree $2^{L+1} - 1$ & Strict dominance for all $L \ge 2$ ($5 < 7$ up to $21 < 2047$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Explicit Verification Boundary.}
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Formalized in standalone zero-import Lean~4.36.0} (\code{lean/MpnnRunTreeRational.lean}, $44/44$ public theorems audited in \code{data/lean_axioms_audit.txt}, $0$~\texttt{sorry}, $0$~warnings under \texttt{-DwarningAsError=true}, $0$~custom axioms): exact rational arithmetic \texttt{RatQ} and $\relu$/$\min_{\relu}$ laws; parametric base-$b$ tape encoding, exact separation gap $\frac{b-k}{b-1}$, and base-optimality trichotomy (Theorems~\ref{thm:tape}--\ref{thm:base}); exact $\relu$-FNN polyhedral union zero-set and quantitative violation margin (Theorem~\ref{thm:relu}); arbitrary-height-$h$ binary run-tree node/leaf counts, end-to-end $(h+2)$-layer MPNN soundness/completeness, and quantitative corrupted-node rejection margin (Theorem~\ref{thm:mpnn}); and the sharp degree-$2$ vs.\ degree-$3$ $L$-hop capacity inequality $2L + 1 < 2^{L+1} - 1$ (Theorem~\ref{thm:deg}).
+  \item \textbf{Certified by exact-$\QQ$ Python} (\code{src/verify_mpnn_runtree_v2.py}, \texttt{AST 0/0/0}, \texttt{4/4 pytest -W error}): concrete $3$-symbol NTM compilation to $\Delta \subset \QQ^6$ and $F \subset \QQ^3$, direct vs.\ $\relu$-FNN membership agreement, full $(h+2)$-layer MPNN execution up to $h = 4$ ($31$-node degree-$\le 3$ trees, $16$-step runs), and three exact corrupted-node rejection witnesses (Table~\ref{tab:certs}).
+  \item \textbf{Outside formal mechanization:} Complexity-class many-one reductions ($\textsc{NEXPTIME}$-hardness), uniform polynomial-time weight-matrix synthesis for arbitrary NTMs, and graph-theoretic classification of degree-$\le 2$ connected components into paths/cycles remain analytical (per~\cite{Salzer2026} and Section~\ref{sec:deg}).
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
