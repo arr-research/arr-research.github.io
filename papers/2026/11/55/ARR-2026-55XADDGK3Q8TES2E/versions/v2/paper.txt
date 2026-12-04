@@ -1,0 +1,406 @@
+AIRR.SCIENCE·ARR-2026-55XADDGK3Q8TES2E v2 [cs.CC] 2026-12-04
+Relativizable Complexity-Class Mechanization, Sharp
+Multi-Length
+Loose-Tower Round Bounds, and Guardedness
+Barriers for
+Input-Oblivious Unambiguous Hierarchies
+Lluis Eriksson
+Independent Researcher, ¨Ostersund, Sweden·editor@airr.science
+Version 2 (Major Extended Edition; supersedes v1)·December 4, 2026
+Abstract
+Version 1 of this record accompanied Hirsch’s study of input-oblivious unambiguous complexity
+hierarchies [4] with isolated scalar/combinatorial lemmas, a hardcoded 4-element enum for the
+dot-operator hierarchy, an 8-node reachability graph, and single-length ( h = 0) loose-tower
+simulations containing a Figure 2(a) round-count discrepancy. Version 2 replaces all toy
+abstractions with a self-contained, relativizable complexity-theoretic framework formalized
+directly over languages L⊆ {0, 1}∗ and promise problems Π = (Π yes, Πno) in standalone zero-
+import Lean 4.36.0 ( lean/ObliviousUnambiguousHierarchy.lean, 19/19 audited theorems,
+0 sorry, 0 warnings) and an AST-clean ( 0/0/0) exact discrete verifier ( 4/4 pytest -W
+error), establishing four main results:
+1. Relativizable language-level collapses and sharp p(n) = 0vs. p(n) ≥ 1boundary
+(Theorem 2.1).Parameterized by an arbitrary deterministic polynomial-time verifier
+algebra VerifierBase (instantiated by PA for every oracle A with polynomial-time com-
+putable length bounds), we mechanize real language-level classes OUP, co-OUP, SOUP,
+and positive-length dot operators ∃ou
+≥1·, ∀ou
+≥1·, proving end-to-end: (a) ∃ou
+≥1 ·OUP⊆OUP
+and ∃ou
+≥1 ·co-OUP⊆OUP (strictly OUP whenever p(n) ≥ 1, pinpointing p(n) = 0 as
+the exact reason unrestricted ∃ou ·co-OUP equals OUP∪co-OUP ); (b) full structural-
+induction collapse of arbitrary-depth alternating chains DotChainPos indexed by List
+Bool to OUP∪co-OUP (and specifically OUP or co-OUP according to the outermost
+quantifier); and (c) bidirectional equality SOUP = OUP∩co-OUP via a single 0 n-probe
+verifier.
+2. Sharp multi-length loose promise-tower round complexityd(h+1)(Theorem 3.1).
+Replacing v1’s h = 0 restriction, we prove via finite slot-set cardinality induction in
+Lean 4.36.0 that any depth- d loose promise-oracle tower querying lengths m∈ {0, . . . , h}
+terminates within R≤d (h + 1) rounds, and construct an explicit layered multi-level
+chained tower ( A0 ∈prOUP , Ai ∈prOUP Ai−1 , MAd−1 ) on which Hirsch’s bottom-up
+trace-ordered 1-witness-per-round disagreement-descent generator requiresexactsharpness
+R = d(h + 1) rounds for every d≥ 1, h≥ 0, verified by an actual multi-level verifier
+simulation across all 16 pairs (d, h)∈ {1..4} × {0..3}.
+3. Exact1-vs-2loose-query guardedness boundary (Theorem 4.1).We mechanize
+semantic single-loose-query guardedness over arbitrary promise problems and consistent
+oracles, and construct an explicit 2-adaptive-query machine whose first query lies outside
+the promise and strictly changes the second query while remaining 100% out-of-promise-
+invariant across every consistent oracle extension.
+4. Relativized oracle-separation barriers via constructive2 n spike-adversary
+bounds (Theorem 4.2).We mechanize the constructive 2 n-query pigeonhole lower
+bound (finite_query_spike_adversary) and apply stage-separated diagonalization to
+prove there exist oracles A, Bwith SOUPA ⊊OUP A ⊊OUP A ∪co-OUP A and OUPB ∪
+co-OUPB ⊊ POUPB[1] ⊆OUP OUPB[1], showing that neither the dot-operator collapse to
+OUP∪co-OUP nor single-query transcendence can be tightened by relativizing techniques.
+1
+
+1 Introduction, Self-Contained Definitions, and Upgrades from
+Version 1
+Input-oblivious complexity classes restrict nondeterministic witnesses to depend only on the
+input length n = |x| rather than on the individual input x∈ {0, 1}n [2, 6]. Combining input
+obliviousness with unambiguity (at most one accepting witness per input) yields OUP, whose
+oracle and dot-operator hierarchies ( OUH, OUH•, SOUP) were recently analyzed by Hirsch [ 4]
+(extending loose unambiguous hierarchies [5, 3, 7, 1]).
+Self-contained definitions.Fix the binary alphabet {0, 1} and write 0n, 1n ∈ {0, 1}n for the
+all-zero and all-one strings of length n. Alanguageis a predicate L⊆ {0, 1}∗; apromise problem
+is a pair Π = (Πyes, Πno) of disjoint subsets of {0, 1}∗, with promise domain Dom(Π) = Πyes ∪Πno.
+A total Boolean oracle O : {0, 1}∗ → {0, 1} isconsistentwith Π if O(z) = 1 for all z∈ Πyes and
+O(z) = 0 for allz∈Π no.
+Definition 1.1(Relativizable verifier base and input-oblivious unambiguous classes).Let
+B = ( IsPoly,IsVerif ) be averifier base( VerifierBase in Lean 4.36.0): a family of length
+functions p : N→N (closed under addition, n7→q (n + p(n)), and n7→p (n) + 1) and binary
+deterministic verifiers V : {0, 1}∗ × {0, 1}∗ → {0, 1} (closed under the polynomial-time witness-
+pairing, (0n, 0p)/(0n, 1p) probe, and 0 n symmetric-probe combinators). Taking IsPoly to be the
+class of polynomial-time computable polynomially bounded functions p : N→N and IsVerif(p) to
+be the deterministic polynomial-time oracle Turing machines with oracleAdeciding (x, u) with
+|u| = p(|x|) instantiates VerifierBase for every oracle A (including P at A = ∅): polynomial-
+time computability of p ensures splitting u at offset p(n) and constructing 0 n, 0p(n), 1p(n) run in
+deterministic polynomial time, and each combinator invokes the underlying oracle verifier at most
+three times. Relative toB:
+1.L∈OUP (B) iff there exist p∈IsPoly , V∈IsVerif (p), and an oblivious witness function
+w : N→ {0, 1}∗ with |w(n)| = p(n) such that for every x∈ {0, 1}∗: (i) x∈L =⇒
+V(x, w(|x|)) = 1, and (ii) for everyu∈ {0,1}p(|x|),V(x, u) = 1 =⇒x∈L∧u=w(|x|).
+2.L∈co-OUP(B) iff L∈OUP(B).
+3.L∈SOUP (B) (Symmetric / Single-witness OUP) iff there exist p∈IsPoly , verifiers Vacc, Vrej ∈
+IsVerif(p), and a single oblivious witness w : N→ {0, 1}∗ (|w(n)| = p(n)) such that for every
+x∈ {0, 1}∗: if x∈L then Vacc(x, w(|x|)) = 1 and Vrej(x, w(|x|)) = 0; if x /∈L then
+Vrej(x, w(|x|)) = 1 and Vacc(x, w(|x|)) = 0; and for all u∈ {0, 1}p(|x|), Vacc(x, u) = 1 =⇒x∈
+L∧u=w(|x|) whileV rej(x, u) = 1 =⇒x /∈L∧u=w(|x|).
+4. For any language class C, L∈ ∃ou
+≥1 ·C (ExistsOUPos) iff there exist p∈IsPoly with p(n) ≥ 1 for
+all n, M∈ C, and w : N→ {0, 1}∗ with |w(n)| = p(n) such that x∈L =⇒xw (|x|) ∈M , and
+for all u∈ {0, 1}p(|x|), xu∈M =⇒x∈L∧u = w(|x|). Dually, L∈ ∀ou
+≥1 · C(ForallOUPos)
+iff L∈ ∃ou
+≥1 ·co-C . For any finite quantifier word qs∈ {∃ou
+≥1,∀ou
+≥1}∗ (encoded as List Bool),
+DotChainPosBqsCapplies the operators in order.
+Upgrades over Version 1.Version 1 omitted formal definitions of all complexity classes,
+encoded the dot-operator hierarchy as a 4-element enum and Hirsch’s inclusions as an 8-node
+graph, proved trivial Nat.le shells for tower bounds, restricted loose-tower simulations to h = 0,
+and exhibited an inconsistency in Figure 2(a). Version 2 replaces all of those with the real
+language-level mechanization above, proves exact d(h + 1) multi-length sharpness under Hirsch’s
+bottom-up trace-descent generator, establishes the 1-vs-2 loose-query guardedness boundary, and
+proves relativized oracle separations showing the collapse OUP∪co-OUP is tight.
+2
+
+2 Relativizable Language-Level Collapses and thep(n) = 0Bound-
+ary
+Theorem 2.1(Relativizable dot-operator hierarchy collapse and SOUP characterization; Lean 4.36.0).
+For every verifier baseB(in particular, relative to every oracleA):
+(i)(Idempotency;existsOUPos_oup_sub_oup.)∃ ou
+≥1 ·OUP(B)⊆OUP(B).
+(ii) (Sharp positive-length collapse; existsOUPos_coOUP_sub_oup.) ∃ou
+≥1 ·co-OUP (B) ⊆OUP (B).
+In particular, whenever p(n) ≥ 1for all n, the image collapses strictly into OUP(B)rather
+than OUP(B)∪co-OUP(B). (In standard polynomial-time complexityP A where every nonzero
+polynomial p is eventually ≥ 1and finite exceptions can be hardcoded, allowing p≡ 0adds
+the identity operator and explains why unrestricted∃ ou
+≥0 ·co-OUPequalsOUP∪co-OUP.)
+(iii) (Dual collapses; forallOUPos_oup_and_coOUP_sub_coOUP.) ∀ou
+≥1 ·OUP (B) ⊆co-OUP (B)and
+∀ou
+≥1 ·co-OUP(B)⊆co-OUP(B).
+(iv) (Arbitrary-depth alternating collapse; dot_hierarchy_arbitrary_depth_collapse.)For every
+starting class C ⊆OUP(B) ∪co-OUP (B)and every finite alternating quantifier word qs∈
+{∃ou
+≥1,∀ou
+≥1}∗,
+DotChainPos(B, qs,C)⊆OUP(B)∪co-OUP(B);
+moreover, if qs begins with ∃ou
+≥1 the class collapses into OUP(B), and if qs begins with ∀ou
+≥1 it
+collapses intoco-OUP(B).
+(v) (Bidirectional SOUP equality; soup_iff_oup_inter_coOUP.) SOUP(B) = OUP(B)∩co-OUP(B).
+Proof. (i) Given (p, M, w) witnessing L∈ ∃ou
+≥1 ·OUP (B) and (q, V, v) witnessing M∈OUP (B),
+the paired verifier V ′(x, u1u2) = V (xu1, u2) with oblivious witness w(n)v(n + p(n)) of length
+p(n) +q(n+p(n)) is uniquely accepting iffx∈Landu 1 =w(n),u 2 =v(n+p(n)).
+(ii) Given ( p, M, w) with p(n) ≥ 1 and ( q, R, v) witnessing M∈OUP (B), define for each
+length n the oblivious probe bit bn ∈ {0, 1} by bn = 1 ⇐⇒ 0n0p(n) ∈M , and the combined
+oblivious witness wfull(n) = bn w(n) v(n + p(n)) of length 1 + p(n) + q(n + p(n)). Define the
+combined verifierV ′(x, bu1u2) (wheren=|x|,|u 1|=p(n),|u 2|=q(n+p(n))):
+V ′(x, bu1u2) =
+(
+R(0n0p(n), u2)∧ ¬R(xu1, u2) ifb= 0,
+¬R(0n0p(n), u2)∧R(0 n1p(n), u2)∧ ¬R(xu1, u2) ifb= 1.
+Because p(n) ≥ 1, we have 0 p(n) ̸= 1p(n) (zeros_ne_ones), so by uniqueness of w(n) on 0 n, at
+least one of 0n0p(n), 0n1p(n) lies in M and hence uniquely pins u2 = v(n + p(n)) and b = bn. Once
+u2 = v(n + p(n)) is pinned, ¬R(xu1, v(n + p(n))) ⇐⇒xu 1 ∈M⇐⇒x∈L∧u 1 = w(n). Thus
+V ′ witnesses L∈OUP (B). (Remark: if p(n) = 0 were permitted, 0 p(n) = 1p(n) = ε, breaking the
+probe; indeedp≡0 realizes∃ ou
+0 ·co-OUP = co-OUP.)
+(iii)–(iv) Part (iii) follows immediately by applying parts (i)–(ii) to L (using M = M), and
+part (iv) follows by structural induction onqs.
+(v) The direction SOUP(B) ⊆OUP (B) ∩co-OUP (B) projects ( Vacc, Vrej) directly onto Vacc
+and Vrej. Conversely, given ( p, V+, w+) for L∈OUP (B) and ( q, V−, w−) for L∈OUP (B), let
+b0(n) = 1 ⇐⇒ 0n ∈L and define the single oblivious witness wS(n) = 1 w+(n) 0q(n) if b0(n) = 1,
+else 0 0p(n) w−(n). On ( x, bu1u2), if b = 1, Vacc checks V +(0n, u1) ∧ (u2 = 0q(n)) ∧V +(x, u1)
+and Vrej checks V +(0n, u1) ∧ (u2 = 0q(n)) ∧ ¬V+(x, u1); if b = 0, Vacc checks V −(0n, u2) ∧ (u1 =
+0p(n)) ∧ ¬V−(x, u2) and Vrej checks V −(0n, u2) ∧ (u1 = 0p(n)) ∧V −(x, u2). Because 0 n belongs to
+exactly one of L, L, the probe on 0 n uniquely pins (b, u1, u2) = wS(n) onevery x∈ {0, 1}n and
+decidesL(x) identically, without ever needing bothw +(n) andw −(n) simultaneously.
+3
+
+3 Sharp Multi-Length Loose Promise-Tower Round Complexity
+In Hirsch [ 4, Theorem 5.1], a depth- d loose promise-oracle tower MAd (with A1 ∈prOUP ,
+Ai+1 ∈prOUP Ai, and query lengths bounded by m∈ {0, . . . , h}at every level) is simulated
+by an FPNP generator that maintains a monotone set S of discovered true oblivious witnesses
+across the N = d(h + 1) target slots (i, m) ∈ {0, . . . , d−1} × {0, . . . , h}. Whenever the simulated
+machine disagrees with the true tower on some input x, bottom-up disagreement descent uncovers
+at least one missing true oblivious witness in some slot ( i, m) /∈S. Version 1 only simulated the
+degenerate h = 0 case and contained a Figure 2(a) contradiction ( |S| = 4 at depth d = 3, h= 0).
+We now establish both the general multi-length upper bound and an exact sharpness lower bound
+for everyd≥1, h≥0.
+Theorem 3.1(Sharp d(h + 1) multi-length loose-tower round bound; Lean 4.36.0).Fix any
+tower depthd≥1and maximum query lengthh≥0, and setN :=d(h+ 1).
+(i) (General multi-length upper bound; multi_length_loose_tower_upper_bound.)Let S : N→
+(FinN→ {0, 1})track discovered target( i, m)witness slots along any R-round generator
+run satisfying monotonicity ( St(k) = 1 = ⇒S t+1(k) = 1) and strict progress ( ∀t <
+R,∃k, S t(k) = 0∧S t+1(k) = 1). ThenR≤d(h+ 1).
+(ii) (Exact sharpness for Hirsch’s bottom-up trace-descent generator; abstract progression in
+multi_length_loose_tower_exact_tightness.)Conversely, for every d≥ 1and h≥ 0,
+there exists an explicit strictly layered depth- d, max-query-length- h loose promise tower
+(A0 ∈prOUP , Ai ∈prOUP Ai−1 for1 ≤i < d, top machine MAd−1) using1-bit oblivious
+witnesses on which Hirsch’s bottom-up trace-ordered1-witness-per-round disagreement-descent
+generator uncovers strictly one slot per round in lexicographic order(0 , 0), (0, 1), . . . ,(d− 1, h)
+and achieves full convergence at round R if and only if R≥d (h + 1). Hence within this
+generator model the boundR≤d(h+ 1)is strictly sharp.
+Proof. (i) Define the slot cardinality function slotCount(N, s) = |{k∈FinN : s(k) = 1 }|.
+By induction on N, slotCount(N, s) ≤N (slotCount_le_N) and if s1 ≤s 2 pointwise with
+strict increase at some k, then slotCount(N, s1) <slotCount (N, s2) (slotCount_strict_mono).
+Induction ont≤Ryieldst≤slotCount(N, S t), whenceR≤slotCount(N, S R)≤N=d(h+ 1).
+(ii) Index the N = d(h + 1) target slots ( i, m) ∈ {0, . . . , d−1} × {0, . . . , h}with canonical
+length-m probe string qi,m = 0m and unique 1-bit oblivious witness wi,m = 1. Define the strictly
+layered towerA 0, . . . , Ad−1 and top machineM Ad−1 as follows:
+Level0(no oracle):V 0(q, u) accepts iffq= 0 m (m≤h) andu= 1.
+ Level i≥ 1(queries only level i− 1):On length-0 input qi,0 = ε, V Ai−1
+i (ε, u) queries
+qi−1,0, qi−1,1, . . . , qi−1,h sequentially to Ai−1 (halting on the first 0 answer) and accepts iff all
+h + 1 queries return 1 and u = 1. On input qi,m = 0m (1 ≤m≤h ), V Ai−1
+i (0m, u) makes the
+single queryq i−1,0 toA i−1 and accepts iffA i−1(qi−1,0) = 1 andu= 1.
+ Top machine MAd−1 (queries only level d−1): MAd−1 sequentially queries qd−1,0, qd−1,1, . . . , qd−1,h
+toA d−1 (halting on the first 0 answer) and accepts iff allh+ 1 return 1.
+Every level i only queries level i− 1 (level 0 makes no oracle queries), and MAd−1 only queries
+level d− 1. Under Hirsch’s bottom-up trace-ordered 1-witness-per-round disagreement-descent
+generator (starting from S0 = ∅ and, at each disagreement between MAS
+d−1 and the true tower,
+tracing the first disagreeing query in execution order down to the minimal level i and earliest
+traced length m missing from S): until all h + 1 slots (0 , 0), . . . ,(0, h) are unlocked in order,
+q1,0 halts at the earliest missing level-0 slot; by induction on i, level i’s first probe qi,0 unlocks
+(i, 0) only after all of levels 0 , . . . , i−1 are complete, after which qi,1, . . . , qi,h unlock sequentially.
+Thus round t < Nunlocks strictly the t-th lexicographic slot (abstract progression mechanized in
+tightTowerState), forcing exactly d(h + 1) rounds (and simulated directly with the real layered
+verifiers insrc/verify_ouh_v2.py).
+4
+
+4 The Exact1-vs-2Loose-Query Guardedness Boundary and
+Relativized Oracle Separations
+Hirsch [4, Lemma 6.4 and Theorem 6.5] showed that a single loose promise query to prOUP
+reduces to a language query ( OUPprOUP[1] = OUPOUP[1]) because any single query whose answer
+affects the outcome must beguarded(guaranteed to lie inside the promise domain). We mechanize
+this semantic theorem over arbitrary promise problems and pinpoint the exact 1-vs-2 boundary
+where guardedness breaks.
+Theorem 4.1(Single-loose-query guardedness vs. 2-adaptive-query unguardedness; Lean 4.36.0).(i)
+(Single-query guardedness; single_loose_query_guarded.)LetΠ = (Π yes, Πno)be any promise
+problem, and let MO(x) = post(x, O(q(x)))be a1-query oracle machine that is out-of-
+promise-invariant (MO1(x) = MO2(x)for all oracles O1, O2 consistent withΠ). If the query
+matters onx(post(x,0)̸= post(x,1)), thenq(x)∈Π yes ∪Π no.
+(ii) (Exact 1-vs-2 boundary; two_adaptive_queries_break_guardedness.)There exist a concrete
+promise problemΠ = ( {1},{0}), an out-of-promise query q1 = 00 /∈Dom(Π), and a2-
+adaptive-query machine
+MO
+2 :=
+(
+O(1)ifO(00) = 1,
+¬O(0)ifO(00) = 0,
+such that q1 lies strictly outside Dom(Π)and switches the second query between distinct
+strings0̸= 1, yetM O
+2 = 1identically acrosseveryoracleOconsistent withΠ.
+Proof. (i) If q(x) /∈Πyes ∪ Πno, define two consistent oracles O0, O1 agreeing with Π yes on
+{0, 1}∗ \ {q(x)} and setting O0(q(x)) = 0, O1(q(x)) = 1. Both are consistent with Π, so out-of-
+promise invariance yields post(x, 0) = MO0(x) = MO1(x) = post(x, 1), contradicting that q(x)
+matters.
+(ii) For every oracle O consistent with Π = ({1},{0}), O(1) = 1 and ¬O(0) = 1, so MO
+2 = 1
+regardless ofO(00)∈ {0,1}, even though 00/∈ {0,1}alters the second query.
+Finally, we show that Theorem 2.1’s relativizable collapse of the entire positive-length alter-
+nating dot-operator hierarchy to OUP∪co-OUP cannot be strengthened to OUP, SOUP, or P,
+nor can it absorb even a single OUP oracle query, by any relativizing proof technique.
+Theorem 4.2(Constructive 2 n adversary lower bound and relativized oracle separations).(i)
+(Constructive 2n spike-adversary lemma; Lean finite_query_spike_adversary.)For every
+n∈N and every finite query list Q⊆ {0, 1}∗ with |Q|< 2n, there exists s∈ {0, 1}n \Q such
+that the empty oracleO ∅ and the unique-spike oracleO {s} agree identically on everyz∈Q.
+(ii) (Strict relativized separation of SOUP, OUP, and OUP∪co-OUP .)There exists an oracle
+A⊆ {0,1}∗ such that
+PA ⊆SOUP A = OUPA ∩co-OUP A ⊊OUP A ⊊OUP A ∪co-OUP A.
+(iii) (Single oracle query strictly transcends the alternating dot hierarchy.)There exists an oracle
+B⊆ {0,1}∗ such that
+OUPB ∪co-OUP B ⊊P OUPB[1] ⊆OUP OUPB[1].
+Proof. (i) The explicit list allBitStrs n enumerates all 2n pairwise distinct length-n bitstrings
+(allBitStrs_length, allBitStrs_nodup); list pigeonhole via single-element erasure ( exists_not_
+mem_of_nodup_lt) yieldss∈ {0,1}n \Q.
+(ii) Define the unary-triggered oblivious spike language for an oracleA promising |A∩{0, 1}n| ≤
+1 at everyn:
+L(A) :={x∈ {0,1}∗ :∃s∈ {0,1}|x|, s∈A}.
+5
+
+Table 1: Exact discrete certifications from src/verify_ouh_v2.py (AST 0/0/0, 4/4 pytest -W
+error).
+Certified domain Parameters Verified invariants Outcome
+Multi-length loose towers
+(Thm. 3.1)
+d∈ {1..4}, h∈ {0..3}
+(16 towers)
+Strictly layered verifiers
+V
+Ai−1
+i & bottom-up trace
+descent
+Exact R = d(h + 1) ∈
+{1, 2, 3, 4, 6, 8, 9, 12, 16} on 16 /16
+towers
+∃ou
+≥1 ·co-OUP⊆OUP
+(Thm. 2.1(ii))
+n = 3 , p= 2 , q= 2
+(Regimesb n ∈ {0,1})
+Exhaustive 8 × 32 (x, b, w, v)
+truth-table scan
+Unique oblivious witness ( bn, wn, vN)
+on everyx∈L
+SOUP = OUP∩co-OUP
+(Thm. 2.1(v))
+n = 3 , p= 2 , q= 2
+(0n ∈Land 0 n /∈L)
+Exhaustive ( Vacc, Vrej) dis-
+jointness
+Single unique oblivious wS(n) deciding
+all 8 inputs
+1-vs-2 guardedness
+(Thm. 4.1)
+16 consistent oracles
+on 4 free strings
+1-query out-of-promise fails;
+MO
+2 ≡1
+M2 invariant across all 16 /16 exten-
+sions withq 2 ∈ {0,1}
+Spike adversary
+(Thm. 4.2(i))
+n∈ {2, 3, 4, 5} (|Q| =
+2n −1)
+Exact unqueried length- n
+spike witness
+Missing spike found for |Q| =
+3,7,15,31
+Whenever |A∩ {0, 1}n| ≤1 for all n, the verifier V A(x, w) = [ w∈A ] with oblivious witness
+wn = sn (the unique string in A∩ {0, 1}n, or 0n if empty) places L(A) ∈OUP A unconditionally.
+Enumerate all polynomial-time oracle verifier pairs ( Ve, pe)e≥1 (repeating each machine infinitely
+often with explicit runtime bound te(n) = (n + pe(n))e + e on inputs of length n paired with
+length-pe(n) witnesses). Construct A in stages at rapidly separated lengths n1 < n2 < . . .
+satisfying both ne+1 > te(ne) (so later stages never modify any query asked at stages ≤e ) and
+2ne > te(ne): at stage e, simulate V A<e
+e (0ne, u) for all candidate witnesses u∈ {0, 1}pe(ne) under
+the current oracle A<e (empty at length ne, so 0ne /∈L(A<e)). If V A<e
+e (0ne, u) = 0 for all u, leave
+A∩ {0, 1}ne = ∅, so 0ne ∈ L(A) is rejected by Ve. Otherwise, pick any u∗ with V A<e
+e (0ne, u∗) = 1,
+collect its query set Q of size |Q| ≤te(ne) < 2ne, apply part (i) to choose s∈ {0, 1}ne \Q , and
+set A∩ {0, 1}ne = {s}: now 0 ne ∈L (A) (so 0 ne /∈L(A)), yet V A
+e (0ne, u∗) = V A<e
+e (0ne, u∗) = 1,
+refuting Ve as an OUPA verifier for L(A). Because ne′ > te(ne) for all e′ > e, this refutation is
+preserved permanently in A. Thus L(A) ∈OUP A \co-OUP A, yielding SOUPA ⊊OUP A and
+(taking L(A)) OUPA ⊊OUP A ∪co-OUP A.
+(iii) Encode two independent disjoint-tag oblivious spike sets in B at separated even and odd
+lengths: Leven(B) = {0x : |0x|even,∃s∈ { 0, 1}|x|, 0s∈B} and Lodd(B) = {1x : |1x|odd,∃s∈
+{0,1}|x|,1s∈B}(each promised≤1 spike per length). Define the marked language
+L⊕(B) :=
+
+0x:|0x|even,0x∈L even(B)
+	
+∪
+
+1x:|1x|odd,1x /∈L odd(B)
+	
+.
+A single query to the OUPB language Leven(B) ∪L odd(B) decides L⊕(B) in POUPB[1] (returning
+the oracle answer directly on 0 x of even length, and its negation on 1 x of odd length). Choose
+rapidly separated alternating even and odd stage lengths n1 < n2 < . . .satisfying ne+1 > te(ne)
+and 2ne−1 > te(ne) (since the prefix-tagged spike space {0s : |s| = ne − 1} or {1s : |s| = ne − 1}
+has size 2ne−1). At odd-length stages, test V B<e
+e (10ne−1, u) and apply part (i) at length ne − 1
+to the set Q1 = {s∈ {0, 1}ne−1 : 1 s∈Q} (|Q1| ≤te(ne) < 2ne−1), killing every OUPB
+verifier for L⊕(B); at even-length stages, test V B<e
+e (00ne−1, u) and apply part (i) at length
+ne − 1 to Q0 = {s∈ {0, 1}ne−1 : 0s∈Q} , killing every co-OUPB verifier for L⊕(B). Hence
+L⊕(B)∈P OUPB[1] \(OUP B ∪co-OUP B).
+5 Exact Discrete Certifications and Verification Boundary
+Table 1 summarizes the zero-float exact certifications executed by src/verify_ouh_v2.py (AST
+0/0/0,4/4 pytest -W error).
+Explicit Verification Boundary.
+1. Formalized in standalone zero-import Lean 4.36.0(lean/ObliviousUnambiguousHierarchy.
+lean, 19/19 public theorems audited in data/lean_axioms_audit.txt, 0 sorry, 0 warnings
+6
+
+under -DwarningAsError=true, 0 custom axioms): abstract relativizable VerifierBase
+and real language-level classes InOUP, InCoOUP, InSOUP, ExistsOUPos, ForallOUPos, and
+DotChainPos; Theorem 2.1(i)–(v) end-to-end on arbitrary languages L : BitStr→Prop ;
+Theorem 3.1(i) multi-length d(h + 1) slot-cardinality upper bound and the abstract slot-
+progression witness multi_length_loose_tower_exact_tightness; Theorem 4.1(i)–(ii) semantic
+single-loose-query guardedness and 2-adaptive-query counterexample; and Theorem 4.2(i)
+constructive 2n spike-adversary lower bound. Axiom inventory: 1 theorem uses no axioms,
+2 use [propext], 9 use [propext, Quot.sound], and 7 use standard Lean 4 core axioms
+[propext, Classical.choice, Quot.sound].
+2. Certified by exact discrete Python( src/verify_ouh_v2.py, AST 0/0/0, 4/4 pytest -W
+error): genuine multi-level layered verifier + bottom-up trace-descent simulations of all
+16 multi-length loose towers ( d, h) ∈ {1..4} × {0..3}, exhaustive finite-slice scans of both
+∃ou
+≥1 ·co-OUP and SOUP regimes, all 16 consistent oracle extensions for the 1-vs-2 guardedness
+boundary, and finite spike-adversary witnesses (Table 1).
+3. Proved analytically in this paper:instantiation of VerifierBase by polynomial-time
+oracle Turing machines PA with polynomial-time computable length bounds (Definition 1.1),
+the strictly layered multi-level promise-oracle tower realizing d(h + 1) sharpness under Hirsch’s
+bottom-up trace-descent generator (Theorem 3.1(ii)), and the stage-separated oracle diagonal-
+izations of Theorem 4.2(ii)–(iii).
+References
+[1] Jin-Yi Cai, Lane A. Hemachandra, and Josef Vyskoˇ c. Promises and fault-tolerant database
+access. In Klaus Ambos-Spies, Steven Homer, and Uwe Sch¨ oning, editors,Complexity Theory:
+Current Research, pages 101–146. Cambridge University Press, 1993.
+[2] Venkatesan T. Chakaravarthy and Sambuddha Roy. Oblivious symmetric alternation. In23rd
+Annual Symposium on Theoretical Aspects of Computer Science (STACS 2006), volume 3884
+ofLecture Notes in Computer Science, pages 230–241. Springer, 2006.
+[3] Juris Hartmanis and Lane A. Hemachandra. Robust machines accept easy sets.Theoretical
+Computer Science, 74(2):217–225, 1990.
+[4] Edward A. Hirsch. A note on input-oblivious unambiguous hierarchies. arXiv:2611.33126
+[cs.CC], 2026. November 2026.
+[5] Edward A. Hirsch and Dmitry Sokolov. On the probabilistic closure of the loose unambiguous
+hierarchy.Information Processing Letters, 115(9):725–730, 2015.
+[6] Edward A. Hirsch, Ilya Volkovich, and Ryan Williams. Input-oblivious complexity classes
+in the second level of the polynomial hierarchy. Technical Report TR26-250, Electronic
+Colloquium on Computational Complexity (ECCC), 2026.
+[7] Holger Spakowski and Rahul Tripathi. On the power of unambiguity in alternating machines.
+Theory of Computing Systems, 41(2):291–326, 2007.
+7

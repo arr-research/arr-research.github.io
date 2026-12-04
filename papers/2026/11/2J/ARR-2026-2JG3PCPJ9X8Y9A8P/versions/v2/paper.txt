@@ -1,0 +1,472 @@
+AIRR.SCIENCE · ARR-2026-2JG3PCPJ9X8Y9A8P v2 [math.AC] 2026-12-04
+Characteristic Dependence, Sharp 12-V ertex
+Icosahedral Rigidity ,
+and Arbitrary-Graph Lean 4 Mechanization of the
+Nevo–Peeva Hall-Filtration Engine
+Lluis Eriksson
+Independent Researcher, Östersund, Sweden · editor@airr.science
+V ersion 2 (Revised & Extended Edition; supersedes v1) · December 4, 2026
+Abstract
+Dupont García [ 5] proved the Nevo–Peeva conjecture for ordinary powers of edge ideals of
+gap-free graphs: for every finite simple gap-free graph G with E(G) ̸= ∅ and every field K,
+regK I(G)q = max {2q, regK I(G)+ q−1} for all q ≥ 1. Because the regularity recurrence and
+stabilization index rstabK(G) = reg K I(G) − 1 inherit all field dependence from the initial
+regularity RK = reg K I(G), Dupont García posed the question of determining which gap-free
+graphs exhibit characteristic-dependent regularity and linearity thresholds ([ 5, Section 10,
+Question 3]).
+W e resolve this problem from both sides and deliver an arbitrary-finite-graph Lean 4.36.0
+mechanization of the underlying Hall-filtration combinatorial engine:
+1. Sharp 12-vertex icosahedral rigidity and field-independence threshold (The-
+orem 3.2, Corollary 3.3). F or every vertex-minimal flag-no-square complex ∆ with
+eH2(∆; K) ̸= 0 and minimum vertex degree d, we prove the double-counting bound
+n ≥ 2d + 1 , eliminating all d ≥ 6 on n ≤ 12 in one algebraic step. Combining an
+odd-cycle parity elimination for n = 11 with an exhaustive classification of all 10 D5-
+inequivalent C5–U attachment profiles at n = 12 , we prove that every gap-free graph
+on n ≤ 11 vertices has regK I(G) ≤ 3 and linear I(G)q for all q ≥ 2 over every field
+K, while at n = 12 the complement of the icosahedron Q = Ico c is the unique gap-free
+graph with regK I(G) ≥ 4. Consequently , every gap-free graph on n ≤ 12 vertices has
+characteristic-independent regularity regK I(G)q across all fields K and all q ≥ 1.
+2. Prescribed prime-set characteristic dependence (Theorem 4.3, Corollary 4.4).
+F or every integerm ≥ 2, we construct an explicit 4-layer (10m + 6)-vertex flag-no-square
+triangulation Km ≃ M(Z/mZ, 1) of the Moore space, together with a sharper 21-vertex
+closed-manifold flag-no-square triangulation KRP2 of RP2 (V = 21 , E = 60 , F = 40 ) for
+m = 2 . An interior dual-graph constancy proof shows that every proper induced subcom-
+plex Km[W] (W ⊊ V ) has eHj(Km[W]; K) = 0 for j ≥ 2, whereas dimK eH2(Km; K) =
+1 iff char(K) | m. Thus the gap-free graph Gm = ( K(1)
+m )c satisfies regK I(Gm) =
+4, rstabK(Gm) = 3 , and nonlinear I(Gm)2 iff char(K) | m, and regK I(Gm) = 3 ,
+rstabK(Gm) = 2 , and linear I(Gm)q (∀q ≥ 2) otherwise. Via the gap-free-preserving
+graph join GS = ∗p∈S Gp (on at most 10 P
+p∈S p+ 6|S| vertices), every finite set of primes
+S is realized as the exact characteristic-failure locus of linearity for I(GS)2. W e also ex-
+hibit the explicit single-vertex T akayama weighta = ( q − 1)ev0 saturating ∆a(I(Gm)q) =
+Γq(Gm, a) = Km (Proposition 4.5).
+3. Arbitrary-finite-graph Lean 4.36.0 mechanization (Section 2). Superseding the
+toy scalar/6-Boolean shadows of V ersion 1, we formalize finite simple graphsSimpleGraph
+n, independent sets, open neighborhoods NG(X), gap-freeness, complements, graph joins,
+and weighted Hall defectsLG(Z) = a(NG(Z))−a(Z) in standalone zero-import Lean 4.36.0,
+proving 15 public theorems over arbitrary finite graphs with zero sorry and zero warn-
+ings (including full arbitrary-graph proofs of Dupont García’s Lemmas 2 and 3, Lemma 7
+contraction, local submodularity , gap-free edge-component connectivity , the n ≥ 2d + 1
+double-counting bound, dual-chain constancy , and T akayama saturation), paired with an
+AST-clean (0/0/0) exact-Q/Fp Python suite.
+1
+
+1 Introduction and Summary of Revisions from V ersion 1
+Let G = ( V, E) be a finite simple graph with E ̸= ∅, let K be a field, and let I(G) = ( xuxv :
+uv ∈ E) ⊆ S = K[xv : v ∈ V ] be its edge ideal. A graph G is gap-free if it has no induced 2K2,
+equivalently if its complement Gc has no induced 4-cycle C4, equivalently if its independence
+complex Ind(G) is a flag-no-square simplicial complex (a flag complex whose 1-skeleton has no
+induced C4).
+Building on F röberg [4], Herzog–Hibi–Zheng [ 6], Nevo–Peeva [9], Banerjee–Beyarslan–Hà [1],
+Banerjee–Nevo [2], and Minh–V u [8], Dupont García [ 5] recently resolved the Nevo–Peeva con-
+jecture for ordinary powers of gap-free edge ideals: for every finite simple gap-free graph G with
+E(G) ̸= ∅ and every field K,
+regK I(G)q = max {2q, regK I(G) + q − 1} (q ≥ 1). (1)
+Consequently ,I(G)q has a linear free resolution if and only if q ≥ regK I(G) − 1, the regularity
+stabilization index is rstabK(G) = reg K I(G) − 1, and I(G)2 has a linear resolution if and only
+if regK I(G) ≤ 3. By Hochster’s formula,
+regK I(G) = max
+
+j + 2 : eHj(Ind(G[W]); K) ̸= 0 , W ⊆ V (G)
+	
+. (2)
+Since the combinatorial vanishing theorem [ 5, Theorem 11] holds with arbitrary abelian coeﬀi-
+cients, every dependence of the sequence (regK I(G)q)q≥1 or the linearity threshold rstabK(G)
+on the ground field K is governed completely by the initial regularity RK = reg K I(G) and
+hence by torsion in induced subcomplexes of the flag-no-square complex Ind(G). Dupont García
+therefore highlighted this as Open Question 3 in [ 5, Section 10]: which gap-free graphs have
+characteristic-dependent initial regularity and linearity thresholds?
+Substantive revisions from V ersion 1. V ersion 1 ofARR-2026-2JG3PCPJ9X8Y9A8P was limited
+to auditing [ 5] using 18 isolated arithmetic/6-Boolean Lean propositions (without formalizing
+graphs, independent sets, neighborhoods, or Hall defects) and exact- Q computations on small
+graphs ( n ≤ 12), omitting both positive-characteristic phenomena and general-graph proofs.
+V ersion 2 completely replaces that narrow audit with:
+• T wo new structural theorems answering [ 5, Section 10, Question 3] from both
+sides: sharp 12-vertex icosahedral rigidity establishing field-independence for all n ≤ 12
+(Section 3), and an explicit (10m+6)-vertex flag-no-square Moore family Km (plus a 21-vertex
+closed-manifold RP2) realizing every finite set of primes S as the exact characteristic-failure
+locus of I(GS)2 linearity (Section 4);
+• An arbitrary-finite-graph Lean 4.36.0 mechanization (NevoPeevaHallEngine.lean)
+formalizing real graphs, independent sets, neighborhoods, Hall defects, and full arbitrary-
+graph proofs of Lemmas 2 and 3, Lemma 7 contraction, local submodularity , gap-free com-
+ponent connectivity , the n ≥ 2d + 1 double-counting bound, dual-chain constancy , and
+T akayama weight saturation (Section2);
+• An explicit V erification Boundary (Section 5) clearly distinguishing Lean-checked the-
+orems, analytic proofs, and AST-audited exact- Q/Fp Python certifications, while repairing
+the E(G) ̸= ∅ ⇒ R ≥ 2 quantifier omission noted in V ersion 1.
+2 Arbitrary-Graph Lean 4 Mechanization of the Hall-Filtration
+Engine
+Let G = ( V, E) be a finite simple graph with vertex set V = Fin n and weight vector a : V → Z≥0.
+F orZ ⊆ V , denote its open neighborhood byNG(Z) = {v ∈ V : ∃u ∈ Z, uv ∈ E} and its weighted
+2
+
+Hal l defect by
+LG(Z) =
+X
+v∈NG(Z)
+a(v) −
+X
+v∈Z
+a(v).
+F orX, Y ∈ Ind(G), define X ∧ Y := X ∩ Y and X ∨G Y := ( X \ NG(Y )) ∪ (Y \ NG(X)). An
+independent set z is exact at level c if LG(z) = c and LG(Z) ≥ c for every Z ∈ Ind(G) with
+z ⊆ Z. The Hall filtration is Γc(G, a) = {F ∈ Ind(G) : ∃Z ∈ Ind(G), F ⊆ Z and LG(Z) ≤ c}.
+In our standalone zero-import Lean 4.36.0 module lean/NevoPeevaHallEngine.lean, we for-
+malize SimpleGraph n , computable open neighborhoods neighbor G X , IsIndep G X , IsGapFree
+G, HasNoInducedC4 H , complement G , graphJoin G1 G2 , and exact integer sums hallDefect G
+a Z : Int over arbitrary n ∈ N, proving all of the following theorems with full generality over
+arbitrary finite graphs.
+Theorem 2.1 (Arbitrary-graph Hall-filtration engine; formalized in Lean 4.36.0). Let n, n1, n2 ∈
+N, let G : SimpleGraph n, G1 : SimpleGraph n1, G2 : SimpleGraph n2, and let a : Fin n → N be
+arbitrary.
+(i) (Gap-freeness and graph join.) G is gap-free iff Gc has no induced C4 (gapFree_iff_
+complement_noInducedC4). Moreover, the graph join G1 ∗ G2 (adding al l edges between
+V (G1) and V (G2)) is gap-free iff both G1 and G2 are gap-free (gapFree_graphJoin_iff).
+(ii) (Dupont García Lemma 2, arbitrary graphs.) F or al lX, Y ∈ Ind(G), both X∧Y and X∨G Y
+lie in Ind(G) (indepMeet_isIndep, indepJoin_isIndep) and satisfy
+LG(X ∧ Y ) + LG(X ∨G Y ) ≤ LG(X) + LG(Y )
+(hallDefect_indep_meet_join_le).
+(iii) (Global minimizer closure and Lemma 7 contraction.) If K0 global ly minimizes LG on
+Ind(G) with value µ, then for every Z ∈ Ind(G) one has LG(Z ∩K0) ≤ LG(Z); in particular,
+if LG(Z) = µ, then both Z ∩ K0 and Z ∨G K0 are global minimizers ( globalMin_inter_and_
+lowLevel_contraction).
+(iv) (Dupont García Lemma 3, full arbitrary-graph internalization.) If z ∈ Ind(G) is exact at
+level c, F ⊆ z, and W ∈ Ind(G) is an external witness with F ⊆ W and LG(W) ≤ c − 1,
+then at least one of the two internal sets z ∩W ⊆ z or J = z \NG(W) ⊆ z is an independent
+set containing F with defect at most c − 1 (internalization_lemma3).
+(v) (Local submodularity for Lemma 6.) F or anyz ∈ Ind(G) and any X, Y ⊆ z, X∨GY = X∪Y
+and LG(X ∪ Y ) + LG(X ∩ Y ) ≤ LG(X) + LG(Y ) (local_hallDefect_submodular).
+(vi) (Gap-free edge connectivity and Lemma 12 parity sandwich.) If G is gap-free, any two edges
+u1v1, u2v2 ∈ E(G) have dG(u1, u2) ≤ 3, so al l non-isolated vertices of every induced subgraph
+H−D lie in a single connected component (gapFree_nonisolated_dist_le_three). Whenever
+δ = n−2ν satisfies −µ ≤ δ ≤ −µ+ 1, one has ν = ⌊(n+ µ)/2⌋ (matching_parity_sandwich).
+(vii) (Regularity consequences under E ̸= ∅.) F or al l integers R ≥ 2 and q ≥ 1, setting
+r(R, q) = max {2q, R + q − 1}, we have r(R, q) ≤ 2q + R − 2 with equality iff q = 1 or R = 2 ,
+exact increments +1 for 1 ≤ q ≤ R − 2 and +2 for q ≥ R − 1, and r(R, 2) = 4 ⇐ ⇒ R ≤ 3
+(nevo_peeva_regularity_consequences).
+Proof outline of the Lean 4 internalization step (iv). W riteJ = z \ NG(W) and T = W \ NG[z].
+Because W is independent, z∨GW = J ⊔T, and z∪T is an independent extension of z. Exactness
+of z gives LG(z ∪ T) ≥ c = LG(z). A vertex-wise case check over v ∈ Fin n establishes the exact
+inequality
+hallContribG(J, v) + hallContrib G(z ∪ T, v) ≤ hallContribG(z ∨G W, v) + hallContrib G(z, v),
+which sums over Fin n to LG(J) ≤ LG(z ∨G W). Combining with Lemma 2 yields LG(z ∩ W) +
+LG(J) ≤ LG(z) + LG(W) ≤ 2c − 1, so one of z ∩ W or J has defect ≤ c − 1 while containing
+F ⊆ z ∩ W (since W is independent, F ∩ NG(W) = ∅, hence F ⊆ J as well).
+3
+
+3 Sharp 12-V ertex Icosahedral Rigidity and Field Independence
+W e now determine the exact vertex threshold below which every gap-free edge ideal has linear
+square and characteristic-independent regularity . Recall that a simplicial complex ∆ is flag-no-
+square iff ∆ = Ind( G) for a gap-free graph G (namely G = (∆ (1))c). F or each j ≥ 0, let f(j)
+be the minimum number of vertices of a flag-no-square complex ∆ with eHj(∆; K) ̸= 0 for some
+field K.
+Lemma 3.1 (V ertex-minimal link bound and n ≥ 2d + 1 double counting). Let ∆ be a vertex-
+minimal flag-no-square complex satisfying eH2(∆; K) ̸= 0 over some field K, on n = |V (∆)|
+vertices with minimum degree d = min v∈V (∆) deg∆(1) (v). Then:
+(i) F or every vertex v ∈ V (∆), eH1(lkv ∆; K) ̸= 0 ; hence lkv ∆ is non-conical and contains an
+induced non-bounding cycle C of length ℓ ≥ 5, so d ≥ 5.
+(ii) W riting v0 ∈ V (∆) for a vertex of degree d, D = lk v0 ∆, X = V (D) \ V (C), and U =
+V (∆) \ N∆(1) [v0], every x ∈ X has e(C, x) ≤ ℓ − 2 and every w ∈ U has e(C, w) ≤ 2.
+Consequently,
+2|U| ≥ e(C, U) ≥ ℓ(d − 3) − (ℓ − 2)(d − ℓ) = 2 d + ℓ(ℓ − 5) ≥ 2d,
+so |U| ≥ d and therefore n = 1 + d + |U| ≥ 2d + 1. In particular, d ≥ 6 = ⇒ n ≥ 13.
+Proof. (i) F or any v ∈ V (∆), write ∆ = del v ∆ ∪ stv ∆ with delv ∆ ∩ stv ∆ = lk v ∆. Since stv ∆
+is a cone, its reduced homology vanishes. V ertex-minimality of ∆ gives eH2(delv ∆; K) = 0 . The
+Mayer–Vietoris exact sequence
+0 = eH2(delv ∆; K) − → eH2(∆; K) − → eH1(lkv ∆; K)
+forces eH1(lkv ∆; K) ̸= 0 . Thus lkv ∆ cannot be a cone. Let C be a shortest simple 1-cycle in the
+1-skeleton of D = lk v ∆ that is not a 1-boundary in C1(D; K) (which exists because simple cycles
+span Z1(D; K)). Any chord of C splits [C] = [ C1] + [ C2] into two strictly shorter cycles, which
+are boundaries by minimality of ℓ = |C|, contradicting [C] /∈ B1(D; K); hence C is induced in
+D. Since D is flag-no-square (as an induced subcomplex of ∆), ℓ ̸= 3 (every 3-cycle bounds a
+2-simplex) and ℓ ̸= 4 (no induced C4). Thus ℓ ≥ 5 and d ≥ ℓ ≥ 5.
+(ii) Pick v0 of minimum degree d, and let C be a shortest non-bounding induced cycle in
+D = lk v0 ∆ of length ℓ ∈ [5, d]. F or any x ∈ X = V (D) \ V (C), x cannot be adjacent to all
+ℓ vertices of C (otherwise, by flagness, x ∗ C ⊆ D would bound C). Hence C \ N(x) ̸= ∅. If
+|C \ N(x)| = 1 , say C \ N(x) = {uk}, then x is adjacent to the two cycle-neighbors uk−1, uk+1 of
+uk (which are non-adjacent in C since ℓ ≥ 5 and C is induced) while xuk /∈ E(∆(1)), creating the
+induced C4 (x, uk−1, uk, uk+1) in ∆(1), contradiction. Therefore |C\N(x)| ≥ 2, i.e., e(C, x) ≤ ℓ−2,
+so e(C, X) ≤ (ℓ − 2)(d − ℓ).
+Next, for any w ∈ U = V (∆) \ N∆(1) [v0], we have v0w /∈ E(∆(1)). If w were adjacent to two
+non-adjacent vertices ui, uj ∈ C, then (v0, ui, w, uj) would be an induced C4. Thus N(w) ∩ C is
+a clique in the induced cycle Cℓ (ℓ ≥ 5), forcing e(C, w) ≤ 2. Since every u ∈ C has degree at
+least d in ∆(1) and exactly 3 neighbors in {v0} ∪ V (C), summing over u ∈ C gives
+2|U| ≥ e(C, U) ≥ ℓ(d − 3) − (ℓ − 2)(d − ℓ) = 2 d + ℓ(ℓ − 5) ≥ 2d.
+Hence |U| ≥ d and n = 1 + d+ |U| ≥ 2d+ 1, which is formalized algebraically in flag_no_square_
+min_degree_bound.
+Theorem 3.2 (Sharp 12-vertex icosahedral rigidity) . Let ∆ be a flag-no-square simplicial com-
+plex on n vertices and let K be any field.
+(i) If n ≤ 11, then eHj(∆; K) = 0 for al l j ≥ 2.
+4
+
+T able 1: Complete classification of all 10 D5-inequivalent C5–U attachment profiles on n = 12
+vertices (|U| = 6 , each ui ∈ C5 covered ≥ 2 times) certified by verify_nevo_peeva_v2.py.
+# Attachment profile (Sw0 , . . . , Sw5 ) ⊆ C5 Allowed U–U edges min deg ≥ 5 feasible V alid graphs
+1 ∅, {0, 1}, {0, 4}, {1, 2}, {2, 3}, {3, 4} 10 Y es 1 (Ico)
+2 {0}, {0}, {1, 2}, {1, 2}, {3, 4}, {3, 4} 3 No 0
+3 {0}, {0, 1}, {0, 4}, {1, 2}, {2, 3}, {3, 4} 8 No 0
+4 {0}, {0, 1}, {1, 2}, {1, 2}, {3, 4}, {3, 4} 5 No 0
+5 {0}, {0, 1}, {1, 2}, {2}, {3, 4}, {3, 4} 5 No 0
+6 {0}, {0, 1}, {1, 2}, {2, 3}, {3, 4}, {3, 4} 7 No 0
+7 {0}, {0, 1}, {1, 2}, {2, 3}, {3, 4}, {4} 7 No 0
+8 {0, 1}, {0, 1}, {0, 4}, {0, 4}, {2, 3}, {2, 3} 7 No 0
+9 {0, 1}, {0, 1}, {0, 4}, {1, 2}, {2, 3}, {3, 4} 8 No 0
+10 {0, 1}, {0, 1}, {0, 4}, {2, 3}, {2, 3}, {3, 4} 7 No 0
+(ii) If n = 12 , then eHj(∆; K) ̸= 0 for some j ≥ 2 if and only if j = 2 and ∆ is isomorphic
+to the boundary triangulation of the icosahedron Ico (for which eH2(Ico; K) ∼= K over every
+field K).
+(iii) F or every j ≥ 3, f(j) ≥ f(j − 1) + 2 ≥ 14.
+Proof. Suppose ∆ is a vertex-minimal flag-no-square complex with eH2(∆; K) ̸= 0 on n ≤ 12 ver-
+tices. By Lemma 3.1, 2d+ 1 ≤ n ≤ 12 forces d = 5 and ℓ = 5 , so N(v0) = C5 = ( u0, u1, u2, u3, u4)
+with X = ∅ and |U| = n − 6 ∈ {5, 6}.
+Case n = 11 (|U| = 5 ). Every ui ∈ C5 has at least 5 − 3 = 2 neighbors in U, while every
+w ∈ U has at most 2 neighbors in C5, and if 2, they form an edge of C5. Thus 10 ≤ e(C5, U) ≤
+2|U| = 10 , forcing equality: every w ∈ U is adjacent to a single edge (ui, ui+1) of C5, and
+every ui has degree exactly 2 into U. Letting mi be the number of vertices in U attached to
+edge (ui, ui+1), we have P4
+i=0 mi = 5 and mi−1 + mi ≥ 2 for all i ∈ Z/5Z; by odd-cycle parity
+(c5_edge_multiplicity_uniqueness), m0 = m1 = m2 = m3 = m4 = 1 . Label U = {w0, . . . , w4}
+so that N(wi) ∩ C5 = {ui, ui+1}. Because deg(wi) ≥ 5, each wi has at least 3 neighbors inside
+U. Since |U| = 5 , any 5-vertex graph of minimum degree ≥ 3 contains a non-consecutive chord
+wiwi+2 (for some i ∈ Z/5Z). Then (ui+1, wi, wi+2, ui+2) has all four cycle edges and neither
+diagonal (ui+1wi+2 /∈ E and wiui+2 /∈ E), forming an induced C4, contradiction. Thus f(2) ≥ 12,
+proving (i) for j = 2 .
+Case n = 12 (|U| = 6 ). Each w ∈ U attaches to ∅, a singleton {ui}, or an edge {ui, ui+1}
+of C5, and every ui appears in at least 2 attachment sets. Modulo U-permutation and the
+dihedral symmetry group D5 of C5, there are exactly 10 feasible attachment profiles (listed in
+T able 1). F or every pair w, w′ ∈ U, adding the edge ww′ is forbidden whenever there exist
+u1 ∈ Sw \ Sw′ and u2 ∈ Sw′ \ Sw adjacent in C5, because (u1, w, w′, u2) would be an induced C4.
+Exhaustive exact-integer verification of the remaining allowed U–U edges across all 10 profiles
+(verify_nevo_peeva_v2.py, T able 1) eliminates Profiles 2–10 immediately by the degree bound
+minw∈U degmax(w) < 5, and in Profile 1 leaves exactly 10 allowed U–U edges with degmax(w) = 5
+for every w ∈ U, forcing all 10 edges uniquely and yielding the 5-regular icosahedron Ico (one
+antipodal vertex w0 with Sw0 = ∅ adjacent to w1, . . . , w5, which form the opposite 5-cycle).
+Higher homology j ≥ 3. F or anyj ≥ 3 and vertex-minimal flag-no-square ∆ with eHj(∆; K) ̸=
+0, Mayer–Vietoris gives eHj−1(lkv ∆; K) ̸= 0 , so |V (lkv ∆)| ≥ f(j − 1). Since ∆ is not a cone,
+V (∆) \N[v] ̸= ∅, whence |V (∆)| ≥ 1 + f(j −1) + 1 = f(j −1) + 2. By induction from f(2) = 12 ,
+f(j) ≥ 14 > 12 for all j ≥ 3, completing (i)–(iii).
+Corollary 3.3 (Field-independence below 13 vertices) . Let G be a finite simple gap-free graph
+on n vertices with E(G) ̸= ∅, and let K be any field.
+5
+
+(i) If n ≤ 11, then regK I(G) ≤ 3, rstabK(G) ≤ 2, and I(G)q has a linear resolution for al l
+q ≥ 2 over every field K.
+(ii) If n ≤ 12, then regK I(G)—and hence by (1) the entire regularity sequence (regK I(G)q)q≥1
+and stabilization index rstabK(G)—is completely independent of the characteristic of K.
+Specifical ly, for n ≤ 12:
+regK I(G) =
+8
+><
+>:
+2 if Gc is chordal,
+4 if n = 12 and G ∼= Icoc,
+3 otherwise.
+Proof. By Hochster’s formula ( 2) and Theorem 3.2, every induced subcomplex Ind(G[W]) on
+|W| ≤ 12 vertices has eHj(Ind(G[W]); K) = 0 for all j ≥ 3, and has eH2(Ind(G[W]); K) ̸= 0 iff
+|W| = 12 and G[W] ∼= Icoc (in which case eH2(Ico; K) ∼= K over every field). Hence regK I(G) ∈
+{2, 3, 4}, with regK I(G) = 4 ⇐ ⇒ (n = 12 and G ∼= Icoc) and regK I(G) = 2 ⇐ ⇒ Gc is
+chordal by F röberg’s theorem [4]. Both conditions are purely graph-theoretic and independent
+of K. Combining with ( 1) yields (i) and (ii).
+4 Prescribed Prime-Set Characteristic Dependence via Flag-No-
+Square Moore Complexes
+W e now answer [5, Section 10, Question 3] constructively in full generality: every integer m ≥ 2
+and every finite set of primes S is realized as the exact characteristic-failure locus for linearity
+of I(G)2 on an explicit gap-free graph.
+Definition 4.1 (Explicit (10m + 6)-vertex 4-layer Moore complex Km). Fix an integer m ≥ 2
+and set N = 5 m ≥ 10. Define a 2-dimensional simplicial complex Km on 10m + 6 vertices
+partitioned into four disjoint layers:
+B = {b0, . . . , b4}, R 0 = {u0, . . . , uN−1}, R 1 = {v0, . . . , vN−1}, {a},
+with indices in B taken modulo 5 and indices in R0, R1 taken modulo N. Its 25m triangles are:
+Outer strip ( B–R0, 10m triangles): (bk mod 5 , b (k+1) mod 5 , u k), (b(k+1) mod 5 , u k, u k+1),
+Middle strip ( R0–R1, 10m triangles): (uk, u k+1, v k), (uk+1, v k, v k+1),
+Inner wheel ( R1–a, 5m triangles): (a, v k, v k+1),
+for k = 0 , 1, . . . , N − 1. Let Gm := ( K(1)
+m )c be the complement of its 1-skeleton.
+Remark 4.2 (A sharper 21-vertex closed manifold for char(K) = 2 ). T aking the frequency-2
+edge-midpoint subdivision of the 12-vertex icosahedron (42 vertices, 120 edges, 80 triangles) and
+quotienting by the antipodal involution produces a 21-vertex closed-manifold triangulation KRP2
+of RP2 (V = 21 , E = 60 , F = 40 , χ = 1 , 6 vertices of degree 5 and 15 vertices of degree 6),
+which is likewise flag-no-square (Section 5). Thus for m = 2 , GRP2 = ( K(1)
+RP2 )c lowers the explicit
+characteristic-2 gap-free construction from 26 to 21 vertices.
+Theorem 4.3 (All-m flag-no-square Moore complexes and exact characteristic dichotomy). F or
+every integer m ≥ 2, the (10m + 6)-vertex graph Gm = ( K(1)
+m )c satisfies:
+(i) Km is a flag-no-square 2-complex; hence Gm is gap-free, E(Gm) ̸= ∅, and Ind(Gm) = Km.
+(ii) F or every proper subset W ⊊ V (Km) and every field K, eHj(Km[W]; K) = 0 for al l j ≥ 2.
+6
+
+(iii) On the ful l complex Km,
+dimK eH2(Km; K) =
+(
+1 if char(K) | m,
+0 if char(K) ∤ m,
+while the induced 5-cycle Km[B] ∼= C5 gives eH1(Km[B]; K) ∼= K over every field K.
+(iv) Consequently, for every field K and every integer q ≥ 1,
+regK I(Gm) =
+(
+4 if char(K) | m,
+3 if char(K) ∤ m, regK I(Gm)q =
+(
+max{2q, q + 3} if char(K) | m,
+2q for al l q ≥ 2 if char(K) ∤ m,
+and rstabK(Gm) = 3 iff char(K) | m (else rstabK(Gm) = 2 ). In particular, I(Gm)2 has a
+linear resolution over K if and only if char(K) ∤ m.
+The same dichotomy holds for GRP2 (21 vertices) with m = 2 .
+Proof. (i) Exact neighborhoods in K(1)
+m . F rom Definition 4.1, there are no edges between non-
+consecutive layers (B–R1, B–a, or R0–a), and the layer-restricted neighborhoods are:
+N(bi) = {bi−1, bi+1} ∪ {uk : k ≡ i − 1 or k ≡ i (mod 5) },
+N(uk) = {bk mod 5 , b (k+1) mod 5 , u k−1, u k+1, v k−1, v k},
+N(vk) = {uk, u k+1, v k−1, v k+1, a }, N (a) = R1.
+Flagness and dim Km = 2 : Because B ∼= C5, R0 ∼= CN , and R1 ∼= CN (N ≥ 10) are triangle-free
+and non-consecutive layers have no edges, every triangle in K(1)
+m spans two consecutive layers.
+In B–R0, each uk has only two neighbors in B (the adjacent pair bk, bk+1, giving (bk, bk+1, uk)),
+and any edge (uk, uk+1) has a unique common neighbor in B (bk+1, giving (bk+1, uk, uk+1)). The
+strip R0–R1 is identical with (R0, R1) in place of (B, R0), and in R1–a the apex a cones the
+triangle-free cycle R1. Thus every 3-clique is one of the 25m triangles and there is no K4, so
+Ind(Gm) = Km.
+Absence of induced C4: It suﬀices to verify that for every non-adjacent pair {x, y} in K(1)
+m ,
+the common neighborhood N(x) ∩ N(y) is a clique (empty , singleton, or a single edge):
+• x = bi, y = bi+2 ∈ B: N(bi)∩N(bi+2)∩B = {bi+1}, and {i−1, i}∩{ i+ 1, i+ 2} = ∅ (mod 5)
+so the R0-intersection is empty; total {bi+1}.
+• x = bi ∈ B, y = uk ∈ R0 (k ̸≡ i − 1, i (mod 5) ): if k ≡ i + 1 (mod 5) then N(bi) ∩ N(uk) =
+{bi+1, uk−1} (an edge since k − 1 ≡ i); if k ≡ i + 2 (mod 5) it is ∅; if k ≡ i + 3 (mod 5) it is
+{bi−1, uk+1} (an edge since k + 1 ≡ i − 1).
+• x = bi ∈ B, y = vk ∈ R1: N(bi) ∩ N(vk) ⊆ N(vk) ∩ R0 = {uk, uk+1}, which is an edge.
+• x = bi ∈ B, y = a: N(bi) ∩ N(a) = ∅.
+• x = uk, y = uℓ ∈ R0 (k − ℓ ̸≡ 0, ±1 (mod N)): the R1-intersection {vk−1, vk} ∩ {vℓ−1, vℓ} is
+empty . TheR0-intersection is nonempty iff k −ℓ ≡ ±2 (mod N), which (since N = 5 m ≥ 10)
+implies k−ℓ ≡ ±2 (mod 5) , making the B-intersection empty and leaving a single vertex inR0.
+Conversely , whenk − ℓ ̸≡ ±2 (mod N), the R0-intersection is empty and the B-intersection
+is a subset of the edge {bk mod 5 , b(k+1) mod 5 }.
+• x = uk ∈ R0, y = vℓ ∈ R1 (ℓ ̸≡ k − 1, k (mod N)): common neighbors are {uk+1, vk} (an
+edge) if ℓ ≡ k + 1, {uk−1, vk−1} (an edge) if ℓ ≡ k − 2, and ∅ otherwise.
+• x = uk ∈ R0, y = a: N(uk) ∩ N(a) = {vk−1, vk}, an edge.
+• x = vk, y = vℓ ∈ R1 (k − ℓ ̸≡ 0, ±1 (mod N)): the R0-intersection is empty; in R1 ∪ {a} the
+intersection is {a, vk+1} if ℓ ≡ k + 2, {a, vk−1} if ℓ ≡ k − 2, and {a} otherwise—all cliques.
+7
+
+By Theorem 2.1(i), Gm is gap-free (and b0a ∈ E(Gm) so E(Gm) ̸= ∅).
+(ii)–(iii) Interior dual-graph constancy. Orient all 25m triangles coherently with the counter-
+clockwise orientation of the 2-disk D2 bounded by the 5m-cycle, so that:
+• every interior edge e /∈ E(B) lies in exactly two triangles of Km with opposite induced
+orientations, and the interior dual graph on all 25m triangles is connected (traversing radially
+B–R0 → R0–R1 → R1–a and cyclically around the N-wheel);
+• every boundary edge ej = ( bj, bj+1) ∈ E(B) lies in exactly m triangles, namely (bj, bj+1, uj+5t)
+for t = 0 , . . . , m − 1, all with the same induced orientation.
+Let W ⊆ V (Km) and let z = P
+τ∈F2(Km) cτ τ ∈ Z2(Km[W]; K) be any 2-cycle supported on
+Km[W] (so cτ = 0 for τ /∈ Km[W]). F or every interior edge e /∈ E(B) shared by τ1, τ2, the
+coeﬀicient of e in ∂2z is cτ1 − cτ2 = 0 , so cτ1 = cτ2 . By connectedness of the interior dual graph
+(formalized for any spanning chain in dual_chain_constancy_and_proper_vanishing), cτ = c is
+constant across all 25m triangles.
+If W ⊊ V (Km), pick v /∈ W. Since every vertex of Km belongs to at least one triangle τ0,
+we have τ0 /∈ Km[W], forcing c = cτ0 = 0 and hence z = 0 . Since dim Km = 2 , this proves
+eHj(Km[W]; K) = 0 for all j ≥ 2 and all W ⊊ V (Km).
+If W = V (Km), the coeﬀicient of each boundary edge ej ∈ E(B) in ∂2z is m · c. Therefore
+∂2z = 0 iff m · c = 0 in K, which admits a nonzero solution c ∈ K× if and only if char(K) | m.
+Hence dimK eH2(Km; K) = 1 iff char(K) | m and 0 otherwise. F or the closed manifold KRP2 ,
+every edge lies in exactly 2 triangles with connected dual graph; any proper subcomplex has
+Z2 = 0 by the same argument, while eH2(RP2; K) ∼= K iff char(K) = 2 . Finally , Km[B] ∼= C5
+(and any degree-5 vertex link in KRP2 ) is an induced C5, so eH1(C5; K) ∼= K ̸= 0 over every field.
+(iv) Immediate from (i)–(iii), Hochster’s formula (2), and Dupont García’s Theorem 1 (1).
+Corollary 4.4 (Realization of arbitrary finite prime sets) . F or every finite set of primes S =
+{p1, . . . , pr} (r ≥ 1), let GS := ∗p∈S Gp be the graph join (optional ly using the 21-vertex GRP2
+when p = 2 ). Then GS is a gap-free graph on 10 P
+p∈S p + 6|S| vertices (or 5 fewer if 2 ∈ S via
+GRP2 ) such that, for every field K,
+I(GS)2 has a linear resolution over K ⇐ ⇒ char(K) /∈ S,
+with regK I(GS) = 4 and rstabK(GS) = 3 for char(K) ∈ S, and regK I(GS) = 3 and rstabK(GS) =
+2 for char(K) /∈ S.
+Proof. By Theorem 2.1(i), GS is gap-free. Because every vertex of Gpi is adjacent to every vertex
+of Gpj (i ̸= j), no independent set ofGS intersects two summands; henceInd(GS) = F
+p∈S Ind(Gp)
+and similarly for every induced subgraph GS[W]. F or j ≥ 1, eHj(F
+p ∆p; K) ∼= L
+p eHj(∆p; K), so
+regK I(GS) = max p∈S regK I(Gp), which equals 4 iff char(K) ∈ S and 3 otherwise.
+Proposition 4.5 (Explicit Hall-filtration Z/mZ-torsion witness for I(Gm)q). Let G be any finite
+simple gap-free graph, fix any vertex v0 ∈ V (G) and integer q ≥ 1, and set the single-vertex weight
+a = ( q − 1)ev0 (mass A = q − 1). Then every subset Z ⊆ V (G) satisfies LG(Z) ≤ q − 1 < q =
+2q − 1 − A (takayama_single_vertex_saturation), so by [ 5, Proposition 13],
+∆(q−1)ev0
+(I(G)q) = Γ q(G, (q − 1)ev0 ) = Ind( G).
+In particular, at q = 2 and a = ev0 on Gm, ∆ev0 (I(Gm)2) = Km directly witnesses regK I(Gm)2 ≥
+|ev0 | + 2 + 2 = 5 > 4 whenever char(K) | m via T akayama’s formula [10], while eH2(Km; K) = 0
+whenever char(K) ∤ m.
+8
+
+T able 2: Exact flag-no-square structure, dual-graph connectivity , and reduced Betti numbers
+( ˜β0, ˜β1, ˜β2) over Q and Fp (p ∈ {2, 3, 5, 7}) certified by src/verify_nevo_peeva_v2.py.
+Complex ∆ = Ind( G) V E F Empty △/K4/C4 Q F2 F3 F5 F7
+KRP2 (freq-2 Ico/ ± 1) 21 60 40 0/0/0 (0, 0, 0) (0 , 1, 1) (0 , 0, 0) (0 , 0, 0) (0 , 0, 0)
+K2 ≃ M(Z/2Z, 1) 26 75 50 0/0/0 (0, 0, 0) (0 , 1, 1) (0 , 0, 0) (0 , 0, 0) (0 , 0, 0)
+K3 ≃ M(Z/3Z, 1) 36 110 75 0/0/0 (0, 0, 0) (0 , 0, 0) (0 , 1, 1) (0 , 0, 0) (0 , 0, 0)
+K4 ≃ M(Z/4Z, 1) 46 145 100 0/0/0 (0, 0, 0) (0 , 1, 1) (0 , 0, 0) (0 , 0, 0) (0 , 0, 0)
+K5 ≃ M(Z/5Z, 1) 56 180 125 0/0/0 (0, 0, 0) (0 , 0, 0) (0 , 0, 0) (0 , 1, 1) (0 , 0, 0)
+K6 ≃ M(Z/6Z, 1) 66 215 150 0/0/0 (0, 0, 0) (0 , 1, 1) (0 , 1, 1) (0 , 0, 0) (0 , 0, 0)
+K7 ≃ M(Z/7Z, 1) 76 250 175 0/0/0 (0, 0, 0) (0 , 0, 0) (0 , 0, 0) (0 , 0, 0) (0 , 1, 1)
+KRP2 ⊔ K3 (G{2,3}) 57 170 115 0/0/0 (1, 0, 0) (1 , 1, 1) (1 , 1, 1) (1 , 0, 0) (1 , 0, 0)
+5 Exact Computational Certification and V erification Boundary
+T able 2 summarizes our AST-audited zero-float exact- Q/Fp certifications ( src/verify_nevo_
+peeva_v2.py, AST0/0/0, 4/4pytest-Werror) and our standalone zero-import Lean 4.36.0 kernel
+(lean/NevoPeevaHallEngine.lean, compiled with -DwarningAsError=true in 1.78 s).
+Explicit V erification Boundary . T o maintain strict separation between machine-checked
+and analytic claims:
+1. F ormalized in standalone zero-import Lean 4.36.0 (lean/NevoPeevaHallEngine.lean,
+15/15 public theorems audited in data/lean_axioms_audit.txt, 0 sorry, 0 warnings, 0 cus-
+tom axioms): covers gap-freeness vs. C4-free complement, graph join, Lemma 2 meet/join
+Hall-defect inequality , Lemma 7 global-minimizer contraction, Lemma 3 full arbitrary-graph
+internalization, Lemma 6 local submodularity , Lemma 12 gap-free component diameter ≤ 3
+and parity sandwich, the n ≥ 2d + 1 double-counting bound, C5 odd-parity multiplicity
+uniqueness, regularity recurrence consequences ( R ≥ 2), single-vertex T akayama weight satu-
+ration, and dual-chain constancy . Axiom breakdown: 2 theorems use no axioms, 7 use only
+[propext] or [propext, Quot.sound] , and 6 use standard Lean 4 core axioms [propext,
+Classical.choice, Quot.sound] .
+2. Certified by exact- Q/Fp Python (src/verify_nevo_peeva_v2.py, AST0/0/0, 4/4pytest-
+Werror): exhaustive 10-profile elimination of n = 12 proving icosahedral uniqueness (T able1);
+exact flag-no-square checks, interior dual connectivity , and exact reduced homology over
+Q, F2, F3, F5, F7 for KRP2 , K2–K7, and G{2,3} (T able2); and non-gap-free Lemma 12 failure
+on 2K3 (µ = 0 , ⌊(6 + 0) /2⌋ = 3 ̸= 2 = ν(2K3)).
+3. Proved analytically in this paper or imported from literature: Mayer–Vietoris reduc-
+tion in Lemma 3.1 and Theorem 3.2, the all- m ≥ 2 flag-no-square neighborhood verification
+and boundary-edge homology calculation in Theorem 4.3, F röberg’s theorem [4], Hochster’s
+and T akayama’s formulas [10], and Dupont García’s Theorem 1 and Proposition 13 [ 5].
+6 Open Questions
+Theorem 3.2 and Remark 4.2 bracket the minimum vertex count nchar
+min of a gap-free graph with
+characteristic-dependent regularity to 13 ≤ nchar
+min ≤ 21. Determining the exact value of nchar
+min —
+and constructing explicit finite-field torsion gaps at arbitrary homological degree j ≥ 3 (shifting
+rstabK from j + 1 to j + 2 on flag-no-square complexes beyond the nonpositive-curvature con-
+structions of [ 7, 3])—remains an appealing problem.
+9
+
+References
+[1] Arindam Banerjee, Selvi Kara Beyarslan, and Huy Tài Hà. Regularity of powers of edge
+ideals: from local properties to global bounds. Algebraic Combinatorics, 3(4):839–854, 2020.
+[2] Arindam Banerjee and Eran Nevo. Regularity of edge ideals via suspension. Algebraic
+Combinatorics, 6(6):1687–1695, 2023.
+[3] Alexandru Constantinescu, Thomas Kahle, and Matteo V arbaro. Linear syzygies, flag com-
+plexes, and regularity . Col lectanea Mathematica, 67(3):357–362, 2016.
+[4] Ralf F röberg. On Stanley–Reisner rings. In T opics in Algebra, Part 2, volume 26 of Banach
+Center Publications, pages 57–70. PWN, 1990.
+[5] Luis Alfredo Dupont García. A proof of the Nevo–Peeva conjecture: Exact regularity and
+linear powers of gap-free edge ideals. arXiv preprint arXiv:2611.33501 , 2026.
+[6] Jürgen Herzog, T akayuki Hibi, and Xinxian Zheng. Monomial ideals whose powers have a
+linear resolution. Mathematica Scandinavica, 95(1):23–32, 2004.
+[7] T adeusz Januszkiewicz and Jacek Świątkowski. Simplicial nonpositive curvature. Publica-
+tions Mathématiques de l’IHÉS , 104:1–85, 2006.
+[8] Nguyen Cong Minh and Thanh V u. Powers of sums and their homological invariants.Journal
+of Pure and Applied Algebra , 228(4):107519, 2024.
+[9] Eran Nevo and Irena Peeva. c4-free edge ideals. Journal of Algebraic Combinatorics ,
+37(2):243–248, 2013.
+[10] Y ukihide T akayama. Combinatorial characterizations of generalized Cohen–Macaulay mono-
+mial ideals. Bul letin Mathématique de la Société des Sciences Mathématiques de Roumanie ,
+48(3):327–344, 2005.
+10
