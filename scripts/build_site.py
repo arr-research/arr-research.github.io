@@ -734,23 +734,14 @@ def star_row(stars: int, maximum: int = 10) -> str:
         parts: list[str] = []
         for start, end in STAR_ZONES_10:
             filled = max(0, min(end, count) - start + 1)
-            empty = (end - start + 1) - filled
-            chunk = ""
             if filled:
-                chunk += f'<span class="star-filled">{"★" * filled}</span>'
-            if empty:
-                chunk += f'<span class="star-empty">{"☆" * empty}</span>'
-            parts.append(chunk)
+                parts.append(f'<span class="star-filled">{"★" * filled}</span>')
         track = '<span class="star-tick"></span>'.join(parts)
         return (
             f'<span class="stars tier-band-{band}" aria-label="{count} of {maximum} stars">'
             f'<span class="stars-track" aria-hidden="true">{track}</span></span>'
         )
-    track = ""
-    if count:
-        track += f'<span class="star-filled">{"★" * count}</span>'
-    if maximum - count:
-        track += f'<span class="star-empty">{"☆" * (maximum - count)}</span>'
+    track = f'<span class="star-filled">{"★" * count}</span>' if count else ""
     return (
         f'<span class="stars stars-criteria" aria-label="{count} of {maximum} stars">'
         f'<span class="stars-track" aria-hidden="true">{track}</span></span>'
