@@ -1,0 +1,1 @@
+Manuscript files (`paper.pdf`, `paper.tex`, `paper.md`, `paper.txt`) are licensed under CC-BY-4.0; metadata (`metadata.json`, `PROVENANCE.json`, `CITATION.cff`) under CC0-1.0; code and verification certificates (`lean/`, `verify/`, `solver/`, `certificates/`) under the MIT License.
