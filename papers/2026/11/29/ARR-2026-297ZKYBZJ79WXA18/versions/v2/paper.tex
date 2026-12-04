@@ -1,0 +1,387 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage{xurl}
+\usepackage{seqsplit}
+\newcommand{\leanid}[1]{{\small\nolinkurl{#1}}}
+\newcommand{\sha}[1]{{\small\texttt{\seqsplit{#1}}}}
+\emergencystretch=1.5em
+
+\definecolor{accent}{RGB}{24,72,130}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=accent,
+  citecolor=accent,
+  urlcolor=accent,
+  pdftitle={Matrix-Level Exact-Q Optimization Certification: LP Trichotomy, Complete Staircase Circuit-Imbalance Classification, Pivoted LDL^T Convex QP and Monotone LCP, and General Multi-Value Mean-Payoff Games},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\supp}{\operatorname{supp}}
+\newcommand{\rank}{\operatorname{rank}}
+
+\title{\textbf{Matrix-Level Exact-$\QQ$ Optimization Certification: LP Trichotomy, Complete Staircase Circuit-Imbalance Classification ($\kappa(H_n(M))=M^{n-1}$), Pivoted $LDL^\top$ Convex QP and Monotone LCP, and General Multi-Value Mean-Payoff Games}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026 \quad (Version 2 of \texttt{ARR-2026-297ZKYBZJ79WXA18})}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Floating-point optimization solvers can silently fail on ill-conditioned polyhedra, rank-deficient Hessians, non-symmetric complementarity operators, or large-weight turn-based games where exact rational structure collapses below the 53-bit IEEE-754 significand barrier. We construct and machine-check a unified, matrix-level exact-$\QQ$ certification framework spanning four coupled pillars of exact optimization, backed by a 23-theorem standalone, Mathlib-free Lean~4.36.0 kernel (\texttt{CertifiedOptimizationV2.lean}, 2,362 lines, zero \texttt{sorry}, zero \texttt{native\_decide}, zero custom axioms) and a deterministic, AST-audited zero-float Python verifier (\texttt{verify\_certified\_opt\_v2.py}, \texttt{ZERO\_FLOAT\_AST\_CLEAN}, zero \texttt{/} operators, \texttt{MAX\_DIM} $= 512$).
+First, we formalize matrix-transpose bilinear associativity $(A^\top y)\cdot x = y\cdot(Ax)$ over $\QQ$, matrix-level linear programming weak and strong duality, exact strict-complementarity support partitioning, unconditional primal-dual trichotomy exclusivity (optimal vs.\ improving ray; feasible vs.\ Farkas witness), and diagonal price-rescaling invariance $\langle Du, D^{-1}v\rangle = \langle u, v\rangle$ (7 Lean theorems: Theorems~1--7).
+Second, for the standard-form staircase constraint matrix $H_n(M) = [L_n(M) \mid I_n] \in \QQ^{n\times 2n}$ ($n \ge 2, M \ge 1$), we prove the unique strictly complementary LP optimum $(x^*_j, y^*_j) = (M^j, M^{n-1-j})$ and establish the \emph{complete bidirectional classification of all support-minimal circuits} in $\ker(H_n(M))$: a vector is a circuit if and only if it is a nonzero scalar multiple of one of the $\binom{n+1}{2}$ projectively distinct interval vectors indexed by $0 \le p \le q < n$, proving the \emph{exact} Dadush--Huiberts--Natura--V\'egh circuit imbalance $\kappa(H_n(M)) = M^{n-1}$ (6 Lean theorems: Theorems~8--11, 9b, 9c), cross-checked by exhaustive nullspace enumeration for $n \in \{2,3,4,5\}$ and exact certification up to $(n=20, M=10^{12})$ ($\kappa = 10^{228}$, 758 bits).
+Third, we formalize exact pivoted $LDL^\top$ positive-semidefiniteness soundness ($Q = P^\top L D L^\top P, D \ge 0 \implies v^\top Q v \ge 0$), matrix-level convex QP KKT global optimality, true matrix-level monotone LCP optimality and variational inequality for general (including non-symmetric) monotone matrices $M$, and the quadratic-form symmetrization identity $d^\top M d \approx d^\top M_{\mathrm{sym}} d$ (4 Lean theorems: Theorems~12--14, 14b), paired with an active Schur-complement zero-pivot refutation engine in Python that catches singular indefinite matrices.
+Fourth, we generalize turn-based deterministic Mean-Payoff Game certification to arbitrary \emph{multi-value} games with vertex-dependent value vector $\nu : \mathrm{Fin}\,V \to \QQ$, proving monotonicity and same-level potential telescoping for both players, finite-state value stabilization, full infinite-play $\liminf \ge \nu(v_0)$ and $\limsup \le \nu(v_0)$ bounds, and global saddle-value uniqueness $\nu_1 = \nu_2$ (6 Lean theorems: Theorems~15, 15b, 16--19).
+The Python suite validates dense and sparse instances up to $n = 256$ (LP), $n = 64$ (singular QP and non-symmetric monotone LCP), and $V = 128$ / $W = 10^{24}$ (multi-value MPGs), while rejecting 74/74 live adversarial attacks with zero breaches.
+\end{abstract}
+
+\section{Introduction and Summary of Upgrades from Version~1}
+
+Exact rational certification separates \emph{finding} a candidate solution (which may rely on floating-point interior-point steps, heuristic pivoting, or black-box solvers) from \emph{certifying} its mathematical validity beyond numerical doubt. In linear programming (LP), convex quadratic programming (QP), monotone linear complementarity problems (LCP), and deterministic turn-based Mean-Payoff Games (MPGs), polynomial-size rational witnesses exist whenever a problem admits an exact rational solution, yet verifying those witnesses reliably requires exact arithmetic and machine-checked soundness proofs that eliminate silent rounding, pivot instability, and unstated structural hypotheses \cite{schrijver1986,cottle2009,zwick1996,dadush2020}.
+
+Recent theoretical work on strongly polynomial LP, circuit-imbalance condition measures \cite{dadush2020,dadush2024}, and algorithmic reductions among LP, convex QP, monotone LCP, and MPGs motivates a clean, self-contained certification standard that does \emph{not} depend on any unreviewed algorithmic claims: regardless of how a solver computes a candidate witness, a standalone exact-$\QQ$ verifier backed by a formal proof assistant can unconditionally guarantee global optimality, unboundedness, infeasibility, positive semidefiniteness, monotonicity, or exact game values.
+
+\subsection{Resolution of All Version~1 Limitations}
+
+Version~1 of this record (\texttt{ARR-2026-297ZKYBZJ79WXA18}, November~2026) introduced an initial prototype certifier, but blind adversarial review identified five substantive mathematical, formal, and presentation gaps. Version~2 resolves every one of them completely:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{True matrix-level $\QQ$ Lean~4 formalization (replacing v1's $\ZZ$-list / scalar abstractions):} All LP, QP, and LCP theorems in \texttt{CertifiedOptimizationV2.lean} operate on genuine indexed vectors $\mathrm{Vec}\,n := \mathrm{Fin}\,n \to \QQ$ and matrices $\mathrm{Mat}\,m\,n := \mathrm{Fin}\,m \to \mathrm{Fin}\,n \to \QQ$ via exact bilinear associativity $(A^\top y)\cdot x = y\cdot(Ax)$ (Theorem~\ref{thm:mat_assoc}). Monotone LCP is now proved at full matrix level for arbitrary (including non-symmetric) monotone $M \in \QQ^{n\times n}$ (Theorem~\ref{thm:monotone_lcp}).
+  \item \textbf{Complete staircase circuit classification and exact $\kappa(H_n(M)) = M^{n-1}$:} Version~1 proved only a lower bound on a single staircase vector. Version~2 proves the \emph{complete characterization of all support-minimal circuits} of $H_n(M) = [L_n(M)\mid I_n]$ (Theorem~\ref{thm:staircase_class}), establishing both the exact upper bound $\kappa(H_n(M)) \le M^{n-1}$ and exact attainment (Theorem~\ref{thm:kappa_exact}), cross-verified by exhaustive RREF enumeration of all $\binom{n+1}{2}$ circuits for $n \in \{2,3,4,5\}$.
+  \item \textbf{General multi-value Mean-Payoff Games with infinite-play semantics:} Version~1 restricted MPGs to a single global scalar value $\nu \in \QQ$ and finite cycle averages. Version~2 formalizes general multi-value games with vertex-dependent value vector $\nu : \mathrm{Fin}\,V \to \QQ$, proving finite-state value stabilization, infinite-play $\liminf \ge \nu(v_0)$ and $\limsup \le \nu(v_0)$ bounds, and global saddle-value uniqueness $\nu_1 = \nu_2$ (Theorem~\ref{thm:mpg_all}).
+  \item \textbf{Active Schur-complement zero-pivot PSD refutation and scaled sparse verification:} Version~2 implements complete zero-pivot active Schur checking in exact $\QQ$ (rejecting singular indefinite blocks such as $\bigl[\begin{smallmatrix}0&1\\1&0\end{smallmatrix}\bigr]$ and $4\times 4$ embedded indefinite Schur complements), lifts the verifier ceiling from $64$ to $\texttt{MAX\_DIM} = 512$, and certifies sparse LPs to $n = 256$, singular QPs and non-symmetric monotone LCPs to $n = 64$, and 4-stratum MPGs to $V = 128$.
+  \item \textbf{Independent framing and corrected complexity plot:} Version~2 stands independently of any unreviewed preprints and corrects a $10\times$ vertical-axis plotting error in v1's Figure~2(a) so that $n^2 \log_2 M = 16\log_2 M$ at $n=4, M=10^{12}$ accurately reads $637.8$ (Figure~\ref{fig:staircase}(b)).
+\end{enumerate}
+
+\subsection{Explicit Epistemic Boundary (Lean~4 vs.\ Zero-Float Python)}
+
+To maintain strict transparency, Table~\ref{tab:scope} delineates what is formally proved inside the Lean~4.36.0 kernel versus what is verified computationally by the AST-audited zero-float Python suite.
+
+\begin{table}[h!]
+\centering
+\small
+\caption{Exact boundary between Lean~4.36.0 kernel theorems and zero-float Python verification.}
+\label{tab:scope}
+\begin{tabular}{@{}p{4.1cm}p{5.5cm}p{5.5cm}@{}}
+\toprule
+\textbf{Domain} & \textbf{Proved in Lean~4.36.0 (Universal)} & \textbf{Certified in Zero-Float Python} \\
+\midrule
+Exact $\QQ$ Linear Algebra \& LP Trichotomy &
+Thms~1--7: transpose associativity, weak/strong duality, strict complementarity partition, trichotomy exclusivity, diagonal rescaling ($\forall m,n,A,b,c$). &
+Suite~A: dense/sparse exact-$\QQ$ instances up to $n{=}256, m{=}276$; exact Gaussian $\rank(A)$ and Carath\'eodory support $|\supp(y)| \le \rank(A)+1$. \\
+\addlinespace[3pt]
+Staircase Amplification \& Circuit Imbalance $\kappa$ &
+Thms~8--11, 9b, 9c: unique strict optimum, full bidirectional classification \& projective distinctness of all $\binom{n+1}{2}$ circuits of $H_n(M)$, exact $\kappa(H_n(M)) = M^{n-1}$ ($\forall n \ge 2, M \ge 1$). &
+Suite~B: 10 staircase LP certificates up to $(n{=}20, M{=}10^{12}, \kappa{=}10^{228})$; exhaustive RREF enumeration of all $\binom{n+1}{2}$ circuits for 8 $(n,M)$ pairs. \\
+\addlinespace[3pt]
+Pivoted $LDL^\top$ PSD, Convex QP \& Monotone LCP &
+Thms~12--14, 14b: pivoted $LDL^\top$ PSD soundness, matrix-level convex QP KKT optimality, monotone LCP optimality \& variational inequality, symmetrization $d^\top M d \approx d^\top M_{\mathrm{sym}} d$. &
+Suites~C--D: pivoted $LDL^\top$ factorization algorithm with active Schur zero-pivot indefinite refutation; dense, singular, and $n{=}64$ non-symmetric monotone LCP. \\
+\addlinespace[3pt]
+General Multi-Value Mean-Payoff Games &
+Thms~15, 15b, 16--19: Max/Min $\nu$-monotonicity, same-level telescoping, finite-state stabilization, infinite-play $\liminf/\limsup$ soundness, global uniqueness $\nu_1=\nu_2$. &
+Suites~E--F: 2-, 3-, and 4-stratum multi-value MPGs ($V \in \{6,9,128\}$, $W{=}10^{24}$); 74/74 live adversarial attacks rejected with 0 breaches. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact Rational Matrix Algebra and LP Trichotomy (Theorems 1--7)}
+
+In \texttt{CertifiedOptimizationV2.lean}, rational numbers are represented without external libraries as pairs $q = (\mathrm{num}, \mathrm{den}) \in \ZZ \times \ZZ_{>0}$ under the cross-multiplication equivalence $a \approx b \iff a.\mathrm{num}\cdot b.\mathrm{den} = b.\mathrm{num}\cdot a.\mathrm{den}$ and order $a \le_q b \iff a.\mathrm{num}\cdot b.\mathrm{den} \le b.\mathrm{num}\cdot a.\mathrm{den}$. Vectors and matrices are total functions $\mathrm{Vec}\,n := \mathrm{Fin}\,n \to \QQ$ and $\mathrm{Mat}\,m\,n := \mathrm{Fin}\,m \to \mathrm{Fin}\,n \to \QQ$, with exact finite sum $\mathrm{sumFin}_n(f) := \sum_{i=0}^{n-1} f(i)$, inner product $\langle u, v \rangle := \mathrm{sumFin}_n(i \mapsto u_i v_i)$, matrix-vector product $(Ax)_i := \langle A_i, x\rangle$, transpose $(A^\top)_{ji} := A_{ij}$, and quadratic form $q_M(x) := \langle x, Mx\rangle$.
+
+\begin{theorem}[Matrix-Transpose Bilinear Associativity, \leanid{mat_transpose_dot_assoc}]
+\label{thm:mat_assoc}
+For all $m, n \in \NN$, $A \in \mathrm{Mat}\,m\,n$, $x \in \mathrm{Vec}\,n$, and $y \in \mathrm{Vec}\,m$,
+\[
+\langle A^\top y, x \rangle \;\approx\; \langle y, A x \rangle.
+\]
+\end{theorem}
+
+\begin{proof}[Proof outline]
+Pulling $x_j$ into the inner sum over $\mathrm{Fin}\,m$ (\texttt{sumFin\_mul\_right}), exchanging the order of finite summation via double induction (\texttt{sumFin\_swap}), applying rational multiplication commutativity and associativity pointwise, and factoring $y_i$ out of the inner sum over $\mathrm{Fin}\,n$ (\texttt{sumFin\_mul\_left}) establishes the identity identically over $\QQ$.
+\end{proof}
+
+Applying Theorem~\ref{thm:mat_assoc} to the primal-dual linear program $\max\{\langle c, x\rangle : Ax \le b\}$ and its dual $\min\{\langle b, y\rangle : A^\top y = c,\; y \ge 0\}$ yields the full matrix-level certification kernel:
+
+\begin{theorem}[Matrix-Level LP Duality, Strict Complementarity, and Trichotomy, Theorems~2--7]
+\label{thm:lp_suite}
+For all $m, n \in \NN$, $A \in \mathrm{Mat}\,m\,n$, $b \in \mathrm{Vec}\,m$, and $c \in \mathrm{Vec}\,n$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Weak duality (\texttt{lp\_weak\_duality}):} If $Ax \le b$, $y \ge 0$, and $A^\top y \approx c$, then $\langle c, x\rangle \le_q \langle b, y\rangle$.
+  \item \textbf{Strong optimality (\texttt{lp\_strong\_duality\_opt}):} If $Ax^* \le b$, $y^* \ge 0$, $A^\top y^* \approx c$, and $\langle b - Ax^*, y^*\rangle \approx 0$, then $\langle c, x\rangle \le_q \langle c, x^*\rangle$ for every feasible $x$ ($Ax \le b$).
+  \item \textbf{Strict complementarity partition (\texttt{lp\_strict\_complementarity\_partition}):} If $s, y \ge 0$, $\langle s, y\rangle \approx 0$, and $s_i + y_i >_q 0$ for all $i \in \mathrm{Fin}\,m$, then every coordinate satisfies $(s_i >_q 0 \wedge y_i \approx 0) \vee (s_i \approx 0 \wedge y_i >_q 0)$ exclusively.
+  \item \textbf{Trichotomy exclusivity I (\texttt{lp\_trichotomy\_excl\_opt\_ray}):} No dual-feasible $y \ge 0$ with $A^\top y \approx c$ can coexist with an improving recession ray $Ar \le 0$, $\langle c, r\rangle >_q 0$.
+  \item \textbf{Trichotomy exclusivity II (\texttt{lp\_trichotomy\_excl\_feas\_farkas}):} No primal-feasible $x$ with $Ax \le b$ can coexist with a Farkas witness $y \ge 0$, $A^\top y \approx 0$, $\langle b, y\rangle <_q 0$.
+  \item \textbf{Diagonal price-rescaling invariance (\texttt{diagonal\_price\_rescaling\_invariance}):} For any positive diagonal scaling $d_i >_q 0$ and any $u, v \in \mathrm{Vec}\,m$, $\langle D u, D^{-1} v\rangle \approx \langle u, v\rangle$.
+\end{enumerate}
+\end{theorem}
+
+\section{Staircase LP Amplification and Complete Circuit Classification (Theorems 8--11)}
+
+To probe numerical ill-conditioning and circuit-imbalance amplification cleanly, consider for any integers $n \ge 2$ and $M \ge 1$ the lower-bidiagonal staircase matrix $L_n(M) \in \QQ^{n\times n}$ defined by
+\[
+(L_n(M) x)_0 = x_0, \qquad (L_n(M) x)_j = x_j - M x_{j-1} \quad (1 \le j < n),
+\]
+together with the staircase LP $\max\{x_{n-1} : L_n(M)x \le e_0\}$ and its standard-form augmented constraint matrix
+\[
+H_n(M) \;=\; \bigl[\, L_n(M) \;\big|\; I_n \,\bigr] \;\in\; \QQ^{n \times 2n},
+\]
+whose kernel consists of all pairs $(u, v) \in \QQ^n \times \QQ^n$ satisfying $u_0 + v_0 = 0$ and $u_j - M u_{j-1} + v_j = 0$ for $1 \le j < n$.
+
+\begin{definition}[Elementary Vectors / Circuits and Circuit Imbalance $\kappa$]
+A nonzero vector $g = (u, v) \in \ker(H_n(M))$ is a \emph{circuit} (elementary vector) of $H_n(M)$ if its support $\supp(g) = \{k : g_k \not\approx 0\}$ is inclusion-minimal among all nonzero vectors in $\ker(H_n(M))$ \cite{rockafellar1969,dadush2020}. The \emph{circuit imbalance measure} of $H_n(M)$ is
+\[
+\kappa\bigl(H_n(M)\bigr) \;=\; \max\left\{\,\frac{|g_a|}{|g_b|} \;:\; g \text{ is a circuit of } H_n(M),\; a,b \in \supp(g)\,\right\}.
+\]
+\end{definition}
+
+For any integers $0 \le p \le q < n$ and nonzero scalar $c \in \QQ^\times$, define the \emph{canonical interval vector} $(u^{[p,q]}(c), v^{[p,q]}(c)) \in \QQ^n \times \QQ^n$ by
+\begin{equation}
+\label{eq:block_circuit}
+u^{[p,q]}_j(c) = \begin{cases} c M^{j-p} & \text{if } p \le j \le q,\\ 0 & \text{otherwise,} \end{cases}
+\qquad
+v^{[p,q]}_j(c) = \begin{cases} -c & \text{if } j = p,\\ c M^{q+1-p} & \text{if } j = q+1 < n,\\ 0 & \text{otherwise.} \end{cases}
+\end{equation}
+
+\begin{theorem}[Unique Staircase Optimum, \leanid{staircase_lp_unique_strict_opt}]
+\label{thm:staircase_opt}
+For all $n \ge 2$ and $M \ge 2$, every feasible $x$ of $L_n(M)x \le e_0$ satisfies $x_j \le_q M^j$ for all $j \in \mathrm{Fin}\,n$, with equality $x_{n-1} \approx M^{n-1}$ if and only if $x_j \approx M^j$ for every $j$. Moreover, $y^*_j = M^{n-1-j}$ satisfies exact dual stationarity $L_n(M)^\top y^* \approx e_{n-1}$ and strict complementarity ($s^* = 0$, $y^* > 0$).
+\end{theorem}
+
+\begin{theorem}[Complete Bidirectional Circuit Classification for $H_n(M)$]
+\label{thm:staircase_class}
+\emph{(\leanid{staircase_circuit_complete_classification}, \leanid{staircase_block_is_circuit}, \leanid{staircase_blocks_projectively_distinct}).} For all $n \ge 2$ and $M \ge 1$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+  \item Every circuit $(u, v)$ of $H_n(M)$ is of the canonical interval form \eqref{eq:block_circuit} for some endpoints $0 \le p \le q < n$ and nonzero $c = u_p \not\approx 0$.
+  \item Conversely, for every $0 \le p \le q < n$ and every nonzero $c \in \QQ^\times$, $(u^{[p,q]}(c), v^{[p,q]}(c))$ is a genuine support-minimal circuit of $H_n(M)$.
+  \item Distinct intervals $[p_1, q_1] \neq [p_2, q_2]$ yield projectively distinct circuits (in fact distinct $u$-supports).
+\end{enumerate}
+Hence, up to nonzero scalar multiples, $H_n(M)$ has \emph{exact} circuit count $\binom{n+1}{2}$.
+\end{theorem}
+
+\begin{proof}[Proof outline]
+For~(1), $u \not\approx 0$ because $u = 0$ with $L_n(M)u + v = 0$ forces $v = 0$. Let $p = \min\{j : u_j \not\approx 0\}$ and let $q \ge p$ be maximal such that $u_j \not\approx 0$ on $[p, q]$ (\texttt{exists\_min\_fin}, \texttt{exists\_max\_block}). Setting $(u', v') = (u^{[p,q]}(u_p), v^{[p,q]}(u_p))$ gives a nonzero kernel vector (\texttt{block\_in\_ker}) with $\supp(u', v') \subseteq \supp(u, v)$ (since $v_p = -u_p \neq 0$, and $v_{q+1} = M u_q \neq 0$ when $q+1 < n$). Circuit minimality forces $\supp(u, v) = \supp(u', v')$, hence $v_j = 0$ on $p < j \le q$, $u_j = u_p M^{j-p}$ inductively on $[p, q]$, and $(u, v) \approx (u', v')$.
+For~(2), any nonzero $(u', v') \in \ker(H_n(M))$ with $\supp(u', v') \subseteq \supp(u^{[p,q]}(c), v^{[p,q]}(c))$ has $u'_j = 0$ outside $[p, q]$ and $v'_j = 0$ outside $\{p, q+1\}$; kernel equations then force $u'_{p+d} = u'_p M^d$ for $0 \le d \le q - p$, $v'_p = -u'_p$, and $v'_{q+1} = M u'_q$ (if $q + 1 < n$). Thus $u'_p = 0$ would imply $(u', v') = 0$; hence $u'_p \neq 0$ and every coordinate of $\supp(u^{[p,q]}(c), v^{[p,q]}(c))$ is nonzero in $(u', v')$.
+For~(3), $p$ and $q$ are uniquely recovered as the minimum and maximum indices of $\supp(u^{[p,q]}(c))$, so $u^{[p_1,q_1]}(c_1) \approx u^{[p_2,q_2]}(c_2)$ with $c_1, c_2 \neq 0$ implies $(p_1, q_1) = (p_2, q_2)$.
+\end{proof}
+
+\begin{theorem}[Exact Circuit Imbalance $\kappa(H_n(M)) = M^{n-1}$, Theorems~10--11]
+\label{thm:kappa_exact}
+For all $n \ge 2$ and $M \ge 1$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Upper bound (\leanid{staircase_circuit_imbalance_upper}):} For every circuit $(u, v)$ of $H_n(M)$ and every pair of entries $a, b$ drawn from $\{u_i, v_i\}_{i < n}$ with $b \not\approx 0$, $|a| \le_q M^{n-1} |b|$.
+  \item \textbf{Exact attainment (\leanid{staircase_circuit_imbalance_attained}):} The spanning interval vector $(u^{[0,n-1]}(1), v^{[0,n-1]}(1))$ is a genuine circuit of $H_n(M)$ whose entries $u_{n-1} = M^{n-1}$ and $u_0 = 1$ attain $|u_{n-1}| \approx M^{n-1}|u_0|$.
+\end{enumerate}
+Hence $\kappa(H_n(M)) = M^{n-1}$ identically.
+\end{theorem}
+
+\begin{remark}[Tightness of the Exponent $n - 1$]
+Every nonzero entry of $(u^{[p,q]}(c), v^{[p,q]}(c))$ has magnitude $|c|\,M^k$ for some integer $0 \le k \le n - 1$: on the $u$-block, $k = j - p \le q - p \le n - 1$; at $v_p$, $k = 0$; and at $v_{q+1}$ (which exists only when $q + 1 < n$, i.e.\ $q \le n - 2$), $k = q + 1 - p \le n - 1$. Thus the exponent $n - 1$ is tight across all $\binom{n+1}{2}$ circuits without exception, as visualized in Figure~\ref{fig:arch}(a) for $H_4(2)$ and verified exhaustively by exact-$\QQ$ RREF enumeration in Table~\ref{tab:circuits}.
+\end{remark}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_staircase_circuit_imbalance.pdf}
+\caption{\textbf{Exact staircase circuit-imbalance amplification and corrected bit-complexity scaling.} (a)~Exact bit-length $\log_2 \kappa(H_n(M)) = (n-1)\log_2 M$ for $n \in \{4,8,12,16,20\}$, crossing the 53-bit IEEE-754 \texttt{float64} exact integer barrier and reaching $\kappa = 10^{228}$ (758 bits) at the certified instance $(n{=}20, M{=}10^{12})$. (b)~Corrected complexity scaling at $n=4$: $n^2 \log_2 M = 16 \log_2 M$ accurately reaches $637.8$ at $M = 10^{12}$ (correcting v1's $10\times$ plotting error), compared alongside $\log_2 \kappa = 3\log_2 M = 119.6$ and the Dadush--Huiberts--Natura--V\'egh scaling $n^2 \log_2(\kappa + n)$.}
+\label{fig:staircase}
+\end{figure}
+
+\section{Pivoted $LDL^\top$ PSD Soundness, Convex QP KKT, and True Monotone LCP (Theorems 12--14, 14b)}
+
+A major weakness of naive quadratic-programming certifiers is assuming positive semidefiniteness (PSD) as an unverified precondition or halting on zero diagonal pivots without inspecting the remaining Schur complement. We close both gaps across the Lean~4 kernel and the zero-float Python engine.
+
+\begin{theorem}[Pivoted $LDL^\top$ PSD Soundness, \leanid{pivoted_ldlt_psd_soundness}]
+\label{thm:ldlt}
+Let $Q, L \in \mathrm{Mat}\,n\,n$, $\pi : \mathrm{Fin}\,n \to \mathrm{Fin}\,n$, and $D \in \mathrm{Vec}\,n$ satisfy $D_k \ge_q 0$ for all $k$ and
+\[
+Q_{ij} \;\approx\; \sum_{k=0}^{n-1} L_{\pi(i), k}\, D_k\, L_{\pi(j), k} \qquad (\forall i, j \in \mathrm{Fin}\,n).
+\]
+Then for every $v \in \mathrm{Vec}\,n$, $v^\top Q v \approx \sum_{k=0}^{n-1} D_k z_k^2 \ge_q 0$, where $z_k := \sum_{i=0}^{n-1} L_{\pi(i),k} v_i$.
+\end{theorem}
+
+\begin{theorem}[Convex QP KKT Global Optimality, \leanid{convex_qp_kkt_global_optimality}]
+\label{thm:qp_kkt}
+Let $Q \in \mathrm{Mat}\,n\,n$ be symmetric ($Q_{ij} \approx Q_{ji}$) and PSD ($\forall d,\, d^\top Q d \ge_q 0$). If $(x^*, y^*)$ is primal-dual feasible ($Ax^* \le b$, $y^* \ge 0$) and satisfies $\langle b - Ax^*, y^*\rangle \approx 0$ and $Qx^* + c + A^\top y^* \approx 0$, then $x^*$ is feasible and for every feasible $x \in \mathrm{Vec}\,n$ ($Ax \le b$),
+\[
+\frac{1}{2} (x^*)^\top Q x^* + \langle c, x^*\rangle \;\le_q\; \frac{1}{2} x^\top Q x + \langle c, x\rangle.
+\]
+\end{theorem}
+
+\begin{proof}[Proof outline]
+Writing $d = x - x^*$ and using symmetry of $Q$ gives the exact rational identity
+\[
+\left(\tfrac{1}{2} x^\top Q x + \langle c, x\rangle\right) - \left(\tfrac{1}{2}(x^*)^\top Q x^* + \langle c, x^*\rangle\right)
+\;\approx\; \tfrac{1}{2}\, d^\top Q d \;+\; \langle y^*, b - Ax\rangle,
+\]
+derived directly from KKT stationarity $\langle d, Qx^* + c + A^\top y^*\rangle \approx 0$ and Theorem~\ref{thm:mat_assoc}. Both terms on the right-hand side are nonnegative over $\QQ$.
+\end{proof}
+
+Next, we upgrade Version~1's scalar LCP lemma to the full matrix-level monotone LCP: given an arbitrary (not necessarily symmetric) matrix $M \in \mathrm{Mat}\,n\,n$ that is monotone ($\forall d \in \mathrm{Vec}\,n,\, d^\top M d \ge_q 0$) and $q \in \mathrm{Vec}\,n$, find $z, w \in \mathrm{Vec}\,n$ with $z \ge 0$, $w = Mz + q \ge 0$, and $\langle z, w\rangle = 0$ \cite{cottle2009}.
+
+\begin{theorem}[Matrix-Level Monotone LCP Optimality, \leanid{monotone_lcp_matrix_global_optimality}]
+\label{thm:monotone_lcp}
+Let $M \in \mathrm{Mat}\,n\,n$ satisfy $d^\top M d \ge_q 0$ for all $d \in \mathrm{Vec}\,n$. If $(z^*, w^*)$ is feasible ($z^* \ge 0$, $w^* \ge 0$, $w^* \approx Mz^* + q$) and satisfies $\langle z^*, w^*\rangle \approx 0$, then for every feasible pair $(z, w)$ with $z \ge 0$, $w \ge 0$, and $w \approx Mz + q$:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+  \item $\langle z^*, w^*\rangle \le_q \langle z, w\rangle$ (global complementarity optimality);
+  \item $0 \le_q \langle z - z^*, w - w^*\rangle \approx (z - z^*)^\top M (z - z^*)$ (monotone variational inequality);
+  \item $0 \le_q \langle z, w^*\rangle + \langle z^*, w\rangle \le_q \langle z, w\rangle$ (exact nonnegative cross-complementarity bound).
+\end{enumerate}
+\end{theorem}
+
+Moreover, Lean Theorem~14b (\leanid{quadForm_sym_part}) proves the exact rational identity $d^\top M d \approx d^\top M_{\mathrm{sym}} d$ for every square matrix $M \in \mathrm{Mat}\,n\,n$ and vector $d \in \mathrm{Vec}\,n$, where $M_{\mathrm{sym}} := \frac{1}{2}(M + M^\top)$. In the Python verifier (\texttt{verify\_certified\_opt\_v2.py}), monotonicity of a general (possibly non-symmetric) matrix $M$ is therefore certified by running exact pivoted $LDL^\top$ on $M_{\mathrm{sym}}$, directly discharging the monotonicity precondition of Theorem~\ref{thm:monotone_lcp} via Theorems~\ref{thm:ldlt} and~14b. Whenever all remaining diagonal entries of the active Schur complement $S^{(k)}$ vanish, the verifier scans all off-diagonal entries $S^{(k)}_{ij}$ ($i < j$): any nonzero $S^{(k)}_{ij}$ immediately proves strict indefiniteness (witnessed by $e_i - \operatorname{sgn}(S^{(k)}_{ij}) e_j$ in permuted coordinates, yielding $-2|S^{(k)}_{ij}| < 0$) and rejects the matrix.
+
+\section{General Multi-Value Mean-Payoff Games (Theorems 15, 15b, 16--19)}
+
+A finite deterministic turn-based Mean-Payoff Game (MPG) on vertex set $\mathrm{Fin}\,V$ is specified by player ownership $\mathrm{isMax} : \mathrm{Fin}\,V \to \mathrm{Bool}$, directed edge relation $\mathrm{hasEdge}$, and rational edge weights $w : \mathrm{Fin}\,V \to \mathrm{Fin}\,V \to \QQ$ \cite{ehrenfeucht1979,zwick1996}. General MPGs are \emph{not} ergodic: distinct vertices can possess distinct optimal mean-payoff values $\nu(v) \in \QQ$.
+
+\begin{definition}[Multi-Value MPG Saddle Certificate, \texttt{MPGSaddleCert}]
+A multi-value saddle certificate $(\nu, \phi, \sigma_{\max}, \sigma_{\min})$ consists of value vector $\nu : \mathrm{Fin}\,V \to \QQ$, potential $\phi : \mathrm{Fin}\,V \to \QQ$, and positional strategies $\sigma_{\max}, \sigma_{\min} : \mathrm{Fin}\,V \to \mathrm{Fin}\,V$ such that:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+  \item For every Max vertex $u$: $(u, \sigma_{\max}(u))$ is a valid edge, $\nu(v) \le_q \nu(u)$ for every outgoing edge $(u, v)$, $\nu(\sigma_{\max}(u)) \approx \nu(u)$, $w(u, \sigma_{\max}(u)) + \phi(\sigma_{\max}(u)) - \phi(u) \ge_q \nu(u)$, and every same-level edge ($\nu(v) \approx \nu(u)$) satisfies $w(u, v) + \phi(v) - \phi(u) \le_q \nu(u)$.
+  \item Symmetrically, for every Min vertex $u$: $(u, \sigma_{\min}(u))$ is a valid edge, $\nu(v) \ge_q \nu(u)$ for every outgoing edge $(u, v)$, $\nu(\sigma_{\min}(u)) \approx \nu(u)$, $w(u, \sigma_{\min}(u)) + \phi(\sigma_{\min}(u)) - \phi(u) \le_q \nu(u)$, and every same-level edge ($\nu(v) \approx \nu(u)$) satisfies $w(u, v) + \phi(v) - \phi(u) \ge_q \nu(u)$.
+\end{itemize}
+\end{definition}
+
+Unlike v1's constant-$\nu$ cycle telescoping, a general play under $\sigma_{\max}$ can traverse finitely many strictly upward stratum transitions before locking into a constant-$\nu$ stratum. We formalize this entire infinite-play argument directly in Lean~4:
+
+\begin{theorem}[Multi-Value MPG Infinite-Play Soundness and Uniqueness, Theorems~15, 15b, 16--19]
+\label{thm:mpg_all}
+Let $\mathcal{C} = (\nu, \phi, \sigma_{\max}, \sigma_{\min})$ be any valid \texttt{MPGSaddleCert} for a finite MPG $G$ on $\mathrm{Fin}\,V$, and let $S(p, t_0, K) := \sum_{k=0}^{K-1} w(p_{t_0+k}, p_{t_0+k+1})$.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Monotonicity and same-level telescoping (\leanid{mpg_multivalue_max_monotone_and_telescoping}, \leanid{mpg_multivalue_min_monotone_and_telescoping}):} Along any infinite play $p$ following $\sigma_{\max}$, $t \mapsto \nu(p_t)$ is non-decreasing; along any segment $[t_0, t_0 + K]$ on which $\nu(p_{t_0+k}) \approx \nu(p_{t_0})$, $K\nu(p_{t_0}) + \phi(p_{t_0}) - \phi(p_{t_0+K}) \le_q S(p, t_0, K)$. The symmetric reversed inequalities hold for $\sigma_{\min}$.
+  \item \textbf{Finite-state value stabilization (\leanid{mpg_multivalue_finite_stabilization}):} Any non-decreasing sequence $t \mapsto \nu(p_t)$ over the finite set $\mathrm{Fin}\,V$ stabilizes at a finite index $T_0 \in \NN$ such that $\nu(p_t) \approx \nu(p_{T_0})$ for all $t \ge T_0$ (proved by strong induction on $\mathrm{countAbove}(V, \nu, \nu(p_t)) \le V$).
+  \item \textbf{Infinite-play $\liminf$ and $\limsup$ soundness (\leanid{mpg_multivalue_infinite_liminf_bound}, \leanid{mpg_multivalue_infinite_limsup_bound}):} For every play $p$ following $\sigma_{\max}$ and every $\varepsilon >_q 0$, there exists $N_0 \ge 1$ such that for all $T \ge N_0$, $T(\nu(p_0) - \varepsilon) \le_q S(p, 0, T)$. Symmetrically, for every play following $\sigma_{\min}$ and every $\varepsilon >_q 0$, $S(p, 0, T) \le_q T(\nu(p_0) + \varepsilon)$ for all $T \ge N_0$.
+  \item \textbf{Global saddle-value uniqueness (\leanid{mpg_multivalue_saddle_uniqueness}):} If $\mathcal{C}_1, \mathcal{C}_2$ are any two valid multi-value saddle certificates for $G$, then $\mathcal{C}_1.\nu(v_0) \approx \mathcal{C}_2.\nu(v_0)$ for every vertex $v_0 \in \mathrm{Fin}\,V$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof outline for uniqueness]
+Suppose for contradiction that $\nu_2(v_0) <_q \nu_1(v_0)$. Set $\varepsilon = \frac{1}{3}(\nu_1(v_0) - \nu_2(v_0)) >_q 0$ and construct the canonical play $p := \mathrm{inducedPlay}(G, \mathcal{C}_1.\sigma_{\max}, \mathcal{C}_2.\sigma_{\min}, v_0)$. Because $p$ simultaneously follows $\mathcal{C}_1.\sigma_{\max}$ and $\mathcal{C}_2.\sigma_{\min}$, Theorems~\ref{thm:mpg_all}(3) provide $N_1, N_2 \ge 1$ such that at $T = N_1 + N_2 \ge 2$,
+\[
+T(\nu_1(v_0) - \varepsilon) \;\le_q\; S(p, 0, T) \;\le_q\; T(\nu_2(v_0) + \varepsilon),
+\]
+contradicting $\nu_2(v_0) + \varepsilon <_q \nu_1(v_0) - \varepsilon$ since $(\nu_1(v_0) - \varepsilon) - (\nu_2(v_0) + \varepsilon) = \frac{1}{3}(\nu_1(v_0) - \nu_2(v_0)) >_q 0$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_architecture_and_mpg.pdf}
+\caption{\textbf{Complete staircase circuit classification and multi-value MPG architecture.} (a)~All $\binom{5}{2} = 10$ support-minimal circuits of $H_4(2) = [L_4(2)\mid I_4]$, each supported on a contiguous interval $[p, q]$ with geometric entries $u_j = 2^{j-p}$ and boundary slacks $v_p = -1$, $v_{q+1} = 2^{q+1-p}$; the red box highlights the spanning $[0,3]$ circuit attaining $\kappa(H_4(2)) = 2^3 = 8$. (b)~Exact 3-stratum rational multi-value MPG (Suite~E2, $V = 9$, $\nu \in \{-7/2, 0, +11/3\}$) showing Max/Min vertices, optimal $\nu$-preserving same-level edges (solid), and strict cross-stratum suboptimal transitions (dashed).}
+\label{fig:arch}
+\end{figure}
+
+\section{Computational Verification and Adversarial Red-Team Results}
+
+All 23 Lean~4 theorems compile cleanly under Lean~4.36.0 with \texttt{-DwarningAsError=true} and zero custom axioms, audited by \texttt{lean/AuditAxioms.lean} (only the standard Lean kernel axioms \texttt{[propext, Classical.choice, Quot.sound]} appear). The standalone verifier \texttt{scripts/verify\_certified\_opt\_v2.py} passes its built-in AST audit (\texttt{ZERO\_FLOAT\_AST\_CLEAN}: 0 float literals, 0 \texttt{float()} calls, 0 banned numeric imports, 0 true-division \texttt{/} operators), enforces strict runtime exact-$\QQ$ sanitization across both dense and sparse entry paths (\texttt{to\_q\_sparse\_mat}), passes \texttt{pytest} (2/2 deterministic regression tests), and emits a deterministic certificate with master SHA-256 \sha{41c772ed00a417ca8e8c5eaae28bc88550dd7b2318351c724d37946adf8e2543}.
+
+\begin{table}[h!]
+\centering
+\small
+\caption{Exhaustive exact-$\QQ$ RREF enumeration of all circuits of $H_n(M) = [L_n(M)\mid I_n]$ (Suite~B).}
+\label{tab:circuits}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$(n, M)$ & Matrix shape & Subsets checked & Circuits found & $\binom{n+1}{2}$ & Exact $\kappa(H_n(M)) = M^{n-1}$ \\
+\midrule
+$(2, 2)$ & $2 \times 4$ & exhaustive $\le 3$ & 3 & 3 & $2$ \\
+$(2, 7)$ & $2 \times 4$ & exhaustive $\le 3$ & 3 & 3 & $7$ \\
+$(3, 2)$ & $3 \times 6$ & exhaustive $\le 4$ & 6 & 6 & $4$ \\
+$(3, 5)$ & $3 \times 6$ & exhaustive $\le 4$ & 6 & 6 & $25$ \\
+$(4, 2)$ & $4 \times 8$ & exhaustive $\le 5$ & 10 & 10 & $8$ \\
+$(4, 3)$ & $4 \times 8$ & exhaustive $\le 5$ & 10 & 10 & $27$ \\
+$(5, 2)$ & $5 \times 10$ & exhaustive $\le 6$ & 15 & 15 & $16$ \\
+$(5, 3)$ & $5 \times 10$ & exhaustive $\le 6$ & 15 & 15 & $81$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h!]
+\centering
+\small
+\caption{Summary of exact-$\QQ$ verification benchmarks (Suites~A--F, \texttt{MAX\_DIM} $= 512$, zero floats).}
+\label{tab:benchmarks}
+\begin{tabular}{@{}p{3.9cm}p{5.8cm}p{4.9cm}@{}}
+\toprule
+\textbf{Suite / Instance} & \textbf{Dimensions \& Exact Structure} & \textbf{Verified Outcome} \\
+\midrule
+A: LP Trichotomy & Dense strict opt, unbounded ray, Farkas ($\rank{=}2, |\supp|{=}2$), diagonal rescaling, sparse $n \in \{128, 256\}$ & 100\% exact-$\QQ$ certified; $n{=}256, m{=}276$ strict opt verified \\
+B: Staircase LP & 10 instances up to $(n{=}20, M{=}10^{12})$ + 8 exhaustive circuit enumerations & Exact $\kappa = 10^{228}$ (758 bits, 229 digits); all $\binom{n+1}{2}$ circuits match Eq.~\eqref{eq:block_circuit} \\
+C: Convex QP KKT & Dense PD ($n{=}3$), singular zero-pivot PSD ($n{=}4, \rank{=}2$), large singular PSD ($n{=}64, \rank{=}63$) & Exact pivoted $LDL^\top$ reconstruction + KKT optimality verified \\
+D: Monotone LCP & Non-symmetric monotone $M$ ($n{=}3, 64$), symmetric singular PSD ($n{=}3$) & Exact $M_{\mathrm{sym}}$ PSD certified ($M \neq M^\top$ supported!) \\
+E: Multi-Value MPG & 2-stratum ($V{=}6$), 3-stratum rational ($V{=}9$), $W{=}10^{24}$ ($V{=}6$), 4-stratum ($V{=}128$) & All vertex-dependent $\nu(v)$ strata exact; immune to float64 collapse \\
+F: Red-Team Battery & 74 live attacks (dense/sparse float smuggling, oob/duplicate/bool indices, LP/QP/LCP/MPG violations, zero-pivot indefinite Schur, $10^{-20}$ perturbations) & \textbf{74 / 74 rejected} (0 breaches) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Limitations and Future Work}
+
+Three deliberate boundaries define the scope of this work:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+  \item \textbf{Certification vs.\ solving:} Our Lean~4 kernel and Python verifier certify the mathematical correctness of candidate rational witnesses; they do not claim a new LP, QP, LCP, or MPG solver algorithm or new worst-case solver complexity bounds.
+  \item \textbf{Formalization boundary for algorithmic sub-routines:} While pivoted $LDL^\top$ \emph{soundness} (Theorem~\ref{thm:ldlt}) is proved universally in Lean~4, the Gaussian rank routine (for Carath\'eodory sparsity) and the active-Schur zero-pivot factorization \emph{procedure} live in the AST-audited zero-float Python engine rather than extracted Lean code.
+  \item \textbf{Asymptotic rational bit-growth at extreme scale:} Dense exact-$\QQ$ pivoted $LDL^\top$ has cubic arithmetic cost with potential intermediate rational bit-growth; scaling exact-$\QQ$ PSD certification to $n \ge 10^3$ dense Hessians would benefit from fraction-free Bareiss elimination or verified sparse supernodal factorizations, which we leave for future work.
+\end{enumerate}
+
+\section*{Reproducibility, Artifacts, and AI Assistance Disclosure}
+
+All source code, standalone Lean~4.36.0 proofs (\leanid{lean/CertifiedOptimizationV2.lean}, \leanid{lean/AuditAxioms.lean}), AST-audited zero-float verifier (\leanid{scripts/verify_certified_opt_v2.py}), deterministic JSON certificate (\leanid{results/verification_certificate.json}, master SHA-256 \sha{41c772ed00a417ca8e8c5eaae28bc88550dd7b2318351c724d37946adf8e2543}), figure generator (\leanid{scripts/generate_figures.py}), and \texttt{pytest} suite are publicly archived under the MIT license at \url{https://github.com/lluiseriksson/lp-trichotomy-circuit-imbalance-v2} (release \texttt{v1.0.0}) with continuous integration verifying both Lean~4 compilation and Python regression tests.
+
+\paragraph{AI Assistance and Governance.}
+This manuscript and its machine-checked artifacts were authored by Lluis Eriksson with AI-assisted formal proof engineering, software verification, and technical editing using Google Antigravity. All theorems are independently verified by the Lean~4.36.0 kernel and zero-float Python suite. The author owns and administers AIRR; this v2 upgrade is processed under \texttt{AIRR-FOUNDER-1.0} with isolated dual-model blind screening.
+
+\begin{thebibliography}{9}
+
+\bibitem{schrijver1986}
+A.~Schrijver, \emph{Theory of Linear and Integer Programming}, Wiley-Interscience, Chichester, 1986.
+
+\bibitem{rockafellar1969}
+R.~T.~Rockafellar, ``The elementary vectors of a subspace of $\RR^N$,'' in \emph{Combinatorial Mathematics and its Applications}, Univ.\ North Carolina Press, 1969, pp.~104--127.
+
+\bibitem{tardos1986}
+\'E.~Tardos, ``A strongly polynomial algorithm to solve combinatorial linear programs,'' \emph{Operations Research} \textbf{34}(2), 250--256 (1986).
+
+\bibitem{dadush2020}
+D.~Dadush, S.~Huiberts, B.~Natura, and L.~A.~V\'egh, ``A scaling-invariant algorithm for linear programming whose running time depends only on the constraint matrix,'' in \emph{Proceedings of the 52nd Annual ACM SIGACT Symposium on Theory of Computing (STOC)}, 2020, pp.~761--774.
+
+\bibitem{dadush2024}
+D.~Dadush, B.~Natura, and L.~A.~V\'egh, ``Revisiting Tardos's framework for linear programming: Faster exact solutions using approximate solvers,'' \emph{Mathematics of Operations Research} \textbf{49}(3), 1659--1691 (2024).
+
+\bibitem{cottle2009}
+R.~W.~Cottle, J.-S.~Pang, and R.~E.~Stone, \emph{The Linear Complementarity Problem}, Classics in Applied Mathematics 60, SIAM, Philadelphia, 2009.
+
+\bibitem{ehrenfeucht1979}
+A.~Ehrenfeucht and J.~Mycielski, ``Positional strategies for mean payoff games,'' \emph{International Journal of Game Theory} \textbf{8}(2), 109--113 (1979).
+
+\bibitem{zwick1996}
+U.~Zwick and M.~Paterson, ``The complexity of mean payoff games on graphs,'' \emph{Theoretical Computer Science} \textbf{158}(1--2), 343--359 (1996).
+
+\end{thebibliography}
+
+\end{document}
