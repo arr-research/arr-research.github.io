@@ -1,0 +1,225 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,xcolor,hyperref,microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\SNF}{\operatorname{SNF}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\nullity}{\operatorname{nullity}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\onev}{\mathbf{1}}
+\sloppy
+
+\title{\textbf{Integral Smith Normal Forms of Crown Graphs Across Adjacency, Laplacian, Signless Laplacian, and Distance Operators and of M\"obius Ladders via Mod-6, Chebyshev, and Pell--Lucas Collapse}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We study integral Smith Normal Forms ($\SNF$) over $\Z$ for two canonical symmetric graph families across structural and shortest-path metric operators: crown graphs $S_n^0 = K_{n,n} - nK_2$ ($n \ge 3$) across adjacency $A$, combinatorial Laplacian $L$, signless Laplacian $Q$, and shortest-path distance $D$, and M\"obius ladders $M_{2n}$ ($n \ge 3$) across $A$, $L$, and $D$. While earlier work obtained $\SNF(A)$ via group abelianization and $\SNF(L)$ via covering/circulant methods, we unify $(A,L,Q,D)$ via elementary unimodular matrix reductions and establish exact closed-form distance SNFs.
+First, for crown graphs $S_n^0$, difference-basis reductions reproduce $\SNF(A(S_n^0)) = (1^{2n-2}, n-1, n-1)$ and $Q(S_n^0) \cong_\Z L(S_n^0)$ ($\SNF = (1^n, n-2, (n(n-2))^{n-3}, n(n-1)(n-2), 0)$), and newly solve the distance matrix $D(S_n^0)$ completely: $n-1$ antipodal pairs collapse to zero and a $2\times 2$ terminal block of determinant $-3(n-4)$ yields the unique rank-$4$ singularity at $n = 4$ and $\SNF(D(S_n^0)) = (1^2, 2^{n-3}, 2g_3, 6(n-4)/g_3, 0^{n-1})$ for $n \ge 5$ ($g_3 = \gcd(3, n-4)$).
+Second, for M\"obius ladders $M_{2n}$, rung-pair block elimination collapses $2n-4$ layers unimodularly via $U_{k+1} = -J U_k - U_{k-1}$ ($U_{k+3} = J U_k$, $U_{k+6} = U_k$), proving the mod-$6$ adjacency law constructively alongside the $((B\oplus B)$ plus coordinate permutation $(1,3,2,4))$ block-triangularized Chebyshev Laplacian transfer system ($T_m(2), V_m(2)$), including the missing $g' = \gcd(m, T_m(2))$ cyclic summand for even $n = 2m$ (first nontrivial at $n=28, M_{56}$ where $g'=7$).
+Third, circulant second-difference reduction $(x - 2 + x^{-1})f_n(x)$ exposes an extreme parity bifurcation for $D(M_{2n})$: odd $n$ forces $s_1=s_2=1$, $2 \mid s_3,\dots,s_{2n}$, and Perron row sum $\frac{(n+1)^2-2}{2}$ (with full formula $(1^2, 2^{2n-3}, (n+1)^2-2)$ verified for $n \in \{3,5,\dots,19\}$), whereas for all even $n = 2m \ge 4$ we prove unconditionally via odd-prime CRT splitting and the Pell--Lucas modulus identity $x^m+1 \equiv (-1)^{m-1}H_m(\mathrm{Pell}_m x + \mathrm{Pell}_{m-2}) \pmod{x^2+6x+1}$ that $\SNF(D(M_{4m})) = (1^{4m-3}, g_m, H_m, H_m P_m / g_m)$ ($P_m = 2m^2+2m-1$, $g_m=\gcd(H_m, P_m)$, jumping to $g_{10}=3$ at $M_{40}$). Zero-float Python checks pass $122/122$ assertions through full $n=28$ ($M_{56}$) and $4\times 4$ boundary checks through $n=196$ (\texttt{ast\_floats = 0, ast\_divs = 0}), supported by $16$ public Lean~4.36.0 theorems under \texttt{-DwarningAsError=true}.
+\end{abstract}
+
+\section{Introduction and Related Work}
+Understanding how different integer graph matrices---the adjacency matrix $A$, combinatorial Laplacian $L = \Delta - A$, signless Laplacian $Q = \Delta + A$, and shortest-path distance matrix $D$---extract complementary arithmetic torsion from a shared combinatorial topology is a central theme in algebraic graph theory~\cite{Lorenzini2008,CvetkovicRowlinsonSimic2007,GrossmanKulkarniSchochetman1995}. In prior literature, Williams~\cite{Williams2014} determined $\SNF(A(S_n^0))$ and $\SNF(A(M_{2n}))$ by abelianizing cyclically presented groups, Reiner and Tseng~\cite{ReinerTseng2014} obtained $\SNF(L(S_n^0))$ within covering/signed-graph critical-group theory, Chen, Hou, and Woo~\cite{ChenHouWoo2006} computed $\SNF(L(M_{2n}))$ via Chebyshev recurrences, and Hou and Woo~\cite{HouWoo2008} analyzed distance unimodular equivalences on basic graph classes. Our contribution places $(A,L,Q)$ in a uniform unimodular block-elimination framework—extending $(L,Q)$ on $S_n^0$ via $\diag(I_n,-I_n)$ congruence and casting $A(M_{2n})$ and $L(M_{2n})$ into an explicit $4\times 4$ integer boundary system—while establishing the genuinely new closed-form shortest-path distance SNF classifications for both $D(S_n^0)$ (all $n \ge 3$) and $D(M_{2n})$ (complete for all even $n=2m \ge 4$, plus odd-$n$ universal $2$-torsion).
+
+We write $M \cong_\Z M'$ for unimodular congruence ($M' = U M U^\top$, $U \in \mathrm{GL}_N(\Z)$) and $M \sim_\Z M'$ for unimodular equivalence ($M' = U M V$, $U, V \in \mathrm{GL}_N(\Z)$), ordered so $s_1 \mid s_2 \mid \cdots \mid s_r$ precede zeros in $\SNF(M)$. Section~\ref{sec:crown} establishes complete closed-form SNFs of $S_n^0$ across $A, L, Q, D$. Section~\ref{sec:mobius} derives the rung-pair transfer reduction of $M_{2n}$ across $A, L$, and the circulant second-difference parity dichotomy for $D(M_{2n})$. Section~\ref{sec:verify} reports our zero-float Python certificates and Lean~4.36.0 auxiliary verification kernel, stating explicitly what is formalized analytically versus computationally.
+
+\section{Complete Four-Operator SNF Theory of Crown Graphs}\label{sec:crown}
+
+Let $n \ge 3$ and label the bipartition of the crown graph $S_n^0 = K_{n,n} - nK_2$ as $U = \{u_0,\dots,u_{n-1}\}$ and $V = \{v_0,\dots,v_{n-1}\}$, with edges $\{u_i, v_j\}$ for all $i \ne j$. Then $S_n^0$ is connected, $(n-1)$-regular, bipartite, and has diameter $3$.
+
+\begin{theorem}[Crown Graph Multi-Operator SNFs]\label{thm:crown}
+For every integer $n \ge 3$, the crown graph $S_n^0$ on $2n$ vertices satisfies:
+\begin{enumerate}
+\item[(i)] \textbf{Adjacency~\cite{Williams2014}:} $\SNF(A(S_n^0)) = (1^{2n-2},\; n-1,\; n-1)$.
+\item[(ii)] \textbf{Laplacian \& Signless Laplacian~\cite{ReinerTseng2014}:} $Q(S_n^0) \cong_\Z L(S_n^0)$, and both satisfy
+\[
+\SNF(L(S_n^0)) = \SNF(Q(S_n^0)) = \big(1^n,\; n - 2,\; (n(n-2))^{n-3},\; n(n-1)(n-2),\; 0\big).
+\]
+\item[(iii)] \textbf{Distance Matrix:} Putting $g_3 = \gcd(3, n-4)$, $D(S_n^0)$ has nullity $n-1$ for $n \ne 4$ vs.\ nullity $4$ at $n = 4$, with exact invariant factors
+\[
+\SNF(D(S_n^0)) =
+\begin{cases}
+(1^2,\; 2,\; 6,\; 0^2), & n = 3,\\
+(1^2,\; 2,\; 6,\; 0^4), & n = 4,\\
+\big(1^2,\; 2^{n-3},\; 2g_3,\; \tfrac{6(n-4)}{g_3},\; 0^{n-1}\big), & n \ge 5.
+\end{cases}
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In $(U, V)$ block order, $A(S_n^0) = \begin{pmatrix} 0 & J_n - I_n \\ J_n - I_n & 0 \end{pmatrix}$. In $B = J_n - I_n$, adding columns $2,\dots,n$ to column~$1$ turns column~$1$ into $(n-1)\onev_n$; subtracting row~$1$ from rows $2,\dots,n$ leaves column~$1$ equal to $(n-1) e_1$ and rows/columns $\{2,\dots,n\}$ equal to $-I_{n-1}$, clearing row~$1$ to yield $B \sim_\Z I_{n-1} \oplus (n-1)$ and proving~(i).
+
+For~(ii), bipartite diagonal conjugation $D_{\pm} = \diag(I_n, -I_n) \in \mathrm{GL}_{2n}(\Z)$ gives $D_{\pm} Q(S_n^0) D_{\pm} = L(S_n^0) = \begin{pmatrix} (n-1)I_n & I_n - J_n \\ I_n - J_n & (n-1)I_n \end{pmatrix}$. Define $P_n \in \mathrm{SL}_n(\Z)$ by $(P_n)_{0,:} = e_0^\top$ and $(P_n)_{i,:} = e_i^\top - e_0^\top$ ($1 \le i \le n-1$), whose inverse $P_n^{-1}$ has column~$0 = \onev_n$ and columns $j \ge 1 = e_j$. Since $P_n I_n P_n^{-1} = I_n$ and $P_n J_n P_n^{-1} = e_0 (n, 1, \dots, 1)$, unimodular similarity $\diag(P_n, P_n) L(S_n^0) \diag(P_n^{-1}, P_n^{-1})$ zeroes columns $u_0, v_0$ in all rows $u_j, v_j$ ($j \ge 1$), leaving on each $(u_j, v_j)$ pair a decoupled $\begin{pmatrix} n-1 & 1 \\ 1 & n-1 \end{pmatrix}$ block with entries $-1$ only in $(u_0, v_j)$ and $(v_0, u_j)$. For $1 \le j \le n - 1$, executing $R_{u_j} \leftarrow R_{u_j} - (n-1)R_{v_j}$, $R_{v_0} \leftarrow R_{v_0} + R_{v_j}$, and $C_{v_j} \leftarrow C_{v_j} - (n-1)C_{u_j}$ isolates $I_{n-1}$ at pivots $(v_j, u_j) = 1$, leaving on the $(n+1)\times(n+1)$ index pair $(u_0, v_0, u_1,\dots,u_{n-1}) \times (u_0, v_0, v_1,\dots,v_{n-1})$ the bordered matrix with row $u_0 = (n-1, -(n-1), -\onev_{n-1}^\top)$, row $v_0 = (-(n-1), n-1, (n-1)\onev_{n-1}^\top)$, and diagonal block $-n(n-2)I_{n-1}$ on $(u_1,\dots,u_{n-1})\times(v_1,\dots,v_{n-1})$. Adding $R_{v_0} \leftarrow R_{v_0} + R_{u_0}$ and $C_{v_0} \leftarrow C_{v_0} + C_{u_0}$ makes column~$v_0$ identically zero ($\oplus\, 0_1$), leaving $(n+1)\times n$ on cols $(u_0, v_1,\dots,v_{n-1})$. Subtracting $C_{v_1}$ from $C_{v_2},\dots,C_{v_{n-1}}$ turns row~$u_0$ to $(n-1, -1, 0,\dots,0)$ and row~$v_0$ to $(0, n-2, 0,\dots,0)$; pivoting on $(u_0, v_1) = -1$ via $R_{v_0} \leftarrow R_{v_0} + (n-2)R_{u_0}$, $R_{u_1} \leftarrow R_{u_1} - n(n-2)R_{u_0}$, and $C_{u_0} \leftarrow C_{u_0} + (n-1)C_{v_1}$ isolates $I_1$ (total $I_n$), leaving $n\times(n-1)$ on rows $(v_0, u_1, u_2,\dots,u_{n-1}) \times (u_0, v_2,\dots,v_{n-1})$ with $R_{v_0} = ((n-1)(n-2), 0,\dots,0)$, $R_{u_1} = (-n(n-1)(n-2), n(n-2)\onev_{n-2}^\top)$, and $-n(n-2)I_{n-2}$ on $\{u_2,\dots,u_{n-1}\} \times \{v_2,\dots,v_{n-1}\}$ ($n-2 \ge 1$ for all $n \ge 3$). Finally, $R_{u_1} \leftarrow R_{u_1} + \sum_{k=2}^{n-1} R_{u_k}$ clears row~$u_1$ in cols $v_2,\dots,v_{n-1}$, and $R_{u_1} \leftarrow R_{u_1} + n R_{v_0}$ annihilates row~$u_1$ completely, leaving $\diag\big((n-1)(n-2),\; n(n-2) I_{n-2}\big) \oplus 0_1$. Since $\gcd((n-1)(n-2),\, n(n-2)) = n - 2$ and $\operatorname{lcm}((n-1)(n-2),\, n(n-2)) = n(n-1)(n-2)$, pairing $(n-1)(n-2)$ with one of the $n-2$ copies of $n(n-2)$ leaves $n - 3$ copies of $n(n-2)$ alongside $(n-2)$ and $n(n-1)(n-2)$, establishing~(ii) for all $n \ge 3$.
+
+For~(iii), shortest-path distances in $S_n^0$ are $d(u_i, u_j) = d(v_i, v_j) = 2(1 - \delta_{i,j})$ and $d(u_i, v_j) = 1 + 2\delta_{i,j}$ ($n \ge 3$). Under symmetric difference congruence $\diag(P_n, P_n) D(S_n^0) \diag(P_n^\top, P_n^\top)$, every vector $e_{u_i} + e_{v_i} - e_{u_0} - e_{v_0}$ ($1 \le i \le n-1$) has constant $3$ distance difference sum $0$, so $R_{u_i} \leftarrow R_{u_i} + R_{v_i}$ and $C_{u_i} \leftarrow C_{u_i} + C_{v_i}$ ($1 \le i \le n-1$) annihilate $n-1$ rows and columns identically ($\oplus\, 0_{n-1}$). The remaining $(n+1)\times(n+1)$ core on $\{u_0, v_0, v_1,\dots,v_{n-1}\}$ has $(u_0, v_0)$-block $\begin{pmatrix} 0 & 3 \\ 3 & 0 \end{pmatrix}$, borders $\mp 2\onev_{n-1}$, and bottom-right block $-2(I_{n-1} + J_{n-1})$. Adding row~$v_1$ into row~$v_0$ and column~$v_1$ into column~$v_0$ creates $(u_0, v_0') = (v_0', u_0) = 3 - 2 = 1$ (since $3 - 2 = 1$!). Clearing row~$u_0$ and column~$u_0$ via $R_{v_j} \leftarrow R_{v_j} + 2 R_{v_0'}$ and $C_{v_j} \leftarrow C_{v_j} + 2 C_{v_0'}$ ($1 \le j \le n-1$) alongside $R_{v_1} \leftarrow R_{v_1} + 2 R_{u_0}$ and $C_{v_1} \leftarrow C_{v_1} + 2 C_{u_0}$ (which annihilate the residual $(v_0', v_1) = (v_1, v_0') = -2$ couplings) isolates $\begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix} \sim_\Z I_2$ and leaves $(-2)$ times
+\[
+K_{\mathrm{crown}}(n) =
+\begin{pmatrix}
+6 & 3\onev_{n-2}^\top \\
+3\onev_{n-2} & I_{n-2} + J_{n-2}
+\end{pmatrix}.
+\]
+Adding columns $3,\dots,n-1$ into column~$2$ and subtracting row~$2$ from rows $3,\dots,n-1$ isolates $I_{n-3}$ and compresses $(1, 2)$ into the $2\times 2$ matrix $\begin{pmatrix} 6 & 3(n-2) \\ 3 & n-1 \end{pmatrix}$, whose entry GCD is $\gcd(6, 3(n-2), 3, n-1) = \gcd(3, n-4) = g_3$ and whose determinant is $6(n-1) - 9(n-2) = -3(n-4)$. Multiplying by $-2$ gives $(2, 6)$ for $n = 3$, $(6, 0)$ (creating one extra nullity!) for $n = 4$, and $(2g_3,\; 6(n-4)/g_3)$ alongside $2^{n-3}$ for all $n \ge 5$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_crown_invariant_spectra.pdf}
+\caption{(a) Top invariant factors of $S_n^0$ ($n=3\dots 13$) across $A, L/Q, D$, showing divisibility drops at $n \equiv 1 \pmod 3$. (b) Exact rank discontinuity $\rank D(S_4^0) = 4$ predicted by $\det = -3(n-4)$.}
+\label{fig:crown}
+\end{figure}
+
+\section{M\"obius Ladders Across \texorpdfstring{$A, L,$ and $D$}{A, L, and D}}\label{sec:mobius}
+
+Let $n \ge 3$ and let $M_{2n}$ be the $3$-regular M\"obius ladder on vertex set $\{0, 1, \dots, 2n-1\}$ formed by the $2n$-cycle $i \sim i + 1 \pmod{2n}$ together with diametral rungs $i \sim i + n$ ($0 \le i \le n-1$).
+
+\begin{theorem}[Adjacency Mod-6 Periodicity of M\"obius Ladders {\cite[cf.]{Williams2014}}]\label{thm:mobius_adj}
+For every $n \ge 3$,
+\[
+\SNF(A(M_{2n})) =
+\begin{cases}
+(1^{2n-4},\; 0^4), & n \equiv 3 \pmod 6,\\
+(1^{2n-2},\; 0^2), & n \equiv 0 \pmod 6,\\
+(1^{2n-2},\; 3,\; 3), & n \equiv 1, 5 \pmod 6,\\
+(1^{2n-1},\; 3), & n \equiv 2, 4 \pmod 6.
+\end{cases}
+\]
+\end{theorem}
+
+\begin{proof}
+Group vertices into $n$ diametral rung pairs $y_i = (x_i, x_{i+n})^\top \in \Z^2$ ($0 \le i \le n-1$), and let $J = \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$ ($J^2 = I_2$). On $1 \le i \le n-2$, $A(M_{2n}) x = b$ reads $y_{i-1} + J y_i + y_{i+1} = b_i$, while the twisted wrap-around $x_n \sim x_{n-1}$ and $x_0 \sim x_{2n-1}$ gives $J y_0 + y_1 + J y_{n-1} = b_0$ and $J y_0 + y_{n-2} + J y_{n-1} = b_{n-1}$. Solving unimodularly for $y_{i+1}$ from $i = 1$ to $n-2$ pivots on the $n-2$ superdiagonal $I_2$ blocks, isolating $I_{2(n-2)}$ and reducing $y_k$ to $U_k y_1 - U_{k-1} y_0 + (\text{pivot shift})$ where $U_0 = 0$, $U_1 = I_2$, and $U_{k+1} = -J U_k - U_{k-1}$. Direct evaluation gives
+\[
+U_0 = 0,\quad U_1 = I_2,\quad U_2 = -J,\quad U_3 = J^2 - I_2 = 0,\quad U_4 = J,\quad U_5 = -I_2,\quad U_6 = 0,
+\]
+so $U_{k+3} = J U_k$ and $U_{k+6} = J^2 U_k = U_k$ identically for all $k \ge 0$. Consequently, the surviving $4\times 4$ boundary matrix $C_A(n) = \begin{pmatrix} J - J U_{n-2} & I_2 + J U_{n-1} \\ J - U_{n-3} - J U_{n-2} & U_{n-2} + J U_{n-1} \end{pmatrix}$ depends solely on $n \bmod 6$. Direct evaluation across the six residues gives: at $n \equiv 3 \pmod 6$ ($U_0 = 0, U_1 = I_2, U_2 = -J$), every block cancels to $C_A \equiv 0_{4\times 4}$; at $n \equiv 0 \pmod 6$ ($U_3 = 0, U_4 = J, U_5 = -I_2$), $C_A = \begin{pmatrix} J - I_2 & I_2 - J \\ J - I_2 & 0 \end{pmatrix} \sim_\Z (J - I_2) \oplus (J - I_2) \sim_\Z I_2 \oplus 0_2$; at $n \equiv 1 \pmod 6$ ($U_4=J, U_5=-I_2, U_6=0$), $C_A = \begin{pmatrix} 2J & I_2 \\ J & -I_2 \end{pmatrix} \sim_\Z 3J \oplus (-I_2) \sim_\Z I_2 \oplus 3I_2$; at $n \equiv 5 \pmod 6$ ($U_2=-J, U_3=0, U_4=J$), $C_A = \begin{pmatrix} J & 2I_2 \\ 2J & I_2 \end{pmatrix} \sim_\Z (-3J) \oplus I_2 \sim_\Z I_2 \oplus 3I_2$; at $n \equiv 2 \pmod 6$ ($U_5=-I_2, U_6=0, U_1=I_2$), $C_A = \begin{pmatrix} J & I_2+J \\ I_2+J & J \end{pmatrix} = J_4 - I_4 \sim_\Z I_3 \oplus (3)$; and at $n \equiv 4 \pmod 6$ ($U_1=I_2, U_2=-J, U_3=0$), $C_A = \begin{pmatrix} J+I_2 & I_2 \\ J & -J \end{pmatrix} \sim_\Z I_2 \oplus (I_2 + 2J) \sim_\Z I_3 \oplus (3)$.
+\end{proof}
+
+\begin{theorem}[Laplacian Chebyshev Transfer Law {\cite[cf.]{ChenHouWoo2006}}]\label{thm:mobius_lap}
+Define Chebyshev sequences $u_{k+1} = 4 u_k - u_{k-1}$ with $u_0 = 1, u_1 = 2$ ($T_k(2)$) and $v_{k+1} = 4 v_k - v_{k-1}$ with $v_0 = 1, v_1 = 3$ (third-kind Chebyshev $V_k(2)$). For every $n \ge 3$:
+\begin{enumerate}
+\item[(i)] If $n = 2m + 1$ is odd ($m \ge 1$) and $g = \gcd(n, v_m)$, then $\SNF(L(M_{2n})) = \big(1^{2n-4},\; g,\; v_m,\; \frac{3 n v_m}{g},\; 0\big)$.
+\item[(ii)] If $n = 2m$ is even ($m \ge 2$) and $g' = \gcd(m, u_m)$, then
+\[
+\SNF(L(M_{2n})) = \begin{cases}
+\big(1^{2n-4},\; g',\; 2 u_m,\; \dfrac{2 m u_m}{g'},\; 0\big) & \text{if } m \text{ is odd},\\[6pt]
+\big(1^{2n-4},\; g',\; u_m,\; \dfrac{4 m u_m}{g'},\; 0\big) & \text{if } m \text{ is even}.
+\end{cases}
+\]
+(Notice $g'=1$ for all $2 \le m \le 13$, recovering $(1^{2n-3}, \dots)$; the first nontrivial $g'>1$ drop occurs at $n=28$, $M_{56}$, where $g'=\gcd(14, u_{14})=7$ gives $\SNF(L(M_{56})) = (1^{52}, 7, 50{,}843{,}527, 406{,}748{,}216, 0)$.)
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In the same rung coordinates $y_i = (x_i, x_{i+n})^\top$ with $X = 3I_2 - J$, the Laplacian equations on $1 \le i \le n-2$ read $X y_i - y_{i-1} - y_{i+1} = b_i$. Pivoting on the $n-2$ superdiagonal $-I_2$ blocks isolates $I_{2(n-2)}$ and expresses $y_k = S_{k-1}(X) y_1 - S_{k-2}(X) y_0$ ($k \ge 1$), where $S_{-1} = 0, S_0 = I_2, S_{k+1}(X) = X S_k(X) - S_{k-1}(X)$. Substituting into rows $0$ and $n - 1$ yields the exact $4\times 4$ integer boundary system $C_L(n) = \begin{pmatrix} X + J S_{n-3}(X) & -I_2 - J S_{n-2}(X) \\ -J - S_{n-2}(X) & S_{n-1}(X) \end{pmatrix}$. Since $S_k(4) \equiv k + 1 \pmod 2$ for all $k \ge -1$, induction shows $S_k(X) = \frac{k+1 + S_k(4)}{2} I_2 + \frac{k+1 - S_k(4)}{2} J \in \Z^{2\times 2}$. Conjugating by $B \oplus B$ where $B = \begin{pmatrix} 1 & 1 \\ 0 & 1 \end{pmatrix} \in \mathrm{SL}_2(\Z)$ maps each $2\times 2$ block $a I_2 + b J$ to $\begin{pmatrix} a - b & 0 \\ b & a + b \end{pmatrix}$; subsequently applying the coordinate permutation $P = (1,3,2,4)$ grouping the $(1,-1)$ difference coordinates before the $(1,1)$ sum coordinates transforms $C_L(n)$ into genuine $2\times 2$ block lower-triangular form over $\Z$:
+\[
+P^{-1}(B^{-1}\oplus B^{-1}) C_L(n) (B\oplus B) P =
+\begin{pmatrix} T_-(n) & 0_{2\times 2} \\ W(n) & n\begin{pmatrix} 1 & -1 \\ -1 & 1 \end{pmatrix} \end{pmatrix},
+\qquad
+T_-(n) = \begin{pmatrix} 4 - S_{n-3}(4) & S_{n-2}(4) - 1 \\ -(S_{n-2}(4) - 1) & S_{n-1}(4) \end{pmatrix}.
+\]
+Adding column~$3$ to column~$4$ and row~$3$ to row~$4$ over $\Z$ isolates the single scalar~$n$ in entry $(3,3)$ and makes column~$4$ identically zero, leaving rows $(1,2,4)$ supported on columns $(1,2)$ as the $3\times 2$ block $\big[T_-(n);\, w_4(n)\big]$ coupled to row~$3$ $(w_3(n), n)$ with $w_3(n) = \big(\frac{n-4+S_{n-3}(4)}{2},\, -\frac{n-1+S_{n-2}(4)}{2}\big)$ and $w_4(n) = \big(\frac{S_{n-3}(4)+S_{n-2}(4)-5}{2},\, \frac{1-S_{n-2}(4)-S_{n-1}(4)}{2}\big)$.
+
+\smallskip\noindent\emph{Case (i), odd $n = 2m+1$:} Writing $w_k := S_k(4) + S_{k-1}(4)$ ($w_{-1}=-1, w_0=1, w_1=5$), Chebyshev doubling yields $T_-(2m+1) = v_m \begin{pmatrix} -w_{m-2} & w_{m-1} \\ -w_{m-1} & w_m \end{pmatrix}$ (primitive with $\det = 6v_m^2$, so $S_{n-3}(4) \equiv 4 \pmod{v_m}$ and $S_{n-2}(4) \equiv 1 \pmod{v_m}$) and $w_4(2m+1) = 3 v_m (S_{m-2}(4), -S_{m-1}(4)) \equiv 0 \pmod{3 v_m}$, so $\SNF([T_-(2m+1); w_4]) = (v_m, 3 v_m)$. Meanwhile $w_3(2m+1) = \frac{1}{2}(n + v_m w_{m-2},\, -(n + v_m w_{m-1}))$ shows $w_{3,1} + w_{3,2} \equiv 0 \pmod{v_m}$ and $2 w_{3,1} \equiv n \pmod{v_m}$, so $\gcd(w_3, v_m) = \gcd(n, v_m) = g$ (odd). Furthermore, expanding $v_m = 2^{-m}\sum_{j=0}^{m}\binom{n}{2j}3^{m-j}$ shows every $j < m$ term satisfies $v_3(\binom{n}{2j}3^{m-j}) \ge v_3(n) - v_3(2m-2j+1) + (m-j) \ge v_3(n)$ (and $j=m$ gives $n$), whence $v_3(v_m) \ge v_3(n)$ and $\gcd(3 v_m, n) = \gcd(v_m, n) = g$. Thus adjoining $(w_3, n)$ to $\diag(v_m, 3 v_m)$ gives determinant divisors $\Delta_1 = \gcd(w_3, n, v_m) = g$, $\Delta_2 = \gcd(v_m n, 3 v_m^2, v_m w_3) = v_m \gcd(n, 3v_m, g) = g v_m$, and $\Delta_3 = 3 n v_m^2$, yielding $(g, v_m, 3 n v_m / g, 0)$~\cite{ChenHouWoo2006}.
+
+\smallskip\noindent\emph{Case (ii), even $n = 2m$:} Chebyshev addition and Cassini identities give $T_-(2m) = 2 u_m U_m$ with $U_m = \begin{pmatrix} -S_{m-3}(4) & S_{m-2}(4) \\ -S_{m-2}(4) & S_{m-1}(4) \end{pmatrix} \in \mathrm{SL}_2(\Z)$ ($\det U_m = S_{m-2}^2 - S_{m-1}S_{m-3} = 1$). Multiplying on the right by $U_m^{-1} \oplus (1)$ maps $T_-(2m) \mapsto 2 u_m I_2$, $w_4(2m) = u_m(S_{m-3}+S_{m-2}, -(S_{m-2}+S_{m-1})) \mapsto (-u_m, -u_m)$, and $w_3(2m) \mapsto (m v_{m-1} - u_m,\, -m v_{m-2})$ (using $v_{k-1} = S_{k-1}(4) - S_{k-2}(4)$). Subtracting column~$1$ from column~$2$ sends $w_4(2m) \mapsto (-u_m, 0)$, $T_-(2m) \mapsto \begin{pmatrix} 2u_m & -2u_m \\ 0 & 2u_m \end{pmatrix}$, and $w_3(2m) \mapsto (m v_{m-1} - u_m,\, u_m - 2m u_{m-1})$ (using $v_{m-2} + v_{m-1} = 2 u_{m-1}$). Adding $2 w_4$ to row~$1$, adding row~$1$ to row~$2$ to cancel it, and reordering $\{w_4, \text{row }1, w_3\}$ reduces the nonzero $3\times 3$ core by integer ($\Z$) elimination to
+\[
+\begin{pmatrix} u_m & 0 & 0 \\ 0 & 2 u_m & 0 \\ d_1 & d_2 & 2m \end{pmatrix},
+\qquad
+d_1 = m v_{m-1} - u_m,\quad d_2 = u_m - 2m u_{m-1}.
+\]
+Since $2 u_m = v_m + v_{m-1}$, $v_m v_{m-2} - v_{m-1}^2 = -2$, and all $v_k$ are odd, $\gcd(u_m, v_{m-1}) = 1$. Therefore the $1\times 1$ minor gcd is $\Delta_1 = \gcd(u_m, m v_{m-1}, 2m u_{m-1}, 2m) = \gcd(m, u_m) = g'$. The $2\times 2$ minors are $2 u_m^2, 2m u_m, 4m u_m, u_m d_2, 2 u_m d_1$, whose gcd factors as $\Delta_2 = u_m \gcd(2 u_m, 2m, 2m v_{m-1}, u_m - 2m u_{m-1}) = u_m \gcd(2 g', u_m - 2m u_{m-1})$. Because $u_k \equiv k + 1 \pmod 2$: for odd $m$, $u_m$ is even and $g'$ is odd, so $2 g' \mid (u_m - 2m u_{m-1})$ gives $\Delta_2 = 2 g' u_m$; for even $m$, $u_m$ is odd, so $u_m - 2m u_{m-1}$ is odd and $\Delta_2 = g' u_m$. Dividing $\Delta_3 = 4 m u_m^2$ by $\Delta_2$ yields $\frac{2 m u_m}{g'}$ (odd $m$) and $\frac{4 m u_m}{g'}$ (even $m$).
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_mobius_adj_laplacian_chebyshev.pdf}
+\caption{(a) Exact mod-$6$ nullity pattern of $A(M_{2n})$ from $U_{k+6}=U_k$. (b) Exponential Chebyshev torsion moduli $V_m(2)$ and $T_m(2)$ governing $\SNF(L(M_{2n}))$.}
+\label{fig:mobius_al}
+\end{figure}
+
+Now consider the shortest-path distance matrix $D(M_{2n})$. Because $M_{2n}$ is vertex-transitive under cyclic shift $i \mapsto i + 1 \pmod{2n}$, $D(M_{2n})$ is a circulant matrix generated by $f_n(x) = \sum_{j=0}^{2n-1} d(0, j) x^j \in \Z[x]/(x^{2n} - 1)$.
+
+\begin{theorem}[Metric Parity Bifurcation \& Pell--Lucas Law for $D(M_{2n})$]\label{thm:mobius_dist}
+Define half Pell--Lucas numbers by $H_1 = 1, H_2 = 3, H_{k+1} = 2 H_k + H_{k-1}$ ($k \ge 2$), $P_m = 2m^2 + 2m - 1$, and $g_m = \gcd(H_m, P_m)$.
+\begin{enumerate}
+\item[(i)] \textbf{Odd $n = 2m + 1$ ($m \ge 1$):} Proved for all odd $n \ge 3$ that $s_1 = s_2 = 1$, $2 \mid s_3 \mid \cdots \mid s_{2n}$, and the Perron row sum equals $\frac{(n+1)^2 - 2}{2}$; exact computation over $n \in \{3, 5, \dots, 19\}$ matches $\SNF(D(M_{2n})) = \big(1^2,\; 2^{2n-3},\; (n+1)^2 - 2\big)$.
+\item[(ii)] \textbf{Even $n = 2m$ ($m \ge 2$):} For all $m \ge 2$, $|\det D(M_{4m})| = H_m^2 P_m$ is odd, and the $x^m=-1$ congruence $x^m + 1 \equiv (-1)^{m-1} H_m (\mathrm{Pell}_m x + \mathrm{Pell}_{m-2}) \pmod{x^2 + 6x + 1}$ unconditionally establishes the global integral SNF (verified explicitly through $n = 20$, capturing $g_{10} = 3$ at $M_{40}$):
+\[
+\SNF(D(M_{4m})) = \left(1^{4m-3},\; g_m,\; H_m,\; \frac{H_m P_m}{g_m}\right).
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $L_{\mathrm{diff}} \in \mathrm{SL}_{2n}(\Z)$ be the lower-unitriangular matrix with $(L_{\mathrm{diff}})_{0,0} = (L_{\mathrm{diff}})_{1,1} = 1$ and rows $k \in \{2,\dots,2n-1\}$ given by $e_k^\top - 2 e_{k-1}^\top + e_{k-2}^\top$. Acting on circulant generator $f_n(x)$, the second-difference polynomial $g_n(x) \equiv (x - 2 + x^{-1}) f_n(x) \pmod{x^{2n}-1}$ is sparse:
+
+\smallskip\noindent\emph{Odd $n = 2m+1$:} From $d(0, 0..n) = (0, 1,\dots,m+1,m,\dots,1)$ and $d(0, n..2n-1) = (1,\dots,m+1,m,\dots,1)$, we obtain $g_n(x) = 2(1 - x^{m+1}) + 2 x^n (1 - x^m)$, so rows $2\dots 2n-1$ of $L_{\mathrm{diff}} D(M_{2n}) L_{\mathrm{diff}}^\top$ and borders $\{0,1\}\times\{2,\dots,2n-1\}$ have purely even entries. Since $d(0,0)=0$ and $d(0,1)=1$, pivoting on $(0,1)=(1,0)=1$ isolates $I_2$ ($s_1=s_2=1$) while preserving parity on the remaining $(2n-2)\times(2n-2)$ subblock, proving $2 \mid s_3,\dots,s_{2n}$. The Perron row sum is $\sum_{j=0}^{2n-1} d(0,j) = 2(m+1)^2 - 1 = \frac{(n+1)^2 - 2}{2}$.
+
+\smallskip\noindent\emph{Even $n = 2m$:} From $d(0, 0..n) = (0, 1,\dots,m, m,\dots,2,1)$, $g_n(x) = 2 + 2 x^n - (x^m + x^{m+1})(1 + x^{n-1}) \pmod{x^{2n}-1}$. Evaluating resultants over $\mathbb{Q}$ across $x^{4m} - 1 = (x^{2m} + 1)(x^m - 1)(x^m + 1)$ gives: (a) on $x^{2m} = -1$, $g_n(x) = x^{m-1}(1 - x^2)$ yields $|\operatorname{Res}(1-x^2, x^{2m}+1)| / |\operatorname{Res}((x-1)^2, x^{2m}+1)| = (2\cdot 2)/2^2 = 4/4 = 1$; (b) on $x^m = +1$, direct summation yields $f_{2m}(x) \equiv -1 + 2(m+1)\frac{x^m - 1}{x - 1} \pmod{x^m - 1}$, whose circulant matrix $-I_m + 2(m+1)J_m$ has $(1,1)$-entry $2m+1$ and $(1,2)$-entry $2m+2$ (difference~$1$) and determinant $\pm P_m$, giving global integral $\SNF = (1^{m-1}, P_m)$; and (c) on $x^m = -1$, $g_n(x) = 6 + x + x^{-1} = x^{-1} q(x)$ where $q(x) = x^2 + 6x + 1$.
+For every odd prime $p \ge 3$, $x^{4m}-1$ splits in $\Z_{(p)}[x]$ as three pairwise mod-$p$ coprime factors $(x^{2m}+1)$, $(x^m-1)$, and $(x^m+1)$ (since $\gcd_{\F_p}(x^m+1, x^m-1) = 1$, $\gcd_{\F_p}(x^m+1, x^{2m}+1) = \gcd_{\F_p}(x^m+1, 2) = 1$, and $(x^{2m}+1) - (x^m-1)(x^m+1) = 2$ gives $\gcd_{\F_p}(x^{2m}+1, x^m-1) = 1$, irrespective of whether $p \mid m$). On $\Z_{(p)}[x]/(x^m+1)$, $x - 2 + x^{-1}$ evaluates at $x=1$ to $0$, whereas $(x^m+1)|_{x=1} = 2 \in \Z_{(p)}^\times$, so $x - 2 + x^{-1}$ is a unit and multiplication by $f_{2m}(x)$ is $\Z_{(p)}$-equivalent to multiplication by $q(x) = x^2 + 6x + 1$. Because $\dim_{\F_p}\ker_{\F_p[x]/(x^m+1)}(q(x)) = \deg \gcd_{\F_p}(q(x), x^m+1) \le \deg q = 2$, $q(x)$ has at least $m - 2$ unit invariant factors over $\Z_{(p)}$. Moreover, in $\Z[x]/(q(x))$ the roots of $q(x)$ are $-u^2$ and $-\bar{u}^2$ ($u = 1+\sqrt{2}$, $\bar{u} = 1-\sqrt{2}$), so Lagrange interpolation with Pell numbers $\mathrm{Pell}_k = \frac{u^k - \bar{u}^k}{2\sqrt{2}}$ ($\mathrm{Pell}_{-1} = 1, \mathrm{Pell}_0 = 0$) gives the exact identity
+\[
+x^m + 1 \equiv (-1)^{m-1} H_m \big(\mathrm{Pell}_m\, x + \mathrm{Pell}_{m-2}\big) \pmod{x^2 + 6x + 1},
+\]
+whose cofactor $\mathrm{Pell}_m x + \mathrm{Pell}_{m-2}$ satisfies $|\operatorname{Norm}_{\mathbb{Q}(\sqrt{2})/\mathbb{Q}}(\mathrm{Pell}_m x + \mathrm{Pell}_{m-2})| = |\prod_{q(\alpha)=0}(\alpha^m + 1)|/H_m^2 = 4 \in \Z_{(p)}^\times$. In particular, over $\mathbb{Q}$, $|\operatorname{Res}(q, x^m+1)| = 4 H_m^2$ and $|\operatorname{Res}((x-1)^2, x^m+1)| = 2^2 = 4$, so the $x^m=-1$ sector contributes $|\det| = 4 H_m^2 / 4 = H_m^2$, giving global rational determinant $|\det D(M_{4m})| = 1 \cdot P_m \cdot H_m^2 = H_m^2 P_m$. Meanwhile, over $\Z_{(p)}$ ($p \ge 3$), $\mathrm{Pell}_m x + \mathrm{Pell}_{m-2}$ is a unit in $R_q = \Z_{(p)}[x]/(x^2+6x+1)$, and the cokernel $\Z_{(p)}[x]/(x^m+1, q(x)) \cong R_q / (H_m) \cong (\Z_{(p)} / H_m \Z_{(p)})^2$ holds for EVERY odd prime $p \ge 3$ and every $m \ge 2$ (including $p \mid \gcd(m, H_m)$, e.g.\ $p = 3$ at $m = 6$). Combining $(1^{2m})$, $(1^{m-1}, P_m)$, and $(1^{m-2}, H_m, H_m)$ yields $\SNF_{\Z_{(p)}}(D(M_{4m})) = (1^{4m-3}, g_m, H_m, H_m P_m/g_m)$ for every odd $p \ge 3$. Since both $H_m$ and $P_m = 2m^2 + 2m - 1$ are odd, $|\det D(M_{4m})| = H_m^2 P_m$ is odd ($v_2(\det D(M_{4m})) = 0$), forcing all invariant factors to be odd and establishing the global $\SNF$ over $\Z$ unconditionally for all $m \ge 2$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_mobius_distance_pell_lucas.pdf}
+\caption{(a) Polynomial vs.\ exponential Pell--Lucas growth of top distance SNF factors across $M_{2n}$ ($n=3\dots 20$). (b) Unit vs.\ $2$-torsion switch showing the $g_{10} = 3$ jump at $n = 20$ ($M_{40}$).}
+\label{fig:mobius_dist}
+\end{figure}
+
+\section{Computational Verification \& Honest Boundary}\label{sec:verify}
+
+Script \texttt{verify\_f133\_crown\_mobius\_snf.py} verifies $122/122$ pure-integer Bareiss determinant and Euclidean SNF assertions (\texttt{ast\_floats = 0}, \texttt{ast\_divs = 0}) covering all crown graphs $S_n^0$ ($n = 3\dots 13$) across $A, L, Q, D$, all M\"obius ladders $M_{2n}$ ($n = 3\dots 20$, plus full $56\times 56$ $M_{56}$ at $n=28$ where $g'=\gcd(14, u_{14})=7$) across $A, L, D$, and the exact $4\times 4$ Laplacian boundary operator $C_L(n)$ through $n = 196$ ($g' = 49$) (Table~\ref{tab:f133_bench}). Additionally, \texttt{CrownMobiusSNFCore.lean} proves $16$ public scalar divisibility, dimension-balance, Cassini/Chebyshev ($T_m(2), V_m(2)$), and Pell--Lucas ($H_m$) theorems under Lean~4.36.0 (\texttt{-DwarningAsError=true}, axioms strictly within \texttt{[propext, Quot.sound]}), without formalizing matrix SNFs in Lean; Theorem~\ref{thm:mobius_dist}(ii) is now completely proved for all even $n=2m \ge 4$, while exact non-Perron quotient $2$-power completeness for odd $D(M_{2n})$ ($n \ge 21$) remains verified through $n = 19$ rather than derived by explicit all-odd unimodular construction.
+
+\begin{table}[h]
+\centering
+\caption{Selected exact SNF benchmarks verified by \texttt{f133\_exact\_verification.json}.}
+\label{tab:f133_bench}
+\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Graph ($N$) & $\SNF(A)$ & $\SNF(L)$ ($\SNF(Q)$ for $S_n^0$) & $\SNF(D)$ \\
+\midrule
+$S_3^0$ ($6$) & $(1^4, 2^2)$ & $(1^4, 6, 0)$ & $(1^2, 2, 6, 0^2)$ \\
+$S_4^0$ ($8$) & $(1^6, 3^2)$ & $(1^4, 2, 8, 24, 0)$ & $(1^2, 2, 6, 0^4)$ \\
+$S_7^0$ ($14$) & $(1^{12}, 6^2)$ & $(1^7, 5, 35^4, 210, 0)$ & $(1^2, 2^4, 6, 6, 0^6)$ \\
+$M_6$ ($6$, $n=3$) & $(1^2, 0^4)$ & $(1^2, 3, 3, 9, 0)$ & $(1^2, 2^3, 14)$ \\
+$M_{10}$ ($10$, $n=5$) & $(1^8, 3^2)$ & $(1^6, 1, 11, 165, 0)$ & $(1^2, 2^7, 34)$ \\
+$M_{12}$ ($12$, $n=6$) & $(1^{10}, 0^2)$ & $(1^9, 52, 156, 0)$ & $(1^{10}, 7, 161)$ \\
+$M_{40}$ ($40$, $n=20$) & $(1^{39}, 3)$ & $(1^{37}, 262{,}087, 10{,}483{,}480, 0)$ & $(1^{37}, 3, 3{,}363, 245{,}499)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
