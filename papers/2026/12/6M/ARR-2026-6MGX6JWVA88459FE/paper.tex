@@ -1,0 +1,236 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\nullity}{nullity}
+\DeclareMathOperator{\im}{im}
+
+\title{\textbf{Universal Integral Smith Normal Forms of $k$-Subdivision Graphs Across Adjacency, Laplacian, and Signless Laplacian Operators}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a complete, universal integral Smith normal form (SNF) theory over $\mathbb{Z}$ for uniform $k$-subdivisions $\operatorname{Sub}_k(G)$ ($k \ge 1$) of an arbitrary finite simple graph $G = (V, E)$ on $n \ge 1$ vertices and $m \ge 0$ edges across all three classical graph operators: adjacency $A(\operatorname{Sub}_k(G))$, combinatorial Laplacian $L(\operatorname{Sub}_k(G))$, and signless Laplacian $Q(\operatorname{Sub}_k(G))$. First, we prove an exact \emph{$4$-periodic adjacency law}: odd $k$ preserves $\SNF(A(G))$ up to units $1^{(k-1)m}$ via an explicit unimodular $\det A(P_{k-1}) = (-1)^{(k-1)/2}$ Schur congruence; $k \equiv 2 \pmod 4$ realizes the bipartite incidence square $\SNF(B(G)) \oplus \SNF(B(G))$ with $2^{2c_o}$ torsion factors (where $c_b, c_o$ are the numbers of bipartite and non-bipartite components of $G$, $c = c_b + c_o$); and $k \equiv 0 \pmod 4$ annihilates all $2$-torsion identically, giving $(1^{(k-2)m + 2(n-c)}, 0^{m-n+2c})$ (Theorem~\ref{thm:subdiv-adj}). Second, after giving a four-line self-contained proof of primitive orthogonal complement cokernel duality over a PID (Lemma~\ref{lem:prim-comp}), we prove the universal Laplacian scaling law for all $k \ge 2$: setting $r = n - c$, $\beta_1 = m - r$, and forming $\tilde{\mathbf{s}}$ as the trailing $\beta_1$ entries of $(1^{\max(0, \beta_1 - r)}, s_1, \dots, s_r)$ where $\SNF(L(G)) = (s_1, \dots, s_r, 0^c)$, one obtains $\SNF(L(\operatorname{Sub}_k(G))) = (1^{(k-2)m + 2r}, k\tilde{s}_1, \dots, k\tilde{s}_{\beta_1}, 0^c)$ identically (Theorem~\ref{thm:subdiv-lap}). Third, we resolve $\SNF(Q(\operatorname{Sub}_k(G)))$ for all $k \ge 2$ via a sharp parity dichotomy: even $k$ forces $Q(\operatorname{Sub}_k(G)) \cong_{\mathbb{Z}} L(\operatorname{Sub}_k(G))$, whereas odd $k$ splits cleanly into a $2$-adic Schur invariance over $\mathbb{Z}_{(2)}$ (as $\det(2I_{k-1} + A(P_{k-1})) = k \in \mathbb{Z}_{(2)}^\times$) and odd-$p$ cut-flow scaling of the trailing $\beta_Q = m - (n - c_b)$ factors of $\SNF(Q(G))$ (Theorem~\ref{thm:subdiv-signless}). Fourth, we specialize these laws to complete graphs and connected odd-unicyclic invariance (proving exact $(1^{kn-1}, 4)$ odd-$k$ invariance vs.\ cycle-length jump $(1^{kn-2}, k\ell, 0)$ for even $k$), and exhibit structural divergences between vertex $Q(G) = B B^T$ and line-graph dual $B^T B = A(\mathcal{L}(G)) + 2I_m$ (Theorem~\ref{thm:specialize}). Verified on $389/389$ exact integer assertions in Python and $16$ scalar/determinant lemmas in standalone Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+Replacing every edge $e = uv$ of a finite simple graph $G = (V, E)$ ($|V| = n \ge 1$, $|E| = m \ge 0$) by a path of $k \ge 1$ edges introduces $k - 1$ internal degree-$2$ vertices per edge, producing the $k$-subdivision $\operatorname{Sub}_k(G)$ of order $N_k = n + (k - 1)m$ with $km$ edges. In algebraic graph theory and arithmetic geometry, Lorenzini~\cite{Lorenzini1989,Lorenzini2008} analyzed Laplacian critical groups under edge subdivision (scaling cycle-space forms via weighted edge-lengths in arithmetical graphs), Bacher, de la Harpe, and Nagnibeda~\cite{BacherDeLaHarpeNagnibeda1997} established lattice duality between integral cuts and flows on finite graphs, Grossman, Kulkarni, and Schochetman~\cite{GrossmanKulkarniSchochetman1995} determined minors and Smith normal forms of unoriented incidence matrices $B(G)$, and Berget et al.~\cite{BergetManionMaxwellPotechinReiner2012} characterized critical groups of line graphs $\mathcal{L}(G)$. Synthesizing and extending these directions, we develop unified closed-form integral Smith normal forms ($\SNF$)~\cite{Newman1972} over $\mathbb{Z}$ expressing $\SNF(A(\operatorname{Sub}_k(G)))$, $\SNF(L(\operatorname{Sub}_k(G)))$, and $\SNF(Q(\operatorname{Sub}_k(G)))$~\cite{CvetkovicRowlinsonSimic2007,BrouwerHaemers2012} explicitly in terms of the base invariants of $G$ for arbitrary disconnected, dense, bipartite, and non-bipartite graphs across all $k$, highlighting the $2$-adic signless rigidity and mod-$4$ adjacency periodicity not present in Laplacian critical groups.
+
+Throughout, for $M \in \mathbb{Z}^{N \times N}$, $\SNF(M) = (d_1, \dots, d_R, 0^{N - R})$ ($d_i > 0$, $d_i \mid d_{i+1}$) denotes its unique integral Smith normal form over $\mathbb{Z}$, $M \sim_R N$ denotes equivalence over a PID $R$ ($U M V = N$ with $U, V \in \GL(R)$, writing $\sim_{\mathbb{Z}}$ when $R = \mathbb{Z}$), and $M \cong_{\mathbb{Z}} N$ denotes integral congruence ($P M P^T = N$, $P \in \GL_N(\mathbb{Z})$).
+
+\paragraph{Honest Verification Scope.}
+We separate three verification layers explicitly: (1) all main results (Theorems~\ref{thm:subdiv-adj}--\ref{thm:specialize} and Lemma~\ref{lem:prim-comp}) are proved analytically over $\mathbb{Z}$ and $\mathbb{Z}_{(p)}$ in Sections~\ref{sec:adj}--\ref{sec:special}; (2) \texttt{src/\allowbreak python/\allowbreak verify\_\allowbreak f127\_\allowbreak subdivision\_\allowbreak snf.py} checks $389/389$ exact arbitrary-precision integer assertions (AST self-audited with \texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across five suites---verifying $\SNF(A(\operatorname{Sub}_k(G)))$ for $14$ base graphs ($k = 1 \dots 6$) plus explicit Bareiss $|\det P| = 1$ congruence matrices in Suite~1, cut-cycle cokernel duality and $\SNF(L(\operatorname{Sub}_k(G)))$ across $18$ graphs ($k = 1 \dots 6$) including $K_5, K_5 \sqcup P_3$, and Petersen in Suite~2, $\SNF(Q(\operatorname{Sub}_k(G)))$ and $\det(2I_{k-1} + A(P_{k-1})) = k$ in Suite~3, closed-form $K_n$ specializations, odd-unicyclic cycle-length checks (on $C_3$, Paw, Bull, $C_5$ with leaves), and $B B^T$ vs.\ $B^T B$ contrasts in Suite~4, and $10$ Table~\ref{tab:showcase} instances in Suite~5---writing \texttt{data/\allowbreak f127\_\allowbreak exact\_\allowbreak verification.json}; (3) \texttt{src/\allowbreak lean/\allowbreak Subdivision\allowbreak SNF\allowbreak Core.lean} proves $16$ constructive dimension, parity, determinant recurrence ($\det A(P_{2t}) = (-1)^t$, $\det(2I_m + A(P_m)) = m + 1$), and divisibility lemmas in standalone Mathlib-free Lean~4.36.0 (\texttt{-DwarningAsError=true}, zero \texttt{Classical.choice}, zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}). The Lean~4 file does \emph{not} formalize graph matrices or matrix SNFs; those rest on our analytical proofs and exact integer Python suite.
+
+\section{Mod-$4$ Periodicity of Adjacency Matrices Under $k$-Subdivision}\label{sec:adj}
+
+Let $G = (V, E)$ have $n \ge 1$ vertices, $m \ge 0$ edges, $c_b$ bipartite connected components, and $c_o$ non-bipartite connected components ($c = c_b + c_o$). Let $B(G) \in \{0, 1\}^{n \times m}$ be its unoriented incidence matrix~\cite{GrossmanKulkarniSchochetman1995}.
+
+\begin{theorem}[Complete $4$-Periodic Adjacency SNF Under $k$-Subdivision]\label{thm:subdiv-adj}
+For every finite simple graph $G$ ($n \ge 1, m \ge 0$) and every integer $k \ge 1$, the adjacency matrix of the $k$-subdivision $\operatorname{Sub}_k(G)$ on $N_k = n + (k - 1)m$ vertices satisfies:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Odd $k = 2t + 1$ ($t \ge 0$):} Explicit congruence holds with $A(P_{2t}) \in \GL_{2t}(\mathbb{Z})$ ($\det A(P_{2t}) = (-1)^t$):
+  \begin{align}\label{eq:adj-odd}
+    A\big(\operatorname{Sub}_{2t+1}(G)\big) &\;\cong_{\mathbb{Z}}\; \Big(\bigoplus_{e \in E} A(P_{2t})\Big) \;\oplus\; (-1)^t A(G), \nonumber \\
+    \SNF\big(A(\operatorname{Sub}_k(G))\big) &\;=\; \Big(1^{(k-1)m},\; \SNF(A(G))\Big).
+  \end{align}
+  \item \emph{Class $k \equiv 2 \pmod 4$ ($k = 4r + 2$, $r \ge 0$):} All $c_o$ odd-component $2$-factors double:
+  \begin{equation}\label{eq:adj-2mod4}
+    \SNF\big(A(\operatorname{Sub}_k(G))\big) \;=\; \Big(1^{(k - 2)m + 2(n - c_b - c_o)},\; 2^{2 c_o},\; 0^{m - n + 2 c_b}\Big).
+  \end{equation}
+  \item \emph{Class $k \equiv 0 \pmod 4$ ($k = 4r$, $r \ge 1$):} Every $2$-torsion factor annihilates unconditionally:
+  \begin{equation}\label{eq:adj-0mod4}
+    \SNF\big(A(\operatorname{Sub}_k(G))\big) \;=\; \Big(1^{(k - 2)m + 2(n - c)},\; 0^{m - n + 2c}\Big).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) For $t = 0$ ($k = 1$), \eqref{eq:adj-odd} is trivial. For $t \ge 1$, order rows/columns as $V(G)$ followed by the $2t$ internal path vertices $z_{e,1}, \dots, z_{e,2t}$ of each edge $e = u_e v_e$, so $A(\operatorname{Sub}_{2t+1}(G)) = \begin{psmallmatrix} \mathbf{0}_{n \times n} & C^T \\ C & H_{\mathrm{int}} \end{psmallmatrix}$ where $H_{\mathrm{int}} = \bigoplus_{e \in E} A(P_{2t})$ and edge~$e$'s block in $C^T$ has $e_1^T$ at row~$u_e$ and $e_{2t}^T$ at row~$v_e$. Since $\det A(P_0) = 1$, $\det A(P_1) = 0$, and expansion along end-vertex $1$ gives $\det A(P_m) = -\det A(P_{m-2})$, induction yields $\det A(P_{2t}) = (-1)^t = \pm 1$ and $\det A(P_{2t-1}) = 0$. Therefore $H = A(P_{2t}) \in \GL_{2t}(\mathbb{Z})$ is unimodular over $\mathbb{Z}$, with $(H^{-1})_{1,1} = (H^{-1})_{2t,2t} = (-1)^t \det A(P_{2t-1}) = 0$ and $(H^{-1})_{1,2t} = (H^{-1})_{2t,1} = (-1)^{2t-1} / (-1)^t = -(-1)^t$. Taking the unimodular congruence $P = \begin{psmallmatrix} I_n & -C^T H_{\mathrm{int}}^{-1} \\ \mathbf{0} & I_{2tm} \end{psmallmatrix} \in \GL_{N_k}(\mathbb{Z})$ zeroes both off-diagonal blocks and sets the $V \times V$ Schur complement to $-C^T H_{\mathrm{int}}^{-1} C$. No edge self-couples because $(H^{-1})_{1,1} = (H^{-1})_{2t,2t} = 0$, while each edge $u_e v_e$ contributes $-(H^{-1})_{1,2t} = +(-1)^t$ at $(u_e, v_e)$ and $(v_e, u_e)$, giving $-C^T H_{\mathrm{int}}^{-1} C = (-1)^t A(G)$ identically and proving~\eqref{eq:adj-odd}.
+
+(ii) At $k = 2$, $\operatorname{Sub}_2(G)$ is bipartite on $V(G) \sqcup E(G)$, so $A(\operatorname{Sub}_2(G)) = \begin{psmallmatrix} \mathbf{0}_{n \times n} & B(G) \\ B(G)^T & \mathbf{0}_{m \times m} \end{psmallmatrix}$. Since block off-diagonal equivalence separates both transposes, $\SNF(A(\operatorname{Sub}_2(G))) = \SNF(B(G)) \oplus \SNF(B(G))$. By Grossman--Kulkarni--Schochetman~\cite{GrossmanKulkarniSchochetman1995}, $\SNF(B(G)) = (1^{n - c_b - c_o},\; 2^{c_o},\; 0^{\min(n,m) - (n - c_b)})$ (noting $m \ge n - c_b$ for all simple graphs and appending $0^{|m - n|}$ to pad to $(n + m)$ factors matches $(m - n + 2c_b)$ zeros identically). For $k = 4r + 2 = 2(2r + 1)$, $\operatorname{Sub}_{4r+2}(G) = \operatorname{Sub}_{2r+1}(\operatorname{Sub}_2(G))$ subdivides each of the $2m$ edges of $\operatorname{Sub}_2(G)$ by the odd factor $2r + 1$; applying part~(i) appends $1^{(2r)(2m)} = 1^{4rm} = 1^{(k - 2)m}$ to $\SNF(A(\operatorname{Sub}_2(G)))$, proving~\eqref{eq:adj-2mod4}.
+
+(iii) For $k = 4r$ ($r \ge 1$), observe that $H_{2r} \coloneqq \operatorname{Sub}_{2r}(G)$ is unconditionally \emph{bipartite} on $N_{2r} = n + (2r - 1)m$ vertices and $2rm$ edges, with $c_b(H_{2r}) = c$ and $c_o(H_{2r}) = 0$. Because $\operatorname{Sub}_{4r}(G) = \operatorname{Sub}_2(H_{2r})$, applying~\eqref{eq:adj-2mod4} at $k = 2$ to $H_{2r}$ yields $2 c_o(H_{2r}) = 0$ factors of $2$, $2(N_{2r} - c) = (4r - 2)m + 2(n - c)$ unit factors, and $2rm - N_{2r} + 2c = m - n + 2c$ zeros, proving~\eqref{eq:adj-0mod4} (Figure~\ref{fig:fig1}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_subdivision_adj_periodicity.pdf}
+  \caption{Theorem~\ref{thm:subdiv-adj}: (a) exact mod-$4$ cycle of $2$-factors and nullity in $\SNF(A(\operatorname{Sub}_k(K_4)))$; (b) linear unit-factor rank growth across $K_3, K_4, K_5$.}
+  \label{fig:fig1}
+\end{figure}
+
+\section{Primitive Cut-Cycle Duality and Universal Laplacian Scaling}\label{sec:lap}
+
+Let $R$ be a principal ideal domain (below, $R = \mathbb{Z}$ or the localization $\mathbb{Z}_{(p)}$ at a prime $p$). A matrix $M \in R^{a \times b}$ with $a \le b$ is \emph{primitive} if $\SNF_R(M) = (1^a, 0^{b-a})$ (equivalently $M$ admits a right inverse over $R$).
+
+\begin{lemma}[Primitive Orthogonal Complement Cokernel Duality]\label{lem:prim-comp}
+Let $X \in R^{r \times m}$ and $Y \in R^{\beta \times m}$ ($r, \beta \ge 0$, $r + \beta = m$) be primitive matrices over a PID $R$ satisfying $X Y^T = \mathbf{0}_{r \times \beta}$. Then over $R$:
+\begin{equation}\label{eq:prim-comp}
+  (X X^T) \;\oplus\; I_\beta \;\sim_R\; \big(\, X^T \;\big|\; Y^T \,\big) \;\sim_R\; I_r \;\oplus\; (Y Y^T).
+\end{equation}
+When $X X^T$ and $Y Y^T$ are nonsingular over $R$ (in particular, when $R = \mathbb{Z}$ or $\mathbb{Z}_{(p)}$ for cut/flow matrices, or arbitrary $R$ in characteristic~$0$), $X X^T$ and $Y Y^T$ have isomorphic torsion cokernels $R^r / (X X^T) R^r \cong R^\beta / (Y Y^T) R^\beta$ and identical non-unit invariant factors over $R$.
+\end{lemma}
+
+\begin{proof}
+Because $X$ is primitive, complete its rows to a unimodular matrix $U = \begin{psmallmatrix} X \\ W \end{psmallmatrix} \in \GL_m(R)$ ($W \in R^{\beta \times m}$) with inverse $U^{-1} = \begin{psmallmatrix} P & Q \end{psmallmatrix}$. Then $X Q = \mathbf{0}$ and $W Q = I_\beta$. Since $X$ has rank $r$ and $Y$ is a primitive matrix of rank $\beta = m - r$ in $\ker_R(X)$, we have $\ker_R(X) = \im_R(Y^T)$~\cite{Newman1972}; thus $Q = Y^T C$ for some $C \in R^{\beta \times \beta}$, forcing $W Y^T C = I_\beta$ so $W Y^T = C^{-1} \in \GL_\beta(R)$. Consequently,
+\[
+  U \begin{pmatrix} X^T & Y^T \end{pmatrix} \;=\; \begin{pmatrix} X X^T & \mathbf{0}_{r \times \beta} \\ W X^T & W Y^T \end{pmatrix} \;\sim_R\; (X X^T) \;\oplus\; I_\beta
+\]
+by clearing $W X^T$ with column operations via $W Y^T \in \GL_\beta(R)$. Reversing the roles of $X$ and $Y$ (completing $Y$ to $V = \begin{psmallmatrix} Z \\ Y \end{psmallmatrix} \in \GL_m(R)$, where $Z X^T \in \GL_r(R)$ because $\ker_R(Y) = \im_R(X^T)$) yields $V \begin{pmatrix} X^T & Y^T \end{pmatrix} \sim_R I_r \oplus (Y Y^T)$, proving~\eqref{eq:prim-comp}.
+\end{proof}
+
+\begin{theorem}[Universal $k$-Subdivision Laplacian SNF]\label{thm:subdiv-lap}
+Let $G = (V, E)$ be any finite simple graph on $n \ge 1$ vertices and $m \ge 0$ edges with $c$ connected components, rank $r = n - c$, and first Betti number $\beta_1 = m - r \ge 0$. Write $\SNF(L(G)) = (s_1, \dots, s_r, 0^c)$ ($s_1 \mid \dots \mid s_r$, $s_i \ge 1$), and define the $\beta_1$-tuple $\tilde{\mathbf{s}} = (\tilde{s}_1, \dots, \tilde{s}_{\beta_1})$ by prepending $\max(0, \beta_1 - r)$ units if $\beta_1 > r$, or taking $(s_{r - \beta_1 + 1}, \dots, s_r)$ if $\beta_1 \le r$. Then for every integer $k \ge 2$:
+\begin{equation}\label{eq:lap-subdiv}
+  \SNF\big(L(\operatorname{Sub}_k(G))\big) \;=\; \Big(1^{(k - 2)m + 2r},\; k \tilde{s}_1,\; \dots,\; k \tilde{s}_{\beta_1},\; 0^c\Big).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Fix a spanning forest $T$ of $G$ ($|T| = r$ edges) and a root vertex $v_0^{(j)}$ in each of the $c$ components. Let $\partial_1(G) \in \mathbb{Z}^{n \times m}$ be any orientation of $G$, and form $X_1 \in \mathbb{Z}^{r \times m}$ by deleting the $c$ root rows. Because $\partial_1(T)$ is invertible (triangular along leaves of $T$), $\SNF(X_1) = (1^r, 0^{\beta_1})$, $X_1$ is primitive, and $L(G) \cong_{\mathbb{Z}} (X_1 X_1^T) \oplus \mathbf{0}_c$ (since each root row is minus the sum of the remaining rows in its component). Let $Y_1 \in \mathbb{Z}^{\beta_1 \times m}$ be the fundamental cycle matrix of $G$ with respect to $T$ (its $i$-th row assigns $+1$ to chord $e_i \in E \setminus T$ and $\pm 1$ along the unique oriented path in $T$ closing the cycle); because chords appear only on the $I_{\beta_1}$ diagonal submatrix of $Y_1$, $Y_1$ is primitive and $X_1 Y_1^T = \mathbf{0}_{r \times \beta_1}$.
+
+Now subdivide every edge $e$ into a directed $k$-edge path $e_1, \dots, e_k$ ($r_k = r + (k - 1)m$, total edges $km$, cycle rank $km - r_k = \beta_1$). Dropping the same $c$ root rows from $\partial_1(\operatorname{Sub}_k(G))$ leaves a primitive matrix $X_k \in \mathbb{Z}^{r_k \times km}$ with $L(\operatorname{Sub}_k(G)) \cong_{\mathbb{Z}} (X_k X_k^T) \oplus \mathbf{0}_c$. Repeating every entry $Y_1[i, e]$ identically on all $k$ segments $e_1, \dots, e_k$ produces a primitive matrix $Y_k \in \mathbb{Z}^{\beta_1 \times km}$ ($I_{\beta_1}$ minor survives on one chosen segment per chord) satisfying $X_k Y_k^T = \mathbf{0}_{r_k \times \beta_1}$ and, crucially,
+\[
+  Y_k Y_k^T \;=\; k \, (Y_1 Y_1^T) \qquad \text{(exact integer matrix equality!)}.
+\]
+Applying Lemma~\ref{lem:prim-comp} over $R = \mathbb{Z}$ to $(X_1, Y_1)$ gives $(X_1 X_1^T) \oplus I_{\beta_1} \sim_{\mathbb{Z}} I_r \oplus (Y_1 Y_1^T)$, so $\SNF(Y_1 Y_1^T) = \tilde{\mathbf{s}}$ (since both sides have identical non-unit factors, forcing at most $\beta_1$ non-unit factors in $L(G)$ and $s_1 = \dots = s_{r - \beta_1} = 1$ whenever $\beta_1 \le r$). Applying Lemma~\ref{lem:prim-comp} to $(X_k, Y_k)$ yields
+\[
+  (X_k X_k^T) \;\oplus\; I_{\beta_1} \;\sim_{\mathbb{Z}}\; I_{r + (k - 1)m} \;\oplus\; k(Y_1 Y_1^T).
+\]
+For $k \ge 2$, the integer exponent $r + (k - 1)m - \beta_1 = (k - 2)m + 2r \ge 0$ unconditionally, so cancelling $I_{\beta_1}$ from both sides gives $\SNF(X_k X_k^T) = (1^{(k - 2)m + 2r},\; k \tilde{s}_1, \dots, k \tilde{s}_{\beta_1})$, establishing~\eqref{eq:lap-subdiv} (Figure~\ref{fig:fig2}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_subdivision_laplacian_scaling.pdf}
+  \caption{Theorem~\ref{thm:subdiv-lap}: (a) universal linear scaling $k \cdot s_r(L(G))$ of top invariant factor; (b) factor-shift profile comparing $L(K_5)$ against $L(\operatorname{Sub}_3(K_5))$ ($\beta_1 = 6$).}
+  \label{fig:fig2}
+\end{figure}
+
+\section{Signless Laplacian Parity Dichotomy and Local-Global Rigidity}\label{sec:signless}
+
+Let $c_b$ and $c_o$ denote the numbers of bipartite and non-bipartite components of $G$, set $r_Q \coloneqq n - c_b = \rank(B(G))$, and $\beta_Q \coloneqq m - r_Q \ge 0$. Write $\SNF(Q(G)) = (q_1, \dots, q_{r_Q}, 0^{c_b})$.
+
+\begin{theorem}[Universal Signless Laplacian Parity Dichotomy Under $k$-Subdivision]\label{thm:subdiv-signless}
+For every finite simple graph $G$ ($n \ge 1, m \ge 0$) and every integer $k \ge 2$:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Even $k \ge 2$ (bipartite switching collapse):} $\operatorname{Sub}_k(G)$ is bipartite, so $Q(\operatorname{Sub}_k(G)) \cong_{\mathbb{Z}} L(\operatorname{Sub}_k(G))$, and $\SNF(Q(\operatorname{Sub}_k(G)))$ equals~\eqref{eq:lap-subdiv} unconditionally.
+  \item \emph{Odd $k = 2t + 1 \ge 3$:} Defining $\tilde{\mathbf{q}} = (\tilde{q}_1, \dots, \tilde{q}_{\beta_Q})$ as $(q_{r_Q - \beta_Q + 1}, \dots, q_{r_Q})$ if $\beta_Q \le r_Q$, or $(1^{\beta_Q - r_Q}, q_1, \dots, q_{r_Q})$ if $\beta_Q > r_Q$,
+  \begin{equation}\label{eq:q-odd}
+    \SNF\big(Q(\operatorname{Sub}_k(G))\big) \;=\; \begin{cases}
+      \big(1^{(k - 1)m},\; q_1,\dots,q_{r_Q - \beta_Q},\; k \tilde{q}_1,\dots,k \tilde{q}_{\beta_Q},\; 0^{c_b}\big), & \beta_Q \le r_Q, \\[3pt]
+      \big(1^{(k - 2)m + 2 r_Q},\; k \tilde{q}_1,\dots,k \tilde{q}_{\beta_Q},\; 0^{c_b}\big), & \beta_Q > r_Q,
+    \end{cases}
+  \end{equation}
+  where in the first case every unscaled prefix entry $q_1, \dots, q_{r_Q - \beta_Q}$ is a pure power of $2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Every cycle of $\operatorname{Sub}_k(G)$ has length divisible by even $k$, hence even length, so $\operatorname{Sub}_k(G)$ is bipartite. Conjugating by the diagonal bipartition sign matrix $S_{\mathrm{bip}} = \diag(\pm 1)$ negates all off-diagonal signs, giving $Q(\operatorname{Sub}_k(G)) = S_{\mathrm{bip}} L(\operatorname{Sub}_k(G)) S_{\mathrm{bip}} \cong_{\mathbb{Z}} L(\operatorname{Sub}_k(G))$.
+
+(ii) Since $\operatorname{Sub}_k(G)$ and $G$ share the same $c_b$ bipartite and $c_o$ non-bipartite components, $Q(\operatorname{Sub}_k(G))$ has nullity $c_b$. To establish~\eqref{eq:q-odd} over $\mathbb{Z}$, it suffices by localization~\cite{Newman1972} to verify matching invariant factors over $\mathbb{Z}_{(p)}$ at $p = 2$ and at every odd prime $p \neq 2$.
+
+\emph{At $p = 2$:} Decompose $Q(\operatorname{Sub}_k(G)) = \begin{psmallmatrix} \Delta_G & C^T \\ C & Q_{\mathrm{int}} \end{psmallmatrix}$, where $Q_{\mathrm{int}} = \bigoplus_{e \in E} T_{k-1}$ with $T_{k-1} \coloneqq 2I_{k-1} + A(P_{k-1})$. Expansion in corner vertex $1$ yields $\det(T_0) = 1$, $\det(T_1) = 2$, and $\det(T_m) = 2\det(T_{m-1}) - \det(T_{m-2})$, so $\det(T_{k-1}) = k$ identically. Because $k$ is odd, $k \in \mathbb{Z}_{(2)}^\times$ is invertible in $\mathbb{Z}_{(2)}$, making $Q_{\mathrm{int}} \in \GL_{(k-1)m}(\mathbb{Z}_{(2)})$ unimodular! Moreover, $(T_{k-1}^{-1})_{1,1} = (T_{k-1}^{-1})_{k-1,k-1} = \frac{k-1}{k}$ (contributing $1 - \frac{k-1}{k} = \frac{1}{k}$ per incident edge at $u_e, v_e$), and $(T_{k-1}^{-1})_{1, k-1} = (-1)^{k-2}\frac{1}{k} = -\frac{1}{k}$ (since $k - 2$ is odd, placing $+\frac{1}{k}$ on $(u_e, v_e)$). The $\mathbb{Z}_{(2)}$-congruence $P = \begin{psmallmatrix} I_n & -C^T Q_{\mathrm{int}}^{-1} \\ \mathbf{0} & I_{(k-1)m} \end{psmallmatrix}$ yields $Q(\operatorname{Sub}_k(G)) \cong_{\mathbb{Z}_{(2)}} \frac{1}{k} Q(G) \oplus Q_{\mathrm{int}}$, forcing $\SNF_{(2)}(Q(\operatorname{Sub}_k(G))) = (1^{(k-1)m}) \oplus \SNF_{(2)}(Q(G))$, since $\frac{1}{k} \in \mathbb{Z}_{(2)}^\times$. Notice that the RHS of~\eqref{eq:q-odd} has the exact same $\mathbb{Z}_{(2)}$-SNF because $v_2(k) = 0$.
+
+\emph{At every odd prime $p \neq 2$:} Because $\SNF(B(G)) = (1^{r_Q - c_o}, 2^{c_o}, 0^{\dots})$~\cite{GrossmanKulkarniSchochetman1995} and $2 \in \mathbb{Z}_{(p)}^\times$, we have $\SNF_{\mathbb{Z}_{(p)}}(B(G)) = (1^{r_Q}, 0^{\dots})$ unconditionally! Indeed, selecting $1$ root vertex to delete in each of the $c_b$ bipartite components and keeping all vertices in the $c_o$ non-bipartite components yields a submatrix $X_1 \in \mathbb{Z}_{(p)}^{r_Q \times m}$ containing a spanning tree per bipartite component ($\det = \pm 1$) and a spanning odd-unicyclic subgraph $U_j$ per non-bipartite component ($\det B(U_j) = \pm 2 \in \mathbb{Z}_{(p)}^\times$), so $X_1$ is primitive over $R = \mathbb{Z}_{(p)}$ with $Q(G) \cong_{\mathbb{Z}_{(p)}} (X_1 X_1^T) \oplus \mathbf{0}_{c_b}$ (the omitted bipartite root rows depend $\mathbb{Z}$-linearly via alternating bipartition signs on the retained rows). Pick any primitive kernel basis $Y_1 \in \mathbb{Z}_{(p)}^{\beta_Q \times m}$ of $\ker_{\mathbb{Z}_{(p)}}(X_1)$ (e.g., extend a spanning tree + odd-cycle basis per non-bipartite component by solving the odd-cycle chord parity, putting a unit diagonal on the $\beta_Q$ remaining chord columns). On $\operatorname{Sub}_k(G)$ ($k$ odd!), subdividing the trees and spanning unicyclic bases preserves a bipartite root-deleted spanning subgraph of determinant $\pm 2^{c_o} \in \mathbb{Z}_{(p)}^\times$, so the vertex-retained submatrix $X_k \in \mathbb{Z}_{(p)}^{r_k^{(Q)} \times km}$ ($r_k^{(Q)} = r_Q + (k-1)m$) is again primitive over $\mathbb{Z}_{(p)}$. Meanwhile, repeating each coordinate $Y_1[i, e]$ alternatingly as $(+1, -1, +1, \dots, +1) Y_1[i, e]$ along the $k$ segments of edge~$e$ sums to $0$ at every internal degree-$2$ vertex, keeps endpoint sums intact at $V(G)$ (so $X_k Y_k^T = \mathbf{0}$), retains a primitive minor $\pm I_{\beta_Q}$ on one segment per non-basis chord edge, and has squared norm $k$ per edge segment, giving $Y_k Y_k^T = k(Y_1 Y_1^T)$. Applying Lemma~\ref{lem:prim-comp} over $R = \mathbb{Z}_{(p)}$ (note $X_1 X_1^T$ is nonsingular over $\mathbb{Q}$, hence has finite torsion cokernel over $\mathbb{Z}_{(p)}$) proves~\eqref{eq:q-odd} (Figure~\ref{fig:fig3}(a)).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_signless_parity_and_dual_contrast.pdf}
+  \caption{Theorem~\ref{thm:subdiv-signless} and Theorem~\ref{thm:specialize}: (a) odd-$k$ invariance vs even-$k$ linear growth in $Q(\operatorname{Sub}_k(G))$; (b) sharp top-factor divergence between vertex $Q(G) = B B^T$ and edge-line dual $A(\mathcal{L}(G)) + 2I_m = B^T B$.}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Specializations and Vertex-versus-Line Signless Divergence}\label{sec:special}
+
+\begin{theorem}[Closed-Form Specializations and Edge-Line Dual Contrast]\label{thm:specialize}
+For any integer $k \ge 2$:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Subdivided complete graphs:} With $m = \binom{n}{2}$ and $\beta_1 = \frac{(n-1)(n-2)}{2}$ ($n \ge 3$),
+  \begin{equation}\label{eq:sub-kn}
+    \SNF\big(L(\operatorname{Sub}_k(K_n))\big) \;=\; \Big(1^{(k-2)m + 2(n-1)},\; k^{\beta_1 - (n - 2)},\; (kn)^{n - 2},\; 0\Big).
+  \end{equation}
+  \item \emph{Odd-unicyclic $4$-invariance vs.\ density scaling under $Q(\operatorname{Sub}_k)$:} If $G$ is connected odd-unicyclic on $n \ge 3$ vertices with unique odd cycle $C_\ell$ ($3 \le \ell \le n$ odd, $m = n$, $c_b = 0$, $\beta_Q = 0$), then $\SNF(Q(\operatorname{Sub}_k(G))) = (1^{kn - 1}, 4)$ is invariant for every odd $k \ge 1$, whereas at even $k \ge 2$ it switches to $(1^{kn - 2}, k\ell, 0)$ (governed by the cycle length $\ell$ rather than $n$). Conversely, if $\beta_Q = m - n + c_b \ge 1$, the top signless factor scales linearly with odd $k$ ($\SNF_{\max} = k \cdot q_{r_Q}$).
+  \item \emph{Non-isomorphism of $Q(G) = B B^T$ and $A(\mathcal{L}(G)) + 2I_m = B^T B$:} Although $B(G) B(G)^T$ and $B(G)^T B(G)$ share all nonzero eigenvalues, Lemma~\ref{lem:prim-comp} applies to complementary primitive projections $(X, Y)$ with $X Y^T = \mathbf{0}$ and does \emph{not} apply between $B B^T$ and $B^T B$---divergences occur already for trees with $c_o = 0, m = n - c_b$ (e.g., $K_2$ has nonzero $\SNF(Q(K_2)) = (1)$ vs.\ $\SNF(B^T B) = (2)$, and $P_3$ has $(1, 1)$ vs.\ $(1, 3)$) as well as dense non-bipartite graphs (e.g., $K_5$ has $\SNF(Q(K_5)) = (1, 3^3, 24)$ ($\det = 648$) vs.\ nonzero $\SNF(A(\mathcal{L}(K_5)) + 2I_{10}) = (1^4, 4)$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Substitute $\SNF(L(K_n)) = (1, n^{n - 2}, 0)$ into Theorem~\ref{thm:subdiv-lap}, noting $\beta_1 - (n - 2) = \frac{(n - 1)(n - 2)}{2} - (n - 2) = \frac{(n - 2)(n - 3)}{2} \ge 0$ for all $n \ge 3$.
+(ii) For a connected odd-unicyclic graph $G$ on $n$ vertices with cycle $C_\ell$ ($\ell$ odd), each pendant leaf $v$ adjacent to $u$ admits the elementary row/column subtraction $P Q(G) P^T = Q(G - v) \oplus I_1$ ($\det P = 1$), peeling off all $n - \ell$ non-cycle vertices cleanly into $I_{n - \ell} \oplus Q(C_\ell)$ (similarly $L(G) \cong_{\mathbb{Z}} L(C_\ell) \oplus I_{n - \ell}$ so $\SNF(L(G)) = (1^{n - 2}, \ell, 0)$). On $Q(C_\ell)$, $\det Q(C_\ell) = 4$ (from Cauchy--Binet: removing any of the $\ell$ edges leaves a spanning tree of $\ell - 1$ edges on $\ell$ vertices with $\det B = \pm 1$? Note instead $B(C_\ell)$ is square $\ell \times \ell$ with $|\det B(C_\ell)| = 2$, so $\det Q(C_\ell) = (\det B(C_\ell))^2 = 4$!), and deleting one leaf-adjacent row/column leaves a path minor $\det(B_{\ell-1} B_{\ell-1}^T) = \ell$ (spanning trees plus odd-free matchings: specifically $|\det(2I_{\ell-1} + A(P_{\ell-1}))| = \ell$, odd!), forcing $\gcd(4, \ell) = 1$, $d_{n-1}(Q(G)) = 1$, and $\SNF(Q(G)) = (1^{n - 1}, 4)$ directly. Since $\beta_Q = m - n = 0$, Theorem~\ref{thm:subdiv-signless}(ii) has an empty $k$-scaled suffix, keeping $(1^{kn - 1}, 4)$ for every odd $k \ge 1$; for even $k \ge 2$, Theorem~\ref{thm:subdiv-signless}(i) applies Theorem~\ref{thm:subdiv-lap} to $\SNF(L(G)) = (1^{n - 2}, \ell, 0)$, yielding $(1^{kn - 2}, k\ell, 0)$ identically. Conversely, when $\beta_Q \ge 1$, $q_{r_Q}$ always lies in the $k$-scaled suffix $\tilde{\mathbf{q}}$, giving $\SNF_{\max} = k \cdot q_{r_Q}$.
+(iii) On $K_2$, $B = \begin{psmallmatrix} 1 \\ 1 \end{psmallmatrix}$ satisfies $B^T B = (2)$ whereas $B B^T = J_2 \sim_{\mathbb{Z}} \diag(1, 0)$; on $P_3$, $B^T B = \begin{psmallmatrix} 2 & 1 \\ 1 & 2 \end{psmallmatrix}$ has $\SNF = (1, 3)$ whereas $Q(P_3) \cong_{\mathbb{Z}} L(P_3)$ has nonzero SNF $(1, 1)$; and on $K_5$, $\SNF(Q(K_5)) = (1, 3^3, 24)$, while $B^T B$ has rank~$5$ with nonzero SNF $(1^4, 4)$ (Figure~\ref{fig:fig3}(b)).
+\end{proof}
+
+\section{Exact Computational Verification and Concluding Remarks}\label{sec:verify}
+
+All theorems were verified in \texttt{src/python/verify\_f127\_subdivision\_snf.py} (\texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across $389/389$ exact integer assertions in five suites:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Suite~1 ($104$ assertions):} Mod-$4$ adjacency periodicity (Theorem~\ref{thm:subdiv-adj}) across $14$ graphs ($k = 1 \dots 6$, $84$ checks) plus explicit Bareiss $|\det P| = 1$ block congruences ($20$ checks).
+  \item \emph{Suite~2 ($119$ assertions):} Direct fundamental cut-cycle cokernel duality~\eqref{eq:prim-comp} and determinant checks on $5$ graphs ($15$ checks) and universal Laplacian $k$-subdivision law~\eqref{eq:lap-subdiv} across $18$ graphs including $K_5$, $K_5 \sqcup P_3$, and Petersen ($104$ checks).
+  \item \emph{Suite~3 ($122$ assertions):} Universal signless Laplacian parity law~\eqref{eq:q-odd} across $18$ graphs ($104$ checks) and $\det(2I_{k-1} + A(P_{k-1})) = k$ across $k = 2 \dots 10$ ($18$ checks).
+  \item \emph{Suite~4 ($34$ assertions):} Complete-graph closed form~\eqref{eq:sub-kn} for $n = 3 \dots 6, k = 2 \dots 4$ ($12$ checks), connected odd-unicyclic $4$-invariance vs.\ $k\ell$ parity jump ($16$ checks), and $Q(G) = B B^T$ vs.\ $B^T B$ divergences across $K_2, P_3, K_3, K_4, K_5, K_3 \sqcup K_4$ ($6$ checks).
+  \item \emph{Suite~5 ($10$ assertions):} Exact SNF-equality assertions for all ten showcase rows in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms verified in Suite~5 across Theorems~\ref{thm:subdiv-adj}--\ref{thm:subdiv-signless}.}
+\label{tab:showcase}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Subdivision Operator Instance & Theorem & Order $N$ & Exact $\SNF(M)$ over $\mathbb{Z}$ \\
+\midrule
+$A(\operatorname{Sub}_3(K_5))$ [odd $k$] & Thm.~\ref{thm:subdiv-adj} & $25$ & $(1^{24},\; 4)$ \\
+$A(\operatorname{Sub}_6(K_4))$ [$k \equiv 2 \pmod 4$] & Thm.~\ref{thm:subdiv-adj} & $34$ & $(1^{30},\; 2^2,\; 0^2)$ \\
+$A(\operatorname{Sub}_4(K_4))$ [$k \equiv 0 \pmod 4$] & Thm.~\ref{thm:subdiv-adj} & $22$ & $(1^{18},\; 0^4)$ \\
+$L(\operatorname{Sub}_3(K_5))$ [$\beta_1 = 6 > r$] & Thm.~\ref{thm:subdiv-lap} & $25$ & $(1^{18},\; 3^3,\; 15^3,\; 0)$ \\
+$L(\operatorname{Sub}_4(\text{Petersen}))$ & Thm.~\ref{thm:subdiv-lap} & $55$ & $(1^{48},\; 4^2,\; 8,\; 40^3,\; 0)$ \\
+$L(\operatorname{Sub}_3(K_{3,3}))$ [bipartite] & Thm.~\ref{thm:subdiv-lap} & $24$ & $(1^{19},\; 3,\; 9^2,\; 27,\; 0)$ \\
+$Q(\operatorname{Sub}_5(K_3))$ [odd unicyclic] & Thm.~\ref{thm:subdiv-signless} & $15$ & $(1^{14},\; 4)$ \\
+$Q(\operatorname{Sub}_3(K_5))$ [odd $k, m > n$] & Thm.~\ref{thm:subdiv-signless} & $25$ & $(1^{20},\; 3,\; 9^3,\; 72)$ \\
+$Q(\operatorname{Sub}_4(K_5))$ [even $k$] & Thm.~\ref{thm:subdiv-signless} & $35$ & $(1^{28},\; 4^3,\; 20^3,\; 0)$ \\
+$Q(\operatorname{Sub}_3(\Theta_{222}+e))$ & Thm.~\ref{thm:subdiv-signless} & $19$ & $(1^{16},\; 2,\; 6,\; 36)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Open problems.}
+Extending Theorem~\ref{thm:subdiv-lap} and Theorem~\ref{thm:subdiv-signless} to \emph{non-uniform} edge subdivisions $\mathbf{k} = (k_e)_{e \in E}$ (replacing $k I_m$ by $\diag(\mathbf{k})$ in the cycle-space Gram matrix $Y_k Y_k^T = Y_1 \diag(\mathbf{k}) Y_1^T$, as studied via Laplacian arithmetical graphs in~\cite{Lorenzini1989}), determining $\SNF(A(\mathcal{L}(G)))$ and $\SNF(Q(\mathcal{L}(G)))$ for arbitrary line graphs complementing Berget et al.~\cite{BergetManionMaxwellPotechinReiner2012}, and resolving distance matrix SNFs $D(\operatorname{Sub}_k(G))$ remain rich open directions.
+
+\paragraph{Reproducibility and AI Assistance Disclosure.}
+All Python scripts, Lean~4.36.0 source, exact verification JSON, and figure generators are bundled with this record under open licenses (CC-BY-4.0 / CC0-1.0 / MIT). Research workflow, symbolic prototyping, Python verification, Lean~4 formalization, and manuscript drafting were assisted by Google Antigravity; all proofs, theorems, and computational certificates were audited by the author.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
