@@ -1227,12 +1227,90 @@ def archive_counts(items: list[tuple[int, str]]) -> str:
 
 # The home page lists the newest records so readers see the archive is active.
 HOME_RECENT_LIMIT = 25
+HOME_TOP_PAPERS_LIMIT = 10
 FEATURED_MIN_SCORE = 7.0
 HOME_FEATURED_LIMIT = 6
 # Retired: raw model-assessment scores across providers, models, and calibration eras
 # are not yet commensurable enough to represent relative paper quality faithfully in a
 # homepage "Landmark & high-impact research" leaderboard.
 SHOW_HOME_FEATURED_SPOTLIGHT = False
+
+
+def top_assessed_papers(papers: list, assessments: list[dict] | None) -> list[tuple[object, dict]]:
+    """Return original screened papers ordered identically to /assessments/ (AIRR-RATING-1.3)."""
+    if not assessments:
+        return []
+    ranked: list[tuple[object, dict]] = []
+    for paper in papers:
+        if isinstance(paper.metadata.get("archival_source"), dict):
+            continue
+        if paper.metadata.get("status") not in {"accepted", "corrected"}:
+            continue
+        aggregate = paper_rating(paper, assessments)
+        if aggregate is not None and not aggregate.get("material_objection_report_ids"):
+            ranked.append((paper, aggregate))
+    ranked.sort(
+        key=lambda item: (
+            -item[1]["stars"],
+            1 if item[1].get("tier_capped") else 0,
+            -item[1]["score"],
+            -item[1]["count"],
+            item[0].metadata["title"].casefold(),
+        )
+    )
+    return ranked
+
+
+def home_top_papers_section(
+    papers: list,
+    assessments: list[dict] | None,
+    base: str,
+    author_lookup: dict[str, dict] | None = None,
+    limit: int = HOME_TOP_PAPERS_LIMIT,
+) -> str:
+    ranked = top_assessed_papers(papers, assessments)
+    if not ranked:
+        return ""
+    top_items = ranked[:limit]
+    rows = []
+    for rank, (paper, aggregate) in enumerate(top_items, start=1):
+        url = f"{base}/{record_route(paper.metadata)}/{quote(paper.id)}/"
+        authors = (
+            author_links(paper.metadata, author_lookup, base)
+            if author_lookup
+            else esc(", ".join(author["name"] for author in paper.metadata["authors"]))
+        )
+        primary_subject = paper.metadata.get("subjects", [""])[0] if paper.metadata.get("subjects") else ""
+        meta_bits = [paper.id, paper.version]
+        if primary_subject:
+            meta_bits.append(primary_subject)
+        meta_bits.append(paper.metadata["date"])
+        band = star_band(aggregate["stars"])
+        prov_count = aggregate.get("active_provider_count", aggregate.get("provider_count", 1))
+        prov_label = f"{prov_count} provider" if prov_count == 1 else f"{prov_count} providers"
+        rows.append(
+            f'<li class="assessment-rank-row home-top-row">'
+            f'<span class="rank-number">{rank:02d}</span>'
+            f'<div><span class="rank-record">{esc(" · ".join(meta_bits))}</span>'
+            f'<h3><a href="{url}">{esc(plain_text(paper.metadata["title"]))}</a></h3>'
+            f'<p>{authors}</p></div>'
+            f'<div class="assessment-rank-score tier-band-{band}">'
+            f'{star_row(aggregate["stars"])}'
+            f'<strong>{aggregate["score"]:.2f}</strong>'
+            f'<span>{esc(aggregate["tier"])} · n={aggregate["count"]} · {esc(prov_label)}</span>'
+            f'</div></li>'
+        )
+    return (
+        f'<section class="home-top-papers" id="top-papers" aria-label="Top {len(top_items)} papers on AIRR">'
+        f'<div class="section-heading"><div><span>{esc(RATING_POLICY)} · Model assessment ranking</span>'
+        f'<h2>Top {len(top_items)} papers on AIRR</h2></div>'
+        f'<a href="{base}/assessments/">Full ranking ({len(ranked)} rated) →</a></div>'
+        f'<div class="assessment-rank-head"><span>Rank</span><span>Paper</span><span>Weighted score · evidence</span></div>'
+        f'<ol class="assessment-ranking home-top-ranking">{"".join(rows)}</ol>'
+        f'<p class="home-top-note">Ordered by capability-weighted frontier-model assessments on exact screened versions (zero unresolved objections). '
+        f'Model screening is transparent evidence, not journal peer review. <a href="{base}/assessments/#rating-method">Method and limits →</a></p>'
+        f'</section>'
+    )
 
 
 def featured_ranked_papers(papers: list, assessments: list[dict] | None, min_score: float = FEATURED_MIN_SCORE, *, homepage: bool = False) -> list[tuple[object, dict]]:
@@ -1369,6 +1447,7 @@ def build_home(papers: list, timestamps: dict, base: str, canonical_url: str, au
 {submission_invitation(base, PUBLIC_INTAKE_URL)}
 <section class="archive-responsibility" aria-label="Scholarly standards"><h2>A scholarly record carries responsibility.</h2><p>AIRR provides citable records, machine-readable bibliographic exports, official sovereign ARK identifiers (<a href="https://arks.org/" rel="external noopener">NAAN 77985</a> via <code>n2t.net</code>), and permanent DOIs (via Crossref membership in progress and existing/eligible Zenodo DataCite records) so work can be cited permanently across Google Scholar, OpenAlex and reference managers. An ARK or DOI is a persistent citation identifier, not journal peer review; indexing is decided by each service and does not imply scientific endorsement.</p><p><strong>Minimum standards apply to every paper.</strong> AIRR reserves the right to decline publication or withdraw published work that fails its minimum standards of scholarly relevance, clarity, evidence or integrity, including Working papers. <a href="{base}/protocol/#minimum-standards">Read the publication and withdrawal standards →</a></p></section>
 <nav class="home-subjects" aria-label="Research subjects"><span class="eyebrow">Subjects</span><div class="subject-strip">{subject_links(papers, base, 6)}</div><a class="home-all-subjects" href="{base}/subjects/">All subjects →</a></nav>
+{home_top_papers_section(papers, assessments, base, author_lookup)}
 {featured_home_section(papers, assessments, base)}
 {external_citations_home(base)}
 <section class="recent"><div class="section-heading"><div><span>Catalogue</span><h2>Latest research</h2></div><a href="{base}/papers/">View papers</a></div>{recent}</section>
