@@ -1,0 +1,417 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Universal Integral Smith Normal Forms of Graph Joins, Complete Multipartite Graphs, Generalized Wheels, and Lexicographic Products via Augmented Unimodular Congruence},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\GL}{GL}
+
+\graphicspath{{figures/}}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Graph Joins,\\
+Complete Multipartite Graphs, Generalized Wheels, and Lexicographic\\
+Products via Augmented Unimodular Congruence}}
+
+\author{Lluis Eriksson\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}.}}
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We develop a unified integral matrix framework governing the Smith normal form ($\SNF$) and unimodular congruence class of the distance matrix $D(G)$ for graph joins, complete multipartite graphs, generalized wheels, and lexicographic products.
+First, for any $k \ge 2$ finite simple graphs $G_1, \dots, G_k$ on $n_1, \dots, n_k \ge 1$ vertices ($N = \sum_{i=1}^k n_i$, not required to be connected), setting $M_i := A(\overline{G_i}) - I_{n_i} = J_{n_i} - 2 I_{n_i} - A(G_i)$, we prove a \emph{Universal $(-1)$-Augmented Join Congruence}
+\[
+(-1) \;\oplus\; D(G_1 \vee \cdots \vee G_k) \;\cong_{\GL_{N+1}(\mathbb{Z})}\;
+\begin{pmatrix} -1 & \mathbf{1}_{n_1}^T & \cdots & \mathbf{1}_{n_k}^T \\ \mathbf{1}_{n_1} & M_1 & & 0 \\ \vdots & & \ddots & \\ \mathbf{1}_{n_k} & 0 & & M_k \end{pmatrix},
+\]
+and deduce an unconditional \emph{Exact $2$-Cone Distance-Adjacency Duality}: for every finite simple graph $G$ on $m \ge 1$ vertices, $D(K_2 \vee G) \cong_{\GL_{m+2}(\mathbb{Z})} H_2 \oplus (-A(G) - 2 I_m)$ where $H_2 = \begin{psmallmatrix} 0 & 1 \\ 1 & 0 \end{psmallmatrix}$, so $\SNF(D(K_2 \vee G)) = I_2 \oplus \SNF(A(G) + 2 I_m)$.
+Second, we resolve the complete integral $\SNF$ of \emph{all} complete multipartite graphs $K_{m_1,\dots,m_k}$ ($k \ge 2$, arbitrary $m_1, \dots, m_k \ge 1$), completing the partial reduction of Hou and Woo (2008) across all regimes: singleton cone parts ($m_i = 1$), singular size-$2$ parts ($m_i = 2$, inducing exact nullity $r_2 - 1$), parity-split odd/even $\kappa$ arrowhead reductions for $r_2 = 0$, and zero-determinant resonances ($W = 0$).
+Third, via explicit integral recurrence elimination on the doubly-augmented cone-cycle matrix, we determine $\SNF(D(K_a \vee C_m))$ in closed form for all $a \ge 1$ and $m \ge 3$, proving that $K_6 \vee C_5$ is the \emph{unique} singular odd generalized wheel, $\{K_3 \vee C_7, K_3 \vee C_9, K_5 \vee C_5, K_7 \vee C_5\}$ are the \emph{only} four unimodular odd generalized wheels, and $\{K_3 \vee C_8, K_4 \vee C_6\}$ are the \emph{only} two nullity-$2$ even generalized wheels.
+Fourth, for any connected graph $G$ on $n \ge 2$ vertices, we prove exact global $\mathbb{Z}$-compressions $D(G[K_m]) \sim_{\mathbb{Z}} I_{n(m-1)} \oplus (m D(G) + (m-1) I_n)$ and $D(G[\overline{K_m}]) \sim_{\mathbb{Z}} (2 I_{n(m-2)}) \oplus \begin{psmallmatrix} D(G) + 2 I_n & 2 I_n \\ 2 I_n & 2m I_n \end{psmallmatrix}$ ($m \ge 2$).
+All results are verified by $146$ deterministic zero-float, zero true-division (\texttt{ast.Div=0}) exact integer checks and $20$ standalone strictly constructive Lean~4.36.0 natural-number lemmas.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 05C50, 05C12, 15A21, 05C76.
+
+\noindent\textbf{Keywords:} Smith normal form, distance matrix, graph join, complete multipartite graph, generalized wheel, lexicographic product, unimodular congruence, Lean 4 formalization.
+
+% =============================================================================
+\section{Introduction}\label{sec:intro}
+% =============================================================================
+
+For a finite connected simple graph $G = (V, E)$ on $n = |V|$ vertices, the \emph{distance matrix} $D(G) = (d_G(u,v))_{u,v \in V} \in \mathbb{Z}^{n \times n}$ encodes all pairwise shortest-path distances~\cite{AouchicheHansen2014}. Its integral \emph{Smith normal form} ($\SNF$)~\cite{Stanley2016} is the unique diagonal matrix $\SNF(D(G)) = \diag(s_1, \dots, s_n)$ with nonnegative integers $s_1 \mid s_2 \mid \cdots \mid s_n$ obtained via $P D(G) Q = \SNF(D(G))$ for $P, Q \in \GL_n(\mathbb{Z})$ (with $0$ dividing only $0$). Throughout this paper, within $\diag(\dots)$, a notation $c^{\oplus r}$ denotes $r \ge 0$ repeated diagonal copies of the integer $c$ (omitted when $r = 0$). Two symmetric integer matrices $A, B \in \mathbb{Z}^{n \times n}$ are \emph{unimodularly congruent over $\mathbb{Z}$}, written $A \cong_{\GL_n(\mathbb{Z})} B$, if $U A U^T = B$ for some $U \in \GL_n(\mathbb{Z})$, which implies $A \sim_{\mathbb{Z}} B$ and $\SNF(A) = \SNF(B)$.
+
+Following Graham and Pollak's tree determinant formula~\cite{GrahamPollak1971} and Bapat--Kirkland--Neumann's Laplacian-distance relations~\cite{BapatKirklandNeumann2005}, Hou and Woo~\cite{HouWoo2008} inaugurated the systematic study of $\SNF(D(G))$, resolving trees, cycles, classical wheels $W_{m+1} = K_1 \vee C_m$, and cycle complements, while leaving complete multipartite graphs $K_{m_1,\dots,m_k}$ only partially reduced; subsequent studies treated uniform block graphs~\cite{ChenHou2016}, distance spectra of lexicographic compositions~\cite{Indulal2009}, and distance ideals~\cite{AlfaroTaylor2020}. Every graph of diameter at most~$2$---in particular every $k$-fold graph join $G_1 \vee \cdots \vee G_k$---has distance matrix $D(G) = 2(J_n - I_n) - A(G)$, where $J_n = \mathbf{1}_n \mathbf{1}_n^T$ and $A(G)$ is the adjacency matrix. Because $J_N$ couples all $k$ factors globally, direct row/column elimination on $D(G_1 \vee \cdots \vee G_k)$ quickly becomes unwieldy.
+
+We eliminate this global coupling in one stroke by introducing a $(-1)$-augmented border variable, decoupling every $k$-fold join into an exact block-diagonal matrix bordered by $\mathbf{1}_N$. Our four main theorems are:
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item \textbf{Theorem~\ref{thm:join-2cone} (Augmented Join Congruence \& Exact $2$-Cone Duality):} Exact $\GL_{N+1}(\mathbb{Z})$ congruence for arbitrary $k$-fold joins $G_1 \vee \cdots \vee G_k$, plus the unconditional identity $\SNF(D(K_2 \vee G)) = I_2 \oplus \SNF(A(G) + 2 I_m)$ for every finite simple graph $G$.
+  \item \textbf{Theorem~\ref{thm:multipartite} (Complete Multipartite Classification):} Complete closed-form integral $\SNF$ of $D(K_{m_1,\dots,m_k})$ for all $k \ge 2$ and arbitrary $m_1, \dots, m_k \ge 1$, unifying singleton cones ($m_i=1$), singular size-$2$ parts ($m_i=2$), odd/even parity branches of $\kappa = r_1 - t - 1$, and zero-determinant resonances ($W = 0$).
+  \item \textbf{Theorem~\ref{thm:gen-wheel} (Generalized Wheels $K_a \vee C_m$):} Closed-form $\SNF$ for all $a \ge 1$ and $m \ge 3$, generalizing Hou--Woo's $a=1$ wheel theorem and classifying all singular, unimodular, and nullity-$2$ generalized wheels via exact Diophantine equations.
+  \item \textbf{Theorem~\ref{thm:lex} (Lexicographic Blow-Up Compression):} Exact $\mathbb{Z}$-equivalence compressing $D(G[K_m])$ to $n \times n$ and $D(G[\overline{K_m}])$ to $2n \times 2n$ (and $n \times n$ at every odd prime $p \ge 3$) for arbitrary connected base graphs $G$.
+\end{enumerate}
+
+\paragraph{Honest Verification Scope.}
+Section~\ref{sec:verify} pairs our analytical proofs with (i) a deterministic zero-float, zero true-division (\texttt{ast.Div=0}, using exact integer floor division \texttt{//}) Python verifier (\texttt{verify\_f110\_join\_multipartite.py}) checking $146$ matrix congruences and $\SNF$s, and (ii) a standalone Mathlib-free Lean~4.36.0 file (\texttt{JoinMultipartiteSNFCore.lean}) certifying $20$ auxiliary natural-number dimension, divisibility, and Diophantine classification lemmas strictly constructively (\texttt{0 Classical.choice}, \texttt{0 sorryAx}). The matrix congruences and local $\mathbb{Z}_{(p)}$ $\SNF$ reductions are proved analytically in Sections~\ref{sec:join}--\ref{sec:lex} and verified on $146$ instances in Python, not formalized in Lean~4.
+
+% =============================================================================
+\section{Universal Augmented Join Congruence and $2$-Cone Duality}\label{sec:join}
+% =============================================================================
+
+\begin{theorem}[Augmented Join Congruence and Exact $2$-Cone Distance-Adjacency Duality]\label{thm:join-2cone}
+\leavevmode
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Universal $(-1)$-Augmented Join Congruence:} Let $G_1, \dots, G_k$ ($k \ge 2$) be arbitrary finite simple graphs (not necessarily connected) on $n_1, \dots, n_k \ge 1$ vertices, with $N = \sum_{i=1}^k n_i$ and $M_i := A(\overline{G_i}) - I_{n_i} = J_{n_i} - 2 I_{n_i} - A(G_i)$. Setting $U := \begin{pmatrix} 1 & \mathbf{0}_N^T \\ \mathbf{1}_N & I_N \end{pmatrix} \in \GL_{N+1}(\mathbb{Z})$ ($\det U = 1$) and
+  \begin{equation}\label{eq:J-def}
+  \mathcal{J}(G_1, \dots, G_k) \;:=\;
+  \begin{pmatrix}
+  -1 & \mathbf{1}_{n_1}^T & \cdots & \mathbf{1}_{n_k}^T \\
+  \mathbf{1}_{n_1} & M_1 & & 0 \\
+  \vdots & & \ddots & \\
+  \mathbf{1}_{n_k} & 0 & & M_k
+  \end{pmatrix},
+  \end{equation}
+  we have the exact unimodular congruence
+  \begin{equation}\label{eq:join-cong}
+  U\, \mathcal{J}(G_1, \dots, G_k)\, U^T \;=\; (-1) \;\oplus\; D(G_1 \vee \cdots \vee G_k).
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Exact $2$-Cone Distance-Adjacency Duality:} For every finite simple graph $G$ on $m \ge 1$ vertices, let $H_2 := \begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix}$ and let $V \in \GL_{m+2}(\mathbb{Z})$ ($\det V = 1$) keep rows $1, 2$ (indexed by $K_2$) fixed and replace row $2 + i$ by $e_{2+i}^T - e_1^T - e_2^T$ ($1 \le i \le m$). Then
+  \begin{equation}\label{eq:2cone-cong}
+  V\, D(K_2 \vee G)\, V^T \;=\; H_2 \;\oplus\; \bigl(-A(G) - 2 I_m\bigr),
+  \end{equation}
+  and consequently
+  \begin{equation}\label{eq:2cone-snf}
+  \SNF\bigl(D(K_2 \vee G)\bigr) \;=\; I_2 \;\oplus\; \SNF\bigl(A(G) + 2 I_m\bigr).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), every vertex of $G_i$ is adjacent in $G_1 \vee \cdots \vee G_k$ to every vertex of $G_j$ ($j \neq i$). Hence all cross-block distances equal~$1$, while two distinct vertices inside $G_i$ have distance~$1$ if adjacent in $G_i$ and distance~$2$ otherwise (via any vertex of $G_j$, $j \neq i$). Thus
+\[
+D(G_1 \vee \cdots \vee G_k) \;=\; J_N \;+\; \bigoplus_{i=1}^k \bigl(J_{n_i} - 2 I_{n_i} - A(G_i)\bigr) \;=\; J_N \;+\; \bigoplus_{i=1}^k M_i.
+\]
+Direct block multiplication gives
+\[
+\begin{pmatrix} 1 & \mathbf{0}^T \\ \mathbf{1}_N & I_N \end{pmatrix}
+\begin{pmatrix} -1 & \mathbf{1}_N^T \\ \mathbf{1}_N & \bigoplus_i M_i \end{pmatrix}
+\begin{pmatrix} 1 & \mathbf{1}_N^T \\ \mathbf{0} & I_N \end{pmatrix}
+\;=\;
+\begin{pmatrix} -1 & \mathbf{0}^T \\ \mathbf{0} & J_N + \bigoplus_i M_i \end{pmatrix}
+\;=\; (-1) \;\oplus\; D(G_1 \vee \cdots \vee G_k),
+\]
+proving~\eqref{eq:join-cong}.
+
+For~(ii), ordering $V(K_2 \vee G)$ with the two cone vertices $\{c_1, c_2\}$ first followed by $V(G)$ gives $D(K_2 \vee G) = \begin{pmatrix} H_2 & J_{2,m} \\ J_{m,2} & 2(J_m - I_m) - A(G) \end{pmatrix}$. Writing $V = \begin{pmatrix} I_2 & 0 \\ -J_{m,2} & I_m \end{pmatrix} \in \GL_{m+2}(\mathbb{Z})$ ($\det V = 1$) and using $H_2 J_{2,m} = J_{2,m}$ and $J_{m,2} H_2 J_{2,m} = 2 J_m$, we compute
+\begin{align*}
+V\, D(K_2 \vee G)\, V^T
+&\;=\; \begin{pmatrix} H_2 & J_{2,m} - H_2 J_{2,m} \\ J_{m,2} - J_{m,2} H_2 & 2(J_m - I_m) - A(G) - 2 J_m - 2 J_m + J_{m,2} H_2 J_{2,m} \end{pmatrix} \\
+&\;=\; \begin{pmatrix} H_2 & 0 \\ 0 & -A(G) - 2 I_m \end{pmatrix},
+\end{align*}
+proving~\eqref{eq:2cone-cong}. Since $\SNF(H_2) = I_2$ and $\SNF(-A(G) - 2 I_m) = \SNF(A(G) + 2 I_m)$,~\eqref{eq:2cone-snf} follows immediately.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_join_2cone_duality.pdf}
+  \caption{\textbf{Exact $2$-Cone Duality and Unimodular Core Compression (Theorems~\ref{thm:join-2cone}, \ref{thm:multipartite}, and~\ref{thm:lex}).} (a)~True entrywise integer matrix $V D(K_2 \vee G_{\mathrm{house}}) V^T = H_2 \oplus (-A(G_{\mathrm{house}}) - 2 I_5)$ (no schematic shading). (b)~Ambient order $N$ versus reduced core order across complete multipartite graphs ($k+1$) and lexicographic blow-ups ($n$ and $2n$).}
+  \label{fig:join-2cone}
+\end{figure}
+
+% =============================================================================
+\section{Complete Integral $\SNF$ of All Complete Multipartite Graphs}\label{sec:multipartite}
+% =============================================================================
+
+We now apply Theorem~\ref{thm:join-2cone}(i) to $K_{m_1,\dots,m_k} = \overline{K_{m_1}} \vee \cdots \vee \overline{K_{m_k}}$, completely resolving the integral $\SNF$ for arbitrary $k \ge 2$ and arbitrary positive part sizes $m_1, \dots, m_k \ge 1$.
+
+\begin{theorem}[Complete Integral $\SNF$ of All Complete Multipartite Graphs]\label{thm:multipartite}
+Let $k \ge 2$ and $m_1, \dots, m_k \ge 1$ be arbitrary integers with $N = \sum_{i=1}^k m_i$. Let $r_1 := |\{i : m_i = 1\}|$ be the number of singleton parts, $r_2 := |\{i : m_i = 2\}|$ be the number of parts of size~$2$, and let $a_1, \dots, a_s$ ($a_j := m_{i_j} - 2 \ge 1$) be the shifted sizes of the $s := k - r_1 - r_2$ parts with $m_i \ge 3$. Set $t := r_2 + s = k - r_1$, $\kappa := r_1 - t - 1$, and $n_2 := N - 2t - r_1 = \sum_{j=1}^s a_j$.
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Exact $(t+1) \times (t+1)$ Arrowhead Equivalence:} Ordering the $t$ parts of size $\ge 2$ as $m_1', \dots, m_t'$,
+  \begin{equation}\label{eq:mp-cong}
+  (-1) \;\oplus\; D(K_{m_1,\dots,m_k}) \;\sim_{\mathbb{Z}}\; (-I_k) \;\oplus\; (-2 I_{n_2}) \;\oplus\; \mathcal{B},
+  \end{equation}
+  where $\mathcal{B} = \begin{pmatrix} \kappa & 2 \mathbf{1}_t^T \\ 2 \mathbf{1}_t & 2 \diag(m_1' - 2, \dots, m_t' - 2) \end{pmatrix} \in \mathbb{Z}^{(t+1) \times (t+1)}$.
+  \item[\emph{(ii)}] \textbf{Complete Closed-Form Canonical $\SNF$:}
+  \begin{itemize}[nosep,leftmargin=1.4em]
+    \item \textbf{Clique case ($t = 0$, $G = K_N$):} $\SNF(D(K_N)) = \diag(1^{\oplus (N-1)}, N - 1)$.
+    \item \textbf{Case A ($r_2 \ge 1$, at least one part of size~$2$):} Let $d_1 \mid \cdots \mid d_s$ be the invariant factors of $\diag(a_1, \dots, a_s)$ (empty if $s = 0$). Then:
+    \begin{align}
+    \SNF\bigl(D(K_{m_1,\dots,m_k})\bigr) &\;=\;
+    \begin{cases}
+    \diag\!\Bigl(1^{\oplus k},\; 2^{\oplus n_2},\; \SNF\bigl(\diag(4, 2d_1, \dots, 2d_s)\bigr),\; 0^{\oplus (r_2 - 1)}\Bigr) & \text{if } \kappa \text{ is odd}, \\[4pt]
+    \diag\!\Bigl(1^{\oplus (k-1)},\; 2^{\oplus (n_2 + 2)},\; 2d_1, \dots, 2d_s,\; 0^{\oplus (r_2 - 1)}\Bigr) & \text{if } \kappa \text{ is even}.
+    \end{cases}\label{eq:mp-caseA}
+    \end{align}
+    \item \textbf{Case B ($r_2 = 0$, $s = t \ge 1$, no part of size~$2$):} Set
+    \begin{equation}\label{eq:W-def}
+    W \;:=\; \left|\kappa \prod_{j=1}^s a_j \;-\; 2 \sum_{j=1}^s \prod_{q \neq j} a_q\right|.
+    \end{equation}
+    Let $\tilde{d}_1 \mid \cdots \mid \tilde{d}_{s+1}$ be the invariant factors of $\diag(2, a_1, \dots, a_s)$ and $d_1 \mid \cdots \mid d_s$ be those of $\diag(a_1, \dots, a_s)$ (with empty products equal to~$1$). Then, for \emph{both} $W > 0$ and the singular resonance $W = 0$:
+    \begin{equation}\label{eq:mp-caseB}
+    \SNF\bigl(D(K_{m_1,\dots,m_k})\bigr) \;=\;
+    \begin{cases}
+    \diag\!\Bigl(1^{\oplus k},\; 2^{\oplus n_2},\; 2\tilde{d}_1, \dots, 2\tilde{d}_{s-1},\; \dfrac{2W}{\prod_{i=1}^{s-1} \tilde{d}_i}\Bigr) & \text{if } \kappa \text{ is odd}, \\[8pt]
+    \diag\!\Bigl(1^{\oplus (k-1)},\; 2^{\oplus (n_2 + 1)},\; W\Bigr) & \text{if } \kappa \text{ is even},\; s = 1, \\[6pt]
+    \diag\!\Bigl(1^{\oplus (k-1)},\; 2^{\oplus (n_2 + 2)},\; 2d_1, \dots, 2d_{s-2},\; \dfrac{W}{\prod_{i=1}^{s-2} d_i}\Bigr) & \text{if } \kappa \text{ is even},\; s \ge 2.
+    \end{cases}
+    \end{equation}
+  \end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), apply Theorem~\ref{thm:join-2cone}(i) with $G_i = \overline{K_{m_i}}$, so $M_i = J_{m_i} - 2 I_{m_i}$.
+For each of the $r_1$ singleton parts ($m_i = 1$), $M_i = (-1)$ is a $1 \times 1$ unit pivot in row/column~$i$ with border entry~$1$; eliminating all $r_1$ singleton parts via congruence extracts $(-I_{r_1})$ and shifts the $(0,0)$ entry from $-1$ to $-1 + r_1$.
+
+Now consider a part of size $m \ge 2$ with block $M = J_m - 2 I_m$ and border $\mathbf{1}_m$. First, apply the root-centering congruence $E_m^{(1)}$ (keeping row~$1$ and subtracting row~$1$ from rows $2, \dots, m$, symmetrically on columns). The border $\mathbf{1}_m$ becomes $(1, 0, \dots, 0)^T$, and $M$ becomes
+\[
+E_m^{(1)} (J_m - 2 I_m) (E_m^{(1)})^T \;=\; \begin{pmatrix} -1 & 2 \mathbf{1}_{m-1}^T \\ 2 \mathbf{1}_{m-1} & -2(I_{m-1} + J_{m-1}) \end{pmatrix}.
+\]
+Second, clear the $(1, 1)$ unit pivot $-1$ via congruence ($e_0' = e_0 + e_1$, $e_j' = e_j + 2 e_1$ for $2 \le j \le m$). This extracts one $(-1)$ pivot, shifts the $(0,0)$ entry $\gamma$ to $\gamma + 1$, sets the border entries on $e_2', \dots, e_m'$ to~$2$, and transforms the $(m-1) \times (m-1)$ block to $2(J_{m-1} - I_{m-1})$. Third, subtract row~$2$ from rows $3, \dots, m$ (killing column~$0$, leaving $+2$ in column~$2$ and $-2$ in column~$j$), then add columns $3, \dots, m$ to column~$2$ (turning each row $j \in \{3, \dots, m\}$ into the single entry $-2$ in column~$j$, setting entry $(0, 2)$ to $2(m-1)$ and entry $(2, 2)$ to $2(m-2)$), and clear all remaining $+2$ entries in columns $3, \dots, m$ of rows~$0$ and~$2$ by adding rows $3, \dots, m$. This decouples $m - 2$ diagonal pivots equal to $-2$ and reduces the block to the $2 \times 2$ coupling $\begin{pmatrix} \gamma + 1 & 2(m-1) \\ 2 & 2(m-2) \end{pmatrix}$ on $(0, 2)$. Finally, subtracting row~$2$ of this block from row~$0$ leaves every other block untouched (since row~$2$ vanishes outside this block), replaces $(0, 0)$ by $(\gamma + 1) - 2 = \gamma - 1$, and replaces $(0, 2)$ by $2(m-1) - 2(m-2) = 2$. Repeating across all $t$ parts of size $\ge 2$ shifts $-1 + r_1$ to $\kappa = r_1 - t - 1$, extracts $r_1 + t = k$ copies of $(-1)$ and $\sum_{i=1}^t (m_i' - 2) = n_2$ copies of $(-2)$, and proves~\eqref{eq:mp-cong}.
+
+For~(ii), the clique case $t = 0$ ($D(K_N) = J_N - I_N$) is standard. Note that cancelling one $(-1)$ on both sides of~\eqref{eq:mp-cong} leaves $k - 1$ copies of $1$ and $n_2$ copies of $2$ together with $\SNF(\mathcal{B})$.
+
+\emph{Case A ($r_2 \ge 1$):} Order the $t$ blocks of $\mathcal{B}$ with the $r_2$ zero-diagonal entries ($m_i' = 2$) first, followed by $2 a_1, \dots, 2 a_s$. Subtracting row~$1$ (which equals $(2, 0, \dots, 0)$) from rows $2, \dots, t$ and column~$1$ from columns $2, \dots, t$ annihilates rows/columns $2, \dots, r_2$ identically and decouples $\diag(2 a_1, \dots, 2 a_s)$ completely:
+\[
+\mathcal{B} \;\cong_{\GL_{t+1}(\mathbb{Z})}\; \begin{pmatrix} \kappa & 2 \\ 2 & 0 \end{pmatrix} \;\oplus\; \diag(2 a_1, \dots, 2 a_s) \;\oplus\; 0_{r_2 - 1}.
+\]
+Since $\SNF\begin{psmallmatrix} \kappa & 2 \\ 2 & 0 \end{psmallmatrix}$ equals $\diag(1, 4)$ for odd $\kappa$ and $\diag(2, 2)$ for even $\kappa$, combining with $I_{k-1} \oplus 2 I_{n_2}$ yields~\eqref{eq:mp-caseA} immediately.
+
+\emph{Case B ($r_2 = 0$, $s = t \ge 1$):} Expanding by Schur complement of $2\diag(a_1, \dots, a_s)$ over $\mathbb{Q}$ gives $|\det \mathcal{B}| = 2^s W$ with $W$ as in~\eqref{eq:W-def}. We determine $\SNF(\mathcal{B})$ over $\mathbb{Z}_{(p)}$ for every prime $p$.
+
+At any odd prime $p \ge 3$, $2 \in \mathbb{Z}_{(p)}^\times$, so dividing every entry of $\mathcal{B}$ by~$2$ gives the $\mathbb{Z}_{(p)}$-equivalent matrix $\mathcal{B}' := \frac{1}{2}\mathcal{B} = \begin{pmatrix} \kappa/2 & \mathbf{1}_s^T \\ \mathbf{1}_s & \diag(a_1, \dots, a_s) \end{pmatrix} \in \mathbb{Z}_{(p)}^{(s+1)\times(s+1)}$ with $|\det \mathcal{B}'| = W/2 \sim_{\mathbb{Z}_{(p)}} W$. Sort $e_1 \le \cdots \le e_s$ where $e_j = v_p(a_j)$. If $s = 1$, then entry $(0, 1) = 1 \in \mathbb{Z}_{(p)}^\times$ immediately yields $\SNF_{\mathbb{Z}_{(p)}}(\mathcal{B}') = \diag(1, p^{v_p(W)})$ (with $p^\infty := 0$ when $W = 0$). Assume now $s \ge 2$. If $e_s = 0$, then $\diag(a_1, \dots, a_s) \in \GL_s(\mathbb{Z}_{(p)})$ gives $\SNF_{\mathbb{Z}_{(p)}}(\mathcal{B}') = \diag(1^{\oplus s}, p^{v_p(W)})$. If $e_s \ge 1$, let $e = e_s$ have multiplicity $u \ge 1$. Using the unit pivots $(0, s) = 1$ and $(s, 0) = 1$ in $\mathcal{B}'$ clears row/column~$0$ and row/column~$s$: subtracting $(\kappa/2)$ times column~$s$ from column~$0$ replaces entry $(s, 0)$ by $\tilde{\alpha}_s = 1 - (\kappa/2) a_s \equiv 1 \pmod p$, which remains a unit in $\mathbb{Z}_{(p)}^\times$. Eliminating row/column~$0$ and row/column~$s$ extracts two unit pivots $(1, 1)$ and leaves the $(s-1) \times (s-1)$ matrix $R_{i,j} = a_i \delta_{ij} + a_s \tilde{\alpha}_s^{-1}$ ($1 \le i, j \le s - 1$). Sequential elimination on $i = 1, \dots, s - u$ extracts $p^{e_1}, \dots, p^{e_{s-u}}$. If $u = 1$, this completes the reduction of $R$ to $\diag(p^{e_1}, \dots, p^{e_{s-1}})$, and since the $j = s$ summand of~\eqref{eq:W-def} has strictly minimal $p$-adic valuation $\sum_{i=1}^{s-1} e_i$, we have $v_p(W) = \sum_{i=1}^{s-1} e_i$ (so $e_{s-1} = v_p(W) - \sum_{i=1}^{s-2} e_i$). If $u \ge 2$, the trailing $(u-1)\times(u-1)$ Schur complement $T \in p^e \mathbb{Z}_{(p)}^{(u-1)\times(u-1)}$ has $p^{-e} T \pmod p$ equal to an invertible diagonal matrix plus a rank-$1$ matrix, hence $\mathbb{F}_p$-rank at least $u - 2$; thus $T$ has first $u - 2$ invariant factors equal to $p^e$, forcing the first $s$ invariant factors of $\mathcal{B}'$ (and $\mathcal{B}$) over $\mathbb{Z}_{(p)}$ to be $(1, 1, p^{e_1}, \dots, p^{e_{s-2}})$ and the last factor to be $p^{v_p(W) - \sum_{i=1}^{s-2} e_i}$ (or $0$ if $W = 0$, since $\operatorname{rank}(\mathcal{B}) \ge s$ as all $a_j \ge 1$).
+
+At $p = 2$:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item \emph{Subcase $\kappa$ even:} Every entry of $\mathcal{B}$ is divisible by~$2$, so $\mathcal{B} = 2 \mathcal{B}_0$ with $\mathcal{B}_0 = \begin{pmatrix} \kappa/2 & \mathbf{1}_s^T \\ \mathbf{1}_s & \diag(a_1, \dots, a_s) \end{pmatrix}$ and $|\det \mathcal{B}_0| = W/2$ (note $2 \mid W$ because $\kappa$ is even). Because $\mathcal{B}_0$ has unit borders $\mathbf{1}_s$, the identical $p$-adic proof above applies at $p = 2$, yielding $\SNF_{\mathbb{Z}_{(2)}}(\mathcal{B}) = 2 \cdot \diag(1, 1, 2^{e_1}, \dots, 2^{e_{s-2}}, 2^{v_2(W/2) - \sum_{i=1}^{s-2} e_i})$ for $s \ge 2$ (and $\diag(2, W)$ for $s = 1$, including $W = 0$). Gluing with all odd primes gives the even-$\kappa$ branches of~\eqref{eq:mp-caseB}.
+  \item \emph{Subcase $\kappa$ odd:} Now $\kappa \in \mathbb{Z}_{(2)}^\times$ is a $2$-adic unit. Clearing row/column~$0$ with pivot $\kappa$ extracts a single unit pivot~$1$ and leaves the $s \times s$ Schur complement $2 M_2$, where $M_2 := \diag(a_1, \dots, a_s) - (2/\kappa) J_s$ and $|\det M_2| = W \sim_{\mathbb{Z}_{(2)}} 2^{v_2(W)}$. Sort $0 \le e_1 \le \cdots \le e_s$ ($e_j = v_2(a_j)$), and let $u_0 = |\{j : e_j = 0\}|$ be the count of odd $a_j$'s, with $v := s - u_0$ even $a_j$'s.
+  \begin{itemize}[nosep,leftmargin=1.2em]
+    \item If $v = 0$ (all $a_j$ odd), then $M_2 \equiv I_s \pmod 2$ lies in $\GL_s(\mathbb{Z}_{(2)})$, so $W$ is odd ($v_2(W) = 0$) and $\SNF_{\mathbb{Z}_{(2)}}(2 M_2) = 2 I_s$; meanwhile $\{1, e_1, \dots, e_s\} = \{0^{\oplus s}, 1\}$ has first $s - 1$ entries all $0$, matching $(2\tilde{d}_1, \dots, 2\tilde{d}_{s-1}, 2W/\prod \tilde{d}_i)$ at $p = 2$.
+    \item If $v = 1$ (unique even $a_s$, $e_s \ge 1$), sequential elimination on the $u_0 = s - 1$ odd pivots extracts $s - 1$ unit pivots~$1$ in $M_2$, leaving a single top entry of exact valuation $v_2(W)$ (or $0$ if $W = 0$); meanwhile $\{1, 0^{\oplus(s-1)}, e_s\}$ has first $s - 1$ entries all $0$, again matching $(2\tilde{d}_1, \dots, 2\tilde{d}_{s-1}, 2W/\prod \tilde{d}_i)$ at $p = 2$.
+    \item If $v \ge 2$, sequential elimination on the $u_0$ odd pivots extracts $u_0$ unit pivots~$1$ in $M_2$ (giving $u_0$ copies of $2$ in $2 M_2$), and on the remaining $v$ even indices ($e_{u_0+1} \ge 1$) factoring out~$2$ leaves $2\bigl(\diag(a_{u_0+1}/2, \dots, a_s/2) - c J_v\bigr)$ with $c \in \mathbb{Z}_{(2)}^\times$, equivalent over $\mathbb{Z}_{(2)}$ to deleting one unit pivot $c^{-1}$ from $\begin{pmatrix} c^{-1} & \mathbf{1}_v^T \\ \mathbf{1}_v & \diag(a_{u_0+1}/2, \dots, a_s/2) \end{pmatrix}$. By the exact same bordered reduction on the $v \ge 2$ valuations $f_j = e_{u_0+j} - 1 \ge 0$, its first $v - 1$ invariant factors are $(1, 2^{f_1}, \dots, 2^{f_{v-2}})$, which upon multiplying by $2 \cdot 2 = 4$ gives $(2^2, 2^{e_{u_0+1}+1}, \dots, 2^{e_{s-2}+1})$ followed by the top factor determined by $|\det \mathcal{B}| = 2^s W$.
+  \end{itemize}
+  In all cases ($v = 0$, $v = 1$, $v \ge 2$), the valuations of the $s - 1$ intermediate factors of $M_2$ are the $s - 1$ smallest elements of the multiset $\{1, e_1, \dots, e_s\}$---precisely the $2$-adic valuations of $\tilde{d}_1, \dots, \tilde{d}_{s-1}$ from $\diag(2, a_1, \dots, a_s)$. Since $v_p(2) = 0$ at every odd prime $p$, the odd-prime valuations of $(\tilde{d}_1, \dots, \tilde{d}_{s-1})$ are $(0, e_1, \dots, e_{s-2})$, matching the odd-prime branch identically (including $s = 1$ and $W = 0$). \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_multipartite_parity_law.pdf}
+  \caption{\textbf{Complete Multipartite Parity and Resonance Laws (Theorem~\ref{thm:multipartite}).} (a)~Largest invariant factor $s_{\max}$ of uniform complete multipartite graphs $K_{m,\dots,m}$ ($k \in \{2,3,4,5\}$) showing the even-$k$ parity oscillation between odd and even $m \ge 3$. (b)~Largest nonzero invariant factors and nullities across all regimes in Table~\ref{tab:showcase} (from \texttt{f110\_exact\_verification.json}).}
+  \label{fig:multipartite}
+\end{figure}
+
+% =============================================================================
+\section{Generalized Wheels $K_a \vee C_m$ and Diophantine Resonances}\label{sec:wheels}
+% =============================================================================
+
+Applying Theorem~\ref{thm:join-2cone}(i) to the generalized wheel $K_a \vee C_m$ ($a \ge 1$, $m \ge 3$) generalizes Hou and Woo's classical wheel theorem ($a = 1$)~\cite{HouWoo2008} to all cone sizes~$a$ and yields a complete Diophantine classification of singular, unimodular, and nullity-$2$ generalized wheels.
+
+\begin{theorem}[Complete Integral $\SNF$ and Resonance Classification of Generalized Wheels $K_a \vee C_m$]\label{thm:gen-wheel}
+For every integer $a \ge 1$ and every integer $m \ge 3$:
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Odd Cycle ($m = 2r + 1 \ge 3$):}
+  \begin{equation}\label{eq:wheel-odd}
+  \SNF\bigl(D(K_a \vee C_m)\bigr) \;=\; \diag\!\Bigl(1^{\oplus (a + m - 1)},\; \bigl|(a - 2) m - 4(a - 1)\bigr|\Bigr).
+  \end{equation}
+  In particular, over all $(a, m)$ with $a \ge 1$ and $m \ge 3$ odd:
+  \begin{itemize}[nosep,leftmargin=1.4em]
+    \item $D(K_a \vee C_m)$ is \emph{singular} if and only if $(a, m) = (6, 5)$ (unique singular odd wheel $K_6 \vee C_5$, with $\SNF = \diag(1^{\oplus 10}, 0)$);
+    \item $D(K_a \vee C_m)$ is \emph{unimodular} ($\SNF = I_{a+m}$) if and only if $(a, m) \in \{(3, 7), (3, 9), (5, 5), (7, 5)\}$.
+  \end{itemize}
+  \item[\emph{(ii)}] \textbf{Even Cycle ($m = 2s \ge 4$):} Setting $g := \gcd(s, a - 1)$,
+  \begin{equation}\label{eq:wheel-even}
+  \SNF\bigl(D(K_a \vee C_{2s})\bigr) \;=\; \diag\!\Bigl(1^{\oplus (a + 2s - 3)},\; g,\; \frac{s}{g}\bigl|(a - 2) s - 2(a - 1)\bigr|,\; 0\Bigr).
+  \end{equation}
+  In particular, $\operatorname{nullity}(D(K_a \vee C_{2s})) \ge 1$ always, and $\operatorname{nullity}(D(K_a \vee C_{2s})) = 2$ if and only if $(a, 2s) \in \{(3, 8), (4, 6)\}$ ($K_3 \vee C_8$ and $K_4 \vee C_6$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:join-2cone}(i) applied to $K_a \vee C_m = K_1^{\vee a} \vee C_m$, eliminating the $a$ singleton cone pivots extracts $(-I_a)$ and shifts the $(0, 0)$ entry to $a - 1$:
+\[
+(-1) \oplus D(K_a \vee C_m) \;\cong_{\GL_{a+m+1}(\mathbb{Z})}\; (-I_a) \;\oplus\; \mathcal{W}(a, m),
+\qquad
+\mathcal{W}(a, m) := \begin{pmatrix} a - 1 & \mathbf{1}_m^T \\ \mathbf{1}_m & J_m - Q_0(C_m) \end{pmatrix},
+\]
+where $Q_0(C_m) := 2 I_m + A(C_m)$. Augmenting $\mathcal{W}(a, m)$ once more by $(-1)$ removes $J_m$ completely:
+\[
+(-1) \oplus \mathcal{W}(a, m) \;\cong_{\GL_{m+2}(\mathbb{Z})}\;
+\begin{pmatrix} -1 & 0 & \mathbf{1}_m^T \\ 0 & a - 1 & \mathbf{1}_m^T \\ \mathbf{1}_m & \mathbf{1}_m & -Q_0(C_m) \end{pmatrix}
+\;\cong_{\GL_{m+2}(\mathbb{Z})}\;
+\begin{pmatrix} -1 & 1 & \mathbf{1}_m^T \\ 1 & a - 2 & \mathbf{0}_m^T \\ \mathbf{1}_m & \mathbf{0}_m & -Q_0(C_m) \end{pmatrix},
+\]
+where the last congruence subtracts row~$1$ from row~$2$ and column~$1$ from column~$2$. Label the $m + 2$ column variables as $(y, z, x_0, x_1, \dots, x_{m-1})$. The $m - 2$ cyclic-tridiagonal rows indexed by $j = 1, \dots, m - 2$ read
+\[
+y - x_{j-1} - 2 x_j - x_{j+1} \;=\; 0 \qquad (1 \le j \le m - 2).
+\]
+Because the leading coefficient of $x_{j+1}$ is the unit $-1$, solving sequentially for $x_2, x_3, \dots, x_{m-1}$ extracts $m - 2$ exact unit pivots $I_{m-2}$ over $\mathbb{Z}$ and yields the closed-form integral recurrence solution (verified directly by induction on $j$):
+\[
+x_j \;=\; (-1)^{j-1}\bigl((j - 1) x_0 + j x_1\bigr) \;+\; c_j y \qquad (0 \le j \le m - 1),
+\]
+where $c_{2k} = k$ and $c_{2k+1} = -k$ for all $k \ge 0$ (satisfying $c_{j+1} + 2 c_j + c_{j-1} = 1$). Substituting into the four remaining equations---row~$0$ ($-y + z + \sum_{j=0}^{m-1} x_j = 0$), row~$1$ ($y + (a - 2) z = 0$), row $j = 0$ ($y - x_{m-1} - 2 x_0 - x_1 = 0$), and row $j = m - 1$ ($y - x_{m-2} - 2 x_{m-1} - x_0 = 0$)---reduces $(-1) \oplus \mathcal{W}(a, m)$ over $\mathbb{Z}$ to $I_{m-2} \oplus \mathcal{R}_4$:
+
+\emph{For odd $m = 2r + 1$ ($r \ge 1$):} Direct summation gives $\sum_{j=0}^{2r} x_j = -(r - 1) x_0 - r x_1 + r y$, while rows $j = 0$ and $j = 2r$ become
+\begin{align*}
+-(r - 1) y + (2r - 3) x_0 + (2r - 1) x_1 &= 0, \\
+-r y + (2r - 1) x_0 + (2r + 1) x_1 &= 0.
+\end{align*}
+Passing to the unimodular coordinates $(u, v) := (x_0 + x_1, x_1)$, subtracting the first equation from the second gives $-y + 2u = 0$ (unit pivot on $y$: $y = 2u$); substituting into the first equation gives $-u + 2v = 0$ (unit pivot on $u$: $u = 2v$, hence $y = 4v$); substituting into row~$0$ gives $(2r - 3)v + z = 0$ (unit pivot on $z$: $z = -(2r - 3)v$); and substituting into row~$1$ leaves the single scalar
+\[
+\bigl(4 - (a - 2)(2r - 3)\bigr) v \;=\; \bigl(4(a - 1) - (a - 2)(2r + 1)\bigr) v.
+\]
+Combining the $a - 1$ cone unit pivots, $m - 2$ recurrence unit pivots, and $3$ unit pivots from $(y, u, z)$ (minus one for the second $(-1)$ augmentation) gives $a + m - 1$ ones followed by $|(a - 2)m - 4(a - 1)|$, proving~\eqref{eq:wheel-odd}. For the Diophantine classification, write $(a - 2)m - 4(a - 1) = (a - 2)(m - 4) - 4$. For $a = 1$ this equals $-m \neq 0, \pm 1$; for $a = 2$ it equals $-4$; for $a \ge 3$ and odd $m = 2r + 1$: vanishing $(a - 2)(2r - 3) = 4$ with $2r - 3$ odd forces $2r - 3 = 1$, $a - 2 = 4$, i.e., $(a, m) = (6, 5)$ (certified in \texttt{gen\_wheel\_odd\_singular\_iff}); unimodularity $(a - 2)(2r - 3) \in \{3, 5\}$ with $2r - 3$ odd forces $(a - 2, 2r - 3) \in \{(1, 3), (3, 1), (1, 5), (5, 1)\}$, i.e., $(a, m) \in \{(3, 7), (5, 5), (3, 9), (7, 5)\}$.
+
+\emph{For even $m = 2s$ ($s \ge 2$):} Direct summation gives $\sum_{j=0}^{2s-1} x_j = s(x_0 + x_1)$ (zero $y$-coefficient!), while \emph{both} row $j = 0$ and row $j = 2s - 1$ reduce identically to $s y - 2s(x_0 + x_1) = 0$. Subtracting row $j = 0$ from row $j = 2s - 1$ produces an exact zero row! In the unimodular coordinates $(y, z, u, v)$ with $u = x_0 + x_1$ and $v = x_1$, the variable $v$ does not appear in any equation (giving the exact zero invariant factor $0$), while the remaining $3 \times 3$ matrix on $(y, z, u)$ is
+\[
+\begin{pmatrix} -1 & 1 & s \\ 1 & a - 2 & 0 \\ s & 0 & -2s \end{pmatrix}
+\;\sim_{\mathbb{Z}}\;
+(1) \;\oplus\; \begin{pmatrix} a - 1 & s \\ -s(a - 2) & -2s \end{pmatrix}.
+\]
+The residual $2 \times 2$ matrix $M_2 = \begin{psmallmatrix} a - 1 & s \\ -s(a - 2) & -2s \end{psmallmatrix}$ has entry gcd $\gcd(a - 1, s, s(a - 2), 2s) = \gcd(s, a - 1) = g$ and determinant $s\bigl((a - 2)s - 2(a - 1)\bigr)$, so $\SNF(M_2) = \diag\bigl(g, \frac{s}{g}|(a - 2)s - 2(a - 1)|\bigr)$, proving~\eqref{eq:wheel-even}. Finally, nullity~$2$ holds iff $(a - 2)s = 2(a - 1) \iff (a - 2)(s - 2) = 2$ (for $a \ge 2, s \ge 2$), whose only integer solutions are $(a, s) = (3, 4)$ and $(4, 3)$, i.e., $(a, 2s) \in \{(3, 8), (4, 6)\}$ (certified in \texttt{gen\_wheel\_even\_nullity2\_iff}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_gen_wheels_and_lex.pdf}
+  \caption{\textbf{Generalized Wheel Diophantine Resonances (Theorem~\ref{thm:gen-wheel}).} (a)~Complete $(a, m)$ phase map for $K_a \vee C_m$ ($1 \le a \le 8$, $3 \le m \le 12$): green = the four unimodular odd wheels ($K_3 \vee C_7, K_3 \vee C_9, K_5 \vee C_5, K_7 \vee C_5$), red = unique singular odd wheel ($K_6 \vee C_5$), purple = the two nullity-$2$ even wheels ($K_3 \vee C_8, K_4 \vee C_6$). (b)~Odd-wheel invariant-factor trajectories $|(a-2)m - 4(a-1)|$.}
+  \label{fig:gen-wheels}
+\end{figure}
+
+% =============================================================================
+\section{Exact Integral Compression for Lexicographic Products}\label{sec:lex}
+% =============================================================================
+
+Finally, we extend our fiber-difference reduction to the lexicographic product $G[H]$ of any connected graph $G$ on $n \ge 2$ vertices with complete or edgeless fibers ($H = K_m$ or $H = \overline{K_m}$), lifting Indulal's spectral composition formulas~\cite{Indulal2009} to exact integral Smith normal forms.
+
+\begin{theorem}[{Exact Integral $\SNF$ Compression for $G[K_m]$ and $G[\overline{K_m}]$}]\label{thm:lex}
+Let $G$ be any finite connected simple graph on $n \ge 2$ vertices with distance matrix $D(G)$.
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Clique Blow-Up ($m \ge 1$):}
+  \begin{equation}\label{eq:lex-Km}
+  D(G[K_m]) \;\sim_{\mathbb{Z}}\; I_{n(m-1)} \;\oplus\; \bigl(m D(G) + (m - 1) I_n\bigr).
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Independent-Set Blow-Up ($m \ge 2$):}
+  \begin{equation}\label{eq:lex-Em}
+  D(G[\overline{K_m}]) \;\sim_{\mathbb{Z}}\; \bigl(2 I_{n(m-2)}\bigr) \;\oplus\;
+  \begin{pmatrix} D(G) + 2 I_n & 2 I_n \\ 2 I_n & 2m I_n \end{pmatrix}.
+  \end{equation}
+  Consequently, at every odd prime $p \ge 3$,
+  \begin{equation}\label{eq:lex-Em-odd}
+  D(G[\overline{K_m}]) \;\sim_{\mathbb{Z}_{(p)}}\; I_{n(m-1)} \;\oplus\; \bigl(m D(G) + 2(m - 1) I_n\bigr).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+In $G[H]$ ($n \ge 2$ connected), two vertices $(u, a)$ and $(v, b)$ in distinct fibers ($u \neq v$) have distance $d_G(u, v)$, while distinct vertices inside the same fiber ($u = v$, $a \neq b$) have distance~$1$ in $G[K_m]$ and distance~$2$ in $G[\overline{K_m}]$.
+
+For~(i), $D(G[K_m]) = (D(G) + I_n) \otimes J_m - I_{nm}$. Within every fiber $u \in \{1, \dots, n\}$, subtract row $(u, 1)$ from rows $(u, 2), \dots, (u, m)$: each row $(u, j)$ ($j \ge 2$) becomes $+e_{(u,1)}^T - e_{(u,j)}^T$. Next, add columns $(u, 2), \dots, (u, m)$ to column $(u, 1)$: each row $(u, j)$ ($j \ge 2$) becomes $-e_{(u,j)}^T$ (pure unit pivot $-1$), while on the $\{(u, 1)\}$ block column $(v, 1)$ becomes $m(D(G) + I_n)_{u,v} - \delta_{u,v}$. Clearing the remaining entries in columns $(u, j)$ ($j \ge 2$) of rows $(u', 1)$ using the unit pivots $-1$ yields~\eqref{eq:lex-Km}.
+
+For~(ii), $D(G[\overline{K_m}]) = (D(G) + 2 I_n) \otimes J_m - 2 I_{nm}$. Within each fiber $u$, apply four elementary unimodular steps:
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item Subtract row $(u, 1)$ from rows $(u, 2), \dots, (u, m)$, so row $(u, j)$ ($j \ge 2$) becomes $2 e_{(u,1)}^T - 2 e_{(u,j)}^T$.
+  \item For $j = 3, \dots, m$, subtract row $(u, 2)$ from row $(u, j)$, turning row $(u, j)$ into $2 e_{(u,2)}^T - 2 e_{(u,j)}^T$.
+  \item Add columns $(u, 3), \dots, (u, m)$ to column $(u, 2)$ (turning each row $(u, j)$ for $j \ge 3$ into $-2 e_{(u,j)}^T$), then subtract column $(u, 1)$ from each column $(u, j)$ ($j \ge 3$): this annihilates all cross-fiber entries in columns $(u, j)$ ($j \ge 3$) and leaves only $+2$ in row $(u, 1)$, $-2$ in row $(u, 2)$, and $-2$ in row $(u, j)$. Adding rows $(u, 3), \dots, (u, m)$ to row $(u, 1)$ and subtracting rows $(u, 3), \dots, (u, m)$ from row $(u, 2)$ clears both rows $(u, 1)$ and $(u, 2)$ in columns $(u, 3), \dots, (u, m)$ (without altering columns $(u, 1)$ or $(u, 2)$), decoupling all $n(m - 2)$ pivots equal to $-2$.
+  \item On the remaining $2n \times 2n$ block indexed by $\{(u, 1)\}$ and $\{(u, 2)\}$, we have $\begin{pmatrix} D(G) & (m-1)D(G) + 2(m-1)I_n \\ 2 I_n & -2 I_n \end{pmatrix}$. Subtracting $(m-1)$ times block-column~$1$ from block-column~$2$ gives $\begin{pmatrix} D(G) & 2(m-1) I_n \\ 2 I_n & -2m I_n \end{pmatrix}$; adding block-row~$2$ to block-row~$1$ yields $\begin{pmatrix} D(G) + 2 I_n & -2 I_n \\ 2 I_n & -2m I_n \end{pmatrix}$, and negating block-column~$2$ yields $\begin{pmatrix} D(G) + 2 I_n & 2 I_n \\ 2 I_n & 2m I_n \end{pmatrix}$.
+\end{enumerate}
+This proves~\eqref{eq:lex-Em}. Finally, at any odd prime $p \ge 3$ (whether or not $p \mid m$), $2 \in \mathbb{Z}_{(p)}^\times$ makes the off-diagonal block $(1, 2) = 2 I_n$ invertible in $\GL_n(\mathbb{Z}_{(p)})$. Subtracting $m$ times block-row~$1$ from block-row~$2$ annihilates the $(2, 2)$ block $2m I_n$ and replaces the $(2, 1)$ block by $2 I_n - m(D(G) + 2 I_n) = -\bigl(m D(G) + 2(m - 1) I_n\bigr)$; then subtracting $\frac{1}{2}(D(G) + 2 I_n)$ times block-column~$2$ from block-column~$1$ annihilates the $(1, 1)$ block over $\mathbb{Z}_{(p)}$ without changing the $(2, 1)$ block, yielding
+\[
+\begin{pmatrix} D(G) + 2 I_n & 2 I_n \\ 2 I_n & 2m I_n \end{pmatrix}
+\;\sim_{\mathbb{Z}_{(p)}}\;
+\begin{pmatrix} 0 & 2 I_n \\ -\bigl(m D(G) + 2(m - 1) I_n\bigr) & 0 \end{pmatrix}
+\;\sim_{\mathbb{Z}_{(p)}}\;
+I_n \;\oplus\; \bigl(m D(G) + 2(m - 1) I_n\bigr),
+\]
+which combines with $2 I_{n(m-2)} \sim_{\mathbb{Z}_{(p)}} I_{n(m-2)}$ to prove~\eqref{eq:lex-Em-odd}.
+\end{proof}
+
+% =============================================================================
+\section{Worked Examples and Complete Exact Verification}\label{sec:verify}
+% =============================================================================
+
+Table~\ref{tab:showcase} summarizes twelve showcase graphs spanning every theorem and singular/unimodular regime of Sections~\ref{sec:join}--\ref{sec:lex}, independently computed from scratch by exact BFS and integer Euclidean $\SNF$ in \texttt{verify\_f110\_join\_multipartite.py}.
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms $\SNF(D(G))$ for twelve showcase graphs across Theorems~\ref{thm:join-2cone}--\ref{thm:lex} (Suite~5 of \texttt{f110\_exact\_verification.json}).}
+\label{tab:showcase}
+\small
+\begin{tabular}{@{}llrrlr@{}}
+\toprule
+Graph $G$ & Regime & $|V(G)|$ & $\#(1)$ & Nontrivial invariant factors & $\#(0)$ \\
+\midrule
+$K_{2,2,4,6}$ & Thm.~\ref{thm:multipartite} ($r_2=2$, odd $\kappa$) & $14$ & $4$ & $2^{\oplus 6},\; 4,\; 4,\; 8$ & $1$ \\
+$K_{2,4,6}$ & Thm.~\ref{thm:multipartite} ($r_2=1$, even $\kappa$) & $12$ & $2$ & $2^{\oplus 8},\; 4,\; 8$ & $0$ \\
+$K_{3,5,7}$ & Thm.~\ref{thm:multipartite} ($r_2=0$, even $\kappa$) & $15$ & $2$ & $2^{\oplus 12},\; 106$ & $0$ \\
+$K_{4,4,4}$ & Thm.~\ref{thm:multipartite} ($r_2=0$, even $\kappa$) & $12$ & $2$ & $2^{\oplus 8},\; 4,\; 28$ & $0$ \\
+$K_4 \vee \overline{K_3}$ & Thm.~\ref{thm:multipartite} ($W=0$, $s=1$) & $7$ & $4$ & $2,\; 2$ & $1$ \\
+$K_7 \vee K_{4,4,4}$ & Thm.~\ref{thm:multipartite} ($W=0$, odd $\kappa$) & $19$ & $10$ & $2^{\oplus 6},\; 4,\; 4$ & $1$ \\
+\midrule
+$K_2 \vee G_{\mathrm{house}}$ & Thm.~\ref{thm:join-2cone}(ii) ($2$-Cone) & $7$ & $5$ & $5$ & $1$ \\
+$K_3 \vee C_7$ & Thm.~\ref{thm:gen-wheel}(i) (Unimodular) & $10$ & $10$ & (none; $\SNF = I_{10}$) & $0$ \\
+$K_6 \vee C_5$ & Thm.~\ref{thm:gen-wheel}(i) (Unique odd sing.) & $11$ & $10$ & (none) & $1$ \\
+$K_3 \vee C_8$ & Thm.~\ref{thm:gen-wheel}(ii) (Nullity-$2$) & $11$ & $8$ & $2$ & $2$ \\
+$K_4 \vee C_6$ & Thm.~\ref{thm:gen-wheel}(ii) (Nullity-$2$) & $10$ & $7$ & $3$ & $2$ \\
+$C_5[\overline{K_3}]$ & Thm.~\ref{thm:lex}(ii) (Lex.\ blow-up) & $15$ & $4$ & $2^{\oplus 8},\; 22,\; 22,\; 22$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Deterministic Zero-Float Python Verification ($146/146$ Checks).}
+\sloppy
+The standalone script \texttt{src/python/verify\_f110\_join\_multipartite.py} enforces a self-AST audit (\texttt{AST\_FLOATS=0}, \texttt{AST\_DIVS=0}; exact integer floor division \texttt{//} only) and verifies $146$ exact instances serialized to \texttt{data/f110\_exact\_verification.json}:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item \textbf{Suite~1 ($12$ checks, Theorem~\ref{thm:join-2cone}):} Entrywise unimodular congruence $U \mathcal{J} U^T = (-1) \oplus D(G_1 \vee \cdots \vee G_k)$ on disconnected and asymmetric joins, plus entrywise $2$-cone duality $V D(K_2 \vee G) V^T = H_2 \oplus (-A(G) - 2 I_m)$ across $8$ diverse graphs.
+  \item \textbf{Suite~2 ($37$ checks, Theorem~\ref{thm:multipartite}):} Complete multipartite graphs spanning all regimes ($t=0$, $r_2 \ge 1$ odd/even $\kappa$, $r_2 = 0$ odd/even $\kappa$, $s=1,2,3,4$) including $7$ singular $W=0$ resonances (covering both odd and even $\kappa$ at $s=1$, including $K_3 \vee \overline{K_4}$).
+  \item \textbf{Suite~3 ($70$ checks, Theorem~\ref{thm:gen-wheel}):} Exhaustive verification of all $70$ generalized wheels $K_a \vee C_m$ across the complete grid $1 \le a \le 7$, $3 \le m \le 12$, confirming all four unimodular odd wheels, $K_6 \vee C_5$, $K_3 \vee C_8$, and $K_4 \vee C_6$.
+  \item \textbf{Suite~4 ($15$ checks, Theorem~\ref{thm:lex}):} Full $\mathbb{Z}$-checks of~\eqref{eq:lex-Km}--\eqref{eq:lex-Em} plus odd-part verification of~\eqref{eq:lex-Em-odd} (including $p \mid m$ such as $p=3$ on $m=3$) for $G \in \{P_4, C_5, C_4, G_{\mathrm{house}}, G_{\mathrm{paw}}\}$ and $m \in \{2, 3, 4\}$.
+  \item \textbf{Suite~5 ($12$ checks, Table~\ref{tab:showcase}):} Full end-to-end verification of every row in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\paragraph{Standalone Lean 4.36.0 Constructive Core ($20/20$ Theorems).}
+The Mathlib-free file \texttt{src/lean/JoinMultipartiteSNFCore.lean} compiles cleanly under \texttt{lean -DwarningAsError=true} (Lean~4.36.0) with all $20$ public theorems audited via \texttt{\#print axioms} to use only constructive foundations (\texttt{[propext, Quot.sound]} or zero axioms; zero \texttt{Classical.choice}, zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}). Notably, \texttt{gen\_wheel\_even\_nullity2\_iff} and \texttt{gen\_wheel\_odd\_singular\_iff} formally certify the complete Diophantine classifications of nullity-$2$ even generalized wheels and the unique singular odd generalized wheel $K_6 \vee C_5$.
+
+% =============================================================================
+\section{Concluding Remarks}\label{sec:conclusion}
+% =============================================================================
+
+Augmented unimodular congruence converts global rank-$1$ distance couplings in joins into structured bordered block-diagonal matrices, completely solving all complete multipartite graphs, all generalized wheels $K_a \vee C_m$, all $2$-cones $K_2 \vee G$, and lexicographic clique/independent blow-ups. Natural open directions include recursive cotree $\SNF$ algorithms for arbitrary cographs via iterated application of Theorem~\ref{thm:join-2cone}(i) and closed-form $2$-adic lifting of $D(G[\overline{K_m}])$ when $D(G)$ is singular modulo~$2$.
+
+\section*{Data Availability and Reproducibility}
+All scripts (\texttt{src/python/verify\_f110\_join\_multipartite.py}, \texttt{src/python/generate\_figures.py}), exact certificates (\texttt{data/f110\_exact\_verification.json}), vector figures (\texttt{figures/fig1\_join\_2cone\_duality.pdf}--\texttt{figures/fig3\_gen\_wheels\_and\_lex.pdf}), and the Lean~4.36.0 core (\texttt{src/lean/JoinMultipartiteSNFCore.lean}) are archived verbatim in AIRR record \texttt{ARR-2026-60WA7KG71N8B98FE}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
+
