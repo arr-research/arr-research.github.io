@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from arrlib import Paper, group_paper_versions, parse_exact_timestamp, select_paper, sha256
-from ratinglib import TIER_LABELS, aggregate_ratings
+from ratinglib import aggregate_ratings
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,7 +73,18 @@ def expected_stars(score: float) -> int:
 
 
 def tier_label(stars: int) -> str:
-    return TIER_LABELS[stars]
+    return {
+        1: "Critical concerns",
+        2: "Substantial revision needed",
+        3: "Acceptable",
+        4: "Strong",
+        5: "Very good",
+        6: "Excellent",
+        7: "Exceptional",
+        8: "Potentially field-shaping",
+        9: "Potentially historic",
+        10: "Millennium-resolution benchmark",
+    }[stars]
 
 
 def _text_list(value: object, field: str, errors: list[str]) -> None:
