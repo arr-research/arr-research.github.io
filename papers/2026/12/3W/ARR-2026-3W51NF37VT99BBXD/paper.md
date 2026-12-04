@@ -1,0 +1,13 @@
+# The Higher-Dimensional Signed and Hermitian Simplicial Brouwer Chasm: Universal Ridge-Degree-2 Realization, Bush-Hadamard Blowups, and Linear-Hypergraph Spectral Ceilings
+
+**Record:** `ARR-2026-3W51NF37VT99BBXD` (`v1`) — **Canonical Source of Truth:** `paper.pdf`
+
+We uncover a sharp structural chasm separating canonical oriented/signless simplicial Hodge up-Laplacians from $\mathbb{Z}_2$-signed and $U(1)$-Hermitian twisted coboundary Laplacians $L_{r-1}^{+,\phi}(X) = B_\phi B_\phi^*$ across all dimensions $r \ge 2$ and $(r+1)$-uniform linear hypergraphs.
+
+1. **Cone Spectral Shift & Universal Ridge-Degree-2 Realization (Theorem 2.1):** Proves $B_r(\operatorname{Cone}^{r-1}(G))^T B_r(\operatorname{Cone}^{r-1}(G)) = B_1(G)^T B_1(G) + (r-1)I_{|E(G)|}$ (giving the oriented cone-Brouwer benchmark $\beta_r(k) = \binom{k+1}{2} + (r-1)k = \frac{k(k+2r-1)}{2}$), and proves that every zero-diagonal Hermitian unit-modulus matrix $M \in \mathbb{C}^{(r+2)\times(r+2)}$ is realized identically as $B_\phi^* B_\phi = (r+1)I_{r+2} + M$ on $\partial\Delta^{r+1}$.
+2. **Universal $k=1$ Rigidity & Oriented Holonomy Deficit (Theorem 3.1):** Proves $\lambda_1(L^\phi(\mathcal{H})) \le m + r$ for all $(r+1)$-uniform linear hypergraphs and $U(1)$-twists with complete equality characterization (saturated by books, signless $\partial\Delta^{r+1}$, and signless $PG(2,q)$, while oriented $L_{r-1}^+(\partial\Delta^{r+1})$ suffers strict deficit $r+2 < 2r+2$).
+3. **Intersecting-Hypergraph Cauchy–Schwarz Ceiling & Tetrahedron Trichotomy (Theorem 4.1):** Proves $S_k(L^\phi(\mathcal{H})) \le k(r+1) + \sqrt{k(m-k)(m-1)}$ and exhaustively certifies all $2^3=8$ gauge classes of $\partial\Delta^3$ with zero floats: $4 < 5 < 3+\sqrt{5} < 2+2\sqrt{3}$ ($U(1)$ saturation via $iS_4$).
+4. **Infinite Breakdown & Three-Tier Linear-Slope Hierarchy (Theorem 5.1):** Balanced $3$-part Seidel signings give $S_2 - f_r = \frac{7}{3}r + \frac{2}{3}$, quaternionic $U(1)$ blowups $U_4\otimes J_t - I_{4t}$ give $\frac{3+\sqrt{3}}{2}r + (\sqrt{3}-1)$ ($2r < \frac{7}{3}r < \frac{3+\sqrt{3}}{2}r < (1+\sqrt{2})r$), and Sylvester–Bush Hadamard blowups $W_{4^d}\otimes J_t - I_{4^d t}$ beat the cone slope by $+\frac{2^d-1}{2}r = \Theta(\sqrt{k_d}\,r) \to \infty$.
+5. **Universal $U(1)$-Twisted Linear-Hypergraph Bound & Exhaustive Signed Fano Plane (Theorem 6.1):** Five-line proof of $S_k(L^\phi(\mathcal{H})) \le \sum_{i=1}^{(r+1)k} d_i^\downarrow \le |E| + \binom{(r+1)k}{2}$, plus exhaustive zero-float Sturm certification of all $2^8=256$ gauge classes of the signed Fano plane $PG(2,2)$ ($S_2-7 \approx 5.9879 > 5$, $S_3-7 = \frac{7+\sqrt{17}+4\sqrt{5}}{2} \approx 10.0337 > 9$).
+
+Verification repository: <https://github.com/lluiseriksson/signed-simplicial-brouwer-chasm> (`v1.0.1`).
