@@ -1,0 +1,341 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\im}{im}
+
+\title{\textbf{Universal Integral Block-Unimodular Reductions of Lexicographic, Tensor, and Strong Graph Products: Non-Commuting Kronecker Rank-$1$ Collapse, Bipartite Double Cover Extensions, and Closed-Form Tur\'an Laws}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a unified integral block-unimodular reduction theory over $\mathbb{Z}$ for the adjacency matrix $A$, combinatorial Laplacian $L$, and signless Laplacian $Q$ of three classical graph products---the lexicographic product (composition) $G[H]$, the tensor (Kronecker) product $G \times H$, and the strong product $G \boxtimes H$---acting on an arbitrary finite simple base graph $G$ on $n \ge 1$ vertices. First, we prove a universal non-commuting Kronecker rank-$1$ collapse theorem: for \emph{any} pair of (not necessarily commuting) integer matrices $X, Y \in \mathbb{Z}^{n \times n}$ and every $m \ge 2$, explicit $(X,Y)$-independent unimodular matrices $P, Q \in \GL_{mn}(\mathbb{Z})$ satisfy $P(I_m \otimes X + J_m \otimes Y)Q = X^{\oplus(m-2)} \oplus \begin{psmallmatrix} X + mY & \mathbf{0} \\ Y & X \end{psmallmatrix}$ (Theorem~\ref{thm:kron1}), splitting diagonally when $X$ divides $Y$ and collapsing further to $X^{\oplus(m-2)} \oplus I_n \oplus (X+mY)Y^{-1}X$ whenever $Y \in \GL_n(\mathbb{Z})$ (Corollary~\ref{cor:split}). Second, specializing to lexicographic and strong clique compositions yields universal reductions across $A, L, Q$ for $G[\overline{K}_m]$, $G[K_m] = G \boxtimes K_m$, and $G[S_m]$ ($S_m = K_{1,m-1}$, $m \ge 3$), including $A(G \boxtimes K_m) \sim_{\mathbb{Z}} I_{(m-1)n} \oplus (mA(G)+(m-1)I_n)$ and $A(G[S_m]) \sim_{\mathbb{Z}} I_n \oplus (2A(G)+I_n) \oplus \mathbf{0}_{(m-2)n}$ (Theorem~\ref{thm:lex}). Third, applying Theorem~\ref{thm:kron1} to tensor-clique products $G \times K_m$ proves $L(G \times K_m) \sim_{\mathbb{Z}} ((m-1)\Delta(G)+A(G))^{\oplus(m-2)} \oplus \begin{psmallmatrix} (m-1)L(G) & \mathbf{0} \\ -A(G) & (m-1)\Delta(G)+A(G) \end{psmallmatrix}$ and the dual signless law (Theorem~\ref{thm:tensor}); at $m = 2$, this yields the exact bipartite double-cover block $L(G \times K_2) \sim_{\mathbb{Z}} \begin{psmallmatrix} L(G) & \mathbf{0} \\ -A(G) & Q(G) \end{psmallmatrix}$ with primitive right nullvector $(2\mathbf{1}_n, \mathbf{1}_n)^T$, establishing via the Snake Lemma that on connected non-bipartite graphs $K(G \times K_2)$ is an extension of $K(G)$ by an index-$2$ quotient of $\coker_{\mathbb{Z}}(Q(G))$ with exact spanning-tree order $2\tau(G \times K_2) = \tau(G)\det Q(G)$ (Corollary~\ref{cor:double}). Fourth, we establish exact shifted-adjacency SNF multiplicativity for arbitrary strong products $G \boxtimes H$ and derive completely gcd-free closed-form SNFs for both $L(K_a[\overline{K}_m])$ ($a \ge 2, m \ge 2$) and $Q(K_a[\overline{K}_m])$ ($a \ge 3, m \ge 2$) on all regular complete multipartite (Tur\'an) graphs (Theorem~\ref{thm:turan}). All results are corroborated on $141$ exact zero-float integer assertions---including explicit $P M Q = R$ certificates across Theorems~\ref{thm:kron1}--\ref{thm:tensor} (with Bareiss $|\det P| = |\det Q| = 1$ checks in Suites~1--2) and exact Euclidean SNF checks for Theorem~\ref{thm:turan}---and $16$ constructive scalar/divisibility lemmas in standalone Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+Let $G$ and $H$ be finite simple undirected graphs on $n \ge 1$ and $m \ge 1$ vertices, respectively, with adjacency matrices $A$, diagonal degree matrices $\Delta$, combinatorial Laplacians $L = \Delta - A$, and signless Laplacians $Q = \Delta + A$~\cite{BrouwerHaemers2012}. Throughout this paper, $S_m \coloneqq K_{1,m-1}$ denotes the $m$-vertex star ($m \ge 3$), $\overline{K}_m$ the $m$-vertex empty graph, and $K_m$ the $m$-vertex complete graph. Ordering the vertex set $V(G) \times V(H)$ in \emph{slot-major} order (with $V(H)$ as the outer index and $V(G)$ as the inner index), the adjacency matrices of the three classical graph products~\cite{Harary1959,Sabidussi1960,Weichsel1962,HammackImrichKlavzar2011} take the exact Kronecker forms
+\begin{align*}
+  A\big(G[H]\big) &= A(H) \otimes I_n + J_m \otimes A(G) && \text{(lexicographic product / composition~\cite{Harary1959})}, \\
+  A\big(G \times H\big) &= A(H) \otimes A(G) && \text{(tensor / Kronecker product~\cite{Weichsel1962})}, \\
+  A\big(G \boxtimes H\big) &= A(H) \otimes I_n + I_m \otimes A(G) + A(H) \otimes A(G) && \text{(strong product~\cite{Sabidussi1960})}.
+\end{align*}
+For an integer matrix $M \in \mathbb{Z}^{N \times N}$, its \emph{Smith normal form} $\SNF(M) = \diag(s_1, \dots, s_r, 0, \dots, 0)$ over $\mathbb{Z}$ ($s_i > 0$, $s_i \mid s_{i+1}$) is unique up to unimodular equivalence $M \sim_{\mathbb{Z}} N$ ($P M Q = N$ for $P, Q \in \GL_N(\mathbb{Z})$)~\cite{Newman1972}. The torsion subgroup of $\coker_{\mathbb{Z}}(L(G)) = \mathbb{Z}^N / \im_{\mathbb{Z}}(L(G))$ is the \emph{critical group} $K(G)$~\cite{Lorenzini2008}, whose order equals the spanning-tree count $\tau(G)$ when $G$ is connected.
+
+\paragraph{Relation to prior work.}
+While eigenvalues of $G[H]$, $G \times H$, and $G \boxtimes H$ are completely understood for regular factors~\cite{BrouwerHaemers2012,HammackImrichKlavzar2011}, integral invariant factors over $\mathbb{Z}$ are far subtler whenever the block matrices fail to commute (as occurs for $L$ and $Q$ on any non-regular base graph $G$). Prior integral SNF studies have concentrated on specific families, such as the complement of the square Rook's graph $K_n \times K_n$ analyzed by Ducey, Gerhard, and Watson~\cite{DuceyGerhardWatson2016}, and Lorenzini's general theory of critical groups of complete multipartite graphs~\cite{Lorenzini2008}. Here we develop an operator-level integral reduction theory for \emph{arbitrary} finite simple base graphs $G$ across $A$, $L$, and $Q$: Theorem~\ref{thm:kron1} resolves $I_m \otimes X + J_m \otimes Y$ without any commutativity hypothesis on $X, Y$; Theorems~\ref{thm:lex} and~\ref{thm:tensor} specialize uniformly to lexicographic compositions, strong clique products, tensor-clique products, and bipartite double covers $G \times K_2$; and Theorem~\ref{thm:turan} delivers strong-product shifted-adjacency multiplicativity together with gcd-free closed-form SNFs for both $L$ and $Q$ of all regular complete multipartite (Tur\'an) graphs $K_a[\overline{K}_m]$.
+
+\paragraph{Honest Verification Scope.}
+We separate three verification layers explicitly:
+(a) \emph{Analytical proofs} in Sections~\ref{sec:kron1}--\ref{sec:turan} prove Theorems~\ref{thm:kron1}--\ref{thm:turan} and Corollaries~\ref{cor:split} and~\ref{cor:double} over $\mathbb{Z}$ for arbitrary finite simple graphs $G$ and all stated parameters;
+(b) \emph{Exact zero-float Python verification} (\texttt{src/python/verify\_f118\_lex\_tensor\_strong.py}, self-AST-audited with \texttt{ast\_floats=0} and \texttt{ast\_divs=0}) independently verifies $141$ exact integer assertions across five suites---including explicit matrix-multiplication certificates $P M Q = R$ with exact Bareiss determinant checks $|\det P| = |\det Q| = 1$ on strictly non-commuting pairs $(X, Y)$ and on graph-constructed matrices across Theorems~\ref{thm:kron1}--\ref{thm:tensor}, exact Euclidean SNF checks for Theorem~\ref{thm:turan}, and all ten rows of Table~\ref{tab:showcase}---serialized to \texttt{data/f118\_exact\_verification.json}; and
+(c) \emph{Auxiliary Lean~4.36.0 formalization} (\texttt{src/lean/LexTensorStrongSNFCore.lean}, standalone Mathlib-free, compiled under \texttt{-DwarningAsError=true} with zero \texttt{Classical.choice}, zero \texttt{sorryAx}, and zero \texttt{Lean.ofReduceBool}) formally proves $16$ constructive \texttt{Nat}/\texttt{Int} algebraic, determinant, nullvector, multiplicity, and divisibility-chain lemmas supporting Theorems~\ref{thm:kron1}--\ref{thm:turan}. The Lean file certifies only these $16$ scalar identities; matrix-level non-commuting block eliminations and Euclidean SNFs are proved analytically and verified computationally in Python, not formalized in Lean.
+
+\section{Universal Non-Commuting Kronecker Rank-$1$ Collapse}\label{sec:kron1}
+
+\begin{theorem}[Universal Non-Commuting Kronecker Rank-$1$ Collapse]\label{thm:kron1}
+Let $X, Y \in \mathbb{Z}^{n \times n}$ be \emph{arbitrary} (not necessarily commuting) integer matrices ($n \ge 1$), and let $m \ge 2$. There exist explicit unimodular matrices $P_{n,m}, Q_{n,m} \in \GL_{mn}(\mathbb{Z})$ depending \emph{only} on $(n, m)$ (independent of $X$ and $Y$) such that
+\begin{equation}\label{eq:kron1}
+  P_{n,m}\big(I_m \otimes X + J_m \otimes Y\big) Q_{n,m} \;=\;
+  X^{\oplus(m-2)} \;\oplus\;
+  \begin{pmatrix}
+    X + m Y & \mathbf{0}_n \\
+    Y & X
+  \end{pmatrix}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Label block-rows and block-columns $0, 1, \dots, m - 1$ (each of size $n$). In $M = I_m \otimes X + J_m \otimes Y$, diagonal blocks equal $X + Y$ and off-diagonal blocks equal $Y$. We apply four elementary block operations with \emph{scalar} integer coefficients (hence requiring zero commutativity between $X$ and $Y$):
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item Subtract block-row~$0$ from block-rows $1, \dots, m - 1$, and subtract block-column~$0$ from block-columns $1, \dots, m - 1$. Block-row~$0$ becomes $(X + Y, -X, -X, \dots, -X)$, while each block-row $b \in \{1, \dots, m - 1\}$ becomes $(-X, X, \dots, 2X, \dots, X)$ (with $2X$ on the diagonal $(b, b)$ and $X$ at $(b, c)$ for $c \in \{1,\dots,m-1\} \setminus \{b\}$).
+  \item For every $b \in \{2, \dots, m - 1\}$ (vacuous when $m = 2$), subtract block-row~$1$ from block-row~$b$ (turning row~$b$ into $(\mathbf{0}, -X, \mathbf{0}, \dots, X, \dots, \mathbf{0})$ with $+X$ at col~$b$), then add block-column~$b$ to block-column~$1$ (zeroing $(b, 1)$, so row~$b$ has $+X$ solely at col~$b$, while col~$1$ accumulates $-(m-1)X$ in row~$0$ and $m X$ in row~$1$). Next, for each $b \in \{2, \dots, m - 1\}$, add block-row~$b$ to block-row~$0$ (clearing $(0, b) = -X$) and subtract block-row~$b$ from block-row~$1$ (clearing $(1, b) = +X$). Blocks $2, \dots, m - 1$ are now completely decoupled as $X^{\oplus(m-2)}$.
+  \item On the remaining $2n \times 2n$ submatrix indexed by blocks $\{0, 1\}$, we have $\begin{psmallmatrix} X + Y & -(m-1)X \\ -X & m X \end{psmallmatrix}$ (whose scalar determinant invariant is verified in \texttt{kronecker\_rank1\_det\_id}). Add block-row~$0$ to block-row~$1$: row~$1$ becomes $(Y, X)$.
+  \item Add $(m - 1)$ times block-row~$1$ to block-row~$0$: row~$0$ becomes $(X + m Y, \mathbf{0}_n)$.
+\end{enumerate}
+Permuting blocks to the order $(2, \dots, m-1, 0, 1)$ yields~\eqref{eq:kron1} with explicit products of elementary integer matrices $P_{n,m}, Q_{n,m} \in \GL_{mn}(\mathbb{Z})$ independent of $(X, Y)$.
+\end{proof}
+
+\begin{corollary}[Exact Splitting and Unimodular Off-Diagonal Collapse]\label{cor:split}
+Under the hypotheses of Theorem~\ref{thm:kron1}:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Divisibility splitting:} If $Y = X Z$ or $Y = Z X$ for some $Z \in \mathbb{Z}^{n \times n}$ (in particular whenever $X \in \GL_n(\mathbb{Z})$ or $Y = c X$), then
+  \[
+    I_m \otimes X + J_m \otimes Y \;\sim_{\mathbb{Z}}\; X^{\oplus(m-1)} \;\oplus\; (X + m Y).
+  \]
+  \item \emph{Unimodular-$Y$ collapse:} If $Y \in \GL_n(\mathbb{Z})$, then
+  \begin{equation}\label{eq:unimod-Y}
+    I_m \otimes X + J_m \otimes Y \;\sim_{\mathbb{Z}}\; X^{\oplus(m-2)} \;\oplus\; I_n \;\oplus\; \big((X + m Y) Y^{-1} X\big).
+  \end{equation}
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(i) In $\begin{psmallmatrix} X+mY & \mathbf{0} \\ Y & X \end{psmallmatrix}$: if $Y = X Z$, subtracting $Z$ times col~$2$ from col~$1$ clears $(2,1)$ without altering row~$1$; if $Y = Z X$, first note $I_m \otimes X + J_m \otimes Y$ is transpose-equivalent to $I_m \otimes X^T + J_m \otimes Y^T$ with $Y^T = X^T Z^T$, so the same step splits it as $X^{\oplus(m-1)} \oplus (X + m Y)$.
+(ii) When $Y \in \GL_n(\mathbb{Z})$, multiply block-row~$2$ of $\begin{psmallmatrix} X+mY & \mathbf{0} \\ Y & X \end{psmallmatrix}$ on the left by $Y^{-1}$ to obtain $\begin{psmallmatrix} X+mY & \mathbf{0} \\ I_n & Y^{-1}X \end{psmallmatrix}$, subtract $(X+mY)$ times row~$2$ from row~$1$ to get $\begin{psmallmatrix} \mathbf{0} & -(X+mY)Y^{-1}X \\ I_n & Y^{-1}X \end{psmallmatrix}$, and clear $(2,2)$ via col~$1$, yielding~\eqref{eq:unimod-Y}.
+\end{proof}
+
+\section{Lexicographic Compositions and Strong Clique Products}\label{sec:lex}
+
+\begin{theorem}[Universal Lexicographic and Strong Clique-Product Reductions]\label{thm:lex}
+Let $G$ be any finite simple graph on $n \ge 1$ vertices with $A = A(G)$, $\Delta = \Delta(G)$, $L = L(G)$, $Q = Q(G)$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Empty and clique compositions ($m \ge 2$, noting $G[K_m] = G \boxtimes K_m$):} Over $\mathbb{Z}$,
+  \begin{align}
+    A\big(G[\overline{K}_m]\big) &\sim_{\mathbb{Z}} A \;\oplus\; \mathbf{0}_{(m-1)n}, \label{eq:lex-AE}\\
+    A\big(G[K_m]\big) = A\big(G \boxtimes K_m\big) &\sim_{\mathbb{Z}} I_{(m-1)n} \;\oplus\; \big(m A + (m - 1)I_n\big), \label{eq:lex-AK}\\
+    L\big(G[\overline{K}_m]\big) &\sim_{\mathbb{Z}} (m\Delta)^{\oplus(m-2)} \;\oplus\; \begin{pmatrix} m L & \mathbf{0}_n \\ -A & m\Delta \end{pmatrix}, \label{eq:lex-LE}\\
+    L\big(G[K_m]\big) = L\big(G \boxtimes K_m\big) &\sim_{\mathbb{Z}} \big(m(\Delta + I_n)\big)^{\oplus(m-2)} \;\oplus\; \begin{pmatrix} m L & \mathbf{0}_n \\ -(A + I_n) & m(\Delta + I_n) \end{pmatrix}, \label{eq:lex-LK}\\
+    Q\big(G[\overline{K}_m]\big) &\sim_{\mathbb{Z}} (m\Delta)^{\oplus(m-2)} \;\oplus\; \begin{pmatrix} m Q & \mathbf{0}_n \\ A & m\Delta \end{pmatrix}, \label{eq:lex-QE}\\
+    Q\big(G[K_m]\big) = Q\big(G \boxtimes K_m\big) &\sim_{\mathbb{Z}} \big(m\Delta + (m-2)I_n\big)^{\oplus(m-2)} \;\oplus\; \begin{pmatrix} m Q + 2(m-1)I_n & \mathbf{0}_n \\ A + I_n & m\Delta + (m-2)I_n \end{pmatrix}. \label{eq:lex-QK}
+  \end{align}
+  Moreover, whenever $A(G) \in \GL_n(\mathbb{Z})$ (e.g., even paths $G = P_{2k}$), Corollary~\ref{cor:split}(ii) collapses~\eqref{eq:lex-LE} to $(m\Delta)^{\oplus(m-2)} \oplus I_n \oplus m^2 L A^{-1} \Delta$.
+  \item \emph{Star compositions $G[S_m]$ ($m \ge 3$):} Setting $X_S \coloneqq m\Delta + I_n$, $C_L \coloneqq m\Delta - A + (m-1)I_n$, and $C_Q \coloneqq m\Delta + A + (m-1)I_n$, over $\mathbb{Z}$,
+  \begin{align}
+    A\big(G[S_m]\big) &\sim_{\mathbb{Z}} I_n \;\oplus\; (2A + I_n) \;\oplus\; \mathbf{0}_{(m-2)n}, \label{eq:lex-AS}\\
+    L\big(G[S_m]\big) &\sim_{\mathbb{Z}} X_S^{\oplus(m-3)} \;\oplus\;
+    \begin{pmatrix}
+      C_L & -(A+I_n) & \mathbf{0}_n \\
+      -(m-1)(A+I_n) & X_S - (m-1)A & \mathbf{0}_n \\
+      -(A+I_n) & -A & X_S
+    \end{pmatrix}, \label{eq:lex-LS}\\
+    Q\big(G[S_m]\big) &\sim_{\mathbb{Z}} X_S^{\oplus(m-3)} \;\oplus\;
+    \begin{pmatrix}
+      C_Q & A+I_n & \mathbf{0}_n \\
+      (m-1)(A+I_n) & X_S + (m-1)A & \mathbf{0}_n \\
+      A+I_n & A & X_S
+    \end{pmatrix}. \label{eq:lex-QS}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) In slot-major order, every matrix in~\eqref{eq:lex-AE}--\eqref{eq:lex-QK} has exact form $I_m \otimes X + J_m \otimes Y$:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item $A(G[\overline{K}_m]) = J_m \otimes A$ ($X = \mathbf{0}$, $Y = A$); subtracting row~$0$/col~$0$ from $1..m-1$ gives~\eqref{eq:lex-AE}.
+  \item $A(G[K_m]) = (J_m - I_m) \otimes I_n + J_m \otimes A = I_m \otimes (-I_n) + J_m \otimes (A + I_n)$. Since $X = -I_n \in \GL_n(\mathbb{Z})$, Corollary~\ref{cor:split}(i) gives $I_{(m-1)n} \oplus (-I_n + m(A+I_n)) = I_{(m-1)n} \oplus (mA+(m-1)I_n)$ (\texttt{lex\_clique\_adj\_poly}).
+  \item In $G[\overline{K}_m]$, every vertex $(v, a)$ has degree $m \deg_G(v)$, so $L(G[\overline{K}_m]) = I_m \otimes (m\Delta) + J_m \otimes (-A)$ and $Q(G[\overline{K}_m]) = I_m \otimes (m\Delta) + J_m \otimes A$. Theorem~\ref{thm:kron1} gives~\eqref{eq:lex-LE} and~\eqref{eq:lex-QE} (\texttt{lex\_empty\_lap\_id}).
+  \item In $G[K_m] = G \boxtimes K_m$, every vertex $(v, a)$ has degree $m\deg_G(v) + (m-1)$, so $L(G[K_m]) = I_m \otimes (m\Delta + mI_n) + J_m \otimes (-(A+I_n))$ and $Q(G[K_m]) = I_m \otimes (m\Delta + (m-2)I_n) + J_m \otimes (A+I_n)$. Theorem~\ref{thm:kron1} with $X + mY = m(\Delta - A) = mL$ and $m(\Delta+A)+2(m-1)I_n = mQ+2(m-1)I_n$ (\texttt{lex\_clique\_lap\_id}, \texttt{lex\_clique\_signless\_id}) yields~\eqref{eq:lex-LK} and~\eqref{eq:lex-QK}.
+\end{itemize}
+(ii) Order slot~$0$ as the center of $S_m$ and slots $1, \dots, m - 1$ as its $m - 1 \ge 2$ leaves. For $A(G[S_m])$, slots $1,\dots,m-1$ are identical twin block-rows $(A+I_n, A, \dots, A)$; subtracting row~$1$/col~$1$ from $2,\dots,m-1$ zeroes out $(m-2)n$ rows and columns, leaving $\begin{psmallmatrix} A & A+I_n \\ A+I_n & A \end{psmallmatrix} \oplus \mathbf{0}_{(m-2)n}$. Subtracting row~$0$ from row~$1$ yields $\begin{psmallmatrix} A & A+I_n \\ I_n & -I_n \end{psmallmatrix}$, and pivoting on $(1, 0) = I_n$ produces $I_n \oplus (2A + I_n)$ (\texttt{lex\_star\_adj\_det}), proving~\eqref{eq:lex-AS}. For $L(G[S_m])$ and $Q(G[S_m])$, the $(m-1) \times (m-1)$ leaf submatrix is $I_{m-1} \otimes X_S + J_{m-1} \otimes (\mp A)$, while slot~$0$ has diagonal block $C_L$ (resp.\ $C_Q$) and identical coupling $\mp(A + I_n)$ to every leaf slot $1, \dots, m - 1$. Applying the exact $(m-1)$-block unimodular steps of Theorem~\ref{thm:kron1} on leaf slots $\{1,\dots,m-1\}$ (leaving slot~$0$ untouched) clears $(0, b)$ for $b \ge 2$ in Step~1, decouples $X_S^{\oplus(m-3)}$ on slots $3,\dots,m-1$, and transforms slots $\{0, 1, 2\}$ into the $3n \times 3n$ blocks~\eqref{eq:lex-LS}--\eqref{eq:lex-QS}.
+\end{proof}
+
+\section{Tensor-Clique Products and Bipartite Double Cover Extensions}\label{sec:tensor}
+
+\begin{theorem}[Universal Tensor-Clique Product Reductions]\label{thm:tensor}
+Let $G$ be any finite simple graph on $n \ge 1$ vertices with $A = A(G)$, $\Delta = \Delta(G)$, $L = L(G)$, $Q = Q(G)$, and let $m \ge 2$. Over $\mathbb{Z}$,
+\begin{align}
+  A(G \times K_m) &\sim_{\mathbb{Z}} A^{\oplus(m-1)} \;\oplus\; (m - 1) A, \label{eq:ten-A}\\
+  L(G \times K_m) &\sim_{\mathbb{Z}} \big((m-1)\Delta + A\big)^{\oplus(m-2)} \;\oplus\;
+  \begin{pmatrix}
+    (m - 1) L & \mathbf{0}_n \\
+    -A & (m - 1)\Delta + A
+  \end{pmatrix}, \label{eq:ten-L}\\
+  Q(G \times K_m) &\sim_{\mathbb{Z}} \big((m-1)\Delta - A\big)^{\oplus(m-2)} \;\oplus\;
+  \begin{pmatrix}
+    (m - 1) Q & \mathbf{0}_n \\
+    A & (m - 1)\Delta - A
+  \end{pmatrix}. \label{eq:ten-Q}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+In slot-major order, $A(G \times K_m) = (J_m - I_m) \otimes A = I_m \otimes (-A) + J_m \otimes A$. Because $Y = -X$, Corollary~\ref{cor:split}(i) splits it directly into $(-A)^{\oplus(m-1)} \oplus (m-1)A \sim_{\mathbb{Z}} A^{\oplus(m-1)} \oplus (m-1)A$, giving~\eqref{eq:ten-A}. Every vertex $(v, a)$ of $G \times K_m$ has degree $(m-1)\deg_G(v)$, so
+\[
+  L(G \times K_m) = I_m \otimes \big((m-1)\Delta + A\big) + J_m \otimes (-A), \qquad
+  Q(G \times K_m) = I_m \otimes \big((m-1)\Delta - A\big) + J_m \otimes A.
+\]
+Applying Theorem~\ref{thm:kron1} with $X_L + m Y_L = (m-1)(\Delta - A) = (m-1)L$ (\texttt{tensor\_clique\_lap\_id}) and $X_Q + m Y_Q = (m-1)(\Delta + A) = (m-1)Q$ (\texttt{tensor\_clique\_signless\_id}) immediately yields~\eqref{eq:ten-L}--\eqref{eq:ten-Q}.
+\end{proof}
+
+\begin{corollary}[Bipartite Double Cover Extension and Factor-$2$ Spanning-Tree Law]\label{cor:double}
+For every finite simple graph $G$ on $n \ge 1$ vertices, the bipartite double cover $G \times K_2$ satisfies
+\begin{equation}\label{eq:double-cover}
+  L(G \times K_2) \;\sim_{\mathbb{Z}}\; Q(G \times K_2) \;\sim_{\mathbb{Z}}\;
+  \begin{pmatrix} L(G) & \mathbf{0}_n \\ -A(G) & Q(G) \end{pmatrix}.
+\end{equation}
+The integer vector $w \coloneqq (2\mathbf{1}_n, \mathbf{1}_n)^T \in \mathbb{Z}^{2n}$ is a primitive right nullvector of the $2n \times 2n$ block~\eqref{eq:double-cover}. Consequently:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item If $G$ is connected and bipartite, then $G \times K_2 \cong G \sqcup G$ and $L(G \times K_2) \sim_{\mathbb{Z}} L(G) \oplus L(G)$.
+  \item If $G$ is connected and non-bipartite, then $G \times K_2$ is connected, $\det Q(G) > 0$, and the spanning-tree counts satisfy the exact factor-$2$ law $2\tau(G \times K_2) = \tau(G)\det Q(G)$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+Setting $m = 2$ in~\eqref{eq:ten-L} gives $L(G \times K_2) \sim_{\mathbb{Z}} \begin{psmallmatrix} L & \mathbf{0} \\ -A & \Delta + A \end{psmallmatrix} = \begin{psmallmatrix} L & \mathbf{0} \\ -A & Q \end{psmallmatrix}$; because $G \times K_2$ is bipartite, conjugating $Q(G \times K_2)$ by $\diag(I_n, -I_n)$ equals $L(G \times K_2)$, proving~\eqref{eq:double-cover}. Direct multiplication checks $L(2\mathbf{1}_n) = \mathbf{0}$ and $-A(2\mathbf{1}_n) + Q\mathbf{1}_n = (-2\Delta + 2\Delta)\mathbf{1}_n = \mathbf{0}$ (\texttt{double\_cover\_nullvec\_id}), and $\gcd(2, 1) = 1$ makes $w$ primitive. Part~(i) is immediate since $G \times K_2 \cong G \sqcup G$ for bipartite $G$. For~(ii), let $M_{\mathrm{dc}} \coloneqq \begin{psmallmatrix} L & \mathbf{0} \\ -A & Q \end{psmallmatrix}$ act on $\mathbb{Z}^{2n} = \mathbb{Z}^n \oplus \mathbb{Z}^n$. By Weichsel's theorem~\cite{Weichsel1962}, $G \times K_2$ is connected when $G$ is connected and non-bipartite, so $\ker_{\mathbb{Z}}(M_{\mathrm{dc}}) = \mathbb{Z} w$ with $w = (2\mathbf{1}_n, \mathbf{1}_n)^T$ (and $\det Q > 0$, so $\ker_{\mathbb{Z}}(Q) = 0$). Applying the Snake Lemma to the exact sequence of vertical endomorphisms $0 \to (\mathbb{Z}^n \xrightarrow{Q} \mathbb{Z}^n) \to (\mathbb{Z}^{2n} \xrightarrow{M_{\mathrm{dc}}} \mathbb{Z}^{2n}) \to (\mathbb{Z}^n \xrightarrow{L} \mathbb{Z}^n) \to 0$ yields the exact sequence
+\[
+  0 \;\longrightarrow\; \underbrace{\ker_{\mathbb{Z}}(M_{\mathrm{dc}})}_{\mathbb{Z} \cdot (2\mathbf{1}_n, \mathbf{1}_n)^T} \;\xrightarrow{\;\pi_1\;}\; \underbrace{\ker_{\mathbb{Z}}(L)}_{\mathbb{Z} \cdot \mathbf{1}_n} \;\xrightarrow{\;\delta\;}\; \coker_{\mathbb{Z}}(Q) \;\longrightarrow\; \coker_{\mathbb{Z}}(M_{\mathrm{dc}}) \;\longrightarrow\; \coker_{\mathbb{Z}}(L) \;\longrightarrow\; 0.
+\]
+Here $\pi_1(2\mathbf{1}_n, \mathbf{1}_n)^T = 2\mathbf{1}_n$ has image $2\mathbb{Z}\mathbf{1}_n$ of index~$2$ inside $\ker_{\mathbb{Z}}(L) = \mathbb{Z}\mathbf{1}_n$, so the connecting homomorphism $\delta(\mathbf{1}_n) = [-A\mathbf{1}_n] = [-\Delta\mathbf{1}_n] \in \coker_{\mathbb{Z}}(Q)$ generates a subgroup of order~$2$ (since $2(-\Delta\mathbf{1}_n) = -Q\mathbf{1}_n \in \im_{\mathbb{Z}}(Q)$). Passing to torsion subgroups gives the exact short sequence
+\[
+  0 \;\longrightarrow\; \coker_{\mathbb{Z}}(Q) / \langle [-\Delta\mathbf{1}_n] \rangle \;\longrightarrow\; K(G \times K_2) \;\longrightarrow\; K(G) \;\longrightarrow\; 0,
+\]
+showing directly over $\mathbb{Z}$ that $K(G \times K_2)$ is an extension of $K(G)$ by an index-$2$ quotient of $\coker_{\mathbb{Z}}(Q)$, and hence $2\tau(G \times K_2) = 2|K(G \times K_2)| = |K(G)| \cdot |\coker_{\mathbb{Z}}(Q)| = \tau(G)\det Q(G)$ (matching the spectral Matrix-Tree count~\cite{BrouwerHaemers2012}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_kronecker_and_double_cover.pdf}
+  \caption{(a) Exact mode collapse in lexicographic compositions $C_5[H_m]$ ($H_m \in \{\overline{K}_m, K_m, S_m\}$, Theorems~\ref{thm:kron1}--\ref{thm:lex}). (b) Exact factor-$2$ spanning-tree law $\tau(G \times K_2) = \frac{1}{2}\tau(G)\det Q(G)$ across five connected non-bipartite graphs (Corollary~\ref{cor:double}).}
+  \label{fig:fig1}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.76\textwidth]{figures/fig3_tensor_torsion_growth.pdf}
+  \caption{Growth of the non-unit critical-group rank (count of invariant factors $s_j > 1$) in tensor-clique products $L(G \times K_m)$ across bipartite ($P_4$), odd-cycle ($C_5$), complete ($K_4$), and non-regular ($\mathrm{Paw}$) base graphs (Theorem~\ref{thm:tensor}).}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Strong-Product Multiplicativity and Closed-Form Tur\'an Laws}\label{sec:turan}
+
+\begin{theorem}[Strong-Product Shifted-Adjacency Law and Closed-Form Tur\'an SNFs]\label{thm:turan}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Shifted-adjacency multiplicativity:} For arbitrary finite simple graphs $G$ and $H$ on $n, m \ge 1$ vertices,
+  \begin{equation}\label{eq:strong-mult}
+    A(G \boxtimes H) + I_{mn} = \big(A(H) + I_m\big) \otimes \big(A(G) + I_n\big),
+  \end{equation}
+  so $\SNF(A(G \boxtimes H) + I_{mn}) = \SNF\big(\SNF(A(H) + I_m) \otimes \SNF(A(G) + I_n)\big)$ (via elementary-divisor prime-power re-merging).
+  \item \emph{Closed-form gcd-free Tur\'an Laplacian SNF:} For all $a \ge 2$ and $m \ge 2$, the regular complete $a$-partite graph $K_a[\overline{K}_m]$ satisfies
+  \begin{equation}\label{eq:turan-L}
+    \SNF\!\big(L(K_a[\overline{K}_m])\big) = \Big(1^{a-1},\; a - 1,\; \big((a-1)m\big)^{a(m-2)},\; (a-1)m^2,\; \big(a(a-1)m^2\big)^{a-2},\; 0\Big).
+  \end{equation}
+  \item \emph{Closed-form gcd-free Tur\'an Signless-Laplacian SNF:} For $a = 2$, $K_2[\overline{K}_m] = K_{m,m}$ is bipartite so $\SNF(Q(K_2[\overline{K}_m])) = \SNF(L(K_2[\overline{K}_m]))$; for all $a \ge 3$ and $m \ge 2$,
+  \begin{equation}\label{eq:turan-Q}
+    \SNF\!\big(Q(K_a[\overline{K}_m])\big) = \Big(1^{a-1},\; a - 1,\; \big((a-1)m\big)^{a(m-2)},\; (a-1)m^2,\; \big((a-2)(a-1)m^2\big)^{a-2},\; 2(a-2)(a-1)m^2\Big).
+  \end{equation}
+  \item \emph{Tur\'an adjacency SNF:} For all $a \ge 2, m \ge 2$, $\SNF(A(K_a[\overline{K}_m])) = (1^{a-1}, a-1, 0^{a(m-1)})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Expanding $(A(H)+I_m) \otimes (A(G)+I_n) = A(H)\otimes A(G) + A(H)\otimes I_n + I_m \otimes A(G) + I_{mn} = A(G \boxtimes H) + I_{mn}$ gives~\eqref{eq:strong-mult}; since $P_1 \otimes P_2, Q_1 \otimes Q_2 \in \GL_{mn}(\mathbb{Z})$ for $P_i, Q_i \in \GL(\mathbb{Z})$, the SNF statement follows immediately~\cite{Newman1972}.
+
+(ii) Apply~\eqref{eq:lex-LE} to $G = K_a$: $\Delta(K_a) = (a-1)I_a$, $-A(K_a) = I_a - J_a$, and $L(K_a) = a I_a - J_a$, giving
+\[
+  L\big(K_a[\overline{K}_m]\big) \;\sim_{\mathbb{Z}}\; \big((a-1)m I_a\big)^{\oplus(m-2)} \;\oplus\;
+  \begin{pmatrix} m(a I_a - J_a) & \mathbf{0}_a \\ I_a - J_a & (a-1)m I_a \end{pmatrix}.
+\]
+Let $U \in \GL_a(\mathbb{Z})$ be the unimodular matrix subtracting row~$1$ from rows $2,\dots,a$; its exact integer inverse $U^{-1} \in \GL_a(\mathbb{Z})$ adds columns $2,\dots,a$ to column~$1$ (direct verification gives $U U^{-1} = I_a$ and $U J_a U^{-1} = \begin{psmallmatrix} a & \mathbf{1}_{a-1}^T \\ \mathbf{0} & \mathbf{0} \end{psmallmatrix}$). Conjugating the $2a \times 2a$ block by $\diag(U, U)$ on the left and $\diag(U^{-1}, U^{-1})$ on the right simultaneously upper-triangularizes all four $a \times a$ subblocks:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item $U(a I_a - J_a)U^{-1} = \begin{psmallmatrix} 0 & -\mathbf{1}_{a-1}^T \\ \mathbf{0} & a I_{a-1} \end{psmallmatrix}$,
+  \item $U(I_a - J_a)U^{-1} = \begin{psmallmatrix} -(a-1) & -\mathbf{1}_{a-1}^T \\ \mathbf{0} & I_{a-1} \end{psmallmatrix}$,
+  \item $U((a-1)m I_a)U^{-1} = (a-1)m I_a$.
+\end{itemize}
+Now let $W \in \GL_{a-1}(\mathbb{Z})$ be the unimodular matrix adding rows $3,\dots,a$ to row~$2$; its inverse $W^{-1}$ subtracts column~$2$ from columns $3,\dots,a$, leaving $I_{a-1}$ invariant ($W I_{a-1} W^{-1} = I_{a-1}$) while collapsing $\mathbf{1}_{a-1}^T W^{-1} = (1, 0, \dots, 0)$. Conjugating coordinates $2,\dots,a$ in both blocks by $W$ on the left and $W^{-1}$ on the right decouples coordinates $3,\dots,a$ completely into $(a - 2)$ identical $2 \times 2$ blocks $\begin{psmallmatrix} a m & 0 \\ 1 & (a-1)m \end{psmallmatrix} \sim_{\mathbb{Z}} I_1 \oplus a(a-1)m^2$. The remaining $4 \times 4$ matrix on coordinates $\{1, 2\}$ of the two blocks is
+\[
+  \begin{pmatrix}
+    0 & -m & 0 & 0 \\
+    0 & a m & 0 & 0 \\
+    -(a-1) & -1 & (a-1)m & 0 \\
+    0 & 1 & 0 & (a-1)m
+  \end{pmatrix}.
+\]
+In this $4 \times 4$ matrix, pivot on $(4, 2) = 1$ to clear column~$2$: row~$1$ becomes $(0, 0, 0, (a-1)m^2)$, row~$2$ becomes $(0, 0, 0, -a(a-1)m^2)$, and row~$3$ becomes $(-(a-1), 0, (a-1)m, (a-1)m)$, decoupling $I_1$. On the remaining $3 \times 3$ matrix, row~$3$ equals $(-(a-1), (a-1)m, (a-1)m)$ while column~$1$ is $(0, 0, -(a-1))^T$, so $(a-1)$ decouples cleanly and leaves $\begin{psmallmatrix} 0 & (a-1)m^2 \\ 0 & -a(a-1)m^2 \end{psmallmatrix}$, whose invariant factors are $(a-1)m^2$ and $0$. Combining with $((a-1)m)^{a(m-2)}$ and checking the exact divisibility chain $1 \mid (a-1) \mid (a-1)m \mid (a-1)m^2 \mid a(a-1)m^2$ (\texttt{turan\_lap\_mult\_sum}, \texttt{turan\_div\_step1}--\texttt{turan\_lap\_div\_step3}) proves~\eqref{eq:turan-L}.
+
+(iii) For $Q(K_a[\overline{K}_m])$ ($a \ge 3$), apply~\eqref{eq:lex-QE} with $Q(K_a) = (a-2)I_a + J_a$ and $A(K_a) = J_a - I_a$. Under the exact same similarities $U, W$ and $(a-2)$-fold decoupling on coordinates $3,\dots,a$, we obtain $(a-2)$ identical $2 \times 2$ blocks $\begin{psmallmatrix} (a-2)m & 0 \\ -1 & (a-1)m \end{psmallmatrix} \sim_{\mathbb{Z}} I_1 \oplus (a-2)(a-1)m^2$, plus the $4 \times 4$ matrix on coordinates $\{1, 2\}$:
+\[
+  \begin{pmatrix}
+    2(a-1)m & m & 0 & 0 \\
+    0 & (a-2)m & 0 & 0 \\
+    a-1 & 1 & (a-1)m & 0 \\
+    0 & -1 & 0 & (a-1)m
+  \end{pmatrix}.
+\]
+Pivoting on $(4, 2) = -1$ decouples $I_1$ and turns rows $\{1,2,3\}$ on cols $\{1,3,4\}$ into
+\[
+  \begin{pmatrix}
+    2(a-1)m & 0 & (a-1)m^2 \\
+    0 & 0 & (a-2)(a-1)m^2 \\
+    a-1 & (a-1)m & (a-1)m
+  \end{pmatrix}.
+\]
+Using $(3, 1) = a - 1$ to clear $(1, 1) = 2(a-1)m$ (subtracting $2m$ times row~$3$ from row~$1$) and clearing row~$3$ via col~$1$ decouples $(a-1)$ and leaves the $2 \times 2$ block
+\[
+  \begin{pmatrix}
+    -2(a-1)m^2 & -(a-1)m^2 \\
+    0 & (a-2)(a-1)m^2
+  \end{pmatrix}
+  = (a-1)m^2 \begin{pmatrix} -2 & -1 \\ 0 & a - 2 \end{pmatrix}.
+\]
+Because the $(1,2)$ entry of $\begin{psmallmatrix} -2 & -1 \\ 0 & a-2 \end{psmallmatrix}$ is the unit $-1$, its invariant factors are unconditionally $(1, 2(a-2))$, yielding $(a-1)m^2$ and $2(a-2)(a-1)m^2$. Combining all blocks and checking the exact divisibility chain $1 \mid (a-1) \mid (a-1)m \mid (a-1)m^2 \mid (a-2)(a-1)m^2 \mid 2(a-2)(a-1)m^2$ (\texttt{turan\_signless\_mult\_sum}, \texttt{turan\_signless\_div\_step34}, \texttt{turan\_signless\_det\_exp}) proves~\eqref{eq:turan-Q}. Part~(iv) follows directly from~\eqref{eq:lex-AE} and $\SNF(A(K_a)) = (1^{a-1}, a-1)$. Note that while part~(ii) specializes Lorenzini's~\cite{Lorenzini2008} general critical-group characterization of complete multipartite graphs to the balanced case $K_a[\overline{K}_m]$ via an explicit block-similarity derivation (with $a - 1 = 1$ merging into $1^2$ at $a = 2$), part~(iii) yields the companion closed-form signless-Laplacian SNF $Q(K_a[\overline{K}_m])$ and its top-factor crossover at $a = 4$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_turan_closed_forms.pdf}
+  \caption{(a) Exact gcd-free invariant-factor profiles of $L(K_4[\overline{K}_4])$ and $Q(K_4[\overline{K}_4])$ ($N=16$, Theorem~\ref{thm:turan}). (b) Exact top invariant-factor crossover at $a = 4$ between $a(a-1)m^2$ (for $L$) and $2(a-2)(a-1)m^2$ (for $Q$) across $a \in \{3,\dots,7\}$ ($m=3$).}
+  \label{fig:fig2}
+\end{figure}
+
+\section{Exact Computational Verification and Concluding Remarks}\label{sec:verify}
+
+All theorems were verified independently in \texttt{src/python/verify\_f118\_lex\_tensor\_strong.py} (\texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across $141$ exact integer assertions in five suites:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Suite~1 ($15$ assertions):} Explicit $P_{n,m} (I_m \otimes X + J_m \otimes Y) Q_{n,m} = R$ and Bareiss $|\det P| = |\det Q| = 1$ checks on three strictly non-commuting pairs ($X Y \ne Y X$) for $m \in \{2,3,4\}$, plus Corollary~\ref{cor:split}(ii) unimodular-$A$ collapse on $P_2, P_4, P_6$ ($m \in \{2,3\}$).
+  \item \emph{Suite~2 ($40$ assertions):} Explicit $P M Q = R$ checks for $L(G[\overline{K}_m])$, $L(G[K_m])$, $Q(G[\overline{K}_m])$, $Q(G[K_m])$ ($m \in \{2,3,4\}$) and $L(G[S_m])$, $Q(G[S_m])$ ($m \in \{3,4\}$, with $|\det|=1$ checked on $n \le 4, m=3$), plus exact SNF checks for $A(G[\overline{K}_m])$, $A(G[K_m]) = A(G \boxtimes K_m)$, and $A(G[S_m])$ across eight base graphs ($K_1, P_4, C_5, K_4, S_4, \mathrm{Paw}, K_{2,3}, K_2 \sqcup K_3$).
+  \item \emph{Suite~3 ($24$ assertions):} Explicit $P M Q = R$ checks for $L(G \times K_m)$ and $Q(G \times K_m)$, exact SNF checks for $A(G \times K_m)$, primitive right-nullvector verification for $G \times K_2$, and exact factor-$2$ spanning-tree checks $2\tau(G \times K_2) = \tau(G)\det Q(G)$ on $C_5, K_4, \mathrm{Paw}$.
+  \item \emph{Suite~4 ($52$ assertions):} Exact shifted-adjacency strong-product multiplicativity across $16$ pairs $(G, H)$, plus closed-form Tur\'an SNF verification for $L(K_a[\overline{K}_m])$, $Q(K_a[\overline{K}_m])$, $A(K_a[\overline{K}_m])$, and $A(K_a[K_m])$ across $a \in \{2,3,4,5\}$, $m \in \{2,3,4\}$.
+  \item \emph{Suite~5 ($10$ assertions):} Complete exact SNFs for all ten showcase instances in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms verified in Suite~5 across Theorems~\ref{thm:kron1}--\ref{thm:turan} (exponents denote multiplicities; $\overline{K}_m$ written $E_m$).}
+\label{tab:showcase}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Matrix / Product Graph & Theorem & Order $N$ & Exact $\SNF(M)$ over $\mathbb{Z}$ \\
+\midrule
+$L(P_4[E_3])$ [unimodular $A$] & Thm.~\ref{thm:kron1} / Cor.~\ref{cor:split} & $12$ & $(1^4,\; 3^3,\; 6,\; 18^3,\; 0)$ \\
+$A(C_5[K_4]) = A(C_5 \boxtimes K_4)$ & Thm.~\ref{thm:lex} & $20$ & $(1^{18},\; 19,\; 209)$ \\
+$L(C_5[K_3]) = L(C_5 \boxtimes K_3)$ & Thm.~\ref{thm:lex} & $15$ & $(1^4,\; 3,\; 9^5,\; 27^3,\; 135,\; 0)$ \\
+$A(C_5[S_4])$ & Thm.~\ref{thm:lex} & $20$ & $(1^8,\; 5,\; 25,\; 0^{10})$ \\
+$L(C_5[S_4])$ & Thm.~\ref{thm:lex} & $20$ & $(1^9,\; 9^5,\; 27,\; 432^3,\; 2160,\; 0)$ \\
+$L(C_5 \times K_2)$ [double cover] & Thm.~\ref{thm:tensor} / Cor.~\ref{cor:double} & $10$ & $(1^8,\; 10,\; 0)$ \\
+$L(K_4 \times K_2)$ [double cover] & Thm.~\ref{thm:tensor} / Cor.~\ref{cor:double} & $8$ & $(1^4,\; 2,\; 8,\; 24,\; 0)$ \\
+$L(K_4 \times K_3)$ & Thm.~\ref{thm:tensor} & $12$ & $(1^5,\; 5^3,\; 10,\; 120,\; 360,\; 0)$ \\
+$L(K_4[E_3])$ [Tur\'an] & Thm.~\ref{thm:turan} & $12$ & $(1^3,\; 3,\; 9^4,\; 27,\; 108^2,\; 0)$ \\
+$Q(K_4[E_3])$ [Tur\'an] & Thm.~\ref{thm:turan} & $12$ & $(1^3,\; 3,\; 9^4,\; 27,\; 54^2,\; 108)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Open problems.}
+Resolving the exact critical-group extension class of $L(G \times K_2)$ in~\eqref{eq:double-cover} in terms of $K(G)$ and $\coker_{\mathbb{Z}}(Q(G))$ for arbitrary non-bipartite $G$, extending Theorem~\ref{thm:turan}(ii)--(iii) to irregular complete multipartite graphs $K_{m_1,\dots,m_a}$ (inhomogeneous blowups) and tensor products $K_a \times K_b$ (complement of rectangular Rook's graphs), and establishing block-unimodular collapses for strong path/cycle products $L(G \boxtimes P_m)$ and $L(G \boxtimes C_m)$ remain open directions.
+
+\paragraph{Reproducibility and AI Assistance Disclosure.}
+All scripts, Lean~4.36.0 source, verification JSON, and figure generators are bundled with this record under open licenses (CC-BY-4.0 / CC0-1.0 / MIT). Research workflow, symbolic prototyping, Python verification, Lean~4 formalization, and manuscript drafting were assisted by Google Antigravity; all proofs, theorems, and computational certificates were audited by the author.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

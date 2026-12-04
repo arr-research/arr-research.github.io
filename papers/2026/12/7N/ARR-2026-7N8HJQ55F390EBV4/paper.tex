@@ -1,0 +1,358 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\Tors}{Tors}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\nullity}{nullity}
+\DeclareMathOperator{\im}{im}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Graph Subdivision, Line-Graph, and $Q$-Graph Operators: Weighted Cycle-Space Gram Duality, Bipartite $Q$-Graph/Subdivision Equivalence, and Exact $k$-Subdivision Scaling}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish an exact integral Smith normal form (SNF) theory over $\mathbb{Z}$ for the combinatorial Laplacian, adjacency, and shifted-adjacency operators of graph subdivisions $S_{\mathbf{k}}(G)$, line graphs $\mathcal{L}(G)$, and Cvetkovi\'c's $Q$-graphs $Q_{\mathrm{op}}(G)$ acting on an arbitrary connected finite simple graph $G = (V, E)$ with $n \ge 2$ vertices, $m = |E|$ edges, and cyclomatic number $c = m - n + 1$. First, via a three-line explicit unimodular block-factorization proof of integral cut/flow duality $L(H) \oplus I_c \sim_{\mathbb{Z}} I_{N-1} \oplus (V_2(H)^T V_2(H)) \oplus 0_1$, we prove the Universal Inhomogeneous $k$-Subdivision Laplacian Collapse Theorem: for every integral cycle-space $\mathbb{Z}$-basis $V_2 \in \mathbb{Z}^{m \times c}$ of $\ker_{\mathbb{Z}}(\partial_1(G))$ and every edge-length vector $\mathbf{k} \in \mathbb{Z}_{\ge 1}^m$, $K(S_{\mathbf{k}}(G)) \cong \coker_{\mathbb{Z}}(V_2^T \diag(\mathbf{k}) V_2)$, and for all $\mathbf{k} \in \mathbb{Z}_{\ge 2}^m$, $L(S_{\mathbf{k}}(G)) \sim_{\mathbb{Z}} I_{\sum_j (k_j - 2) + 2(n-1)} \oplus (V_2^T \diag(\mathbf{k}) V_2) \oplus 0_1$; uniform $k$-subdivision scales every cycle-space invariant factor by $k$ and spanning trees by $\tau(S_k(G)) = k^c \tau(G)$ (Theorem~\ref{thm:subdiv}, Corollary~\ref{cor:uniform}). Second, we prove universal graph-independent integral rigidity for the subdivision adjacency $A(S(G))$ and shifted line-graph adjacency $A(\mathcal{L}(G)) + 2 I_m = B^T B$, governed by the root-lattice dichotomy $A_{n-1}$ (bipartite $G$) versus $D_n$ (non-bipartite $G$) (Theorem~\ref{thm:line}). Third, we prove an explicit unit lower-triangular reduction $P_Q A(Q_{\mathrm{op}}(G)) = \begin{psmallmatrix} \mathbf{0} & B \\ B^T & -2 I_m \end{psmallmatrix}$ ($|\det P_Q| = 1$), establishing the exact bipartite $Q$-graph/subdivision equivalence $A(Q_{\mathrm{op}}(G)) \sim_{\mathbb{Z}} L(S_2(G)) \sim_{\mathbb{Z}} I_{2(n-1)} \oplus 2(V_2^T V_2) \oplus 0_1$ for every connected bipartite $G$, while every connected non-bipartite $G$ yields a nonsingular $A(Q_{\mathrm{op}}(G))$ with $|\det A(Q_{\mathrm{op}}(G))| = 2^{m - n} \det Q(G)$ (Theorem~\ref{thm:qgraph}). Fourth, we obtain exact closed-form integral SNFs for all uniform $k$-subdivided cliques $S_k(K_n)$ ($n \ge 3$), complete bipartite graphs $S_k(K_{p,q})$ ($2 \le p \le q$), and bipartite $Q$-graphs $Q_{\mathrm{op}}(K_{p,q})$ (Theorem~\ref{thm:closed}). All four theorems are corroborated on $226$ exact zero-float, zero-division integer assertions in Python, accompanied by $16$ constructive scalar/combinatorial lemmas in standalone Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+Let $G = (V, E)$ be a connected finite simple graph on $n = |V| \ge 2$ vertices and $m = |E| \ge n - 1$ edges, with cyclomatic number (first Betti number) $c = m - n + 1 \ge 0$. Fixing an arbitrary orientation on each edge $e_j = \{u_j, v_j\} \in E$, let $\partial_1(G) \in \mathbb{Z}^{n \times m}$ be the oriented vertex-edge incidence matrix (column~$j$ equals $e_{u_j} - e_{v_j}$) and let $B(G) \in \{0, 1\}^{n \times m}$ be the unsigned incidence matrix (column~$j$ equals $e_{u_j} + e_{v_j}$). Then
+\[
+  L(G) = \partial_1(G) \partial_1(G)^T, \qquad
+  Q(G) = B(G) B(G)^T, \qquad
+  A(\mathcal{L}(G)) + 2 I_m = B(G)^T B(G)
+\]
+are the combinatorial Laplacian, signless Laplacian, and shifted line-graph adjacency matrix, respectively~\cite{CvetkovicDoobSachs1980,BrouwerHaemers2012}. Reversing edge orientations multiplies columns of $\partial_1(G)$ by $\pm 1$, leaving $L(G)$, the $\mathbb{Z}$-isomorphism class of $\ker_{\mathbb{Z}}(\partial_1(G))$, and all Smith normal forms over $\mathbb{Z}$ strictly invariant.
+
+For an integer matrix $M \in \mathbb{Z}^{N \times N}$, its unique \emph{Smith normal form} $\SNF(M) = \diag(s_1, \dots, s_r, 0, \dots, 0)$ ($s_i > 0$, $s_i \mid s_{i+1}$) classifies the unimodular equivalence class $M \sim_{\mathbb{Z}} N$ ($P M Q = N$, $P, Q \in \GL_N(\mathbb{Z})$)~\cite{Newman1972}. The \emph{critical group} (sandpile or Jacobian group) of $G$ is $K(G) \coloneqq \Tors(\coker_{\mathbb{Z}} L(G)) \cong \bigoplus_{i=1}^{n-1} \mathbb{Z}/s_i(L(G))\mathbb{Z}$, of order $\tau(G)$ equal to the number of spanning trees of $G$~\cite{Lorenzini2008}.
+
+Following Cvetkovi\'c, Doob, and Sachs~\cite{CvetkovicDoobSachs1980}, three classical derived graph operators act on $G$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \emph{Inhomogeneous subdivision $S_{\mathbf{k}}(G)$:} Given $\mathbf{k} = (k_1, \dots, k_m) \in \mathbb{Z}_{\ge 1}^m$, replace each edge $e_j$ by a path of length $k_j$ (inserting $k_j - 1$ internal degree-$2$ vertices); thus $S_{\mathbf{1}}(G) = G$, $S_{\mathbf{2}}(G) = S(G)$ is the standard subdivision graph, and $S_k(G) \coloneqq S_{(k, \dots, k)}(G)$ is the uniform $k$-subdivision.
+  \item \emph{Line graph $\mathcal{L}(G)$:} Vertex set $E(G)$ with $e \sim f$ iff $e, f$ share an endpoint in $G$, so $A(\mathcal{L}(G)) = B(G)^T B(G) - 2 I_m$.
+  \item \emph{$Q$-graph $Q_{\mathrm{op}}(G)$:} Obtained from $S(G)$ by adding edges between every pair of subdivision vertices whose parent edges share an endpoint in $G$ (equivalently, uniting $V(G)$ and $E(G)$ with incidence edges $B(G)$ and line-graph edges $A(\mathcal{L}(G))$), giving adjacency matrix
+  \begin{equation}\label{eq:qgraph-def}
+    A(Q_{\mathrm{op}}(G)) \;=\; \begin{pmatrix} \mathbf{0}_{n \times n} & B(G) \\ B(G)^T & B(G)^T B(G) - 2 I_m \end{pmatrix}.
+  \end{equation}
+  (We write $Q_{\mathrm{op}}(G)$ for Cvetkovi\'c's $Q$-graph to avoid notational collision with the signless Laplacian $Q(G)$.)
+\end{enumerate}
+
+\paragraph{Relation to prior work and main contributions.}
+Bacher, de la Harpe, and Nagnibeda~\cite{BacherDeLaHarpeNagnibeda1997} established the lattice-theoretic duality between the integral cut lattice and integral flow lattice of a finite graph, identifying both discriminant groups with the Jacobian $K(G)$. Berget, Manion, Maxwell, Potechin, and Reiner~\cite{BergetManionMaxwellPotechinReiner2012} investigated critical groups of line graphs via exact sequences and generator bounds, and Yan and Zhang~\cite{YanZhang2011} studied spanning-tree enumeration of symmetric and derived graphs. However, the \emph{matrix-level} unimodular reduction of inhomogeneous $k$-subdivision Laplacians directly to weighted cycle-space Gram matrices $V_2^T \diag(\mathbf{k}) V_2$, the universal bipartite/non-bipartite integral rigidity of $A(S(G))$ and $A(\mathcal{L}(G)) + 2 I_m$, and the exact integral equivalence between the $Q$-graph adjacency $A(Q_{\mathrm{op}}(G))$ and the subdivision Laplacian $L(S_2(G))$ for arbitrary bipartite graphs have not been unified in explicit operator form. We establish four exact theorems over $\mathbb{Z}$:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Theorem~\ref{thm:subdiv} \& Corollary~\ref{cor:uniform}:} Explicit unimodular cut/flow duality, exact inhomogeneous $k$-subdivision Laplacian collapse to $V_2^T \diag(\mathbf{k}) V_2$, and uniform $k$-subdivision scaling.
+  \item \textbf{Theorem~\ref{thm:line}:} Universal graph-independent SNFs of $A(S(G))$ and $A(\mathcal{L}(G)) + 2 I_m$ controlled solely by bipartiteness and vertex parity.
+  \item \textbf{Theorem~\ref{thm:qgraph}:} Explicit unit lower-triangular reduction of $A(Q_{\mathrm{op}}(G))$, exact bipartite equivalence $A(Q_{\mathrm{op}}(G)) \sim_{\mathbb{Z}} L(S_2(G))$, and exact non-bipartite determinant law $|\det A(Q_{\mathrm{op}}(G))| = 2^{m - n} \det Q(G)$.
+  \item \textbf{Theorem~\ref{thm:closed}:} Closed-form integral SNFs for $L(S_k(K_n))$, $L(S_k(K_{p,q}))$, and $A(Q_{\mathrm{op}}(K_{p,q}))$.
+\end{itemize}
+
+\paragraph{Honest Verification Scope.}
+We separate three verification layers: (1) all four main theorems are proved analytically over $\mathbb{Z}$ in Sections~\ref{sec:subdiv}--\ref{sec:closed}; (2) \texttt{src/python/verify\_f121\_subdivision\_cycle\_gram.py} executes $226/226$ exact arbitrary-precision integer assertions (AST self-audited with \texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across five suites, including explicit unimodular cut/flow elimination and Bareiss determinant checks $|\det| = 1$ in Suite~1 and explicit $P_Q A(Q_{\mathrm{op}}(G)) = R_Q$ with $|\det P_Q| = 1$ in Suite~3, saving full outputs to \texttt{data/f121\_exact\_verification.json}; (3) \texttt{src/lean/SubdivisionCycleGramSNFCore.lean} formalizes $16$ auxiliary scalar, dimension, multiplicity, and divisibility-chain lemmas in standalone Mathlib-free Lean~4.36.0 (\texttt{-DwarningAsError=true}, zero \texttt{Classical.choice}, zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}). The Lean~4 file does \emph{not} formalize matrix-level Smith normal forms or graph incidence constructions; those rest on our analytical proofs and exact Python verification.
+
+\section{Inhomogeneous $k$-Subdivision Collapse and Weighted Cycle-Space Gram Duality}\label{sec:subdiv}
+
+We begin with a self-contained three-line matrix proof of the integral cut/flow duality of~\cite{BacherDeLaHarpeNagnibeda1997}, sharpened to an explicit unimodular equivalence over $\mathbb{Z}$.
+
+\begin{lemma}[Explicit Unimodular Cut/Flow Duality]\label{lem:cutflow}
+Let $H$ be any connected finite simple graph on $N \ge 2$ vertices and $M \ge N - 1$ edges with cyclomatic number $c = M - N + 1$, oriented incidence matrix $\partial_1(H) \in \mathbb{Z}^{N \times M}$, and Smith factorization $U_H \partial_1(H) V_H = \begin{psmallmatrix} I_{N-1} & \mathbf{0} \\ \mathbf{0} & \mathbf{0} \end{psmallmatrix}$ ($U_H \in \GL_N(\mathbb{Z})$, $V_H = [V_1 \mid V_2] \in \GL_M(\mathbb{Z})$, so $V_2 \in \mathbb{Z}^{M \times c}$ is a $\mathbb{Z}$-basis of $\ker_{\mathbb{Z}}(\partial_1(H))$). Then
+\begin{equation}\label{eq:cutflow}
+  L(H) \oplus I_c \;\sim_{\mathbb{Z}}\; I_{N-1} \oplus \big(V_2^T V_2\big) \oplus 0_1.
+\end{equation}
+In particular, $K(H) = \Tors(\coker_{\mathbb{Z}} L(H)) \cong \coker_{\mathbb{Z}}(V_2^T V_2)$ and $\tau(H) = \det(V_2^T V_2)$ (with the empty $0 \times 0$ determinant equal to $1$ when $c = 0$).
+\end{lemma}
+
+\begin{proof}
+Set $W_H \coloneqq V_H^{-1} = \begin{psmallmatrix} W_1 \\ W_2 \end{psmallmatrix} \in \GL_M(\mathbb{Z})$ with $W_1 \in \mathbb{Z}^{(N-1) \times M}$ and $W_2 \in \mathbb{Z}^{c \times M}$. Since $W_H V_H = I_M$, we have $W_1 V_1 = I_{N-1}$, $W_1 V_2 = \mathbf{0}$, $W_2 V_1 = \mathbf{0}$, and $W_2 V_2 = I_c$. From $U_H \partial_1(H) = \begin{psmallmatrix} I_{N-1} & \mathbf{0} \\ \mathbf{0} & \mathbf{0} \end{psmallmatrix} W_H = \begin{psmallmatrix} W_1 \\ \mathbf{0} \end{psmallmatrix}$, we obtain the exact integral congruence
+\[
+  U_H L(H) U_H^T \;=\; (U_H \partial_1(H))(U_H \partial_1(H))^T \;=\; (W_1 W_1^T) \oplus 0_1.
+\]
+Now define the $M \times M$ integer matrix $X \coloneqq \begin{psmallmatrix} W_1 \\ V_2^T \end{psmallmatrix}$. Multiplying $X^T$ on the left by $W_H \in \GL_M(\mathbb{Z})$ and $X$ on the right by $V_H \in \GL_M(\mathbb{Z})$ gives
+\[
+  W_H X^T \;=\; \begin{pmatrix} W_1 \\ W_2 \end{pmatrix} \begin{pmatrix} W_1^T & V_2 \end{pmatrix}
+  \;=\; \begin{pmatrix} W_1 W_1^T & \mathbf{0} \\ W_2 W_1^T & I_c \end{pmatrix},
+  \qquad
+  X V_H \;=\; \begin{pmatrix} W_1 \\ V_2^T \end{pmatrix} \begin{pmatrix} V_1 & V_2 \end{pmatrix}
+  \;=\; \begin{pmatrix} I_{N-1} & \mathbf{0} \\ V_2^T V_1 & V_2^T V_2 \end{pmatrix}.
+\]
+Right-multiplying $W_H X^T$ by the unit lower-triangular matrix $\begin{psmallmatrix} I_{N-1} & \mathbf{0} \\ -W_2 W_1^T & I_c \end{psmallmatrix} \in \GL_M(\mathbb{Z})$ yields $(W_1 W_1^T) \oplus I_c$, whereas left-multiplying $X V_H$ by $\begin{psmallmatrix} I_{N-1} & \mathbf{0} \\ -V_2^T V_1 & I_c \end{psmallmatrix} \in \GL_M(\mathbb{Z})$ yields $I_{N-1} \oplus (V_2^T V_2)$. Since $X \sim_{\mathbb{Z}} X^T$ over $\mathbb{Z}$~\cite{Newman1972}, we conclude $(W_1 W_1^T) \oplus I_c \sim_{\mathbb{Z}} I_{N-1} \oplus (V_2^T V_2)$. Taking direct sum with $0_1$ and applying $U_H L(H) U_H^T = (W_1 W_1^T) \oplus 0_1$ yields~\eqref{eq:cutflow}.
+\end{proof}
+
+\begin{theorem}[Universal Inhomogeneous $k$-Subdivision Laplacian Collapse]\label{thm:subdiv}
+Let $G = (V, E)$ be a connected finite simple graph on $n \ge 2$ vertices and $m = |E|$ edges ($c = m - n + 1$), and let $V_2 \in \mathbb{Z}^{m \times c}$ be any integral $\mathbb{Z}$-basis of $\ker_{\mathbb{Z}}(\partial_1(G))$. For any edge-length vector $\mathbf{k} = (k_1, \dots, k_m) \in \mathbb{Z}_{\ge 1}^m$, let $K = \diag(k_1, \dots, k_m)$ and $S_{\mathbf{k}}(G)$ be the $\mathbf{k}$-subdivision of $G$ (having $N = n + \sum_{j=1}^m (k_j - 1)$ vertices and $M = \sum_{j=1}^m k_j$ edges). Then:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item For all $\mathbf{k} \in \mathbb{Z}_{\ge 1}^m$,
+  \begin{equation}\label{eq:subdiv-general}
+    L\big(S_{\mathbf{k}}(G)\big) \oplus I_c \;\sim_{\mathbb{Z}}\; I_{N-1} \oplus \big(V_2^T K V_2\big) \oplus 0_1,
+    \qquad
+    K\big(S_{\mathbf{k}}(G)\big) \;\cong\; \coker_{\mathbb{Z}}\big(V_2^T K V_2\big),
+  \end{equation}
+  and $\tau(S_{\mathbf{k}}(G)) = \det(V_2^T K V_2)$.
+  \item Whenever $\sum_{j=1}^m k_j \ge 2m - n + 1$ (in particular, for every $\mathbf{k} \in \mathbb{Z}_{\ge 2}^m$), $I_c$ cancels unconditionally from~\eqref{eq:subdiv-general}, yielding the exact matrix-level unimodular equivalence
+  \begin{equation}\label{eq:subdiv-ge2}
+    L\big(S_{\mathbf{k}}(G)\big) \;\sim_{\mathbb{Z}}\; I_{\sum_{j=1}^m (k_j - 2) + 2(n-1)} \;\oplus\; \big(V_2^T K V_2\big) \;\oplus\; 0_1.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Orient each subdivided path of length $k_j$ replacing $e_j = (u_j, v_j)$ consistently from $u_j$ to $v_j$ into consecutive directed sub-edges $e_{j,1}, \dots, e_{j,k_j}$. Every internal subdivision vertex $w$ has in-degree~$1$ and out-degree~$1$, so a flow $f \in \mathbb{Z}^M$ satisfies $\partial_1(S_{\mathbf{k}}(G)) f = \mathbf{0}$ at every internal vertex if and only if $f(e_{j,1}) = f(e_{j,2}) = \cdots = f(e_{j,k_j}) \eqqcolon \bar{f}_j$ for each $j \in \{1, \dots, m\}$. At the original vertices $V(G)$, the divergence of $f$ then coincides identically with $\partial_1(G) \bar{f}$. Consequently, the linear replication map $\iota_{\mathbf{k}} : \mathbb{Z}^m \to \mathbb{Z}^M$ repeating coordinate~$j$ exactly $k_j$ times restricts to a $\mathbb{Z}$-module isomorphism $\ker_{\mathbb{Z}}(\partial_1(G)) \xrightarrow{\sim} \ker_{\mathbb{Z}}(\partial_1(S_{\mathbf{k}}(G)))$. Hence $\widetilde{V}_2 \coloneqq \iota_{\mathbf{k}}(V_2) \in \mathbb{Z}^{M \times c}$ is an integral $\mathbb{Z}$-basis of $\ker_{\mathbb{Z}}(\partial_1(S_{\mathbf{k}}(G)))$ (which also preserves $c = M - N + 1 = m - n + 1$). Because each row~$j$ of $V_2$ appears $k_j$ times in $\widetilde{V}_2$, its Gram matrix is
+\[
+  \widetilde{V}_2^T \widetilde{V}_2 \;=\; \sum_{j=1}^m k_j (V_2)_{j,\bullet}^T (V_2)_{j,\bullet} \;=\; V_2^T K V_2.
+\]
+Applying Lemma~\ref{lem:cutflow} to $H = S_{\mathbf{k}}(G)$ directly establishes~\eqref{eq:subdiv-general}.
+
+(ii) Since $N - 1 - c = (n - 1 + \sum_{j=1}^m (k_j - 1)) - (m - n + 1) = \sum_{j=1}^m k_j - 2m + 2(n - 1) = \sum_{j=1}^m (k_j - 2) + 2(n - 1)$, the hypothesis $\sum_{j=1}^m k_j \ge 2m - n + 1$ guarantees $N - 1 \ge c$ (and for $\mathbf{k} \in \mathbb{Z}_{\ge 2}^m$ we have $N - 1 - c \ge 2(n - 1) \ge 2$). By uniqueness of Smith normal form over $\mathbb{Z}$~\cite{Newman1972}, deleting $c$ leading unit invariant factors~$1$ from both sides of~\eqref{eq:subdiv-general} yields~\eqref{eq:subdiv-ge2}.
+\end{proof}
+
+\begin{corollary}[Uniform $k$-Subdivision Scaling Law]\label{cor:uniform}
+Let $G$ be a connected finite simple graph on $n \ge 2$ vertices and $m$ edges ($c = m - n + 1$) with cycle-space Gram matrix $G_{\mathrm{cyc}}(G) \coloneqq V_2^T V_2$ having invariant factors $(g_1, \dots, g_c)$ (where $g_1 \mid \cdots \mid g_c$). Then for every integer $k \ge 1$:
+\begin{equation}\label{eq:unif-scaling}
+  K\big(S_k(G)\big) \;\cong\; \bigoplus_{i=1}^c \mathbb{Z}/(k g_i)\mathbb{Z}, \qquad
+  \tau\big(S_k(G)\big) \;=\; k^c \, \tau(G),
+\end{equation}
+and for every $k \ge 2$, $\SNF(L(S_k(G))) = (1^{m(k-2) + 2(n-1)},\; k g_1, \dots, k g_c,\; 0)$.
+\end{corollary}
+
+\begin{proof}
+Set $K = k I_m$ in Theorem~\ref{thm:subdiv}: then $V_2^T (k I_m) V_2 = k G_{\mathrm{cyc}}(G)$, whose invariant factors are $(k g_1, \dots, k g_c)$ and whose determinant is $k^c \det G_{\mathrm{cyc}}(G) = k^c \tau(G)$.
+\end{proof}
+
+\begin{remark}
+Whereas uniform $k$-subdivision scales all $c$ invariant factors rigidly by $k$ (preserving the number of non-trivial cyclic summands whenever $k \ge 2$), inhomogeneous weights $\mathbf{k}$ can collapse non-cyclic critical groups into cyclic ones; for example, $K(K_4) \cong (\mathbb{Z}/4\mathbb{Z})^2$ collapses under $\mathbf{k} = (2, 3, 2, 4, 2, 3)$ to $K(S_{\mathbf{k}}(K_4)) \cong \mathbb{Z}/286\mathbb{Z}$ (Figure~\ref{fig:fig1}).
+\end{remark}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_subdivision_scaling_and_inhom.pdf}
+  \caption{(a) Exact uniform $k$-subdivision spanning-tree law $\tau(S_k(G)) = k^c \tau(G)$ across five graphs (Corollary~\ref{cor:uniform}). (b) Comparison of uniform vs.\ inhomogeneous subdivision on $K_4$ ($c = 3$), showing cyclic collapse $K(S_{(2,3,2,4,2,3)}(K_4)) \cong \mathbb{Z}/286\mathbb{Z}$ (Theorem~\ref{thm:subdiv}).}
+  \label{fig:fig1}
+\end{figure}
+
+\section{Universal Integral Rigidity of $A(S(G))$ and $A(\mathcal{L}(G)) + 2 I_m$}\label{sec:line}
+
+We next determine the exact integral SNFs of the subdivision adjacency $A(S(G))$ and the shifted line-graph adjacency $A(\mathcal{L}(G)) + 2 I_m = B(G)^T B(G)$, proving that both depend \emph{solely} on $n$, $m$, and bipartiteness (plus vertex parity when non-bipartite).
+
+\begin{theorem}[Universal Subdivision Adjacency and Shifted Line-Graph Rigidity]\label{thm:line}
+Let $G = (V, E)$ be a connected finite simple graph on $n \ge 2$ vertices and $m = |E|$ edges, with unsigned incidence matrix $B = B(G) \in \{0, 1\}^{n \times m}$, subdivision adjacency $A(S(G)) = \begin{psmallmatrix} \mathbf{0} & B \\ B^T & \mathbf{0} \end{psmallmatrix}$, and shifted line-graph adjacency $A(\mathcal{L}(G)) + 2 I_m = B^T B$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Bipartite graphs:} If $G$ is bipartite ($n \ge 2$, $m \ge n - 1$), then $\SNF(B) = (1^{n-1}, 0)$ and
+  \begin{align}
+    \SNF\big(A(S(G))\big) &\;=\; \big(1^{2(n-1)},\; 0^{m - n + 2}\big), \label{eq:AS-bip} \\
+    \SNF\big(A(\mathcal{L}(G)) + 2 I_m\big) &\;=\; \big(1^{n-2},\; n,\; 0^{m - n + 1}\big). \label{eq:AL-bip}
+  \end{align}
+  \item \emph{Non-bipartite graphs:} If $G$ is non-bipartite (necessarily $n \ge 3$ and $m \ge n$), then $\SNF(B) = (1^{n-1}, 2)$ and
+  \begin{align}
+    \SNF\big(A(S(G))\big) &\;=\; \big(1^{2(n-1)},\; 2^2,\; 0^{m - n}\big), \label{eq:AS-nonbip} \\
+    \SNF\big(A(\mathcal{L}(G)) + 2 I_m\big) &\;=\;
+    \begin{cases}
+      \big(1^{n-1},\; 4,\; 0^{m - n}\big), & n \text{ odd}, \\[2pt]
+      \big(1^{n-2},\; 2^2,\; 0^{m - n}\big), & n \text{ even}.
+    \end{cases} \label{eq:AL-nonbip}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+First, for any integer matrix $B \in \mathbb{Z}^{n \times m}$ with Smith factorization $U B V = D_B$ ($U \in \GL_n(\mathbb{Z})$, $V \in \GL_m(\mathbb{Z})$), conjugating $A(S(G)) = \begin{psmallmatrix} \mathbf{0} & B \\ B^T & \mathbf{0} \end{psmallmatrix}$ by $\diag(U, V^T)$ and swapping the two diagonal blocks shows $A(S(G)) \sim_{\mathbb{Z}} D_B \oplus D_B^T$, so every positive invariant factor of $B$ appears with doubled multiplicity in $\SNF(A(S(G)))$ and $\nullity(A(S(G))) = (n + m) - 2\rank(B)$.
+
+(i) Suppose $G$ is bipartite with bipartition $V = V_+ \sqcup V_-$. Define the diagonal sign matrix $D_{\pm} \in \GL_n(\mathbb{Z})$ by $(D_{\pm})_{vv} = +1$ for $v \in V_+$ and $-1$ for $v \in V_-$. Orienting every edge from $V_+$ to $V_-$, we have $D_{\pm} B = \partial_1(G)$, so $B^T B = \partial_1(G)^T \partial_1(G)$. Because $G$ is connected, $\im_{\mathbb{Z}}(\partial_1(G))$ equals the zero-sum root lattice $A_{n-1} = \{x \in \mathbb{Z}^n : \sum_i x_i = 0\}$, which is a direct summand of $\mathbb{Z}^n$ of rank $n - 1$; hence $\SNF(B) = \SNF(\partial_1(G)) = (1^{n-1}, 0)$, immediately proving~\eqref{eq:AS-bip}. Moreover, writing $\partial_1(G) = U_1 V_1$ where $U_1 \in \mathbb{Z}^{n \times (n-1)}$ has columns forming a $\mathbb{Z}$-basis of $A_{n-1}$ (namely $e_i - e_n$ for $1 \le i \le n - 1$) and $V_1 \in \mathbb{Z}^{(n-1) \times m}$ has $\SNF(V_1) = (1^{n-1})$ (completable to $V \in \GL_m(\mathbb{Z})$), we obtain $V^T (B^T B) V = (U_1^T U_1) \oplus \mathbf{0}_{m-n+1}$. The Gram matrix $U_1^T U_1 = I_{n-1} + J_{n-1}$ has $\SNF(I_{n-1} + J_{n-1}) = (1^{n-2}, n)$ (for $n = 2$, $I_1 + J_1 = (2)$ matches $(1^0, 2)$), proving~\eqref{eq:AL-bip}.
+
+(ii) Suppose $G$ is connected and non-bipartite ($n \ge 3$, $m \ge n$). Every column of $B$ has even coordinate sum ($1 + 1 = 2$), so $\im_{\mathbb{Z}}(B) \subseteq D_n \coloneqq \{x \in \mathbb{Z}^n : \sum_{i=1}^n x_i \equiv 0 \pmod{2}\}$. Conversely, pick a spanning tree $T$ of $G$ and an odd cycle $C$ of length $2\ell + 1$ with vertices $v_0, v_1, \dots, v_{2\ell}$: taking the alternating sum $\sum_{t=0}^{2\ell} (-1)^t (e_{v_t} + e_{v_{t+1}}) = 2 e_{v_0}$ shows $2 e_{v_0} \in \im_{\mathbb{Z}}(B)$. Propagating along paths in $T$ via $e_u + e_v \in \im_{\mathbb{Z}}(B)$ gives $2 e_w \in \im_{\mathbb{Z}}(B)$ for all $w \in V$, and hence $e_u - e_v = (e_u + e_v) - 2 e_v \in \im_{\mathbb{Z}}(B)$ for every edge $uv \in E(T)$. Since $\{e_i - e_n : 1 \le i \le n - 1\} \cup \{2 e_n\}$ is a $\mathbb{Z}$-basis of $D_n$, we conclude $\im_{\mathbb{Z}}(B) = D_n$ identically! Because $[\mathbb{Z}^n : D_n] = 2$, $\SNF(B) = (1^{n-1}, 2)$, proving~\eqref{eq:AS-nonbip}. Finally, factor $B = W_D V_1$ where $W_D \in \mathbb{Z}^{n \times n}$ has columns forming a $\mathbb{Z}$-basis of $D_n$ and $V_1 \in \mathbb{Z}^{n \times m}$ has $\SNF(V_1) = (1^n)$ (completable to $V \in \GL_m(\mathbb{Z})$). Then $V^T (B^T B) V = (W_D^T W_D) \oplus \mathbf{0}_{m-n}$, where $G(D_n) = W_D^T W_D$ is the Gram matrix of the $D_n$ lattice. Its cokernel is the discriminant group $D_n^* / D_n$, where $D_n^* = \mathbb{Z}^n \cup (\mathbb{Z}^n + \frac{1}{2}\mathbf{1}_n)$ has order $|D_n^* / D_n| = 4$: when $n$ is odd, $\frac{1}{2}\mathbf{1}_n$ has order~$4$ in $D_n^* / D_n$ (since $2 \cdot \frac{1}{2}\mathbf{1}_n = \mathbf{1}_n \notin D_n$), giving $D_n^* / D_n \cong \mathbb{Z}/4\mathbb{Z}$ and $\SNF(G(D_n)) = (1^{n-1}, 4)$; when $n$ is even, $\mathbf{1}_n \in D_n$ so every element of $D_n^* / D_n$ has order dividing~$2$, giving $D_n^* / D_n \cong \mathbb{Z}/2\mathbb{Z} \oplus \mathbb{Z}/2\mathbb{Z}$ and $\SNF(G(D_n)) = (1^{n-2}, 2, 2)$. This proves~\eqref{eq:AL-nonbip} (Figure~\ref{fig:fig2}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_bip_nonbip_subdiv_line_rigidity.pdf}
+  \caption{Universal integral rigidity across eleven test graphs in Suite~2 (Theorem~\ref{thm:line}): (a) largest invariant factor of $A(\mathcal{L}(G)) + 2 I_m = B^T B$ ($n$ for bipartite $A_{n-1}$, $4$ for odd non-bipartite $D_n$, $2,2$ for even non-bipartite $D_n$); (b) $2$-torsion multiplicity versus nullity of $A(S(G))$.}
+  \label{fig:fig2}
+\end{figure}
+
+\section{Universal $Q$-Graph Reduction and Bipartite $Q$-Graph/Subdivision Duality}\label{sec:qgraph}
+
+We now analyze Cvetkovi\'c's $Q$-graph adjacency matrix $A(Q_{\mathrm{op}}(G))$ defined in~\eqref{eq:qgraph-def}, uncovering a sharp integral dichotomy between bipartite and non-bipartite base graphs.
+
+\begin{theorem}[Universal $Q$-Graph Reduction and Bipartite Subdivision Equivalence]\label{thm:qgraph}
+Let $G = (V, E)$ be a connected finite simple graph on $n \ge 2$ vertices and $m = |E|$ edges ($c = m - n + 1$), with unsigned incidence matrix $B = B(G)$ and cycle-space Gram matrix $G_{\mathrm{cyc}}(G) = V_2^T V_2$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Universal unit lower-triangular reduction:} With $P_Q \coloneqq \begin{psmallmatrix} I_n & \mathbf{0} \\ -B^T & I_m \end{psmallmatrix} \in \GL_{n+m}(\mathbb{Z})$ ($\det P_Q = 1$),
+  \begin{equation}\label{eq:qgraph-red}
+    P_Q \, A(Q_{\mathrm{op}}(G)) \;=\; \begin{pmatrix} \mathbf{0}_{n \times n} & B \\ B^T & -2 I_m \end{pmatrix}.
+  \end{equation}
+  \item \emph{Exact bipartite $Q$-graph/subdivision duality:} If $G$ is bipartite, then $A(Q_{\mathrm{op}}(G))$ is unimodularly equivalent over $\mathbb{Z}$ to the subdivision Laplacian $L(S_2(G))$:
+  \begin{equation}\label{eq:qgraph-bip}
+    A(Q_{\mathrm{op}}(G)) \;\sim_{\mathbb{Z}}\; L(S_2(G)) \;\sim_{\mathbb{Z}}\; I_{2(n-1)} \;\oplus\; \big(2\, G_{\mathrm{cyc}}(G)\big) \;\oplus\; 0_1.
+  \end{equation}
+  \item \emph{Non-bipartite nonsingularity and determinant law:} If $G$ is non-bipartite ($n \ge 3$, $m \ge n$), then $A(Q_{\mathrm{op}}(G))$ is nonsingular over $\mathbb{Q}$ with exact determinant magnitude
+  \begin{equation}\label{eq:qgraph-nonbip}
+    \big|\det A(Q_{\mathrm{op}}(G))\big| \;=\; 2^{m - n} \det Q(G) \;>\; 0.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Direct block multiplication of $P_Q = \begin{psmallmatrix} I_n & \mathbf{0} \\ -B^T & I_m \end{psmallmatrix}$ with~\eqref{eq:qgraph-def} gives
+\[
+  \begin{pmatrix} I_n & \mathbf{0} \\ -B^T & I_m \end{pmatrix}
+  \begin{pmatrix} \mathbf{0} & B \\ B^T & B^T B - 2 I_m \end{pmatrix}
+  \;=\; \begin{pmatrix} \mathbf{0} & B \\ B^T & -B^T B + B^T B - 2 I_m \end{pmatrix}
+  \;=\; \begin{pmatrix} \mathbf{0} & B \\ B^T & -2 I_m \end{pmatrix},
+\]
+and $\det P_Q = \det I_n \cdot \det I_m = 1$, proving~\eqref{eq:qgraph-red}.
+
+(ii) Assume $G$ is bipartite with bipartition sign matrix $D_{\pm} \in \GL_n(\mathbb{Z})$ satisfying $D_{\pm} B = \partial_1(G)$ (as in Theorem~\ref{thm:line}(i)). Conjugating the right-hand side of~\eqref{eq:qgraph-red} by $\diag(D_{\pm}, I_m) \in \GL_{n+m}(\mathbb{Z})$ transforms it into $R_{\partial} \coloneqq \begin{psmallmatrix} \mathbf{0} & \partial_1(G) \\ \partial_1(G)^T & -2 I_m \end{psmallmatrix}$. Let $U \partial_1(G) V = \begin{psmallmatrix} I_{n-1} & \mathbf{0} \\ \mathbf{0} & \mathbf{0} \end{psmallmatrix}$ be the Smith factorization of $\partial_1(G)$ with $U \in \GL_n(\mathbb{Z})$ and $V = [V_1 \mid V_2] \in \GL_m(\mathbb{Z})$ ($V_2 \in \mathbb{Z}^{m \times c}$ a $\mathbb{Z}$-basis of $\ker_{\mathbb{Z}}(\partial_1(G))$). Conjugating $R_{\partial}$ by $\diag(U, V^T) \in \GL_{n+m}(\mathbb{Z})$ produces the $4 \times 4$ block matrix
+\[
+  \begin{pmatrix} U & \mathbf{0} \\ \mathbf{0} & V^T \end{pmatrix}
+  \begin{pmatrix} \mathbf{0} & \partial_1(G) \\ \partial_1(G)^T & -2 I_m \end{pmatrix}
+  \begin{pmatrix} U^T & \mathbf{0} \\ \mathbf{0} & V \end{pmatrix}
+  \;=\;
+  \begin{pmatrix}
+    \mathbf{0}_{n-1} & \mathbf{0} & I_{n-1} & \mathbf{0} \\
+    \mathbf{0} & 0_1 & \mathbf{0} & \mathbf{0} \\
+    I_{n-1} & \mathbf{0} & -2 V_1^T V_1 & -2 V_1^T V_2 \\
+    \mathbf{0} & \mathbf{0} & -2 V_2^T V_1 & -2 V_2^T V_2
+  \end{pmatrix}.
+\]
+Using block-row~$1$ ($[\mathbf{0}, \mathbf{0}, I_{n-1}, \mathbf{0}]$) to clear $-2 V_1^T V_1$ and $-2 V_2^T V_1$ in block-column~$3$, and using block-column~$1$ ($[\mathbf{0}, \mathbf{0}, I_{n-1}, \mathbf{0}]^T$) to clear $-2 V_1^T V_2$ in block-row~$3$, we decouple both $I_{n-1}$ pivots and obtain
+\[
+  A(Q_{\mathrm{op}}(G)) \;\sim_{\mathbb{Z}}\; I_{2(n-1)} \;\oplus\; (-2 V_2^T V_2) \;\oplus\; 0_1 \;\sim_{\mathbb{Z}}\; I_{2(n-1)} \;\oplus\; \big(2\, G_{\mathrm{cyc}}(G)\big) \;\oplus\; 0_1.
+\]
+Comparing with Corollary~\ref{cor:uniform} at $k = 2$ gives $L(S_2(G)) \sim_{\mathbb{Z}} I_{2(n-1)} \oplus (2 G_{\mathrm{cyc}}(G)) \oplus 0_1$, completing the proof of~\eqref{eq:qgraph-bip}.
+
+(iii) Since $\det P_Q = 1$ and $-2 I_m$ is invertible over $\mathbb{Q}$, the block Schur-complement determinant formula applied to~\eqref{eq:qgraph-red} gives
+\[
+  \det A(Q_{\mathrm{op}}(G))
+  \;=\; \det(-2 I_m) \cdot \det\!\big(\mathbf{0} - B (-2 I_m)^{-1} B^T\big)
+  \;=\; (-2)^m \det\!\big(\tfrac{1}{2} B B^T\big)
+  \;=\; (-1)^m 2^{m - n} \det Q(G).
+\]
+For any connected non-bipartite graph $G$, $\rank(B) = n$ by Theorem~\ref{thm:line}(ii), so $Q(G) = B B^T$ is positive definite ($\det Q(G) > 0$), establishing~\eqref{eq:qgraph-nonbip} (Figure~\ref{fig:fig3}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_qgraph_duality_and_closed_forms.pdf}
+  \caption{(a) Exact non-bipartite $Q$-graph determinant law $|\det A(Q_{\mathrm{op}}(G))| = 2^{m-n}\det Q(G)$ decomposed into $\log_{10} \det Q(G)$ and $(m - n)\log_{10} 2$ (Theorem~\ref{thm:qgraph}(iii)). (b) Exact bipartite $Q$-graph/subdivision duality $A(Q_{\mathrm{op}}(K_{p,q})) \sim_{\mathbb{Z}} L(S_2(K_{p,q}))$ (Theorem~\ref{thm:closed}(ii)).}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Closed-Form Integral SNFs for Subdivided Cliques and Complete Bipartite Graphs}\label{sec:closed}
+
+Combining Corollary~\ref{cor:uniform} and Theorem~\ref{thm:qgraph}(ii) with the exact critical groups of $K_n$ and $K_{p,q}$~\cite{Lorenzini2008} yields completely closed-form integral SNFs without any matrix reduction or $\gcd$ search.
+
+\begin{theorem}[Closed-Form SNFs of $S_k(K_n)$, $S_k(K_{p,q})$, and $Q_{\mathrm{op}}(K_{p,q})$]\label{thm:closed}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{$k$-subdivided complete graphs ($n \ge 3$, $m = \binom{n}{2}$, $c = \binom{n-1}{2}$):} For every integer $k \ge 1$,
+  \begin{equation}\label{eq:Sk-Kn-K}
+    K\big(S_k(K_n)\big) \;\cong\; (\mathbb{Z}/k\mathbb{Z})^{\binom{n-2}{2}} \;\oplus\; (\mathbb{Z}/(kn)\mathbb{Z})^{n-2},
+  \end{equation}
+  and for every $k \ge 2$,
+  \begin{equation}\label{eq:Sk-Kn-SNF}
+    \SNF\big(L(S_k(K_n))\big) \;=\; \Big(1^{m(k-2) + 2(n-1)},\; k^{\binom{n-2}{2}},\; (kn)^{n-2},\; 0\Big).
+  \end{equation}
+  \item \emph{$k$-subdivided complete bipartite graphs and bipartite $Q$-graphs ($2 \le p \le q$, $m = pq$, $c = (p-1)(q-1)$):} Let $g \coloneqq \gcd(p, q)$ and $\ell \coloneqq \operatorname{lcm}(p, q) = pq/g$, so $g \mid p \mid \ell \mid pq$. Then for every $k \ge 1$,
+  \begin{equation}\label{eq:Sk-Kpq-K}
+    K\big(S_k(K_{p,q})\big) \;\cong\; (\mathbb{Z}/k\mathbb{Z})^{(p-2)(q-2)} \;\oplus\; (\mathbb{Z}/(kg)\mathbb{Z})^{p-2} \;\oplus\; (\mathbb{Z}/(kp)\mathbb{Z})^{q-p} \;\oplus\; (\mathbb{Z}/(k\ell)\mathbb{Z})^{p-2} \;\oplus\; \mathbb{Z}/(kpq)\mathbb{Z},
+  \end{equation}
+  for every $k \ge 2$,
+  \begin{equation}\label{eq:Sk-Kpq-SNF}
+    \SNF\big(L(S_k(K_{p,q}))\big) \;=\; \Big(1^{pq(k-2) + 2(p+q-1)},\; k^{(p-2)(q-2)},\; (kg)^{p-2},\; (kp)^{q-p},\; (k\ell)^{p-2},\; kpq,\; 0\Big),
+  \end{equation}
+  and the $Q$-graph adjacency $A(Q_{\mathrm{op}}(K_{p,q}))$ has the exact $k = 2$ specialization of~\eqref{eq:Sk-Kpq-SNF}:
+  \begin{equation}\label{eq:Q-Kpq-SNF}
+    \SNF\big(A(Q_{\mathrm{op}}(K_{p,q}))\big) \;=\; \Big(1^{2(p+q-1)},\; 2^{(p-2)(q-2)},\; (2g)^{p-2},\; (2p)^{q-p},\; (2\ell)^{p-2},\; 2pq,\; 0\Big).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) For $K_n$ ($n \ge 3$), $\SNF(L(K_n)) = (1, n^{n-2}, 0)$~\cite{Lorenzini2008}, so $K(K_n) \cong (\mathbb{Z}/n\mathbb{Z})^{n-2}$. By Lemma~\ref{lem:cutflow}, the $c \times c$ cycle-space Gram matrix $G_{\mathrm{cyc}}(K_n)$ has $c = \binom{n-1}{2}$ positive invariant factors whose non-unit part is $(n^{n-2})$. Since $c - (n - 2) = \binom{n-1}{2} - (n - 2) = \binom{n-2}{2} \ge 0$ for all $n \ge 3$, we have $\SNF(G_{\mathrm{cyc}}(K_n)) = (1^{\binom{n-2}{2}}, n^{n-2})$. Applying Corollary~\ref{cor:uniform} yields~\eqref{eq:Sk-Kn-K} and~\eqref{eq:Sk-Kn-SNF}.
+
+(ii) For $K_{p,q}$ ($2 \le p \le q$), write $L(K_{p,q}) = \begin{psmallmatrix} q I_p & -J_{p \times q} \\ -J_{q \times p} & p I_q \end{psmallmatrix}$ with rows/columns indexed $1, \dots, p$ and $p+1, \dots, p+q$, and apply the following exact unimodular reduction over $\mathbb{Z}$ (recovering Lorenzini's critical group~\cite{Lorenzini2008} directly):
+\begin{enumerate}[leftmargin=2.0em,itemsep=1pt]
+  \item Subtract row~$1$ from rows~$2, \dots, p$ and subtract row~$p+1$ from rows~$p+2, \dots, p+q$.
+  \item Add columns~$2, \dots, p$ to column~$1$ and add columns~$p+2, \dots, p+q$ to column~$p+1$. Then row~$1$ equals $(q, 0, \dots, 0;\; -q, -1, \dots, -1)$, row~$p+1$ equals $(-p, -1, \dots, -1;\; p, 0, \dots, 0)$, each row $i \in \{2, \dots, p\}$ equals $q e_i^T$, and each row $p + j$ ($j \in \{2, \dots, q\}$) equals $p e_{p+j}^T$.
+  \item Add $p$ times row~$1$ to row~$p+q$ (clearing $(p+q, p+q) = p$) and add $q$ times row~$p+1$ to row~$p$ (clearing $(p, p) = q$). Since rows~$1$ and $p+1$ are now the unique rows with nonzero entries in columns~$p+q$ and $p$, respectively, the unit pivots $(1, p+q) = -1$ and $(p+1, p) = -1$ clear all remaining entries of rows~$1$ and $p+1$ by column operations and decouple $I_2$.
+  \item Add rows~$2, \dots, p-1$ (each $q e_i^T$) to row~$p$ and rows~$p+2, \dots, p+q-1$ (each $p e_{p+j}^T$) to row~$p+q$. This decouples $q I_{p-2}$ (rows~$2 \dots p-1$) and $p I_{q-2}$ (rows~$p+2 \dots p+q-1$), leaving on rows $\{p, p+q\}$ and columns $\{1, p+1\}$ the exact $2 \times 2$ block $\begin{psmallmatrix} -pq & pq \\ pq & -pq \end{psmallmatrix} \sim_{\mathbb{Z}} \diag(pq, 0)$.
+\end{enumerate}
+Hence $L(K_{p,q}) \sim_{\mathbb{Z}} I_2 \oplus q I_{p-2} \oplus p I_{q-2} \oplus (pq) \oplus 0_1$. Pairing each of the $p - 2$ copies of $q$ with one of the $q - 2$ copies of $p$ via $\diag(p, q) \sim_{\mathbb{Z}} \diag(g, \ell)$ (with $g = \gcd(p, q)$ and $\ell = \operatorname{lcm}(p, q) = pq/g$) produces the invariant-factor chain $1 \mid g \mid p \mid \ell \mid pq$:
+\[
+  \SNF\big(L(K_{p,q})\big) \;=\; \big(1^2,\; g^{p-2},\; p^{q-p},\; \ell^{p-2},\; pq,\; 0\big).
+\]
+By Lemma~\ref{lem:cutflow}, the $c \times c$ cycle-space Gram matrix $G_{\mathrm{cyc}}(K_{p,q})$ ($c = (p-1)(q-1)$) shares the exact non-unit invariant factors $(g^{p-2}, p^{q-p}, \ell^{p-2}, pq)$ (accounting for $p + q - 3$ entries), leaving $c - (p + q - 3) = (p - 2)(q - 2) \ge 0$ leading units~$1$:
+\[
+  \SNF\big(G_{\mathrm{cyc}}(K_{p,q})\big) \;=\; \big(1^{(p-2)(q-2)},\; g^{p-2},\; p^{q-p},\; \ell^{p-2},\; pq\big).
+\]
+Applying Corollary~\ref{cor:uniform} gives~\eqref{eq:Sk-Kpq-K} and~\eqref{eq:Sk-Kpq-SNF}, and applying Theorem~\ref{thm:qgraph}(ii) (since $K_{p,q}$ is connected and bipartite) yields~\eqref{eq:Q-Kpq-SNF}.
+\end{proof}
+
+\section{Exact Computational Verification and Concluding Remarks}\label{sec:verify}
+
+All four theorems were verified in \texttt{src/python/verify\_f121\_subdivision\_cycle\_gram.py} (\texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across $226/226$ exact integer assertions in five suites:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Suite~1 ($121$ assertions):} Explicit unimodular cut/flow eliminations on $W_H X^T$ and $X V_H$ with Bareiss determinant checks $|\det V_H| = |\det W_H| = |\det Q_{\mathrm{lhs}}| = |\det P_{\mathrm{rhs}}| = 1$ (for $m \le 12$), exact inhomogeneous $k \ge 2$ SNFs~\eqref{eq:subdiv-ge2}, mixed $k \ge 1$ critical groups~\eqref{eq:subdiv-general}, and uniform $k \in \{2, 3\}$ SNFs and spanning-tree scaling~\eqref{eq:unif-scaling} across eleven connected graphs ($P_5$, $C_4$, $C_5$, $K_4$, $K_5$, $K_{2,3}$, $K_{3,3}$, House, $W_5$, $\mathrm{Prism}_3$, $\Theta_{2,3,4}$).
+  \item \emph{Suite~2 ($22$ assertions):} Exact $\SNF(A(S(G)))$ and $\SNF(A(\mathcal{L}(G)) + 2 I_m)$ verification of Theorem~\ref{thm:line} across all eleven bipartite and non-bipartite graphs.
+  \item \emph{Suite~3 ($44$ assertions):} Explicit unit lower-triangular identity $P_Q A(Q_{\mathrm{op}}(G)) = R_Q$ with Bareiss check $|\det P_Q| = 1$ (for $n + m \le 20$), exact bipartite equivalence $\SNF(A(Q_{\mathrm{op}}(G))) = \SNF(L(S_2(G)))$~\eqref{eq:qgraph-bip}, and exact non-bipartite determinant identity $|\det A(Q_{\mathrm{op}}(G))| = 2^{m - n} \det Q(G)$~\eqref{eq:qgraph-nonbip} across all eleven graphs.
+  \item \emph{Suite~4 ($29$ assertions):} Closed-form SNF verification of Theorem~\ref{thm:closed} for $S_k(K_n)$ ($n \in \{3, 4, 5\}$, $k \in \{2, 3, 4\}$ with $N \le 40$; $9$ assertions), base $L(K_{p,q})$, $A(Q_{\mathrm{op}}(K_{p,q}))$, and $S_k(K_{p,q})$ ($2 \le p \le q \le 4$; $20$ assertions).
+  \item \emph{Suite~5 ($10$ assertions):} Complete exact SNFs for all ten showcase instances in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms verified in Suite~5 across Theorems~\ref{thm:subdiv}--\ref{thm:closed} (exponents denote invariant-factor multiplicities).}
+\label{tab:showcase}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Graph Operator & Theorem & Order $N$ & Exact $\SNF(M)$ over $\mathbb{Z}$ \\
+\midrule
+$L(S_{(2,3,2,4,2,3)}(K_4))$ & Thm.~\ref{thm:subdiv} & $14$ & $(1^{12},\; 286,\; 0)$ \\
+$L(S_3(\mathrm{House}))$ & Cor.~\ref{cor:uniform} & $17$ & $(1^{14},\; 3,\; 33,\; 0)$ \\
+$A(S(K_{2,3}))$ [bipartite] & Thm.~\ref{thm:line} & $11$ & $(1^8,\; 0^3)$ \\
+$A(S(K_4))$ [non-bipartite] & Thm.~\ref{thm:line} & $10$ & $(1^6,\; 2^2,\; 0^2)$ \\
+$A(\mathcal{L}(K_{2,3})) + 2 I_6$ [bipartite] & Thm.~\ref{thm:line} & $6$ & $(1^3,\; 5,\; 0^2)$ \\
+$A(\mathcal{L}(K_5)) + 2 I_{10}$ [odd non-bip] & Thm.~\ref{thm:line} & $10$ & $(1^4,\; 4,\; 0^5)$ \\
+$A(Q_{\mathrm{op}}(K_{2,3})) \sim_{\mathbb{Z}} L(S_2(K_{2,3}))$ & Thm.~\ref{thm:qgraph} & $11$ & $(1^8,\; 4,\; 12,\; 0)$ \\
+$A(Q_{\mathrm{op}}(K_4))$ [non-bipartite] & Thm.~\ref{thm:qgraph} & $10$ & $(1^6,\; 2^2,\; 4,\; 12)$ \\
+$L(S_3(K_4))$ [clique $3$-subdiv] & Thm.~\ref{thm:closed} & $16$ & $(1^{12},\; 3,\; 12^2,\; 0)$ \\
+$A(Q_{\mathrm{op}}(K_{3,4}))$ [bip $Q$-graph] & Thm.~\ref{thm:closed} & $19$ & $(1^{12},\; 2^3,\; 6,\; 24^2,\; 0)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Open problems.}
+Extending Theorem~\ref{thm:qgraph} to Cvetkovi\'c's $R$-graph $R_{\mathrm{op}}(G)$ and total graph $T_{\mathrm{op}}(G)$~\cite{CvetkovicDoobSachs1980}, characterizing the full invariant-factor structure (beyond the determinant law~\eqref{eq:qgraph-nonbip}) of $A(Q_{\mathrm{op}}(G))$ for non-bipartite $G$, and classifying when inhomogeneous edge weights $\mathbf{k}$ force $K(S_{\mathbf{k}}(G))$ to be cyclic remain open directions.
+
+\paragraph{Reproducibility and AI Assistance Disclosure.}
+All Python scripts, Lean~4.36.0 source, exact verification JSON, and figure generators are bundled with this record under open licenses (CC-BY-4.0 / CC0-1.0 / MIT). Research workflow, symbolic prototyping, Python verification, Lean~4 formalization, and manuscript drafting were assisted by Google Antigravity; all proofs, theorems, and computational certificates were audited by the author.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
