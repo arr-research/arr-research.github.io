@@ -324,7 +324,7 @@ class RatingTests(unittest.TestCase):
         r4 = aggregate_ratings([h_incoh, he_coh])
         h_w4 = next(w["weight"] for w in r4["weights"] if w["model"] == ("Google", "hydrogen"))
         self.assertAlmostEqual(h_w4, 0.25)
-        # 5. Single-provider 8* and 7* are capped to 6* (Unverified high score)
+        # 5. Single-provider 8* and 7* are capped to 6* internally without exposing the unverified tag publicly
         he8 = self.fixture.response(score=8.2)
         he8["provider"], he8["model_id"] = "Google", "helium"
         hy8 = self.fixture.response(score=8.3)
@@ -332,7 +332,15 @@ class RatingTests(unittest.TestCase):
         sp8 = apply_display_tier_gates(aggregate_assessments([he8, hy8]))
         self.assertTrue(sp8["tier_capped"])
         self.assertEqual(sp8["stars"], 6)
-        self.assertIn("single-provider", sp8["tier"])
+        self.assertEqual(sp8["tier"], "Excellent")
+        self.assertNotIn("unverified", sp8["tier"].lower())
+        self.assertNotIn("single-provider", sp8["tier"].lower())
+        self.assertEqual(sp8["tier_cap_reason"], "Unverified high score (single-provider)")
+        badge_html = build_site.assessment_badge(self.paper, [he8, hy8])
+        self.assertIn("Excellent", badge_html)
+        self.assertNotIn("Unverified high score", badge_html)
+        self.assertNotIn("single-provider", badge_html.lower())
+        self.assertNotIn("☆", badge_html)
         # 6. Cross-provider corroborated 7* and 8* pass the gates cleanly
         op8 = self.fixture.response(score=7.9)
         op8["provider"], op8["model_id"] = "Anthropic", "claude-opus-5-5"
