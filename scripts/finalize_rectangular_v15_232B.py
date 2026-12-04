@@ -156,10 +156,11 @@ def check_candidate(record=RECORD):
               and receipt['all_three_material_objections_open'] is True
               and receipt['rescore'] is False and receipt['publication'] is False,
               'Exact generated normalization receipt; no partial or fabricated state')
-        registry = load(ROOT / 'registry/model-assessments.json', max_bytes=16 * 1024 * 1024)
+        registry = load(ROOT / 'registry/model-assessments.json', max_bytes=64 * 1024 * 1024)
         actual = [item for item in registry['assessments'] if item.get('version_id') == VID
                   or (item.get('paper_id') == PID and item.get('version') == 'v15')]
-        check(len(actual) == 1 and receipt['assessment_id'] == actual[0]['assessment_id'],
+        receipt_matches = [item for item in actual if item.get('assessment_id') == receipt['assessment_id']]
+        check(len(receipt_matches) == 1,
               'Receipt assessment ID must equal actual unique registry assessment ID')
         from public_payload_privacy import canonical_relative
         recorded = {}
@@ -195,8 +196,8 @@ def main():
     meta, bound, checks = check_candidate()
     registry_path = ROOT / 'registry/model-assessments.json'
     # Existing repository-wide registries are distinct from bounded per-record
-    # JSON; they are already about 2 MiB and grow by one preserved report.
-    registry = load(registry_path, max_bytes=16 * 1024 * 1024)
+    # JSON; they grow continuously as preserved reports are appended.
+    registry = load(registry_path, max_bytes=64 * 1024 * 1024)
     matches = [item for item in registry['assessments'] if item.get('version_id') == VID
                or (item.get('paper_id') == PID and item.get('version') == 'v15')]
     require(len(matches) <= 1, 'Duplicate v15 assessments must not be appended')

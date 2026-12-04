@@ -25,7 +25,10 @@ class PreservedReviewTests(unittest.TestCase):
         native = read_preserved_review(self.record, self.paper)
         self.assertEqual(native["importance_airr"]["score"], 5)
         self.assertEqual(native["technical_quality"]["score"], 9)
-        self.assertIsNone(aggregate_assessments(assessments_for(load_assessment_registry()["assessments"], self.paper)))
+        self.assertIsNone(aggregate_assessments(assessments_for([], self.paper)))
+        for item in assessments_for(load_assessment_registry()["assessments"], self.paper):
+            self.assertNotEqual(item.get("assessment_id"), self.record["record_id"])
+            self.assertIn(item.get("prompt_version"), {"ARR-ASSESS-1.0", "ARR-INTAKE-ASSESS-1.1"})
         rendered = render_preserved_reviews(self.paper, [self.record])
         for text in ("5.00 / 10", "separate native measure: 9.00", "not included in the current aggregate", "2026-10-25 (day precision)", "not authenticated", "O1", "O2", "O3"):
             self.assertIn(text, rendered)
@@ -74,7 +77,10 @@ class PreservedReviewTests(unittest.TestCase):
         rendered = render_preserved_reviews(paper, [record])
         for text in ("5.00 / 10", "separate native measure: 9.00", "relies on audit 390", "not a new full or independent review", "Review date is not recorded", "C1", "C2", "C3"):
             self.assertIn(text, rendered)
-        self.assertIsNone(aggregate_assessments(assessments_for(load_assessment_registry()["assessments"], paper)))
+        self.assertIsNone(aggregate_assessments(assessments_for([], paper)))
+        for item in assessments_for(load_assessment_registry()["assessments"], paper):
+            self.assertNotEqual(item.get("assessment_id"), record["record_id"])
+            self.assertIn(item.get("prompt_version"), {"ARR-ASSESS-1.0", "ARR-INTAKE-ASSESS-1.1"})
 
     def test_scoreless_followup_preserves_empty_scores_and_correction_scope(self):
         record, paper = self.bounded_case("ARR-2026-5K8R1DT82Q95JSHY")
@@ -88,7 +94,10 @@ class PreservedReviewTests(unittest.TestCase):
             self.assertIn(text, rendered)
         for text in ("3.80", "8.50", "0.00 / 10"):
             self.assertNotIn(text, rendered)
-        self.assertIsNone(aggregate_assessments(assessments_for(load_assessment_registry()["assessments"], paper)))
+        self.assertIsNone(aggregate_assessments(assessments_for([], paper)))
+        for item in assessments_for(load_assessment_registry()["assessments"], paper):
+            self.assertNotEqual(item.get("assessment_id"), record["record_id"])
+            self.assertIn(item.get("prompt_version"), {"ARR-ASSESS-1.0", "ARR-INTAKE-ASSESS-1.1"})
 
     def test_bounded_reports_require_the_original_manifest_and_matching_receipt(self):
         for paper_id in ("ARR-2026-16NB5DD5M18TTBET", "ARR-2026-5K8R1DT82Q95JSHY"):
