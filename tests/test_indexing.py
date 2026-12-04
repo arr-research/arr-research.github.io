@@ -721,6 +721,48 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
                 self.assertIn("Top-rated screened papers", rendered)
                 self.assertIn("featured-home", rendered)
 
+    def test_home_top_papers_section_renders_top_10_in_assessment_order(self):
+        self.assertEqual(build_site.HOME_TOP_PAPERS_LIMIT, 10)
+        sample_papers = [
+            type(self.paper)(
+                path=self.paper.path,
+                metadata={**self.paper.metadata, "id": f"ARR-2026-00000000000000{i:02d}", "title": f"Sample Paper {i:02d}"},
+            )
+            for i in range(12)
+        ]
+        # Give each paper a distinct rating:
+        # Paper 11 = 7* Exceptional (rank #01)
+        # Papers 09..02 = 6* Excellent uncapped (ranks #02..#09)
+        # Paper 10 = 6* tier_capped (rank #10, below uncapped 6*)
+        # Papers 01..00 = 5* Very good (excluded from top 10)
+        ratings = {
+            sample_papers[i].id: {
+                "score": 5.00 + i * 0.20,
+                "stars": 7 if i == 11 else (5 if i < 2 else 6),
+                "tier": (
+                    "Exceptional" if i == 11
+                    else ("Unverified high score (single-provider)" if i == 10 else ("Very good" if i < 2 else "Excellent"))
+                ),
+                "tier_capped": i == 10,
+                "count": 2,
+                "active_provider_count": 2 if i != 10 else 1,
+                "provider_count": 2 if i != 10 else 1,
+                "material_objection_report_ids": [],
+            }
+            for i in range(12)
+        }
+        with patch.object(build_site, "paper_rating", side_effect=lambda p, _a: ratings[p.id]):
+            rendered = build_site.home_top_papers_section(sample_papers, [{}], "/preview")
+        self.assertIn("Top 10 papers on AIRR", rendered)
+        self.assertIn('id="top-papers"', rendered)
+        self.assertIn("/preview/assessments/", rendered)
+        self.assertEqual(rendered.count("home-top-row"), 10)
+        # Paper 11 (7* Exceptional) must be rank #01; Paper 09 (uncapped 6*) must outrank capped Paper 10
+        self.assertLess(rendered.index("Sample Paper 11"), rendered.index("Sample Paper 09"))
+        self.assertLess(rendered.index("Sample Paper 09"), rendered.index("Sample Paper 10"))
+        self.assertNotIn("Sample Paper 00", rendered)
+        self.assertNotIn("Sample Paper 01", rendered)
+
     def test_zenodo_working_paper_metadata_and_manifest_pinned_doi_routing(self):
         wp = type(self.paper)(
             path=self.paper.path,
