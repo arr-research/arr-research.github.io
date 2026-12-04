@@ -26,6 +26,19 @@ CRITERION_COHERENCE_SCORE_FLOOR = 7.5
 CRITERION_INCOHERENT_WEIGHT_FACTOR = 0.25
 OUTLIER_DAMPED_WEIGHT = 0.00
 
+TIER_LABELS = {
+    1: "Critical concerns",
+    2: "Substantial revision needed",
+    3: "Acceptable",
+    4: "Strong",
+    5: "Very good",
+    6: "Excellent",
+    7: "Exceptional",
+    8: "Potentially field-shaping",
+    9: "Potentially historic",
+    10: "Millennium-resolution benchmark",
+}
+
 
 @lru_cache(maxsize=1)
 def load_benchmark():
@@ -276,6 +289,7 @@ def apply_display_tier_gates(result):
     stars = result["stars"]
     tier = result["tier"]
     tier_capped = False
+    tier_cap_reason = None
     active_providers = result.get("active_provider_count", result.get("provider_count", 1))
     active_frontier = result.get("active_frontier_count", result.get("count", 1))
     active_min = result.get("active_minimum", result.get("minimum", 0.0))
@@ -302,13 +316,24 @@ def apply_display_tier_gates(result):
             tier_capped = True
         if tier_capped:
             if active_providers < 2:
-                tier = "Unverified high score (single-provider)"
+                tier_cap_reason = "Unverified high score (single-provider)"
+                tier = TIER_LABELS[stars]
             elif has_blockers:
-                tier = "Uncorroborated high score (adverse report)"
+                tier_cap_reason = "Uncorroborated high score (adverse report)"
+                tier = tier_cap_reason
             elif not coherent:
-                tier = "Uncorroborated high score (criterion mismatch)"
+                tier_cap_reason = "Uncorroborated high score (criterion mismatch)"
+                tier = tier_cap_reason
             elif active_spread > 2.0:
-                tier = "Uncorroborated high score (model disagreement)"
+                tier_cap_reason = "Uncorroborated high score (model disagreement)"
+                tier = tier_cap_reason
             else:
-                tier = "Unconfirmed high score (below tier floor)"
-    return {**result, "stars": stars, "tier": tier, "tier_capped": tier_capped}
+                tier_cap_reason = "Unconfirmed high score (below tier floor)"
+                tier = tier_cap_reason
+    return {
+        **result,
+        "stars": stars,
+        "tier": tier,
+        "tier_capped": tier_capped,
+        "tier_cap_reason": tier_cap_reason,
+    }
