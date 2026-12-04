@@ -1,0 +1,7 @@
+# Independent Verification Summary (ARR-2026-3RH54K4NC58MRSX3 v3)
+
+- Lean 4.36.0 (`src/lean/RleRelaxationV3.lean`, 23 public theorems): `-DwarningAsError=true`, 0 sorry, 0 native_decide, 0 custom axioms (`AUDIT_EXIT=0` across all 23 theorems: 6 zero-axiom + 17 strictly `[propext, Classical.choice, Quot.sound]`).
+- AST-audited zero-float verifier (`src/python/verify_rle_v3.py`): `ZERO_FLOAT_AST_CLEAN` (0 violations: zero floats, zero `ast.Div`, zero float-library imports), exact 32-dimensional multiquadratic number field Q(i, sqrt(2), sqrt(3), sqrt(5), sqrt(7)), exact unitarity, canonical unbiasedness, uniform & weighted spectra via exact-Q Gaussian nullities, exact 108D and 111D Clarke stationarity (`A_b - A_b^* = 0`, explicit `W_full^*` symmetry/trace/eigenvalue, block traces `Tr(S^*_{mm}) = 1/3`, simplex partials `Tr(W_full^* dG_p/dp_m) = 9/34`), exact C_3 intertwiner, and 24/24 live adversarial red-team rejections (including attack A01 reproducing v2's printed Eq. (6) `i*omega*t` bug).
+- Symbolic SymPy test suite (`src/python/test_rle_v3.py`, 3/3 pytest passing): verifies all 108 entries of P_12, P_23, P_31 against Eqs. (9)-(12), symbolic C_3 intertwiner, symbolic Cauchy interlacing on all of T^2, and 1D chordal distance derivative over Q(sqrt(3), c_x, p_x, q_t, r_t).
+- `master_sha256`: `8148b70c7bf55ff4fdbd7892951ca28b3a0af37e574d7164616f15158b277d0b`.
+- Public MIT repository & release v1.0.0: https://github.com/lluiseriksson/rle-quantum-relaxation-v3
