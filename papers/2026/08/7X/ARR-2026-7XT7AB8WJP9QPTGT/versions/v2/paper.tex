@@ -1,0 +1,551 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.90in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem,float}
+\usepackage{graphicx,xcolor}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink]{cleveref}
+
+\setlist{nosep,leftmargin=*}
+\setlength{\emergencystretch}{2em}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Nset}{\mathbb{N}}
+\newcommand{\Id}{\mathrm{I}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\spec}{\operatorname{spec}}
+\newcommand{\HS}{\mathrm{HS}}
+
+\hypersetup{
+  pdftitle={Certified Localized Weil Positivity Through Support a = 0.90},
+  pdfauthor={Lluis Eriksson}
+}
+
+\title{\bfseries Certified Localized Weil Positivity Through Support $a = 0.90$:\\
+Global-Legendre Telescoping Parseval--Schur Complements,\\
+Exact Directed-Rounding Intervals, and Standalone Lean~4 Verification}
+
+\author{Lluis Eriksson\\
+Independent Researcher, \"Ostersund, Sweden\\
+\texttt{editor@airr.science}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Suzuki's localized Weil quadratic form is represented by a lower-bounded self-adjoint operator $A_a$ on $L^2(-a,a)$; nonnegativity for every $a>0$ is equivalent to the Riemann hypothesis, whereas strict coercivity at a fixed finite support is an unconditional, strictly weaker spectral problem. We present a complete, self-contained, zero-quadrature computer-assisted proof certifying strict localized Weil coercivity across four escalating supports, crossing the prime-channel threshold $\frac{1}{2}\log 5 \approx 0.80472$ and reaching $a = 0.90$:
+\[
+\begin{aligned}
+  A_{0.72} &\succeq 4.10301 \times 10^{-15}\,\Id, &
+  A_{0.80} &\succeq 8.38906 \times 10^{-19}\,\Id,\\
+  A_{0.85} &\succeq 1.35747 \times 10^{-22}\,\Id, &
+  A_{0.90} &\succeq 2.65192 \times 10^{-25}\,\Id.
+\end{aligned}
+\]
+By nested-core monotonicity, $A_a \succeq 2.65192 \times 10^{-25}\,\Id > 0$ holds unconditionally for every $0 < a \le 0.90$. Relative to version~1 ($a = 0.72$, $5.890 \times 10^{-17}\,\Id$, 13-interval local partition, 80 minutes runtime), the global-Legendre architecture delivers a $70\times$ sharper bound at $a = 0.72$ in $19.8\text{ s}$ ($240\times$ faster), extends $+25\%$ in support beyond version~1 (and strictly past $a = 0.80$ into the four-channel prime-power regime $n \in \{2,3,4,5\}$), and resolves every analytical, typographical, and reproducibility defect of version~1.
+
+Four structural ingredients eliminate all cut-point singularities and precomputed binary dependencies: (i)~working in the global orthonormal Legendre basis on $(-1,1)$, where the regional logarithmic Laplacian is exactly diagonal ($A_2\phi_n = H_n\phi_n$) and the infinite complement floor $d_n(a) = H_n - c_a - \rho_{\mathrm{prime}}(a) - \varepsilon_K(a) > 0$ follows in three elementary lines; (ii)~a global smooth remainder shift $A_a = A_{a,P} + R_{\mathrm{sm}} \succeq A_{a,P} - r_{\mathrm{sm}}\,\Id$ valid on all of $L^2(-1,1)$; (iii)~an exact telescoping partial-fraction identity collapsing the infinite tail $\sum_{q \ge M}\ip{V\phi_j}{\phi_q}\ip{V\phi_k}{\phi_q}$ to a closed finite sum with zero truncation; and (iv)~an exact four-term Bonnet Legendre shift recurrence in outward-rounded \texttt{mpmath.iv} interval arithmetic paired with iterated Volterra antiderivatives for the odd $|x-y|^p$ cusps, achieving zero numerical quadrature and zero \texttt{binary64} leakage. All eight parity Schur matrices are certified by exact-$\Q$ unpivoted $LDL^\top$ factorizations, audited by an AST-verified zero-float verifier (\texttt{ZERO\_FLOAT\_AST\_CLEAN}, 24/24 red-team rejections, live $a=0.72$ scratch replay), and backed by 28 standalone Mathlib-free Lean~4.36.0 theorems (\texttt{0 sorry}, \texttt{0 native\_decide}, zero custom axioms) including pure-kernel verification of all four coercivity transport bounds. This is a bounded-support theorem ($0 < a \le 0.90$), not a proof of the Riemann hypothesis.
+\end{abstract}
+
+\noindent\textbf{Keywords.} Weil quadratic form; Riemann zeta function; localized operator; global Legendre basis; telescoping Parseval--Schur complement; Gauss--Stieltjes hierarchy; interval arithmetic; exact-$\Q$ $LDL^\top$; Lean~4 verification.
+
+\section{Introduction, Context, and Revision Summary}\label{sec:intro}
+
+Let $Q_W$ denote the global Weil quadratic form attached to the Riemann zeta function in the additive logarithmic normalization of Yoshida~\cite{Yoshida1992}, Bombieri~\cite{Bombieri2000}, and Suzuki~\cite{Suzuki2026}. For each half-width $a > 0$, let $Q_W^a$ be the closed restriction of $Q_W$ to functions supported in $(-a,a)$, represented by the lower-bounded self-adjoint operator $A_a$ on $L^2(-a,a)$ with spectral infimum
+\begin{equation}\label{eq:lambda-def}
+  \lambda_a := \min\spec(A_a) = \inf_{0 \ne \psi \in C_c^\infty(-a,a)} \frac{Q_W(\psi)}{\|\psi\|_{L^2(-a,a)}^2}.
+\end{equation}
+By Weil's positivity criterion, the Riemann hypothesis is equivalent to $\lambda_a \ge 0$ for all $a > 0$~\cite{Bombieri2000,ConnesConsani2023,CCM2025,Suzuki2026}. By contrast, certifying strict coercivity $\lambda_a \ge c > 0$ at a fixed finite support $a$ is an unconditional spectral problem. As $a$ grows, prime-power translation shifts $\pm\log n$ activate whenever $\log n < 2a$, i.e., across thresholds $a = \frac{1}{2}\log n$:
+\[
+  \tfrac{1}{2}\log 2 \approx 0.34657,\quad
+  \tfrac{1}{2}\log 3 \approx 0.54931,\quad
+  \tfrac{1}{2}\log 4 \approx 0.69315,\quad
+  \tfrac{1}{2}\log 5 \approx 0.80472,\quad
+  \tfrac{1}{2}\log 7 \approx 0.97296.
+\]
+Numerical investigations~\cite{KimEtAl2026} and earlier interval-certified proofs~\cite{Eriksson2026v1,Zhu2026} documented the steep exponential decay of $\lambda_a$ across these thresholds, with version~1 of this record certifying $a = 0.72$ (channels $n \in \{2,3,4\}$) and contemporaneous work reaching $a = 0.80$ (still within $n \le 4$).
+
+\begin{theorem}[Certified localized Weil coercivity through $a = 0.90$]\label{thm:main}
+In Suzuki's normalization of the localized Weil operator $A_a$ on $L^2(-a,a)$, the even ($+$) and odd ($-$) parity restrictions satisfy the unconditional strict coercivity inequalities
+\begin{align}
+  A_{0.72}|_{+} &\succeq 4.10301 \times 10^{-15}\,\Id, &
+  A_{0.72}|_{-} &\succeq 2.38589 \times 10^{-12}\,\Id, \label{eq:main-072}\\
+  A_{0.80}|_{+} &\succeq 8.38906 \times 10^{-19}\,\Id, &
+  A_{0.80}|_{-} &\succeq 7.74861 \times 10^{-16}\,\Id, \label{eq:main-080}\\
+  A_{0.85}|_{+} &\succeq 1.35747 \times 10^{-22}\,\Id, &
+  A_{0.85}|_{-} &\succeq 4.04533 \times 10^{-19}\,\Id, \label{eq:main-085}\\
+  A_{0.90}|_{+} &\succeq 2.65192 \times 10^{-25}\,\Id, &
+  A_{0.90}|_{-} &\succeq 5.56571 \times 10^{-22}\,\Id. \label{eq:main-090}
+\end{align}
+Consequently, $A_{0.90} \succeq 2.65192 \times 10^{-25}\,\Id > 0$, and by nested-core monotonicity (\Cref{prop:monotone}),
+\begin{equation}\label{eq:nested}
+  \lambda_a = \min\spec(A_a) \ge 2.65192 \times 10^{-25} > 0 \qquad \text{for every } 0 < a \le 0.90.
+\end{equation}
+\end{theorem}
+
+\paragraph{Claim boundary.} \Cref{thm:main} is strictly a bounded-support theorem for $0 < a \le 0.90$ (encompassing active prime-power channels $n \in \{2,3,4,5\}$). It does \emph{not} prove the Riemann hypothesis and does not exclude a sign change of $\lambda_a$ for any support $a > 0.90$.
+
+\paragraph{Complete resolution of version~1 referee objections.} Version~1 of this record (\nolinkurl{ARR-2026-7XT7AB8WJP9QPTGT} v1) suffered from missing Python dependencies, omitted NPZ proof binaries, a SHA-256 mismatch, an unproved 13-interval complement floor $d_{12}$, unrigorous handling of $r_{\mathrm{sm}} = 9.24 \times 10^{-16} > 5.89 \times 10^{-17}$, a sign error on the archimedean tail ($-2\operatorname{atanh}(e^{-2a})$), an omitted formula for $K_{\mathrm{smooth}}$ and its $|x-y|$ cusp, \texttt{binary64} leakage in the reference audit, missing domain hypotheses in the multiband theorem, and incorrect author initials in Ref.~\cite{RosenzweigStanfill2026}. Version~2 permanently resolves every one of these defects:
+\begin{enumerate}[label=(\arabic*)]
+  \item \emph{Zero external binaries and full scratch reproducibility:} All four certificates ($a \in \{0.72, 0.80, 0.85, 0.90\}$) are computed from scratch by the self-contained script \nolinkurl{scripts/generate_weil_certificates.py} using outward-rounded \texttt{mpmath.iv} interval arithmetic and exact \texttt{Fraction} arithmetic, verified live in CI by full $a = 0.72$ regeneration ($19.8\text{ s}$).
+  \item \emph{Elementary three-line complement floor:} Global orthonormal Legendre modes eliminate the 13-interval cut-point partition, cross-interval singular terms, and unproved $d_{12}$ floor (\Cref{prop:complement-floor}).
+  \item \emph{Global smooth remainder shift:} Subtracting $r_{\mathrm{sm}}\,\Id$ globally on $L^2(-1,1)$ (\Cref{lem:global-shift}) ensures $r_{\mathrm{sm}} \ll c_{\mathrm{cert}}$ by factors of $10^{1.4}$ to $10^{4.8}$ across all four supports (\Cref{fig:ladder}(b)).
+  \item \emph{Explicit exact formulas and signs:} The positive archimedean tail $+2\operatorname{atanh}(e^{-2a}) > 0$, polar kernel $+2\cosh\bigl(\frac{u-v}{2}\bigr)$, Bernoulli series for $K_{\mathrm{smooth}}^{(a)}$, and exact Volterra integration of odd $|x-y|^p$ cusps are derived explicitly in \Cref{sec:operator,sec:analytic}.
+  \item \emph{Zero-float AST audit and Lean~4.36.0 formalization:} An AST-audited zero-float verifier (\nolinkurl{scripts/verify_weil_v2.py}) independently executes exact-$\Q$ $LDL^\top$ on all 8 parity matrices, passes a 24/24 live red-team battery, and links verbatim to 28 standalone Mathlib-free Lean~4.36.0 theorems (\nolinkurl{lean/LocalizedWeilV2.lean}).
+  \item \emph{Complete hypotheses and bibliography:} The multiband theorem (\Cref{thm:multiband}) states all operator-domain and uniform-positivity hypotheses explicitly, and Ref.~\cite{RosenzweigStanfill2026} correctly credits Bart Rosenzweig and Jonathan Stanfill.
+\end{enumerate}
+
+\section{Exact Operator Decomposition on $L^2(-1,1)$}\label{sec:operator}
+
+For $\psi \in C_c^\infty(-a,a)$, define $\widetilde{\psi}(t) := \overline{\psi(-t)}$ and $f := \psi * \widetilde{\psi}$, so that $f(0) = \|\psi\|_{L^2(-a,a)}^2$, $\operatorname{supp}(f) \subseteq (-2a,2a)$, and $\widehat{f}(s) := \int_{\R} f(t)e^{(s-1/2)t}\dd t$. Put $V_\pm(\psi) := \int_{-a}^a \psi(u)e^{\pm u/2}\dd u$. In the explicit formula for $\zeta(s)$, the polar terms at $s = 0, 1$ contribute
+\begin{align}\label{eq:polar}
+  \widehat{f}(0) + \widehat{f}(1)
+  &= V_+(\psi)\overline{V_-(\psi)} + V_-(\psi)\overline{V_+(\psi)}
+   = 2\operatorname{Re}\bigl(V_+(\psi)\overline{V_-(\psi)}\bigr) \notag\\
+  &= \iint_{(-a,a)^2} 2\cosh\!\left(\frac{u-v}{2}\right)\psi(u)\overline{\psi(v)}\dd u\dd v,
+\end{align}
+which equals $|V_+|^2 + |V_-|^2$ on even functions only, and is indefinite on general $L^2(-a,a)$. In Suzuki's additive normalization~\cite{Suzuki2026,Bombieri2000}, the localized Weil quadratic form is
+\begin{align}\label{eq:weil-explicit}
+  Q_W(\psi) &= 2\operatorname{Re}\bigl(V_+(\psi)\overline{V_-(\psi)}\bigr)
+    - \bigl(\log(4\pi) + \gamma\bigr) f(0)
+    - \sum_{n \ge 2} \frac{\Lambda(n)}{\sqrt{n}}\bigl[f(\log n) + f(-\log n)\bigr] \notag\\
+  &\quad + \int_0^\infty \frac{f(0) - \frac{1}{2}e^{t/2}\bigl(f(t) + f(-t)\bigr)}{\sinh t}\dd t,
+\end{align}
+where $\gamma$ is Euler's constant and $\Lambda(n)$ is the von Mangoldt function.
+
+\begin{proposition}[Positive archimedean tail and global-Legendre decomposition]\label{prop:decomp}
+For $\psi \in C_c^\infty(-a,a)$, splitting the archimedean integral in \eqref{eq:weil-explicit} at $t = 2a$ yields the strictly positive unsampled tail
+\begin{equation}\label{eq:arch-tail}
+  f(0)\int_{2a}^\infty \frac{\dd t}{\sinh t}
+  = f(0)\int_0^{e^{-2a}} \left(\frac{1}{1-s} + \frac{1}{1+s}\right)\dd s
+  = +2\operatorname{atanh}(e^{-2a})\,f(0) > 0,
+\end{equation}
+correcting the sign error in version~1. Recombining \eqref{eq:arch-tail} with $\int_{\varepsilon_u}^{2a}\frac{\dd t}{\sinh t}$ gives $\int_{\varepsilon_u}^\infty \frac{\dd t}{\sinh t} = -\log\varepsilon_u + \log 2 + O(\varepsilon_u^2)$, shifting $-(\log(4\pi)+\gamma)$ to $-(\log(2\pi)+\gamma+\log\varepsilon_u)$. Under the unitary rescaling $w(x) := a^{1/2}\psi(ax)$ from $L^2(-a,a)$ to $L^2(-1,1)$, the operator $A_a$ is unitarily equivalent to
+\begin{equation}\label{eq:Aa-rescaled}
+  A_a = A_2 + V - c_a\,\Id - T_{\mathrm{prime}}^{(a)} + K_{\mathrm{smooth}}^{(a)} \qquad \text{on } L^2(-1,1),
+\end{equation}
+where:
+\begin{enumerate}[label=(\alph*)]
+  \item $(A_2 w)(x) := \frac{1}{2}\,\mathrm{p.v.}\!\int_{-1}^1 \frac{w(x)-w(y)}{|x-y|}\dd y$ is the regional logarithmic Laplacian, exactly diagonal in the orthonormal Legendre basis $\phi_n(x) = \sqrt{\frac{2n+1}{2}}\,P_n(x)$ with eigenvalues $A_2\phi_n = H_n\phi_n$, $H_n = \sum_{k=1}^n \frac{1}{k}$ ($H_0 = 0$)~\cite{RosenzweigStanfill2026};
+  \item $V(x) := -\frac{1}{2}\log(1-x^2) \ge 0$ on $(-1,1)$ is the nonnegative boundary logarithmic potential;
+  \item $c_a := \log a + \log(2\pi) + \gamma$ is the exact rescaled scalar constant;
+  \item $(T_{\mathrm{prime}}^{(a)} w)(x) := \sum_{\substack{n \ge 2 \\ h_n < 2}} \frac{\Lambda(n)}{\sqrt{n}}\bigl(\mathbf{1}_{[-1+h_n,1]}(x)\,w(x-h_n) + \mathbf{1}_{[-1,1-h_n]}(x)\,w(x+h_n)\bigr)$ with $h_n := (\log n)/a$;
+  \item $(K_{\mathrm{smooth}}^{(a)} w)(x) := \int_{-1}^1 k_{\mathrm{sm}}^{(a)}(|x-y|)\,w(y)\dd y$ is the bounded Hilbert--Schmidt integral operator with kernel
+  \begin{equation}\label{eq:ksm-def}
+    k_{\mathrm{sm}}^{(a)}(u) := -a\left(h(au) - 2\cosh\!\left(\frac{au}{2}\right)\right), \qquad
+    h(t) := \frac{e^{3t/2}}{e^{2t}-1} - \frac{1}{2t} = \frac{e^{t/2}}{2\sinh t} - \frac{1}{2t}.
+  \end{equation}
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+Since $\frac{1}{\sinh t} = \frac{2e^{-t}}{1-e^{-2t}}$, substituting $s = e^{-t}$ yields $\int_{2a}^\infty \frac{\dd t}{\sinh t} = \int_0^{e^{-2a}}\frac{2}{1-s^2}\dd s = 2\operatorname{atanh}(e^{-2a}) > 0$ (rational integrand identity verified in Lean~4 Theorem~23). For $x \in (-1,1)$,
+\[
+  ((A_2 + V)w)(x) = \lim_{\varepsilon \downarrow 0}\left[ -\log\varepsilon \cdot w(x) - \frac{1}{2}\int_{\substack{y \in (-1,1)\\ |x-y|>\varepsilon}} \frac{w(y)}{|x-y|}\dd y \right],
+\]
+because $\frac{1}{2}\int_{|x-y|>\varepsilon,\, y\in(-1,1)} \frac{\dd y}{|x-y|} = \frac{1}{2}\log(1-x^2) - \log\varepsilon + O(\varepsilon)$, which cancels $V(x) = -\frac{1}{2}\log(1-x^2)$ identically. Setting $u = ax$, $v = ay$, $\varepsilon_u = a\varepsilon$ converts $-\log\varepsilon$ to $\log a - \log\varepsilon_u$; subtracting $c_a = \log a + \log(2\pi) + \gamma$ gives $-(\log(2\pi)+\gamma+\log\varepsilon_u)$, matching \eqref{eq:weil-explicit} via $\int_{\varepsilon_u}^\infty \frac{\dd t}{\sinh t} = -\log\varepsilon_u + \log 2 + O(\varepsilon_u^2)$. Adding $K_{\mathrm{smooth}}^{(a)}$ replaces $-\frac{1}{2|u-v|}$ by $-\frac{e^{|u-v|/2}}{2\sinh|u-v|} + 2\cosh\bigl(\frac{u-v}{2}\bigr)$, recovering \eqref{eq:polar} and \eqref{eq:weil-explicit}. Finally, parity reflection $(Jw)(x) = w(-x)$ commutes with every term in \eqref{eq:Aa-rescaled}, decomposing $L^2(-1,1) = L^2_+ \oplus L^2_-$ into even ($\phi_{2k}$) and odd ($\phi_{2k+1}$) Legendre sectors.
+\end{proof}
+
+\begin{proposition}[Nested-core monotonicity]\label{prop:monotone}
+If $0 < a' \le a$, then $\lambda_{a'} \ge \lambda_a$. In particular, $A_a \succeq c\,\Id$ implies $\lambda_{a'} \ge c$ for every $0 < a' \le a$.
+\end{proposition}
+\begin{proof}
+Zero-extension embeds $C_c^\infty(-a',a') \hookrightarrow C_c^\infty(-a,a)$ isometrically and preserves $Q_W(\psi)$, so the infimum in \eqref{eq:lambda-def} is taken over a subset at $a'$.
+\end{proof}
+
+\section{Analytic Machinery: Global Remainder, Complement Floor, Telescoping Tail, and Stieltjes Hierarchy}\label{sec:analytic}
+
+\subsection{Exact Bernoulli Expansion and Global Smooth Remainder Shift}
+
+By the generating function of the Bernoulli polynomials $B_n(z)$,
+\[
+  h(t) = \frac{e^{3t/2}}{e^{2t}-1} - \frac{1}{2t}
+  = \sum_{p=0}^\infty h_p t^p, \qquad
+  h_p := \frac{B_{p+1}(3/4)}{(p+1)!}\,2^p, \qquad |t| < \pi.
+\]
+For $0 < a \le 0.90$, we have $2a \le 1.80 < \pi$, so $k_{\mathrm{sm}}^{(a)}(u)$ converges geometrically on $u \in [0, 2]$ as
+\begin{equation}\label{eq:ksm-series}
+  k_{\mathrm{sm}}^{(a)}(u) = \sum_{p=0}^\infty c_p^{(a)} u^p, \qquad
+  c_p^{(a)} := -a^{p+1}\left(h_p - \mathbf{1}_{2\mid p}\,\frac{2}{2^p\,p!}\right).
+\end{equation}
+Truncating \eqref{eq:ksm-series} at degree $P$ splits $K_{\mathrm{smooth}}^{(a)} = K_P^{(a)} + R_{\mathrm{sm}}^{(a,P)}$, where $K_P^{(a)}$ has kernel $\sum_{p=0}^P c_p^{(a)} |x-y|^p$ and $R_{\mathrm{sm}}^{(a,P)}$ is the tail integral operator.
+
+\begin{lemma}[Exact rational global smooth remainder bound]\label{lem:global-shift}
+For every $0 < a < \frac{3}{2}$ and $P \ge 1$, let $f_e := P+1$ if $P+1$ is even and $P+2$ otherwise. Define the exact rational constant
+\begin{equation}\label{eq:rsm-def}
+  r_{\mathrm{sm}}(a, P) := 2a\left[
+    \frac{2}{3}\cdot \frac{(2a/3)^{P+1}}{1 - 2a/3}
+    + \frac{2 a^{f_e}}{f_e!\,\bigl(1 - \frac{a^2}{(f_e+1)(f_e+2)}\bigr)}
+  \right] \in \Q_{>0}.
+\end{equation}
+Then $\|R_{\mathrm{sm}}^{(a,P)}\|_{L^2(-1,1)} \le r_{\mathrm{sm}}(a,P)$. Consequently, setting $A_{a,P} := A_2 + V - c_a\,\Id - T_{\mathrm{prime}}^{(a)} + K_P^{(a)}$,
+\begin{equation}\label{eq:global-shift}
+  A_{a,P} \succeq c_0\,\Id \quad\Longrightarrow\quad A_a = A_{a,P} + R_{\mathrm{sm}}^{(a,P)} \succeq \bigl(c_0 - r_{\mathrm{sm}}(a,P)\bigr)\,\Id
+  \qquad \text{on all of } L^2(-1,1).
+\end{equation}
+\end{lemma}
+\begin{proof}
+For every $p \ge 1$, the Fourier series of $B_{p+1}(3/4)$ yields
+\[
+  |h_p| = \frac{1}{\pi^{p+1}}\left|\sum_{k=1}^\infty \frac{\cos\bigl(\frac{3\pi k}{2} - \frac{\pi(p+1)}{2}\bigr)}{k^{p+1}}\right|
+  \le \frac{1}{\pi^{p+1}} < \frac{1}{3^{p+1}},
+\]
+since the sum reduces to the Dirichlet beta series $\beta(p+1) \in (0,1]$ for even $p$ and to $2^{-(p+1)}\eta(p+1) \le 1/4$ for odd $p$. Hence on $u = |x-y| \in [0,2]$ ($t = au \le 2a$),
+\[
+  \sum_{p=P+1}^\infty |h_p| (au)^p
+  < \frac{1}{3}\frac{(2a/3)^{P+1}}{1 - 2a/3}
+  < \frac{2}{3}\frac{(2a/3)^{P+1}}{1 - 2a/3},
+\]
+and the even-power tail of $2\cosh(au/2)$ satisfies $\sum_{2m \ge f_e} \frac{2 a^{2m}}{(2m)!} \le \frac{2a^{f_e}}{f_e!(1 - a^2/((f_e+1)(f_e+2)))}$. Multiplying by $a$ bounds $|R_{\mathrm{sm}}^{(a,P)}(x,y)| \le \frac{1}{2}r_{\mathrm{sm}}(a,P)$ uniformly on $[-1,1]^2$. By Schur's test on $[-1,1]$ (length $2$), $\|R_{\mathrm{sm}}^{(a,P)}\|_{L^2} \le \sup_x \int_{-1}^1 |R_{\mathrm{sm}}^{(a,P)}(x,y)|\dd y \le r_{\mathrm{sm}}(a,P)$, proving \eqref{eq:global-shift} (formalized in Lean~4 Theorem~8).
+\end{proof}
+
+\begin{remark}[Resolution of version~1's $r_{\mathrm{sm}}$ defect]
+Separating $R_{\mathrm{sm}}^{(a,P)}$ globally \emph{before} forming the block split $L^2(-1,1) = H_0 \oplus H_1$ ensures that $R_{\mathrm{sm}}^{(a,P)}$ never enters $B$ or $D$, completely eliminating version~1's unverified $r_{\mathrm{sm}}$ coupling on $H_1$ and $H_0 \leftrightarrow H_1$. With $P \in \{60, 80, 95, 124\}$, $r_{\mathrm{sm}}(a,P)$ stays $10^{1.4}$ to $10^{4.8}$ times smaller than $c_0$ (\Cref{fig:ladder}(b)).
+\end{remark}
+
+\subsection{Zero-Quadrature Evaluation of $K_P^{(a)}$ and Odd $|x-y|^p$ Cusps}
+
+The truncated smooth kernel $K_P^{(a)}$ splits cleanly by parity of $p$:
+\begin{itemize}
+  \item \emph{Even $p$:} $|x-y|^p = (x-y)^p = \sum_{l=0}^p \binom{p}{l}(-1)^{p-l} x^l y^{p-l}$, whose Legendre matrix elements are exact finite combinations of monomial projections $\ip{x^l}{\phi_q}$ computed via the three-term Legendre recurrence.
+  \item \emph{Odd $p$ (cusp terms $|x-y|^p$):} Writing $|x-y|^p = 2(x-y)_+^p - (x-y)^p$, the kernel $(x-y)_+^p$ acts on $\phi_j$ as $p!$ times the $(p+1)$-fold Volterra antiderivative $\mathcal{J}^{p+1}\phi_j(x)$ on $[-1,x]$. Because $\int_{-1}^x P_0(t)\dd t = P_0(x) + P_1(x)$ and $\int_{-1}^x P_d(t)\dd t = \frac{P_{d+1}(x) - P_{d-1}(x)}{2d+1}$ ($d \ge 1$), every odd-$p$ cusp column $\ip{K_P^{(a)}\phi_j}{\phi_q}$ has finite support $q \le j + P + 1 \le N + P$ and is evaluated \emph{exactly} in \texttt{mpmath.iv} with zero numerical quadrature.
+\end{itemize}
+Furthermore, the total squared Hilbert--Schmidt norm of $K_P^{(a)}$ is a closed-form rational number:
+\begin{equation}\label{eq:hs-tot}
+  \|K_P^{(a)}\|_{\HS}^2
+  = \iint_{(-1,1)^2} \left(\sum_{p=0}^P c_p^{(a)}|x-y|^p\right)^2 \dd x\dd y
+  = \sum_{p_1=0}^P \sum_{p_2=0}^P c_{p_1}^{(a)} c_{p_2}^{(a)} \frac{2^{p_1+p_2+3}}{(p_1+p_2+1)(p_1+p_2+2)} \in \Q,
+\end{equation}
+using $\iint_{(-1,1)^2}|x-y|^r\dd x\dd y = 2\int_0^2(2-u)u^r\dd u = \frac{2^{r+3}}{(r+1)(r+2)}$ (Lean~4 Theorem~22).
+
+\subsection{Three-Line Elementary Complement Lower Bound on $H_1$}
+
+Fix an integer cutoff $N \ge 1$, split $L^2(-1,1) = H_0 \oplus H_1$ with $H_0 = \operatorname{span}\{\phi_0,\ldots,\phi_{N-1}\}$ and $H_1 = H_0^\perp = \overline{\operatorname{span}}\{\phi_q : q \ge N\}$, and partition $A_{a,P}$ into $2\times 2$ blocks:
+\[
+  A_{a,P} = \begin{pmatrix} A_{00} & B^* \\ B & D \end{pmatrix}, \qquad
+  A_{00} = P_{H_0} A_{a,P} P_{H_0},\quad
+  B = P_{H_1} A_{a,P} P_{H_0},\quad
+  D = P_{H_1} A_{a,P} P_{H_1}.
+\]
+
+\begin{proposition}[Elementary global-Legendre complement floor]\label{prop:complement-floor}
+Let
+\[
+  \rho_{\mathrm{prime}}(a) := \sup_{x \in [-1,1]} \sum_{\substack{n \ge 2,\, h_n < 2}} \frac{\Lambda(n)}{\sqrt{n}}\Bigl(\mathbf{1}_{[-1+h_n,1]}(x) + \mathbf{1}_{[-1,1-h_n]}(x)\Bigr)
+\]
+be the piecewise-constant Schur row-sum bound on $T_{\mathrm{prime}}^{(a)}$, and define
+\begin{equation}\label{eq:eps-K}
+  \varepsilon_K := \sqrt{\|K_P^{(a)}\|_{\HS}^2 - \|P_{H_0}K_P^{(a)}P_{H_0}\|_{\HS}^2 - 2\|P_{H_1}K_P^{(a)}P_{H_0}\|_{\HS}^2}.
+\end{equation}
+Then $\|T_{\mathrm{prime}}^{(a)}\|_{L^2} \le \rho_{\mathrm{prime}}(a)$, $\|P_{H_1}K_P^{(a)}P_{H_1}\|_{L^2} \le \|P_{H_1}K_P^{(a)}P_{H_1}\|_{\HS} = \varepsilon_K$, and on $H_1$,
+\begin{equation}\label{eq:D-floor}
+  D \succeq \sum_{q=N}^\infty d_q(a)\,P_q, \qquad
+  d_q(a) := H_q - c_a - \rho_{\mathrm{prime}}(a) - \varepsilon_K,
+\end{equation}
+where $P_q = \ip{\cdot}{\phi_q}\phi_q$. Whenever $d_N(a) > 0$, $D$ is strictly positive definite with $D \succeq d_N(a)\,\Id_{H_1}$ and $d_q(a) \to +\infty$ strictly monotonically as $H_q \sim \log q + \gamma$.
+\end{proposition}
+\begin{proof}
+Because $V(x) = -\frac{1}{2}\log(1-x^2) \ge 0$ everywhere on $(-1,1)$, $P_{H_1} V P_{H_1} \succeq 0$. For the symmetric translation operator $T_{\mathrm{prime}}^{(a)}$, Schur's test (Lean~4 Theorem~19) yields $\|T_{\mathrm{prime}}^{(a)}\|_{L^2} \le \rho_{\mathrm{prime}}(a)$, evaluated exactly across all sorted non-overlapping breakpoint intervals of $\{-1,1,\pm(1-h_n)\}$ in \texttt{mpmath.iv}. By symmetry of $K_P^{(a)}$, $\|K_P^{(a)}\|_{\HS}^2 = \|K_{00}\|_{\HS}^2 + 2\|K_{10}\|_{\HS}^2 + \|K_{11}\|_{\HS}^2$ (Lean~4 Theorem~22), so $\|K_{11}\|_{L^2} \le \|K_{11}\|_{\HS} = \varepsilon_K$. Combining $P_{H_1} A_2 P_{H_1} = \sum_{q \ge N} H_q P_q$, $P_{H_1} V P_{H_1} \succeq 0$, $-P_{H_1} T_{\mathrm{prime}}^{(a)} P_{H_1} \succeq -\rho_{\mathrm{prime}}(a)\,\Id_{H_1}$, and $P_{H_1} K_P^{(a)} P_{H_1} \succeq -\varepsilon_K\,\Id_{H_1}$ gives \eqref{eq:D-floor}.
+\end{proof}
+
+\subsection{Telescoping Infinite-Tail Parseval Identity for $V^2$ and Bonnet Shifts}
+
+Introduce a second cutoff $M > N$ and split $H_1 = H_{[N,M)} \oplus H_{[M,\infty)}$. By \Cref{prop:complement-floor} and operator antitonicity of the inverse on positive operators,
+\begin{equation}\label{eq:schur-split}
+  B^* D^{-1} B \preceq
+  \sum_{q=N}^{M-1} \frac{1}{d_q(a)} B_q^* B_q
+  + \frac{1}{d_M(a)} B_{\ge M}^* B_{\ge M},
+\end{equation}
+where $B_q := P_q B$ and $B_{\ge M} := P_{H_{[M,\infty)}} B$. On $H_{[M,\infty)}$, write $B_{\ge M} = (V_{\ge M} + K_{\ge M}) - T_{\ge M}$. For any $\eta > 0$, the Cauchy--Schwarz Loewner majorant (Lean~4 Theorems~2--3) yields
+\begin{equation}\label{eq:cs-split}
+  B_{\ge M}^* B_{\ge M}
+  \preceq (1 + \eta^{-1})\,G_{VK,\mathrm{far}}
+  + (1 + \eta)\,G_{T,\mathrm{far}},
+\end{equation}
+where $G_{VK,\mathrm{far}} := (V_{\ge M} + K_{\ge M})^*(V_{\ge M} + K_{\ge M})$ and $G_{T,\mathrm{far}} := T_{\ge M}^* T_{\ge M}$. By Parseval's identity,
+\[
+  G_{T,\mathrm{far}} = G_T^{\mathrm{tot}} - \sum_{q=0}^{M-1} T_q^* T_q, \qquad
+  (G_T^{\mathrm{tot}})_{jk} := \ip{T_{\mathrm{prime}}^{(a)}\phi_j}{T_{\mathrm{prime}}^{(a)}\phi_k}.
+\]
+Both $T_q$ and $G_T^{\mathrm{tot}}$ are evaluated \emph{with zero numerical quadrature} via the exact four-term Bonnet Legendre shift recurrence: on any subinterval $[c,d]$ and shifts $\alpha,\beta$, the identity $x - \beta = (x-\alpha) + (\alpha-\beta)$ (Lean~4 Theorem~16) couples $I_{j,k} := \int_c^d P_j(x-\alpha) P_k(x-\beta)\dd x$ via
+\begin{equation}\label{eq:bonnet-rec}
+  I_{j,k+1} = \frac{2k+1}{k+1}\left(\frac{j+1}{2j+1} I_{j+1,k} + \frac{j}{2j+1} I_{j-1,k} + (\alpha-\beta) I_{j,k}\right) - \frac{k}{k+1} I_{j,k-1},
+\end{equation}
+seeded by $I_{0,0} = d - c$ and
+\[
+  I_{j,0} = \frac{\bigl(P_{j+1}(d-\alpha)-P_{j-1}(d-\alpha)\bigr) - \bigl(P_{j+1}(c-\alpha)-P_{j-1}(c-\alpha)\bigr)}{2j+1} \qquad (j \ge 1).
+\] Because every column $K_P^{(a)}\phi_j$ has finite Legendre degree at most $K_{\deg} := \max(M, N+P+1)$, the smooth terms in $G_{VK,\mathrm{far}}$ reduce to a finite sum over $q \in [M, K_{\deg})$ added to the pure infinite potential tail $(V_{\ge M}^* V_{\ge M})_{jk}$, which collapses identically without truncation:
+
+\begin{theorem}[Exact telescoping infinite-tail Parseval identity for $V^2$]\label{thm:telescoping}
+For the orthonormal Legendre basis $\phi_n(x) = \sqrt{\frac{2n+1}{2}}P_n(x)$ and $V(x) = -\frac{1}{2}\log(1-x^2)$, the matrix entries for $q > j$ with $q \equiv j \pmod 2$ are
+\begin{equation}\label{eq:V-entries}
+  \ip{V\phi_j}{\phi_q} = \frac{\sqrt{(2j+1)(2q+1)}}{(q-j)(q+j+1)},
+\end{equation}
+and the diagonal entries are $\ip{V\phi_j}{\phi_j} = 1 - \log 2 + \sum_{m=1}^j \frac{1}{m(2m-1)(2m+1)}$. For any cutoff $M > \max(j,k)$ with $j \equiv k \pmod 2$, let $q_0 := M$ if $M \equiv j \pmod 2$ and $q_0 := M + 1$ otherwise. Then the infinite tail $(V_{\ge M}^* V_{\ge M})_{jk} = \sum_{q \ge q_0,\, 2 \mid (q-q_0)} \ip{V\phi_j}{\phi_q}\ip{V\phi_k}{\phi_q}$ evaluates in closed finite form:
+\begin{enumerate}[label=(\alph*)]
+  \item \emph{Diagonal ($j = k$):} Setting $r_0 := (q_0 - j)/2 \ge 1$ and $m_0 := (q_0 + j)/2 \ge 1$,
+\begin{align}\label{eq:tele-diag}
+  (V_{\ge M}^* V_{\ge M})_{jj}
+  &= \left(\frac{\pi^2}{24} - \sum_{r=1}^{r_0-1} \frac{1}{4r^2}\right)
+    - \left(\frac{\pi^2}{8} - \sum_{m=0}^{m_0-1} \frac{1}{(2m+1)^2}\right) \notag\\
+  &= -\frac{\pi^2}{12} + \sum_{m=0}^{m_0-1}\frac{1}{(2m+1)^2} - \sum_{r=1}^{r_0-1}\frac{1}{4r^2}.
+\end{align}
+  \item \emph{Off-diagonal ($a = \min(j,k) < b = \max(j,k)$):}
+  \begin{equation}\label{eq:tele-offdiag}
+    (V_{\ge M}^* V_{\ge M})_{ab}
+    = \frac{\sqrt{(2a+1)(2b+1)}}{b(b+1) - a(a+1)}
+      \left(\sum_{r=(q_0-b)/2}^{(q_0-a)/2 - 1} \frac{1}{2r}
+          - \sum_{m=(q_0+a)/2}^{(q_0+b)/2 - 1} \frac{1}{2m+1}\right).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For $j = k$, the polynomial identity $(q+j+1)^2 - (q-j)^2 = (2j+1)(2q+1)$ (Lean~4 Theorem~13) yields
+\[
+  \ip{V\phi_j}{\phi_q}^2
+  = \frac{(2j+1)(2q+1)}{(q-j)^2(q+j+1)^2}
+  = \frac{1}{(q-j)^2} - \frac{1}{(q+j+1)^2}.
+\]
+As $q$ steps by $2$ from $q_0$, $q - j = 2r$ runs over $r \ge r_0$ while $q + j + 1 = 2m + 1$ runs over $m \ge m_0$; subtracting from $\sum_{r=1}^\infty \frac{1}{4r^2} = \frac{\pi^2}{24}$ and $\sum_{m=0}^\infty \frac{1}{(2m+1)^2} = \frac{\pi^2}{8}$ gives \eqref{eq:tele-diag}. For $a < b$ with $a \equiv b \pmod 2$, the partial-fraction identity (Lean~4 Theorem~14)
+\begin{align*}
+  \frac{2q+1}{(q-a)(q+a+1)(q-b)(q+b+1)}
+  &= \frac{1}{b(b+1)-a(a+1)}\Bigl(\frac{1}{q-b} - \frac{1}{q-a}\\
+  &\quad + \frac{1}{q+b+1} - \frac{1}{q+a+1}\Bigr)
+\end{align*}
+produces two shifted-difference sums of stride $2$ with shift $(b-a)/2$, which telescope identically by Lean~4 Theorem~15 to the two finite harmonic windows in \eqref{eq:tele-offdiag}.
+\end{proof}
+
+\subsection{Complete Gauss--Stieltjes Hierarchy and Multiband Loewner--Schur Majorant}
+
+Two structural theorems explain why this Schur architecture extends naturally beyond a single truncation. First, representing $V(x) = -\frac{1}{2}\log(1-x^2) = \frac{x^2}{2}\int_{-1}^1 \bigl(1 - \frac{x^2}{2} - \frac{x^2}{2}u\bigr)^{-1}\frac{\dd u}{2}$ via Gauss--Legendre quadrature~\cite{GolubWelsch1969,FawziEtAl2019} yields a monotonic sequence of rational lower bounds $R_m(x) \nearrow V(x)$:
+
+\begin{theorem}[Complete Gauss--Stieltjes hierarchy]\label{thm:stieltjes}
+Let $J_m$ be the $m\times m$ Jacobi matrix of the uniform measure $\frac{1}{2}\dd u$ on $[-1,1]$, with diagonal $0$ and subdiagonal $a_k = \frac{k}{\sqrt{4k^2-1}}$ ($1 \le k \le m-1$). Define
+\[
+  R_m(x) := \frac{x^2}{2}\,e_1^\top\left(\Bigl(1 - \frac{x^2}{2}\Bigr)\Id_m - \frac{x^2}{2}J_m\right)^{-1} e_1, \qquad x \in [-1,1].
+\]
+Then:
+\begin{enumerate}[label=(\alph*)]
+  \item $0 \le R_1(x) \le R_2(x) \le \cdots \le V(x)$ on $(-1,1)$, with each increment given by a strict Schur square $R_{m+1}(x) - R_m(x) = \frac{x^6 a_m^2}{8 s_m(x)} r_m(x)^2 \ge 0$, where $s_m(x) > 0$ is the Schur complement of the $m\times m$ Jacobi resolvent block inside the $(m+1)\times(m+1)$ block and $r_m(x) := \bigl((1-\frac{x^2}{2})\Id_m - \frac{x^2}{2}J_m\bigr)^{-1}_{1,m}$ (with $\tilde{a}_m := a_m/2$, equivalently $\frac{x^6 \tilde{a}_m^2}{2 s_m(x)} r_m(x)^2$, Lean~4 Theorem~18);
+  \item At the boundary $x = \pm 1$, $R_m(\pm 1) = H_m = \sum_{k=1}^m \frac{1}{k}$ identically (verified in Lean~4 Theorem~17 for $m \le 4$ and in exact-$\Q$ for $m \le 20$, \Cref{fig:complement}(b));
+  \item For every fixed $a > 0$ with $\lambda_a > 0$, replacing $V$ by $R_m$ yields a lower-bounded (semibounded) operator family $A_a^{(m)} \preceq A_a$ with compact resolvent converging upward in the strong resolvent sense~\cite{Simon1978,Kato1995}, so $A_a^{(m)} \succ 0$ for all sufficiently large $m$.
+\end{enumerate}
+\end{theorem}
+
+Second, we restate the multiband Loewner--Schur majorant with full operator-domain and uniform-positivity hypotheses (closing the missing-hypotheses objection from version~1):
+
+\begin{theorem}[Multiband Loewner--Schur majorant with $O_\varepsilon(\log\log M)$ bands]\label{thm:multiband}
+Let $H_0, H_1$ be closed orthogonal subspaces of a Hilbert space $H = H_0 \oplus H_1$, let $B : H_0 \to H_1$ be bounded, and let $D$ be a self-adjoint operator on $H_1$ with domain $\mathcal{D}(D)$ such that $D \succeq \sum_{n=N}^\infty d_n P_n$ for a complete orthogonal family of projections $\{P_n\}_{n \ge N}$ on $H_1$ and a nondecreasing positive sequence $0 < d_N \le d_{N+1} \le \cdots$. Fix $\varepsilon > 0$ and partition $[N, M)$ into bands $[m_j, m_{j+1})$ satisfying $d_{m_j} \le d_n \le (1+\varepsilon)d_{m_j}$ for all $n \in [m_j, m_{j+1})$. Define the band-constant majorant
+\[
+  R_{\mathcal{P}} := \sum_j \frac{1}{d_{m_j}}\,B^* P_{[m_j,m_{j+1})} B \quad\text{on } H_0,
+  \qquad R_* := \sum_{n=N}^{M-1} \frac{1}{d_n}\,B^* P_n B.
+\]
+Then $R_* \preceq R_{\mathcal{P}} \preceq (1+\varepsilon)R_*$ in the Loewner order (Lean~4 Theorems~4--5). Moreover, for harmonic-type growth $d_n = \Theta(\log n)$, the minimal number of bands covering $[N, M)$ is $O_\varepsilon(\log\log M)$ (Lean~4 Theorem~6).
+\end{theorem}
+
+\section{Finite-to-Infinite Certification Architecture}\label{sec:cert}
+
+Let $\pi \in \{+, -\}$ denote parity (even modes $2k < N$ or odd modes $2k+1 < N$, dimension $n_\pi = \lceil N/2 \rceil$ or $\lfloor N/2 \rfloor$). Let $S_\pi^{\mathrm{true}}$ be the true symmetric Schur lower-bound matrix on $H_{0,\pi}$ defined by \eqref{eq:schur-split}--\eqref{eq:cs-split}. Outward-rounded \texttt{mpmath.iv} evaluation encloses every entry $(S_\pi^{\mathrm{true}})_{ij}$ in an exact dyadic interval $[M_{ij} - R_{ij}, M_{ij} + R_{ij}]$ with symmetric midpoint $M_\pi \in \Q^{n_\pi \times n_\pi}$ and nonnegative radius matrix $R_\pi \in \Q_{\ge 0}^{n_\pi \times n_\pi}$.
+
+\begin{lemma}[Weyl--Gershgorin reduction and exact-$\Q$ $LDL^\top$ certification]\label{lem:weyl-ldl}
+Define the exact rational Weyl--Gershgorin radius $\delta_\pi := \max_{1 \le i \le n_\pi} \sum_{j=1}^{n_\pi} R_{ij} \in \Q_{>0}$. If for some $s_\pi \in \Q_{>0}$ the shifted rational matrix $M_\pi - (\delta_\pi + s_\pi)\Id_{n_\pi}$ admits an exact-$\Q$ unpivoted factorization $L D L^\top$ with unit lower-triangular $L \in \Q^{n_\pi \times n_\pi}$ and strictly positive diagonal $D_i > 0$ for all $i$, then
+\begin{equation}\label{eq:schur-cert}
+  S_\pi^{\mathrm{true}} \succeq M_\pi - \delta_\pi\,\Id_{n_\pi} \succeq s_\pi\,\Id_{n_\pi} \succ 0.
+\end{equation}
+\end{lemma}
+\begin{proof}
+For any $x \in \R^{n_\pi}$, writing $E = S_\pi^{\mathrm{true}} - M_\pi$ with $|E_{ij}| \le R_{ij} = R_{ji}$, the elementary inequality $|2 E_{ij} x_i x_j| \le R_{ij}(x_i^2 + x_j^2)$ (Lean~4 Theorem~10) summed over all pairs $(i,j)$ yields $|x^\top E x| \le \sum_i \bigl(\sum_j R_{ij}\bigr) x_i^2 \le \delta_\pi \|x\|_2^2$, so $S_\pi^{\mathrm{true}} \succeq M_\pi - \delta_\pi \Id$. Strict positivity of $D_i > 0$ implies $x^\top (M_\pi - (\delta_\pi + s_\pi)\Id) x = \sum_i D_i (L^\top x)_i^2 > 0$ for all $x \ne 0$ (Lean~4 Theorems~11--12), proving \eqref{eq:schur-cert}.
+\end{proof}
+
+\begin{lemma}[Full Hilbert-space block coercivity transport]\label{lem:transport}
+Suppose on parity sector $H_\pi = H_{0,\pi} \oplus H_{1,\pi}$ we have $D_\pi \succeq d_N\,\Id_{H_{1,\pi}}$ ($d_N > 0$), $S_\pi := A_{00,\pi} - B_\pi^* D_\pi^{-1} B_\pi \succeq s_\pi\,\Id_{H_{0,\pi}}$ ($s_\pi > 0$), and $\|B_\pi\| \le \|B_\pi\|_{\HS} \le b_\pi$ ($b_\pi \ge 0$). Then on all of $H_\pi$,
+\begin{equation}\label{eq:transport}
+  A_{a,P}|_\pi \succeq \left(\frac{(1 + b_\pi / d_N)^2}{s_\pi} + \frac{1}{d_N}\right)^{-1} \Id_{H_\pi},
+  \qquad
+  A_a|_\pi \succeq \left[\left(\frac{(1 + b_\pi / d_N)^2}{s_\pi} + \frac{1}{d_N}\right)^{-1} - r_{\mathrm{sm}}(a,P)\right]\Id_{H_\pi}.
+\end{equation}
+Furthermore, the lower bound in \eqref{eq:transport} is monotone: if $0 < d' \le d_N$, $0 < s' \le s_\pi$, $0 \le b_\pi \le b'$, and $r_{\mathrm{sm}} \le r'$, then replacing $(d_N, s_\pi, b_\pi, r_{\mathrm{sm}})$ by $(d', s', b', r')$ strictly preserves validity.
+\end{lemma}
+\begin{proof}
+For any $u \in H_{0,\pi}$ and $v \in H_{1,\pi} \cap \mathcal{D}(D_\pi)$, write $w := v + D_\pi^{-1} B_\pi u$. By block completion of the square~\cite{Haynsworth1968},
+\[
+  \ip{A_{a,P}(u+v)}{u+v} = \ip{S_\pi u}{u} + \ip{D_\pi w}{w} \ge s_\pi \|u\|^2 + d_N \|w\|^2.
+\]
+Meanwhile, $\|v\| \le \|w\| + \|D_\pi^{-1} B_\pi u\| \le \|w\| + (b_\pi / d_N)\|u\|$, whence $\|u + v\|^2 = \|u\|^2 + \|v\|^2 \le \bigl((1 + b_\pi/d_N)\|u\| + \|w\|\bigr)^2$. Applying the exact rational Cauchy--Schwarz inequality
+\[
+  \bigl((1 + b_\pi/d_N)\|u\| + \|w\|\bigr)^2 \le \left(\frac{(1 + b_\pi/d_N)^2}{s_\pi} + \frac{1}{d_N}\right)\bigl(s_\pi\|u\|^2 + d_N\|w\|^2\bigr)
+\]
+(formalized in Lean~4 Theorem~7) yields the first bound in \eqref{eq:transport}; subtracting $r_{\mathrm{sm}}(a,P)$ via \Cref{lem:global-shift} (Lean~4 Theorem~8) gives the second, and outward-bracket monotonicity is Lean~4 Theorem~24.
+\end{proof}
+
+\section{Certified Results Across Supports $a \in \{0.72, 0.80, 0.85, 0.90\}$}\label{sec:results}
+
+All four supports are generated from scratch by \texttt{scripts/generate\_weil\_certificates.py} using $\eta = 7/20$ in \eqref{eq:cs-split}, with outward-rounded \texttt{mpmath.iv} decimal precisions $\mathrm{iv\_dps} \in \{110, 130, 160, 190\}$ and dyadic midpoint bit widths $\{140, 150, 160, 170\}$. Floating-point eigenvalues (\texttt{mp.eigh}) are used \emph{solely} to choose a clean 3-significant-digit rational target $s_\pi$ prior to certification; every positivity proof rests exclusively on outward interval enclosures, exact-$\Q$ unpivoted $LDL^\top$, exact-$\Q$ \Cref{lem:transport}, and the pure Lean~4.36.0 kernel.
+
+\begin{table}[htbp]
+\centering
+\caption{Certified global-Legendre Weil coercivity parameters and lower bounds across all four supports ($a = 0.72, 0.80, 0.85, 0.90$). Every entry is exported as an exact rational in \texttt{data/weil\_cert\_a*.json} and independently verified by exact-$\Q$ $LDL^\top$ and Lean~4 Theorems~25--28.}
+\label{tab:main-results}
+\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Quantity & $a = 0.72$ & $a = 0.80$ & $a = 0.85$ & $a = 0.90$ \\
+\midrule
+Active prime powers $n$ & $\{2,3,4\}$ & $\{2,3,4\}$ & $\{2,3,4,5\}$ & $\{2,3,4,5\}$ \\
+$(N, M, P_{\max})$, $\mathrm{iv\_dps}$ & $(44,80,60)$, $110$ & $(52,96,80)$, $130$ & $(76,140,95)$, $160$ & $(92,172,124)$, $190$ \\
+Parity matrix dim $n_+ = n_-$ & $22$ & $26$ & $38$ & $46$ \\
+Complement floor $d_N(a)$ & $\ge 0.81512458$ & $\ge 0.87508309$ & $\ge 0.47117448$ & $\ge 0.60393423$ \\
+Tail floor $d_M(a)$ & $\ge 1.4078779$ & $\ge 1.4838022$ & $\ge 1.0790862$ & $\ge 1.2271193$ \\
+HS tail $\varepsilon_K(a)$ & $\le 2.58837\times 10^{-5}$ & $\le 2.49121\times 10^{-5}$ & $\le 1.59619\times 10^{-5}$ & $\le 1.34506\times 10^{-5}$ \\
+Global $r_{\mathrm{sm}}(a,P_{\max})$ & $\le 6.63718\times 10^{-20}$ & $\le 1.76165\times 10^{-22}$ & $\le 5.45748\times 10^{-24}$ & $\le 5.57222\times 10^{-28}$ \\
+Weyl radius $\delta_+ = \delta_-$ & $\le 6.46522\times 10^{-38}$ & $\le 7.64072\times 10^{-38}$ & $\le 1.11672\times 10^{-37}$ & $\le 1.35182\times 10^{-37}$ \\
+\midrule
+Even Schur $s_+$ (exact-$\Q$ $LDL^\top$) & $6.961\times 10^{-14}$ & $1.480\times 10^{-17}$ & $1.188\times 10^{-20}$ & $1.803\times 10^{-23}$ \\
+Even coupling $b_+$ & $\le 2.542290$ & $\le 2.800090$ & $\le 3.850632$ & $\le 4.370587$ \\
+\textbf{Even full $c_{\mathrm{cert}}^+(a)$} & $\mathbf{4.10301\times 10^{-15}}$ & $\mathbf{8.38906\times 10^{-19}}$ & $\mathbf{1.35747\times 10^{-22}}$ & $\mathbf{2.65192\times 10^{-25}}$ \\
+\midrule
+Odd Schur $s_-$ (exact-$\Q$ $LDL^\top$) & $3.953\times 10^{-11}$ & $1.395\times 10^{-14}$ & $3.363\times 10^{-17}$ & $3.782\times 10^{-20}$ \\
+Odd coupling $b_-$ & $\le 2.502763$ & $\le 2.837912$ & $\le 3.824834$ & $\le 4.374467$ \\
+\textbf{Odd full $c_{\mathrm{cert}}^-(a)$} & $\mathbf{2.38589\times 10^{-12}}$ & $\mathbf{7.74861\times 10^{-16}}$ & $\mathbf{4.04533\times 10^{-19}}$ & $\mathbf{5.56571\times 10^{-22}}$ \\
+\midrule
+Generation wall time (single CPU) & $19.8\text{ s}$ & $53.1\text{ s}$ & $141.3\text{ s}$ & $308.4\text{ s}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_weil_escalation_ladder.pdf}
+  \caption{(a)~Certified localized Weil coercivity lower bounds $c_{\mathrm{cert}}^\pm(a)$ across $a \in \{0.72, 0.80, 0.85, 0.90\}$, showing the $70\times$ improvement over version~1 at $a = 0.72$, the crossing of the prime-$5$ threshold $\frac{1}{2}\log 5 \approx 0.80472$, and the new certified record $a = 0.90$. (b)~Logarithmic separation between certified coercivity $c_{\mathrm{cert}}^+(a)$, global smooth remainder $r_{\mathrm{sm}}(a, P_{\max})$, and Weyl interval radius $\delta(a)$.}
+  \label{fig:ladder}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_legendre_complement_and_stieltjes.pdf}
+  \caption{(a)~Elementary global-Legendre complement diagonal floor $d_n(a) = H_n - c_a - \rho_{\mathrm{prime}}(a) - \varepsilon_K(a)$ across all four supports, with filled dots marking the certified cutoffs $N(a)$. (b)~Monotonic Gauss--Stieltjes resolvent lower bounds $R_m(x) \nearrow V(x) = -\frac{1}{2}\log(1-x^2)$ with exact endpoints $R_m(1) = H_m$.}
+  \label{fig:complement}
+\end{figure}
+
+\section{Standalone Lean~4.36.0 Formalization and Zero-Float Audit}\label{sec:verification}
+
+\subsection{Standalone Mathlib-Free Lean~4.36.0 Kernel (28 Public Theorems)}
+
+The algebraic, spectral-transport, telescoping, Gauss--Stieltjes, and finite coercivity transport theorems of this paper are formally machine-checked in \texttt{lean/LocalizedWeilV2.lean} (816 lines, zero external dependencies, zero Mathlib) under Lean~4.36.0 with \texttt{-DwarningAsError=true}. Every theorem is explicitly audited by \texttt{lean/AuditAxioms.lean} (\texttt{LEAN\_EXIT=0}, \texttt{AUDIT\_EXIT=0}): zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool} / \texttt{Lean.trustCompiler} (no \texttt{native\_decide}), and zero custom axioms (strictly standard Lean kernel axioms \texttt{[propext, Quot.sound]} or \texttt{[propext, Classical.choice, Quot.sound]}). \Cref{tab:lean} catalogs all 28 formally verified theorems.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete catalog of all 28 standalone Mathlib-free Lean~4.36.0 theorems in \nolinkurl{lean/LocalizedWeilV2.lean}, audited by \nolinkurl{lean/AuditAxioms.lean} with zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms.}
+\label{tab:lean}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}r >{\raggedright\arraybackslash}p{6.6cm} >{\raggedright\arraybackslash}p{8.2cm}@{}}
+\toprule
+\# & Lean~4 Theorem Identifier & Mathematical Content Certified \\
+\midrule
+1 & \texttt{q\_sq\_nonneg} & Exact rational square nonnegativity $x^2 \ge 0$ \\
+2--3 & \texttt{cauchy\_schwarz\_majorant\_\{scalar,vec\}} & $(x+y)^2 \le (1+\eta^{-1})x^2 + (1+\eta)y^2$ (scalar \& vector, \eqref{eq:cs-split}) \\
+4--5 & \texttt{multiband\_schur\_\{term,sum\}} & Multiband Loewner--Schur bounds $R_* \le R_{\mathcal{P}} \le (1+\varepsilon)R_*$ (\Cref{thm:multiband}) \\
+6 & \texttt{band\_count\_geometric} & Geometric denominator growth $\implies O_\varepsilon(\log\log M)$ bands \\
+7 & \texttt{block\_coercivity\_transport} & Full Hilbert-space coercivity transport (\Cref{lem:transport}) \\
+8 & \texttt{global\_smooth\_shift\_sound} & Global smooth remainder subtraction $q_0 + r \ge (c - r_{\mathrm{sm}})n^2$ (\Cref{lem:global-shift}) \\
+9 & \texttt{congruence\_transport\_sound} & Interval congruence--Gershgorin transport bound \\
+10 & \texttt{weyl\_gershgorin\_entry\_sound} & Symmetric Weyl--Gershgorin bound $|2ex_ix_j| \le r(x_i^2+x_j^2)$ (\Cref{lem:weyl-ldl}) \\
+11--12 & \texttt{ldl\_\{psd,strict\_pos\}\_sound} & Exact-$\Q$ $LDL^\top$ PSD and strict PD soundness (\Cref{lem:weyl-ldl}) \\
+13--15 & \texttt{telescoping\_V2\_\{diag,offdiag\}\_identity}, \texttt{telescoping\_shift\_partial\_sum} & Telescoping partial fractions \& finite collapse (\Cref{thm:telescoping}) \\
+16 & \texttt{bonnet\_shift\_algebraic\_identity} & Shift identity $x-\beta = (x-\alpha)+(\alpha-\beta)$ for Bonnet \eqref{eq:bonnet-rec} \\
+17--18 & \texttt{gauss\_stieltjes\_endpoint\_m1\_to\_m4}, \texttt{\dots\_schur\_increment} & $R_m(1)=H_m$ ($m\le 4$) \& Schur increments (\Cref{thm:stieltjes}) \\
+19 & \texttt{schur\_test\_symmetric\_kernel} & Symmetric Schur-test bound $\|T_{\mathrm{prime}}^{(a)}\| \le \rho_{\mathrm{prime}}(a)$ \\
+20--21 & \texttt{prime\_channel\_single\_hit}, \texttt{third\_window\_13\_partition} & Single-hit ($h>1$) \& $7L_1+4L_2+2L_3=2$ partition \\
+22 & \texttt{hs\_tail\_and\_smooth\_poly\_integral} & HS tail decomposition and $\iint |x-y|^r = 2^{r+3}/((r+1)(r+2))$ \eqref{eq:hs-tot} \\
+23 & \texttt{archimedean\_tail\_pos\_integrand} & $\frac{1}{1-t}+\frac{1}{1+t} = \frac{2}{1-t^2} > 0 \implies +2\operatorname{atanh}(e^{-2a}) > 0$ (\Cref{prop:decomp}) \\
+24 & \texttt{block\_coercivity\_monotone} & Outward-bracket monotonicity linking JSON to Lean kernel (\Cref{lem:transport}) \\
+25--28 & \texttt{cert\_a\{072,080,085,090\}\_transport} & Pure-kernel (\texttt{by decide}) coercivity bounds \eqref{eq:main-072}--\eqref{eq:main-090} for all 4 supports \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{AST-Audited Zero-Float Verifier, Red-Team Battery, and Reproducibility Manifest}
+
+Independent verification is performed by \texttt{scripts/verify\_weil\_v2.py}, which enforces a strict zero-float AST contract (\texttt{ZERO\_FLOAT\_AST\_CLEAN}, $0$ violations): zero float literals, zero \texttt{ast.Div} operators (all rational divisions execute through integer-only \texttt{q\_div}), zero imports of \texttt{math}, \texttt{numpy}, \texttt{scipy}, or \texttt{mpmath}, and zero calls to \texttt{float()} or \texttt{round()}. Running \texttt{verify\_weil\_v2.py} executes:
+\begin{enumerate}[label=(\arabic*)]
+  \item Exact-$\Q$ recomputation of $r_{\mathrm{sm}}(a, P_{\max})$ from scratch and verbatim check against all four JSON certificates;
+  \item Exact-$\Q$ verification of the outward rational brackets linking JSON parameters $(d_N, s_\pi, b_\pi, r_{\mathrm{sm}})$ to Lean~4 Theorems~24--28;
+  \item Independent exact-$\Q$ unpivoted $LDL^\top$ certification of $M_\pi - (\delta_\pi + s_\pi)\Id \succ 0$ on all $8/8$ parity matrices and exact-$\Q$ recomputation of \Cref{lem:transport};
+  \item Exact-$\Q$ verification of Gauss--Stieltjes endpoints $R_m(1) = H_m$ for $m = 1,\ldots,20$ and telescoping $V^2$ partial-fraction identities;
+  \item A live 24-attack adversarial red-team battery (inflated $s_\pi$, zeroed/negative $\delta_\pi$, diagonal/off-diagonal PD perturbations, dropped/shrunk $r_{\mathrm{sm}}$, negative $d_N$, forged Lean brackets, truncated matrix rows, and AST float/\texttt{Div}/\texttt{math} smuggling), rejecting \textbf{24/24} attacks.
+\end{enumerate}
+In addition, \texttt{tests/test\_weil\_v2.py} (5/5 pytest passing) checks the Fourier coefficient bound $|h_p| < \pi^{-(p+1)} < 3^{-(p+1)}$ ($p \le 124$), directly compares $k_{\mathrm{sm}}^{(0.90)}$ against \eqref{eq:ksm-def} to 60 decimal digits, and executes a live end-to-end \texttt{mpmath.iv} regeneration of $a = 0.72$ from scratch confirming bit-for-bit equality with \texttt{data/weil\_cert\_a072.json}. The deterministic cryptographic manifest emitted to \texttt{results/verification\_certificate.json} binds all 8 core proof artifacts under
+\[
+  \texttt{master\_sha256} = \texttt{38d7bc4560d9fff0ffa86aa21c00f1b189a45490d94738481164e5fe4e99dafe}.
+\]
+Complete source code, Lean~4 proofs, exact-$\Q$ JSON certificates, and continuous integration workflows are archived under MIT license at \url{https://github.com/lluiseriksson/localized-weil-positivity-v2} (release \texttt{v1.0.0}).
+
+\section{Discussion, Scaling Horizon, and AI Assistance Disclosure}\label{sec:discussion}
+
+Why does the global orthonormal Legendre basis outperform the 13-interval local partition by $240\times$ in runtime and $70\times$ in certified margin at $a = 0.72$? The lowest eigenfunction of $A_a$ vanishes rapidly near the endpoints $\pm 1$ (since $V(x) = -\frac{1}{2}\log(1-x^2) \to +\infty$ at $x \to \pm 1$), so global Legendre expansions resolve the near-null subspace exponentially fast without introducing artificial cut-point flux discontinuities. Moreover, because the Bonnet shift recurrence~\eqref{eq:bonnet-rec} evaluates translation inner products on arbitrary subintervals without altering the basis, crossing a new prime-power threshold such as $a = \frac{1}{2}\log 5 \approx 0.80472$ (or even $a = \frac{1}{2}\log 7 \approx 0.97296$ in future high-precision work) requires only appending one shift channel to $T_{\mathrm{prime}}^{(a)}$ rather than redesigning a combinatorial multi-interval graph. The exponential decay of $\lambda_a$ from $4.10 \times 10^{-15}$ at $a = 0.72$ to $2.65 \times 10^{-25}$ at $a = 0.90$ reflects the genuine spectral compression of the localized Weil operator as support expands, underscoring why finite-support coercivity certificates illuminate spectral structure but cannot by themselves resolve the asymptotic $a \to \infty$ limit required by the Riemann hypothesis.
+
+\paragraph{AI assistance disclosure.} Google Antigravity assisted with mathematical refactoring, interval-arithmetic implementation, Lean~4 formalization, adversarial verification, and manuscript preparation. The author directed the research objectives, reviewed all mathematical proofs, executable certificates, and Lean~4 artifacts, and assumes full responsibility for the final manuscript and all claims therein.
+
+\begin{thebibliography}{99}\footnotesize
+\setlength{\itemsep}{1pt}
+
+\bibitem{Yoshida1992}
+H.~Yoshida, \emph{On Hermitian forms attached to zeta functions}, in Zeta Functions in Geometry, Adv. Stud. Pure Math. \textbf{21} (1992), 281--325.
+
+\bibitem{Bombieri2000}
+E.~Bombieri, \emph{Remarks on Weil's quadratic functional in the theory of prime numbers, I}, Rend. Lincei Mat. Appl. \textbf{11} (2000), 183--233.
+
+\bibitem{ConnesConsani2023}
+A.~Connes and C.~Consani, \emph{Spectral triples and $\zeta$-cycles}, Enseign. Math. \textbf{69} (2023), 93--148.
+
+\bibitem{CCM2025}
+A.~Connes, C.~Consani, and H.~Moscovici, \emph{Zeta spectral triples}, arXiv:2511.22755 (2025).
+
+\bibitem{Suzuki2026}
+M.~Suzuki, \emph{Weil's quadratic form via the screw function}, arXiv:2606.09096 (2026).
+
+\bibitem{KimEtAl2026}
+T.~Kim, Y.~Hong, M.~Kim, S.~Choi, J.~Jang, J.~Shin, and M.~Kim, \emph{A numerical realization of Suzuki's Weil-quadratic-form operator: the Archimedean spectral law, its universality, and an operator form of Weil's positivity criterion}, arXiv:2607.24830 (2026).
+
+\bibitem{RosenzweigStanfill2026}
+B.~Rosenzweig and J.~Stanfill, \emph{On the fundamental solutions of two nonlocal parabolic equations related to logarithmic Laplacians}, arXiv:2606.04225 (2026).
+
+\bibitem{Eriksson2026v1}
+L.~Eriksson, \emph{Certified Localized Weil Positivity Through Support $0.72$: Multiband Schur Complements and a Complete Stieltjes Hierarchy}, AIRR record \texttt{ARR-2026-7XT7AB8WJP9QPTGT} v1 (2026), DOI: \texttt{10.5281/zenodo.24653437}.
+
+\bibitem{Zhu2026}
+X.~Zhu, \emph{Weil positivity in compact windows: a finite reduction, certified two-sided bounds, and a Landau--Widom decay law}, arXiv:2608.24827 (2026).
+
+\bibitem{GolubWelsch1969}
+G.~H. Golub and J.~H. Welsch, \emph{Calculation of Gauss quadrature rules}, Math. Comp. \textbf{23} (1969), 221--230.
+
+\bibitem{FawziEtAl2019}
+H.~Fawzi, J.~Saunderson, and P.~A. Parrilo, \emph{Semidefinite approximations of the matrix logarithm}, Found. Comput. Math. \textbf{19} (2019), 259--296.
+
+\bibitem{Haynsworth1968}
+E.~V. Haynsworth, \emph{Determination of the inertia of a partitioned Hermitian matrix}, Linear Algebra Appl. \textbf{1} (1968), 73--81.
+
+\bibitem{Simon1978}
+B.~Simon, \emph{A canonical decomposition for quadratic forms with applications to monotone convergence theorems}, J. Funct. Anal. \textbf{28} (1978), 377--385.
+
+\bibitem{Kato1995}
+T.~Kato, \emph{Perturbation Theory for Linear Operators}, Springer, 1995.
+
+\end{thebibliography}
+
+\end{document}
