@@ -1,0 +1,27 @@
+import QuantumBaudoinGarofalo
+
+#print axioms QuantumBaudoinGarofalo.qrat_sq_nonneg
+#print axioms QuantumBaudoinGarofalo.qrat_pos_mul
+#print axioms QuantumBaudoinGarofalo.qrat_add_pos
+#print axioms QuantumBaudoinGarofalo.nc_parallelogram_commutator
+#print axioms QuantumBaudoinGarofalo.nc_complete_square_plus
+#print axioms QuantumBaudoinGarofalo.nc_complete_square_minus
+#print axioms QuantumBaudoinGarofalo.su2_bg_exact_5square_sos
+#print axioms QuantumBaudoinGarofalo.cartan_commutator_square_identity
+#print axioms QuantumBaudoinGarofalo.sphere_Sn_bg_rate
+#print axioms QuantumBaudoinGarofalo.cpn_multi_weight_trace_sum
+#print axioms QuantumBaudoinGarofalo.cpn_multi_weight_S_identity
+#print axioms QuantumBaudoinGarofalo.cpn_multi_weight_rate_formula
+#print axioms QuantumBaudoinGarofalo.cpn_multi_weight_strict_gain
+#print axioms QuantumBaudoinGarofalo.sun_son_bg_rate_unbounded
+#print axioms QuantumBaudoinGarofalo.multi_weight_hypocoercivity_sync
+#print axioms QuantumBaudoinGarofalo.qubit_6x6_pencil_psd_at_crit
+#print axioms QuantumBaudoinGarofalo.qubit_sa_strictly_above_cb
+#print axioms QuantumBaudoinGarofalo.universal_all_d_witness_identities
+#print axioms QuantumBaudoinGarofalo.universal_all_d_vertical_witness_positivity
+#print axioms QuantumBaudoinGarofalo.cartesian_spin1_su2_comm
+#print axioms QuantumBaudoinGarofalo.d3_kissing_witness_nu1
+#print axioms QuantumBaudoinGarofalo.cartesian_d3_m2_witness_all_nu
+#print axioms QuantumBaudoinGarofalo.ppt_term_reindexing
+#print axioms QuantumBaudoinGarofalo.su3_adjoint_depth3_unbounded_below
+#print axioms QuantumBaudoinGarofalo.d3_ppt_strict_drop_both_sides
