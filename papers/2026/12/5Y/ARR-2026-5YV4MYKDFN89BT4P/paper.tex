@@ -1,0 +1,312 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\Tors}{Tors}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\nullity}{nullity}
+
+\title{\textbf{Universal Integral Gromov-Product Congruence for Graph Distance Matrices: Topology Invariance of Weighted Block-Cut Graphs, Pairwise-Coprime Weighted Trees, Mixed Clique/Odd-Cycle Scalar Arrows, and Bipartite Cactus Collapse}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a unified integral congruence and Smith normal form (SNF) theory over $\mathbb{Z}$ for the distance matrix $D(G)$ of arbitrary connected edge-weighted graphs decomposed along cut vertices into $2$-connected blocks $B_1, \dots, B_b$. First, rooting the block-cut tree at any vertex $v_0$ and letting $p(x)$ denote the unique entry cut-vertex of the block containing $x$, we prove that the explicit unit lower-triangular matrix $P \in \GL_N(\mathbb{Z})$ ($\det P = 1$) defined by $(Pf)(v_0) = f(v_0)$ and $(Pf)(x) = f(x) - f(p(x))$ satisfies an exact \emph{Gromov-product block-arrow congruence} $P D(G) P^T = \operatorname{BlockArrow}(d_{B_i},\; \widetilde{D}(B_i, v_i))$, where $\widetilde{D}(B_i, v_i)_{x,y} = d_{B_i}(x,y) - d_{B_i}(v_i, x) - d_{B_i}(v_i, y) = -2(x \mid y)_{v_i}^{B_i}$ (Theorem~\ref{thm:gromov}). Whenever every block $B_i$ is vertex-transitive (cliques, cycles, weighted edges, hypercubes, etc.), this upgrades the determinant theorem of Graham, Hoffman, and Hosoya and the unweighted block-graph SNF invariance of Chen and Hou to complete $\GL_N(\mathbb{Z})$ integral congruence invariance independent of block-cut tree topology (Corollary~\ref{cor:topo}). Second, specializing to edge-weighted trees $(T, \mathbf{w})$ ($w_i \in \mathbb{Z}_{\ge 1}$) yields a two-line derivation of the Bapat--Kirkland--Neumann determinant formula, the uniform-weight law $\SNF(D(T, w\mathbf{1})) = (w^2, (2w)^{n-3}, 2w(n-1))$, and the exact closed-form SNF $\SNF(D(T, \mathbf{w})) = (1^2, 2^{m-3}, 2g, 2SP/g)$ ($g = \gcd(P, S)$, $S = \sum w_i$, $P = \prod w_i$) for all trees with pairwise-coprime odd edge weights ($m \ge 3$ edges) (Theorem~\ref{thm:trees}). Third, via an exact first-difference integral congruence transforming the odd-cycle Gromov block $\widetilde{D}(C_{2k+1}, 0)$ into $-\operatorname{tridiag}(1, 2, 1)$ with coupling $\mathbf{1}_{2k}$, we prove a unified $(b+1) \times (b+1)$ scalar-arrow collapse for arbitrary mixed clique-and-odd-cycle block-cut graphs, yielding closed-form SNFs for uniform clique-block graphs $B(K_r^{(b)})$ and uniform odd-cycle cacti $C(C_{2k+1}^{(b)})$ (Theorem~\ref{thm:mixed}). Fourth, we prove that every bipartite cactus (arbitrary even cycles $C_{2k_i}$ and bridges $K_2$ glued in any block-cut tree) collapses over $\mathbb{Z}$ to $D(T_{1+K}) \oplus \mathbf{0}_{\sum (k_i - 1)}$ ($K = \sum k_i$), giving $\SNF(D(G)) = (1^2, 2^{K-2}, 2K, 0^{\sum (k_i - 1)})$ independently of both block-cut topology and cycle partition (Theorem~\ref{thm:bipcactus}). All four theorems are corroborated on $164/164$ exact zero-float, zero-division integer assertions in Python, accompanied by $16$ constructive scalar/cancellation lemmas in standalone Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+Let $G = (V, E, \mathbf{w})$ be a connected finite simple graph on $N = |V| \ge 2$ vertices equipped with positive integer edge weights $w_e \in \mathbb{Z}_{\ge 1}$, and let $D(G) = (d_G(x, y))_{x, y \in V} \in \mathbb{Z}^{N \times N}$ be its shortest-path \emph{distance matrix}~\cite{BrouwerHaemers2012}. For an integer matrix $M \in \mathbb{Z}^{N \times N}$, its unique \emph{Smith normal form} $\SNF(M) = (s_1, \dots, s_r, 0^{N-r})$ ($s_i > 0$, $s_i \mid s_{i+1}$) classifies unimodular equivalence $M \sim_{\mathbb{Z}} N$ ($U M V = N$, $U, V \in \GL_N(\mathbb{Z})$)~\cite{Newman1972}; we write $M \cong_{\mathbb{Z}} N$ for the stronger relation of \emph{integral congruence} ($P M P^T = N$, $P \in \GL_N(\mathbb{Z})$), which simultaneously preserves both $\SNF(M)$ and the quadratic form (hence inertia and discriminant lattice) of $M$.
+
+The algebraic theory of graph distance matrices began with Graham and Pollak's celebrated theorem~\cite{GrahamPollak1971} that $\det D(T) = (-1)^{n-1}(n-1)2^{n-2}$ for every unweighted tree $T$ on $n$ vertices, followed by Graham, Hoffman, and Hosoya's block-decomposition determinant formula~\cite{GrahamHoffmanHosoya1977}, Graham and Lov\'asz's tree distance polynomials~\cite{GrahamLovasz1978}, and Bapat, Kirkland, and Neumann's weighted-tree determinant and Laplacian inverse formulas~\cite{BapatKirklandNeumann2005}. Over the integers $\mathbb{Z}$, Hou and Woo~\cite{HouWoo2008} proved that every unweighted tree on $n \ge 3$ vertices has $\SNF(D(T)) = (1^2, 2^{n-3}, 2(n-1))$, and Chen and Hou~\cite{ChenHou2016} proved that the Smith normal form of the distance matrix of an unweighted block graph (whose $2$-connected blocks are cliques) depends only on the multiset of clique sizes and not on how the blocks are interconnected, obtaining closed-form SNFs for uniform clique-block graphs.
+
+\paragraph{Main contributions beyond prior work.}
+We introduce an explicit unit lower-triangular \emph{Gromov-product congruence} $P \in \GL_N(\mathbb{Z})$ ($\det P = 1$) that simultaneously generalizes and unifies~\cite{GrahamPollak1971,GrahamHoffmanHosoya1977,BapatKirklandNeumann2005,HouWoo2008,ChenHou2016}:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Theorem~\ref{thm:gromov} \& Corollary~\ref{cor:topo} (Universal Integral Gromov-Product Congruence):} Upgrades determinant and unweighted-clique SNF invariance to exact $\GL_N(\mathbb{Z})$ integral congruence for \emph{arbitrary} weighted cut-vertex-decomposed graphs (including weighted cliques, odd and even cycles, weighted edges, and hypercubes).
+  \item \textbf{Theorem~\ref{thm:trees} (Weighted Trees):} Reduces any weighted tree $(T, \mathbf{w})$ in one step to a symmetric arrow matrix, giving a two-line determinant proof and an exact closed-form SNF $(1^2, 2^{m-3}, 2g, 2SP/g)$ ($g = \gcd(P, S)$) for all pairwise-coprime odd edge weights.
+  \item \textbf{Theorem~\ref{thm:mixed} (Mixed Clique \& Odd-Cycle Scalar Arrow):} Discovers an exact first-difference integral congruence mapping the odd-cycle Gromov block $\widetilde{D}(C_{2k+1}, 0)$ to $-\operatorname{tridiag}(1, 2, 1)$ with coupling $\mathbf{1}_{2k}$, collapsing arbitrary mixed clique-and-odd-cycle block-cut graphs to a $(b + 1) \times (b + 1)$ scalar arrow matrix and giving closed-form SNFs for both uniform clique-block graphs and uniform odd-cycle cacti $C(C_{2k+1}^{(b)})$.
+  \item \textbf{Theorem~\ref{thm:bipcactus} (Universal Bipartite Cactus Collapse):} Proves via antipodal Gromov cancellation that every bipartite cactus (even cycles $C_{2k_i}$ and bridges $K_2$) satisfies $D(G) \sim_{\mathbb{Z}} D(T_{1+K}) \oplus \mathbf{0}_{\sum(k_i-1)}$ ($K = \sum k_i$), depending \emph{only} on the total half-perimeter $K$ and nullity $\sum(k_i - 1)$—independent of both block-cut topology and how $K$ is partitioned into cycles!
+\end{enumerate}
+
+\paragraph{Honest Verification Scope.}
+We separate three verification layers explicitly: (1) all four main theorems are proved analytically over $\mathbb{Z}$ in Sections~\ref{sec:gromov}--\ref{sec:bipcactus}; (2) \texttt{src/python/verify\_f123\_gromov\_distance\_snf.py} executes $164/164$ exact arbitrary-precision integer assertions (AST self-audited with \texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across five suites---including explicit congruence $P D(G) P^T = \operatorname{BlockArrow}$ and Bareiss $\det P = 1$ checks across four distinct block-cut topologies in Suite~1, explicit odd-cycle Cartan congruence checks in Suite~3a, and exact SNF-equality assertions for all ten showcase rows in Suite~5---saving results to \texttt{data/f123\_exact\_verification.json}; (3) \texttt{src/lean/GromovDistanceSNFCore.lean} formalizes $16$ auxiliary scalar, algebraic-cancellation, multiplicity, and divisibility-chain lemmas in standalone Mathlib-free Lean~4.36.0 (\texttt{-DwarningAsError=true}, zero \texttt{Classical.choice}, zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}). The Lean~4 file does \emph{not} formalize graph shortest paths or matrix-level Smith normal forms; those rest on our analytical proofs and exact Python verification.
+
+\section{Universal Integral Gromov-Product Congruence}\label{sec:gromov}
+
+Let $G = (V, E, \mathbf{w})$ be a connected edge-weighted graph on $N \ge 2$ vertices with $2$-connected blocks (biconnected components) $B_1, \dots, B_b$. Fix an arbitrary root vertex $v_0 \in V$. Because the block-cut graph of $G$ is a tree, each block $B_i$ contains a unique vertex $v_i \in V(B_i)$ closest to $v_0$ (its \emph{entry cut-vertex}, with $v_i = v_0$ for blocks incident to $v_0$), and the sets $V_i^{\circ} \coloneqq V(B_i) \setminus \{v_i\}$ ($1 \le i \le b$) form a partition of $V \setminus \{v_0\}$ (so $N = 1 + \sum_{i=1}^b (|V(B_i)| - 1)$). For every non-root vertex $x \in V_i^{\circ}$, set $p(x) \coloneqq v_i$. Order $V$ in topological block order starting at $v_0$ followed by $V_1^{\circ}, \dots, V_b^{\circ}$ so that $p(x)$ precedes $x$ in the ordering for every $x \neq v_0$.
+
+For each block $B_i$ rooted at $v_i$, define its local distance vector $d_{B_i} \in \mathbb{Z}^{|V_i^{\circ}|}$ by $(d_{B_i})_x \coloneqq d_{B_i}(v_i, x)$ and its symmetric \emph{Gromov-product matrix} $\widetilde{D}(B_i, v_i) \in \mathbb{Z}^{|V_i^{\circ}| \times |V_i^{\circ}|}$ by
+\[
+  \widetilde{D}(B_i, v_i)_{x, y} \;\coloneqq\; d_{B_i}(x, y) - d_{B_i}(v_i, x) - d_{B_i}(v_i, y) \;=\; -2\,(x \mid y)_{v_i}^{B_i}
+  \qquad (x, y \in V_i^{\circ}).
+\]
+
+\begin{theorem}[Universal Integral Gromov-Product Block-Arrow Congruence]\label{thm:gromov}
+Let $P \in \GL_N(\mathbb{Z})$ be the unit lower-triangular matrix ($\det P = 1$) defined by $(P f)(v_0) = f(v_0)$ and $(P f)(x) = f(x) - f(p(x))$ for all $x \in V \setminus \{v_0\}$. Then in the topological block ordering $(v_0, V_1^{\circ}, \dots, V_b^{\circ})$,
+\begin{equation}\label{eq:gromov-cong}
+  P \, D(G) \, P^T \;=\;
+  \begin{pmatrix}
+    0 & d_{B_1}^T & d_{B_2}^T & \cdots & d_{B_b}^T \\
+    d_{B_1} & \widetilde{D}(B_1, v_1) & \mathbf{0} & \cdots & \mathbf{0} \\
+    d_{B_2} & \mathbf{0} & \widetilde{D}(B_2, v_2) & \cdots & \mathbf{0} \\
+    \vdots & \vdots & \vdots & \ddots & \vdots \\
+    d_{B_b} & \mathbf{0} & \mathbf{0} & \cdots & \widetilde{D}(B_b, v_b)
+  \end{pmatrix}.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Because $p(x)$ strictly precedes $x$ in the ordering for every $x \neq v_0$, $P$ is unit lower-triangular with $\det P = 1$. Compute the entries of $M \coloneqq P D(G) P^T$ directly:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Root entry $(v_0, v_0)$:} $M_{v_0, v_0} = d_G(v_0, v_0) = 0$.
+  \item \emph{Root row/column $(v_0, y)$ for $y \in V_j^{\circ}$:} Every shortest path from $v_0$ to $y$ passes through the cut-vertex $p(y) = v_j$, so $d_G(v_0, y) = d_G(v_0, v_j) + d_{B_j}(v_j, y)$. Hence
+  \[
+    M_{v_0, y} \;=\; d_G(v_0, y) - d_G(v_0, p(y)) \;=\; d_{B_j}(v_j, y) \;=\; (d_{B_j})_y,
+  \]
+  and $M_{y, v_0} = M_{v_0, y}$ by symmetry.
+  \item \emph{Diagonal block $(x, y) \in V_i^{\circ} \times V_i^{\circ}$:} Here $p(x) = p(y) = v_i$, and shortest paths between vertices of the same block $B_i$ stay inside $B_i$, so
+  \[
+    M_{x, y} \;=\; d_G(x, y) - d_G(v_i, y) - d_G(x, v_i) + d_G(v_i, v_i) \;=\; \widetilde{D}(B_i, v_i)_{x, y}.
+  \]
+  \item \emph{Off-diagonal block $(x, y) \in V_i^{\circ} \times V_j^{\circ}$ ($i \neq j$):} Without loss of generality, $B_j$ is not an ancestor of $B_i$ in the rooted block-cut tree. Then removing $v_j = p(y)$ separates $V_j^{\circ}$ from $\{v_0\} \cup V(B_i)$ (which contains both $x$ and $p(x)$), so $d_G(x, y) = d_G(x, v_j) + d_{B_j}(v_j, y)$ and $d_G(p(x), y) = d_G(p(x), v_j) + d_{B_j}(v_j, y)$. Substituting both identities into $M_{x, y} = d_G(x, y) - d_G(p(x), y) - d_G(x, v_j) + d_G(p(x), v_j)$ yields exact cancellation $M_{x, y} = 0$.
+\end{itemize}
+This proves~\eqref{eq:gromov-cong}.
+\end{proof}
+
+\begin{corollary}[Complete Integral Topology Invariance]\label{cor:topo}
+If every $2$-connected weighted block $B_i$ ($1 \le i \le b$) is vertex-transitive (for example, any weighted clique $K_{n_i}^{(w_i)}$, weighted cycle $C_{m_i}^{(w_i)}$, weighted edge $K_2^{(w_i)}$, or weighted hypercube $Q_{d_i}^{(w_i)}$), then the pair $(d_{B_i}, \widetilde{D}(B_i, v_i))$ is independent of the choice of attachment vertex $v_i \in V(B_i)$ up to simultaneous permutation. Consequently, both the $\GL_N(\mathbb{Z})$ integral congruence class and the full Smith normal form $\SNF(D(G))$ depend \emph{only} on the multiset of weighted blocks $\{B_1, \dots, B_b\}$, and are completely independent of how the blocks are glued along any block-cut tree.
+\end{corollary}
+
+\section{Edge-Weighted Trees and Pairwise-Coprime Odd Weights}\label{sec:trees}
+
+\begin{theorem}[Integral SNF of Edge-Weighted Trees]\label{thm:trees}
+Let $(T, \mathbf{w})$ be any tree on $n \ge 3$ vertices with $m = n - 1$ positive integer edge weights $\mathbf{w} = (w_1, \dots, w_m) \in \mathbb{Z}_{\ge 1}^m$. Set $S \coloneqq \sum_{i=1}^m w_i$ and $P \coloneqq \prod_{i=1}^m w_i$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Exact arrow congruence and Bapat--Kirkland--Neumann determinant:} By Theorem~\ref{thm:gromov},
+  \begin{equation}\label{eq:tree-arrow}
+    D(T, \mathbf{w}) \;\cong_{\mathbb{Z}}\;
+    A_{\mathrm{tree}}(\mathbf{w}) \;\coloneqq\;
+    \begin{pmatrix}
+      0 & w_1 & \cdots & w_m \\
+      w_1 & -2 w_1 & \cdots & 0 \\
+      \vdots & \vdots & \ddots & \vdots \\
+      w_m & 0 & \cdots & -2 w_m
+    \end{pmatrix},
+    \qquad
+    \det D(T, \mathbf{w}) \;=\; (-1)^m 2^{m-1} S P.
+  \end{equation}
+  \item \emph{Uniform weights ($w_i = w$ for all $i$):} $\SNF(D(T, w\mathbf{1})) = (w^2, (2w)^{n-3}, 2w(n-1))$ (recovering Hou--Woo~\cite{HouWoo2008} at $w = 1$).
+  \item \emph{Pairwise-coprime odd weights ($m \ge 3$, $w_i$ odd, $\gcd(w_i, w_j) = 1$ for $i \neq j$):} With $g \coloneqq \gcd(P, S)$,
+  \begin{equation}\label{eq:tree-odd-coprime}
+    \SNF\big(D(T, \mathbf{w})\big) \;=\; \Big(1^2,\; 2^{m - 3},\; 2g,\; \frac{2 S P}{g}\Big).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Every block of $(T, \mathbf{w})$ is a single weighted edge $K_2^{(w_i)}$ with $d_{B_i} = (w_i)$ and $\widetilde{D}(B_i, v_i) = (-2 w_i)$, so~\eqref{eq:gromov-cong} directly yields $D(T, \mathbf{w}) \cong_{\mathbb{Z}} A_{\mathrm{tree}}(\mathbf{w})$. Applying the rational Schur complement of $-2\diag(w_1, \dots, w_m)$ gives
+\[
+  \det A_{\mathrm{tree}}(\mathbf{w}) \;=\; \Big(\prod_{i=1}^m (-2 w_i)\Big)\Big(0 - \sum_{i=1}^m \frac{w_i^2}{-2 w_i}\Big) \;=\; (-1)^m 2^{m-1} S P,
+\]
+giving a two-line proof of~\cite{BapatKirklandNeumann2005}.
+
+(ii) Factoring $w$ from $A_{\mathrm{tree}}(w\mathbf{1})$ reduces to $w = 1$. In $A_{\mathrm{tree}}(\mathbf{1})$, subtract row~$2$ from rows~$3, \dots, n$ and col~$2$ from cols~$3, \dots, n$, then pivot on $(1, 2) = 1$ and $(2, 1) = 1$: this decouples $I_2$ and leaves $-2(I_{m-1} + J_{m-1})$ on rows/cols~$3 \dots n$, whose SNF is $(2^{m-2}, 2m) = (2^{n-3}, 2(n-1))$.
+
+(iii) Let $M \coloneqq A_{\mathrm{tree}}(\mathbf{w})$ ($n = m + 1 \ge 4$) with pairwise-coprime odd weights $w_1, \dots, w_m$. We determine the exact $r$-primary SNF of $M$ at every prime $r$~\cite{Newman1972}:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{At $r = 2$:} Every $w_i$ is odd, hence a unit in $\mathbb{Z}_{(2)}$. Scaling row~$i + 1$ by $w_i^{-1} \in \mathbb{Z}_{(2)}^{\times}$ ($1 \le i \le m$) transforms $M$ over $\mathbb{Z}_{(2)}$ into
+  \[
+    \begin{pmatrix} 0 & w_1 & \cdots & w_m \\ 1 & -2 & \cdots & 0 \\ \vdots & \vdots & \ddots & \vdots \\ 1 & 0 & \cdots & -2 \end{pmatrix}.
+  \]
+  Subtracting row~$2$ from rows~$3, \dots, n$ and pivoting on $(2, 1) = 1$ decouples $I_1$ and leaves on rows $\{1, 3, \dots, n\}$ and cols $\{2, \dots, n\}$ a matrix whose row~$1$ is $(w_1, \dots, w_m)$ (with $w_1 \in \mathbb{Z}_{(2)}^{\times}$) and whose remaining $m - 1$ rows are $(2, 0, \dots, -2, \dots, 0)$ (all divisible by $2$). Pivoting on $(1, 2) = w_1 \in \mathbb{Z}_{(2)}^{\times}$ decouples a second unit $I_1$ and leaves $-2\big(I_{m-1} + w_1^{-1}\mathbf{1}_{m-1}(w_2, \dots, w_m)\big)$, an $(m - 1) \times (m - 1)$ matrix of determinant $\pm 2^{m-1} S / w_1$. Factoring out $-2$ leaves $I_{m-1} + w_1^{-1} \mathbf{1}_{m-1} (w_2, \dots, w_m)$, a rank-$1$ update of $I_{m-1}$ with determinant $1 + w_1^{-1}\sum_{i=2}^m w_i = w_1^{-1} S$. Subtracting row~$1$ from rows~$2, \dots, m - 1$ in this rank-$1$ update decouples $I_{m-2}$ and leaves a single entry of $2$-adic valuation $v_2(S)$, so its $2$-primary SNF is $(1^{m-2}, 2^{v_2(S)})$. Multiplying back by $2$ yields $\SNF_{\mathbb{Z}_{(2)}}(M) = (1^2, 2^{m-2}, 2 \cdot 2^{v_2(S)})$.
+  \item \emph{At any odd prime $r$:} Then $2 \in \mathbb{Z}_{(r)}^{\times}$. Because $w_1, \dots, w_m$ are pairwise coprime, $r$ divides at most \emph{one} weight $w_k$. If $r \nmid P$, then $-2\diag(w_1, \dots, w_m) \in \GL_m(\mathbb{Z}_{(r)})$, decoupling $I_m$ and leaving the Schur complement $\frac{1}{2} S$ of $r$-valuation $v_r(S)$, so $\SNF_{\mathbb{Z}_{(r)}}(M) = (1^m, r^{v_r(S)})$. If $r \mid w_k$ (for a unique $k$, so $r \nmid w_j$ for all $j \neq k$), every $-2 w_j$ ($j \neq k$) is a unit in $\mathbb{Z}_{(r)}$ and decouples $I_{m-1}$, leaving the exact $2 \times 2$ Schur-complement core on $\{0, k\}$:
+  \[
+    C_k \;=\; \begin{pmatrix} \frac{1}{2}\sum_{j \neq k} w_j & w_k \\ w_k & -2 w_k \end{pmatrix}
+    \;=\; \begin{pmatrix} \frac{1}{2}(S - w_k) & w_k \\ w_k & -2 w_k \end{pmatrix}.
+  \]
+  Here $\det C_k = -w_k S$, and the gcd of the entries of $C_k$ over $\mathbb{Z}_{(r)}$ is $\gcd_{\mathbb{Z}_{(r)}}(S - w_k, w_k) = \gcd_{\mathbb{Z}_{(r)}}(S, w_k) = r^{\min(v_r(S), v_r(w_k))} = r^{v_r(g)}$! Hence $\SNF_{\mathbb{Z}_{(r)}}(C_k) = (r^{v_r(g)},\; r^{v_r(w_k S) - v_r(g)})$, giving $\SNF_{\mathbb{Z}_{(r)}}(M) = (1^{m-1}, r^{v_r(g)}, r^{v_r(SP/g)})$.
+\end{itemize}
+Recombining all primes $r$ yields $(1^2, 2^{m-3}, 2g, 2SP/g)$ (note $g$ is odd since $P$ is odd, so $v_2(2g) = 1$ and $v_2(2SP/g) = 1 + v_2(S)$), proving~\eqref{eq:tree-odd-coprime} (Figure~\ref{fig:fig1}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_gromov_congruence_and_weighted_trees.pdf}
+  \caption{(a) Exact pairwise-coprime odd weighted-tree law $\SNF(D(T, \mathbf{w})) = (1^2, 2^{m-3}, 2g, 2SP/g)$ across six weight tuples (Theorem~\ref{thm:trees}). (b) Complete $\GL_N(\mathbb{Z})$ topology invariance verified across four distinct block-cut tree topologies per multiset in Suite~1 (Theorem~\ref{thm:gromov}).}
+  \label{fig:fig1}
+\end{figure}
+
+\section{Unified Scalar-Arrow Reduction for Cliques and Odd Cycles}\label{sec:mixed}
+
+We next uncover an exact integral congruence reducing the Gromov-product block of every odd cycle $C_{2k+1}$ to the negated Cartan tridiagonal matrix $-\operatorname{tridiag}(1, 2, 1)$, enabling a unified $(b + 1) \times (b + 1)$ scalar-arrow collapse for arbitrary mixed clique-and-odd-cycle block-cut graphs.
+
+\begin{lemma}[First-Difference Cartan Congruence for Odd Cycles]\label{lem:odd-cartan}
+For any odd cycle $C_{2k+1}$ ($k \ge 1$) with vertices $0, 1, \dots, 2k$ rooted at~$0$, let $E \in \GL_{2k}(\mathbb{Z})$ be the unit first-difference matrix mapping row $i \mapsto \text{row } i - \text{row } (i-1)$ for $2 \le i \le k$ and row $i \mapsto \text{row } i - \text{row } (i+1)$ for $k + 1 \le i \le 2k - 1$ (leaving rows $1$ and $2k$ unchanged), and let $\Pi \in \GL_{2k}(\mathbb{Z})$ permute indices into the interleaved order $(1, k+1, 2, k+2, \dots, k, 2k)$. Then with $U_k \coloneqq \Pi E \in \GL_{2k}(\mathbb{Z})$ ($|\det U_k| = 1$),
+\begin{equation}\label{eq:odd-cartan}
+  U_k \, d_{C_{2k+1}} \;=\; \mathbf{1}_{2k},
+  \qquad
+  U_k \, \widetilde{D}(C_{2k+1}, 0) \, U_k^T \;=\; -\operatorname{tridiag}(1, 2, 1) \;\in\; \mathbb{Z}^{2k \times 2k}.
+\end{equation}
+Moreover, the bordered block $\begin{psmallmatrix} 0 & d_{C_{2k+1}}^T \\ d_{C_{2k+1}} & \widetilde{D}(C_{2k+1}, 0) \end{psmallmatrix}$ reduces over $\mathbb{Z}$ (keeping the $(1, 1)$ root entry untouched) to $I_{2k - 1}$ plus the $2 \times 2$ scalar-arrow coupling $\begin{psmallmatrix} 0 & k(k+1) \\ 1 & -(2k+1) \end{psmallmatrix}$.
+\end{lemma}
+
+\begin{proof}
+In $C_{2k+1}$, $d(0, i) = i$ for $1 \le i \le k$ and $d(0, i) = 2k + 1 - i$ for $k + 1 \le i \le 2k$, so $E d_{C_{2k+1}} = \mathbf{1}_{2k}$ and hence $U_k d_{C_{2k+1}} = \mathbf{1}_{2k}$. For the Gromov matrix $G = \widetilde{D}(C_{2k+1}, 0)$ and any upper-arc row $1 \le r \le k$, let $\delta_r(y) \coloneqq d(r, y) - d(r - 1, y)$ for $1 \le y \le 2k$. Direct shortest-path evaluation on $C_{2k+1}$ gives $\delta_r(y) = +1$ for $y \in \{1, \dots, r - 1\} \cup \{r + k + 1, \dots, 2k\}$, $\delta_r(y) = 0$ at the unique antipodal vertex $y = r + k$, and $\delta_r(y) = -1$ for $y \in \{r, \dots, r + k - 1\}$. Hence $(E G)_{r, y} = \delta_r(y) - 1$ equals $0$ for $y \in \{1, \dots, r - 1\} \cup \{r + k + 1, \dots, 2k\}$, $-1$ at $y = r + k$, and $-2$ for $y \in \{r, \dots, r + k - 1\}$. Applying $E^T$ on columns computes $(E G E^T)_{r, c} = (E G)_{r, c} - (E G)_{r, c - 1}$ for upper-arc columns $1 \le c \le k$ (with column~$0$ taken as~$0$) and $(E G E^T)_{r, j} = (E G)_{r, j} - (E G)_{r, j + 1}$ for lower-arc columns $k + 1 \le j \le 2k$ (with column~$2k + 1$ taken as~$0$). Because $c \le k < r + k$, the upper-upper entry equals $-2$ at $c = r$ and $0$ for $c \neq r$; in the upper-lower block ($k + 1 \le j \le 2k$), the only nonzero differences occur at $j = r + k$ (giving $(-1) - 0 = -1$) and, whenever $r \ge 2$, at $j = r + k - 1$ (giving $(-2) - (-1) = -1$). Because the cycle reflection $i \leftrightarrow 2k + 1 - i$ swaps upper-arc indices $\{1, \dots, k\}$ with lower-arc indices $\{2k, \dots, k + 1\}$ while commuting with $E$, the lower-lower block of the symmetric matrix $E G E^T$ is likewise $-2 I_k$. Under the interleaved permutation $\Pi$ placing upper vertex $r$ at position $2r - 1$ and lower vertex $r + k$ at position $2r$, every off-diagonal $-1$ links position $2r - 1$ to $2r$ (and, for $r \ge 2$, to $2r - 2$), proving $U_k G U_k^T = -\operatorname{tridiag}(1, 2, 1)$ in~\eqref{eq:odd-cartan}.
+
+Now let $T_k^+ \coloneqq \operatorname{tridiag}(1, 2, 1) \in \mathbb{Z}^{2k \times 2k}$ and consider $\begin{psmallmatrix} 0 & \mathbf{1}_{2k}^T \\ \mathbf{1}_{2k} & -T_k^+ \end{psmallmatrix}$. Define the integer vector $y \in \mathbb{Z}^{2k}$ by $y_{2t-1} = k + 1 - t$ and $y_{2t} = t$ for $1 \le t \le k$. Direct substitution checks $(T_k^+ y)_1 = 2k + 1$, $(T_k^+ y)_{2k} = 1 + 2k = 2k + 1$, $(T_k^+ y)_{2t-1} = (t - 1) + 2(k + 1 - t) + t = 2k + 1$, and $(T_k^+ y)_{2t} = (k + 1 - t) + 2t + (k - t) = 2k + 1$, so $T_k^+ y = (2k + 1)\mathbf{1}_{2k}$ with $\mathbf{1}_{2k}^T y = \sum_{t=1}^k ((k+1-t) + t) = k(k + 1)$. Because $\det T_k^+ = 2k + 1$, the sublattice $(-T_k^+)\mathbb{Z}^{2k} \subset \mathbb{Z}^{2k}$ has index $2k + 1$. Since $T_k^+$ is symmetric, $y^T (-T_k^+) = -(2k + 1)\mathbf{1}_{2k}^T \equiv \mathbf{0}^T \pmod{2k + 1}$, while $y_2 = 1$ implies that $x \mapsto y^T x \pmod{2k + 1}$ maps $\mathbb{Z}^{2k}$ onto $\mathbb{Z}/(2k + 1)\mathbb{Z}$; comparing indices yields the exact characterization $(-T_k^+)\mathbb{Z}^{2k} = \{x \in \mathbb{Z}^{2k} : y^T x \equiv 0 \pmod{2k + 1}\}$. Now define $w \coloneqq -4 y + (2k + 1)^2 e_2 \in \mathbb{Z}^{2k}$. Then $w^T \mathbf{1}_{2k} = -4 k(k + 1) + (2k + 1)^2 = 1$ identically over $\mathbb{Z}$, and since $\gcd(-4, 2k + 1) = 1$, $w^T x \equiv -4 y^T x \equiv 0 \pmod{2k + 1} \iff x \in (-T_k^+)\mathbb{Z}^{2k}$. Because $w^T \mathbf{1}_{2k} = 1$, we have the unimodular direct-sum splitting $\mathbb{Z}^{2k} = \ker(w^T) \oplus \mathbb{Z}\mathbf{1}_{2k}$. Choosing any $\mathbb{Z}$-basis $b_1, \dots, b_{2k-1}$ of $\ker(w^T)$, setting $M \coloneqq [b_1 \mid \cdots \mid b_{2k-1} \mid \mathbf{1}_{2k}] \in \GL_{2k}(\mathbb{Z})$, and defining $L \coloneqq M^{-1} \in \GL_{2k}(\mathbb{Z})$ gives simultaneously $L \mathbf{1}_{2k} = e_{2k}$ and $e_{2k}^T L = w^T$ (since $w^T M = e_{2k}^T$). Consequently, $z \in L (-T_k^+) \mathbb{Z}^{2k} \iff M z \in (-T_k^+) \mathbb{Z}^{2k} \iff w^T (M z) \equiv 0 \pmod{2k + 1} \iff z_{2k} \equiv 0 \pmod{2k + 1}$, so $L (-T_k^+) \mathbb{Z}^{2k} = \mathbb{Z}^{2k - 1} \oplus (2k + 1)\mathbb{Z}$ identically. Hence there exists a unique $R \in \GL_{2k}(\mathbb{Z})$ such that $L (-T_k^+) R = I_{2k - 1} \oplus (-(2k + 1))$; because $L (-T_k^+) y = -(2k + 1) L \mathbf{1}_{2k} = -(2k + 1) e_{2k} = L (-T_k^+) (R e_{2k})$ and $L(-T_k^+)$ is injective, $R e_{2k} = y$, so $\mathbf{1}_{2k}^T R = (u^T, \mathbf{1}_{2k}^T y) = (u^T, k(k + 1))$ for some $u \in \mathbb{Z}^{2k - 1}$. Multiplying $\begin{psmallmatrix} 0 & \mathbf{1}_{2k}^T \\ \mathbf{1}_{2k} & -T_k^+ \end{psmallmatrix}$ on the left by $\diag(1, L)$ and on the right by $\diag(1, R)$ yields
+\[
+  \begin{pmatrix} 0 & u^T & k(k + 1) \\ \mathbf{0} & I_{2k - 1} & \mathbf{0} \\ 1 & \mathbf{0} & -(2k + 1) \end{pmatrix}.
+\]
+Subtracting $u^T$ times block-row~$2$ from row~$1$ clears $u^T$ without modifying the $(1, 1)$ root entry~$0$ or the $(1, 3)$ entry $k(k + 1)$, decoupling $I_{2k - 1}$ and leaving $\begin{psmallmatrix} 0 & k(k + 1) \\ 1 & -(2k + 1) \end{psmallmatrix}$.
+\end{proof}
+
+\begin{theorem}[Unified Mixed Clique/Odd-Cycle Scalar-Arrow Collapse]\label{thm:mixed}
+Let $G$ be any unweighted block-cut graph whose $b \ge 1$ blocks $B_1, \dots, B_b$ are cliques $K_{r_i}$ ($r_i \ge 2$) and odd cycles $C_{2k_i + 1}$ ($k_i \ge 1$), glued in any block-cut tree topology. Define for each block $i$ the pair $(\alpha_i, \beta_i)$ by
+\[
+  (\alpha_i, \beta_i) \;\coloneqq\;
+  \begin{cases}
+    (r_i - 1,\; r_i), & \text{if } B_i = K_{r_i}, \\
+    (k_i(k_i + 1),\; 2k_i + 1), & \text{if } B_i = C_{2k_i + 1}.
+  \end{cases}
+\]
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Exact scalar-arrow reduction:} With $U_0 \coloneqq \sum_{i=1}^b (|V(B_i)| - 2)$,
+  \begin{equation}\label{eq:mixed-arrow}
+    D(G) \;\sim_{\mathbb{Z}}\; I_{U_0} \;\oplus\;
+    \begin{pmatrix}
+      0 & \alpha_1 & \alpha_2 & \cdots & \alpha_b \\
+      1 & -\beta_1 & 0 & \cdots & 0 \\
+      1 & 0 & -\beta_2 & \cdots & 0 \\
+      \vdots & \vdots & \vdots & \ddots & \vdots \\
+      1 & 0 & 0 & \cdots & -\beta_b
+    \end{pmatrix}.
+  \end{equation}
+  \item \emph{Uniform clique-block graphs ($B_i = K_r$, $r \ge 2$, $b \ge 2$, recovering~\cite{ChenHou2016}):}
+  \begin{equation}\label{eq:unif-clique}
+    \SNF\big(D(B(K_r^{(b)}))\big) \;=\; \Big(1^{b(r - 2) + 2},\; r^{b - 2},\; b(r - 1)r\Big).
+  \end{equation}
+  \item \emph{Uniform odd-cycle cacti ($B_i = C_{2k+1}$, $k \ge 1$, $b \ge 2$):}
+  \begin{equation}\label{eq:unif-oddcactus}
+    \SNF\big(D(C(C_{2k+1}^{(b)}))\big) \;=\; \Big(1^{b(2k - 1) + 2},\; (2k + 1)^{b - 2},\; b k (k + 1)(2k + 1)\Big).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Apply Theorem~\ref{thm:gromov} to $D(G)$. On each clique block $K_{r_i}$ ($\widetilde{D} = -(I_{r_i-1} + J_{r_i-1})$, $d = \mathbf{1}_{r_i-1}$), subtracting row~$1$ from rows~$2, \dots, r_i - 1$ and adding cols~$2, \dots, r_i - 1$ to col~$1$ produces a $-I_{r_i - 2}$ block on rows/cols~$2 \dots r_i - 1$ (with zero entries in the root column below row~$1$), leaving $1$'s in the root row and $-1$'s in row~$1$; adding rows~$2, \dots, r_i - 1$ to the root row and subtracting them from row~$1$ clears those remaining entries (without modifying the root $(0, 0)$ entry), decoupling $I_{r_i - 2}$ and leaving coupling $(\alpha_i, \beta_i) = (r_i - 1, r_i)$ with left column $e_1$. On each odd-cycle block $C_{2k_i+1}$, Lemma~\ref{lem:odd-cartan} decouples $I_{2k_i - 1} = I_{|V(B_i)| - 2}$ and leaves coupling $(\alpha_i, \beta_i) = (k_i(k_i + 1), 2k_i + 1)$ with left column $e_1$ (again without touching the root entry). Applying these independent block-diagonal reductions simultaneously yields~\eqref{eq:mixed-arrow}.
+
+(ii)--(iii) When all $b \ge 2$ blocks have identical parameters $(\alpha, \beta)$ with $\gcd(\alpha, \beta) = 1$ (indeed $\gcd(r - 1, r) = 1$ for cliques, and $\gcd(k(k+1), 2k+1) = 1$ for odd cycles because $2k+1$ is odd and $\gcd(k, 2k+1) = \gcd(k+1, 2k+1) = 1$!), consider the $(b + 1) \times (b + 1)$ scalar arrow matrix $\mathcal{A}$ with top row $(0, \alpha, \dots, \alpha)$, left column $(0, 1, \dots, 1)^T$, and diagonal $(0, -\beta, \dots, -\beta)$. Subtracting row~$2$ from rows~$3, \dots, b + 1$ and pivoting on $(2, 1) = 1$ decouples $I_1$ and leaves on rows $\{1, 3, \dots, b + 1\}$ and cols $\{2, \dots, b + 1\}$:
+\[
+  \begin{pmatrix} \alpha & \alpha & \cdots & \alpha \\ \beta & -\beta & \cdots & 0 \\ \vdots & \vdots & \ddots & \vdots \\ \beta & 0 & \cdots & -\beta \end{pmatrix}.
+\]
+Adding cols~$2, \dots, b$ to col~$1$ turns this into $\begin{psmallmatrix} b\alpha & \alpha & \cdots & \alpha \\ 0 & -\beta & \cdots & 0 \\ \vdots & \vdots & \ddots & \vdots \\ 0 & 0 & \cdots & -\beta \end{psmallmatrix}$. Because $\gcd(\alpha, \beta) = 1$, row~$1$ and row~$2$ combine via B\'ezout's identity on col~$2$ ($\alpha$ and $-\beta$) to decouple a second unit $I_1$, turning the surviving $(b - 1) \times (b - 1)$ block into $\diag(b\alpha\beta, -\beta, \dots, -\beta)$ (specifically, $\SNF = (\beta^{b-2}, b\alpha\beta)$). Adding $I_{U_0}$ and $I_2$ yields~\eqref{eq:unif-clique} and~\eqref{eq:unif-oddcactus} (Figure~\ref{fig:fig2}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_mixed_clique_odd_cactus_arrow.pdf}
+  \caption{Exact top invariant factors from Theorem~\ref{thm:mixed}: (a) uniform clique-block graphs $B(K_r^{(b)})$ ($b(r-1)r$); (b) uniform odd-cycle cacti $C(C_{2k+1}^{(b)})$ ($bk(k+1)(2k+1)$).}
+  \label{fig:fig2}
+\end{figure}
+
+\section{Universal Bipartite Cactus Collapse to Trees}\label{sec:bipcactus}
+
+Remarkably, whereas odd-cycle cacti are always nonsingular, every \emph{bipartite cactus} (every block is an even cycle $C_{2k_i}$, $k_i \ge 2$, or a bridge $C_2 \coloneqq K_2$, $k_i = 1$) collapses integrally to the distance matrix of a single unweighted tree plus zero rows!
+
+\begin{theorem}[Universal Bipartite Cactus Collapse]\label{thm:bipcactus}
+Let $G$ be any unweighted bipartite cactus on $N = 1 + \sum_{i=1}^b (2k_i - 1)$ vertices whose $b \ge 1$ blocks are even cycles $C_{2k_i}$ ($k_i \ge 2$) and bridges $K_2$ ($k_i = 1$), glued in any block-cut tree topology. Set $K \coloneqq \sum_{i=1}^b k_i$ (the total half-perimeter) and assume $K \ge 2$. Then over $\mathbb{Z}$,
+\begin{equation}\label{eq:bipcactus}
+  D(G) \;\sim_{\mathbb{Z}}\; D(T_{1 + K}) \;\oplus\; \mathbf{0}_{K - b},
+  \qquad
+  \SNF\big(D(G)\big) \;=\; \Big(1^2,\; 2^{K - 2},\; 2K,\; 0^{\sum_{i=1}^b (k_i - 1)}\Big),
+\end{equation}
+where $T_{1+K}$ is any unweighted tree on $1 + K$ vertices. In particular, $\SNF(D(G))$ depends \emph{only} on $K$ and the nullity $K - b = \sum_{i=1}^b (k_i - 1)$, completely independent of both the block-cut tree topology and how $K$ is partitioned into even cycles and bridges.
+\end{theorem}
+
+\begin{proof}
+Apply Theorem~\ref{thm:gromov} to $D(G)$. On each even cycle block $C_{2k}$ ($k \ge 2$) with vertices $0, 1, \dots, 2k - 1$ rooted at~$0$, every antipodal pair $(i, k + i)$ ($1 \le i \le k - 1$) satisfies $d(x, i) + d(x, k + i) = k = d(x, 0) + d(x, k)$ for \emph{every} vertex $x \in C_{2k}$, and in particular $d(0, i) + d(0, k + i) = i + (k - i) = k = d(0, k)$. Therefore, in the local Gromov block $\widetilde{D}(C_{2k}, 0)$ and coupling vector $d_{C_{2k}}$, for every $i \in \{1, \dots, k - 1\}$:
+\begin{align*}
+  (d_{C_{2k}})_i + (d_{C_{2k}})_{k+i} - (d_{C_{2k}})_k &\;=\; i + (k - i) - k \;=\; 0, \\
+  \widetilde{D}_{i, x} + \widetilde{D}_{k+i, x} - \widetilde{D}_{k, x} &\;=\; \big(d(x, i) + d(x, k+i) - d(x, k) - d(x, 0)\big) - \big(d(0, i) + d(0, k+i) - d(0, k)\big) \;=\; 0.
+\end{align*}
+Hence, adding row~$i$ and subtracting row~$k$ from row~$k + i$ (and symmetrically on columns) for each $i = 1, \dots, k - 1$ clears rows and columns $\{k + 1, \dots, 2k - 1\}$ identically to zero (decoupling $\mathbf{0}_{k - 1}$) without altering the submatrix on $\{0, 1, \dots, k\}$! On $\{0, 1, \dots, k\}$, the shortest-path distances in $C_{2k}$ coincide \emph{identically} with the distances along the path $P_{k+1}$ of length $k$ ($d_{C_{2k}}(x, y) = |x - y|$ for all $0 \le x, y \le k$). Thus the surviving $k \times k$ block $\widetilde{D}(C_{2k}, 0)|_{\{1,\dots,k\}}$ is identically $\widetilde{D}(P_{k+1}, 0)$, which by Theorem~\ref{thm:gromov} applied to the tree $P_{k+1}$ is $\GL_k(\mathbb{Z})$-congruent (fixing root~$0$) to $k$ copies of $(-2)$ with coupling vector $\mathbf{1}_k$! Doing this independently on every block $B_1, \dots, B_b$ decouples $\mathbf{0}_{\sum_{i=1}^b (k_i - 1)} = \mathbf{0}_{K - b}$ and leaves $A_{\mathrm{tree}}(\mathbf{1}_K) \cong_{\mathbb{Z}} D(T_{1+K})$. Applying Theorem~\ref{thm:trees}(ii) at $w = 1$ proves~\eqref{eq:bipcactus} (Figure~\ref{fig:fig3}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_bipartite_cactus_tree_collapse.pdf}
+  \caption{Exact bipartite cactus collapse across Suite~4 (Theorem~\ref{thm:bipcactus}): (a) rank $1 + K$ versus nullity $K - b = \sum(k_i - 1)$; (b) partition-invariant top factor $2K$.}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Exact Computational Verification and Concluding Remarks}\label{sec:verify}
+
+All four theorems were verified in \texttt{src/python/verify\_f123\_gromov\_distance\_snf.py} (\texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across $164/164$ exact integer assertions in five suites:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Suite~1 ($60$ assertions):} Explicit congruence $P D(G) P^T = \operatorname{BlockArrow}$ and Bareiss $\det P = 1$ checks across six diverse weighted block multisets (including cliques, cycles, weighted trees, and the $3$-cube $Q_3$) and four distinct block-cut tree topologies (\texttt{star}, \texttt{chain\_last}, \texttt{chain\_mid}, \texttt{branch}), confirming Corollary~\ref{cor:topo}.
+  \item \emph{Suite~2 ($32$ assertions):} Uniform weighted trees ($n \in \{4..7\}$, $w \in \{1, 3, 5\}$; $12$ assertions) and pairwise-coprime odd weighted trees~\eqref{eq:tree-odd-coprime} together with exact Bareiss determinant checks across ten weight tuples ($20$ assertions).
+  \item \emph{Suite~3 ($42$ assertions):} Explicit first-difference Cartan congruence $U_k \widetilde{D}(C_{2k+1}, 0) U_k^T = -\operatorname{tridiag}(1, 2, 1)$ with $|\det U_k| = 1$ and $U_k d = \mathbf{1}_{2k}$ for $k \in \{1..5\}$ ($15$ assertions), unified mixed clique/odd-cycle scalar-arrow checks across seven families ($7$ assertions), and closed-form uniform clique-block and uniform odd-cycle cactus checks ($20$ assertions).
+  \item \emph{Suite~4 ($20$ assertions):} Bipartite cactus collapse~\eqref{eq:bipcactus} verified across ten even-cycle/bridge multisets in both \texttt{star} and \texttt{chain\_mid} topologies.
+  \item \emph{Suite~5 ($10$ assertions):} Exact SNF-equality verification for all ten showcase instances in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral distance-matrix Smith normal forms verified in Suite~5 across Theorems~\ref{thm:gromov}--\ref{thm:bipcactus} (exponents denote invariant-factor multiplicities).}
+\label{tab:showcase}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Weighted Block-Cut Graph & Theorem & Order $N$ & Exact $\SNF(D(G))$ over $\mathbb{Z}$ \\
+\midrule
+Weighted $K_3(1)$--$K_4(2)$--$K_2(3)$--$K_3(5)$ [chain] & Thm.~\ref{thm:gromov} & $9$ & $(1^6,\; 2,\; 30,\; 5040)$ \\
+$Q_3(1) + K_3(2) + K_2(5)$ [chain] & Thm.~\ref{thm:gromov} & $11$ & $(1^2,\; 2^4,\; 320,\; 0^4)$ \\
+Weighted tree $(3, 5, 7, 11)$ [$g = 1$] & Thm.~\ref{thm:trees} & $5$ & $(1^2,\; 2^2,\; 60060)$ \\
+Weighted tree $(1, 3, 5, 7, 11)$ [$g = 3$] & Thm.~\ref{thm:trees} & $6$ & $(1^2,\; 2^2,\; 6,\; 20790)$ \\
+Uniform block graph $B(K_4^{(3)})$ & Thm.~\ref{thm:mixed} & $10$ & $(1^8,\; 4,\; 36)$ \\
+Uniform odd cactus $C(C_5^{(3)})$ & Thm.~\ref{thm:mixed} & $13$ & $(1^{11},\; 5,\; 90)$ \\
+Mixed $K_4 + C_5 + K_3$ [chain] & Thm.~\ref{thm:mixed} & $10$ & $(1^9,\; 157)$ \\
+Even cactus $C(C_4, C_6)$ [$K = 5$] & Thm.~\ref{thm:bipcactus} & $9$ & $(1^2,\; 2^3,\; 10,\; 0^3)$ \\
+Even cactus $C(C_4, C_4, C_6)$ [$K = 7$] & Thm.~\ref{thm:bipcactus} & $12$ & $(1^2,\; 2^5,\; 14,\; 0^4)$ \\
+Bipartite cactus $C(K_2, C_4, C_6)$ [$K = 6$] & Thm.~\ref{thm:bipcactus} & $10$ & $(1^2,\; 2^4,\; 12,\; 0^3)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Open problems.}
+Classifying the exact integral SNF of weighted trees with arbitrary (non-coprime) integer weights, extending Lemma~\ref{lem:odd-cartan} to block-cut graphs containing complete bipartite blocks $K_{p,q}$ or Johnson/Hamming blocks, and determining when the distance Laplacian $D^L(G) = \operatorname{Tr}(G) - D(G)$ inherits analogous block-cut topology invariance remain open directions.
+
+\paragraph{Reproducibility and AI Assistance Disclosure.}
+All Python scripts, Lean~4.36.0 source, exact verification JSON, and figure generators are bundled with this record under open licenses (CC-BY-4.0 / CC0-1.0 / MIT). Research workflow, symbolic prototyping, Python verification, Lean~4 formalization, and manuscript drafting were assisted by Google Antigravity; all proofs, theorems, and computational certificates were audited by the author.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
