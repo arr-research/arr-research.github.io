@@ -1080,16 +1080,36 @@ def external_reference_record(item: dict) -> str:
         for version in reference["versions"]
     )
     licence = reference["licence"]
-    corrections = "".join(f'<li>{plain_day(correction["date"])}: {esc(correction["note"])}</li>' for correction in item.get("corrections", []))
+    correction_items = item.get("corrections", [])
+    corrections = "".join(f'<li>{plain_day(correction["date"])}: {esc(correction["note"])}</li>' for correction in correction_items)
+    latest_version = reference["versions"][-1]
+    corr_pill = ' <span class="badge reference-corr-badge">Correction noted</span>' if correction_items else ""
+    open_attr = " open" if correction_items else ""
     return f"""
-    <div class="citing-detail reference-record">
-      <h3>External reference record</h3>
-      <p class="citing-target">{esc(reference['id'])}</p>
-      <p class="reference-scope">Kept by AIRR to fix exactly which document was read. It was not submitted to AIRR by its authors and AIRR has not assessed it. AIRR hosts no copy: the document stays at its source under the <a href="{esc(licence['url'])}" rel="external noopener license">{esc(licence['name'])}</a>.</p>
-      <dl class="record">{rows}</dl>
-      <p class="citing-method">Each hash is of the PDF as the source served it on the retrieval date; a source may later regenerate a file without changing its text.</p>
-      {f'<h3>Corrections to this entry</h3><ul class="reference-corrections">{corrections}</ul>' if corrections else ''}
-    </div>"""
+    <details class="citing-detail reference-record"{open_attr}>
+      <summary class="reference-summary">
+        <span class="reference-summary-main"><span class="reference-kicker">External reference record</span><strong class="reference-id">{esc(reference['id'])}</strong>{corr_pill}</span>
+        <span class="reference-summary-meta">{esc(source_version_label(item, latest_version['version']))} · Posted {plain_day(latest_version['date'])} · PDF SHA-256 pinned</span>
+      </summary>
+      <div class="reference-body">
+        <p class="reference-scope">Kept by AIRR to fix exactly which document was read. It was not submitted to AIRR by its authors and AIRR has not assessed it. AIRR hosts no copy: the document stays at its source under the <a href="{esc(licence['url'])}" rel="external noopener license">{esc(licence['name'])}</a>.</p>
+        <dl class="record">{rows}</dl>
+        <p class="citing-method">Each hash is of the PDF as the source served it on the retrieval date; a source may later regenerate a file without changing its text.</p>
+        {f'<h3>Corrections to this entry</h3><ul class="reference-corrections">{corrections}</ul>' if corrections else ''}
+      </div>
+    </details>"""
+
+
+def external_citation_source_label(item: dict) -> str:
+    identifier = item.get("identifier", "").lower()
+    host = (urlsplit(item.get("url", "")).hostname or "").lower()
+    if identifier.startswith("arxiv:") or host in {"arxiv.org", "www.arxiv.org"}:
+        return "arXiv"
+    if identifier.startswith("doi:10.5281/zenodo.") or host in {"zenodo.org", "www.zenodo.org"}:
+        return "Zenodo"
+    if item.get("id", "").lower().startswith("github-") or host in {"github.com", "www.github.com"}:
+        return "GitHub"
+    return "External"
 
 
 def external_citations_home(base: str) -> str:
@@ -1115,26 +1135,34 @@ def paper_cited_by(paper_id: str, base: str) -> str:
 
 def build_citations(base: str, canonical_url: str) -> str:
     entries = ""
-    for item in EXTERNAL_CITATIONS:
+    total_entries = len(EXTERNAL_CITATIONS)
+    total_cited_links = sum(len(item["cites"]) for item in EXTERNAL_CITATIONS)
+    unique_airr_records = len({cited["paper_id"] for item in EXTERNAL_CITATIONS for cited in item["cites"]})
+    for index, item in enumerate(EXTERNAL_CITATIONS, start=1):
         authors = "".join(f'<li><strong>{esc(author["name"])}</strong>{"<span>" + esc(author["affiliation"]) + "</span>" if author.get("affiliation") else ""}</li>' for author in item["authors"])
         source_links = f'<a class="button" href="{esc(item["url"])}" rel="external noopener">Open the citing paper</a>' + "".join(
             f'<a class="text-link" href="{esc(link["url"])}" rel="external noopener">{esc(link["label"])}</a>' for link in item.get("links", [])
         )
+        source_label = external_citation_source_label(item)
+        cites_list = item["cites"]
         cited_blocks = ""
-        for cited in item["cites"]:
+        for cited_idx, cited in enumerate(cites_list, start=1):
             title, page, pdf = cited_record_links(cited, base)
             results = "".join(f"<li>{esc(result)}</li>" for result in cited.get("results_cited", []))
             original = f'<a class="button secondary" href="{esc(page)}">AIRR record · {esc(cited["version"])}</a>' + (f'<a class="text-link" href="{esc(pdf)}">Original PDF of the cited version</a>' if pdf else "") + f'<a class="text-link" href="{esc(page)}#cite">How to cite it</a>'
             check = cited.get("check")
             compared = ""
             if check:
-                verdict = "Consistent with the record." if check["outcome"] == "consistent" else "Differs from the record."
-                compared = f'<div><dt>Compared with the record</dt><dd><strong>{verdict}</strong> {esc(check["detail"])}<span class="reference-hash">{esc(source_version_label(item, check["source_version"]))} against {esc(cited["paper_id"])} {esc(cited["version"])} · {plain_day(check["checked_on"])} · {esc(check["checked_by"])}</span></dd></div>'
+                consistent = check["outcome"] == "consistent"
+                verdict = "Consistent with the record." if consistent else "Differs from the record."
+                verdict_cls = "citing-verdict-consistent" if consistent else "citing-verdict-differs"
+                compared = f'<div><dt>Compared with the record</dt><dd><strong class="citing-verdict {verdict_cls}">{verdict}</strong> {esc(check["detail"])}<span class="reference-hash">{esc(source_version_label(item, check["source_version"]))} against {esc(cited["paper_id"])} {esc(cited["version"])} · {plain_day(check["checked_on"])} · {esc(check["checked_by"])}</span></dd></div>'
             number = f' {esc(cited["reference_number"])}' if cited.get("reference_number") else ""
+            cited_heading = f"Cited AIRR record · {cited_idx} of {len(cites_list)}" if len(cites_list) > 1 else "Cited AIRR record"
             cited_blocks += f"""
     <div class="citing-detail">
-      <h3>Cited AIRR record</h3>
-      <p class="citing-target"><a href="{esc(page)}">{esc(title)}</a> <small>{esc(cited['paper_id'])} · {esc(cited['version'])}</small></p>
+      <div class="citing-detail-head"><h3>{cited_heading}</h3><span class="citing-record-id">{esc(cited['paper_id'])} · {esc(cited['version'])}</span></div>
+      <p class="citing-target"><a href="{esc(page)}">{esc(title)}</a></p>
       <dl class="record">
         <div><dt>Where it is cited</dt><dd>{esc(cited['location'])}</dd></div>
         {f'<div><dt>Results cited</dt><dd><ul class="citing-results">{results}</ul></dd></div>' if results else ''}
@@ -1146,19 +1174,45 @@ def build_citations(base: str, canonical_url: str) -> str:
     </div>"""
         entries += f"""
 <article class="citing-entry" id="{esc(item['id'])}">
-  <div class="paper-meta"><span class="badge citing-badge">Independent citation</span><span>{esc(item['identifier'])} · {esc(item['source_version'])} · posted {plain_day(item['date'])}</span></div>
-  <h2><a href="{esc(item['url'])}" rel="external noopener">{esc(item['title'])}</a></h2>
-  <ul class="citing-authors">{authors}</ul>
-  <p class="citing-venue">{esc(item['venue'])}</p>
-  <div class="download-row">{source_links}</div>
-  {cited_blocks}
-  {external_reference_record(item)}
-  <p class="citing-method">Reference list checked by the AIRR editor on {plain_day(item['verified_on'])}. None of the citing authors is an author of a cited record.</p>
+  <header class="citing-entry-head">
+    <div class="citing-entry-top">
+      <div class="paper-meta"><span class="citing-index" aria-label="Citation {index} of {total_entries}">#{index:02d}</span><span class="badge citing-badge">Independent citation</span><span class="badge citing-source">{esc(source_label)}</span></div>
+      <span class="citing-entry-stamp">{esc(source_version_label(item, item['source_version']))} · posted {plain_day(item['date'])}</span>
+    </div>
+    <h2><a href="{esc(item['url'])}" rel="external noopener">{esc(item['title'])}</a></h2>
+    <ul class="citing-authors">{authors}</ul>
+    <p class="citing-venue">{esc(item['venue'])}</p>
+    <div class="download-row">{source_links}</div>
+  </header>
+  <div class="citing-entry-body">
+    {cited_blocks}
+    {external_reference_record(item)}
+  </div>
+  <div class="citing-entry-foot">
+    <p class="citing-method">Reference list checked by the AIRR editor on {plain_day(item['verified_on'])}. None of the citing authors is an author of a cited record.</p>
+    <a class="citing-permalink" href="#{esc(item['id'])}">#{esc(item['id'])}</a>
+  </div>
 </article>"""
+    overview = ""
+    if EXTERNAL_CITATIONS:
+        overview = f"""
+<section class="citing-overview" aria-label="Citation overview">
+  <div class="citing-stats">
+    <div><strong>{total_entries}</strong><span>Independent citing {"paper" if total_entries == 1 else "papers"}</span></div>
+    <div><strong>{total_cited_links}</strong><span>Verified AIRR {"citation" if total_cited_links == 1 else "citations"}</span></div>
+    <div><strong>{unique_airr_records}</strong><span>Cited AIRR {"record" if unique_airr_records == 1 else "records"}</span></div>
+  </div>
+  <div class="citing-legend" aria-hidden="true">
+    <span class="citing-key-item"><span class="citing-dots"><i class="citing-dot citing-dot-blue"></i><i class="citing-dot citing-dot-teal"></i><i class="citing-dot citing-dot-indigo"></i></span>Each card: citing paper</span>
+    <span class="citing-key-item"><i class="citing-dot citing-dot-airr"></i>Amber panel: cited AIRR record</span>
+    <span class="citing-key-item"><i class="citing-dot citing-dot-ref"></i>Dark drawer: reference &amp; hash</span>
+  </div>
+</section>"""
     if not entries:
         entries = '<section class="empty-state"><h2>No verified citation yet.</h2><p>Entries appear here once an outside document’s reference list has been checked against an AIRR record.</p></section>'
     content = f"""
 <section class="page-intro"><span>Cited in the literature</span><h1>Papers that cite AIRR records</h1><p>Research published elsewhere whose reference list names an AIRR record. Each entry links to the citing paper at its source, states which results it cites and where, and links to the exact AIRR version that was cited.</p></section>
+{overview}
 <section class="citing-list">{entries}</section>
 <section class="callout citing-policy"><h2>How this list is kept</h2><p>An entry is added by hand after the citing document itself has been read: the reference must name the AIRR identifier, and no citing author may be an author of the cited record, so self-citations are not listed. Nothing is harvested from citation indexes. Each citation is then compared with the exact AIRR version it names: a numbered statement is listed only if that version contains it, and the entry says whether the citing paper’s use agrees with the record. The citing document is pinned in an external reference record (identifier, version, file hash, licence) that AIRR keeps without hosting a copy. AIRR does not rate or review a citing paper: only the citation is checked, and nothing more is assessed unless its authors ask by <a href="{base}/contact/">writing to the editor</a>. A citation shows that a result was used or compared; it is not peer review of the AIRR record and not an endorsement of the archive. <a href="{base}/registry/external-citations.json">Machine-readable list</a> · <a href="{base}/contact/">Report a citation or a correction</a>.</p></section>
 """
