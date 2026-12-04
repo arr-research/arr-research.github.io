@@ -1,0 +1,25 @@
+import HeisenbergSU3Chasms
+
+#print axioms HeisenbergSU3Chasms.sumN_nonneg
+#print axioms HeisenbergSU3Chasms.sumN_reverse
+#print axioms HeisenbergSU3Chasms.lagrange_sum_identity
+#print axioms HeisenbergSU3Chasms.heisenberg_prime_S_minus_rayleigh
+#print axioms HeisenbergSU3Chasms.heisenberg_prime_S_minus_spectral_sos
+#print axioms HeisenbergSU3Chasms.heisenberg_S_plus_laplacian_psd
+#print axioms HeisenbergSU3Chasms.heisenberg_pillai_rayleigh_identity
+#print axioms HeisenbergSU3Chasms.heisenberg_prime_square_charpoly
+#print axioms HeisenbergSU3Chasms.heisenberg_semiprime_charpoly_factor
+#print axioms HeisenbergSU3Chasms.heisenberg_semiprime_d15_rational_root
+#print axioms HeisenbergSU3Chasms.heisenberg_prime_spectrum_charpoly
+#print axioms HeisenbergSU3Chasms.heisenberg_prime_spectrum_mult_sum
+#print axioms HeisenbergSU3Chasms.heisenberg_lly_primal_dual_exact
+#print axioms HeisenbergSU3Chasms.kd_two_state_ando_bochner_sum
+#print axioms HeisenbergSU3Chasms.commuting_two_state_cross_term_sum
+#print axioms HeisenbergSU3Chasms.s2_d2_schur_exact
+#print axioms HeisenbergSU3Chasms.s2_d3_schur_sos_and_tight
+#print axioms HeisenbergSU3Chasms.s2_d4_schur_sos_and_tight
+#print axioms HeisenbergSU3Chasms.s2_dge5_tree_schur_sos_and_tight
+#print axioms HeisenbergSU3Chasms.cb_pencil_sufficiency_sos
+#print axioms HeisenbergSU3Chasms.cb_pencil_bell_kronecker
+#print axioms HeisenbergSU3Chasms.ppt_complex_partial_transpose_identity
+#print axioms HeisenbergSU3Chasms.s4_octahedral_cb_exact_root_bounds
