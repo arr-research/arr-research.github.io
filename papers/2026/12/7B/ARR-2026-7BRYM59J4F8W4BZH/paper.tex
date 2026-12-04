@@ -1,0 +1,457 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{microtype}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+\graphicspath{{figures/}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\Jac}{Jac}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\SL}{SL}
+\DeclareMathOperator{\rank}{rank}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Graph Products:\\
+Exact Corona Congruence, Edge-Corona Odd-Part Splitting,\\
+Block-Triangular Lexicographic Reduction, and Coprime Join Decomposition}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish four unified integral matrix laws governing the Laplacian Smith normal forms ($\SNF$) and critical (sandpile) groups of the four fundamental hierarchical graph products: the heterogeneous corona, the edge-corona, the lexicographic product (and vertex blow-ups), and the graph join. First, for any finite simple graph $G$ on $n \ge 1$ vertices and any family of finite simple graphs $H_1,\dots,H_n$, we exhibit an explicit unimodular congruence $U \in \GL_{n+M}(\mathbb{Z})$ proving
+\[
+U\,L\!\bigl(G \circ (H_1,\dots,H_n)\bigr)\,U^T \;=\; L(G) \;\oplus\; \bigoplus_{i=1}^n \bigl(L(H_i) + I_{m_i}\bigr),
+\]
+decoupling $\SNF$ and $\Jac$ over $\mathbb{Z}$ at every prime simultaneously. Second, for the edge-corona $G \diamond H$ of any finite simple graph $G=(V,E)$ ($n\ge 2, |E|\ge 1$) with any simple graph $H$ ($m \ge 1$), a Schur congruence over $\mathbb{Z}_{(p)}$ for every odd prime $p \ge 3$ proves
+\[
+L(G \diamond H) \;\simeq_{\mathbb{Z}_{(p)}}\; \Bigl(\tfrac{m+2}{2} L(G)\Bigr) \;\oplus\; \bigl(I_{|E|} \otimes (L(H) + 2I_m)\bigr),
+\]
+together with the exact spanning-tree identity $\tau(G \diamond H) = (m+2)^{n-1}\tau(G)\,2^{|E|-n+1}\bigl(\tfrac{1}{2}\det(L(H)+2I_m)\bigr)^{|E|}$ for connected $G$. Third, for any $d$-regular simple graph $G$ ($n \ge 2, d \ge 1$) and any simple graph $H$ ($m \ge 2$), we construct a $\GL_{nm}(\mathbb{Z})$ block upper-triangular similarity on $L(G[H])$, yielding exact blow-up decoupling $L(G[H_0]) \sim_{\GL_{nm}(\mathbb{Z})} (\alpha m)I_{n(m-2)} \oplus C_{2n}$ for $H_0 \in \{\overline{K_m}, K_m\}$ ($\alpha \in \{d, d+1\}$), and a closed-form four-tier invariant-factor formula whenever $|\det(L(G)-\alpha I_n)| = \alpha$ (including all $K_n[\overline{K_m}]$, all odd cycles $C_{2k+1}[\overline{K_m}]$, and all cycles $C_n[K_m]$ with $3 \nmid n$). Fourth, for the join $G \vee H$ of arbitrary simple graphs on $n, m \ge 1$ vertices, a B\'ezout unimodular reduction proves
+\[
+L(G \vee H) \;\sim_{\mathbb{Z}_{(p)}}\; (1) \;\oplus\; (0) \;\oplus\; \bigl(\widetilde{L}(G) + m I_{n-1}\bigr) \;\oplus\; \bigl(\widetilde{L}(H) + n I_{m-1}\bigr)
+\]
+for every prime $p \nmid \gcd(n,m)$, yielding an exact global $\mathbb{Z}$-equivalence whenever $\gcd(n,m)=1$ while isolating all non-coprime torsion couplings strictly to primes dividing $\gcd(n,m)$. All laws are backed by $70$ zero-float, zero-division exact integer Euclidean $\SNF$ verifications and $21$ standalone constructive Lean~4.36.0 natural-number arithmetic lemmas.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Smith normal form; critical group; sandpile group; graph Laplacian; corona; edge-corona; lexicographic product; graph join; unimodular congruence.
+
+\noindent\textbf{MSC 2020:} 05C50, 15A21, 05C76, 15B36.
+
+% =============================================================================
+\section{Introduction}
+% =============================================================================
+
+The Smith normal form ($\SNF$) of the combinatorial Laplacian $L(\Gamma) = \Delta(\Gamma) - A(\Gamma)$ of a finite simple graph $\Gamma$ refines the classical Matrix-Tree Theorem into an exact torsion invariant: for connected $\Gamma$ on $N$ vertices, $\SNF(L(\Gamma)) = \diag(s_1, s_2, \dots, s_{N-1}, 0)$ with $s_1 \mid s_2 \mid \dots \mid s_{N-1}$, and the finite abelian \emph{critical} (or \emph{sandpile}, or \emph{Jacobian}) group
+\[
+\Jac(\Gamma) \;\cong\; \bigoplus_{i=1}^{N-1} \mathbb{Z}/s_i\mathbb{Z}
+\]
+has order $|\Jac(\Gamma)| = \prod_{i=1}^{N-1} s_i = \tau(\Gamma)$, the number of spanning trees of $\Gamma$~\cite{Biggs1999,CoriRossin2000,Lorenzini2008,Bapat2014,Stanley2016}. While eigenvalues of graph products—notably the corona of Frucht and Harary~\cite{FruchtHarary1970,BarikPatiSarma2007}, the edge-corona of Hou and Shiu~\cite{HouShiu2010}, lexicographic products, and graph joins—have been thoroughly analyzed over $\mathbb{R}$, spectral diagonalization does not in general preserve integral torsion structure. Determining $\SNF(L(\Gamma))$ requires explicit unimodular transformations in $\GL_N(\mathbb{Z})$ (or localizations $\GL_N(\mathbb{Z}_{(p)})$) rather than orthogonal eigenvectors~\cite{Newman1972,Lorenzini2008}.
+
+In this work we establish four elementary, self-contained unimodular block-reduction laws covering all four major hierarchical graph products under a single framework:
+\begin{enumerate}
+  \item \textbf{Heterogeneous Corona Congruence (Theorem~\ref{thm:corona}):} An explicit $\GL_{n+M}(\mathbb{Z})$ congruence decoupling $L(G \circ (H_1,\dots,H_n))$ into $L(G) \oplus \bigoplus_{i=1}^n (L(H_i)+I_{m_i})$ over $\mathbb{Z}$ with zero regularity or connectivity hypotheses.
+  \item \textbf{Edge-Corona Odd-Part Schur Splitting (Theorem~\ref{thm:edgecorona}):} An explicit $\GL_{n+|E|m}(\mathbb{Z}_{(p)})$ Schur congruence for every odd prime $p \ge 3$ decoupling $L(G \diamond H)$ into $\frac{m+2}{2}L(G)$ and $|E|$ copies of $L(H)+2I_m$, plus an exact closed formula for $\tau(G \diamond H)$ valid for all connected $G$ (not merely regular $G$).
+  \item \textbf{Lexicographic Block-Triangular Reduction and Blow-Up Laws (Theorem~\ref{thm:lex}):} An explicit $\GL_{nm}(\mathbb{Z})$ block upper-triangular similarity on $L(G[H])$ for any $d$-regular $G$, which sharpens for blow-ups $H_0 \in \{\overline{K_m}, K_m\}$ into an exact similarity $(\alpha m)I_{n(m-2)} \oplus C_{2n}$, and yields a complete closed-form four-tier $\SNF$ whenever $|\det(L(G)-\alpha I_n)| = \alpha$.
+  \item \textbf{Coprime and Prime-Local Join Decomposition (Theorem~\ref{thm:join}):} A B\'ezout unimodular reduction proving exact $\mathbb{Z}_{(p)}$-equivalence of $L(G \vee H)$ to $(1)\oplus(0)\oplus(\widetilde{L}(G)+mI_{n-1})\oplus(\widetilde{L}(H)+nI_{m-1})$ at every prime $p \nmid \gcd(n,m)$, giving a global $\mathbb{Z}$-isomorphism whenever $\gcd(n,m)=1$.
+\end{enumerate}
+
+\paragraph{Notation and Conventions.}
+All graphs are finite and simple. For a graph $G$ on $n \ge 1$ vertices, $\Delta(G) = \diag(\deg_G(v_1),\dots,\deg_G(v_n))$, $A(G)$ is its adjacency matrix, $L(G) = \Delta(G) - A(G)$ is its Laplacian, and $Q(G) = \Delta(G) + A(G)$ is its signless Laplacian. We write $\mathbf{1}_k \in \mathbb{Z}^k$ for the all-ones column vector, $J_{a,b} = \mathbf{1}_a \mathbf{1}_b^T$, and $J_k = J_{k,k}$. Two matrices $X, Y \in R^{N\times N}$ over a principal ideal domain $R$ (specifically $R = \mathbb{Z}$ or the local ring $R = \mathbb{Z}_{(p)}$ of rationals with denominators prime to $p$) are \emph{$R$-equivalent} ($X \sim_R Y$) if $P X Q = Y$ for $P, Q \in \GL_N(R)$, \emph{$R$-congruent} ($X \simeq_R Y$) if $U X U^T = Y$ for $U \in \GL_N(R)$, and \emph{$R$-similar} if $U^{-1} X U = Y$ for $U \in \GL_N(R)$. For $k \ge 1$, define the unimodular matrix
+\begin{equation}\label{eq:Rk}
+R_k \;=\; \begin{pmatrix} 1 & \mathbf{0}_{k-1}^T \\ \mathbf{1}_{k-1} & I_{k-1} \end{pmatrix} \in \GL_k(\mathbb{Z}),
+\qquad
+R_k^{-1} \;=\; \begin{pmatrix} 1 & \mathbf{0}_{k-1}^T \\ -\mathbf{1}_{k-1} & I_{k-1} \end{pmatrix}.
+\end{equation}
+For any graph $G$ on $n \ge 1$ vertices, since $L(G)\mathbf{1}_n = \mathbf{0}$, conjugation by $R_n$ satisfies
+\begin{equation}\label{eq:Ltilde}
+R_n^{-1} L(G) R_n \;=\; \begin{pmatrix} 0 & \mathbf{r}_1(G)^T \\ \mathbf{0}_{n-1} & \widetilde{L}(G) \end{pmatrix},
+\qquad
+\widetilde{L}(G) \;=\; L(G)_{2..n,\,2..n} - \mathbf{1}_{n-1}\mathbf{r}_1(G)^T \in \mathbb{Z}^{(n-1)\times(n-1)},
+\end{equation}
+where $\mathbf{r}_1(G)^T = L(G)_{1,\,2..n}$ (when $n=1$, $\widetilde{L}(G)$ is the empty $0 \times 0$ matrix). By~\eqref{eq:Ltilde}, the eigenvalues of $\widetilde{L}(G)$ are precisely the $n-1$ Laplacian eigenvalues $\lambda_2(G),\dots,\lambda_n(G)$ other than the trivial zero eigenvalue. Similarly, $R_n^T L(G) R_n = (0) \oplus L_0(G)$, where $L_0(G) = L(G)_{2..n,\,2..n}$ is the $(n-1)\times(n-1)$ principal reduced Laplacian, satisfying $\SNF(L(G)) = \SNF(L_0(G)) \oplus (0)$ and $\det(L_0(G)) = \tau(G)$ for connected $G$. Throughout, $P_k$, $C_k$, $K_k$, and $\overline{K_k}$ denote the path, cycle, complete graph, and edgeless graph on $k$ vertices, respectively.
+
+% =============================================================================
+\section{Exact Unimodular Congruence for Heterogeneous Coronas}
+% =============================================================================
+
+Following Frucht and Harary~\cite{FruchtHarary1970}, given a base graph $G$ on vertices $v_1,\dots,v_n$ ($n \ge 1$) and fiber graphs $H_1,\dots,H_n$ on $m_i = |V(H_i)| \ge 1$ vertices with $M = \sum_{i=1}^n m_i$, the \emph{heterogeneous corona} $G \circ (H_1,\dots,H_n)$ is formed from the disjoint union $G \sqcup H_1 \sqcup \dots \sqcup H_n$ by joining $v_i$ to every vertex of $H_i$ for each $1 \le i \le n$. When $H_1 = \dots = H_n = H$, this reduces to the classical corona $G \circ H$.
+
+\begin{theorem}[Universal Heterogeneous Corona Congruence]\label{thm:corona}
+Let $G$ be any finite simple graph on $n \ge 1$ vertices and let $H_1,\dots,H_n$ be arbitrary finite simple graphs on $m_i = |V(H_i)| \ge 1$ vertices, with $M = \sum_{i=1}^n m_i$. Define the block matrix $E = \bigoplus_{i=1}^n \mathbf{1}_{m_i}^T \in \mathbb{Z}^{n \times M}$ and the unimodular matrix
+\[
+U \;=\; \begin{pmatrix} I_n & E \\ 0 & I_M \end{pmatrix} \in \GL_{n+M}(\mathbb{Z}) \qquad (\det U = 1).
+\]
+Then the Laplacian of the heterogeneous corona satisfies the exact integral congruence
+\begin{equation}\label{eq:corona-cong}
+U\,L\!\bigl(G \circ (H_1,\dots,H_n)\bigr)\,U^T \;=\; L(G) \;\oplus\; \bigoplus_{i=1}^n \bigl(L(H_i) + I_{m_i}\bigr).
+\end{equation}
+Consequently, $\SNF\!\bigl(L(G \circ (H_1,\dots,H_n))\bigr) = \SNF\!\bigl(L(G) \oplus \bigoplus_{i=1}^n (L(H_i)+I_{m_i})\bigr)$, and whenever $G$ is connected,
+\begin{align}\label{eq:corona-jac}
+\Jac\!\bigl(G \circ (H_1,\dots,H_n)\bigr) &\;\cong\; \Jac(G) \;\oplus\; \bigoplus_{i=1}^n \coker\!\bigl(L(H_i)+I_{m_i}\bigr), \nonumber\\
+\tau\!\bigl(G \circ (H_1,\dots,H_n)\bigr) &\;=\; \tau(G)\prod_{i=1}^n \det\!\bigl(L(H_i)+I_{m_i}\bigr).
+\end{align}
+\end{theorem}
+
+\begin{proof}
+Ordering the vertices of $G \circ (H_1,\dots,H_n)$ as $V(G)$ followed by $V(H_1),\dots,V(H_n)$, each base vertex $v_i$ gains $m_i$ new incident edges to $V(H_i)$, while each vertex of $H_i$ gains $1$ new incident edge to $v_i$. Thus
+\[
+L\!\bigl(G \circ (H_1,\dots,H_n)\bigr) \;=\; \begin{pmatrix} L(G) + D_M & -E \\ -E^T & B \end{pmatrix},
+\]
+where $D_M = \diag(m_1,\dots,m_n)$ and $B = \bigoplus_{i=1}^n (L(H_i)+I_{m_i}) \in \mathbb{Z}^{M\times M}$. Since $L(H_i)\mathbf{1}_{m_i} = \mathbf{0}$, every fiber block satisfies $(L(H_i)+I_{m_i})\mathbf{1}_{m_i} = \mathbf{1}_{m_i}$ and $\mathbf{1}_{m_i}^T (L(H_i)+I_{m_i}) = \mathbf{1}_{m_i}^T$. Assembling across $i=1,\dots,n$ yields $E B = E$, $B E^T = E^T$, and $E E^T = \diag(\mathbf{1}_{m_1}^T\mathbf{1}_{m_1},\dots,\mathbf{1}_{m_n}^T\mathbf{1}_{m_n}) = D_M$. Multiplying on the left by $U$ gives
+\[
+U\,L\!\bigl(G \circ (H_1,\dots,H_n)\bigr)
+\;=\; \begin{pmatrix} L(G) + D_M - E E^T & -E + E B \\ -E^T & B \end{pmatrix}
+\;=\; \begin{pmatrix} L(G) & 0 \\ -E^T & B \end{pmatrix},
+\]
+and multiplying on the right by $U^T = \begin{pmatrix} I_n & 0 \\ E^T & I_M \end{pmatrix}$ gives
+\[
+U\,L\!\bigl(G \circ (H_1,\dots,H_n)\bigr)\,U^T
+\;=\; \begin{pmatrix} L(G) & 0 \\ -E^T + B E^T & B \end{pmatrix}
+\;=\; \begin{pmatrix} L(G) & 0 \\ 0 & B \end{pmatrix},
+\]
+establishing~\eqref{eq:corona-cong}. Since each $L(H_i)+I_{m_i}$ is symmetric positive definite (its eigenvalues are $\mu_j(H_i)+1 \ge 1$), $\coker(L(H_i)+I_{m_i})$ is finite of order $\det(L(H_i)+I_{m_i})$. Taking torsion cokernels when $G$ is connected immediately gives~\eqref{eq:corona-jac}.
+\end{proof}
+
+\begin{corollary}[Iterated Coronas and Closed-Form Fibers]\label{cor:corona-iter}
+Theorem~\ref{thm:corona} iterates inductively to arbitrary corona trees. In particular, for $G^{(0)} = G$ and $G^{(r)} = G^{(r-1)} \circ H$ ($r \ge 1$, $|V(H)| = m$), the dimension is $n(m+1)^r$ and
+\[
+L(G^{(r)}) \;\simeq_{\mathbb{Z}}\; L(G) \;\oplus\; \bigl(I_{n((m+1)^r - 1)/m} \otimes (L(H) + I_m)\bigr).
+\]
+Moreover, for $H = K_m$ ($m \ge 1$), $L(K_m) + I_m = (m+1)I_m - J_m$ has $\SNF = \diag(1, (m+1)^{m-1})$ (since $(1, \dots, 1)$ is an eigenvector of eigenvalue $1$ and $R_m^{-1}((m+1)I_m - J_m)R_m = \begin{pmatrix} 1 & -\mathbf{1}_{m-1}^T \\ 0 & (m+1)I_{m-1}\end{pmatrix}$), so $\coker(L(K_m)+I_m) \cong (\mathbb{Z}/(m+1)\mathbb{Z})^{m-1}$.
+\end{corollary}
+
+% =============================================================================
+\section{Odd-Part Schur Splitting for Edge-Coronas}
+% =============================================================================
+
+Introduced by Hou and Shiu~\cite{HouShiu2010}, the \emph{edge-corona} $G \diamond H$ of a finite simple graph $G = (V, E)$ ($n = |V| \ge 2$, $e = |E| \ge 1$) and a finite simple graph $H$ ($m = |V(H)| \ge 1$) is formed from one copy of $G$ and $e$ disjoint copies $H_{e'}$ ($e' \in E$) of $H$ by joining both endpoints of each edge $e' = uv \in E$ to every vertex of $H_{e'}$.
+
+\begin{theorem}[Universal Edge-Corona Odd-Part Splitting]\label{thm:edgecorona}
+Let $G = (V, E)$ be any finite simple graph with $n = |V| \ge 2$ and $e = |E| \ge 1$, and let $H$ be any finite simple graph on $m = |V(H)| \ge 1$ vertices. Let $B_G \in \{0,1\}^{n \times e}$ be the unoriented vertex-edge incidence matrix of $G$. Then:
+\begin{enumerate}
+  \item[\emph{(i)}] Over $\mathbb{Z}[\tfrac{1}{2}]$—and hence over $\mathbb{Z}_{(p)}$ for every odd prime $p \ge 3$—the unimodular matrix $W = \begin{pmatrix} I_n & \frac{1}{2}(B_G \otimes \mathbf{1}_m^T) \\ 0 & I_{em} \end{pmatrix} \in \GL_{n+em}(\mathbb{Z}[\tfrac{1}{2}])$ satisfies the exact Schur congruence
+  \begin{equation}\label{eq:ec-schur}
+  W\,L(G \diamond H)\,W^T \;=\; \Bigl(\tfrac{m+2}{2}\,L(G)\Bigr) \;\oplus\; \bigl(I_e \otimes (L(H) + 2I_m)\bigr).
+  \end{equation}
+  In particular, for every connected $G$ and every odd prime $p \ge 3$,
+  \begin{equation}\label{eq:ec-jac}
+  \Jac(G \diamond H)_{(p)} \;\cong\; \coker\!\bigl((m+2)\,L(G)\bigr)_{\mathrm{tors},\,(p)} \;\oplus\; \coker\!\bigl(L(H)+2I_m\bigr)_{(p)}^{\oplus e}.
+  \end{equation}
+  \item[\emph{(ii)}] For every connected $G$ (not necessarily regular) and arbitrary $H$, the spanning-tree count satisfies the exact integer identity
+  \begin{equation}\label{eq:ec-tau}
+  \tau(G \diamond H) \;=\; (m+2)^{n-1}\,\tau(G)\,2^{e - n + 1}\,\Bigl(\tfrac{1}{2}\det\!\bigl(L(H) + 2I_m\bigr)\Bigr)^e.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Ordering the vertices of $G \diamond H$ as $V(G)$ followed by the $e$ copies of $V(H)$, each vertex $v \in V(G)$ acquires $m \deg_G(v)$ edges to its incident fiber copies, while each vertex of $H_{e'}$ acquires $2$ edges to the two endpoints of $e'$. Hence
+\[
+L(G \diamond H) \;=\; \begin{pmatrix} L(G) + m\Delta(G) & -(B_G \otimes \mathbf{1}_m^T) \\ -(B_G^T \otimes \mathbf{1}_m) & I_e \otimes (L(H) + 2I_m) \end{pmatrix}.
+\]
+Because $L(H)\mathbf{1}_m = \mathbf{0}$, we have $(L(H)+2I_m)\mathbf{1}_m = 2\mathbf{1}_m$, so
+\[
+\bigl(B_G \otimes \mathbf{1}_m^T\bigr)\bigl(I_e \otimes (L(H)+2I_m)\bigr) \;=\; 2\,(B_G \otimes \mathbf{1}_m^T),
+\qquad
+\bigl(B_G \otimes \mathbf{1}_m^T\bigr)\bigl(B_G^T \otimes \mathbf{1}_m\bigr) \;=\; m\,B_G B_G^T \;=\; m\,Q(G),
+\]
+where $Q(G) = \Delta(G) + A(G)$ is the signless Laplacian of $G$. Over $\mathbb{Z}[\tfrac{1}{2}]$, $W$ is unit upper-triangular with $\det W = 1$, and direct block multiplication yields
+\[
+W\,L(G \diamond H)\,W^T
+\;=\; \begin{pmatrix} L(G) + m\Delta(G) - \frac{m}{2}Q(G) & 0 \\ 0 & I_e \otimes (L(H)+2I_m) \end{pmatrix}.
+\]
+Using the universal identity $2\Delta(G) - Q(G) = 2\Delta(G) - (\Delta(G)+A(G)) = \Delta(G) - A(G) = L(G)$, the top-left Schur complement simplifies identically to
+\[
+L(G) + m\Delta(G) - \tfrac{m}{2}Q(G) \;=\; L(G) + \tfrac{m}{2}\bigl(2\Delta(G) - Q(G)\bigr) \;=\; \tfrac{m+2}{2}\,L(G),
+\]
+proving~\eqref{eq:ec-schur}. Since $2 \in \mathbb{Z}_{(p)}^\times$ for every odd prime $p \ge 3$, $\coker(\frac{m+2}{2}L(G))_{(p)} = \coker((m+2)L(G))_{(p)}$, giving~\eqref{eq:ec-jac}.
+
+For~(ii), observe that the first column of $W$ is $\mathbf{e}_1$ and the first row of $W^T$ is $\mathbf{e}_1^T$. Deleting row $1$ and column $1$ from both sides of~\eqref{eq:ec-schur} therefore preserves the block congruence: $\widehat{W}\,L_0(G \diamond H)\,\widehat{W}^T = \bigl(\frac{m+2}{2} L_0(G)\bigr) \oplus \bigl(I_e \otimes (L(H)+2I_m)\bigr)$ with $\det \widehat{W} = 1$. Taking determinants over $\mathbb{Q}$ yields
+\[
+\tau(G \diamond H) \;=\; \det L_0(G \diamond H) \;=\; \Bigl(\tfrac{m+2}{2}\Bigr)^{n-1}\tau(G)\,\det\!\bigl(L(H)+2I_m\bigr)^e.
+\]
+Since $2$ is an eigenvalue of $L(H)+2I_m$ (corresponding to $\mathbf{1}_m$), $\frac{1}{2}\det(L(H)+2I_m) = \prod_{j=2}^m (\mu_j(H)+2) \in \mathbb{Z}_{>0}$, and because $G$ is connected, $e \ge n - 1$, so $2^{e-n+1} \in \mathbb{Z}_{>0}$. Rearranging powers of $2$ gives~\eqref{eq:ec-tau}.
+\end{proof}
+
+\begin{remark}[Sharpness at $p=2$]
+Unlike Theorem~\ref{thm:corona}, the factor $\frac{1}{2}$ in $W$ creates genuine $2$-adic torsion coupling between the base and fibers at $p=2$. For example, in $K_4 \diamond P_3$ ($n=4, e=6, m=3$; Table~\ref{tab:verified}), $L(K_4) \sim_{\mathbb{Z}} \diag(1,4,4,0)$ and $L(P_3)+2I_3 \sim_{\mathbb{Z}} \diag(1,1,30)$ have odd parts matching~\eqref{eq:ec-jac} identically (base odd part $5^3$ combined with fiber odd parts $15^6$, giving $5^3, 15^6$), whereas the $2$-adic invariant factors are $(2, 8, 8)$ rather than the naive uncoupled $2$-adic profile from $L(K_4)$ and $(L(P_3)+2I_3)^{\oplus 6}$ (see Figure~\ref{fig:corona-ec}(b)).
+\end{remark}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_corona_edge_corona.pdf}
+  \caption{(a) Exact $\GL_{n+M}(\mathbb{Z})$ corona congruence decoupling $L(G\circ(H_1,\dots,H_n))$ into $L(G) \oplus \bigoplus_i (L(H_i)+I_{m_i})$ across all primes simultaneously (Theorem~\ref{thm:corona}). (b) Exact logarithmic decomposition of $\tau(G \diamond H)$ into odd base, odd fiber, and $2$-adic coupling components (Theorem~\ref{thm:edgecorona}).}
+  \label{fig:corona-ec}
+\end{figure}
+
+% =============================================================================
+\section{Block-Triangular Lexicographic Reduction and Blow-Up Laws}
+% =============================================================================
+
+The \emph{lexicographic product} (composition) $G[H]$ of graphs $G$ ($n$ vertices) and $H$ ($m$ vertices) has vertex set $V(G) \times V(H)$, with $(u,x)$ adjacent to $(v,y)$ whenever either $uv \in E(G)$, or $u=v$ and $xy \in E(H)$. When $H = \overline{K_m}$ (resp.\ $H = K_m$), $G[\overline{K_m}]$ (resp.\ $G[K_m]$) is the \emph{independent} (resp.\ \emph{clique}) $m$-blow-up of $G$.
+
+\begin{theorem}[Universal Lexicographic Reduction and Blow-Up $\SNF$ Law]\label{thm:lex}
+Let $G$ be a $d$-regular finite simple graph on $n \ge 2$ vertices ($d \ge 1$) and let $H$ be any finite simple graph on $m \ge 2$ vertices.
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Exact $\GL_{nm}(\mathbb{Z})$ Block-Triangular Reduction:} Let $P_\pi$ be the permutation matrix grouping index~$1$ of all $n$ fibers first, followed by indices $2,\dots,m$ of each fiber. With $R_m$ as in~\eqref{eq:Rk},
+  \begin{equation}\label{eq:lex-tri}
+  P_\pi (I_n \otimes R_m^{-1})\,L(G[H])\,(I_n \otimes R_m)\,P_\pi^T \;=\;
+  \begin{pmatrix} m\,L(G) & \mathbf{W}_{G,H} \\ 0 & I_n \otimes \bigl(\widetilde{L}(H) + dm\,I_{m-1}\bigr) \end{pmatrix},
+  \end{equation}
+  where $\mathbf{W}_{G,H} = (L(G) - dI_n) \otimes \mathbf{1}_{m-1}^T + I_n \otimes \mathbf{r}_1(H)^T$. In particular, for connected $G$,
+  \begin{equation}\label{eq:lex-tau}
+  \tau(G[H]) \;=\; m^{n-2}\,\tau(G)\,\det\!\bigl(\widetilde{L}(H) + dm\,I_{m-1}\bigr)^n.
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Universal Blow-Up Decoupling:} For $H_0 \in \{\overline{K_m}, K_m\}$, set $\alpha = d$ if $H_0 = \overline{K_m}$ and $\alpha = d+1$ if $H_0 = K_m$, and define the $n \times n$ core operator $A_\alpha = L(G) - \alpha I_n$. Then $L(G[H_0])$ is $\GL_{nm}(\mathbb{Z})$-similar to the decoupled form
+  \begin{equation}\label{eq:blowup-decouple}
+  L(G[H_0]) \;\sim_{\GL_{nm}(\mathbb{Z})}\; (\alpha m)\,I_{n(m-2)} \;\oplus\; C_{2n},
+  \qquad
+  C_{2n} \;=\; \begin{pmatrix} m\,L(G) & A_\alpha \\ 0 & \alpha m\,I_n \end{pmatrix}.
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Core-Unimodular Closed-Form $\SNF$:} Suppose $|\det(A_\alpha)| = \alpha$, and let $G$ be connected with $\SNF(L(G)) = \diag(s_1,\dots,s_{n-1}, 0)$. Then $\SNF(A_\alpha) = \diag(1^{n-1}, \alpha)$, and for every $m \ge 2$,
+  \begin{equation}\label{eq:blowup-closed}
+  \SNF\!\bigl(L(G[H_0])\bigr) \;=\; \diag\!\bigl(1^{n-1},\; \alpha,\; (\alpha m)^{n(m-2)},\; \alpha m^2 s_1,\; \dots,\; \alpha m^2 s_{n-1},\; 0\bigr).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Since $G$ is $d$-regular, every vertex $(u,x)$ in $G[H]$ has degree $dm + \deg_H(x)$, while off-diagonal entries equal $L(H)_{xy}$ within fiber $u$ and $L(G)_{uv}$ between distinct fibers $u \ne v$. Hence
+\[
+L(G[H]) \;=\; L(G) \otimes J_m + I_n \otimes \bigl(L(H) + dm\,I_m - d\,J_m\bigr).
+\]
+Using $R_m \mathbf{e}_1 = \mathbf{1}_m$ and $R_m^{-1}\mathbf{1}_m = \mathbf{e}_1$, direct multiplication gives
+\[
+R_m^{-1} J_m R_m \;=\; \begin{pmatrix} m & \mathbf{1}_{m-1}^T \\ \mathbf{0}_{m-1} & 0 \end{pmatrix},
+\qquad
+R_m^{-1} L(H) R_m \;=\; \begin{pmatrix} 0 & \mathbf{r}_1(H)^T \\ \mathbf{0}_{m-1} & \widetilde{L}(H) \end{pmatrix}.
+\]
+Therefore $(I_n \otimes R_m^{-1}) L(G[H]) (I_n \otimes R_m)$ has, after conjugating by $P_\pi$:
+\begin{itemize}
+  \item top-left $n\times n$ block: $m L(G) + I_n(0 + dm - dm) = m L(G)$;
+  \item bottom-left $n(m-1)\times n$ block: $0$;
+  \item bottom-right $n(m-1)\times n(m-1)$ block: $I_n \otimes (\widetilde{L}(H) + dm I_{m-1})$;
+  \item top-right $n \times n(m-1)$ block: $L(G)\otimes \mathbf{1}_{m-1}^T + I_n \otimes (\mathbf{r}_1(H)^T - d\mathbf{1}_{m-1}^T) = \mathbf{W}_{G,H}$.
+\end{itemize}
+This proves~\eqref{eq:lex-tri}. Because~\eqref{eq:lex-tri} is a similarity, the nonzero eigenvalues of $L(G[H])$ (for connected $G$) are $m\lambda_2(G),\dots,m\lambda_n(G)$ together with $n$ copies of the eigenvalues of $\widetilde{L}(H)+dm I_{m-1}$. By the Matrix-Tree Theorem, $nm\,\tau(G[H]) = (m^{n-1} n \tau(G))\det(\widetilde{L}(H)+dm I_{m-1})^n$, dividing by $nm$ gives~\eqref{eq:lex-tau}.
+
+For~(ii), if $H_0 = \overline{K_m}$ then $L(H_0)=0$, $\mathbf{r}_1(H_0)=0$, $\widetilde{L}(H_0)=0$, and $\alpha=d$; if $H_0 = K_m$ then $L(K_m) = m I_m - J_m$, so $\mathbf{r}_1(K_m)^T = -\mathbf{1}_{m-1}^T$, $\widetilde{L}(K_m) = m I_{m-1}$, and $\alpha=d+1$. In both cases $\widetilde{L}(H_0)+dm I_{m-1} = \alpha m I_{m-1}$ and $\mathbf{W}_{G,H_0} = A_\alpha \otimes \mathbf{1}_{m-1}^T$. Let $Q_{m-1} \in \GL_{m-1}(\mathbb{Z})$ subtract column~$1$ from columns $2,\dots,m-1$, so $\mathbf{1}_{m-1}^T Q_{m-1} = \mathbf{e}_1^T$. Conjugating~\eqref{eq:lex-tri} by $I_n \oplus (I_n \otimes Q_{m-1})$ leaves the scalar block $(\alpha m)I_{n(m-1)}$ unchanged while sending $A_\alpha \otimes \mathbf{1}_{m-1}^T \mapsto A_\alpha \otimes \mathbf{e}_1^T$. Permuting the $n(m-2)$ decoupled coordinates (where $\mathbf{e}_1^T$ vanishes) to the leading block gives the exact $\GL_{nm}(\mathbb{Z})$-similarity~\eqref{eq:blowup-decouple}.
+
+For~(iii), note that $A_\alpha \mathbf{1}_n = (L(G)-\alpha I_n)\mathbf{1}_n = -\alpha \mathbf{1}_n$. Conjugating $A_\alpha$ by $R_n$ from~\eqref{eq:Rk} yields
+\begin{equation}\label{eq:Aalpha-tri}
+R_n^{-1} A_\alpha R_n \;=\; \begin{pmatrix} -\alpha & \mathbf{r}_1(G)^T \\ \mathbf{0}_{n-1} & \widetilde{A}_\alpha \end{pmatrix},
+\qquad \widetilde{A}_\alpha = \widetilde{L}(G) - \alpha I_{n-1} \in \mathbb{Z}^{(n-1)\times(n-1)}.
+\end{equation}
+Taking determinants gives $|\det(A_\alpha)| = \alpha |\det(\widetilde{A}_\alpha)|$. Hence the hypothesis $|\det(A_\alpha)| = \alpha$ holds if and only if $|\det(\widetilde{A}_\alpha)| = 1$, i.e., $\widetilde{A}_\alpha \in \GL_{n-1}(\mathbb{Z})$ is unimodular! In particular, subtracting multiples of the unimodular block $\widetilde{A}_\alpha$ clears $\mathbf{r}_1(G)^T$ in~\eqref{eq:Aalpha-tri}, proving $\SNF(A_\alpha) = \diag(1^{n-1}, \alpha)$. Furthermore,
+\[
+B \;:=\; \alpha A_\alpha^{-1} \;=\; R_n \begin{pmatrix} -1 & \mathbf{r}_1(G)^T \widetilde{A}_\alpha^{-1} \\ \mathbf{0}_{n-1} & \alpha \widetilde{A}_\alpha^{-1} \end{pmatrix} R_n^{-1} \;\in\; \mathbb{Z}^{n \times n}
+\]
+is a purely \emph{integral} matrix satisfying $B A_\alpha = A_\alpha B = \alpha I_n$. Now reduce $C_{2n}$ via four unimodular block operations over $\mathbb{Z}$:
+\begin{align*}
+C_{2n} = \begin{pmatrix} m(A_\alpha + \alpha I_n) & A_\alpha \\ 0 & \alpha m I_n \end{pmatrix}
+&\;\xrightarrow{\text{swap block cols}}\;
+\begin{pmatrix} A_\alpha & m(A_\alpha + \alpha I_n) \\ \alpha m I_n & 0 \end{pmatrix} \\
+&\;\xrightarrow{\text{Col}_2 \leftarrow \text{Col}_2 - m\text{Col}_1}\;
+\begin{pmatrix} A_\alpha & \alpha m I_n \\ \alpha m I_n & -\alpha m^2 I_n \end{pmatrix} \\
+&\;\xrightarrow{\text{Row}_2 \leftarrow \text{Row}_2 - m B\,\text{Row}_1}\;
+\begin{pmatrix} A_\alpha & \alpha m I_n \\ 0 & -\alpha m^2(I_n + B) \end{pmatrix} \\
+&\;\xrightarrow{\text{Col}_2 \leftarrow \text{Col}_2 - m B\,\text{Col}_1}\;
+A_\alpha \;\oplus\; \bigl(-\alpha m^2 (I_n + B)\bigr),
+\end{align*}
+where every multiplier ($\pm m I_n, -m B$) is integral because $B \in \mathbb{Z}^{n \times n}$. Finally, since $A_\alpha (I_n + B) = A_\alpha + \alpha I_n = L(G)$ and $R_n^T L(G) R_n = (0) \oplus L_0(G)$, applying $R_n^T (\cdot) R_n$ to $I_n + B = A_\alpha^{-1} L(G)$ gives
+\begin{align*}
+R_n^T (I_n + B) R_n
+&\;=\; \bigl(R_n^{-1} A_\alpha R_n\bigr)^{-T} \bigl(R_n^T L(G) R_n\bigr) \\
+&\;=\; \begin{pmatrix} -\frac{1}{\alpha} & 0 \\ \frac{1}{\alpha}\widetilde{A}_\alpha^{-T}\mathbf{r}_1(G) & \widetilde{A}_\alpha^{-T} \end{pmatrix} \begin{pmatrix} 0 & 0 \\ 0 & L_0(G) \end{pmatrix}
+\;=\; (0) \;\oplus\; \bigl(\widetilde{A}_\alpha^{-T} L_0(G)\bigr).
+\end{align*}
+Because $\widetilde{A}_\alpha \in \GL_{n-1}(\mathbb{Z})$ implies $\widetilde{A}_\alpha^{-T} \in \GL_{n-1}(\mathbb{Z})$, we obtain $\SNF(I_n + B) = \SNF(0 \oplus L_0(G)) = \SNF(L(G)) = \diag(s_1,\dots,s_{n-1},0)$. Therefore $\SNF(C_{2n}) = \SNF(A_\alpha \oplus \alpha m^2 L(G))$, and combining with $(\alpha m) I_{n(m-2)}$ from~\eqref{eq:blowup-decouple}—observing the strict divisibility chain $1 \mid \alpha \mid \alpha m \mid \alpha m^2 s_1 \mid \dots \mid \alpha m^2 s_{n-1} \mid 0$—establishes~\eqref{eq:blowup-closed}.
+\end{proof}
+
+\begin{corollary}[Infinite Core-Unimodular Blow-Up Families]\label{cor:blowup-families}
+The condition $|\det(L(G)-\alpha I_n)| = \alpha$ of Theorem~\ref{thm:lex}(iii) holds identically for the following infinite families (yielding~\eqref{eq:blowup-closed} for all $m \ge 2$):
+\begin{enumerate}
+  \item[\emph{(a)}] \textbf{Balanced complete multipartite (Tur\'an) graphs $K_n[\overline{K_m}]$ ($n \ge 2, \alpha = n-1$):} Here $A_{n-1} = I_n - J_n$ has eigenvalues $(1-n, 1^{n-1})$, so $|\det(A_{n-1})| = n-1 = \alpha$, and $\SNF(L(K_n)) = \diag(1, n^{n-2}, 0)$, giving
+  \[
+  \SNF\!\bigl(L(K_n[\overline{K_m}])\bigr) \;=\; \diag\!\bigl(1^{n-1},\; n-1,\; ((n-1)m)^{n(m-2)},\; (n-1)m^2,\; (n(n-1)m^2)^{n-2},\; 0\bigr).
+  \]
+  \item[\emph{(b)}] \textbf{Odd-cycle independent blow-ups $C_n[\overline{K_m}]$ ($n \ge 3$ odd, $\alpha = 2$):} Here $A_2 = -A(C_n)$ has eigenvalues $-2\cos(2\pi j/n) = -(\omega^j + \omega^{-j})$ ($\omega = e^{2\pi i/n}$). For $n$ odd, $\prod_{j=1}^{n-1}(\omega^j+\omega^{-j}) = \prod_{j=1}^{n-1}\omega^{-j}(\omega^{2j}+1) = \prod_{j=1}^{n-1}(\omega^{2j}+1) = 1$ (evaluating $\frac{x^n+1}{x+1}$ at $x=1$ and noting $j\mapsto 2j\pmod n$ is bijective), so $|\det(A_2)| = 2 = \alpha$. Since $\SNF(L(C_n)) = \diag(1^{n-2}, n, 0)$, we get
+  \[
+  \SNF\!\bigl(L(C_n[\overline{K_m}])\bigr) \;=\; \diag\!\bigl(1^{n-1},\; 2,\; (2m)^{n(m-2)},\; (2m^2)^{n-2},\; 2nm^2,\; 0\bigr).
+  \]
+  \item[\emph{(c)}] \textbf{Cycle clique blow-ups $C_n[K_m]$ ($n \ge 3$ with $3 \nmid n$, $\alpha = 3$):} Here $A_3 = -(A(C_n)+I_n)$ has eigenvalues $-(1 + \omega^j + \omega^{-j})$. When $3 \nmid n$, $j \mapsto 3j \pmod n$ permutes $\{1,\dots,n-1\}$, so $\prod_{j=1}^{n-1}(1+\omega^j+\omega^{-j}) = \prod_{j=1}^{n-1}\omega^{-j}\frac{\omega^{3j}-1}{\omega^j-1} = (-1)^{n-1}$, hence $|\det(A_3)| = 3 = \alpha$ (both even and odd $n \not\equiv 0 \pmod 3$, e.g.\ $C_4, C_5, C_7, C_8,\dots$). Thus
+  \[
+  \SNF\!\bigl(L(C_n[K_m])\bigr) \;=\; \diag\!\bigl(1^{n-1},\; 3,\; (3m)^{n(m-2)},\; (3m^2)^{n-2},\; 3nm^2,\; 0\bigr).
+  \]
+\end{enumerate}
+\end{corollary}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_blowup_snf_architecture.pdf}
+  \caption{Exact four-tier invariant-factor ladder~\eqref{eq:blowup-closed} for core-unimodular lexicographic blow-ups (Theorem~\ref{thm:lex}(iii) and Corollary~\ref{cor:blowup-families}): (a) scaling of $C_5[\overline{K_m}]$ for $m \in \{3,4,5\}$; (b) comparison across $K_5[\overline{K_4}]$, $C_5[\overline{K_4}]$, $C_5[K_4]$, and $C_4[K_4]$.}
+  \label{fig:blowup}
+\end{figure}
+
+% =============================================================================
+\section{Coprime and Prime-Local Join Decomposition}
+% =============================================================================
+
+The \emph{join} $G \vee H$ of arbitrary finite simple graphs $G$ ($n \ge 1$ vertices) and $H$ ($m \ge 1$ vertices) is obtained from $G \sqcup H$ by adding all $nm$ edges between $V(G)$ and $V(H)$. Because $G \vee H$ is always connected, $\Jac(G \vee H)$ is always well-defined.
+
+\begin{theorem}[Universal Coprime and Prime-Local Join Decomposition]\label{thm:join}
+Let $G$ and $H$ be arbitrary finite simple graphs on $n \ge 1$ and $m \ge 1$ vertices, respectively, and set $g = \gcd(n, m)$. With $\widetilde{L}(\cdot)$ defined as in~\eqref{eq:Ltilde}:
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Prime-Local Splitting:} For every prime $p \nmid g$, there is an exact $\mathbb{Z}_{(p)}$-equivalence
+  \begin{equation}\label{eq:join-local}
+  L(G \vee H) \;\sim_{\mathbb{Z}_{(p)}}\; (1) \;\oplus\; (0) \;\oplus\; \bigl(\widetilde{L}(G) + m\,I_{n-1}\bigr) \;\oplus\; \bigl(\widetilde{L}(H) + n\,I_{m-1}\bigr),
+  \end{equation}
+  and hence
+  \begin{equation}\label{eq:join-jac-local}
+  \Jac(G \vee H)_{(p)} \;\cong\; \coker\!\bigl(\widetilde{L}(G) + m\,I_{n-1}\bigr)_{(p)} \;\oplus\; \coker\!\bigl(\widetilde{L}(H) + n\,I_{m-1}\bigr)_{(p)}.
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Global Coprime Isomorphism:} Whenever $\gcd(n, m) = 1$, \eqref{eq:join-local} holds globally over $\mathbb{Z}$, giving the exact integral isomorphism
+  \begin{equation}\label{eq:join-global}
+  \Jac(G \vee H) \;\cong\; \coker\!\bigl(\widetilde{L}(G) + m\,I_{n-1}\bigr) \;\oplus\; \coker\!\bigl(\widetilde{L}(H) + n\,I_{m-1}\bigr).
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Universal Spanning-Tree Count:} For all $n, m \ge 1$ (coprime or not),
+  \begin{equation}\label{eq:join-tau}
+  \tau(G \vee H) \;=\; \det\!\bigl(\widetilde{L}(G) + m\,I_{n-1}\bigr)\,\det\!\bigl(\widetilde{L}(H) + n\,I_{m-1}\bigr).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Ordering vertices as $V(G)$ followed by $V(H)$, the join Laplacian is
+\[
+L(G \vee H) \;=\; \begin{pmatrix} L(G) + m\,I_n & -J_{n,m} \\ -J_{m,n} & L(H) + n\,I_m \end{pmatrix}.
+\]
+Conjugate by the block unimodular matrix $S = R_n \oplus R_m \in \GL_{n+m}(\mathbb{Z})$ with $R_k$ from~\eqref{eq:Rk}. Using~\eqref{eq:Ltilde} and the identities $R_n^{-1} J_{n,m} R_m = \begin{pmatrix} m & \mathbf{1}_{m-1}^T \\ \mathbf{0}_{n-1} & 0 \end{pmatrix}$ and $R_m^{-1} J_{m,n} R_n = \begin{pmatrix} n & \mathbf{1}_{n-1}^T \\ \mathbf{0}_{m-1} & 0 \end{pmatrix}$, and reordering rows and columns as $[1_G, 1_H, 2_G..n_G, 2_H..m_H]$, we obtain the $\GL_{n+m}(\mathbb{Z})$-similar matrix
+\[
+M \;=\; \begin{pmatrix}
+m & -m & \mathbf{r}_1(G)^T & -\mathbf{1}_{m-1}^T \\
+-n & n & -\mathbf{1}_{n-1}^T & \mathbf{r}_1(H)^T \\
+0 & 0 & \widetilde{L}(G) + m\,I_{n-1} & 0 \\
+0 & 0 & 0 & \widetilde{L}(H) + n\,I_{m-1}
+\end{pmatrix}.
+\]
+Adding column~$1$ to column~$2$ annihilates column~$2$ identically, yielding $M'$ with column~$2$ zero and column~$1$ equal to $(m, -n, \mathbf{0}_{n-1}^T, \mathbf{0}_{m-1}^T)^T$. Next, observe the exact integral row identity derived from $\mathbf{1}_{n+m}^T L(G \vee H) = \mathbf{0}^T$ via $\mathbf{1}_k^T R_k = (k, \mathbf{1}_{k-1}^T)$:
+\begin{equation}\label{eq:join-rowid}
+n\,\mathrm{Row}_{1_G}(M') + m\,\mathrm{Row}_{1_H}(M') + \sum_{i=2}^n \mathrm{Row}_{i_G}(M') + \sum_{j=2}^m \mathrm{Row}_{j_H}(M') \;=\; \mathbf{0}^T.
+\end{equation}
+Write $n = g n'$ and $m = g m'$ with $\gcd(n', m') = 1$, and choose integers $a, b \in \mathbb{Z}$ with $a m' + b n' = 1$. Apply the unimodular row matrix $B_2 = \begin{pmatrix} a & -b \\ n' & m' \end{pmatrix} \in \SL_2(\mathbb{Z})$ to the first two rows $(\mathrm{Row}_{1_G}, \mathrm{Row}_{1_H})$ of $M'$:
+\begin{itemize}
+  \item In the new Row~$1$, entry $(1,1)$ equals $a m + (-b)(-n) = g(a m' + b n') = g$, and entry $(1,2)$ is $0$.
+  \item In the new Row~$2$, entry $(2,1)$ equals $n' m + m'(-n) = 0$, entry $(2,2)$ is $0$, and by~\eqref{eq:join-rowid},
+  \[
+  g\cdot \bigl(\text{new Row }2\bigr) \;=\; n\,\mathrm{Row}_{1_G}(M') + m\,\mathrm{Row}_{1_H}(M') \;=\; -\sum_{i=2}^n \mathrm{Row}_{i_G}(M') - \sum_{j=2}^m \mathrm{Row}_{j_H}(M').
+  \]
+\end{itemize}
+Now let $R = \mathbb{Z}_{(p)}$ for any prime $p \nmid g$ (or $R = \mathbb{Z}$ when $g = 1$). Then $g \in R^\times$ is a unit in $R$. Dividing new Row~$1$ by $g$ places $1$ in entry $(1,1)$ (with all other entries of column~$1$ equal to $0$), so elementary column operations over $R$ clear the rest of new Row~$1$ without modifying rows $2,\dots,n+m$. Simultaneously, adding $g^{-1}\bigl(\sum_{i=2}^n \mathrm{Row}_{i_G} + \sum_{j=2}^m \mathrm{Row}_{j_H}\bigr)$ to new Row~$2$ annihilates new Row~$2$ identically over $R$. Deleting the decoupled pivot $(1)$ and zero row/column $(0)$ leaves $(\widetilde{L}(G)+m I_{n-1}) \oplus (\widetilde{L}(H)+n I_{m-1})$, proving~(i) and~(ii).
+
+For~(iii), the eigenvalues of $L(G \vee H)$ are $0$, $n+m$, $\lambda_2(G)+m,\dots,\lambda_n(G)+m$, and $\mu_2(H)+n,\dots,\mu_m(H)+n$~\cite{Bapat2014}. Dividing their nonzero product by $n+m$ via the Matrix-Tree Theorem cancels the eigenvalue $n+m$ and yields~\eqref{eq:join-tau}.
+\end{proof}
+
+\begin{corollary}[Cones and Consecutive-Order Joins]\label{cor:join-cones}
+Since $\gcd(1, m) = 1$ and $\gcd(n, n+1) = 1$ for all $n, m \ge 1$, every cone $K_1 \vee H$ satisfies $\Jac(K_1 \vee H) \cong \coker(\widetilde{L}(H) + I_{m-1})$ globally over $\mathbb{Z}$, and every consecutive-order join $G_n \vee H_{n+1}$ splits globally over $\mathbb{Z}$ via~\eqref{eq:join-global}. Conversely, when $g = \gcd(n, m) > 1$, primes $p \mid g$ can shift torsion across the two summands while all primes $p \nmid g$ remain strictly invariant (illustrated by $C_4 \vee C_4$ in Figure~\ref{fig:join}(b)).
+\end{corollary}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_join_coprime_vs_gcd.pdf}
+  \caption{(a) Exact splitting regimes for $G \vee H$ across $2 \le n, m \le 12$: cells labeled $1$ ($\gcd(n,m)=1$) satisfy global $\mathbb{Z}$-splitting~\eqref{eq:join-global}. (b) Comparison of $p$-adic valuations $v_p(s_i)$ in $L(C_4 \vee C_4)$ ($g=4$) versus the split direct sum $(\widetilde{L}(C_4)+4I_3)^{\oplus 2}$: at $p=3 \nmid 4$ valuations match identically, while at $p=2 \mid 4$ the B\'ezout factor $g=4$ couples the blocks.}
+  \label{fig:join}
+\end{figure}
+
+% =============================================================================
+\section{Computational Verification and Constructive Lean~4.36.0 Core}
+% =============================================================================
+
+To eliminate floating-point rounding and unverified algebraic simplifications, all four theorems are backed by two independent verification layers shipped with the manuscript:
+
+\begin{enumerate}
+  \item \textbf{Zero-Float, Zero-Division Exact Integer Verification (\texttt{verify\_f106\_graph\_products.py}):} An AST self-audit confirms \texttt{AST\_FLOATS=0} and \texttt{AST\_DIVS=0} (only exact Python \texttt{int} arithmetic and exact integer Euclidean $\SNF$ reduction). Five suites totaling \textbf{70 exact checks} pass with \texttt{ALL\_PASSED=True}:
+  \begin{itemize}
+    \item \emph{Suite~1 (10 checks):} Homogeneous and heterogeneous coronas verifying the exact $\SNF$ identity implied by~\eqref{eq:corona-cong} directly against $L(G) \oplus \bigoplus_i (L(H_i)+I_{m_i})$.
+    \item \emph{Suite~2 (8 checks):} Edge-coronas $G \diamond H$ across regular and non-regular $G \in \{K_4, C_5, C_4, P_4, K_{2,3}, C_6\}$ and $H \in \{P_3, C_4, K_3\}$, confirming exact odd-part $\SNF$ equality~\eqref{eq:ec-jac} at odd primes $p \ge 3$.
+    \item \emph{Suite~3 (24 checks):} $6$ general lexicographic products confirming the spanning-tree formula~\eqref{eq:lex-tau} plus $18$ core-unimodular blow-ups across $K_n[\overline{K_m}]$, $C_{2k+1}[\overline{K_m}]$, and $C_n[K_m]$ ($3 \nmid n$) verifying the four-tier closed form~\eqref{eq:blowup-closed}.
+    \item \emph{Suite~4 (14 checks):} $10$ coprime joins ($\gcd(n,m)=1$) confirming global $\mathbb{Z}$-equivalence~\eqref{eq:join-global}, plus $4$ non-coprime joins ($\gcd(n,m) > 1$) confirming exact $\mathbb{Z}_{(p)}$-equivalence~\eqref{eq:join-local} at all primes $p \nmid \gcd(n,m)$.
+    \item \emph{Suite~5 (14 checks):} Exact row-by-row lock of every invariant-factor tuple and spanning-tree count in Table~\ref{tab:verified}, serialized to \texttt{data/f106\_exact\_verification.json} (where independent blow-ups $\overline{K_3}$ are labeled \texttt{E\_3}).
+  \end{itemize}
+  \item \textbf{Standalone Constructive Lean~4.36.0 Arithmetic Core (\texttt{GraphProductSNFCore.lean}):} A compact, Mathlib-free Lean~4.36.0 file ($155$ lines) compiles cleanly under \texttt{-DwarningAsError=true} with $0$ \texttt{Classical.choice}, $0$ \texttt{sorryAx}, and $0$ \texttt{Lean.ofReduceBool} across \textbf{21 constructive natural-number lemmas} certifying dimension balances, blow-up divisibility chains ($\alpha \mid \alpha m \mid \alpha m^2 s_1$), coprime identities ($\gcd(n,n+1)=1$, $\gcd(1,m)=1$), and transitivity of divisibility chains. \emph{Scope disclosure:} the Lean file certifies these scalar $\mathbb{N}$-arithmetic, multiplicity, and divisibility invariants only; the matrix congruences, similarities, and $\SNF$ theorems themselves are proved analytically in Sections~2--5 and checked computationally in Python.
+\end{enumerate}
+
+\begin{table}[t]
+  \centering
+  \caption{Exact verified Laplacian Smith normal forms and spanning-tree counts $\tau(\Gamma)$ across all four product families (locked to \texttt{data/f106\_exact\_verification.json}, Suite~5). Exponents denote multiplicities.}
+  \label{tab:verified}
+  \footnotesize
+  \begin{tabular}{@{}l r l r@{}}
+    \toprule
+    Product Graph $\Gamma$ & $|V|$ & Exact $\SNF(L(\Gamma))$ & $\tau(\Gamma)$ \\
+    \midrule
+    Corona $K_4 \circ P_3$ & 16 & $1^{9},\, 4^{2},\, 8^{4},\, 0$ & $65{,}536$ \\
+    Corona $C_5 \circ C_4$ & 25 & $1^{14},\, 3^{4},\, 15^{6},\, 0$ & $922{,}640{,}625$ \\
+    Corona $C_4 \circ K_4$ & 20 & $1^{7},\, 5^{11},\, 20,\, 0$ & $976{,}562{,}500$ \\
+    Hetero $K_4 \circ (P_3,C_4,K_3,P_4)$ & 18 & $1^{12},\, 4^{2},\, 12^{2},\, 840,\, 0$ & $1{,}935{,}360$ \\
+    \midrule
+    Edge-Corona $K_4 \diamond P_3$ & 22 & $1^{12},\, 5^{3},\, 15^{3},\, 30,\, 120^{2},\, 0$ & $182{,}250{,}000{,}000$ \\
+    Edge-Corona $C_5 \diamond P_3$ & 20 & $1^{10},\, 5^{4},\, 15^{4},\, 150,\, 0$ & $4{,}746{,}093{,}750$ \\
+    \midrule
+    Lex $C_5[\overline{K_3}]$ ($\alpha=2$) & 15 & $1^{4},\, 2,\, 6^{5},\, 18^{3},\, 90,\, 0$ & $8{,}162{,}933{,}760$ \\
+    Lex $C_5[K_3]$ ($\alpha=3$) & 15 & $1^{4},\, 3,\, 9^{5},\, 27^{3},\, 135,\, 0$ & $470{,}715{,}894{,}135$ \\
+    Lex $K_5[\overline{K_3}]$ ($\alpha=4$) & 15 & $1^{4},\, 4,\, 12^{5},\, 36,\, 180^{3},\, 0$ & $208{,}971{,}104{,}256{,}000$ \\
+    Lex $C_4[K_3]$ ($\alpha=3$) & 12 & $1^{3},\, 3,\, 9^{4},\, 27^{2},\, 108,\, 0$ & $1{,}549{,}681{,}956$ \\
+    \midrule
+    Join $K_4 \vee P_3$ ($\gcd=1$) & 7 & $1^{2},\, 7^{3},\, 35,\, 0$ & $12{,}005$ \\
+    Join $C_5 \vee C_4$ ($\gcd=1$) & 9 & $1^{6},\, 287,\, 2583,\, 0$ & $741{,}321$ \\
+    Join $K_5 \vee C_4$ ($\gcd=1$) & 9 & $1^{3},\, 9^{3},\, 63^{2},\, 0$ & $2{,}893{,}401$ \\
+    Join $C_4 \vee C_4$ ($\gcd=4$) & 8 & $1^{3},\, 3,\, 12,\, 48^{2},\, 0$ & $82{,}944$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =============================================================================
+\section{Conclusion and Open Directions}
+% =============================================================================
+
+We have demonstrated that four elementary unimodular matrix mechanisms—block congruence ($U L U^T$), odd-prime Schur complements ($W L W^T$), block upper-triangular similarity with integral adjugate lifting ($B = \alpha A_\alpha^{-1}$), and B\'ezout row reduction—govern the integral Smith normal forms of the corona, edge-corona, lexicographic product, and join. Two natural problems remain open: (1) characterizing the exact $2$-adic invariant-factor coupling of $L(G \diamond H)$ at $p = 2$ in terms of the $\mathbb{F}_2$-cycle space of $G$; and (2) classifying all $d$-regular graphs beyond Corollary~\ref{cor:blowup-families} satisfying the core-unimodularity criterion $|\det(L(G)-\alpha I_n)| = \alpha$, as well as deriving closed-form $\SNF$ laws for $C_{2n}$ when $|\det(A_\alpha)|/\alpha > 1$.
+
+\paragraph{AI-Assisted Research Disclosure.}
+This research was directed, designed, and audited by Lluis Eriksson using Google Antigravity for proof drafting, symbolic algebra, Lean~4.36.0 formalization, and exact-integer verification scripting. All theorems, proofs, figures, and verification outputs were independently checked against exact zero-float integer computations and the Lean~4.36.0 kernel.
+
+\paragraph{Data Availability and Licensing.}
+The manuscript is released under CC-BY-4.0, verification data (\texttt{data/f106\_exact\_verification.json}) under CC0-1.0, and the verification/formalization code (\texttt{verify\_f106\_graph\_products.py}, \texttt{generate\_figures.py}, and \texttt{GraphProductSNFCore.lean} under \texttt{src/}) under the MIT License.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}

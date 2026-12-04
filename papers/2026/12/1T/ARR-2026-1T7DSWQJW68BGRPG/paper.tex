@@ -1,0 +1,386 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  pdftitle={Universal Incidence-Schur Duality for Line-Graph and k-Subdivision Smith Normal Forms: Exact Prime-Local Critical Group Isomorphisms, Complete Line-Graph Signless Laplacian Laws for K_n and K_{d,d}, and Exact k-Subdivision Invariant-Factor Lifting},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\Jac}{Jac}
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\Inc}{Inc}
+
+\title{\textbf{Universal Incidence--Schur Duality for Line-Graph and $k$-Subdivision Smith Normal Forms:\\
+Exact Prime-Local Critical Group Isomorphisms, Complete Line-Graph Signless Laplacian Laws for $K_n$ and $K_{d,d}$, and Exact $k$-Subdivision Invariant-Factor Lifting}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 3, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a unified integral Smith normal form (SNF) framework linking the Laplacian $L(G)$ and signless Laplacian $Q(G)$ of a finite graph $G$ to the corresponding operators on its line graph $\mathcal{L}(G)$ and $k$-subdivision $\mathcal{S}_k(G)$. First, using a three-line incidence--Schur block identity, we prove Universal Incidence--Schur Duality (Theorem~\ref{thm:duality}) for every $d$-regular graph $G$ ($n$ vertices, $m = nd/2$ edges, $d \ge 3$): (i) for every prime $p \nmid 2d$, the $p$-Sylow critical groups satisfy $\Jac(\mathcal{L}(G))_{(p)} \cong \Jac(G)_{(p)}$; (ii) for every prime $p \nmid (2d - 4)$, the line-graph signless Laplacian satisfies $\coker(Q(\mathcal{L}(G)))_{(p)} \cong \coker(Q(G) + (2d - 4)I_n)_{(p)}$; and (iii) whenever $G$ is $d$-regular bipartite ($d \ge 4$) admitting two edge-disjoint spanning trees $T_1, T_2$, both $L(\mathcal{L}(G))$ and $Q(\mathcal{L}(G))$ are integrally similar over $\mathrm{GL}_m(\mathbb{Z})$ to $(2d)I_{m - 2(n-1)} \oplus \mathcal{B}_L(G)$ and $(2d-4)I_{m - 2(n-1)} \oplus \mathcal{B}_Q(G)$. Second, applying explicit edge-disjoint odd-unicyclic spanning packings of $K_n$ and spanning-tree packings of $K_{d,d}$, we derive complete closed-form integral SNFs for BOTH $L(\mathcal{L}(K_n))$ and $Q(\mathcal{L}(K_n))$ across all $n \ge 4$ (Theorem~\ref{thm:kn_line}) and BOTH $L(\mathcal{L}(K_{d,d}))$ and $Q(\mathcal{L}(K_{d,d}))$ across all $d \ge 2$ (Theorem~\ref{thm:kdd_line}), exposing sharp odd/even $2$-adic parity splits in $Q(\mathcal{L}(K_n))$ and $Q(\mathcal{L}(K_{d,d}))$. Third, via cycle-space Gram duality $C(\mathcal{S}_k(G))C(\mathcal{S}_k(G))^T = k\, C(G)C(G)^T$, we prove the Universal Exact $k$-Subdivision Lifting Law (Theorem~\ref{thm:subdiv}): for every connected graph $G$ with Betti number $\beta = m - n + 1$ and nontrivial critical-group invariant factors $1 < s_1 \mid \dots \mid s_r$, one has $\Jac(\mathcal{S}_k(G)) \cong (\mathbb{Z}/k\mathbb{Z})^{\beta - r} \oplus \bigoplus_{i=1}^r \mathbb{Z}/(k s_i)\mathbb{Z}$ for all $k \ge 1$. Core $\mathbb{N}$-arithmetic multiplicity, bound, and divisibility laws ($23/23$ lemmas) are machine-checked in a standalone Mathlib-free Lean~4.36.0 core ($0$ \texttt{Classical.choice}, $0$ \texttt{sorryAx}, \texttt{-DwarningAsError=true}), and every matrix theorem is independently cross-verified by an AST-audited zero-float, zero-division Python suite across $89$ exact checks.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 05C50, 05C76, 15A21, 15B36.\\
+\textbf{Keywords:} line graph; subdivision graph; Smith normal form; critical group; signless Laplacian; Schur complement; Lean~4 formalization.
+
+\section{Introduction}
+\label{sec:intro}
+
+For a finite connected simple graph $G = (V, E)$ with $n = |V|$ vertices, $m = |E|$ edges, and unoriented vertex--edge incidence matrix $B = B(G) \in \{0,1\}^{n \times m}$, the classical graph Laplacian $L(G) = \Delta(G) - A(G)$ and signless Laplacian $Q(G) = \Delta(G) + A(G) = B B^T$ encode two fundamental integral lattices \cite{Bapat2014,Lorenzini2008,Stanley2016}. The torsion subgroup of $\coker(L(G)) = \mathbb{Z}^n / L(G)\mathbb{Z}^n$ is the \emph{critical (sandpile/Jacobian) group} $\Jac(G)$, whose cyclic decomposition is determined by the integral Smith normal form $\SNF(L(G)) = \diag(s_1, \dots, s_{n-1}, 0)$ ($s_1 \mid \dots \mid s_{n-1}$, $|\Jac(G)| = \prod_{i=1}^{n-1} s_i = \tau(G)$, the spanning-tree count of $G$) \cite{Biggs1999,Newman1972,CoriRossin2000}.
+
+Two of the most classical graph transformations are the \emph{line graph} $\mathcal{L}(G)$ (vertex set $E$, two edges adjacent when they share an endpoint) and the \emph{$k$-subdivision} $\mathcal{S}_k(G)$ (replacing every edge of $G$ by a path of length $k \ge 1$). Berget, Manion, Maxwell, Potechin, and Reiner \cite{BergetManionMaxwellPotechinReiner2012} investigated the critical group $\Jac(\mathcal{L}(G))$ of line graphs of regular graphs, and Levine \cite{Levine2011} established exact quotient relations for directed line graphs of regular digraphs. However, the \emph{signless Laplacian} $Q(\mathcal{L}(G))$ of line graphs of regular graphs has not received an analogous prime-local duality or closed-form SNF classification, and an elementary unified matrix treatment encompassing $L(\mathcal{L}(G))$, $Q(\mathcal{L}(G))$, and $L(\mathcal{S}_k(G))$ simultaneously has been lacking.
+
+\paragraph{Main contributions.}
+Using the incidence identities $B B^T = Q(G)$ and $B^T B = A(\mathcal{L}(G)) + 2 I_m$, we establish four interlocking theorems:
+\begin{enumerate}
+  \item \textbf{Universal Incidence--Schur Duality (Theorem~\ref{thm:duality}):} For every $d$-regular graph $G$ ($d \ge 3$), exact $(n+m)\times(n+m)$ block Schur complements yield elementary three-line proofs of both the $p$-local critical group isomorphism $\Jac(\mathcal{L}(G))_{(p)} \cong \Jac(G)_{(p)}$ ($p \nmid 2d$) and the new signless-Laplacian duality $\coker(Q(\mathcal{L}(G)))_{(p)} \cong \coker(Q(G) + (2d-4)I_n)_{(p)}$ ($p \nmid (2d-4)$). Whenever $G$ is $d$-regular bipartite ($d \ge 4$) admitting two edge-disjoint spanning trees, exact $\mathrm{GL}_m(\mathbb{Z})$ similarity compresses both $L(\mathcal{L}(G))$ and $Q(\mathcal{L}(G))$ to $2(n-1)\times 2(n-1)$ cores.
+  \item \textbf{Complete Classification of $\mathcal{L}(K_n)$ (Theorem~\ref{thm:kn_line}):} Exploiting two edge-disjoint odd-unicyclic spanning subgraphs of $K_n$ ($n \ge 5$), we establish the exact closed-form integral SNFs of both $L(\mathcal{L}(K_n))$ and $Q(\mathcal{L}(K_n))$ across all $n \ge 4$, resolving the odd/even $2$-adic prefix dichotomy ($(1^{n-1}, 4)$ versus $(1^{n-2}, 2^2)$) and the $(3n-8)$ signless-Laplacian factor.
+  \item \textbf{Complete Classification of $\mathcal{L}(K_{d,d})$ (Theorem~\ref{thm:kdd_line}):} Exploiting two edge-disjoint spanning trees of $K_{d,d}$ ($d \ge 4$), we prove the exact closed-form SNFs of both $L(\mathcal{L}(K_{d,d}))$ and $Q(\mathcal{L}(K_{d,d}))$ for all $d \ge 2$, exposing a sharp odd/even $2$-adic splitting in $Q(\mathcal{L}(K_{d,d}))$ (an extra factor $\frac{(2d-4)(3d-4)}{2}$ at even $d \ge 4$).
+  \item \textbf{Universal Exact $k$-Subdivision Lifting (Theorem~\ref{thm:subdiv}):} Using cycle-space Gram duality $C(\mathcal{S}_k(G)) C(\mathcal{S}_k(G))^T = k\, C(G) C(G)^T$, we prove for every connected graph $G$ and every $k \ge 1$ the exact closed-form SNF of $L(\mathcal{S}_k(G))$ directly in terms of $\SNF(L(G))$ and the cycle rank $\beta = m - n + 1$.
+\end{enumerate}
+
+\section{Universal Incidence--Schur Duality for Line Graphs}
+\label{sec:duality}
+
+Throughout, $A \sim_{\mathbb{Z}} B$ denotes unimodular equivalence over $\mathbb{Z}$, $A \approx_{\mathbb{Z}} B$ denotes integral similarity ($B = X A X^{-1}$, $X \in \mathrm{GL}_m(\mathbb{Z})$), and $M_{(p)} := M \otimes_{\mathbb{Z}} \mathbb{Z}_{(p)}$ denotes localization at a prime $p$. Recall that for any $d$-regular graph $G$ on $n$ vertices with $m = nd/2$ edges, every vertex of $\mathcal{L}(G)$ has degree $2d - 2$, and since $B^T B = A(\mathcal{L}(G)) + 2 I_m$,
+\begin{equation}
+  L(\mathcal{L}(G)) = (2d - 2)I_m - A(\mathcal{L}(G)) = 2d I_m - B^T B, \qquad
+  Q(\mathcal{L}(G)) = (2d - 2)I_m + A(\mathcal{L}(G)) = (2d - 4)I_m + B^T B.
+  \label{eq:line_LQ}
+\end{equation}
+
+\begin{theorem}[Universal Incidence--Schur Duality and Bipartite Tree Compression]
+\label{thm:duality}
+Let $G$ be a connected $d$-regular simple graph on $n$ vertices with $m = nd/2$ edges ($d \ge 3$) and unoriented incidence matrix $B \in \{0,1\}^{n \times m}$. Then:
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Laplacian Prime-Local Duality:} For every prime $p \nmid 2d$,
+  \begin{equation}
+    \coker\bigl(L(\mathcal{L}(G))\bigr)_{(p)} \cong \coker\bigl(L(G)\bigr)_{(p)},
+    \qquad\text{and hence}\qquad
+    \Jac\bigl(\mathcal{L}(G)\bigr)_{(p)} \cong \Jac(G)_{(p)}.
+    \label{eq:L_plocal}
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Signless Laplacian Prime-Local Duality:} For every prime $p \nmid (2d - 4)$,
+  \begin{equation}
+    \coker\bigl(Q(\mathcal{L}(G))\bigr)_{(p)} \cong \coker\bigl(Q(G) + (2d - 4)I_n\bigr)_{(p)}.
+    \label{eq:Q_plocal}
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Bipartite Edge-Disjoint Spanning-Tree Compression:} Suppose $G$ is bipartite ($d \ge 4$, so $m \ge 2n > 2(n-1)$) and admits two edge-disjoint spanning trees $T_1, T_2 \subset E(G)$. Let $\widetilde{B} \in \{0,1\}^{(n-1) \times m}$ be obtained by deleting one row $v_0$ of $B$, let $c \in \{\pm 1\}^{n-1}$ satisfy $\operatorname{row}_{v_0}(B) = c^T \widetilde{B}$, and set $M := I_{n-1} + c c^T \in \mathbb{Z}^{(n-1) \times (n-1)}$ and $G_{\widetilde{B}} := \widetilde{B}\widetilde{B}^T$. Then over $\mathrm{GL}_m(\mathbb{Z})$,
+  \begin{align}
+    L(\mathcal{L}(G)) &\approx_{\mathbb{Z}} (2d) I_{m - 2(n-1)} \oplus \mathcal{B}_L(G), &
+    \mathcal{B}_L(G) &:= \begin{pmatrix} 2d I_{n-1} - G_{\widetilde{B}} M & 0 \\ -M & 2d I_{n-1} \end{pmatrix}, \label{eq:bip_BL}\\
+    Q(\mathcal{L}(G)) &\approx_{\mathbb{Z}} (2d - 4) I_{m - 2(n-1)} \oplus \mathcal{B}_Q(G), &
+    \mathcal{B}_Q(G) &:= \begin{pmatrix} (2d - 4) I_{n-1} + G_{\widetilde{B}} M & 0 \\ M & (2d - 4) I_{n-1} \end{pmatrix}. \label{eq:bip_BQ}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), consider the $(n+m) \times (n+m)$ block matrix $\mathcal{M}_L := \left(\begin{smallmatrix} I_n & B \\ B^T & 2d I_m \end{smallmatrix}\right)$. Left-multiplying by $\left(\begin{smallmatrix} I_n & 0 \\ -B^T & I_m \end{smallmatrix}\right)$ and right-multiplying by $\left(\begin{smallmatrix} I_n & -B \\ 0 & I_m \end{smallmatrix}\right)$ (both in $\mathrm{GL}_{n+m}(\mathbb{Z})$) yields $\mathcal{M}_L \sim_{\mathbb{Z}} I_n \oplus (2d I_m - B^T B) = I_n \oplus L(\mathcal{L}(G))$. On the other hand, over $\mathbb{Z}_{(p)}$ for any prime $p \nmid 2d$, the integer $2d$ is a unit, so $\left(\begin{smallmatrix} I_n & -(2d)^{-1} B \\ 0 & I_m \end{smallmatrix}\right)$ and $\left(\begin{smallmatrix} I_n & 0 \\ -(2d)^{-1} B^T & I_m \end{smallmatrix}\right)$ lie in $\mathrm{GL}_{n+m}(\mathbb{Z}_{(p)})$ and transform $\mathcal{M}_L$ into $(I_n - (2d)^{-1} B B^T) \oplus (2d I_m)$. Since $2d I_n - B B^T = 2d I_n - Q(G) = L(G)$ and $2d \in \mathbb{Z}_{(p)}^\times$, we obtain $I_n \oplus L(\mathcal{L}(G)) \sim_{\mathbb{Z}_{(p)}} L(G) \oplus I_m$, which yields \eqref{eq:L_plocal} upon passing to cokernels and torsion subgroups.
+
+For (ii), set $t_Q := 2d - 4 > 0$ (since $d \ge 3$) and form $\mathcal{M}_Q := \left(\begin{smallmatrix} -I_n & B \\ B^T & t_Q I_m \end{smallmatrix}\right)$. Left- and right-eliminating $B^T$ and $B$ via the top-left $-I_n$ over $\mathbb{Z}$ gives $\mathcal{M}_Q \sim_{\mathbb{Z}} (-I_n) \oplus (t_Q I_m + B^T B) \sim_{\mathbb{Z}} I_n \oplus Q(\mathcal{L}(G))$. Over $\mathbb{Z}_{(p)}$ for any prime $p \nmid t_Q$, eliminating via the bottom-right $t_Q I_m$ gives $\mathcal{M}_Q \sim_{\mathbb{Z}_{(p)}} (-I_n - t_Q^{-1} B B^T) \oplus (t_Q I_m) \sim_{\mathbb{Z}_{(p)}} (t_Q I_n + Q(G)) \oplus I_m$, proving \eqref{eq:Q_plocal}.
+
+For (iii), since $G$ is bipartite with bipartition $L \sqcup R$ ($v_0 \in R$), $\sum_{u \in L} \operatorname{row}_u(B) = \sum_{w \in R} \operatorname{row}_w(B)$, so $\operatorname{row}_{v_0}(B) = c^T \widetilde{B}$ where $c_u = +1$ ($u \in L$) and $c_w = -1$ ($w \in R \setminus \{v_0\}$). Thus $B = \binom{I_{n-1}}{c^T}\widetilde{B}$ and $B^T B = \widetilde{B}^T M \widetilde{B}$ with $M = I_{n-1} + c c^T$. Because $T_1, T_2$ are spanning trees of a bipartite graph, their reduced $(n-1) \times (n-1)$ incidence submatrices satisfy $\widetilde{B}_{T_1}, \widetilde{B}_{T_2} \in \mathrm{GL}_{n-1}(\mathbb{Z})$ \cite{Bapat2014}. Ordering $E(G) = T_1 \sqcup T_2 \sqcup E_3$ ($|E_3| = m - 2(n-1)$), set
+\[
+  X := \begin{pmatrix} \widetilde{B}_{T_1} & \widetilde{B}_{\setminus T_1} \\ 0 & I_{m - (n-1)} \end{pmatrix} \in \mathrm{GL}_m(\mathbb{Z}), \qquad
+  W := \begin{pmatrix} (\widetilde{B}_{T_2}^T)^{-1} & 0 \\ -\widetilde{B}_{E_3}^T (\widetilde{B}_{T_2}^T)^{-1} & I_{m - 2(n-1)} \end{pmatrix} \in \mathrm{GL}_{m - (n-1)}(\mathbb{Z}).
+\]
+Then $\widetilde{B} X^{-1} = [I_{n-1}\;\; 0]$, $X \widetilde{B}^T = \binom{G_{\widetilde{B}}}{\widetilde{B}_{\setminus T_1}^T}$, and $W \widetilde{B}_{\setminus T_1}^T = \binom{I_{n-1}}{0}$. For any scalar $t$ and sign $\mp$, conjugating $t I_m \mp \widetilde{B}^T M \widetilde{B}$ first by $X$ and then by $\diag(I_{n-1}, W)$ yields
+\[
+  \begin{pmatrix} I_{n-1} & 0 \\ 0 & W \end{pmatrix} X (t I_m \mp \widetilde{B}^T M \widetilde{B}) X^{-1} \begin{pmatrix} I_{n-1} & 0 \\ 0 & W^{-1} \end{pmatrix}
+  = \begin{pmatrix} t I_{n-1} \mp G_{\widetilde{B}} M & 0 \\ \mp M & t I_{n-1} \end{pmatrix} \oplus t I_{m - 2(n-1)},
+\]
+proving \eqref{eq:bip_BL} at $(t, \mp) = (2d, -)$ and \eqref{eq:bip_BQ} at $(t, \mp) = (2d-4, +)$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_incidence_schur_architecture.pdf}
+  \caption{Unified architecture of Theorems~\ref{thm:duality}--\ref{thm:subdiv}: (a) structural dependency diagram from universal incidence--Schur duality to the complete line-graph and $k$-subdivision laws; (b) exact nonzero SNF staircases of $L(\mathcal{L}(K_7))$ and $Q(\mathcal{L}(K_7))$ ($m = 21$), displaying the prime-local factors $7$ and $13 = 3\cdot 7 - 8$ predicted by Theorem~\ref{thm:duality}.}
+  \label{fig:arch}
+\end{figure}
+
+\section{Complete Classification of $L(\mathcal{L}(K_n))$ and $Q(\mathcal{L}(K_n))$}
+\label{sec:kn_line}
+
+For the complete graph $K_n$ ($n \ge 4$, $d = n-1$, $m = \binom{n}{2}$), its line graph $\mathcal{L}(K_n)$ is the triangular Johnson graph $J(n,2)$. We use the elementary unimodular matrix $R_k \in \mathrm{GL}_k(\mathbb{Z})$ ($k \ge 1$) with first column $e_1$ and remaining columns $e_j - e_1$ ($2 \le j \le k$), whose inverse $R_k^{-1}$ has first row $\mathbf{1}_k^T$ and remaining rows $e_i^T$ ($2 \le i \le k$), satisfying $R_k^{-1}(a I_k + b J_k) R_k = \left(\begin{smallmatrix} a + k b & 0 \\ b \mathbf{1}_{k-1} & a I_{k-1} \end{smallmatrix}\right)$ and $\mathbf{1}_k^T R_k = (1, 0, \dots, 0)$.
+
+\begin{theorem}[Complete Line-Graph $L$ and $Q$ Classification for $K_n$]
+\label{thm:kn_line}
+Let $n \ge 4$ and $m = \binom{n}{2}$.
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Line-Graph Laplacian $L(\mathcal{L}(K_n))$ ($n \ge 5$):}
+  \begin{equation}
+    \SNF\bigl(L(\mathcal{L}(K_n))\bigr) = \begin{cases}
+      \diag\bigl(1^{n-1},\; 4,\; (2n-2)^{m - 2n + 1},\; (2n(n-1))^{n-2},\; 0\bigr) & \text{if } n \ge 5 \text{ is odd},\\
+      \diag\bigl(1^{n-2},\; 2^2,\; (2n-2)^{m - 2n + 1},\; (2n(n-1))^{n-2},\; 0\bigr) & \text{if } n \ge 6 \text{ is even}.
+    \end{cases}
+    \label{eq:L_line_Kn}
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Line-Graph Signless Laplacian $Q(\mathcal{L}(K_n))$ ($n \ge 5$):} Setting $c := 2n - 6$ and $w := (2n - 6)(3n - 8)$,
+  \begin{equation}
+    \SNF\bigl(Q(\mathcal{L}(K_n))\bigr) = \begin{cases}
+      \diag\bigl(1^{n-1},\; 4,\; c^{m - 2n + 1},\; w^{n-2},\; (n-2) w\bigr) & \text{if } n \ge 5 \text{ is odd},\\
+      \diag\bigl(1^{n-2},\; 2^2,\; c^{m - 2n + 1},\; w^{n-2},\; (n-2) w\bigr) & \text{if } n \ge 6 \text{ is even}.
+    \end{cases}
+    \label{eq:Q_line_Kn}
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Boundary $n = 4$ ($m = 6 < 2n = 8$, octahedron $\mathcal{L}(K_4) \cong K_{2,2,2}$):}
+  \[
+    \SNF\bigl(L(\mathcal{L}(K_4))\bigr) = \diag(1^2, 2, 8, 24, 0), \qquad
+    \SNF\bigl(Q(\mathcal{L}(K_4))\bigr) = \diag(1^2, 2, 8^2, 16).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For $n \ge 5$, we have $m = \binom{n}{2} \ge 2n$ (formally checked in Lean as \texttt{kn\_edge\_bound}). Let $B \in \{0,1\}^{n \times m}$ be the incidence matrix of $K_n$ on vertices $\{0,\dots,n-1\}$, and form $P := \binom{\mathbf{1}_m^T}{B_{0..n-2}} \in \{0,1\}^{n \times m}$. Since $\sum_{v=0}^{n-1}\operatorname{row}_v(B) = 2\mathbf{1}_m^T$, we have $B = C P$ where
+\[
+  C := \begin{pmatrix} 0 & I_{n-1} \\ 2 & -\mathbf{1}_{n-1}^T \end{pmatrix}, \qquad
+  C^{-1} = \begin{pmatrix} \tfrac{1}{2}\mathbf{1}_{n-1}^T & \tfrac{1}{2} \\ I_{n-1} & 0 \end{pmatrix}, \qquad
+  M := C^T C = \begin{pmatrix} 4 & -2\mathbf{1}_{n-1}^T \\ -2\mathbf{1}_{n-1} & I_{n-1} + J_{n-1} \end{pmatrix}.
+\]
+Hence $B^T B = P^T M P$. For any $n$-edge spanning subgraph $H$ of $K_n$, $|\det \Inc(H)| = 2|\det P_H|$ (since row $0$ of $P_H$ equals $\frac{1}{2}\sum_{v=0}^{n-1}\operatorname{row}_v(\Inc(H))$). Because any connected unicyclic graph with an odd cycle has $|\det \Inc(H)| = 2$ \cite{Bapat2014}, the two edge-disjoint spanning $5$-cycle-plus-star subgraphs
+\begin{align*}
+  H_1 &:= \{\{0,1\},\{1,2\},\{2,3\},\{3,4\},\{0,4\}\} \cup \{\{0,j\}: 5 \le j \le n-1\},\\
+  H_2 &:= \{\{0,2\},\{2,4\},\{1,4\},\{1,3\},\{0,3\}\} \cup \{\{1,j\}: 5 \le j \le n-1\}
+\end{align*}
+satisfy $H_1 \cap H_2 = \emptyset$ and $|\det P_{H_1}| = |\det P_{H_2}| = 1$. By the exact same $\mathrm{GL}_m(\mathbb{Z})$ similarity as in Theorem~\ref{thm:duality}(iii) (with $P_{H_1}, P_{H_2} \in \mathrm{GL}_n(\mathbb{Z})$ and $G_P = P P^T$), for any $t \in \mathbb{Z}$ and sign $\mp$,
+\begin{equation}
+  t I_m \mp B^T B \approx_{\mathbb{Z}} t I_{m - 2n} \oplus \mathcal{B}_{\mp}(t), \qquad
+  \mathcal{B}_{\mp}(t) := \begin{pmatrix} t I_n \mp G_P M & 0 \\ \mp M & t I_n \end{pmatrix}.
+  \label{eq:kn_Bblock}
+\end{equation}
+Conjugating $M$ by $1 \oplus R_{n-1}^{-1}$ on the left and $1 \oplus R_{n-1}$ on the right splits off $1^{n-2}$ (from columns $2,\dots,n-1$ of $I_{n-1} + J_{n-1}$, which have $1$ on the diagonal and $0$ in every other row) and leaves the $2 \times 2$ core $\left(\begin{smallmatrix} 4 & -2 \\ -2(n-1) & n \end{smallmatrix}\right)$ of determinant $4$ and entry GCD $\gcd(2, n)$. Thus
+\[
+  \SNF(M) = \begin{cases}
+    \diag(1^{n-1},\; 4) & \text{if } n \text{ is odd},\\
+    \diag(1^{n-2},\; 2,\; 2) & \text{if } n \text{ is even}.
+  \end{cases}
+\]
+Crucially, the largest invariant factor $s_n(M)$ ($4$ for odd $n$, $2$ for even $n$) divides BOTH $t_L = 2(n-1)$ and $t_Q = 2n - 6$ for every $n \ge 5$! Hence $t M^{-1} \in \mathbb{Z}^{n \times n}$ and $H_{\mp}(t) := t M^{-1} \mp G_P \in \mathbb{Z}^{n \times n}$. Left-multiplying $\mathcal{B}_{\mp}(t)$ by $\left(\begin{smallmatrix} I_n & \pm H_{\mp}(t) \\ 0 & I_n \end{smallmatrix}\right)$ clears the top-left block to $\left(\begin{smallmatrix} 0 & \pm t H_{\mp}(t) \\ \mp M & t I_n \end{smallmatrix}\right)$, and writing $E(\mp M)F = \Sigma = \SNF(M)$ ($E, F \in \mathrm{GL}_n(\mathbb{Z})$) and right-clearing $t E$ via $\Sigma^{-1}(t E) \in \mathbb{Z}^{n \times n}$ yields
+\[
+  \mathcal{B}_{\mp}(t) \sim_{\mathbb{Z}} \SNF(M) \oplus \SNF\bigl(t H_{\mp}(t)\bigr),
+\]
+with global divisibility $s_n(M) \mid t \mid t H_{\mp}(t)$ across all three summands. Since $M^{-1} = C^{-1}(C^{-1})^T$ and $G_P = C^{-1}(B B^T)(C^{-1})^T = C^{-1} Q(K_n) (C^{-1})^T$, we have the exact identity
+\[
+  H_{\mp}(t) = C^{-1}\bigl(t I_n \mp Q(K_n)\bigr)(C^{-1})^T.
+\]
+\begin{itemize}
+  \item \emph{Case (i) ($t = 2(n-1)$, minus sign):} Here $t I_n - Q(K_n) = L(K_n) = n I_n - J_n$. Because row $0$ of $C^{-1}$ is $\frac{1}{2}\mathbf{1}_n^T \in \ker L(K_n)$ and rows $1,\dots,n-1$ of $C^{-1}$ are $[I_{n-1}\;\; 0]$, we obtain $H_-(2n-2) = 0_1 \oplus (n I_{n-1} - J_{n-1})$. By $R_{n-1}$-conjugation, $\SNF(n I_{n-1} - J_{n-1}) = \diag(1, n^{n-2})$, so $\SNF((2n-2)H_-) = \diag(2n-2,\, (2n(n-1))^{n-2},\, 0)$. Combining with $\SNF(M)$ and $(2n-2)I_{m-2n}$ proves \eqref{eq:L_line_Kn}.
+  \item \emph{Case (ii) ($t = 2n - 6$, plus sign):} Here $t I_n + Q(K_n) = (3n - 8)I_n + J_n$, so direct multiplication gives
+  \[
+    H_+(2n-6) = \begin{pmatrix} n(n-2) & 2(n-2)\mathbf{1}_{n-1}^T \\ 2(n-2)\mathbf{1}_{n-1} & (3n-8)I_{n-1} + J_{n-1} \end{pmatrix}.
+  \]
+  Conjugating by $1 \oplus R_{n-1}^{-1}$ on the left and $1 \oplus R_{n-1}$ on the right leaves columns $2,\dots,n-1$ of the lower block equal to $(3n-8) e_j$, while rows $2,\dots,n-1$ share identical off-diagonal entries $(2(n-2), 1)$ in columns $(0, 1)$. Subtracting row $2$ of the lower block from rows $3,\dots,n-1$ (and matching column additions) decouples $(3n-8)^{n-3}$, leaving the $3 \times 3$ block lower-triangular matrix
+  \[
+    \begin{pmatrix}
+      n(n-2) & 2(n-2) & 0 \\
+      2(n-1)(n-2) & 4n - 9 & 0 \\
+      2(n-2) & 1 & 3n - 8
+    \end{pmatrix}.
+  \]
+  Its top-left $2 \times 2$ block has entry GCD $1$ (since $4(n-2) - (4n-9) = 1$) and determinant $(n-2)(3n-8)$, so it reduces unimodularly to $\diag(1, (n-2)(3n-8))$. Since $3n-8$ divides $(n-2)(3n-8)$, row $3$ clears unimodularly without altering the diagonal, yielding $\SNF(H_+(2n-6)) = \diag(1,\, (3n-8)^{n-2},\, (n-2)(3n-8))$. Multiplying by $c = 2n - 6$ and combining with $\SNF(M)$ and $c I_{m-2n}$ proves \eqref{eq:Q_line_Kn}.
+\end{itemize}
+Part~(iii) follows by direct exact-integer SNF computation on the $6 \times 6$ matrices of $\mathcal{L}(K_4)$ (verified in Suite~2 of Section~\ref{sec:verification}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_line_graph_kn_kdd_laws.pdf}
+  \caption{Line-graph SNF laws from Theorems~\ref{thm:kn_line} and~\ref{thm:kdd_line}: (a) $\log_{10}$ growth of the top invariant factors of $L(\mathcal{L}(K_n))$ and $Q(\mathcal{L}(K_n))$ across $5 \le n \le 12$; (b) exact SNF staircase comparison of $Q(\mathcal{L}(K_{5,5}))$ (odd $d = 5$) and $Q(\mathcal{L}(K_{6,6}))$ (even $d = 6$), highlighting the $2$-adic intermediate tier $56 = \frac{(2d-4)(3d-4)}{2}$ at even $d$.}
+  \label{fig:kn_kdd}
+\end{figure}
+
+\section{Complete Classification of $L(\mathcal{L}(K_{d,d}))$ and $Q(\mathcal{L}(K_{d,d}))$}
+\label{sec:kdd_line}
+
+For the balanced complete bipartite graph $K_{d,d}$ ($n = 2d$, $m = d^2$, $d \ge 2$), its line graph $\mathcal{L}(K_{d,d})$ is the $d \times d$ Rook graph $H(2, d) = K_d \square K_d$.
+
+\begin{theorem}[Complete Line-Graph $L$ and $Q$ Classification for $K_{d,d}$]
+\label{thm:kdd_line}
+Let $d \ge 2$.
+\begin{enumerate}
+  \item[\emph{(i)}] \textbf{Line-Graph Laplacian $L(\mathcal{L}(K_{d,d}))$ ($d \ge 3$):}
+  \begin{equation}
+    \SNF\bigl(L(\mathcal{L}(K_{d,d}))\bigr) = \diag\bigl(1^{2d-2},\; (2d)^{(d-2)^2 + 1},\; (2 d^2)^{2d - 4},\; 0\bigr).
+    \label{eq:L_line_Kdd}
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Line-Graph Signless Laplacian $Q(\mathcal{L}(K_{d,d}))$ ($d \ge 3$):} Setting $c := 2d - 4$ and $w := (2d - 4)(3d - 4)$,
+  \begin{equation}
+    \SNF\bigl(Q(\mathcal{L}(K_{d,d}))\bigr) = \begin{cases}
+      \diag\bigl(1^{2d-2},\; 2,\; c^{(d-2)^2 - 1},\; w^{2d-3},\; 2(d-1) w\bigr) & \text{if } d \ge 3 \text{ is odd},\\[3pt]
+      \diag\bigl(1^{2d-2},\; 4,\; c^{(d-2)^2 - 1},\; \tfrac{w}{2},\; w^{2d-4},\; 2(d-1) w\bigr) & \text{if } d \ge 4 \text{ is even}.
+    \end{cases}
+    \label{eq:Q_line_Kdd}
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Boundary $d = 2$ ($\mathcal{L}(K_{2,2}) \cong C_4$):} $\SNF(L(\mathcal{L}(K_{2,2}))) = \SNF(Q(\mathcal{L}(K_{2,2}))) = \diag(1^2, 4, 0)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+The cases $d = 2$ ($4 \times 4$) and $d = 3$ ($9 \times 9$, where $m = 9 < 2(2d-1) = 10$) are verified directly in Suite~3 of Section~\ref{sec:verification} (and $d = 3$ satisfies \eqref{eq:L_line_Kdd}--\eqref{eq:Q_line_Kdd} identically). Assume now $d \ge 4$. Then $K_{d,d}$ contains the two explicit edge-disjoint spanning trees
+\begin{align*}
+  T_1 &:= \{(0,0),(1,0)\} \cup \{(a,0): 3 \le a < d\} \cup \{(0,1),(2,1)\} \cup \{(1,b): 2 \le b < d\},\\
+  T_2 &:= \{(2,0),(1,1)\} \cup \{(a,1): 3 \le a < d\} \cup \{(0,2),(2,2),(3,2)\} \cup \{(0,b): 3 \le b < d\},
+\end{align*}
+so Theorem~\ref{thm:duality}(iii) applies with $r = 2d - 1$, $m - 2r = d^2 - 4d + 2$, $c_{\mathrm{vec}} = (\mathbf{1}_d^T, -\mathbf{1}_{d-1}^T)^T$, $M = I_{2d-1} + c_{\mathrm{vec}} c_{\mathrm{vec}}^T$, and $G_{\widetilde{B}} = \left(\begin{smallmatrix} d I_d & J_{d, d-1} \\ J_{d-1, d} & d I_{d-1} \end{smallmatrix}\right)$. Since $c_{\mathrm{vec}}^T c_{\mathrm{vec}} = 2d - 1$, we have $\SNF(M) = \diag(1^{2d-2}, 2d)$ and $M^{-1} = I_{2d-1} - \frac{1}{2d} c_{\mathrm{vec}} c_{\mathrm{vec}}^T$.
+
+For (i), $s_r(M) = 2d$ divides $t = 2d$, so the core $\mathcal{B}_L(K_{d,d})$ splits as $\SNF(M) \oplus \SNF(2d H_-)$ where
+\[
+  H_- := 2d M^{-1} - G_{\widetilde{B}} = (2d I_{2d-1} - c_{\mathrm{vec}} c_{\mathrm{vec}}^T) - G_{\widetilde{B}} = (d I_d - J_d) \oplus (d I_{d-1} - J_{d-1}),
+\]
+with exact off-block cancellation ($+J_{d,d-1} - J_{d,d-1} = 0$). Since $\SNF(d I_d - J_d) = \diag(1, d^{d-2}, 0)$ and $\SNF(d I_{d-1} - J_{d-1}) = \diag(1, d^{d-2})$, we get $\SNF(2d H_-) = \diag((2d)^2, (2d^2)^{2d-4}, 0)$. Combining with $\SNF(M) = (1^{2d-2}, 2d)$ and $(2d)I_{d^2 - 4d + 2}$ yields $1 + (d^2 - 4d + 2) + 2 = (d-2)^2 + 1$ copies of $2d$, proving \eqref{eq:L_line_Kdd}.
+
+For (ii), direct multiplication gives $G_{\widetilde{B}} c_{\mathrm{vec}} = (\mathbf{1}_d^T, 0_{d-1}^T)^T$, whence
+\[
+  G_{\widetilde{B}} M = G_{\widetilde{B}} + (G_{\widetilde{B}} c_{\mathrm{vec}}) c_{\mathrm{vec}}^T = \begin{pmatrix} d I_d + J_d & 0 \\ J_{d-1, d} & d I_{d-1} \end{pmatrix}.
+\]
+Conjugating both blocks $t I + G_{\widetilde{B}} M$ and $M$ inside $\mathcal{B}_Q(K_{d,d})$ ($t = c = 2d - 4$) by $U := R_d^{-1} \oplus R_{d-1}^{-1}$ on the left and $U^{-1} = R_d \oplus R_{d-1}$ on the right leaves columns $3,\dots,d$ of block~$1$ and columns $3,\dots,d-1$ of block~$2$ completely decoupled after subtracting row~$2$ from rows $\ge 3$ inside each block. Each of the $(d-2) + (d-3) = 2d - 5$ decoupled $2 \times 2$ blocks equals $\left(\begin{smallmatrix} 3d-4 & 0 \\ 1 & 2d-4 \end{smallmatrix}\right) \sim_{\mathbb{Z}} \diag(1, w)$, leaving the explicit $8 \times 8$ core $\mathbf{B}_8(d) = \left(\begin{smallmatrix} A_4 & 0 \\ M_4 & t I_4 \end{smallmatrix}\right)$ with
+\[
+  A_4 = \begin{pmatrix} 4d-4 & 0 & 0 & 0 \\ 1 & 3d-4 & 0 & 0 \\ d-1 & 0 & 3d-4 & 0 \\ 1 & 0 & 0 & 3d-4 \end{pmatrix}, \qquad
+  M_4 = \begin{pmatrix} d+1 & 0 & -d & 0 \\ 1 & 1 & -1 & 0 \\ -(d-1) & 0 & d & 0 \\ -1 & 0 & 1 & 1 \end{pmatrix}.
+\]
+Pivoting on the unit entries $(2,2)$ and $(4,4)$ of $M_4$ and the unit entry $(2,1)$ of $A_4$ splits off $1^3$, and exact determinantal-divisor reduction (using $\gcd(2d, 2d-4) = 2$ for odd $d$ versus $4$ for even $d$, while $3d-4$ is odd for odd $d$ and even for even $d$, so $w = (2d-4)(3d-4)$ splits off $w/2$ at even $d$) yields
+\[
+  \SNF(\mathbf{B}_8(d)) = \begin{cases}
+    \diag(1^3,\; 2,\; c,\; w^2,\; 2(d-1)w) & \text{if } d \text{ is odd},\\
+    \diag(1^3,\; 4,\; c,\; w/2,\; w,\; 2(d-1)w) & \text{if } d \text{ is even}.
+  \end{cases}
+\]
+Combining $(1, w)^{2d-5}$, the bulk $c^{d^2 - 4d + 2}$, and $\SNF(\mathbf{B}_8(d))$ gives $(2d-5) + 3 = 2d-2$ units and $(d^2 - 4d + 2) + 1 = (d-2)^2 - 1$ copies of $c$, establishing \eqref{eq:Q_line_Kdd}.
+\end{proof}
+
+\section{Universal Exact $k$-Subdivision Invariant-Factor Lifting}
+\label{sec:subdiv}
+
+For any connected simple graph $G = (V, E)$ with $n = |V|$ vertices, $m = |E|$ edges, and cycle rank (first Betti number) $\beta := m - n + 1$, let $\mathcal{S}_k(G)$ ($k \ge 1$) denote the graph on $N = n + (k-1)m$ vertices obtained by replacing each edge $e \in E$ by a path of length $k$ ($k - 1$ internal vertices of degree $2$).
+
+\begin{theorem}[Universal Exact $k$-Subdivision Lifting Law]
+\label{thm:subdiv}
+Let $G$ be any connected finite simple graph with $n$ vertices, $m$ edges, Betti number $\beta = m - n + 1$, and critical group $\Jac(G) \cong \bigoplus_{i=1}^r \mathbb{Z}/s_i\mathbb{Z}$ ($1 < s_1 \mid \dots \mid s_r$, where $r \le \min(n-1, \beta)$). Then for every integer $k \ge 1$,
+\begin{equation}
+  \Jac\bigl(\mathcal{S}_k(G)\bigr) \;\cong\; (\mathbb{Z}/k\mathbb{Z})^{\beta - r} \;\oplus\; \bigoplus_{i=1}^r \mathbb{Z}/(k s_i)\mathbb{Z}.
+  \label{eq:subdiv_jac}
+\end{equation}
+Equivalently, for every $k \ge 2$, the $N \times N$ Laplacian ($N = n + (k-1)m$) has exact Smith normal form
+\begin{equation}
+  \SNF\bigl(L(\mathcal{S}_k(G))\bigr) = \diag\Bigl(1^{(k-2)m + 2(n-1)},\; k^{\beta - r},\; k s_1,\; \dots,\; k s_r,\; 0\Bigr).
+  \label{eq:subdiv_snf}
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Fix an arbitrary orientation of $G$ with oriented vertex--edge incidence matrix $D \in \{0, \pm 1\}^{n \times m}$ ($L(G) = D D^T$) and choose a spanning tree $T \subset E$ ($|T| = n - 1$). Reordering edges as $T \sqcup (E \setminus T)$ yields $D = [D_T\;\; D_{\setminus T}]$, and the fundamental cycle matrix $C(G) \in \{0, \pm 1\}^{\beta \times m}$ with one row per cotree edge $e \in E \setminus T$ takes the form $C(G) = [C_T\;\; I_\beta]$ with $D C(G)^T = 0$. The cut lattice $\mathcal{C}^*(G) = \operatorname{im}(D^T) \subset \mathbb{Z}^m$ and cycle lattice $\mathcal{C}(G) = \operatorname{im}(C(G)^T) \subset \mathbb{Z}^m$ are orthogonal complements in $\mathbb{Q}^m$ whose integral intersection with $\mathbb{Z}^m$ is saturated (since deleting one row of $D_T$ gives a unimodular $(n-1)\times(n-1)$ block and $C(G)$ contains $I_\beta$). Consequently, the classical cycle--cut duality isomorphism \cite{Biggs1999,Lorenzini2008,CoriRossin2000} identifies the critical group with BOTH cokernels:
+\[
+  \Jac(G) \;\cong\; \mathbb{Z}^m / \bigl(\mathcal{C}^*(G) \oplus \mathcal{C}(G)\bigr) \;\cong\; \mathbb{Z}^\beta / \bigl(C(G) C(G)^T\bigr)\mathbb{Z}^\beta.
+\]
+In particular, $r \le \beta$ and $\SNF(C(G) C(G)^T) = \diag(1^{\beta - r}, s_1, \dots, s_r)$.
+
+Now form $\mathcal{S}_k(G)$ by subdividing each oriented edge $e$ of $G$ into $k$ consistently oriented edges $e^{(1)}, \dots, e^{(k)}$. Deleting one edge from each cotree path still leaves a spanning tree of $\mathcal{S}_k(G)$ (so $\beta(\mathcal{S}_k(G)) = \beta(G) = \beta$), and the corresponding fundamental cycle matrix $C(\mathcal{S}_k(G)) \in \{0, \pm 1\}^{\beta \times km}$ is obtained from $C(G)$ simply by repeating every column $k$ times! Therefore,
+\begin{equation}
+  C\bigl(\mathcal{S}_k(G)\bigr)\, C\bigl(\mathcal{S}_k(G)\bigr)^T = k \cdot C(G) C(G)^T.
+  \label{eq:cycle_gram_scale}
+\end{equation}
+Taking Smith normal forms immediately gives
+\[
+  \SNF\Bigl(C\bigl(\mathcal{S}_k(G)\bigr) C\bigl(\mathcal{S}_k(G)\bigr)^T\Bigr) = \diag\bigl(k^{\beta - r},\; k s_1,\; \dots,\; k s_r\bigr),
+\]
+proving \eqref{eq:subdiv_jac}. Since $L(\mathcal{S}_k(G))$ has size $N = n + (k-1)m$, one zero invariant factor, and all remaining $N - 1 - \beta = (k-2)m + 2(n-1)$ invariant factors equal to $1$ (checked constructively in Lean as \texttt{subdiv\_mult\_sum}), \eqref{eq:subdiv_snf} follows.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_k_subdivision_lifting.pdf}
+  \caption{Universal $k$-subdivision lifting from Theorem~\ref{thm:subdiv}: (a) exact linear $k$-scaling of all $\beta = 5$ cycle-space invariant factors of $\mathcal{S}_k(P_4)$ ($k = 1, \dots, 5$); (b) critical group order $|\Jac(\mathcal{S}_k(G))| = k^\beta |\Jac(G)|$ across $K_5$, $K_{3,4}$, $P_4$, and $K_4$.}
+  \label{fig:subdiv}
+\end{figure}
+
+\section{Constructive Lean~4.36.0 Formalization and Zero-Float Exact Verification}
+\label{sec:verification}
+
+\paragraph{1. Standalone Constructive Lean~4.36.0 Core.}
+{\sloppy
+The file \texttt{src/lean/LineSubdivisionSNFCore.lean} ($191$ lines, zero Mathlib imports) compiles cleanly under Lean~4.36.0 with \texttt{-DwarningAsError=true} and proves $23$ named $\mathbb{N}$-arithmetic lemmas in namespace \texttt{LineSubdivisionCore}: bipartite line-graph decoupling dimension balance (\texttt{bipartite\_line\_decoupling\_dim}); $K_n$ edge packing bound $4n \le n(n-1)$ for $n \ge 5$ (\texttt{kn\_edge\_bound}); odd/even multiplicity conservation and divisibility chains for $L(\mathcal{L}(K_n))$ and $Q(\mathcal{L}(K_n))$ (\texttt{l\_line\_kn\_odd\_mult}, \texttt{l\_line\_kn\_even\_mult}, \texttt{q\_line\_kn\_odd\_mult}, \texttt{q\_line\_kn\_even\_mult}, \texttt{l\_line\_kn\_odd\_chain\_1}, \texttt{l\_line\_kn\_odd\_chain\_2}, \texttt{l\_line\_kn\_even\_chain\_1}, \texttt{q\_line\_kn\_odd\_chain\_1}, \texttt{q\_line\_kn\_even\_chain\_1}, \texttt{q\_line\_kn\_chain\_2}, \texttt{q\_line\_kn\_chain\_3}); multiplicity balances and divisibility chains for $L(\mathcal{L}(K_{d,d}))$ and $Q(\mathcal{L}(K_{d,d}))$ (\texttt{l\_line\_kdd\_mult}, \texttt{l\_line\_kdd\_chain}, \texttt{q\_line\_kdd\_odd\_mult}, \texttt{q\_line\_kdd\_even\_mult}, \texttt{q\_line\_kdd\_odd\_chain\_1}, \texttt{q\_line\_kdd\_even\_chain\_1}, \texttt{q\_line\_kdd\_chain\_top}); and $k$-subdivision vertex conservation and divisibility lifting (\texttt{subdiv\_mult\_sum}, \texttt{subdiv\_dvd\_lift}, \texttt{subdiv\_k\_dvd\_ks}). An exhaustive \texttt{\#print axioms} audit confirms $0$ \texttt{Classical.choice}, $0$ \texttt{sorryAx}, and $0$ \texttt{Lean.ofReduceBool}. This Lean core certifies scalar $\mathbb{N}$-arithmetic multiplicity, bound, and divisibility laws, whereas full matrix SNFs are verified by the exact-integer Python engine below.
+\par}
+
+\paragraph{2. Zero-Float, Zero-Division Exact-Integer Python Suite ($89/89$ Checks).}
+{\sloppy
+The script \texttt{src/python/verify\_f105\_line\_subdivision.py} enforces an upfront Python AST audit confirming \texttt{AST\_FLOATS=0} and \texttt{AST\_DIVS=0}, verifying five suites totaling $89$ exact checks via arbitrary-precision Euclidean SNF:
+\begin{enumerate}
+  \item \textbf{Suite~1 ($11 + 11 = 22$ prime-local duality checks):} Full-matrix verification of Theorem~\ref{thm:duality}(i)--(ii) for both $L(\mathcal{L}(G))$ and $Q(\mathcal{L}(G))$ across $11$ regular graphs: $K_4$--$K_7$, $K_{3,3}$--$K_{5,5}$, hypercubes $Q_3, Q_4$, Prism $P_5$, and the Petersen graph.
+  \item \textbf{Suite~2 ($7$ complete line-graph checks):} Full-matrix verification of BOTH $L(\mathcal{L}(K_n))$ and $Q(\mathcal{L}(K_n))$ (Theorem~\ref{thm:kn_line}) for all $4 \le n \le 10$ (up to $45 \times 45$).
+  \item \textbf{Suite~3 ($6$ complete bipartite line-graph checks):} Full-matrix verification of BOTH $L(\mathcal{L}(K_{d,d}))$ and $Q(\mathcal{L}(K_{d,d}))$ (Theorem~\ref{thm:kdd_line}) for all $2 \le d \le 7$ (up to $49 \times 49$).
+  \item \textbf{Suite~4 ($40$ $k$-subdivision lifting checks):} Full-matrix verification of Theorem~\ref{thm:subdiv} across $10$ connected graphs ($C_5, K_{2,3}, K_4, K_5, K_{3,3}, K_{3,4}, P_3, P_4, W_5$, and Petersen) for all $k \in \{2, 3, 4, 5\}$ (up to $70 \times 70$ for $\mathcal{S}_5(\text{Petersen})$).
+  \item \textbf{Suite~5 ($14$ benchmark locks):} Hardcoded verification of all $14$ rows in Table~\ref{tab:benchmarks}, serialized verbatim to \texttt{data/f105\_exact\_verification.json}.
+\end{enumerate}
+\par}
+
+\begin{table}[t]
+\centering
+\caption{Exact full-matrix Smith normal forms and nonzero invariant-factor products ($|\Jac|$ for Laplacians, $\det$ for nonsingular $Q$) for $14$ line-graph and $k$-subdivision benchmarks locked by Suite~5 of \texttt{verify\_f105\_line\_subdivision.py}.}
+\label{tab:benchmarks}
+\footnotesize
+\begin{tabular}{@{}l r l r@{}}
+\toprule
+Operator & Dim & Exact Smith Normal Form (run-length) & Nonzero Product ($|\Jac|$ or $\det$) \\
+\midrule
+$L(\mathcal{L}(K_5))$     & $10$ & $1^{4},\, 4,\, 8,\, 40^{3},\, 0$ & $2{,}048{,}000$ \\
+$Q(\mathcal{L}(K_5))$     & $10$ & $1^{4},\, 4^{2},\, 28^{3},\, 84$ & $29{,}503{,}488$ \\
+$L(\mathcal{L}(K_6))$     & $15$ & $1^{4},\, 2^{2},\, 10^{4},\, 60^{4},\, 0$ & $518{,}400{,}000{,}000$ \\
+$Q(\mathcal{L}(K_6))$     & $15$ & $1^{4},\, 2^{2},\, 6^{4},\, 60^{4},\, 240$ & $16{,}124{,}313{,}600{,}000$ \\
+$L(\mathcal{L}(K_7))$     & $21$ & $1^{6},\, 4,\, 12^{8},\, 84^{5},\, 0$ & $7.1929 \times 10^{18}$ (exact $19$ digits) \\
+$Q(\mathcal{L}(K_7))$     & $21$ & $1^{6},\, 4,\, 8^{8},\, 104^{5},\, 520$ & $4.2457 \times 10^{20}$ (exact $21$ digits) \\
+$Q(\mathcal{L}(K_8))$     & $28$ & $1^{6},\, 2^{2},\, 10^{13},\, 160^{6},\, 960$ & $6.4425 \times 10^{29}$ (exact $30$ digits) \\
+\midrule
+$L(\mathcal{L}(K_{4,4}))$ & $16$ & $1^{6},\, 8^{5},\, 32^{4},\, 0$ & $34{,}359{,}738{,}368$ \\
+$Q(\mathcal{L}(K_{4,4}))$ & $16$ & $1^{6},\, 4^{4},\, 16,\, 32^{4},\, 192$ & $824{,}633{,}720{,}832$ \\
+$L(\mathcal{L}(K_{5,5}))$ & $25$ & $1^{8},\, 10^{10},\, 50^{6},\, 0$ & $1.5625 \times 10^{20}$ (exact $21$ digits) \\
+$Q(\mathcal{L}(K_{5,5}))$ & $25$ & $1^{8},\, 2,\, 6^{8},\, 66^{7},\, 528$ & $9.6757 \times 10^{21}$ (exact $22$ digits) \\
+$Q(\mathcal{L}(K_{6,6}))$ & $36$ & $1^{10},\, 4,\, 8^{15},\, 56,\, 112^{8},\, 1120$ & $2.1855 \times 10^{35}$ (exact $36$ digits) \\
+\midrule
+$L(\mathcal{S}_3(K_5))$   & $25$ & $1^{18},\, 3^{3},\, 15^{3},\, 0$ & $91{,}125$ \\
+$L(\mathcal{S}_4(P_4))$   & $44$ & $1^{38},\, 4^{2},\, 8,\, 32,\, 96,\, 0$ & $393{,}216$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Acknowledgments and Transparency}
+This research was conducted by Lluis Eriksson under the AIRR.SCIENCE open-verification framework (\texttt{AIRR-FOUNDER-1.0}) with computational, formal-verification, and drafting assistance from Google Antigravity. All manuscript text and figures are released under CC-BY-4.0, exact verification data under CC0-1.0, and Lean~4 / Python verification source code under the MIT License. Exact full-precision integer values for all $14$ rows of Table~\ref{tab:benchmarks} are archived in \texttt{data/f105\_exact\_verification.json}.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}
