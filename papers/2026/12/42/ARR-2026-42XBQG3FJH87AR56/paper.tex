@@ -1,0 +1,283 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\Tors}{Tors}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\nullity}{nullity}
+\DeclareMathOperator{\im}{im}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Combinatorial Hodge Laplacians on Cubical Complexes: Exact K\"unneth Splitting, Up/Down Gram-Duality Reciprocity, Hypercube Layer Laws, and Discrete Torus Invariance}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish an exact integral Smith normal form (SNF) theory over $\mathbb{Z}$ for the combinatorial Hodge Laplacians $\mathcal{L}_k(X) = \partial_k^T \partial_k + \partial_{k+1}\partial_{k+1}^T$, up-Laplacians $\mathcal{L}_k^{\mathrm{up}}(X) = \partial_{k+1}\partial_{k+1}^T$, and down-Laplacians $\mathcal{L}_k^{\mathrm{down}}(X) = \partial_k^T \partial_k$ of finite cubical cell complexes $X$. First, by exact alternating-sign cancellation $(-1)^{p-1} + (-1)^p = 0$ of mixed cellular boundary/coboundary cross-terms, we prove an exact integral Cubical Hodge K\"unneth Splitting $\mathcal{L}_k(X \times Y) = \bigoplus_{p+q=k} (\mathcal{L}_p(X) \otimes I_{f_q(Y)} + I_{f_p(X)} \otimes \mathcal{L}_q(Y))$ over $\mathbb{Z}$; specializing to the $d$-dimensional cubical hypercube $Q_d = [0,1]^d$ yields $\mathcal{L}_k(Q_d) = (L(Q_{d-k}) + 2k I_{2^{d-k}})^{\oplus \binom{d}{k}}$ together with the explicit unimodular recursion $L(Q_{r+1}) + c I \sim_{\mathbb{Z}} I_{2^r} \oplus (L(Q_r)+cI)(L(Q_r)+(c+2)I)$ (Theorem~\ref{thm:kunneth}). Second, we prove a general Integral Up/Down Gram-Duality Theorem for arbitrary torsion-free boundary matrices $\partial_k = U_1 V_1$ ($\SNF(\partial_k) = (1^r, 0)$): although $\mathcal{L}_{k-1}^{\mathrm{up}}$ and $\mathcal{L}_k^{\mathrm{down}}$ are isospectral over $\mathbb{R}$, over $\mathbb{Z}$ they are unimodularly equivalent to the distinct row- and column-space Gram matrices $V_1 V_1^T \oplus \mathbf{0}$ and $U_1^T U_1 \oplus \mathbf{0}$, governed by the exact Spectral-Torsion Reciprocity Law $|\Tors(\coker \mathcal{L}_{k-1}^{\mathrm{up}})| \cdot |\Tors(\coker \mathcal{L}_k^{\mathrm{down}})| = \prod_{\lambda > 0} \lambda(\mathcal{L}_k^{\mathrm{down}})$ (Theorem~\ref{thm:gram}); for every connected graph $G$ on $n$ vertices and $m$ edges, this gives the graph-independent law $\SNF(\mathcal{L}_1^{\mathrm{down}}(G)) = (1^{n-2}, n, 0^{m-n+1})$ (Corollary~\ref{cor:graph-down}). Third, we derive completely gcd-free closed-form SNFs for the top three hypercube Hodge layers $\mathcal{L}_d(Q_d) = (2d)$, $\mathcal{L}_{d-1}(Q_d) \sim_{\mathbb{Z}} (1^d, (4d(d-1))^d)$, and $\mathcal{L}_{d-2}(Q_d) \sim_{\mathbb{Z}} (1^2, 4(d-1), 4(d-2)(d-1)d)^{\oplus \binom{d}{2}}$ ($d \ge 2$), and via cellular Poincar\'e duality on the cubical boundary sphere $\partial Q_d \cong S^{d-1}$ prove $\SNF(\mathcal{L}_{d-1}(\partial Q_d)) = \SNF(\mathcal{L}_{d-1}^{\mathrm{down}}(Q_d)) = (1^{d-1}, d-1, 4(d-1), (4d(d-1))^{d-2}, 0)$ (Theorem~\ref{thm:layers}). Fourth, we prove exact $1$D Dirichlet path laws $\SNF(\mathcal{L}_1(P_m)) = (1^{m-2}, m)$ and exact $d$-Torus Hodge Invariance $\mathcal{L}_k(C_{m_1} \times \cdots \times C_{m_d}) = L(C_{m_1} \square \cdots \square C_{m_d})^{\oplus \binom{d}{k}}$ for all $d \ge 1$ and $0 \le k \le d$ (Theorem~\ref{thm:torus}). Verified on $117$ exact zero-float integer assertions and supported by $15$ constructive scalar/combinatorial lemmas in standalone Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+Let $X$ be a finite cubical cell complex~\cite{KaczynskiMischaikowMrozek2004} with $f_k(X)$ elementary $k$-cubes ($k \ge 0$), free abelian chain groups $C_k(X; \mathbb{Z}) \cong \mathbb{Z}^{f_k(X)}$, and integer cellular boundary matrices $\partial_k : C_k(X; \mathbb{Z}) \to C_{k-1}(X; \mathbb{Z})$ satisfying $\partial_{k-1} \partial_k = \mathbf{0}$. Following Eckmann~\cite{Eckmann1944} and Horak and Jost~\cite{HorakJost2013}, the \emph{$k$-th combinatorial Hodge Laplacian} on $X$ decomposes into its down- and up-components:
+\[
+  \mathcal{L}_k(X) \;=\; \mathcal{L}_k^{\mathrm{down}}(X) + \mathcal{L}_k^{\mathrm{up}}(X), \qquad
+  \mathcal{L}_k^{\mathrm{down}}(X) \coloneqq \partial_k^T \partial_k, \qquad
+  \mathcal{L}_k^{\mathrm{up}}(X) \coloneqq \partial_{k+1} \partial_{k+1}^T.
+\]
+For any integer matrix $M \in \mathbb{Z}^{N \times N}$, its \emph{Smith normal form} $\SNF(M) = \diag(s_1, \dots, s_r, 0, \dots, 0)$ over $\mathbb{Z}$ ($s_i > 0$, $s_i \mid s_{i+1}$) is unique up to unimodular equivalence $M \sim_{\mathbb{Z}} N$ ($P M Q = N$ with $P, Q \in \GL_N(\mathbb{Z})$)~\cite{Newman1972}. At $k = 0$, $\mathcal{L}_0(X) = \mathcal{L}_0^{\mathrm{up}}(X) = L(X^{(1)})$ is the classical graph Laplacian of the $1$-skeleton, whose cokernel torsion is the critical group $K(X^{(1)})$~\cite{Lorenzini2008}; in higher dimensions, $\Tors(\coker_{\mathbb{Z}} \mathcal{L}_k^{\mathrm{up}}(X))$ is the higher-dimensional critical (sandpile) group of Duval, Klivans, and Martin~\cite{DuvalKlivansMartin2009}.
+
+\paragraph{Relation to prior work and main contributions.}
+On the $d$-dimensional hypercube graph $Q_d$, Bai~\cite{Bai2003} determined the odd-prime components of the $0$-dimensional critical group $K(Q_d) = \Tors(\coker L(Q_d))$ (while the $2$-Sylow structure has been a celebrated open challenge in algebraic combinatorics). On simplicial complexes, Duval, Klivans, and Martin~\cite{DuvalKlivansMartin2009} established simplicial matrix-tree theorems and critical groups of simplex skeletons, and Horak and Jost~\cite{HorakJost2013} analyzed real spectra of simplicial Hodge Laplacians. By contrast, the \emph{integral} Smith normal form theory of \emph{cubical} Hodge Laplacians across all cell dimensions $0 \le k \le d$---especially the non-isospectral integral divergence between $\mathcal{L}_{k-1}^{\mathrm{up}}$ and $\mathcal{L}_k^{\mathrm{down}}$, exact higher-dimensional hypercube layer SNFs, cubical boundary spheres $\partial Q_d$, and discrete cubical $d$-tori---has not been systematically developed in operator form. We establish four exact theorems over $\mathbb{Z}$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Theorem~\ref{thm:kunneth} (Integral Cubical Hodge K\"unneth Splitting):} Exact block-diagonal matrix equality for $\mathcal{L}_k(X \times Y)$, exact hypercube shift reduction $\mathcal{L}_k(Q_d) = (L(Q_{d-k}) + 2k I)^{\oplus \binom{d}{k}}$, and an explicit unimodular recursion stepping $r \to r + 1$.
+  \item \textbf{Theorem~\ref{thm:gram} (Up/Down Integral Gram-Duality \& Reciprocity):} Explains why $\mathcal{L}_{k-1}^{\mathrm{up}} = \partial_k \partial_k^T$ and $\mathcal{L}_k^{\mathrm{down}} = \partial_k^T \partial_k$ have wildly different integral SNFs despite identical real nonzero spectra, proves their exact reciprocity product law, and derives the universal graph law $\SNF(\mathcal{L}_1^{\mathrm{down}}(G)) = (1^{n-2}, n, 0^{m-n+1})$ (Corollary~\ref{cor:graph-down}).
+  \item \textbf{Theorem~\ref{thm:layers} (Closed-Form Hypercube Layers \& Boundary Spheres):} Proves completely gcd-free closed-form SNFs for $\mathcal{L}_d(Q_d)$, $\mathcal{L}_{d-1}(Q_d)$, $\mathcal{L}_{d-2}(Q_d)$, and the boundary sphere $\mathcal{L}_{d-1}(\partial Q_d) = \mathcal{L}_{d-1}^{\mathrm{down}}(Q_d)$ for all $d \ge 2$.
+  \item \textbf{Theorem~\ref{thm:torus} (Cubical Grids and $d$-Torus Hodge Invariance):} Proves $\SNF(\mathcal{L}_1(P_m)) = (1^{m-2}, m)$ and exact block-diagonal invariance $\mathcal{L}_k(\mathbb{T}^d) = L(\mathbb{T}^d)^{\oplus \binom{d}{k}}$ for every discrete $d$-torus $\mathbb{T}^d = C_{m_1} \times \cdots \times C_{m_d}$.
+\end{enumerate}
+
+\paragraph{Honest Verification Scope.}
+We separate three verification layers explicitly:
+(a) \emph{Analytical proofs} in Sections~\ref{sec:kunneth}--\ref{sec:torus} prove Theorems~\ref{thm:kunneth}--\ref{thm:torus} and Corollary~\ref{cor:graph-down} over $\mathbb{Z}$ for all stated cubical complexes and dimensions;
+(b) \emph{Exact zero-float Python verification} (\texttt{src/python/verify\_f119\_cubical\_hodge.py}, self-AST-audited with \texttt{ast\_floats=0} and \texttt{ast\_divs=0}) independently verifies $117$ exact integer assertions across five suites---including literal K\"unneth matrix equality, explicit unimodular $P M Q = R$ and Bareiss $|\det P| = |\det Q| = 1$ checks for the hypercube recursion, explicit Gram factorizations $\partial_k = U_1 V_1$ and reciprocity checks on $Q_2, Q_3, P_3 \times P_3, C_3 \times C_3$, closed-form hypercube/sphere/path/torus SNFs, and all ten rows of Table~\ref{tab:showcase}---serialized to \texttt{data/f119\_exact\_verification.json}; and
+(c) \emph{Auxiliary Lean~4.36.0 formalization} (\texttt{src/lean/CubicalHodgeSNFCore.lean}, standalone Mathlib-free, compiled under \texttt{-DwarningAsError=true} with zero \texttt{Classical.choice}, zero \texttt{sorryAx}, and zero \texttt{Lean.ofReduceBool}) formally proves $15$ constructive \texttt{Nat}/\texttt{Int} sign-cancellation, binomial, determinant, Euler-characteristic, and divisibility-chain lemmas supporting Theorems~\ref{thm:kunneth}--\ref{thm:torus}. The Lean file certifies only these $15$ scalar and combinatorial identities; chain-complex constructions, Gram factorizations, and Euclidean SNFs are proved analytically and checked computationally in Python, not formalized in Lean.
+
+\section{Integral Cubical Hodge K\"unneth Splitting and Hypercube Recursion}\label{sec:kunneth}
+
+\begin{theorem}[Integral Cubical Hodge K\"unneth Splitting and Hypercube Shift Law]\label{thm:kunneth}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Exact Integral K\"unneth Splitting:} Let $X$ and $Y$ be finite cubical complexes equipped with the standard cellular product chain complex $C_k(X \times Y; \mathbb{Z}) = \bigoplus_{p+q=k} C_p(X; \mathbb{Z}) \otimes C_q(Y; \mathbb{Z})$ and boundary $\partial^{\otimes}(x \otimes y) = (\partial^X x) \otimes y + (-1)^p x \otimes (\partial^Y y)$ for $x \in C_p(X)$. Ordering $k$-cells by $(p, q)$-blocks, the $k$-th cubical Hodge Laplacian satisfies the \emph{exact} integral block-diagonal equality
+  \begin{equation}\label{eq:kunneth}
+    \mathcal{L}_k(X \times Y) \;=\; \bigoplus_{p+q=k} \Big(\mathcal{L}_p(X) \otimes I_{f_q(Y)} + I_{f_p(X)} \otimes \mathcal{L}_q(Y)\Big) \qquad (\forall\, k \ge 0).
+  \end{equation}
+  \item \emph{Hypercube Hodge Shift Law:} For the $d$-dimensional cubical hypercube $Q_d = [0,1]^d$ ($d \ge 1$) and every $0 \le k \le d$, up to $k$-cell block ordering,
+  \begin{equation}\label{eq:cube-shift}
+    \mathcal{L}_k(Q_d) \;=\; \Big(L(Q_{d-k}) + 2k\, I_{2^{d-k}}\Big)^{\oplus \binom{d}{k}}.
+  \end{equation}
+  \item \emph{Recursive Shifted-Hypercube Unimodular Collapse:} For every $r \ge 0$ and every $c \in \mathbb{Z}$,
+  \begin{equation}\label{eq:cube-rec}
+    L(Q_{r+1}) + c I_{2^{r+1}} \;\sim_{\mathbb{Z}}\;
+    I_{2^r} \;\oplus\; \big(L(Q_r) + c I_{2^r}\big)\big(L(Q_r) + (c + 2) I_{2^r}\big).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Restrict the boundary $\partial_k^{\otimes}$ and coboundary $(\partial_{k+1}^{\otimes})^T$ to the $(p, q)$ summand ($p + q = k$):
+\begin{align*}
+  \partial_k^{\otimes}\big|_{(p,q)} &= \partial_p^X \otimes I_{f_q(Y)} + (-1)^p I_{f_p(X)} \otimes \partial_q^Y, \\
+  (\partial_{k+1}^{\otimes})^T\big|_{(p,q)} &= (\partial_{p+1}^X)^T \otimes I_{f_q(Y)} + (-1)^p I_{f_p(X)} \otimes (\partial_{q+1}^Y)^T.
+\end{align*}
+Computing the diagonal $(p, q) \to (p, q)$ block of $\mathcal{L}_k(X \times Y) = (\partial_k^{\otimes})^T \partial_k^{\otimes} + \partial_{k+1}^{\otimes} (\partial_{k+1}^{\otimes})^T$ yields
+\[
+  \big((\partial_p^X)^T \partial_p^X + \partial_{p+1}^X (\partial_{p+1}^X)^T\big) \otimes I_{f_q(Y)}
+  + I_{f_p(X)} \otimes \big((\partial_q^Y)^T \partial_q^Y + \partial_{q+1}^Y (\partial_{q+1}^Y)^T\big)
+  = \mathcal{L}_p(X) \otimes I_{f_q(Y)} + I_{f_p(X)} \otimes \mathcal{L}_q(Y).
+\]
+For the off-diagonal block mapping $(p, q) \to (p-1, q+1)$, $(\partial_k^{\otimes})^T \partial_k^{\otimes}$ contributes $(-1)^{p-1} \partial_p^X \otimes (\partial_{q+1}^Y)^T$ (passing through $(p-1, q)$), whereas $\partial_{k+1}^{\otimes} (\partial_{k+1}^{\otimes})^T$ contributes $(-1)^p \partial_p^X \otimes (\partial_{q+1}^Y)^T$ (passing through $(p, q+1)$). Their sum vanishes identically over $\mathbb{Z}$ because $(-1)^{p-1} + (-1)^p = 0$ (\texttt{kunneth\_cross\_term\_cancel}); by symmetry, the $(p, q) \to (p+1, q-1)$ block also vanishes identically. All other off-diagonal blocks vanish by degree, proving~\eqref{eq:kunneth}.
+
+(ii) For the $1$-dimensional unit interval $I = [0,1]$ ($f_0 = 2$, $f_1 = 1$, $\partial_1 = (-1, 1)^T$), $\mathcal{L}_0(I) = \begin{psmallmatrix} 1 & -1 \\ -1 & 1 \end{psmallmatrix} = L(Q_1)$ and $\mathcal{L}_1(I) = (2)$ ($1 \times 1$). Iterating~\eqref{eq:kunneth} $d$ times over $Q_d = I \times \cdots \times I$, each $k$-cell block corresponds to a binary choice $(p_1, \dots, p_d) \in \{0,1\}^d$ with $\sum_{j=1}^d p_j = k$ ($\binom{d}{k}$ blocks in total). The $k$ coordinates with $p_j = 1$ each contribute $+2 I$, while the $d - k$ coordinates with $p_j = 0$ form the Kronecker sum $L(Q_1) \oplus_{\mathrm{kron}} \cdots \oplus_{\mathrm{kron}} L(Q_1) = L(Q_{d-k})$, proving~\eqref{eq:cube-shift}.
+
+(iii) Set $M \coloneqq L(Q_r) + (c + 1) I_{2^r}$. Since $L(Q_{r+1}) = L(Q_1) \otimes I_{2^r} + I_2 \otimes L(Q_r)$, we have $L(Q_{r+1}) + c I_{2^{r+1}} = \begin{psmallmatrix} M & -I_{2^r} \\ -I_{2^r} & M \end{psmallmatrix}$. Left-multiplying by $P = \begin{psmallmatrix} I & \mathbf{0} \\ M & I \end{psmallmatrix} \in \GL_{2^{r+1}}(\mathbb{Z})$ and right-multiplying by $Q = \begin{psmallmatrix} \mathbf{0} & I \\ I & M \end{psmallmatrix} \in \GL_{2^{r+1}}(\mathbb{Z})$ gives $\diag(-I_{2^r},\; M^2 - I_{2^r})$. Because $M^2 - I_{2^r} = (M - I_{2^r})(M + I_{2^r}) = (L(Q_r) + c I_{2^r})(L(Q_r) + (c + 2) I_{2^r})$ (\texttt{hypercube\_shift\_step\_id}), this proves~\eqref{eq:cube-rec}.
+\end{proof}
+
+\section{Universal Integral Gram-Duality and Up/Down Reciprocity}\label{sec:gram}
+
+Over $\mathbb{R}$, $\mathcal{L}_{k-1}^{\mathrm{up}} = \partial_k \partial_k^T$ and $\mathcal{L}_k^{\mathrm{down}} = \partial_k^T \partial_k$ share the exact same nonzero eigenvalues. Over $\mathbb{Z}$, however, their Smith normal forms differ dramatically---for example, on the $3$-cube $Q_3$, $\SNF(\mathcal{L}_1^{\mathrm{up}}(Q_3)) = (1^4, 6, 0^7)$ has torsion order $6$, whereas $\SNF(\mathcal{L}_2^{\mathrm{down}}(Q_3)) = (1^2, 2, 8, 24, 0)$ has torsion order $384$. Theorem~\ref{thm:gram} explains this phenomenon completely for arbitrary torsion-free boundary matrices.
+
+\begin{theorem}[Universal Integral Gram-Duality and Spectral-Torsion Reciprocity]\label{thm:gram}
+Let $B \in \mathbb{Z}^{p \times q}$ be any integer matrix of rank $r \ge 1$ whose Smith normal form consists solely of units and zeros: $\SNF(B) = (1^r, 0, \dots, 0)$ (in particular, $B = \partial_k$ for any finite cell complex $X$ whose integral homology $H_{k-1}(X; \mathbb{Z})$ is torsion-free). Choose $U \in \GL_p(\mathbb{Z})$ and $V \in \GL_q(\mathbb{Z})$ with $U B V = \begin{psmallmatrix} I_r & \mathbf{0} \\ \mathbf{0} & \mathbf{0} \end{psmallmatrix}$, and write $B = U_1 V_1$ where $U_1 \in \mathbb{Z}^{p \times r}$ consists of the first $r$ columns of $U^{-1}$ (a $\mathbb{Z}$-basis of $\im_{\mathbb{Z}}(B)$) and $V_1 \in \mathbb{Z}^{r \times q}$ consists of the first $r$ rows of $V^{-1}$ (a $\mathbb{Z}$-basis of $\im_{\mathbb{Z}}(B^T)$). Then:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Exact Integral Gram Equivalences:}
+  \begin{equation}\label{eq:gram-equiv}
+    U (B B^T) U^T \;=\; (V_1 V_1^T) \;\oplus\; \mathbf{0}_{p - r}, \qquad
+    V^T (B^T B) V \;=\; (U_1^T U_1) \;\oplus\; \mathbf{0}_{q - r}.
+  \end{equation}
+  \item \emph{Exact Spectral-Torsion Reciprocity Law:} Both $G_{\mathrm{coim}} \coloneqq V_1 V_1^T$ and $G_{\mathrm{im}} \coloneqq U_1^T U_1$ are $r \times r$ positive-definite integer Gram matrices satisfying
+  \begin{equation}\label{eq:reciprocity}
+    \big|\Tors(\coker_{\mathbb{Z}}(B B^T))\big| \cdot \big|\Tors(\coker_{\mathbb{Z}}(B^T B))\big|
+    \;=\; \det(V_1 V_1^T) \cdot \det(U_1^T U_1)
+    \;=\; \prod_{j=1}^r \lambda_j(B B^T),
+  \end{equation}
+  where $\lambda_1, \dots, \lambda_r > 0$ are the nonzero eigenvalues of $B B^T$ (equivalently of $B^T B$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) From $U B V = \begin{psmallmatrix} I_r & \mathbf{0} \\ \mathbf{0} & \mathbf{0} \end{psmallmatrix}$ we have $B = U^{-1} \begin{psmallmatrix} I_r & \mathbf{0} \\ \mathbf{0} & \mathbf{0} \end{psmallmatrix} V^{-1} = U_1 V_1$, with $U U_1 = \begin{psmallmatrix} I_r \\ \mathbf{0} \end{psmallmatrix}$ and $V_1 V = \begin{pmatrix} I_r & \mathbf{0} \end{pmatrix}$. Direct matrix multiplication gives
+\begin{align*}
+  U (B B^T) U^T &= (U U_1)(V_1 V_1^T)(U U_1)^T = (V_1 V_1^T) \oplus \mathbf{0}_{p - r}, \\
+  V^T (B^T B) V &= (V_1 V)^T (U_1^T U_1) (V_1 V) = (U_1^T U_1) \oplus \mathbf{0}_{q - r},
+\end{align*}
+proving~\eqref{eq:gram-equiv}.
+(ii) Since $\rank(U_1) = \rank(V_1) = r$, both Gram matrices $G_{\mathrm{coim}} = V_1 V_1^T$ and $G_{\mathrm{im}} = U_1^T U_1$ are symmetric positive definite, so $|\Tors(\coker_{\mathbb{Z}}(B B^T))| = \det(V_1 V_1^T)$ and $|\Tors(\coker_{\mathbb{Z}}(B^T B))| = \det(U_1^T U_1)$. Finally, the nonzero eigenvalues of $B B^T = U_1 (V_1 V_1^T) U_1^T$ coincide with the $r$ eigenvalues of $(U_1^T U_1)(V_1 V_1^T)$ (by cyclic invariance of characteristic polynomials), whose product equals $\det(U_1^T U_1) \det(V_1 V_1^T)$, proving~\eqref{eq:reciprocity}.
+\end{proof}
+
+\begin{corollary}[Universal Graph Edge-Down Law and Top-Cell Hypercube Duality]\label{cor:graph-down}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item For \emph{every} finite connected simple graph $G$ on $n \ge 2$ vertices and $m$ edges with oriented incidence matrix $\partial_1 \in \mathbb{Z}^{n \times m}$, the edge-down Laplacian $\mathcal{L}_1^{\mathrm{down}}(G) = \partial_1^T \partial_1$ has graph-independent Smith normal form
+  \begin{equation}\label{eq:graph-down}
+    \SNF\big(\mathcal{L}_1^{\mathrm{down}}(G)\big) \;=\; \big(1^{n-2},\; n,\; 0^{m - n + 1}\big),
+  \end{equation}
+  and Theorem~\ref{thm:gram}(ii) recovers Kirchhoff's identity $\tau(G) \cdot n = \prod_{j=1}^{n-1} \lambda_j(L(G))$.
+  \item For every $d$-dimensional cubical hypercube $Q_d$ ($d \ge 1$), the top boundary $\partial_d \in \mathbb{Z}^{2d \times 1}$ has $\SNF(\mathcal{L}_{d-1}^{\mathrm{up}}(Q_d)) = (1, 0^{2d-1})$ and $\SNF(\mathcal{L}_d^{\mathrm{down}}(Q_d)) = (2d)$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(i) For any connected graph $G$ on $n$ vertices, $\partial_1$ is totally unimodular of rank $r = n - 1$, so $\SNF(\partial_1) = (1^{n-1}, 0)$ and $\im_{\mathbb{Z}}(\partial_1) = \{x \in \mathbb{Z}^n : \sum_{i=1}^n x_i = 0\}$ (the root lattice $A_{n-1}$, independent of $E(G)$). Taking the standard $\mathbb{Z}$-basis $u_j = e_{j+1} - e_j$ ($1 \le j \le n - 1$) as the columns of $U_1$, the Gram matrix $U_1^T U_1$ is the $(n-1) \times (n-1)$ Cartan matrix $\operatorname{tridiag}(-1, 2, -1)$, whose well-known SNF is $(1^{n-2}, n)$ (also proved directly in Theorem~\ref{thm:torus}(i) below). Theorem~\ref{thm:gram}(i) immediately yields~\eqref{eq:graph-down} (\texttt{graph\_edge\_down\_mult\_sum}), and since $|\Tors(\coker L(G))| = \tau(G)$,~\eqref{eq:reciprocity} yields $\tau(G) \cdot n = \prod_{j=1}^{n-1} \lambda_j(L(G))$.
+(ii) The unique $d$-cell of $Q_d$ has $2d$ boundary $(d-1)$-cells with signs $\pm 1$, so $\partial_d$ is a $2d \times 1$ column vector $u \in \{\pm 1\}^{2d}$. Thus $U_1 = u$ ($U_1^T U_1 = (2d)$) and $V_1 = (1)$ ($V_1 V_1^T = (1)$), giving $\SNF(\mathcal{L}_{d-1}^{\mathrm{up}}(Q_d)) = (1, 0^{2d-1})$ (\texttt{hypercube\_top\_up\_mult\_sum}) and $\SNF(\mathcal{L}_d^{\mathrm{down}}(Q_d)) = (2d)$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_gram_duality_reciprocity.pdf}
+  \caption{(a) Up/Down Integral Gram-Duality Reciprocity on the $3$-cube $Q_3$ (Theorem~\ref{thm:gram}): across $\partial_1, \partial_2, \partial_3$, the product of the distinct up- and down-torsion orders equals the exact nonzero eigenvalue product ($384 \cdot 8 = 3072$, $6 \cdot 384 = 2304$, $1 \cdot 6 = 6$). (b) Torsion-order drop when deleting the top $d$-cell of $Q_d$ to form the cubical sphere $\partial Q_d \cong S^{d-1}$ (Theorem~\ref{thm:layers}).}
+  \label{fig:fig2}
+\end{figure}
+
+\section{Closed-Form Hypercube Hodge Layers and Cubical Boundary Spheres}\label{sec:layers}
+
+\begin{theorem}[Closed-Form Top Three Hypercube Hodge Layers and Boundary Spheres]\label{thm:layers}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Top layer $k = d$ ($d \ge 1$):} $\SNF(\mathcal{L}_d(Q_d)) = (2d)$.
+  \item \emph{Codimension-$1$ layer $k = d - 1$ ($d \ge 2$):} Over $\mathbb{Z}$,
+  \begin{equation}\label{eq:layer-dm1}
+    \SNF\big(\mathcal{L}_{d-1}(Q_d)\big) \;=\; \Big(1^d,\; \big(4 d(d - 1)\big)^d\Big).
+  \end{equation}
+  \item \emph{Codimension-$2$ layer $k = d - 2$ ($d \ge 2$):} For every integer $k \ge 0$,
+  \begin{equation}\label{eq:Q2-shift}
+    \SNF\big(L(Q_2) + 2k I_4\big) \;=\; \big(1^2,\; 4(k + 1),\; 4k(k + 1)(k + 2)\big).
+  \end{equation}
+  Consequently, for $d = 2$, $\SNF(\mathcal{L}_0(Q_2)) = (1^2, 4, 0)$, and for every $d \ge 3$,
+  \begin{equation}\label{eq:layer-dm2}
+    \SNF\big(\mathcal{L}_{d-2}(Q_d)\big) \;=\;
+    \Big(1^{2\binom{d}{2}},\; \big(4(d - 1)\big)^{\binom{d}{2}},\; \big(4(d - 2)(d - 1)d\big)^{\binom{d}{2}}\Big).
+  \end{equation}
+  \item \emph{Cubical Boundary Sphere $\partial Q_d \cong S^{d-1}$ ($d \ge 2$):} Deleting the unique top $d$-cell of $Q_d$ leaves $\mathcal{L}_k(\partial Q_d) = \mathcal{L}_k(Q_d)$ for $0 \le k \le d - 2$, while at $k = d - 1$, $\mathcal{L}_{d-1}(\partial Q_d) = \mathcal{L}_{d-1}^{\mathrm{down}}(Q_d)$ is integrally congruent to the graph Laplacian $L(K_{2,\dots,2})$ of the $d$-dimensional cross-polytope $1$-skeleton, yielding
+  \begin{equation}\label{eq:sphere-snf}
+    \SNF\big(\mathcal{L}_{d-1}(\partial Q_d)\big) \;=\; \SNF\big(\mathcal{L}_{d-1}^{\mathrm{down}}(Q_d)\big) \;=\;
+    \Big(1^{d-1},\; d - 1,\; 4(d - 1),\; \big(4 d(d - 1)\big)^{d-2},\; 0\Big).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) By~\eqref{eq:cube-shift}, $\mathcal{L}_d(Q_d) = L(Q_0) + 2d I_1 = (2d)$.
+
+(ii) By~\eqref{eq:cube-shift}, $\mathcal{L}_{d-1}(Q_d) = (L(Q_1) + 2(d-1)I_2)^{\oplus d}$. Setting $k = d - 1$, $L(Q_1) + 2k I_2 = \begin{psmallmatrix} 2k+1 & -1 \\ -1 & 2k+1 \end{psmallmatrix}$, whose unit pivot $-1$ gives $\SNF = (1,\; (2k+1)^2 - 1) = (1,\; 4k(k+1)) = (1,\; 4d(d-1))$ (\texttt{layer\_dm1\_det\_id}), proving~\eqref{eq:layer-dm1}.
+
+(iii) By~\eqref{eq:cube-rec} at $r = 1, c = 2k$, $L(Q_2) + 2k I_4 \sim_{\mathbb{Z}} I_2 \oplus (L(Q_1)+2k I_2)(L(Q_1)+(2k+2)I_2)$. Since $(2k+1)(2k+3) + 1 = 4(k+1)^2$, explicit multiplication yields
+\[
+  \begin{pmatrix} 2k+1 & -1 \\ -1 & 2k+1 \end{pmatrix}
+  \begin{pmatrix} 2k+3 & -1 \\ -1 & 2k+3 \end{pmatrix}
+  = \begin{pmatrix} 4(k+1)^2 & -4(k+1) \\ -4(k+1) & 4(k+1)^2 \end{pmatrix}
+  = 4(k+1) \begin{pmatrix} k+1 & -1 \\ -1 & k+1 \end{pmatrix}.
+\]
+Because the $2 \times 2$ matrix $\begin{psmallmatrix} k+1 & -1 \\ -1 & k+1 \end{psmallmatrix}$ has unit pivot $-1$ and determinant $(k+1)^2 - 1 = k(k+2)$, its SNF is $(1,\; k(k+2))$, proving~\eqref{eq:Q2-shift} (\texttt{layer\_dm2\_det\_id}, \texttt{layer\_dm2\_div\_chain}). Substituting $k = d - 2$ into~\eqref{eq:cube-shift} gives~\eqref{eq:layer-dm2} since $1 \mid 4(d-1) \mid 4(d-2)(d-1)d$ for all $d \ge 3$ (and at $d = 2$, $4 \cdot 0 = 0$).
+
+(iv) The $2d$ facets ($(d-1)$-cells) of $Q_d$ correspond bijectively to the $2d$ vertices $\{(\pm e_i)\}_{i=1}^d$ of the dual cross-polytope $\beta_d$ ($1$-skeleton $K_{2,\dots,2} = K_d[\overline{K}_2]$). Choosing each facet's orientation as induced from $\partial_d(Q_d) = \sum_{F} F$ (a diagonal sign flip $\Sigma \in \GL_{2d}(\mathbb{Z})$), every pair of non-opposite facets $F_1, F_2$ shares a unique $(d-2)$-cell with opposite induced signs (contributing $-1$ to $\partial_{d-1}^T \partial_{d-1}$), opposite facets share no $(d-2)$-cell (contributing $0$), and each facet has $2(d-1)$ boundary $(d-2)$-cells (diagonal entry $2(d-1)$). Hence $\Sigma\, \mathcal{L}_{d-1}^{\mathrm{down}}(Q_d)\, \Sigma = L(K_d[\overline{K}_2])$. To compute $\SNF(L(K_d[\overline{K}_2]))$ directly: ordering the two opposite facets of each coordinate pair in slot-major order gives $L(K_d[\overline{K}_2]) = \begin{psmallmatrix} 2(d-1)I_d - A(K_d) & -A(K_d) \\ -A(K_d) & 2(d-1)I_d - A(K_d) \end{psmallmatrix}$; subtracting block-row~$1$ from block-row~$2$ and adding block-col~$2$ to block-col~$1$ yields $\begin{psmallmatrix} 2 L(K_d) & -A(K_d) \\ \mathbf{0} & 2(d-1)I_d \end{psmallmatrix}$ (transpose-equivalent to $\begin{psmallmatrix} 2 L(K_d) & \mathbf{0} \\ -A(K_d) & 2(d-1)I_d \end{psmallmatrix}$). Conjugating both blocks by the standard unimodular basis $U, W$ ($U(d I_d - J_d)U^{-1} = \begin{psmallmatrix} 0 & -\mathbf{1}^T \\ \mathbf{0} & d I_{d-1} \end{psmallmatrix}$ and $\mathbf{1}_{d-1}^T W^{-1} = (1, 0, \dots, 0)$) decouples $(d-2)$ blocks $\begin{psmallmatrix} 2d & 0 \\ 1 & 2(d-1) \end{psmallmatrix} \sim_{\mathbb{Z}} I_1 \oplus 4d(d-1)$ and leaves a $4 \times 4$ matrix reducing cleanly to $(1,\; d-1,\; 4(d-1),\; 0)$ (\texttt{sphere\_layer\_mult\_sum}, \texttt{sphere\_layer\_div\_chain}), proving~\eqref{eq:sphere-snf}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_hypercube_hodge_layers.pdf}
+  \caption{(a) Complete nonzero Hodge SNF profiles across all five cell dimensions $k \in \{0,\dots,4\}$ of the $4$-dimensional hypercube $Q_4$. (b) Exact closed-form largest invariant factors for the top three Hodge layers $\mathcal{L}_d, \mathcal{L}_{d-1}, \mathcal{L}_{d-2}(Q_d)$ across dimensions $d \in \{2,\dots,8\}$ (Theorem~\ref{thm:layers}).}
+  \label{fig:fig1}
+\end{figure}
+
+\section{Cubical Path Grids and Exact $d$-Torus Hodge Invariance}\label{sec:torus}
+
+\begin{theorem}[Cubical Path Dirichlet Law and Exact $d$-Torus Hodge Invariance]\label{thm:torus}
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{$1$D Cubical Path Hodge Laplacians:} For the $m$-vertex path complex $P_m$ ($m \ge 2$), $\mathcal{L}_0(P_m) = L(P_m)$ has $\SNF(\mathcal{L}_0(P_m)) = (1^{m-1}, 0)$, while $\mathcal{L}_1(P_m) = \partial_1^T \partial_1 = \operatorname{tridiag}(-1, 2, -1)_{(m-1)\times(m-1)}$ (the $1$D Dirichlet Laplacian) has $\SNF(\mathcal{L}_1(P_m)) = (1^{m-2}, m)$.
+  \item \emph{$2$D Cubical Grid Hodge K\"unneth:} For any $a, b \ge 2$, the cubical grid $P_a \times P_b$ satisfies $\mathcal{L}_0(P_a \times P_b) = L(P_a \square P_b)$, $\mathcal{L}_1(P_a \times P_b) = \big(\mathcal{L}_1(P_a) \otimes I_b + I_{a-1} \otimes L(P_b)\big) \oplus \big(L(P_a) \otimes I_{b-1} + I_a \otimes \mathcal{L}_1(P_b)\big)$, and $\mathcal{L}_2(P_a \times P_b) = \mathcal{L}_1(P_a) \otimes I_{b-1} + I_{a-1} \otimes \mathcal{L}_1(P_b)$ (the exact $2$D discrete Dirichlet Laplacian).
+  \item \emph{Exact $d$-Torus Hodge Invariance:} Let $\mathbb{T}^d = C_{m_1} \times \cdots \times C_{m_d}$ be the $d$-dimensional cubical discrete torus ($d \ge 1$, $m_j \ge 3$). Then for every cell dimension $0 \le k \le d$, up to cell ordering,
+  \begin{equation}\label{eq:torus-inv}
+    \mathcal{L}_k\big(C_{m_1} \times \cdots \times C_{m_d}\big) \;=\; L\big(C_{m_1} \square \cdots \square C_{m_d}\big)^{\oplus \binom{d}{k}}.
+  \end{equation}
+  In particular, the $k$-th integral Hodge torsion group $\Tors(\coker_{\mathbb{Z}} \mathcal{L}_k(\mathbb{T}^d))$ is isomorphic to $K(C_{m_1} \square \cdots \square C_{m_d})^{\oplus \binom{d}{k}}$, and $\nullity(\mathcal{L}_k(\mathbb{T}^d)) = \beta_k(\mathbb{T}^d) = \binom{d}{k}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) For $P_m$ ($m \ge 2$), $\SNF(L(P_m)) = (1^{m-1}, 0)$ because $P_m$ is a tree ($\tau(P_m) = 1$). Its edge-down Laplacian $\mathcal{L}_1(P_m) = \partial_1^T \partial_1$ is the $(m-1) \times (m-1)$ tridiagonal matrix with $2$ on the diagonal and $-1$ on the sub-/superdiagonals; by Corollary~\ref{cor:graph-down}(i) with $n = m$ and $m_{\mathrm{edges}} = m - 1$ (zero nullity), $\SNF(\mathcal{L}_1(P_m)) = (1^{m-2}, m)$ (\texttt{path\_dirichlet\_mult\_sum}).
+(ii) Follows directly from~\eqref{eq:kunneth} applied to $X = P_a$ and $Y = P_b$ (\texttt{grid\_2d\_euler\_char}).
+(iii) For the $1$D cycle complex $C_m$ ($m \ge 3$) with $m$ vertices and $m$ edges oriented cyclically ($\partial_1(e_j) = v_{(j+1)\bmod m} - v_j$), both $\mathcal{L}_0(C_m) = \partial_1 \partial_1^T$ and $\mathcal{L}_1(C_m) = \partial_1^T \partial_1$ equal the \emph{identical} $m \times m$ circulant Laplacian matrix $L(C_m) = \operatorname{circ}(2, -1, 0, \dots, 0, -1)$. Substituting $\mathcal{L}_0(C_{m_j}) = \mathcal{L}_1(C_{m_j}) = L(C_{m_j})$ into the $d$-fold iteration of Theorem~\ref{thm:kunneth}(i), every one of the $\binom{d}{k}$ K\"unneth blocks $(p_1, \dots, p_d) \in \{0,1\}^d$ ($\sum p_j = k$) evaluates identically to the $d$-fold Kronecker sum $L(C_{m_1} \square \cdots \square C_{m_d})$, proving~\eqref{eq:torus-inv} (\texttt{torus\_2d\_euler\_char}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/fig3_torus_and_sphere_hodge.pdf}
+  \caption{Exact $3$-torus Hodge invariance on $C_3 \times C_3 \times C_3$ (Theorem~\ref{thm:torus}): unit-pivot counts, non-unit torsion counts, and Betti nullities $\beta_k = \binom{3}{k}$ all scale identically by $\binom{3}{k}$ across $k \in \{0,1,2,3\}$.}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Exact Computational Verification and Concluding Remarks}\label{sec:verify}
+
+All four theorems were verified independently in \texttt{src/python/verify\_f119\_cubical\_hodge.py} (\texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across $117$ exact integer assertions in five suites:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Suite~1 ($51$ assertions):} Chain-complex verification $\partial_k \partial_{k+1} = \mathbf{0}$ and literal matrix equality for K\"unneth splitting~\eqref{eq:kunneth} across five products ($P_3 \times P_4, P_3 \times C_4, C_3 \times C_4, Q_2 \times P_3, Q_2 \times C_3$), exact hypercube shift equality~\eqref{eq:cube-shift} for $d \in \{1..4\}$, and explicit unimodular $P M Q = R$ with Bareiss $|\det P| = |\det Q| = 1$ for~\eqref{eq:cube-rec} across $r \in \{0..3\}$, $c \in \{0,1,2,4,6\}$.
+  \item \emph{Suite~2 ($16$ assertions):} Explicit unimodular Gram factorizations $\partial_k = U_1 V_1$, matrix-equality checks of $U(B B^T)U^T$ and $V^T(B^T B)V$, and exact reciprocity checks $|\Tors(\mathcal{L}_{k-1}^{\mathrm{up}})| \cdot |\Tors(\mathcal{L}_k^{\mathrm{down}})| = \det(G_{\mathrm{im}} G_{\mathrm{coim}})$ across all boundary maps of $Q_2, Q_3, P_3 \times P_3, C_3 \times C_3$, plus universal graph edge-down checks~\eqref{eq:graph-down} across seven connected graphs.
+  \item \emph{Suite~3 ($12$ assertions):} Closed-form checks of~\eqref{eq:Q2-shift} for $k \in \{0..8\}$ and exact top-three layers $\mathcal{L}_d, \mathcal{L}_{d-1}, \mathcal{L}_{d-2}(Q_d)$ plus boundary spheres $\mathcal{L}_{d-1}(\partial Q_d)$ for $d \in \{2,3,4\}$.
+  \item \emph{Suite~4 ($28$ assertions):} Path Dirichlet SNFs (Theorem~\ref{thm:torus}(i)) for $m \in \{2..10\}$, cycle identities $\mathcal{L}_0(C_m) = \mathcal{L}_1(C_m) = L(C_m)$ for $m \in \{3..8\}$, and literal $d$-torus block equality~\eqref{eq:torus-inv} across $C_3^2, C_3 \times C_4, C_4 \times C_5$, and the $3$-torus $C_3^3$.
+  \item \emph{Suite~5 ($10$ assertions):} Complete exact SNFs for all ten showcase instances in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Hodge Smith normal forms verified in Suite~5 across Theorems~\ref{thm:kunneth}--\ref{thm:torus} (exponents denote invariant-factor multiplicities).}
+\label{tab:showcase}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Cubical Hodge Operator & Theorem & Order $N$ & Exact $\SNF(M)$ over $\mathbb{Z}$ \\
+\midrule
+$\mathcal{L}_1(Q_3)$ [$3$-cube edges] & Thm.~\ref{thm:kunneth} / \ref{thm:layers} & $12$ & $(1^6,\; 8^3,\; 24^3)$ \\
+$\mathcal{L}_1^{\mathrm{down}}(Q_3)$ [Gram dual] & Thm.~\ref{thm:gram} / Cor.~\ref{cor:graph-down} & $12$ & $(1^6,\; 8,\; 0^5)$ \\
+$\mathcal{L}_1^{\mathrm{up}}(Q_3)$ [Gram dual] & Thm.~\ref{thm:gram} & $12$ & $(1^4,\; 6,\; 0^7)$ \\
+$\mathcal{L}_2^{\mathrm{down}}(Q_3) = \mathcal{L}_2(\partial Q_3)$ & Thm.~\ref{thm:gram} / \ref{thm:layers} & $6$ & $(1^2,\; 2,\; 8,\; 24,\; 0)$ \\
+$\mathcal{L}_2(Q_3)$ [$3$-cube faces] & Thm.~\ref{thm:layers} & $6$ & $(1^3,\; 24^3)$ \\
+$\mathcal{L}_2(Q_4)$ [$4$-cube $2$-cells] & Thm.~\ref{thm:layers} & $24$ & $(1^{12},\; 12^6,\; 96^6)$ \\
+$\mathcal{L}_3(Q_4)$ [$4$-cube $3$-cells] & Thm.~\ref{thm:layers} & $8$ & $(1^4,\; 48^4)$ \\
+$\mathcal{L}_3(\partial Q_4)$ [$3$-sphere] & Thm.~\ref{thm:layers} & $8$ & $(1^3,\; 3,\; 12,\; 48^2,\; 0)$ \\
+$\mathcal{L}_2(P_3 \times P_4)$ [$2$D Dirichlet] & Thm.~\ref{thm:torus} & $6$ & $(1^5,\; 2415)$ \\
+$\mathcal{L}_1(C_3 \times C_4)$ [$2$-torus] & Thm.~\ref{thm:torus} & $24$ & $(1^{14},\; 5^4,\; 35^2,\; 420^2,\; 0^2)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Open problems.}
+Extending Theorem~\ref{thm:layers} to closed-form $2$-adic invariant factors of shifted hypercube Laplacians $L(Q_r) + 2k I_{2^r}$ for arbitrary $r \ge 3$ (the higher-dimensional analogue of Bai's $0$-dimensional hypercube critical group problem~\cite{Bai2003}), resolving closed-form SNFs of $\mathcal{L}_k^{\mathrm{up}}(Q_d)$ and $\mathcal{L}_k^{\mathrm{down}}(Q_d)$ in intermediate dimensions $1 \le k \le d - 2$, and determining the exact SNF of $2$D Dirichlet grid Laplacians $\mathcal{L}_2(P_a \times P_b)$ remain natural open directions.
+
+\paragraph{Reproducibility and AI Assistance Disclosure.}
+All scripts, Lean~4.36.0 source, verification JSON, and figure generators are bundled with this record under open licenses (CC-BY-4.0 / CC0-1.0 / MIT). Research workflow, symbolic prototyping, Python verification, Lean~4 formalization, and manuscript drafting were assisted by Google Antigravity; all proofs, theorems, and computational certificates were audited by the author.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
