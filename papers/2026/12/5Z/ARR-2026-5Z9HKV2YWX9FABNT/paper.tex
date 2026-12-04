@@ -1,0 +1,235 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.90in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\SNF}{\operatorname{SNF}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\Jac}{\operatorname{Jac}}
+\newcommand{\PG}{\mathrm{PG}}
+\newcommand{\diag}{\operatorname{diag}}
+
+\title{\textbf{Integral and Prime-Local Smith Normal Forms of Levi Graphs of Symmetric \texorpdfstring{$(v, k, \lambda)$}{(v, k, lam)}-Designs Across Adjacency, Laplacian, Signless Laplacian, and Distance Operators}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{4 December 2026}
+
+\sloppy
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $N \in \{0, 1\}^{v \times v}$ be the point--block incidence matrix of any symmetric $2$-$(v, k, \lambda)$ design ($v > k > \lambda \ge 1$, order $n_0 := k - \lambda \ge 1$, $k(k - 1) = \lambda(v - 1)$), and let $\Gamma(N)$ be its $k$-regular bipartite Levi graph on $2v$ vertices. Whereas classical work~\cite{Lander1983,BrouwerVanEijl1992,ChandlerSinXiang2006} focuses on the difficult $p$-ranks and invariant factors of $N$ itself at primes $p \mid n_0$, we establish parameter-universal Smith normal form (SNF) laws across all four operators $A, L, Q$, and $D$ of $\Gamma(N)$.
+First, $A(\Gamma(N)) \sim_{\Z} \SNF(N) \oplus \SNF(N)$ with $\det(N)^2 = k^2 n_0^{v - 1}$, while bipartite sign-flipping gives $Q(\Gamma(N)) \sim_{\Z} L(\Gamma(N))$ unconditionally with spanning-tree count $\tau(\Gamma(N)) = k\lambda(\lambda v)^{v - 2}$ (Theorem~\ref{thm:adj_lap_iso}).
+Second, at every prime $p \nmid k$ (including primes dividing $n_0$ where $\SNF(N)$ depends intricately on the isomorphism class of the design!), an elementary $\Z_{(p)}$-Schur complement yields $k^2 I_v - N N^T = \lambda L(K_v)$, forcing $L(\Gamma(N)) \sim_{\Z_{(p)}} Q(\Gamma(N)) \sim_{\Z_{(p)}} I_v \oplus (\lambda) \oplus (\lambda v)^{v - 2} \oplus (0)$ and proving that $\Jac(\Gamma(N))[p^\infty] \cong \Z/p^{v_p(\lambda)}\Z \oplus (\Z/p^{v_p(\lambda v)}\Z)^{v - 2}$ depends solely on $(v, \lambda)$ (Theorem~\ref{thm:away_k}).
+Third, whenever $\gcd(k, n_0) = 1$ (including \emph{every} finite projective plane $\PG(2, q)$ and \emph{every} Hadamard $2$-$(4t - 1, 2t - 1, t - 1)$ design), forcing $p \mid k \implies p \nmid n_0$ collapses $\SNF_{\Z_{(p)}}(L(\Gamma(N)))$ to $I_{2v - 2} \oplus (k)_p \oplus (0)$, completely determining the global integral SNF $\SNF(L(\Gamma(N))) = \SNF(Q(\Gamma(N))) = (1^v, \lambda, (\lambda v)^{v - 3}, k\lambda v, 0)$ for $v \ge 3$ independent of the design's internal $p$-ranks, whereas shared primes $p \mid \gcd(k, n_0)$ produce sharp divergences (Theorem~\ref{thm:coprime_global}).
+Fourth, the diameter-$3$ distance matrix $D(\Gamma(N))$ always has exact $\F_2$-rank $2$, satisfies $|\det D(\Gamma(N))| = |(5v - 2k - 2)(v - 2k + 2)| \cdot 4^{v - 1}(n_0 - 1)^{v - 1}$, and collapses over $\Z_{(p)}$ for every odd prime $p \ge 3$ to $I_{v - 1} \oplus (n_0 - 1)I_{v - 2} \oplus C_D(v, k, \lambda)$ where $C_D$ is an explicit $3 \times 3$ integer core independent of $N$ (Theorem~\ref{thm:distance}).
+All theorems are backed by 335/335 exact pure-integer assertions (\texttt{ast\_floats=0, ast\_divs=0}) across 13 designs up to $\PG(2, 5)$ ($2v = 62$) and 16 auxiliary parameter theorems in Lean~4.36.0 (\texttt{-DwarningAsError=true}).
+\end{abstract}
+
+\section{Introduction}
+A symmetric $2$-$(v, k, \lambda)$ design consists of $v$ points and $v$ blocks whose $0\text{-}1$ incidence matrix $N \in \{0, 1\}^{v \times v}$ satisfies
+\begin{equation}
+\label{eq:sym_design}
+  N \mathbf{1}_v = N^T \mathbf{1}_v = k \mathbf{1}_v,\qquad
+  N N^T = N^T N = n_0 I_v + \lambda J_v,\qquad
+  n_0 := k - \lambda,\qquad
+  k(k - 1) = \lambda(v - 1),
+\end{equation}
+with $v > k > \lambda \ge 1$ and $n_0 \ge 1$. Its bipartite incidence graph (Levi graph) $\Gamma(N)$ on $2v$ vertices is $k$-regular of diameter~$3$, encoding geometric and coding-theoretic invariants~\cite{Lander1983}. Determining the elementary divisors $\SNF(N)$ of incidence matrices—especially for $\PG(2, q)$ and $\PG(n, q)$—is famously deep, requiring modular representation theory and $p$-adic Stickelberger/character-sum estimates at primes dividing the order $n_0 = q$~\cite{BrouwerVanEijl1992,ChandlerSinXiang2006}.
+
+In contrast, we prove that moving from $N$ to the Levi-graph Laplacian $L(\Gamma(N))$, signless Laplacian $Q(\Gamma(N))$, and distance matrix $D(\Gamma(N))$~\cite{BacherDeLaHarpeNagnibeda1997,CvetkovicRowlinsonSimic2007,Lorenzini2008} triggers dramatic algebraic cancellations: away from $p \mid k$ (for $L, Q$) and away from $p = 2$ (for $D$), the design-dependent $p$-ranks of $N$ cancel completely inside $\Z_{(p)}$-Schur complements, reducing both the critical group $\Jac(\Gamma(N))$ and the distance SNF solely to $(v, k, \lambda)$.
+
+\paragraph{Honest Verification Scope.}
+Analytical proofs of Theorems~\ref{thm:adj_lap_iso}--\ref{thm:distance} hold universally for all symmetric $2$-$(v, k, \lambda)$ designs satisfying~\eqref{eq:sym_design} ($v \ge 3$). The pure-integer Python script \texttt{verify\_f136\_symmetric\_design\_levi\_snf.py} checks 335/335 exact assertions across 13 designs and complements (including $\PG(2, 2)$ through $\PG(2, 5)$, Hadamard $2$-designs, $\PG(3, 2)$ points--hyperplanes, and the $(16, 6, 2)$ biplane) with AST checks \texttt{ast\_floats=0, ast\_divs=0} and saves JSON certificates to \texttt{data/f136\_exact\_verification.json}. Module \texttt{SymmetricDesignLeviSNFCore.lean} formally verifies 16 parameter, determinant-factorization, and divisibility-chain lemmas in Mathlib-free Lean~4.36.0 (\texttt{-DwarningAsError=true}, axioms \texttt{[propext, Quot.sound]}), without formalizing $n \times n$ integer matrix SNF.
+
+\section{Adjacency Factorization, Bipartite Isomorphism, and Tree Count}
+\label{sec:adj_iso}
+
+Write $M \sim_R N$ when $N = U M V$ with $U, V \in \GL(R)$ for $R \in \{\Z, \Z_{(p)}\}$, and $\Jac(G) := \operatorname{Tor}(\Z^{|V(G)|} / L(G)\Z^{|V(G)|})$.
+
+\begin{theorem}[Levi Adjacency Factorization and $L$--$Q$ Equivalence]
+\label{thm:adj_lap_iso}
+For every symmetric $2$-$(v, k, \lambda)$ design incidence matrix $N$ ($v \ge 3$):
+\begin{enumerate}
+  \item $A(\Gamma(N)) = \begin{pmatrix} 0 & N^T \\ N & 0 \end{pmatrix} \sim_{\Z} \SNF(N) \oplus \SNF(N)$ with $\det(N)^2 = k^2 n_0^{v - 1}$, hence $\SNF_{\Z_{(p)}}(A(\Gamma(N))) = I_{2v}$ for every prime $p \nmid k n_0$.
+  \item $Q(\Gamma(N)) \sim_{\Z} L(\Gamma(N))$ via $\Sigma = \diag(I_v, -I_v) \in \GL_{2v}(\Z)$, and the spanning-tree count of $\Gamma(N)$ equals
+  \begin{equation}
+  \label{eq:tau}
+    \tau(\Gamma(N)) = k \lambda (\lambda v)^{v - 2}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Swapping the top $v$ and bottom $v$ block rows maps $A(\Gamma(N))$ unimodularly to $\diag(N, N^T) \sim_{\Z} \SNF(N) \oplus \SNF(N)$ since $\SNF(N^T) = \SNF(N)$. From~\eqref{eq:sym_design}, $N N^T = n_0 I_v + \lambda J_v$ has eigenvalue $n_0 + \lambda v = k^2$ on $\mathbf{1}_v$ (multiplicity $1$) and $n_0$ on $\mathbf{1}_v^\perp$ (multiplicity $v - 1$), giving $\det(N)^2 = k^2 n_0^{v - 1}$.
+(2) Because $\Gamma(N)$ is $k$-regular bipartite, $\Sigma Q(\Gamma(N)) \Sigma = \Sigma (k I_{2v} + A(\Gamma(N))) \Sigma = k I_{2v} - A(\Gamma(N)) = L(\Gamma(N))$. By symmetry of bipartite eigenvalues, the spectrum of $A(\Gamma(N))$ is $\{ \pm k^{(1)}, \pm \sqrt{n_0}^{(v-1)} \}$, so $L(\Gamma(N))$ has eigenvalues $0, 2k$, and $v - 1$ conjugate pairs $k \pm \sqrt{n_0}$, whose product is $k^2 - n_0 = k^2 - k + \lambda = \lambda(v - 1) + \lambda = \lambda v$. By Kirchhoff's Matrix-Tree Theorem, $\tau(\Gamma(N)) = \frac{1}{2v} \cdot (2k) \cdot (\lambda v)^{v - 1} = k \lambda (\lambda v)^{v - 2}$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_levi_schur_schema.pdf}
+\caption{(a) Bipartite Levi graph $\Gamma(N)$ Schur reductions across $A, L, Q$ (Theorems~\ref{thm:adj_lap_iso}--\ref{thm:coprime_global}). (b) Verified growth of the top finite invariant factors of $N$ vs.\ $L(\Gamma(N))$ across seven symmetric designs up to $\PG(2, 5)$.}
+\label{fig:schur}
+\end{figure}
+
+\section{Design-Parameter Invariance of \texorpdfstring{$L(\Gamma(N))$}{L(Gamma(N))} and \texorpdfstring{$Q(\Gamma(N))$}{Q(Gamma(N))}}
+\label{sec:laplacian}
+
+\begin{theorem}[Parameter-Universal $\Z_{(p)}$ Collapse Away From $p \mid k$]
+\label{thm:away_k}
+For every symmetric $2$-$(v, k, \lambda)$ design ($v \ge 3$) and every prime $p \nmid k$ (including primes dividing $n_0 = k - \lambda$):
+\begin{equation}
+\label{eq:away_k}
+  L(\Gamma(N)) \;\sim_{\Z_{(p)}}\; Q(\Gamma(N)) \;\sim_{\Z_{(p)}}\; I_v \oplus \lambda L(K_v) \;\sim_{\Z_{(p)}}\; I_v \oplus (\lambda) \oplus (\lambda v)^{v - 2} \oplus (0).
+\end{equation}
+Consequently, the $p$-Sylow critical group $\Jac(\Gamma(N))[p^\infty] \cong \Z / p^{v_p(\lambda)}\Z \oplus \bigl(\Z / p^{v_p(\lambda v)}\Z\bigr)^{v - 2}$ is completely invariant across non-isomorphic symmetric designs sharing $(v, k, \lambda)$.
+\end{theorem}
+
+\begin{proof}
+Since $p \nmid k$, $k$ is invertible in $\Z_{(p)}^\times$. In $L(\Gamma(N)) = \begin{pmatrix} k I_v & -N^T \\ -N & k I_v \end{pmatrix}$, adding $k^{-1} N$ times block-row~$1$ to block-row~$2$ and $k^{-1} N^T$ times block-col~$1$ to block-col~$2$ over $\Z_{(p)}$ eliminates the off-diagonal blocks and converts the lower-right block into $k I_v - k^{-1} N N^T$. Rescaling block-row~$1$ by $k^{-1} \in \Z_{(p)}^\times$ and block-row~$2$ by $k \in \Z_{(p)}^\times$ transforms $L(\Gamma(N))$ unimodularly over $\Z_{(p)}$ to $I_v \oplus (k^2 I_v - N N^T)$. Applying~\eqref{eq:sym_design},
+\[
+  k^2 I_v - N N^T = (k^2 - k + \lambda)I_v - \lambda J_v = (\lambda v)I_v - \lambda J_v = \lambda L(K_v).
+\]
+Since $\SNF(L(K_v)) = (1, v^{v - 2}, 0)$ over $\Z$, multiplying by $\lambda$ proves~\eqref{eq:away_k}.
+\end{proof}
+
+\begin{theorem}[Global Integral SNF Under $\gcd(k, n_0) = 1$ vs.\ Shared-Prime Divergence]
+\label{thm:coprime_global}
+Let $(P, \mathcal{B})$ be a symmetric $2$-$(v, k, \lambda)$ design ($v \ge 3$) with $n_0 = k - \lambda$.
+\begin{enumerate}
+  \item For any prime $p \mid k$ with $p \nmid n_0$, one has $\SNF_{\Z_{(p)}}(N) = I_{v - 1} \oplus (k)_p$ and
+  \begin{equation}
+  \label{eq:at_k}
+    L(\Gamma(N)) \;\sim_{\Z_{(p)}}\; Q(\Gamma(N)) \;\sim_{\Z_{(p)}}\; I_{2v - 2} \oplus (k)_p \oplus (0).
+  \end{equation}
+  \item In particular, whenever $\gcd(k, k - \lambda) = 1$—covering \emph{all} projective planes $\PG(2, q)$ ($k = q + 1, n_0 = q$) and \emph{all} Hadamard symmetric designs $(4t - 1, 2t - 1, t - 1)$ ($k = 2t - 1, n_0 = t$)—the full integral SNF over $\Z$ is completely determined by $(v, k, \lambda)$ alone:
+  \begin{equation}
+  \label{eq:global_coprime}
+    \SNF\bigl(L(\Gamma(N))\bigr) = \SNF\bigl(Q(\Gamma(N))\bigr) = \bigl(1^v,\; \lambda,\; (\lambda v)^{v - 3},\; k\lambda v,\; 0\bigr).
+  \end{equation}
+  \item Conversely, whenever $p \mid \gcd(k, n_0)$ (such as $(15, 8, 4)$ or the $(16, 6, 2)$ biplane at $p = 2$), formula~\eqref{eq:global_coprime} fails at $p$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) Modulo $p$, $N N^T \equiv n_0 I_v + \lambda J_v \pmod p$. Since $p \nmid n_0$ and $J_v$ has rank~$1$, $\operatorname{rank}_{\F_p}(N) \ge \operatorname{rank}_{\F_p}(N N^T) \ge v - 1$. Thus the first $v - 1$ invariant factors of $\SNF_{\Z_{(p)}}(N)$ are units $1$. Together with $\det(N)^2 = k^2 n_0^{v - 1}$ and $p \nmid n_0$, we get $v_p(\det N) = v_p(k)$, hence $\SNF_{\Z_{(p)}}(N) = I_{v - 1} \oplus (k)_p$. Now consider $L(\Gamma(N)) \pmod p$: since $p \mid k$, $L(\Gamma(N)) \equiv \begin{pmatrix} 0 & -N^T \\ -N & 0 \end{pmatrix} \pmod p$, whose $\F_p$-rank equals $2 \operatorname{rank}_{\F_p}(N) \ge 2(v - 1) = 2v - 2$. Hence at least $2v - 2$ invariant factors of $\SNF_{\Z_{(p)}}(L(\Gamma(N)))$ equal~$1$, while one invariant factor is $0$ (by $L\mathbf{1}_{2v} = 0$). By Kirchhoff's Matrix-Tree Theorem, the product of all $2v - 1$ nonzero invariant factors equals $\tau(\Gamma(N)) = k\lambda(\lambda v)^{v - 2}$ from~\eqref{eq:tau}. Because $\lambda v = k^2 - n_0 \equiv -n_0 \not\equiv 0 \pmod p$ (and $\lambda \mid \lambda v$), $p \nmid \lambda$ and $p \nmid \lambda v$, so $v_p(\tau(\Gamma(N))) = v_p(k)$. With $2v - 2$ unit factors, the single remaining nonzero invariant factor must equal $k_p := p^{v_p(k)}$, proving~\eqref{eq:at_k}.
+(2) Combining~\eqref{eq:away_k} ($p \nmid k$, noticing $p \nmid k$ forces $(k)_p = 1$) and~\eqref{eq:at_k} ($p \mid k$, forcing $p \nmid n_0$ via $\gcd(k, n_0) = 1$, where $p \nmid \lambda v$) across all primes via CRT combines $(1^v, \lambda, (\lambda v)^{v-2}, 0)$ with $(1^{2v-2}, k_p, 0)$ into $(1^v, \lambda, (\lambda v)^{v-3}, k\lambda v, 0)$, since $1 \mid \lambda \mid \lambda v \mid k\lambda v$.
+(3) To prove divergence globally for any symmetric design with $p \mid \gcd(k, n_0)$, observe that $(k I_v - N^T)(k I_v + N^T)$ and $-N(k I_v) + (k I_v)N = 0$ give
+\[
+  L(\Gamma(N)) Q(\Gamma(N)) = \begin{pmatrix} k^2 I_v - N^T N & 0 \\ 0 & k^2 I_v - N N^T \end{pmatrix} = \lambda L(K_v) \oplus \lambda L(K_v).
+\]
+Now take any torsion class $[u] \in \Jac(\Gamma(N))$ represented by $u = (x, y) \in \Z^{2v}$ with $\mathbf{1}_v^\top x + \mathbf{1}_v^\top y = 0$ ($s_y = -s_x$, where $s_x := \mathbf{1}_v^\top x$). Then $L(Q u) = (\lambda v) u - \lambda s_x \binom{\mathbf{1}_v}{-\mathbf{1}_v}$, while directly $L \binom{\mathbf{1}_v}{0} = k \binom{\mathbf{1}_v}{-\mathbf{1}_v}$. Setting $M := \operatorname{lcm}(\lambda v, k) = \frac{k\lambda v}{\gcd(k, n_0)}$ (since $\lambda v = k^2 - n_0 \implies \gcd(k, \lambda v) = \gcd(k, n_0)$) and $q := k / \gcd(k, \lambda v)$, notice that every prime $p \mid k$ satisfies either $p \nmid v$ (so $v_p(\lambda v) = v_p(\lambda)$) or $p \mid v$ (so $k(k - 1) = \lambda(v - 1)$ forces $v_p(\lambda) = v_p(k)$); hence $\gcd(k, \lambda v) = \gcd(k, \lambda) \mid \lambda$ unconditionally. Thus $\frac{q\lambda}{k} = \frac{\lambda}{\gcd(k, \lambda v)} \in \Z$, giving $M u = q L(Q u) + \frac{\lambda s_x}{\gcd(k, \lambda v)} L \binom{\mathbf{1}_v}{0} \in L(\Z^{2v})$. Therefore the exponent $d_{2v-1}(L(\Gamma(N)))$ divides $\frac{k\lambda v}{\gcd(k, n_0)}$, which has strictly lower $p$-valuation than $k\lambda v$ whenever $p \mid \gcd(k, n_0)$, ruling out~\eqref{eq:global_coprime}.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig2_coprime_vs_shared_prime.pdf}
+\caption{(a) Comparison between the coprime law $k\lambda v$ and exact largest invariant factors when $p \mid \gcd(k, n_0)$ ($15, 8, 4$ and $16, 6, 2$). (b) $\PG(2, q)$ ($q = 2..5$) exact $L(\Gamma(N))$ unit multiplicity $v + 1$ remaining constant despite varying $q$-adic unit ranks in $\SNF(N)$ at $p \mid n_0 = q$.}
+\label{fig:divergence}
+\end{figure}
+
+\section{Universal \texorpdfstring{$3 \times 3$}{3x3} Odd-Prime Collapse of the Distance Matrix}
+\label{sec:distance}
+
+Because every symmetric design has $\lambda \ge 1$ and $v > k$, any two distinct points share $\lambda$ blocks (distance~$2$), any incident pair has distance~$1$, and any non-incident point--block pair has odd distance~$3$ ($\Gamma(N)$ is bipartite connected of diameter~$3$). Thus
+\begin{equation}
+\label{eq:dist_def}
+  D(\Gamma(N)) = \begin{pmatrix} 2(J_v - I_v) & 3J_v - 2N^T \\ 3J_v - 2N & 2(J_v - I_v) \end{pmatrix}
+  = \begin{pmatrix} -2I_v & -2N^T \\ -2N & -2I_v \end{pmatrix}
+  + \begin{pmatrix} \mathbf{1}_v & 0 \\ 0 & \mathbf{1}_v \end{pmatrix} \begin{pmatrix} 2 & 3 \\ 3 & 2 \end{pmatrix} \begin{pmatrix} \mathbf{1}_v^T & 0 \\ 0 & \mathbf{1}_v^T \end{pmatrix}.
+\end{equation}
+
+\begin{theorem}[$2$-Adic Parity Law, Exact Determinant, and Odd-Prime $3 \times 3$ Collapse]
+\label{thm:distance}
+For every symmetric $2$-$(v, k, \lambda)$ design ($v \ge 3$, $n_0 = k - \lambda$):
+\begin{enumerate}
+  \item \emph{Exact $\F_2$-rank $= 2$:} Over $\F_2$, $D(\Gamma(N)) \equiv \begin{pmatrix} 0 & J_v \\ J_v & 0 \end{pmatrix} \pmod 2$ has rank~$2$ unconditionally, so $\SNF(D(\Gamma(N)))$ contains exactly two odd invariant factors (both equal to~$1$).
+  \item \emph{Exact determinant:} $|\det D(\Gamma(N))| = \bigl|(5v - 2k - 2)(v - 2k + 2)\bigr| \cdot 4^{v - 1}(n_0 - 1)^{v - 1}$.
+  \item \emph{Parameter-only odd-prime reduction:} For every odd prime $p \ge 3$ (including $p \mid (n_0 - 1)$ and $p \mid \gcd(k, n_0)$), $D(\Gamma(N))$ collapses over $\Z_{(p)}$ independent of $N$ to the explicit $3 \times 3$ core $C_D(v, k, \lambda)$:
+  \begin{equation}
+  \label{eq:dist_3x3}
+    D(\Gamma(N)) \;\sim_{\Z_{(p)}}\; I_{v - 1} \;\oplus\; (n_0 - 1)I_{v - 2} \;\oplus\; C_D(v, k, \lambda),
+  \end{equation}
+  where with $g := 2(n_0 - 1)$,
+  \begin{equation}
+  \label{eq:CD}
+    C_D(v, k, \lambda) = \begin{pmatrix}
+      -g & v g & 0 \\
+      3 - 2k & 0 & v - 1 \\
+      2g + 4\lambda + 4 - 6k & -2(v - 1)g & 3v - 2k
+    \end{pmatrix}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) From~\eqref{eq:dist_def}, every entry of $2(J_v - I_v)$ is even while every entry of $3J_v - 2N$ is odd, so $D(\Gamma(N)) \pmod 2 = \begin{pmatrix} 0 & J_v \\ J_v & 0 \end{pmatrix}$ has exact $\F_2$-rank~$2$, leaving at most two odd invariant factors. Moreover, since $k \ge 1$, there exists an incident pair $(p_1, b_1)$ ($N_{p_1, b_1} = 1$), for which the $2 \times 2$ principal minor on $\{p_1, b_1\}$ equals $\begin{psmallmatrix} 0 & 1 \\ 1 & 0 \end{psmallmatrix}$ over $\Z$ (determinant~$-1$); hence $d_1 = d_2 = 1$ over $\Z$, and all remaining $2v - 2$ factors are even.
+(2) On $\operatorname{span}(\mathbf{1}_P, \mathbf{1}_B)$,~\eqref{eq:dist_def} acts as $\begin{pmatrix} 2(v-1) & 3v - 2k \\ 3v - 2k & 2(v-1) \end{pmatrix}$ whose determinant is $(2v - 2)^2 - (3v - 2k)^2 = (5v - 2k - 2)(-v + 2k - 2)$. On the $(2v - 2)$-dimensional orthogonal complement $(\mathbf{1}_P^\perp, \mathbf{1}_B^\perp)$, $D(\Gamma(N))$ acts as $\begin{pmatrix} -2I_{v-1} & -2N^T \\ -2N & -2I_{v-1} \end{pmatrix}$, whose determinant equals $\det(4 I_{v-1} - 4 N N^T|_{\mathbf{1}^\perp}) = \det(4(1 - n_0)I_{v-1}) = 4^{v-1}(1 - n_0)^{v-1}$.
+(3) Border $D(\Gamma(N))$ with $-I_2$ to linearize the rank-$2$ $J_v$ term in~\eqref{eq:dist_def}:
+\[
+  D(\Gamma(N)) \oplus I_2 \;\sim_{\Z}\;
+  \begin{pmatrix}
+    -2I_v & -2N^T & \mathbf{1}_v & 0 \\
+    -2N & -2I_v & 0 & \mathbf{1}_v \\
+    2\mathbf{1}_v^T & 3\mathbf{1}_v^T & -1 & 0 \\
+    3\mathbf{1}_v^T & 2\mathbf{1}_v^T & 0 & -1
+  \end{pmatrix}.
+\]
+Over $\Z_{(p)}$ ($p \ge 3$, so $2 \in \Z_{(p)}^\times$), $-2 I_v$ is unimodular. Eliminating block-col~$1$ and block-row~$1$ using $-2I_v$ (multiplying row~$4$ by $2 \in \Z_{(p)}^\times$) leaves $(-2I_v) \oplus M(v, k, \lambda)$, where $M(v, k, \lambda) \in \Z^{(v+2)\times(v+2)}$ has upper-left block $g I_v + 2\lambda J_v$ ($g = 2(n_0 - 1)$), right border $[-k\mathbf{1}_v, \mathbf{1}_v]$, bottom border $[(3 - 2k)\mathbf{1}_v^T; (4 - 6k)\mathbf{1}_v^T]$, and lower-right $2 \times 2$ block $\begin{psmallmatrix} v - 1 & 0 \\ 3v & -2 \end{psmallmatrix}$. Subtracting row~$1$ and col~$1$ of the $v \times v$ block from rows/cols~$2 \dots v$ turns that $(v-1)\times(v-1)$ corner into $g(I_{v-1} + J_{v-1})$ with uniform borders $-g$ along row/col~$1$. Using basis $w = b_2$, subtracting row~$2$ from rows~$3 \dots v$, adding cols~$3 \dots v$ into col~$2$ (clearing borders on $3 \dots v$ and turning $(b_1, b_2)$ into $-(v-1)g$ and $(b_2, b_2)$ into $v g$), and clearing row~$1$ entries $(b_1, b_s) = -g$ ($s \ge 3$) via row additions from $b_s$ decouples $g I_{v-2} \sim_{\Z_{(p)}} (n_0 - 1)I_{v-2}$, leaving a $4 \times 4$ matrix with top-right entry $(1, 4) = +1$ and bottom-right entry $(4, 4) = -2$. Pivoting on $(1, 4) = +1$ yields $I_1 \oplus C_D(v, k, \lambda)$; canceling $I_2$ on both sides and absorbing $I_v \sim_{\Z_{(p)}} -2I_v$ into $I_{v - 1} \oplus I_1$ proves~\eqref{eq:dist_3x3}.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig3_distance_3x3_collapse.pdf}
+\caption{(a) Bordered $-2I_v$ elimination collapsing $2v \times 2v$ distance matrices $D(\Gamma(N))$ to the $3 \times 3$ core $C_D(v, k, \lambda)$. (b) Verified largest distance invariant factor across symmetric designs up to $\PG(2, 4)$.}
+\label{fig:distance}
+\end{figure}
+
+\section{Computational Certificates}
+\label{sec:verify}
+
+Table~\ref{tab:showcases} compiles verified exact SNFs computed by \texttt{verify\_f136\_symmetric\_design\_levi\_snf.py} (335/335 exact assertions passed across Suites~1--5; \texttt{ast\_floats=0, ast\_divs=0}) matching Theorems~\ref{thm:adj_lap_iso}--\ref{thm:distance}.
+
+\begin{table}[h]
+\centering
+\caption{Verified exact SNFs across $N, L(\Gamma) \sim Q(\Gamma)$ (with $\SNF(A) = \SNF(N) \oplus \SNF(N)$), and $D(\Gamma)$ from \texttt{f136\_exact\_verification.json}.}
+\label{tab:showcases}
+\footnotesize
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Design $(v, k, \lambda)$ & $\SNF(N)$ & $\SNF(L(\Gamma))$ & $\gcd(k,n_0)$ & $\SNF(D(\Gamma))$ \\
+\midrule
+$\PG(2,2)$ $(7, 3, 1)$ & $(1^4, 2^2, 6)$ & $(1^8, 7^4, 21, 0)$ & $1$ & $(1^2, 2^{10}, 6, 54)$ \\
+Had.\ $(11, 5, 2)$ & $(1^6, 3^4, 15)$ & $(1^{11}, 2, 22^8, 110, 0)$ & $1$ & $(1^2, 2^{10}, 4^9, 516)$ \\
+$\PG(2,3)$ $(13, 4, 1)$ & $(1^7, 3^5, 12)$ & $(1^{14}, 13^{10}, 52, 0)$ & $1$ & $(1^2, 2^{12}, 4^{11}, 1540)$ \\
+$\PG(3,2)$ $(15, 7, 3)$ & $(1^5, 2^6, 4^3, 28)$ & $(1^{15}, 3, 45^{12}, 315, 0)$ & $1$ & $(1^2, 2^{14}, 6^{13}, 1062)$ \\
+Comp.\ $(15, 8, 4)$ & $(1^4, 2^6, 4^4, 8)$ & $(1^8, 2^8, 30^4, 60^8, 120, 0)$ & $4$ & $(1^2, 2^{13}, 6^{14}, 114)$ \\
+Biplane $(16, 6, 2)$ & $(1^6, 2^4, 4^5, 12)$ & $(1^{12}, 2^4, 4, 16^4, 32^9, 96, 0)$ & $2$ & $(1^2, 2^{13}, 6^{15}, 12, 132)$ \\
+Paley $(19, 9, 4)$ & $(1^{10}, 5^8, 45)$ & $(1^{19}, 4, 76^{16}, 684, 0)$ & $1$ & $(1^2, 2^{18}, 8^{16}, 24, 600)$ \\
+$\PG(2,4)$ $(21, 5, 1)$ & $(1^{10}, 2^2, 4^8, 20)$ & $(1^{22}, 21^{18}, 105, 0)$ & $1$ & $(1^2, 2^{19}, 6^{20}, 2418)$ \\
+$\PG(2,5)$ $(31, 6, 1)$ & $(1^{16}, 5^{14}, 30)$ & $(1^{32}, 31^{28}, 186, 0)$ & $1$ & --- ($v=31$ omitted) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
