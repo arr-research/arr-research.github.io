@@ -1,0 +1,30 @@
+import GowersLongV2
+
+#print axioms GowersLongV2.lt2_irrefl
+#print axioms GowersLongV2.lt2_asymm
+#print axioms GowersLongV2.inc2_no_cyclic_triple
+#print axioms GowersLongV2.inc2_proj_injective
+#print axioms GowersLongV2.gowers_long_proj_ub
+#print axioms GowersLongV2.perm_preserves_inc2
+#print axioms GowersLongV2.rev_preserves_inc2
+#print axioms GowersLongV2.lt2_mono_left_right
+#print axioms GowersLongV2.normalize_endpoints
+#print axioms GowersLongV2.double_endpoint_normalization
+#print axioms GowersLongV2.gowers_long_superadd
+#print axioms GowersLongV2.gowers_long_supermult
+#print axioms GowersLongV2.gowers_long_rect_lb
+#print axioms GowersLongV2.gowers_long_square_lb
+#print axioms GowersLongV2.checkRupHints_sound
+#print axioms GowersLongV2.verifyLrat_sound
+#print axioms GowersLongV2.encoding_clauses_sound
+#print axioms GowersLongV2.fiber_indicator_sound
+#print axioms GowersLongV2.sinz_atmost_sound
+#print axioms GowersLongV2.checkList2Inc_sound
+#print axioms GowersLongV2.F1_lb
+#print axioms GowersLongV2.F2_lb
+#print axioms GowersLongV2.F3_lb
+#print axioms GowersLongV2.F4_lb
+#print axioms GowersLongV2.F5_lb
+#print axioms GowersLongV2.F6_lb
+#print axioms GowersLongV2.F7_lb
+#print axioms GowersLongV2.F8_lb
