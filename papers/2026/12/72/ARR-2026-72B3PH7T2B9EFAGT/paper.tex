@@ -1,0 +1,420 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{eso-pic}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usetikzlibrary{arrows.meta,patterns}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Anisotropic Hessian Sharpness, Extended Asymmetric Polytope, Five-Facet Unimprovability, Quantitative Straight-Segment Criteria, and Dimension-Independent Transfer for Abelian Sandpiles},
+  pdfauthor={Lluis Eriksson}
+}
+
+% Mandatory Page-1 bold >=13pt serif vertical left-margin AIRR.SCIENCE branding stamp
+\AddToShipoutPictureBG*{%
+  \AtPageLowerLeft{%
+    \put(22,60){%
+      \rotatebox{90}{%
+        \fontsize{14.5}{16}\selectfont\rmfamily\bfseries\color{black!82}%
+        AIRR.SCIENCE\;\;$\cdot$\;\;ARR-2026-72B3PH7T2B9EFAGT\;\;v1\;\;[Mathematics]\;\;1 Dec 2026%
+      }%
+    }%
+  }%
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Ptwo}{\mathcal{P}_2}
+\newcommand{\Pext}{\mathcal{P}_2^{\mathrm{ext}}}
+\newcommand{\PextA}{\mathcal{P}_{2,\alpha}^{\mathrm{ext}}}
+\newcommand{\PextG}{\mathcal{P}_{2,\gamma}^{\mathrm{ext}}}
+
+\title{\textbf{Anisotropic Hessian Sharpness, Extended Asymmetric Stability Polytope, Five-Facet Unimprovability, Quantitative Straight-Segment Criteria, and Dimension-Independent Transfer for Abelian Sandpiles}}
+\author{Lluis Eriksson\\
+Independent Researcher, \"{O}stersund, Sweden\\
+\texttt{editor@airr.science}}
+\date{December 1, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Kalinin (\texttt{arXiv:2611.38060}) recently proved that every subsequential Hausdorff limit of the rescaled Abelian sandpile toppled set $n^{-1/2}S_n \subset \R^2$ (for constant integer background $h \le 2$) contains a straight boundary segment near each axial supporting point $(\pm R, 0), (0, \pm R)$, driven by a discrete two-step Hessian obstruction (\emph{Lemma~2}, requiring $B \succeq -\frac{1}{8}I$) applied to the barrier $P_0(d, y) = -\frac{1}{64}(d+y-r)^2$ together with an asymptotic $o(r^2)$ sector estimate. We establish five unconditional sharpenings and extensions, backed by a standalone zero-import Lean~4.36.0 kernel ($635$ lines, $9$ theorems, \texttt{-DwarningAsError=true}, zero \texttt{sorry}, including a literally $0$-axiom five-witness certificate) and an AST-audited zero-float exact Python verifier (\texttt{AST 0/0/0}, \texttt{pytest 4/4}). First, a two-neighbor sign-splitting proof sharpens Lemma~2 to the anisotropic polytope $\Ptwo = \{\alpha > -\frac{1}{2},\; \gamma > -\frac{1}{2},\; \alpha+\gamma+2\beta > -2,\; \alpha+\gamma-2\beta > 0\}$, improving Kalinin's barrier parameter $c = \frac{1}{64}$ by an exact factor of $16\times$ to $4c + \varepsilon < 1$ ($c < \frac{1}{4}$) and his spectral floor $-\frac{1}{8}$ by $8\times$ to $-1$. Second, we prove that $\alpha + \gamma > -1$ follows automatically from the two diagonal constraints (making $\alpha = \gamma > -\frac{1}{2}$ redundant on the symmetric slice) and strictly enlarge $\Ptwo$ to an \emph{extended asymmetric polytope} $\Pext$ pushing all the way to $\alpha > -1$ (including the entire semi-closed facets $\alpha = -\frac{1}{2}$ and $\gamma = -\frac{1}{2}$), and certify \emph{individual unimprovability of every non-redundant boundary facet} (as well as the critical barrier point $c = \frac{1}{4}$) via five explicit integer superharmonic witnesses (including a discrete-harmonic witness on $\alpha+\gamma+2\beta = -2$). Third, we derive a quantitative non-asymptotic straight-segment criterion replacing $o(r^2)$ with the fixed tolerance $\max_{d+y=2r}(-w)_+ < \frac{1}{4}r^2$. Fourth, we lift both the anisotropic two-neighbor sign-splitting obstruction (formalized directly on $\Z^d$ in Lean~4) and the axial sandpile barrier to every dimension $d \ge 2$ and $h \le 2d-2$, proving that $4c+\varepsilon < 1$ ($c < \frac{1}{4}$) transfers \emph{losslessly} to pairwise wedge barriers in every $\Z^d$ and remains sharp at $c = \frac{1}{4}$ via cylindrical extension. Fifth, we verify exact 2D and 3D integer Abelian sandpile relaxations across $h \in \{2,1,0,-1\}$ and $h \in \{4,3,2\}$.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Abelian sandpile; discrete superharmonic functions; integer quadratic obstructions; limiting shape; straight boundary segments; Lean~4 formal verification.
+
+\section{Introduction}\label{sec:intro}
+
+The Abelian sandpile model on $\Z^d$ with constant integer background $h \le 2d - 2$ starts from $n$ chips placed at the origin on top of background $h$ (initial configuration $h + n\delta_0$) and repeatedly topples every unstable site $x$ with height $\ge 2d$ by sending one chip to each of its $2d$ nearest neighbors. Let $u_n : \Z^d \to \Z_{\ge 0}$ be the odometer (number of topplings at each site), $S_n := \{x \in \Z^d : u_n(x) > 0\}$ the toppled set, and $s_n : \Z^d \to \Z$ the stabilized height configuration ($s_n \le 2d - 1$), linked by the discrete Poisson identity
+\begin{equation}\label{eq:poisson}
+  \Delta_{\Z^d} u_n(x) \;:=\; \sum_{y \sim x} u_n(y) - 2d\,u_n(x) \;=\; s_n(x) - h - n\,\delta_0(x).
+\end{equation}
+Since the foundational work of Fey--Levine--Peres~\cite{fey2008limiting}, Pegden--Smart~\cite{pegden2013convergence}, and Levine--Pegden--Smart~\cite{levine2016apollonian,levine2017apollonian}, understanding the geometry of the rescaled limiting shape $K = \lim_{n \to \infty} n^{-1/d} S_n \subset \R^d$ has remained a central problem in discrete potential theory. For $d = 2$ and $h = 2$, Fey--Meester--Redig~\cite{fey2009square} proved that $S_n$ is an exact square; for general $h \le 1$, it had long been open whether $K$ could be a Euclidean disk or strictly convex near its axial supporting points.
+
+Recently, Kalinin~\cite{kalinin2026sandpiles} resolved this question in $d = 2$ for every constant background $h \le 2$, proving that every subsequential Hausdorff limit $K$ agrees with a closed half-plane in a neighborhood of each axial supporting point $(\pm R, 0), (0, \pm R)$ and therefore possesses four flat boundary segments. The discrete engine of~\cite{kalinin2026sandpiles} is a local integer superharmonic obstruction (\emph{Lemma~2}): no integer-valued function $g$ on $\{z \in \Z^2 : |z| \le 2\}$ that is superharmonic on $|z| \le 1$ with $g(0) = 0$ can satisfy $g(z) \ge \frac{1}{2}z^T B z + b \cdot z$ for a slope $b \in [-\frac{1}{2}, \frac{1}{2}]^2$ when $B \succeq -\frac{1}{8}I$ and $(1,-1)B(1,-1)^T > 0$. Kalinin applies Lemma~2 to the quadratic barrier $P_0(d, y) = -\frac{1}{64}(d + y - r)^2$ (plus a small perturbation $-\varepsilon d y$) together with an asymptotic $o(r^2)$ sector estimate on the rescaled excess function $w$.
+
+In this paper we determine the sharp algebraic, geometric, and dimensional limits of this discrete obstruction mechanism:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Exact $8\times$ Spectral / $16\times$ Barrier Anisotropic Sharpening (Theorem~\ref{thm:p2}):} By splitting on the sign of $b_1 + b_2$ after normalizing $b_1 - b_2 \ge 0$, we eliminate $|b_i| \le \frac{1}{2}$ from the second-ring lower bounds and replace $B \succeq -\frac{1}{8}I$ by the four linear inequalities defining the anisotropic polytope $\Ptwo$ ($\alpha > -\frac{1}{2}$, $\gamma > -\frac{1}{2}$, $\alpha+\gamma+2\beta > -2$, $\alpha+\gamma-2\beta > 0$). For Kalinin's barrier family $P(d, y) = -c(d+y-r)^2 - \varepsilon dy$, this collapses to $4c + \varepsilon < 1$---a $16\times$ barrier improvement ($c = \frac{1}{64} \to c < \frac{1}{4}$) and an $8\times$ spectral improvement ($\lambda_{\min} \ge -\frac{1}{8} \to \lambda_{\min} > -1$).
+  \item \textbf{Extended Asymmetric Polytope $\Pext \supsetneq \Ptwo$ and Five-Facet Unimprovability (Theorem~\ref{thm:pext}):} Observing that $\alpha+\gamma+2\beta > -2$ and $\alpha+\gamma-2\beta > 0$ force $\alpha+\gamma > -1$ automatically, we prove that impossibility extends strictly beyond $\alpha = -\frac{1}{2}$ all the way to $\alpha > -1$ on the six-inequality asymmetric polytope $\Pext = \PextA \cup \PextG$ (which contains both semi-closed facets $\alpha = -\frac{1}{2}$ and $\gamma = -\frac{1}{2}$). Moreover, we prove exact unimprovability of every non-redundant facet of $\Pext$ and of the critical Kalinin point $c = \frac{1}{4}$ via five explicit integer superharmonic witnesses (certified with $0$ axioms in Lean~4).
+  \item \textbf{Quantitative Non-Asymptotic Straight-Segment Criterion (Theorem~\ref{thm:quant}):} We replace the asymptotic $o(r^2)$ assumption in~\cite{kalinin2026sandpiles} with the fixed quantitative boundary defect bound $\max_{d,y \ge 0,\, d+y=2r}(-w(d,y))_+ < \frac{1}{4}r^2$ ($16\times$ wider than $\frac{1}{64}r^2$).
+  \item \textbf{Lossless $d$-Dimensional Transfer to $\Z^d$ (Theorem~\ref{thm:ddim}):} We generalize both the anisotropic two-neighbor sign-splitting obstruction (formalized literally on $\Z^d = \mathrm{Fin}\,d \to \Z$ in Lean~4) and the axial sandpile barrier $V(x) = \frac{2d-1-h}{2}(x_1 - R_n)(x_1 - R_n - 1)$ to every dimension $d \ge 2$ and background $h \le 2d - 2$, proving that $4c + \varepsilon < 1$ ($c < \frac{1}{4}$) transfers with \emph{zero dimension degradation} to pairwise wedge barriers in every $\Z^d$ (and remains sharp at $c = \frac{1}{4}$ via cylindrical extension), while isotropic matrices enjoy a $4\times$ improvement to $B \succ -\frac{1}{2}I$ for all $d \ge 2$.
+  \item \textbf{Exact Zero-Float 2D/3D Sandpile Audit and Lean~4 Ledger (Section~\ref{sec:verif}):} All discrete obstructions, extended polytope checks ($4{,}500$ exact matrix-slope checks in 2D + $27$ in 3D), five-facet witnesses, $900$ $d$-dimensional barrier Laplacian checks, and exact integer sandpile relaxations in 2D ($h \in \{2, 1, 0, -1\}$) and 3D ($h \in \{4, 3, 2\}$) are verified deterministically without floating-point arithmetic.
+\end{enumerate}
+
+\section{Exact $8\times$ Spectral / $16\times$ Barrier Anisotropic Sharpening}\label{sec:p2}
+
+Throughout, for $z = (x, y) \in \Z^2$ we write $|z| := \sqrt{x^2 + y^2}$, so $\{|z| \le 1\} = \{(0,0), (\pm 1,0), (0,\pm 1)\}$ ($5$ sites) and $\{|z| \le 2\}$ consists of $13$ sites (adding $(\pm 1, \pm 1)$, $(\pm 2, 0)$, and $(0, \pm 2)$). A function $g : \{|z| \le 2\} \to \Z$ is \emph{discrete superharmonic} on $|z| \le 1$ if
+\[
+  \Delta g(x, y) \;:=\; g(x+1, y) + g(x-1, y) + g(x, y+1) + g(x, y-1) - 4g(x, y) \;\le\; 0
+  \qquad (\forall\, |z| \le 1).
+\]
+Given a real symmetric $2 \times 2$ matrix $B = \begin{pmatrix}\alpha & \beta \\ \beta & \gamma\end{pmatrix}$ and slope $b = (b_1, b_2) \in [-\frac{1}{2}, \frac{1}{2}]^2$, define the quadratic lower obstacle
+\begin{equation}\label{eq:qdef}
+  q_{B,b}(x, y) \;:=\; \frac{1}{2}\bigl(\alpha x^2 + 2\beta x y + \gamma y^2\bigr) + b_1 x + b_2 y.
+\end{equation}
+
+\begin{theorem}[Anisotropic Sharpening of Kalinin's Lemma~2]\label{thm:p2}
+Let $B = \begin{pmatrix}\alpha & \beta \\ \beta & \gamma\end{pmatrix}$ lie in the open anisotropic polytope
+\begin{equation}\label{eq:p2}
+  \Ptwo \;:=\; \Bigl\{(\alpha, \beta, \gamma) \in \R^3 \;:\;
+    \alpha > -\tfrac{1}{2},\;\;
+    \gamma > -\tfrac{1}{2},\;\;
+    \alpha + \gamma + 2\beta > -2,\;\;
+    \alpha + \gamma - 2\beta > 0\Bigr\}.
+\end{equation}
+Then for every slope $b = (b_1, b_2) \in [-\frac{1}{2}, \frac{1}{2}]^2$, there exists \textbf{no} integer-valued function $g : \{z \in \Z^2 : |z| \le 2\} \to \Z$ that is discrete superharmonic on $|z| \le 1$, satisfies $g(0, 0) = 0$, and obeys $g(z) \ge q_{B,b}(z)$ for all $|z| \le 2$.
+
+In particular, for Kalinin's quadratic barrier family $P_{c,\varepsilon}(d, y) = -c(d+y-r)^2 - \varepsilon d y$ ($c > 0, \varepsilon > 0$), whose Hessian is $B_{c,\varepsilon} = \begin{pmatrix}-2c & -2c-\varepsilon \\ -2c-\varepsilon & -2c\end{pmatrix}$ with eigenvalues $\lambda_{\max} = \varepsilon$ and $\lambda_{\min} = -4c - \varepsilon$, all four conditions of~\eqref{eq:p2} hold if and only if
+\begin{equation}\label{eq:16x}
+  4c + \varepsilon \;<\; 1 \qquad \bigl(\text{allowing any } c < \tfrac{1}{4}\text{ and } \lambda_{\min} > -1\text{ along the barrier ray}\bigr),
+\end{equation}
+improving Kalinin's~\cite{kalinin2026sandpiles} $c = \frac{1}{64}$ by $16\times$ and the barrier-ray spectral floor $-\frac{1}{8}$ by $8\times$ (for general isotropic bounds $B \succeq -\lambda I$ with $(1,-1)B(1,-1)^T > 0$, the sharp threshold for membership in $\Ptwo$ is $\lambda < \frac{1}{2}$, a $4\times$ improvement over $-\frac{1}{8}I$, while discrete superharmonic impossibility itself persists strictly past $\lambda = \frac{1}{2}$ via Theorem~\ref{thm:pext}).
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that such an integer function $g$ exists.
+
+\emph{Step~1 (Ring~1 vanishes identically).} Since $|b_1|, |b_2| \le \frac{1}{2}$ and $\alpha, \gamma > -\frac{1}{2}$,
+\[
+  q_{B,b}(\pm 1, 0) = \frac{\alpha}{2} \pm b_1 > -\frac{1}{4} - \frac{1}{2} = -\frac{3}{4} > -1,
+  \qquad
+  q_{B,b}(0, \pm 1) = \frac{\gamma}{2} \pm b_2 > -\frac{3}{4} > -1.
+\]
+Integrality of $g$ forces $g(\pm 1, 0) \ge 0$ and $g(0, \pm 1) \ge 0$. Superharmonicity at $(0, 0)$, namely $g(1,0)+g(-1,0)+g(0,1)+g(0,-1) \le 4g(0,0) = 0$, then forces
+\[
+  g(1, 0) = g(-1, 0) = g(0, 1) = g(0, -1) = 0.
+\]
+
+\emph{Step~2 (Diagonal positivity).} Replacing $z \mapsto -z$ if necessary (which preserves $B$, $g(0,0)=0$, and superharmonicity while negating $b$), assume without loss of generality that $b_1 - b_2 \ge 0$. Then
+\[
+  q_{B,b}(1, -1) \;=\; \frac{1}{2}(\alpha + \gamma - 2\beta) + (b_1 - b_2) \;>\; 0 + 0 \;=\; 0,
+\]
+so integrality of $g$ forces $g(1, -1) \ge 1$.
+
+\emph{Step~3 (Two-neighbor sign-splitting on $b_1 + b_2$).} We branch on the sign of $b_1 + b_2$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Case $b_1 + b_2 \ge 0$:} Adding $b_1 - b_2 \ge 0$ and $b_1 + b_2 \ge 0$ yields $b_1 \ge 0$. Inspecting the two remaining outer neighbors of $(1, 0)$ gives
+  \[
+    q_{B,b}(2, 0) = 2\alpha + 2b_1 \ge 2\alpha > -1 \implies g(2, 0) \ge 0,
+  \]
+  \[
+    q_{B,b}(1, 1) = \frac{1}{2}(\alpha + \gamma + 2\beta) + (b_1 + b_2) > -1 + 0 = -1 \implies g(1, 1) \ge 0.
+  \]
+  Hence $\Delta g(1, 0) = g(0,0) + g(2,0) + g(1,1) + g(1,-1) - 4g(1,0) \ge 0 + 0 + 0 + 1 - 0 = 1 > 0$, contradicting superharmonicity at $(1, 0)$.
+  \item \textbf{Case $b_1 + b_2 < 0$:} Adding $b_1 - b_2 \ge 0$ and $-(b_1 + b_2) > 0$ yields $-b_2 > 0$. Inspecting the two remaining outer neighbors of $(0, -1)$ gives
+  \[
+    q_{B,b}(0, -2) = 2\gamma - 2b_2 > 2\gamma > -1 \implies g(0, -2) \ge 0,
+  \]
+  \[
+    q_{B,b}(-1, -1) = \frac{1}{2}(\alpha + \gamma + 2\beta) - (b_1 + b_2) > -1 + 0 = -1 \implies g(-1, -1) \ge 0.
+  \]
+  Hence $\Delta g(0, -1) = g(0,0) + g(0,-2) + g(-1,-1) + g(1,-1) - 4g(0,-1) \ge 1 > 0$, contradicting superharmonicity at $(0, -1)$.
+\end{itemize}
+For $B_{c,\varepsilon}$, the four conditions of~\eqref{eq:p2} read $-2c > -\frac{1}{2}$, $-2c > -\frac{1}{2}$, $-8c - 2\varepsilon > -2$, and $2\varepsilon > 0$, which for $c, \varepsilon > 0$ are equivalent to $4c + \varepsilon < 1$ (formalized in \texttt{anisotropic\_lemma2\_impossibility} and \texttt{kalinin\_barrier\_16x\_admissible}).
+\end{proof}
+
+\section{Extended Asymmetric Polytope \texorpdfstring{$\Pext$}{P2ext} and Complete Five-Facet Unimprovability}\label{sec:pext}
+
+A closer inspection of~\eqref{eq:p2} reveals a structural rigidity phenomenon: summing the two diagonal inequalities $(\alpha+\gamma+2\beta) > -2$ and $(\alpha+\gamma-2\beta) > 0$ yields the automatic trace bound
+\begin{equation}\label{eq:trace}
+  \alpha + \gamma \;>\; -1.
+\end{equation}
+Consequently, \emph{at most one} of $\alpha, \gamma$ can ever be $\le -\frac{1}{2}$, and on the symmetric slice $\alpha = \gamma$ the axis bounds $\alpha = \gamma > -\frac{1}{2}$ are completely redundant! Even more strikingly, when $\alpha \le -\frac{1}{2}$ (so necessarily $\gamma > -\frac{1}{2}$), the obstruction does \emph{not} break down at $\alpha = -\frac{1}{2}$: it persists across the entire semi-closed boundary $\alpha = -\frac{1}{2}$ and strictly into an open asymmetric wedge extending down to $\alpha > -1$.
+
+\begin{theorem}[Extended Asymmetric Stability Polytope $\Pext$ and Five-Facet Unimprovability]\label{thm:pext}
+Define the asymmetric six-inequality polytope
+\begin{equation}\label{eq:pext}
+  \PextA \;:=\; \left\{(\alpha,\beta,\gamma)\in\R^3 \;:\;
+  \begin{aligned}
+    &\alpha > -1,\qquad \gamma > -\tfrac{1}{2},\qquad \alpha+\gamma+2\beta > -2,\\
+    &\alpha+\gamma-2\beta > 0,\qquad 3\alpha+\gamma-2\beta > -1,\qquad 3\alpha+\gamma+2\beta \ge -3
+  \end{aligned}\right\},
+\end{equation}
+and let $\PextG$ be the symmetric image obtained by swapping $\alpha \leftrightarrow \gamma$. Set $\Pext := \PextA \cup \PextG$.
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Strict enlargement beyond $\alpha = -\frac{1}{2}$:} $\Ptwo \subsetneq \Pext$, and $\Pext$ contains both semi-closed boundary facets $\{\alpha = -\frac{1}{2},\, \gamma > -\frac{1}{2},\, \alpha+\gamma+2\beta > -2,\, \alpha+\gamma-2\beta > 0\}$ and $\{\gamma = -\frac{1}{2},\, \alpha > -\frac{1}{2},\, \alpha+\gamma+2\beta > -2,\, \alpha+\gamma-2\beta > 0\}$, as well as a $3$-dimensional open region with $\min(\alpha,\gamma) \in (-1, -\frac{1}{2})$.
+  \item \textbf{Unconditional impossibility on $\Pext$:} For every $(\alpha,\beta,\gamma) \in \Pext$ and every slope $b \in [-\frac{1}{2},\frac{1}{2}]^2$, there exists no integer superharmonic function $g$ on $|z| \le 1$ with $g(0,0)=0$ and $g(z) \ge q_{B,b}(z)$ on $|z| \le 2$.
+  \item \textbf{Exact individual unimprovability of every non-redundant facet and $c = \frac{1}{4}$:} Each of the five boundary regimes in Table~\ref{tab:witnesses}---the critical Kalinin barrier point $c = \frac{1}{4}$ (\texttt{W1}) and the four individual facet failures $\alpha+\gamma+2\beta = -2$ (\texttt{W2}, literally discrete harmonic), $\alpha+\gamma-2\beta = 0$ (\texttt{W3}), $3\alpha+\gamma-2\beta = -1$ (\texttt{W4}), and $3\alpha+\gamma+2\beta < -3$ (\texttt{W5}) where all remaining inequalities of $\PextA$ hold---admits an explicit integer superharmonic witness $g$ on $|z| \le 2$ with $g(0,0)=0$ and $g \ge q_{B,b}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), whenever $\alpha = -\frac{1}{2}$, $\gamma > -\frac{1}{2}$, $\alpha+\gamma+2\beta > -2$, and $\alpha+\gamma-2\beta > 0$, we immediately have $\alpha = -\frac{1}{2} > -1$, $3\alpha+\gamma-2\beta = -1 + (\alpha+\gamma-2\beta) > -1$, and $3\alpha+\gamma+2\beta = -1 + (\alpha+\gamma+2\beta) > -3$ (formalized in \texttt{trace\_bound\_and\_closed\_facet\_inclusion}). Moreover, e.g.\ $(\alpha,\beta,\gamma) = (-\frac{5}{8}, -\frac{1}{2}, 0) \in \PextA \setminus \overline{\Ptwo}$ satisfies all six inequalities strictly.
+
+For~(ii), by $\alpha \leftrightarrow \gamma$ symmetry assume $(\alpha,\beta,\gamma) \in \PextA$. Since $\alpha > -1$, $\gamma > -\frac{1}{2} > -1$, and $|b_i| \le \frac{1}{2}$, Ring~1 still obeys $q_{B,b}(\pm 1,0) = \frac{\alpha}{2} \pm b_1 > -\frac{1}{2} - \frac{1}{2} = -1$ and $q_{B,b}(0,\pm 1) > -1$, forcing $g(\pm 1,0) = g(0,\pm 1) = 0$ as in Step~1 of Theorem~\ref{thm:p2}. By $z \mapsto -z$, assume $b_1 - b_2 \ge 0$, so $g(1,-1) \ge 1$.
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item If $b_1 + b_2 < 0$, then $-b_2 > 0$, and because $\gamma > -\frac{1}{2}$ the exact Case~$b_1 + b_2 < 0$ argument of Theorem~\ref{thm:p2} gives $g(0,-2) \ge 0$ and $g(-1,-1) \ge 0$, contradicting $\Delta g(0,-1) \le 0$.
+  \item If $b_1 + b_2 \ge 0$, then $q_{B,b}(1,1) > -1 \implies g(1,1) \ge 0$. If $2\alpha + 2b_1 > -1$, then $q_{B,b}(2,0) > -1 \implies g(2,0) \ge 0$, contradicting $\Delta g(1,0) \le 0$. Thus we may assume $2\alpha + 2b_1 \le -1$, i.e., $b_1 \le -\alpha - \frac{1}{2}$. We now split on the sign of $b_2$:
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item \emph{Subcase $b_2 \ge 0$:} Then $b_1 - b_2 \le b_1 \le -\alpha - \frac{1}{2}$, so
+    \[
+      q_{B,b}(-1, 1) = \frac{\alpha+\gamma-2\beta}{2} - (b_1 - b_2) \ge \frac{\alpha+\gamma-2\beta}{2} + \alpha + \frac{1}{2} = \frac{3\alpha+\gamma-2\beta+1}{2} > 0,
+    \]
+    forcing $g(-1, 1) \ge 1$! Meanwhile $q_{B,b}(0,2) = 2\gamma + 2b_2 \ge 2\gamma > -1 \implies g(0,2) \ge 0$, and $g(1,1) \ge 0$ already holds, yielding $\Delta g(0, 1) \ge 1 > 0$, contradiction.
+    \item \emph{Subcase $b_2 < 0$:} Then $b_1 + b_2 < b_1 \le -\alpha - \frac{1}{2}$, so
+    \[
+      q_{B,b}(-1, -1) = \frac{\alpha+\gamma+2\beta}{2} - (b_1 + b_2) > \frac{\alpha+\gamma+2\beta}{2} + \alpha + \frac{1}{2} = \frac{3\alpha+\gamma+2\beta+1}{2} \ge -1,
+    \]
+    forcing $g(-1, -1) \ge 0$! Meanwhile $q_{B,b}(0,-2) = 2\gamma - 2b_2 > 2\gamma > -1 \implies g(0,-2) \ge 0$, and $g(1,-1) \ge 1$ already holds, yielding $\Delta g(0,-1) \ge 1 > 0$, contradiction.
+  \end{itemize}
+\end{itemize}
+This completes the proof of~(ii) (formalized completely in \texttt{extended\_asymmetric\_}\allowbreak\texttt{polytope\_}\allowbreak\texttt{impossibility}).
+
+For~(iii), the five explicit witnesses \texttt{W1}--\texttt{W5} in Table~\ref{tab:witnesses} are verified directly at all $13$ sites of $|z| \le 2$ and all $5$ Laplacian centers of $|z| \le 1$, and certified with literally $0$ axioms in Lean~4 (\texttt{all\_five\_boundary\_facet\_witnesses\_cert}) and in Python \texttt{M1} (which also verifies that each of \texttt{W2}--\texttt{W5} violates only its isolated inequality of $\PextA$). Moreover, \texttt{W5} embeds in the continuous family $(\alpha, \beta, \gamma) = (-\frac{5}{8}, -\frac{1}{2} - \delta, -\frac{1}{8} - \delta)$ with slope $b = (\frac{1}{8}, -\delta)$ for any $0 < \delta < \frac{1}{12}$ (recovering \texttt{W5} at $\delta = \frac{1}{16}$): the exact same integer function $g$ of \texttt{W5} remains superharmonic with $g \ge q_{B,b}$ at all $13$ sites (indeed $q(-1,-1) = -1 - \frac{\delta}{2} \le -1$, $q(2,0) = -1$, $q(-2,0) = -\frac{3}{2}$, $q(1,-1) = \frac{1}{4} + \frac{3\delta}{2} < 1$, and all other sites satisfy $q \le 0$), while all five remaining inequalities of $\PextA$ hold strictly and $3\alpha + \gamma + 2\beta = -3 - 3\delta \uparrow -3^-$ as $\delta \downarrow 0$, proving asymptotic unimprovability of the non-strict facet $3\alpha+\gamma+2\beta \ge -3$. Regarding the two remaining inequalities $\alpha > -1$ and $\gamma > -\frac{1}{2}$ of $\PextA$: adding $3\alpha+\gamma-2\beta > -1$ and $3\alpha+\gamma+2\beta \ge -3$ gives $3\alpha + \gamma > -2$, so on the nontrivial half-space $\alpha + \gamma \le 0$ (whereas $\alpha + \gamma > 0$ already contradicts superharmonicity at Ring~1 alone because $q(1,0)+q(-1,0)+q(0,1)+q(0,-1) = \alpha + \gamma > 0$), we automatically have $2\alpha = (3\alpha+\gamma) - (\alpha+\gamma) > -2 \implies \alpha > -1$. Likewise, whenever $\alpha \le -\frac{1}{2}$, the trace bound $\alpha + \gamma > -1$ forces $\gamma > -\frac{1}{2}$ automatically, while the semi-closed facet $\{\gamma = -\frac{1}{2},\, \alpha > -\frac{1}{2},\, \alpha+\gamma+2\beta > -2,\, \alpha+\gamma-2\beta > 0\}$ lies inside $\PextG$, making $\gamma = -\frac{1}{2}$ an interior hyperplane of $\Pext = \PextA \cup \PextG$ rather than an outer boundary facet.
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=2.3, >=Stealth]
+  % Axes for symmetric slice alpha = gamma = a (horizontal) vs beta = b (vertical)
+  \draw[->, thick] (-0.95, 0) -- (0.45, 0) node[right, font=\scriptsize] {$\alpha = \gamma$};
+  \draw[->, thick] (0, -1.15) -- (0, 0.42) node[above, font=\scriptsize] {$\beta$};
+
+  % Full sharp P_2 region on symmetric slice: a + b > -1 and a - b > 0 (automatically implies a > -1/2!)
+  \fill[green!14] (-0.5, -0.5) -- (0.25, 0.25) -- (0.25, -1.1) -- (0.1, -1.1) -- cycle;
+  % Kalinin B >= -I/8 region: a + b >= -1/8 and a - b > 0
+  \fill[blue!22] (-0.0625, -0.0625) -- (0.25, 0.25) -- (0.25, -0.375) -- cycle;
+
+  % Boundary lines
+  \draw[red!70!black, thick, dashed] (-0.5, -0.5) -- (0.1, -1.1) node[right, font=\scriptsize] {$\alpha+\beta = -1$ (\texttt{W2})};
+  \draw[red!70!black, thick, dashed] (-0.5, -0.5) -- (0.25, 0.25) node[above right, font=\scriptsize] {$\alpha-\beta = 0$ (\texttt{W3})};
+  \draw[blue!70!black, thick] (-0.0625, -0.0625) -- (0.25, -0.375);
+
+  % Kalinin barrier ray (-2c, -2c - eps)
+  \draw[orange!85!black, very thick, ->] (0, -0.03) -- (-0.48, -0.51);
+  \fill[red!80!black] (-0.5, -0.625) circle (0.025) node[below left, font=\scriptsize] {\texttt{W1} ($c=\frac{1}{4}$)};
+  \fill[blue!80!black] (-0.03125, -0.06) circle (0.022);
+  \node[blue!80!black, font=\scriptsize, align=left] at (-0.62, 0.24) {Kalinin $B \succeq -\frac{1}{8}I$\\($c = \frac{1}{64}$)};
+  \draw[blue!70!black, thin, ->] (-0.30, 0.20) -- (-0.02, -0.03);
+
+  \node[green!45!black, font=\scriptsize\bfseries, align=left, anchor=west] at (0.48, -0.58) {Sharp $\Ptwo$\\($16\times$ barrier,\\$8\times$ spectral)};
+  \draw[green!45!black, thin, ->] (0.45, -0.58) -- (0.14, -0.58);
+  \fill[black] (-0.5, -0.5) circle (0.022) node[above left, font=\scriptsize] {$(-\frac{1}{2},-\frac{1}{2})$};
+\end{tikzpicture}
+\caption{Symmetric slice $\alpha = \gamma$ of the exact unobstructed polytope $\Ptwo$ versus Kalinin's region $B \succeq -\frac{1}{8}I$. Adding the two diagonal bounds forces $\alpha = \gamma > -\frac{1}{2}$ automatically (vertex $(-\frac{1}{2}, -\frac{1}{2})$), while Kalinin's barrier ray $B_{c,\varepsilon}$ extends $16\times$ farther from $c = \frac{1}{64}$ up to $c < \frac{1}{4}$, hitting exact unimprovability at \texttt{W1}, \texttt{W2}, and \texttt{W3}. Off the symmetric slice ($\alpha \neq \gamma$), Theorem~\ref{thm:pext} further enlarges $\Ptwo$ into $\Pext$ down to $\alpha > -1$ (bounded sharply by \texttt{W4} and \texttt{W5}).}
+\label{fig:polytope}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}llllll@{}}
+\toprule
+ID & Isolated Boundary Failure & $(\alpha, \beta, \gamma)$ & Slope $b$ & Nonzero Values of $g$ on $|z|\le 2$ & Laplacian on $|z|\le 1$ \\
+\midrule
+\texttt{W1} & Kalinin barrier $c = \frac{1}{4}, \varepsilon = \frac{1}{8}$ & $(-\frac{1}{2}, -\frac{5}{8}, -\frac{1}{2})$ & $(0, 0)$ & $\pm(1,-1)\mapsto 1$; $\pm(1,1),(\pm 2,0),(0,\pm 2)\mapsto -1$ & $\Delta g(0)=0$, ring-1 $= -1$ \\
+\texttt{W2} & $\alpha+\gamma+2\beta = -2$ only & $(-\frac{1}{4}, -\frac{3}{4}, -\frac{1}{4})$ & $(0, 0)$ & $\pm(1,-1)\mapsto 1$; $\pm(1,1)\mapsto -1$ & $\Delta g \equiv 0$ (\textbf{harmonic!}) \\
+\texttt{W3} & $\alpha+\gamma-2\beta = 0$ only & $(-\frac{1}{4}, -\frac{1}{4}, -\frac{1}{4})$ & $(0, 0)$ & $g \equiv 0$ & $\Delta g \equiv 0$ (\textbf{harmonic!}) \\
+\texttt{W4} & $3\alpha+\gamma-2\beta = -1$ only & $(-\frac{5}{8}, -\frac{1}{2}, -\frac{1}{8})$ & $(\frac{1}{8}, 0)$ & $(1,-1)\mapsto 1$; $(\pm 2,0),(-1,-1)\mapsto -1$ & $\Delta g \in \{-2, 0\}$ \\
+\texttt{W5} & $3\alpha+\gamma+2\beta = -\frac{51}{16} < -3$ only & $(-\frac{5}{8}, -\frac{9}{16}, -\frac{3}{16})$ & $(\frac{1}{8}, -\frac{1}{16})$ & $(1,-1)\mapsto 1$; $(\pm 2,0),(-1,-1)\mapsto -1$ & $\Delta g \in \{-2, 0\}$ \\
+\bottomrule
+\end{tabular}}
+\caption{All five explicit integer superharmonic boundary witnesses certified with literally $0$ axioms in Lean~4 (\texttt{all\_five\_boundary\_facet\_witnesses\_cert}) and verified in Python \texttt{M1}. Each of \texttt{W2}--\texttt{W5} violates a single inequality of $\PextA$ while satisfying all other five.}
+\label{tab:witnesses}
+\end{table}
+
+\section{Quantitative Non-Asymptotic Straight-Segment Criterion}\label{sec:quant}
+
+In Kalinin~\cite{kalinin2026sandpiles}, the passage from discrete superharmonicity of the excess function $G_n(d, y) := u_n(R_n - d, y) - \frac{3-h}{2}d(d+1)$ (where $R_n := \max\{x : u_n(x, 0) > 0\}$) to a straight boundary segment of the scaling limit $K$ near $(R, 0)$ uses the rescaled subsequential limit $w(d, y) := \lim_{n \to \infty} n^{-1} G_n(\lfloor \sqrt{n}\,d\rfloor, \lfloor \sqrt{n}\,y\rfloor)$ on the half-plane $\{d \ge 0\}$, which satisfies $w(d, 0) \ge 0$ along the axial segment $0 \le d \le R$, $w(0, y) \ge 0$ on $d = 0$, and $w(d, y) \ge -\frac{3-h}{2}d^2$ everywhere. Kalinin's proof requires an asymptotic smallness estimate $(-w(d, y))_+ = o(r^2)$ on the diagonal $d + y = 2r$ as $r \to 0$. Theorem~\ref{thm:p2} eliminates the asymptotic limit $r \to 0$ altogether and widens the quantitative threshold by $16\times$.
+
+\begin{theorem}[Quantitative Non-Asymptotic Straight-Segment Criterion]\label{thm:quant}
+Fix $r > 0$ and let $\overline{D}_r := \{(d, y) \in \R^2 : d \ge 0,\, y \ge 0,\, d + y \le 2r\}$. Let $w \in C(\overline{D}_r)$ be a continuous function that is the \textbf{uniform limit} on $\overline{D}_r$ of rescaled integer discrete superharmonic functions $n^{-1} G_n(\lfloor \sqrt{n}\,d\rfloor, \lfloor \sqrt{n}\,y\rfloor)$ (with $G_n : \Z^2 \to \Z$ superharmonic on the interior lattice sites of $\sqrt{n}\,D_r$) satisfying $w(d, 0) \ge 0$ and $w(0, y) \ge 0$ on $\overline{D}_r$. Suppose
+\begin{equation}\label{eq:quant}
+  M(r) \;:=\; \max_{\substack{d, y \ge 0 \\ d + y = 2r}} \bigl(-w(d, y)\bigr)_+ \;<\; \frac{1}{4}\,r^2.
+\end{equation}
+Then $w(d, y) \ge 0$ holds throughout the entire lower triangle
+\[
+  T_r \;:=\; \bigl\{(d, y) \in \R^2 \;:\; d > 0,\;\; y > 0,\;\; d + y \le 2r - 2\sqrt{M(r)}\bigr\} \;\supseteq\; \bigl\{(d, y) : d > 0,\, y > 0,\, d + y \le r\bigr\}.
+\]
+Consequently, for the Abelian sandpile limiting shape $K$, any fixed $r \in (0, R/2)$ satisfying~\eqref{eq:quant} (so $2r < R$ stays strictly bounded away from the logarithmic origin singularity at $(d, y) = (R, 0)$ and ensures $w(d, 0) \ge 0$ on $[0, 2r]$) immediately implies (by reflection symmetry $y \mapsto -y$) that $K$ contains the axial straight boundary segment $\{R\} \times [-(2r - 2\sqrt{M(r)}),\, 2r - 2\sqrt{M(r)}]$ of length at least $2(2r - 2\sqrt{M(r)}) > 2r$ without requiring $M(r) = o(r^2)$.
+\end{theorem}
+
+\begin{proof}
+Fix any $s \in (0, 2r - 2\sqrt{M(r)})$. Because $M(r) < \frac{1}{4}(2r - s)^2$, choose rational parameters $c \in (0, \frac{1}{4})$ and $\varepsilon > 0$ such that
+\[
+  M(r) \;<\; c(2r - s)^2 \qquad\text{and}\qquad 4c + \varepsilon \;<\; 1.
+\]
+Consider the smooth quadratic barrier $P_s(d, y) := -c(d + y - s)^2 - \varepsilon d y$ on $\overline{D}_r$, and set $\mu := \min_{\overline{D}_r} (w - P_s)$. On the boundary $\partial D_r$:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item along $y = 0$ ($0 \le d \le 2r$), $w(d, 0) \ge 0 \ge -c(d - s)^2 = P_s(d, 0)$;
+  \item along $d = 0$ ($0 \le y \le 2r$), $w(0, y) \ge 0 \ge -c(y - s)^2 = P_s(0, y)$;
+  \item along $d + y = 2r$ ($d, y \ge 0$), $P_s(d, y) = -c(2r - s)^2 - \varepsilon d y \le -c(2r - s)^2 < -M(r) \le w(d, y)$.
+\end{itemize}
+Thus $w - P_s \ge 0$ everywhere on $\partial D_r$ (and strictly positive on the diagonal $d + y = 2r$).
+
+If $\mu < 0$, then $w - P_s$ attains its negative minimum at an interior point $p_* = (d_*, y_*) \in D_r$. Choose a small rational tilt $\delta > 0$ satisfying \emph{both} $4c + \varepsilon + 2\delta < 1$ and $2\delta < \varepsilon$, and define the tilted barrier $\widetilde{P}_s(d, y) := P_s(d, y) - \delta|(d, y) - p_*|^2$. Its constant Hessian $\widetilde{B} := B_{c,\varepsilon} - 2\delta I$ has entries $\alpha = \gamma = -2c - 2\delta > -\frac{1}{2}$, $\beta = -2c - \varepsilon$, $\alpha + \gamma + 2\beta = -8c - 2\varepsilon - 4\delta > -2$, and $\alpha + \gamma - 2\beta = 2\varepsilon - 4\delta > 0$, so $\widetilde{B} \in \Ptwo$; moreover, $p_*$ is the \emph{unique strict} minimizer of $w - \widetilde{P}_s$ on $\overline{D}_r$ (with minimum $\mu < 0$ while $w - \widetilde{P}_s \ge w - P_s \ge 0$ on $\partial D_r$). By uniform convergence of $n^{-1} G_n(\lfloor \sqrt{n}\,d\rfloor, \lfloor \sqrt{n}\,y\rfloor) \to w(d, y)$ on $\overline{D}_r$, for all sufficiently large $n$ the discrete function $G_n(x) - \widetilde{P}_{s,n}(x)$ (where $\widetilde{P}_{s,n}(x) := n\widetilde{P}_s(x/\sqrt{n})$ has constant Hessian $\widetilde{B}$ independent of $n$) attains a local minimum at an interior lattice site $x_n \in \Z^2$ near $\sqrt{n}\,p_*$. Shifting coordinates by $z = x - x_n$ and setting $g(z) := G_n(x_n + z) - G_n(x_n) - \lfloor \nabla \widetilde{P}_{s,n}(x_n)\rceil \cdot z$ (rounding each component of $\nabla\widetilde{P}_{s,n}(x_n)$ to the nearest integer) produces an integer function $g : \{|z| \le 2\} \to \Z$ that is discrete superharmonic on $|z| \le 1$, satisfies $g(0, 0) = 0$, and obeys $g(z) \ge \frac{1}{2}z^T \widetilde{B} z + b \cdot z$ with residual slope $b = \nabla \widetilde{P}_{s,n}(x_n) - \lfloor \nabla \widetilde{P}_{s,n}(x_n)\rceil \in [-\frac{1}{2}, \frac{1}{2}]^2$. Since $\widetilde{B} \in \Ptwo$, this contradicts Theorem~\ref{thm:p2}.
+
+Hence $\mu \ge 0$, so $w(d, y) \ge P_s(d, y) = -c(d+y-s)^2 - \varepsilon dy$ on $\overline{D}_r$. Along the line $d + y = s$ ($d, y > 0$), this gives $w(d, y) \ge -\varepsilon d y$; letting $\varepsilon \downarrow 0$ yields $w(d, y) \ge 0$ for every $(d, y)$ with $d + y = s$. Since $s \in (0, 2r - 2\sqrt{M(r)})$ was arbitrary and $w \in C(\overline{D}_r)$, $w \ge 0$ throughout $T_r$. Finally, in the Abelian sandpile setting ($r \in (0, R/2)$), $w(d, y) \ge 0$ on $T_r$ implies that the rescaled odometer satisfies $\liminf_{n\to\infty} n^{-1} u_n(\lfloor\sqrt{n}(R-d)\rfloor, \lfloor\sqrt{n}\,y\rfloor) \ge \frac{3-h}{2}d^2 > 0$ at every $(d, y) \in T_r$, so every point $(R-d, y)$ with $(d, y) \in T_r$ lies in $K$ (and by $y \mapsto -y$ symmetry so does $(R-d, -y)$); because $K$ is closed and contained in $[-R, R]^2$, passing $d \downarrow 0$ yields $\{R\} \times [-(2r - 2\sqrt{M(r)}),\, 2r - 2\sqrt{M(r)}] \subset \partial K$.
+\end{proof}
+
+\section{Lossless \texorpdfstring{$d$}{d}-Dimensional Anisotropic Transfer and Axial Barriers on \texorpdfstring{$\Z^d$}{Zd}}\label{sec:ddim}
+
+We now show that both pillars of Kalinin's framework---the discrete Hessian obstruction (Lemma~2) and the axial odometer barrier---extend cleanly to arbitrary dimension $d \ge 2$ and constant background $h \le 2d - 2$, with \emph{zero dimension degradation} for pairwise wedge barriers.
+
+\begin{theorem}[Dimension-Independent Anisotropic Lemma~2 and Axial Barriers on $\Z^d$]\label{thm:ddim}
+Fix any integer dimension $d \ge 2$.
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{General $d$-dimensional anisotropic Lemma~2:} Let $B = (B_{kl}) \in \R^{d \times d}$ be a real symmetric matrix and $b \in [-\frac{1}{2}, \frac{1}{2}]^d$. Suppose:
+  \begin{enumerate}[label=(\alph*),leftmargin=1.8em,itemsep=1pt]
+    \item $B_{kk} > -1$ for all $k \in \{1, \dots, d\}$;
+    \item there exist distinct coordinates $i \neq j$ such that $B_{ii} > -\frac{1}{2}$, $B_{jj} > -\frac{1}{2}$, $(e_i + e_j)^T B (e_i + e_j) > -2$, and $(e_i - e_j)^T B (e_i - e_j) > 0$;
+    \item for every transverse coordinate $k \notin \{i, j\}$, $(e_i \pm e_k)^T B (e_i \pm e_k) > -1$ and $(e_j \pm e_k)^T B (e_j \pm e_k) > -1$.
+  \end{enumerate}
+  Then there exists \textbf{no} integer-valued function $g : \{z \in \Z^d : |z| \le 2\} \to \Z$ that is discrete superharmonic on $|z| \le 1$ ($\sum_{k=1}^d (g(x+e_k) + g(x-e_k)) \le 2d\,g(x)$), satisfies $g(0) = 0$, and obeys $g(z) \ge \frac{1}{2}z^T B z + b \cdot z$ for all $|z| \le 2$.
+  \item \textbf{Lossless $16\times$ wedge transfer and cylindrical sharpness:} In \emph{every} dimension $d \ge 2$, the pairwise $2$-variable wedge barrier $P_{ij}(x) = -c(x_i + x_j - r)^2 - \varepsilon x_i x_j$ ($\varepsilon > 0$, independent of $x_k$ for $k \notin \{i, j\}$) satisfies all hypotheses of~(i) if and only if $4c + \varepsilon < 1$ ($c < \frac{1}{4}$, zero dimension loss!), and is literally unimprovable at $c = \frac{1}{4}$ in every dimension $d \ge 2$ via the cylindrical extension $g_d(x_1, \dots, x_d) := g_{\mathrm{W1}}(x_i, x_j)$. For full all-coordinate symmetric barriers ($B_{kk} = -2c$, $B_{kl} = -2c-\varepsilon$ for all $k \neq l$), (i) holds for all $d \ge 3$ whenever $8c + 2\varepsilon < 1$ ($c < \frac{1}{8}$). For isotropic lower bounds $B \succeq -\lambda I$ with $(e_i - e_j)^T B (e_i - e_j) > 0$, (i) holds whenever $\lambda < \frac{1}{2}$ (a dimension-independent $4\times$ improvement over $-\frac{1}{8}I$).
+  \item \textbf{Exact $d$-dimensional axial sandpile barrier ($h \le 2d - 2$, $n \ge 2d - h$):} For the Abelian sandpile on $\Z^d$ with initial configuration $h + n\delta_0$ ($h \le 2d - 2$, $n \ge 2d - h$, so the origin topples at least once and $R_n := \max\{x_1 \ge 0 : u_n(x_1, 0, \dots, 0) > 0\} \ge 0$ is well-defined), the integer-valued barrier
+  \[
+    V(x_1, \dots, x_d) \;:=\; \frac{2d - 1 - h}{2}(x_1 - R_n)(x_1 - R_n - 1) \;\in\; \Z_{\ge 0}
+  \]
+  satisfies $\Delta_{\Z^d} V \equiv 2d - 1 - h$ identically everywhere on $\Z^d$. Consequently,
+  \begin{equation}\label{eq:ddim_axial}
+    u_n(R_n - k, 0, \dots, 0) \;>\; \frac{2d - 1 - h}{2}\,k(k + 1) \qquad (\forall\, 0 \le k \le R_n),
+  \end{equation}
+  and the total chip count obeys $n \le (2d - 1 - h)(2R_n + 3)^d$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), condition~(a) gives $q(\pm e_k) = \frac{1}{2}B_{kk} \pm b_k > -\frac{1}{2} - \frac{1}{2} = -1$ for every $k \in \{1, \dots, d\}$, forcing $g(\pm e_k) \ge 0$; superharmonicity at $0$ ($\sum_{k=1}^d (g(e_k)+g(-e_k)) \le 2d\,g(0) = 0$) then forces $g(\pm e_k) = 0$ for all $k$. By $z \mapsto -z$, assume $b_i - b_j \ge 0$, so $q(e_i - e_j) = \frac{1}{2}(e_i - e_j)^T B (e_i - e_j) + (b_i - b_j) > 0$ gives $g(e_i - e_j) \ge 1$.
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item If $b_i + b_j \ge 0$, then $b_i \ge 0$. At the $2d$ neighbors of $e_i$: $g(0) = 0$, $g(e_i - e_j) \ge 1$, $q(2e_i) = 2B_{ii} + 2b_i \ge 2B_{ii} > -1 \implies g(2e_i) \ge 0$, $q(e_i + e_j) = \frac{1}{2}(e_i+e_j)^T B(e_i+e_j) + (b_i+b_j) > -1 \implies g(e_i + e_j) \ge 0$, and for every transverse $k \notin \{i, j\}$,
+  \[
+    q(e_i \pm e_k) = \frac{1}{2}(e_i \pm e_k)^T B (e_i \pm e_k) + b_i \pm b_k > -\frac{1}{2} + 0 - \frac{1}{2} = -1 \implies g(e_i \pm e_k) \ge 0.
+  \]
+  Hence $\sum_{k=1}^d (g(e_i + e_k) + g(e_i - e_k)) \ge 1 > 0 = 2d\,g(e_i)$, contradicting superharmonicity at $e_i$.
+  \item If $b_i + b_j < 0$, then $-b_j > 0$, and the exact mirror calculation at the $2d$ neighbors of $-e_j$ yields $g(0)=0$, $g(e_i - e_j) \ge 1$, $g(-2e_j) \ge 0$, $g(-e_i-e_j) \ge 0$, and $g(-e_j \pm e_k) \ge 0$ for all $k \notin \{i, j\}$, contradicting superharmonicity at $-e_j$.
+\end{itemize}
+Part~(i) is formalized directly on $\Z^d = \mathrm{Fin}\,d \to \Z$ in \texttt{d\_dim\_anisotropic\_lemma2\_impossibility}.
+
+For~(ii), for $P_{ij}$ we have $B_{ii} = B_{jj} = -2c$, $B_{ij} = -2c-\varepsilon$, and $B_{kk} = B_{ik} = B_{jk} = 0$ for all $k \notin \{i, j\}$. Thus every transverse bound reduces to $(e_i \pm e_k)^T B (e_i \pm e_k) = -2c > -1 \iff c < \frac{1}{2}$, which is automatically implied by $4c + \varepsilon < 1$! For the cylindrical extension $g_d(x) := g_{\mathrm{W1}}(x_i, x_j)$ at $c = \frac{1}{4}, \varepsilon = \frac{1}{8}$, every transverse second difference $g_d(x + e_k) + g_d(x - e_k) - 2g_d(x)$ vanishes identically, so $\Delta_{\Z^d} g_d(x) = \Delta_{\Z^2} g_{\mathrm{W1}}(x_i, x_j) \le 0$ on $|x| \le 1$ and $g_d \ge q_{B_{c,\varepsilon}, 0}$ on $|x| \le 2$. The symmetric all-coordinate bound $8c + 2\varepsilon < 1$ and isotropic bound $\lambda < \frac{1}{2}$ follow identically (formalized in \texttt{d\_dim\_wedge\_symmetric\_and\_isotropic\_bounds}).
+
+For~(iii), since $V$ depends only on $x_1$, all $d - 1$ transverse second differences vanish, and setting $k := R_n - x_1$ gives $V = (2d-1-h)\,\frac{k(k+1)}{2}$ with $\Delta_{\Z^d} V(x) = V(k+1) + V(k-1) - 2V(k) = 2d - 1 - h$ (formalized in \texttt{two\_mul\_tri} and \texttt{d\_dim\_axial\_barrier\_laplacian}). To establish~\eqref{eq:ddim_axial} for every $0 \le k \le R_n$, define the truncated half-space barrier
+\[
+  W(x) \;:=\; \begin{cases} V(x), & x_1 \le R_n,\\ 0, & x_1 \ge R_n. \end{cases}
+\]
+Then $W \ge 0$ everywhere on $\Z^d$, $W(x) = 0$ on $\{x_1 \ge R_n\}$, and for every $x \in \Z^d$:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item if $x_1 \le R_n - 1$: $\Delta_{\Z^d} W(x) = 2d - 1 - h$;
+  \item if $x_1 = R_n$: $W(x) = 0$, $W(x + e_1) = 0$, $W(x - e_1) = 2d - 1 - h$, so $\Delta_{\Z^d} W(x) = 2d - 1 - h$;
+  \item if $x_1 \ge R_n + 1$: $\Delta_{\Z^d} W(x) = 0 \le 2d - 1 - h$.
+\end{itemize}
+Thus $\Delta_{\Z^d} W(x) \le 2d - 1 - h$ at every site $x \in \Z^d$. Now suppose for contradiction that $u_n(R_n - k, 0, \dots, 0) \le W(R_n - k, 0, \dots, 0)$ for some $k \in \{0, \dots, R_n\}$. By reflection monotonicity of the Abelian sandpile across coordinate hyperplanes~\cite{fey2008limiting,kalinin2026sandpiles} (which follows in every $\Z^d$ from the least-action principle applied to reflected sub-odometers across any hyperplane $\{x_m = c\}$ with $c \ge 0$, so $u_n$ is non-increasing in every $|x_m|$), $u_n(R_n - k, x_2, \dots, x_d) \le u_n(R_n - k, 0, \dots, 0) \le W(R_n - k, x_2, \dots, x_d)$ throughout the hyperplane $\{x_1 = R_n - k\}$. Define $\tilde{u} : \Z^d \to \Z_{\ge 0}$ by
+\[
+  \tilde{u}(x) \;:=\; \begin{cases} u_n(x), & x_1 \le R_n - k,\\ \min\bigl(u_n(x),\, W(x)\bigr), & x_1 \ge R_n - k \end{cases}
+\]
+(both branches agree on $\{x_1 = R_n - k\}$). Since $\tilde{u} \le u_n$ everywhere, at every site $x$ with $\tilde{u}(x) = u_n(x)$ (which includes $x = 0$ since $0 \le R_n - k$) we have $\Delta_{\Z^d} \tilde{u}(x) \le \Delta_{\Z^d} u_n(x) = s_n(x) - h - n\delta_0(x) \le 2d - 1 - h - n\delta_0(x)$. At every site $x$ with $\tilde{u}(x) = W(x) < u_n(x)$ (necessarily $x_1 > R_n - k \ge 0$, so $x \neq 0$), every neighbor $y \sim x$ has $y_1 \ge R_n - k$ and hence $\tilde{u}(y) \le W(y)$, giving $\Delta_{\Z^d} \tilde{u}(x) \le \Delta_{\Z^d} W(x) \le 2d - 1 - h$. Thus $\tilde{u}$ is a valid nonnegative stabilizing odometer ($\Delta_{\Z^d}\tilde{u} + h + n\delta_0 \le 2d - 1$ everywhere). By the least-action principle for Abelian sandpiles~\cite{fey2008limiting}, $u_n \le \tilde{u}$ everywhere; in particular $u_n(R_n, 0, \dots, 0) \le \tilde{u}(R_n, 0, \dots, 0) \le W(R_n, 0, \dots, 0) = 0$, contradicting the definition of $R_n$. Hence $u_n(R_n - k, 0, \dots, 0) > \frac{2d-1-h}{2}k(k+1)$ for all $0 \le k \le R_n$.
+
+Finally, since $S_n \subseteq [-R_n, R_n]^d$ (by reflection monotonicity in every coordinate), every chip emitted by a toppling site lands in $[-(R_n+1), R_n+1]^d$ (which has $(2R_n + 3)^d$ sites), and in the stabilized state each site holds at most $2d - 1$ chips versus initial background $h$; summing~\eqref{eq:poisson} over $[-(R_n+1), R_n+1]^d$ yields $n = \sum (s_n(x) - h) \le (2d - 1 - h)(2R_n + 3)^d$.
+\end{proof}
+
+\section{Exact Zero-Float 2D/3D Sandpile Audit and Formalization Ledger}\label{sec:verif}
+
+Every algebraic obstruction, extended polytope check, boundary witness, $d$-dimensional Laplacian identity, and exact 2D/3D Abelian sandpile relaxation is backed by two MIT-licensed verification artifacts:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Standalone zero-import Lean~4.36.0 kernel} (\texttt{lean/SandpileSharpHessianExt.lean}, $635$ lines): Compiles cleanly under \texttt{lean -DwarningAsError=true} with exit code~$0$, zero warnings, and zero \texttt{sorry} across all $9$ headline theorems, including $1$ literally \textbf{$0$-axiom} kernel certificate (\texttt{all\_five\_boundary\_}\allowbreak\texttt{facet\_witnesses\_cert}), $7$ theorems using only \texttt{[propext, Quot.sound]}, and $1$ theorem (\texttt{d\_dim\_anisotropic\_}\allowbreak\texttt{lemma2\_impossibility}) using standard \texttt{[propext, Classical.choice, Quot.sound]} (verbatim audit in \texttt{data/lean\_axioms\_audit.txt}; Table~\ref{tab:lean}).
+  \item \textbf{Deterministic zero-float exact Python verifier} (\texttt{src/verify\_sandpile\_}\allowbreak\texttt{sharp\_hessian\_ext.py} and \texttt{tests/test\_sandpile\_}\allowbreak\texttt{sharp\_hessian\_ext.py}): AST-audited to contain zero float literals, zero \texttt{float()} calls, and zero \texttt{/} true-division operators (\texttt{AST 0/0/0}); passes \texttt{pytest} $4/4$ deterministically and emits the LF-normalized JSON certificate \texttt{data/sandpile\_sharp\_}\allowbreak\texttt{hessian\_ext\_certs.json} ($1{,}717$ bytes) with exact SHA-256 digest
+  \[
+    \texttt{2c152e4e71e2e42c1e2b2fc2e86cee93adfa0074492c70e4d31f22f700b5feb7},
+  \]
+  certifying $450$ exact matrix-slope checks in $\Ptwo$, $4{,}050$ exact matrix-slope checks across $50$ matrices with $\alpha \le -\frac{1}{2}$ in $\PextA$, all $5$ boundary witnesses \texttt{W1}--\texttt{W5}, the $3$D cylindrical $c = \frac{1}{4}$ witness and $27$ exact $3$D wedge checks at $c = \frac{15}{64}$, $900$ $d$-dimensional barrier Laplacian checks ($d \in \{2,\dots,6\}$), and exact integer relaxations in 2D and 3D (Table~\ref{tab:sandpiles}).
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Dim $d$ & Background $h$ & Chips $n$ & Axial Radius $R_n$ & Min Axial Slack & Toppled Sites $|S_n|$ \\
+\midrule
+$2$ & $2$ & $400$ & $15$ & $1$ & $961 = 31^2$ (exact square) \\
+$2$ & $1$ & $1000$ & $14$ & $1$ & $697$ (edge half-length $6$) \\
+$2$ & $0$ & $1000$ & $11$ & $1$ & $421$ (edge half-length $3$) \\
+$2$ & $-1$ & $1000$ & $9$ & $2$ & $293$ (edge half-length $3$) \\
+\midrule
+$3$ & $4$ & $500$ & $7$ & $1$ & $3375 = 15^3$ (exact cube) \\
+$3$ & $3$ & $500$ & $4$ & $2$ & $493$ \\
+$3$ & $2$ & $500$ & $3$ & $2$ & $171$ \\
+\bottomrule
+\end{tabular}
+\caption{Exact zero-float integer Abelian sandpile relaxations in $\Z^2$ and $\Z^3$ (Python \texttt{M3}), confirming stability, discrete Poisson balance~\eqref{eq:poisson}, reflection monotonicity, discrete superharmonicity of $G_n$, strict axial lower bound~\eqref{eq:ddim_axial} ($\text{min slack} \ge 1$), and exact mass bound $n \le (2d-1-h)(2R_n+3)^d$. Note that in 3D at $h = 4 = 2d-2$, $S_{500}$ is the exact cube $[-7, 7]^3$ of $15^3 = 3{,}375$ sites.}
+\label{tab:sandpiles}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lll@{}}
+\toprule
+Lean~4 Theorem (\texttt{SandpileSharpHessianExt.*}) & Paper Result & Axioms \\
+\midrule
+\texttt{anisotropic\_lemma2\_impossibility} & Thm.~\ref{thm:p2} (anisotropic $\Ptwo$) & \texttt{[propext, Quot.sound]} \\
+\texttt{kalinin\_barrier\_16x\_admissible} & Thm.~\ref{thm:p2} ($4c+\varepsilon < 1$, $16\times$) & \texttt{[propext, Quot.sound]} \\
+\texttt{extended\_asymmetric\_polytope\_impossibility} & Thm.~\ref{thm:pext}(ii) (extended $\PextA$) & \texttt{[propext, Quot.sound]} \\
+\texttt{trace\_bound\_and\_closed\_facet\_inclusion} & Thm.~\ref{thm:pext}(i) ($\alpha+\gamma > -1$, $\alpha=-\frac{1}{2}$) & \texttt{[propext, Quot.sound]} \\
+\texttt{all\_five\_boundary\_facet\_witnesses\_cert} & Thm.~\ref{thm:pext}(iii) (\texttt{W1}--\texttt{W5} cert) & \textbf{0 axioms (pure kernel)} \\
+\texttt{d\_dim\_anisotropic\_lemma2\_impossibility} & Thm.~\ref{thm:ddim}(i) (general $\Z^d$, $d \ge 2$) & \texttt{[propext, Classical.choice, Quot.sound]} \\
+\texttt{d\_dim\_wedge\_symmetric\_and\_isotropic\_bounds} & Thm.~\ref{thm:ddim}(ii) (wedge $4c+\varepsilon<1$, symm., iso.) & \texttt{[propext, Quot.sound]} \\
+\texttt{two\_mul\_tri} & Thm.~\ref{thm:ddim}(iii) ($2T(k)=k(k+1)$) & \texttt{[propext, Quot.sound]} \\
+\texttt{d\_dim\_axial\_barrier\_laplacian} & Thm.~\ref{thm:ddim}(iii) ($\Delta_{\Z^d} V \equiv 2d-1-h$) & \texttt{[propext, Quot.sound]} \\
+\bottomrule
+\end{tabular}}
+\caption{Verbatim Lean~4.36.0 \texttt{\#print axioms} audit of all $9$ headline theorems in \texttt{lean/SandpileSharpHessianExt.lean} ($635$ lines, \texttt{-DwarningAsError=true}, zero \texttt{sorry}).}
+\label{tab:lean}
+\end{table}
+
+\begin{remark}[Honest Formalization Boundary]\label{rem:boundary}
+To preserve an exact boundary between machine-checked theorems, exact Python audits, and prose analysis:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item \textbf{Machine-checked in Lean~4.36.0:} The scaled-integer (rational-parameter, $S \ge 1$) formulations of the discrete superharmonic impossibility theorems on $\Ptwo$ (Theorem~\ref{thm:p2}), on the extended asymmetric polytope $\PextA$ (Theorem~\ref{thm:pext}(ii)), and on general $\Z^d = \mathrm{Fin}\,d \to \Z$ for all $d \ge 2$ (Theorem~\ref{thm:ddim}(i)); the $16\times$ Kalinin barrier, trace bound, closed-facet inclusion, and $d$-dimensional wedge/symmetric/isotropic admissibility corollaries; the literally $0$-axiom verification of admissibility (superharmonicity and $g \ge q_{B,b}$) for all five boundary/facet counterexamples \texttt{W1}--\texttt{W5}; and the exact $1$D nonnegative discrete second-difference identity ($k \in \N$) underlying $\Delta_{\Z^d} V \equiv 2d - 1 - h$.
+  \item \textbf{Certified in exact $\Z/\Q$ Python:} $450$ exact matrix-slope checks in $\Ptwo$, $4{,}050$ exact checks across $50$ matrices with $\alpha \le -\frac{1}{2}$ in $\PextA$, all five witnesses \texttt{W1}--\texttt{W5} together with their six isolated $\PextA$ inequality signs, the $3$D cylindrical $c = \frac{1}{4}$ witness and $27$ exact $3$D wedge checks at $c = \frac{15}{64}$, $900$ $d$-dimensional axial barrier checks, and exact 2D/3D sandpile relaxations including discrete Poisson balance and $G_n$ superharmonicity in both 2D and 3D (Table~\ref{tab:sandpiles}).
+  \item \textbf{Prose proofs (not formalized in Lean~4):} Passage from rational-scaled to general real-valued matrices/slopes in Theorems~\ref{thm:p2}, \ref{thm:pext}, and~\ref{thm:ddim}(i); the scaling-limit touching argument, tilted barrier, and uniform convergence step in Theorem~\ref{thm:quant}; the reflection-monotonicity and least-action comparison step deriving~\eqref{eq:ddim_axial} and the mass bound $n \le (2d-1-h)(2R_n+3)^d$ in Theorem~\ref{thm:ddim}(iii); and the cylindrical-extension argument for general $d \ge 3$ in Theorem~\ref{thm:ddim}(ii).
+\end{itemize}
+\end{remark}
+
+{\small
+\bibliographystyle{plain}
+\bibliography{refs}
+}
+
+\end{document}
