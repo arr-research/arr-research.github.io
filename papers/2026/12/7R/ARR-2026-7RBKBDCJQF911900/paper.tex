@@ -1,0 +1,361 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=0.92in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{hyperref}
+
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\SNF}{\operatorname{SNF}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\Jac}{\operatorname{Jac}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\Ebar}{\overline{K}}
+\newcommand{\boxprod}{\mathbin{\square}}
+
+\title{\textbf{Universal Chebyshev Smith Normal Forms of Path Prisms, Cycle Prisms, and Empty or Complete Coronas Across Adjacency, Laplacian, and Signless Laplacian Matrices}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{4 December 2026}
+
+\sloppy
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine exact integral Smith normal forms (SNFs) over $\Z$ for Cartesian path prisms $G \boxprod P_r$ ($r \ge 1$), Cartesian cycle prisms $G \boxprod C_r$ ($r \ge 3$), empty coronas $G \circ \Ebar_m$ ($m \ge 1$), and complete coronas $G \circ K_m$ ($m \ge 1$) across arbitrary finite simple graphs $G$ on $n \ge 1$ vertices simultaneously for the adjacency matrix $A$, the combinatorial Laplacian $L = D - A$, and the signless Laplacian $Q = D + A$.
+Defining monic normalized Chebyshev polynomials of the second kind by $S_{-1}(X)=0$, $S_0(X)=I_n$, $S_1(X)=X$, and $S_{k+1}(X)=X S_k(X)-S_{k-1}(X)$, explicit $\GL_{nr}(\Z)$ block elimination gives
+$A(G \boxprod P_r) \sim_{\Z} I_{n(r-1)} \oplus S_r(A)$,
+$L(G \boxprod P_r) \sim_{\Z} I_{n(r-1)} \oplus L S_{r-1}(L+2I_n)$, and
+$Q(G \boxprod P_r) \sim_{\Z} I_{n(r-1)} \oplus Q S_{r-1}(Q+2I_n)$ (Theorem~\ref{thm:path_prism}).
+For cycle prisms $G \boxprod C_r$, collapsing the $r-2$ intermediate layers extracts a universal $2n \times 2n$ Chebyshev core over $\Z[D]$ parameterized by $Y = -sD$ for $(D,s) \in \{(A,+1), (L+2I_n,-1), (Q+2I_n,+1)\}$, independent of $r$ (Theorem~\ref{thm:cycle_prism}).
+For empty coronas $G \circ \Ebar_m$, $A(G \circ \Ebar_m) \sim_{\Z} I_{2n} \oplus 0_{n(m-1)}$ depends only on $(n,m)$, while $L(G \circ \Ebar_m) \sim_{\Z} I_{mn} \oplus L(G)$ and $Q(G \circ \Ebar_m) \sim_{\Z} I_{mn} \oplus Q(G)$ preserve reduced cokernels identically (Theorem~\ref{thm:empty_corona}).
+For complete coronas $G \circ K_m$, true-twin clique collapse yields $A(G \circ K_m) \sim_{\Z} I_{mn} \oplus ((m-1)A - m I_n)$ ($m \ge 1$) and, for all $m \ge 2$, exact $(m \pm 1)I_{n(m-2)}$ torsion shelves plus explicit $2n \times 2n$ cores for $L(G \circ K_m)$ and $Q(G \circ K_m)$ (Theorem~\ref{thm:complete_corona}).
+All results are verified by 661/661 pure-integer SNF assertions in Python (\texttt{ast\_floats=0, ast\_divs=0}) and 16 auxiliary scalar lemmas in Mathlib-free Lean~4.36.0 (\texttt{-DwarningAsError=true}).
+\end{abstract}
+
+\section{Introduction}
+Determining the integral Smith normal form $\SNF(M) = \diag(d_1, \dots, d_N)$ ($d_1 \mid d_2 \mid \dots \mid d_N$ over $\Z$, with $d_i \ge 0$) of graph matrices recovers the full invariant-factor decomposition of the cokernel $\Z^N / M\Z^N$, sharpening scalar determinant invariants to abelian group structure~\cite{Lorenzini2008}.
+For Cartesian products such as $n$-cubes~\cite{Bai2003}, dual planar or circulant families~\cite{CoriRossin2000}, and prism or M\"obius-ladder graphs~\cite{DeryaginaMednykh2014}, the Laplacian critical group $\Jac(G)$ frequently admits Chebyshev parametrizations over $\Z$, whereas corona products $G \circ H$ introduced by Frucht and Harary~\cite{FruchtHarary1970} have mostly been studied via eigenvalues or restricted critical-group families~\cite{TanWangQian2018,CvetkovicRowlinsonSimic2007}.
+Prior SNF treatments generally address a single operator ($L$ or distance matrices~\cite{HouWoo2008}) on specialized base graphs.
+
+In this work we establish universal integral reductions over $\Z$ for four product and corona families---path prisms $G \boxprod P_r$, cycle prisms $G \boxprod C_r$, empty coronas $G \circ \Ebar_m$, and complete coronas $G \circ K_m$---simultaneously across $A$, $L$, and $Q$ for \emph{any} finite simple graph $G$ on $n \ge 1$ vertices.
+
+\paragraph{Honest Verification Scope.}
+Analytical proofs of Theorems~\ref{thm:path_prism}--\ref{thm:complete_corona} and Corollary~\ref{cor:bipartite} hold for all finite simple graphs $G$ ($n \ge 1$) and all parameters $r \ge 1$ (or $r \ge 3$ for cycles) and $m \ge 1$ (or $m \ge 2$ for complete-corona $L,Q$ blocks).
+The companion script (\texttt{verify\_f128\_chebyshev\_prism\_corona\_snf.py}) checks 661/661 exact integer assertions across 12 test graphs ($K_1, K_2, K_3, P_3, P_4, C_4, K_4$, $\mathrm{Paw}, C_5, K_{2,3}, \mathrm{Bull}$, and $K_3 \sqcup K_2$) under an AST purity check forbidding float literals and division operators (\texttt{/}).
+The Lean~4.36.0 file \texttt{ChebyshevPrismCoronaSNFCore.lean} formalizes 16 auxiliary scalar dimension, Chebyshev $S_k(\pm 2)$, pivot-cancellation, and $2 \times 2$ determinant identities under \texttt{-DwarningAsError=true} with zero non-core axioms; it does not formalize $n \times n$ integer matrices or general $\Z$-module SNF classification.
+
+\section{Path Prisms \texorpdfstring{$G \boxprod P_r$}{G [] Pr} and Monic Chebyshev Collapse}
+\label{sec:path}
+
+Write $M \sim_{\Z} N$ if $N = U M V$ for unimodular integer matrices $U, V \in \GL_N(\Z)$, and order vertices of $G \boxprod H$ layerwise as $(v_1, h_j), \dots, (v_n, h_j)$ for $j = 0, \dots, |V(H)|-1$.
+
+\begin{definition}[Normalized Chebyshev Matrix Polynomials]
+For any square matrix $X \in \Z^{n \times n}$, define $S_k(X) \in \Z^{n \times n}$ by
+\begin{equation}
+  S_{-1}(X) = 0,\qquad S_0(X) = I_n,\qquad S_1(X) = X,\qquad S_{k+1}(X) = X S_k(X) - S_{k-1}(X) \quad (k \ge 1),
+\end{equation}
+so $S_k(X) = U_k(X/2)$ is the monic normalization of the classical Chebyshev polynomial of the second kind.
+\end{definition}
+
+\begin{lemma}[Block-Tridiagonal Path Collapse]
+\label{lem:tridiag}
+Let $r \ge 2$, $s \in \{+1, -1\}$, and $B_0, D, B_1 \in \Z^{n \times n}$. Consider the $nr \times nr$ block-tridiagonal matrix
+\begin{equation}
+  T_r(B_0, D, B_1; s) =
+  \begin{pmatrix}
+    B_0 & sI_n & & \\
+    sI_n & D & \ddots & \\
+    & \ddots & D & sI_n \\
+    & & sI_n & B_1
+  \end{pmatrix}.
+\end{equation}
+Define $P_0 = I_n$, $P_1 = B_0$, $P_{k+1} = D P_k - P_{k-1}$ for $1 \le k \le r-2$, and $P_r = B_1 P_{r-1} - P_{r-2}$. Then
+\begin{equation}
+  T_r(B_0, D, B_1; s) \sim_{\Z} I_{n(r-1)} \oplus P_r.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Index block rows and columns by $0, 1, \dots, r-1$, and put $\alpha_k = (-s)^k$ for $k \ge 0$ (noting $s^2 = 1$). We eliminate block rows $0, \dots, r-2$ against block columns $1, \dots, r-1$ in $\GL_{nr}(\Z)$. Specifically, we prove by induction on $k \in \{0, \dots, r-2\}$ that after eliminating steps $0, \dots, k-1$:
+(i) block rows $\{0, \dots, k-1\}$ and block columns $\{1, \dots, k\}$ decouple as $\bigoplus_{j=1}^k s I_n$;
+(ii) in the remaining $(r-k) \times (r-k)$ active submatrix on rows $\{k, \dots, r-1\}$ and columns $\{0, k+1, \dots, r-1\}$, block row~$k$ has $(\alpha_k P_{k+1}, s I_n)$ at columns $(0, k+1)$ and $0$ elsewhere;
+(iii) block row~$k+1$ has $s \alpha_k P_k$ at column~$0$, $M_{k+1}$ at column~$k+1$ (where $M_{k+1}=D$ for $k < r-2$, and $M_{r-1}=B_1$), $sI_n$ at column~$k+2$ if $k < r-2$, and $0$ in all remaining active columns; and
+(iv) rows $> k+1$ are unperturbed in active columns.
+
+At $k=0$, row~$0$ has $(B_0, sI_n) = (\alpha_0 P_1, sI_n)$ and row~$1$ has $sI_n = s\alpha_0 P_0$ in col~$0$. Assuming the invariant at step $k \le r-2$, apply the unimodular column shear $\text{col}_0 \leftarrow \text{col}_0 - s\,\text{col}_{k+1}(\alpha_k P_{k+1})$. Since row~$k$ has $sI_n$ at col~$k+1$, this zeroes entry $(k, 0)$ without changing any other entry of row~$k$. Simultaneously, entry $(k+1, 0)$ becomes
+\[
+  s\alpha_k P_k - s M_{k+1} \alpha_k P_{k+1} = (-s\alpha_k)(M_{k+1} P_{k+1} - P_k) = \alpha_{k+1} P_{k+2}
+\]
+(which equals $\alpha_{r-1} P_r$ when $k = r-2$), and when $k < r-2$, entry $(k+2, 0)$ becomes $0 - s(sI_n)\alpha_k P_{k+1} = -\alpha_k P_{k+1} = s(-s\alpha_k)P_{k+1} = s\alpha_{k+1}P_{k+1}$. Finally, add unimodular multiples of row~$k$ to rows $k+1$ and $k+2$ to clear $\text{col}_{k+1}$ below row~$k$; since row~$k$ vanishes everywhere except $(k, k+1) = sI_n$, this preserves all updated $\text{col}_0$ entries and decouples block $(k, k+1)=sI_n$. Once step $k=r-2$ completes, $r-1$ blocks equal $sI_n \sim_{\Z} I_n$ and the final single block on $(\text{row}_{r-1}, \text{col}_0)$ equals $\alpha_{r-1} P_r \sim_{\Z} P_r$.
+\end{proof}
+
+\begin{theorem}[Universal Chebyshev SNF of Path Prisms]
+\label{thm:path_prism}
+For every finite simple graph $G$ on $n \ge 1$ vertices and every integer $r \ge 1$:
+\begin{align}
+  A(G \boxprod P_r) &\sim_{\Z} I_{n(r-1)} \oplus S_r(A), \label{eq:pathA} \\
+  L(G \boxprod P_r) &\sim_{\Z} I_{n(r-1)} \oplus L\, S_{r-1}(L + 2I_n), \label{eq:pathL} \\
+  Q(G \boxprod P_r) &\sim_{\Z} I_{n(r-1)} \oplus Q\, S_{r-1}(Q + 2I_n). \label{eq:pathQ}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+For $r=1$, $I_0$ is empty, $S_1(A)=A$, and $S_0=I_n$. Assume $r \ge 2$:
+(i) Since $A(G \boxprod P_r) = T_r(A, A, A; +1)$, Lemma~\ref{lem:tridiag} begins at $P_0=S_0(A), P_1=S_1(A)$ and satisfies $P_{k+1}=A P_k - P_{k-1}$, giving $P_r = S_r(A)$ and~\eqref{eq:pathA}.
+(ii)--(iii) Both $L(G \boxprod P_r)$ and $Q(G \boxprod P_r)$ match $T_r(M + I_n, M + 2I_n, M + I_n; s)$ with $(M,s)=(L,-1)$ and $(M,s)=(Q,+1)$, respectively. Set $X = M + 2I_n$, so $B_0 = B_1 = X - I_n$. Then $P_0 = I_n = S_0(X) - S_{-1}(X)$ and $P_1 = X - I_n = S_1(X) - S_0(X)$, so by linearity of $P_{k+1} = X P_k - P_{k-1}$ we obtain $P_k = S_k(X) - S_{k-1}(X)$ for all $0 \le k \le r-1$. At the boundary row $r-1$,
+\begin{align*}
+  P_r &= (X - I_n) P_{r-1} - P_{r-2}
+      = (X P_{r-1} - P_{r-2}) - P_{r-1} \\
+      &= S_r(X) - 2 S_{r-1}(X) + S_{r-2}(X)
+      = (X - 2I_n) S_{r-1}(X) = M\, S_{r-1}(M + 2I_n),
+\end{align*}
+proving~\eqref{eq:pathL} and~\eqref{eq:pathQ} over $\Z$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig1_grid_prism_chebyshev.pdf}
+\caption{(a) Layer-by-layer unimodular collapse of $G \boxprod P_r$ (Theorem~\ref{thm:path_prism}). (b) Exact largest invariant factors on $K_3 \boxprod P_r$ ($r=1\dots 4$): adjacency exhibits rank drop ($0$) at $r=2$ whereas $L$ and $Q$ follow exponential Chebyshev growth.}
+\label{fig:path}
+\end{figure}
+
+\section{Cycle Prisms \texorpdfstring{$G \boxprod C_r$ ($r \ge 3$)}{G [] Cr} and Universal \texorpdfstring{$2n \times 2n$}{2n x 2n} Cores}
+\label{sec:cycle}
+
+\begin{theorem}[Universal $2n \times 2n$ Chebyshev Reduction of Cycle Prisms]
+\label{thm:cycle_prism}
+Let $r \ge 3$, $s \in \{+1, -1\}$, $D \in \Z^{n \times n}$, and let $C_r(D, s) \in \Z^{nr \times nr}$ be the block-circulant matrix with diagonal blocks $D$, cycle-adjacent blocks $sI_n$ at positions $(i, i \pm 1 \bmod r)$, and zero elsewhere. Putting $Y = -sD$, we have over $\Z$:
+\begin{equation}
+\label{eq:cycle_core}
+  C_r(D, s) \sim_{\Z} I_{n(r-2)} \oplus
+  \begin{pmatrix}
+    D - s S_{r-3}(Y) & s\bigl(S_{r-2}(Y) + I_n\bigr) \\
+    s\bigl(S_{r-2}(Y) + I_n\bigr) & -s S_{r-1}(Y)
+  \end{pmatrix}.
+\end{equation}
+Consequently, for every simple graph $G$ on $n \ge 1$ vertices and every $r \ge 3$:
+\begin{enumerate}
+  \item $A(G \boxprod C_r) = C_r(A, +1)$ reduces to $I_{n(r-2)}$ plus the $2n \times 2n$ core~\eqref{eq:cycle_core} with $D=A, s=+1, Y=-A$;
+  \item $L(G \boxprod C_r) = C_r(L + 2I_n, -1)$ reduces to $I_{n(r-2)}$ plus the $2n \times 2n$ core~\eqref{eq:cycle_core} with $D=L+2I_n, s=-1, Y=L+2I_n$;
+  \item $Q(G \boxprod C_r) = C_r(Q + 2I_n, +1)$ reduces to $I_{n(r-2)}$ plus the $2n \times 2n$ core~\eqref{eq:cycle_core} with $D=Q+2I_n, s=+1, Y=-(Q+2I_n)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Index block rows and columns by $0, 1, \dots, r-1$, write $S_k = S_k(Y)$, and eliminate pivot positions $(i, i+1) = sI_n$ sequentially for $i = 1, 2, \dots, r-2$, preserving block rows $\{0, r-1\}$ and block columns $\{0, 1\}$.
+
+At the start of step $i = 1$, row~$0$ has $(D, sI_n)$ in columns $(0, 1)$, $0$ in columns $2, \dots, r-2$, and $sI_n$ in column $r-1$; row~$1$ has $(sI_n, D, sI_n)$ in columns $(0, 1, 2)$; for $r \ge 4$, row~$2$ has $(0, sI_n, D)$ in columns $(0, 1, 2)$; and row~$r-1$ has $(sI_n, 0)$ in columns $(0, 1)$ for $r \ge 4$ (or $(sI_n, sI_n)$ when $r=3$).
+
+We prove by induction that for every $i \in \{1, \dots, r-2\}$, directly before eliminating pivot $(i, i+1) = sI_n$:
+\begin{enumerate}
+  \item[(a)] block row~$0$ retains $(D, sI_n)$ in columns $(0, 1)$, $0$ in columns $2, \dots, r-2$, and $sI_n$ in column $r-1$;
+  \item[(b)] block row~$i$ has $(s S_{i-1}, -s S_i)$ in columns $(0, 1)$, $0$ in columns $2, \dots, i$, and $sI_n$ in column $i+1$;
+  \item[(c)] if $i \le r-3$ (hence $r \ge 4$), block row~$i+1$ has $(-s S_{i-2}, s S_{i-1})$ in columns $(0, 1)$ (equal to $(0, sI_n)$ at $i=1$ since $S_{-1}=0, S_0=I_n$), $0$ in columns $2, \dots, i$, and $D$ in column $i+1$, while any later row $j$ with $i+2 \le j \le r-2$ holds $(0,0)$ in columns $(0, 1)$ and $sI_n$ in column $i+1$ precisely when $j = i+2$; and
+  \item[(d)] block row~$r-1$ holds $(sI_n, 0)$ in columns $(0, 1)$ whenever $i \le r-3$ and $r \ge 4$, or $\bigl(s(I_n - S_{-1}), s S_0\bigr) = (sI_n, sI_n)$ at $r=3$, $i=1$.
+\end{enumerate}
+
+The base case $i=1$ holds by direct inspection. For the inductive step at any $1 \le i \le r-3$, apply the unimodular column operations $\text{col}_0 \leftarrow \text{col}_0 - \text{col}_{i+1} S_{i-1}$ and $\text{col}_1 \leftarrow \text{col}_1 + \text{col}_{i+1} S_i$ (since $s^2=1$ and $\text{col}_0 \leftarrow \text{col}_0 - s\,\text{col}_{i+1}(s S_{i-1})$ clears $(i,0)$ and $(i,1)$). Row~$0$ is unaffected because $(0, i+1)=0$. Using $D = -sY$, row~$i+1$ in columns $(0, 1)$ updates to
+\[
+  (-s S_{i-2} - D S_{i-1},\; s S_{i-1} + D S_i) = \bigl(s(Y S_{i-1} - S_{i-2}),\; -s(Y S_i - S_{i-1})\bigr) = (s S_i,\; -s S_{i+1}).
+\]
+If $i+2 \le r-2$ (i.e., $i \le r-4$), row~$i+2$ has $(i+2, i+1) = sI_n$ and updates to $(-s S_{i-1}, s S_i)$ in columns $(0, 1)$. Meanwhile, row~$r-1$ has $(r-1, i+1) = 0$ for all $1 \le i \le r-4$ and $(r-1, r-2) = sI_n$ only at $i = r-3$, where its columns $(0, 1)$ become $\bigl(s(I_n - S_{r-4}),\; s S_{r-3}\bigr)$. Clearing column $i+1$ below row~$i$ adds multiples of row~$i$, whose columns $0, 1$ and $2, \dots, i$ already vanish, preserving all updated entries in columns $(0, 1)$ and decoupling $(i, i+1) = sI_n$. Thus directly before step $i = r-2$, row~$r-2$ holds $(s S_{r-3}, -s S_{r-2})$ and row~$r-1$ holds $\bigl(s(I_n - S_{r-4}),\; s S_{r-3}\bigr)$ in columns $(0, 1)$ for every $r \ge 3$.
+
+Finally, at $i = r-2$ (pivot $(r-2, r-1) = sI_n$), apply $\text{col}_0 \leftarrow \text{col}_0 - \text{col}_{r-1} S_{r-3}$ and $\text{col}_1 \leftarrow \text{col}_1 + \text{col}_{r-1} S_{r-2}$ (clearing row~$r-2$ in cols $0, 1$ and any nonzero cols $2 \dots r-2$), then clear col~$r-1$ from rows $0$ and $r-1$ using row~$r-2$. This decouples all $r-2$ intermediate blocks as $\bigoplus_{i=1}^{r-2} sI_n \sim_{\Z} I_{n(r-2)}$ and leaves the $2n \times 2n$ block on rows $(0, r-1)$ and cols $(0, 1)$:
+\begin{align*}
+  (0, 0) &: D - s S_{r-3}, \\
+  (0, 1) &: sI_n + s S_{r-2} = s(S_{r-2} + I_n), \\
+  (r-1, 0) &: s(I_n - S_{r-4}) - D S_{r-3} = s(I_n - S_{r-4} + Y S_{r-3}) = s(S_{r-2} + I_n), \\
+  (r-1, 1) &: s S_{r-3} + D S_{r-2} = s S_{r-3} - s Y S_{r-2} = -s S_{r-1},
+\end{align*}
+which is~\eqref{eq:cycle_core}. Reading the diagonal and cycle-coupling blocks of $A, L, Q$ yields items (1)--(3).
+\end{proof}
+
+\begin{corollary}[Bipartite $L/Q$ Parity Dichotomy on Prisms]
+\label{cor:bipartite}
+If $G$ is bipartite, then $L(G \boxprod P_r) \sim_{\Z} Q(G \boxprod P_r)$ for every $r \ge 1$, and $L(G \boxprod C_r) \sim_{\Z} Q(G \boxprod C_r)$ for every even $r \ge 4$. Conversely, if $r \ge 3$ is odd and $G$ is connected bipartite ($n \ge 1$), then $\SNF(L(G \boxprod C_r))$ has rank $nr - 1$ (one zero invariant factor) whereas $Q(G \boxprod C_r)$ has full rank $nr$ ($\det Q > 0$).
+\end{corollary}
+
+\begin{proof}
+Since $G \boxprod P_r$ (and $G \boxprod C_r$ for even $r$) is bipartite whenever $G$ is bipartite, diagonal switching $J_{\pm} = \diag((-1)^{c(v)}) \in \GL_{nr}(\Z)$ by vertex bipartition satisfies $J_{\pm} L J_{\pm} = Q$. For connected bipartite $G$ and odd $r \ge 3$, $G \boxprod C_r$ is connected and non-bipartite, so $\operatorname{rank} L = nr - 1$ while $Q$ is positive definite over $\mathbb{R}$~\cite{CvetkovicRowlinsonSimic2007} and has full rank over $\Z$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig2_cycle_prism_bipartite.pdf}
+\caption{(a) Two-terminal reduction of cycle prisms $G \boxprod C_r$ to the $2n \times 2n$ Chebyshev core (Theorem~\ref{thm:cycle_prism}). (b) Exact bipartite $L/Q$ collapse at even $r=4$ versus non-bipartite separation on $C_4 \boxprod C_r$ ($r=3,5$, Corollary~\ref{cor:bipartite}).}
+\label{fig:cycle}
+\end{figure}
+
+\section{Empty Coronas \texorpdfstring{$G \circ \Ebar_m$ ($m \ge 1$)}{G o Km-bar}: Complete Invariance}
+\label{sec:empty_corona}
+
+Recall that the corona $G \circ H$ takes one copy of $G$ (base vertices $u_1, \dots, u_n$) together with $n$ vertex-disjoint copies $H^{(1)}, \dots, H^{(n)}$ of $H$, joining $u_v$ to every vertex of $H^{(v)}$~\cite{FruchtHarary1970}, where $\Ebar_m$ is the edgeless graph on $m \ge 1$ vertices.
+
+\begin{theorem}[Universal Invariance of Empty Coronas]
+\label{thm:empty_corona}
+For every finite simple graph $G$ on $n \ge 1$ vertices and every integer $m \ge 1$:
+\begin{align}
+  A(G \circ \Ebar_m) &\sim_{\Z} I_{2n} \oplus 0_{n(m-1)}, \label{eq:empA} \\
+  L(G \circ \Ebar_m) &\sim_{\Z} I_{mn} \oplus L(G), \label{eq:empL} \\
+  Q(G \circ \Ebar_m) &\sim_{\Z} I_{mn} \oplus Q(G). \label{eq:empQ}
+\end{align}
+In particular, $\Jac(G \circ \Ebar_m) \cong \Jac(G)$ for all $m \ge 1$, and $\SNF(A(G \circ \Ebar_m))$ is completely independent of the edge structure of $G$.
+\end{theorem}
+
+\begin{proof}
+Index vertices in blocks $(u, h, t_1, \dots, t_{m-1})$, where $u = V(G)$ ($n$ vertices), $h$ selects the first pendant neighbor $h^{(v)} \in V(\Ebar_m^{(v)})$ ($n$ vertices), and $t_1, \dots, t_{m-1}$ hold the remaining $n(m-1)$ pendant vertices.
+
+\emph{(i) Adjacency~\eqref{eq:empA}:}
+In block form, $A(G \circ \Ebar_m)$ has $(u, u)$ block $A(G)$, $(u, h) = (h, u) = I_n$, $(u, t_j) = (t_j, u) = I_n$, and zeros throughout the $(h, t_1, \dots, t_{m-1})$ submatrix. Subtracting row~$h$ from every row~$t_j$ and column~$h$ from every column~$t_j$ zeroes all blocks $t_1, \dots, t_{m-1}$ simultaneously, leaving $0_{n(m-1)}$ plus $\begin{pmatrix} A(G) & I_n \\ I_n & 0 \end{pmatrix}$. Using pivot $(h, u) = I_n$ to clear $(u, u) = A(G)$ yields $\begin{pmatrix} 0 & I_n \\ I_n & 0 \end{pmatrix} \sim_{\Z} I_{2n}$, proving~\eqref{eq:empA}.
+
+\emph{(ii)--(iii) Laplacian~\eqref{eq:empL} and signless Laplacian~\eqref{eq:empQ}:}
+Set $\sigma = -1$ for $L$ and $\sigma = +1$ for $Q$. Every pendant vertex in $\Ebar_m^{(v)}$ has degree~$1$, and every base vertex $u_v$ has degree $\deg_G(v) + m$. Ordering as $(u, p)$ with $p$ holding all $mn$ pendant vertices gives
+\[
+  M_\sigma(G \circ \Ebar_m) =
+  \begin{pmatrix}
+    M_\sigma(G) + m I_n & \sigma (I_n \otimes \mathbf{1}_m^T) \\
+    \sigma (I_n \otimes \mathbf{1}_m) & I_{mn}
+  \end{pmatrix}.
+\]
+Because the pendant block is $I_{mn}$, subtracting $\sigma (I_n \otimes \mathbf{1}_m^T)$ times block-row~$p$ from block-row~$u$ and clearing block-col~$p$ leaves $I_{mn}$ decoupled on $p$ and updates the $u$-block to $(M_\sigma(G) + m I_n) - \sigma^2 (I_n \otimes \mathbf{1}_m^T)(I_n \otimes \mathbf{1}_m) = M_\sigma(G)$, proving~\eqref{eq:empL} and~\eqref{eq:empQ}.
+\end{proof}
+
+\section{Complete Coronas \texorpdfstring{$G \circ K_m$ ($m \ge 1$)}{G o Km}: Exact Torsion Shelves}
+\label{sec:complete_corona}
+
+\begin{theorem}[Exact Reduced Cores for Complete Coronas]
+\label{thm:complete_corona}
+For every finite simple graph $G$ on $n \ge 1$ vertices:
+\begin{enumerate}
+  \item For all $m \ge 1$,
+  \begin{equation}
+  \label{eq:compA}
+    A(G \circ K_m) \sim_{\Z} I_{mn} \oplus \bigl((m-1)A(G) - m I_n\bigr).
+  \end{equation}
+  \item For all $m \ge 2$ (while $m=1$ reduces to~\eqref{eq:empL}),
+  \begin{equation}
+  \label{eq:compL}
+    L(G \circ K_m) \sim_{\Z} I_n \oplus (m+1)I_{n(m-2)} \oplus
+    \begin{pmatrix}
+      m L(G) + (m^2 - 1)I_n & L(G) \\
+      -(m+1)I_n & 0
+    \end{pmatrix}.
+  \end{equation}
+  \item For all $m \ge 2$ (while $m=1$ reduces to~\eqref{eq:empQ}), putting $A_{12}(Q,m) = -(2m-1)Q(G) - m(2m-2)I_n$:
+  \begin{equation}
+  \label{eq:compQ}
+    Q(G \circ K_m) \sim_{\Z} I_n \oplus (m-1)I_{n(m-2)} \oplus
+    \begin{pmatrix}
+      -m Q(G) - (m^2 - 1)I_n & A_{12}(Q,m) \\
+      -(m-1)I_n & 0
+    \end{pmatrix}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Index vertices as $(u, h, t_1, \dots, t_{m-1})$ identically to Theorem~\ref{thm:empty_corona}. When $m=1$, $G \circ K_1 = G \circ \Ebar_1$ and $(0 \cdot A - I_n) = -I_n \sim_{\Z} I_n$, giving $I_{2n}$ in~\eqref{eq:compA}. Assume $m \ge 2$ below.
+
+\emph{Proof of~\eqref{eq:compA}:}
+In $A(G \circ K_m)$, $(u, u) = A(G)$, $(u, h) = (h, u) = I_n$, $(u, t_j) = (t_j, u) = I_n$, and within $K_m^{(v)}$ diagonal entries are $0$ and off-diagonal entries are $1$.
+Subtract row~$h$ from every row~$t_j$ and column~$h$ from every column~$t_j$ ($1 \le j \le m-1$). This zeroes $(u, t_j)$ and $(t_j, u)$, leaves $(h, u) = (u, h) = I_n$ and $(h, t_j) = (t_j, h) = I_n$, and turns $(t_i, t_j)$ into $-2I_n$ if $i=j$ and $-I_n$ if $i \neq j$.
+Next, use $(h, u) = I_n$ to clear $(u, u) = A(G)$ via $\text{row}_u \leftarrow \text{row}_u - A\,\text{row}_h$, turning row~$u$ into $(0, I_n, -A, \dots, -A)$. Then use $(u, h) = I_n$ to clear $(t_j, h) = I_n$ via $\text{row}_{t_j} \leftarrow \text{row}_{t_j} - \text{row}_u$, setting each row~$t_j$ to $A - 2I_n$ at $t_j$, $A - I_n$ at $t_{i \neq j}$, and $0$ in cols $u, h$. Finally, clear col~$u$ in row~$h$ using row~$u$ and col~$h$ in row~$u$ using col~$u$, decoupling $\begin{pmatrix} 0 & I_n \\ I_n & 0 \end{pmatrix} \sim_{\Z} I_{2n}$ on $(u, h)$.
+On the remaining $(m-1) \times (m-1)$ block matrix on $(t_1, \dots, t_{m-1})$ with diagonal $A - 2I_n$ and off-diagonal $A - I_n$: for $m=2$, the single block is $A - 2I_n = (m-1)A - m I_n$. For $m \ge 3$, subtract row~$t_1$ from rows $t_2, \dots, t_{m-1}$, giving $+I_n$ at $t_1$, $-I_n$ at $t_j$, and $0$ elsewhere; then add $\sum_{j=2}^{m-1} \text{col}_{t_j}$ to $\text{col}_{t_1}$. In rows $t_2, \dots, t_{m-1}$, col~$t_1$ becomes $I_n - I_n = 0$ leaving $-I_n$ solely at $(t_j, t_j)$, while block $(t_1, t_1)$ becomes $(A - 2I_n) + (m-2)(A - I_n) = (m-1)A - m I_n$. Clearing col~$t_j$ from row~$t_1$ via row~$t_j$ ($j \ge 2$) leaves col~$t_1$ unchanged and decouples $I_{n(m-2)} \oplus ((m-1)A - mI_n)$, establishing~\eqref{eq:compA}.
+
+\emph{Proof of~\eqref{eq:compL}:}
+Every vertex of $K_m^{(v)}$ has degree $m$, so in $L(G \circ K_m)$ we have $(u, u) = L(G) + m I_n$, $(u, K_m^{(v)}) = -I_n$, and within $K_m^{(v)}$ the block is $(m+1)I_m - J_m$. Subtracting row~$h$ from rows $t_1, \dots, t_{m-1}$ and column~$h$ from columns $t_1, \dots, t_{m-1}$ zeroes $(u, t_j)$ and $(t_j, u)$, keeps $(h, u) = (u, h) = -I_n$ and $(h, h) = m I_n$, sets $(h, t_j) = (t_j, h) = -(m+1)I_n$, and maps the $(t_1, \dots, t_{m-1})$ block to $(m+1)(I_{m-1} + J_{m-1}) \otimes I_n$.
+When $m \ge 3$, subtract row~$t_1$ from rows $t_2, \dots, t_{m-1}$ and add $\sum_{j=2}^{m-1} \text{col}_{t_j}$ to $\text{col}_{t_1}$ (zeroing $(h, t_j)$ for $j \ge 2$ after row-clearing and decoupling $(m+1)I_{n(m-2)}$, while setting $(h, t_1)$ to $-(m-1)(m+1)I_n$ and $(t_1, t_1)$ to $m(m+1)I_n$; at $m=2$ no $t_2 \dots t_{m-1}$ exist and these entries already match). This yields on $(u, h, t_1)$:
+\[
+  \begin{pmatrix}
+    L + m I_n & -I_n & 0 \\
+    -I_n & m I_n & -(m-1)(m+1)I_n \\
+    0 & -(m+1)I_n & m(m+1)I_n
+  \end{pmatrix}.
+\]
+Pivoting on $(h, u) = -I_n$ adds $(L + m I_n)\text{row}_h$ to $\text{row}_u$ and clears $\text{col}_u$ from row~$h$ via unimodular column operations, decoupling $I_n$ and leaving on rows $(u, t_1)$ and cols $(h, t_1)$:
+\[
+  \begin{pmatrix}
+    m L + (m^2 - 1)I_n & -(m-1)(m+1)(L + m I_n) \\
+    -(m+1)I_n & m(m+1)I_n
+  \end{pmatrix}.
+\]
+Adding $m\,\text{col}_h$ to $\text{col}_{t_1}$ zeroes $(t_1, t_1)$ and sets $(u, t_1)$ to
+\[
+  m\bigl(m L + (m^2 - 1)I_n\bigr) - (m^2 - 1)(L + m I_n) = L,
+\]
+yielding~\eqref{eq:compL}.
+
+\emph{Proof of~\eqref{eq:compQ}:}
+In $Q(G \circ K_m)$, $(u, u) = Q(G) + m I_n$, $(u, K_m^{(v)}) = +I_n$, and the $K_m^{(v)}$ block is $(m-1)I_m + J_m$. Subtracting row~$h$ and column~$h$ from $t_1, \dots, t_{m-1}$ zeroes $(u, t_j)$ and $(t_j, u)$, keeps $(h, u) = (u, h) = +I_n$ and $(h, h) = m I_n$, sets $(h, t_j) = (t_j, h) = -(m-1)I_n$, and sends $(t_1, \dots, t_{m-1})$ to $(m-1)(I_{m-1} + J_{m-1}) \otimes I_n$.
+Subtracting row~$t_1$ from rows $t_2, \dots, t_{m-1}$ and adding $\sum_{j=2}^{m-1} \text{col}_{t_j}$ to $\text{col}_{t_1}$ decouples $(m-1)I_{n(m-2)}$ (empty at $m=2$), leaving on $(u, h, t_1)$:
+\[
+  \begin{pmatrix}
+    Q + m I_n & I_n & 0 \\
+    I_n & m I_n & -(m-1)^2 I_n \\
+    0 & -(m-1)I_n & m(m-1)I_n
+  \end{pmatrix}.
+\]
+Pivoting on $(h, u) = I_n$ subtracts $(Q + m I_n)\text{row}_h$ from $\text{row}_u$ and clears $\text{col}_u$ in row~$h$, decoupling $I_n$ and reducing to:
+\[
+  \begin{pmatrix}
+    -m Q - (m^2 - 1)I_n & (m-1)^2 (Q + m I_n) \\
+    -(m-1)I_n & m(m-1)I_n
+  \end{pmatrix}.
+\]
+Adding $m\,\text{col}_h$ to $\text{col}_{t_1}$ zeroes $(t_1, t_1)$ and updates $(u, t_1)$ to
+\[
+  m\bigl(-m Q - (m^2 - 1)I_n\bigr) + (m-1)^2(Q + m I_n) = -(2m-1)Q - m(2m-2)I_n,
+\]
+establishing~\eqref{eq:compQ}.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.98\textwidth]{figures/fig3_corona_spectra.pdf}
+\caption{(a) Exact invariance of $Q(G \circ \Ebar_m)$ relative to baseline $Q(G)$ versus strong amplification in $Q(G \circ K_m)$ ($m=2,3$, Theorems~\ref{thm:empty_corona}--\ref{thm:complete_corona}). (b) Verified torsion multiplicities dividing $m+1$ in $L(C_4 \circ K_m)$ and $m-1$ in $Q(C_4 \circ K_m)$ against the guaranteed $n(m-2)$ shelf.}
+\label{fig:corona}
+\end{figure}
+
+\section{Computation, Formalization, and Representative Verification}
+\label{sec:verify}
+
+Table~\ref{tab:showcases} compiles verified invariant factors computed in pure integer arithmetic (see \texttt{f128\_exact\_verification.json} and \texttt{verify\_f128\_chebyshev\_prism\_corona\_snf.py}: 661/661 assertions passed, 0 floating-point literals, 0 division operators \texttt{/}). Lean~4.36.0 module \texttt{ChebyshevPrismCoronaSNFCore.lean} proves 16 scalar dimension bounds, $S_k(\pm 2)$ closed forms, pivot cancellations (\texttt{corona\_L\_pivot\_cancel}, \texttt{corona\_Q\_pivot\_identity}), and $2 \times 2$ cycle/corona determinant identities under \texttt{-DwarningAsError=true} using zero non-core axioms.
+
+\begin{table}[h]
+\centering
+\caption{Selected exact SNF outputs from \texttt{f128\_exact\_verification.json} matching Theorems~\ref{thm:path_prism}--\ref{thm:complete_corona} (multiplicities shown as exponents).}
+\label{tab:showcases}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Graph Family & $\SNF(A)$ & $\SNF(L)$ & $\SNF(Q)$ \\
+\midrule
+$K_3 \boxprod P_2$ & $(1^4, 0^2)$ & $(1^3, 5, 15, 0)$ & $(1^4, 3, 72)$ \\
+$K_3 \boxprod P_4$ & $(1^{11}, 5)$ & $(1^9, 115, 345, 0)$ & $(1^{10}, 21, 17136)$ \\
+$C_4 \boxprod C_4$ & $(1^8, 2^2, 0^6)$ & $(1^8, 2^2, 8, 24^3, 96, 0)$ & $(1^8, 2^2, 8, 24^3, 96, 0)$ \\
+$C_4 \boxprod C_5$ & $(1^{18}, 20, 0)$ & $(1^{15}, 19^2, 779, 15580, 0)$ & $(1^{16}, 11^2, 3828, 30624)$ \\
+$K_3 \circ \Ebar_3$ & $(1^6, 0^6)$ & $(1^{10}, 3, 0)$ & $(1^{11}, 4)$ \\
+$K_3 \circ K_3$ & $(1^{10}, 5^2)$ & $(1^5, 4^5, 12, 0)$ & $(1^5, 2^5, 34, 544)$ \\
+$K_4 \circ K_4$ & $(1^{17}, 7^2, 35)$ & $(1^7, 5^{10}, 20^2, 0)$ & $(1^7, 3^{10}, 114^2, 2508)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}

@@ -1,0 +1,277 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,xcolor,hyperref,microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\SNF}{\operatorname{SNF}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\determ}{\det}
+\newcommand{\boxprod}{\mathbin{\square}}
+\newcommand{\boxsum}{\mathbin{\boxplus}}
+\newcommand{\onev}{\mathbf{1}}
+
+\title{\textbf{Exact Integral Smith Normal Forms of Distance Matrices on Cartesian Products, Mixed Hamming Graphs, and Arbitrary Tree--Hamming Hybrids}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Distance matrices of graph Cartesian products $G_1 \boxprod \cdots \boxprod G_d$ govern routing, metric embeddings, and critical-group invariants across $N = \prod_{k=1}^d n_k$ vertices, yet their integral Smith Normal Form ($\SNF$) has previously been solved only piecemeal for special families such as hypercubes $Q_d$ and single trees (Graham--Pollak; Hou--Woo). Let $M \cong_\Z M'$ denote unimodular congruence ($M' = U M U^\top$, $U \in \mathrm{GL}_N(\Z)$) and $M \sim_\Z M'$ denote unimodular equivalence ($M' = U M V$). We establish three general reduction theorems over $\Z$. First, for \emph{any} $d$-tuple of integer matrices $A_1, \dots, A_d$ (and hence all connected graphs $G_k$), the additive Cartesian tensor $\boxsum_{k=1}^d A_k$ satisfies $\boxsum_{k=1}^d A_k \cong_\Z \mathcal{A}(A_1,\dots,A_d) \oplus 0_{N - 1 - \sum (n_k - 1)}$ via a Kronecker shear $U = P \bigotimes_{k=1}^d U_{n_k}$ ($\det U = \pm 1$), collapsing exponential dimension into additive factor size $1 + \sum_{k=1}^d (n_k - 1)$. Second, for arbitrary \emph{mixed Hamming graphs} $H(q_1,\dots,q_d) = K_{q_1} \boxprod \cdots \boxprod K_{q_d}$ ($d \ge 2, q_k \ge 2$), explicit unimodular transformations isolate a $(d+1)\times(d+1)$ bordered core whose determinantal divisor laws are solved in closed form: $s_1 = s_2 = 1$ (plus $\sum (q_k - 2)$ units), $D_r = \gcd_{|S| = r - 2} \prod_{j \in S} q_j$ for $3 \le r \le d$ (equivalently $v_p(s_r) = v_p(q)_{(r-2)}$ prime-by-prime), and top invariant factor $s_{d+1} = \Delta(q_1,\dots,q_d) / D_d$ where $\Delta = \sum_{k=1}^d (q_k - 1)\prod_{j\ne k} q_j$. Third, for \emph{arbitrary finite trees} $T_1,\dots,T_r$ ($n_i \ge 2$) with total edge count $S_T = \sum_{i=1}^r (n_i - 1) \ge 2$, rooted ancestor-edge path incidence congruence establishes $D(T_1 \boxprod \cdots \boxprod T_r) \cong_\Z D(K_{1,S_T}) \oplus 0_{\prod n_i - 1 - S_T}$ with universal invariant factors $(1^2, 2^{S_T - 2}, 2S_T, 0^{\dots})$, and extends when $S_T + s \ge 2$ to arbitrary tree--Hamming hybrids $D(T_1 \boxprod \cdots \boxprod T_r \boxprod K_{q_1} \boxprod \cdots \boxprod K_{q_s}) \cong_\Z \mathcal{A}(D(K_2)^{\times S_T}, D(K_{q_1}),\dots,D(K_{q_s})) \oplus 0_{\Delta_0}$. All claims are corroborated by exact-integer Python checks ($72$ benchmark configurations totaling $23{,}589$ elementwise/invariant assertions, \texttt{ast\_floats = 0}, \texttt{ast\_divs = 0}) alongside $16$ Lean~4.36.0 auxiliary scalar/determinant arithmetic checks under \texttt{-DwarningAsError=true}.
+\end{abstract}
+
+\section{Introduction}
+Let $G = (V, E)$ be a finite connected simple graph with shortest-path distance matrix $D(G) \in \Z^{|V|\times|V|}$. We write $M \cong_\Z M'$ when $M' = U M U^\top$ for $U \in \mathrm{GL}_N(\Z)$ (\emph{unimodular congruence}) and $M \sim_\Z M'$ when $M' = U M V$ for $U, V \in \mathrm{GL}_N(\Z)$ (\emph{unimodular equivalence}), which preserves the Smith Normal Form $\SNF(M) = (s_1, s_2, \dots, s_N)$ ($s_i \mid s_{i+1}$, or $0$). Over $\mathbb{Q}$, Graham and Pollak's formula $\det D(T) = (-1)^{n-1}(n-1)2^{n-2}$ holds for every $n$-vertex tree $T$ \cite{GrahamPollak1971}. Over $\Z$, Hou and Woo \cite{HouWoo2008} proved that trees satisfy $\SNF(D(T)) = (1^2, 2^{n-3}, 2(n-1))$ for all $n \ge 3$ (while $\SNF(D(K_2)) = (1, 1)$) alongside exact reductions for cycles, wheels, and complete multipartite graphs, while Bapat and Sivasubramanian \cite{BapatSivasubramanian2020} extended tree-distance SNFs to four-point condition matrices and Aalipour et al.\ \cite{Aalipour2016} analyzed real distance spectra and determinants of structured graph classes. Still, closed-form integral SNFs for multi-factor Cartesian distance products $G_1 \boxprod \cdots \boxprod G_d$, heterogeneous mixed Hamming products $K_{q_1} \boxprod \cdots \boxprod K_{q_d}$, and hybrid tree--Hamming products remained open in general.
+
+Cartesian products $G_1 \boxprod \cdots \boxprod G_d$ multiply vertex counts exponentially ($N = \prod_{k=1}^d n_k$), yet metric distance decomposes additively across coordinates:
+\begin{equation}\label{eq:cartesian_metric}
+D(G_1 \boxprod \cdots \boxprod G_d)\big[(u_1,\dots,u_d),(v_1,\dots,v_d)\big] = \sum_{k=1}^d D(G_k)[u_k, v_k].
+\end{equation}
+Notice that \eqref{eq:cartesian_metric} is an instance of the \emph{Cartesian additive tensor}
+\[
+\boxsum_{k=1}^d A_k := \sum_{k=1}^d J_{n_1} \otimes \cdots \otimes J_{n_{k-1}} \otimes A_k \otimes J_{n_{k+1}} \otimes \cdots \otimes J_{n_d},
+\]
+where $J_m = \onev_m \onev_m^\top \in \Z^{m \times m}$ is the all-ones matrix and $A_k \in \Z^{n_k \times n_k}$ need not even be symmetric or zero-diagonal. In this paper we exploit a single canonical Kronecker change of basis over $\Z$ to solve the entire integral equivalence theory of three large graph-product classes simultaneously.
+
+\subsection{Contributions}
+\begin{enumerate}
+\item \textbf{Universal Multi-Factor Arrow-Core Collapse (Theorem~\ref{thm:arrow_collapse}):} For arbitrary integer matrices $A_1, \dots, A_d$ of sizes $n_k \ge 1$, $\boxsum_{k=1}^d A_k$ is explicitly unimodularly congruent ($U M U^\top$) to an arrow-block core $\mathcal{A}(A_1,\dots,A_d)$ of dimension $1 + \sum_{k=1}^d (n_k - 1)$ padded with $N - 1 - \sum_{k=1}^d (n_k - 1)$ exact zero rows and columns.
+\item \textbf{Arbitrary Mixed Hamming Graphs $K_{q_1} \boxprod \cdots \boxprod K_{q_d}$ (Theorem~\ref{thm:mixed_hamming}):} We prove an explicit unimodular equivalence to $I_{\sum (q_k - 2)} \oplus M_{d+1}(q_1,\dots,q_d) \oplus 0_{\Delta_0}$, determine $\det M_{d+1}$ exactly, and prove by a two-sided Bezout--minor argument that $D_r = \gcd_{|S|=r-2} \prod_{j\in S} q_j$ for $3 \le r \le d$, solving homogeneous $H(d,q)$ and $Q_d$ immediately.
+\item \textbf{Universal Tree-Product Isomorphism \& Hybrid Law (Theorem~\ref{thm:tree_hybrid}):} Via rooted ancestor-edge path incidence congruence $R_k^{-\top} B_k R_k^{-1} = -2 I_{n_k - 1}$, every tree product $T_1 \boxprod \cdots \boxprod T_r$ ($S_T \ge 2$) collapses congruently to the single star $K_{1, S_T}$ ($S_T = \sum (n_i - 1)$), and for $S_T + s \ge 2$ arbitrary tree--Hamming hybrids $T_1 \boxprod \cdots \boxprod T_r \boxprod K_{q_1} \boxprod \cdots \boxprod K_{q_s}$ are unimodularly congruent over $\Z$ to the arrow core $\mathcal{A}(D(K_2)^{\times S_T}, D(K_{q_1}),\dots,D(K_{q_s})) \oplus 0_{\Delta_0}$.
+\end{enumerate}
+
+\section{Universal Multi-Factor Cartesian Arrow-Core Collapse}
+
+Fix ordered factor dimensions $n_1, \dots, n_d \ge 1$ with product $N = \prod_{k=1}^d n_k$, and fix an arbitrary root vertex $0 \in \{0, \dots, n_k - 1\}$ in each factor. For any $m \ge 1$, define the unimodular lower-triangular shear matrix $U_m \in \mathrm{SL}_m(\Z)$ by
+\[
+(U_m)_{0,j} = \delta_{0,j}, \qquad (U_m)_{i,j} = \delta_{i,j} - \delta_{0,j} \quad (1 \le i \le m - 1).
+\]
+Form the Kronecker tensor product $\widetilde{U} = U_{n_1} \otimes \cdots \otimes U_{n_d} \in \mathrm{SL}_N(\Z)$, whose determinant satisfies $\det \widetilde{U} = \prod_{k=1}^d (\det U_{n_k})^{N / n_k} = 1$. Partition multi-indices $\alpha = (\alpha_1, \dots, \alpha_d) \in \prod_{k=1}^d \{0,\dots,n_k-1\}$ into three subsets:
+\begin{itemize}
+\item the global root $\mathbf{0} = (0,\dots,0)$,
+\item the $k$-th coordinate spine $S_k = \{ \alpha : \alpha_k \ne 0 \text{ and } \alpha_j = 0 \text{ for all } j \ne k \}$ ($|S_k| = n_k - 1$),
+\item the off-spine complement $\Omega_{\ge 2} = \{ \alpha : |\{k : \alpha_k \ne 0\}| \ge 2 \}$ ($|\Omega_{\ge 2}| = N - 1 - \sum_{k=1}^d (n_k - 1)$).
+\end{itemize}
+Let $P \in \Z^{N \times N}$ be the permutation matrix ordering rows as $(\mathbf{0}, S_1, \dots, S_d, \Omega_{\ge 2})$, and set $U = P \widetilde{U}$, so $\det U = \pm 1$.
+
+\begin{definition}[Arrow-Block Core]\label{def:arrow_core}
+Given matrices $A_1 \in \Z^{n_1 \times n_1}, \dots, A_d \in \Z^{n_d \times n_d}$, define the $(1 + \sum_{k=1}^d (n_k - 1))$-square \emph{arrow-block core} $\mathcal{A}(A_1,\dots,A_d)$ in block order $(\mathbf{0}, S_1, \dots, S_d)$ by
+\[
+\mathcal{A}(A_1,\dots,A_d) =
+\begin{pmatrix}
+a_{00} & d_1^\top & d_2^\top & \cdots & d_d^\top \\
+\tilde{d}_1 & B_1 & 0 & \cdots & 0 \\
+\tilde{d}_2 & 0 & B_2 & \cdots & 0 \\
+\vdots & \vdots & \vdots & \ddots & \vdots \\
+\tilde{d}_d & 0 & 0 & \cdots & B_d
+\end{pmatrix},
+\]
+where $a_{00} = \sum_{k=1}^d (A_k)_{0,0}$, $(d_k)_i = (A_k)_{0,i} - (A_k)_{0,0}$, $(\tilde{d}_k)_i = (A_k)_{i,0} - (A_k)_{0,0}$, and $(B_k)_{i,j} = (A_k)_{i,j} - (A_k)_{i,0} - (A_k)_{0,j} + (A_k)_{0,0}$ for $1 \le i,j \le n_k - 1$.
+\end{definition}
+
+\begin{theorem}[Universal Cartesian Arrow-Core Collapse]\label{thm:arrow_collapse}
+For all integers $d \ge 1$ and all matrices $A_k \in \Z^{n_k \times n_k}$ ($1 \le k \le d$), writing $M = \boxsum_{k=1}^d A_k$, the explicit unimodular congruence $C = U M U^\top$ satisfies
+\begin{equation}\label{eq:arrow_collapse}
+U \left(\boxsum_{k=1}^d A_k\right) U^\top = \mathcal{A}(A_1,\dots,A_d) \oplus 0_{N - 1 - \sum_{k=1}^d (n_k - 1)}.
+\end{equation}
+Consequently, for any connected graphs $G_1, \dots, G_d$ on $n_1, \dots, n_d$ vertices,
+\[
+D(G_1 \boxprod \cdots \boxprod G_d) \sim_\Z \mathcal{A}(D(G_1),\dots,D(G_d)) \oplus 0_{N - 1 - \sum_{k=1}^d (n_k - 1)},
+\]
+and $\rank(D(G_1 \boxprod \cdots \boxprod G_d)) \le 1 + \sum_{k=1}^d (n_k - 1)$.
+\end{theorem}
+
+\begin{proof}
+Because $U_m \onev_m = e_0^{(m)}$ (since $(U_m \onev_m)_0 = 1$ and $(U_m \onev_m)_i = 1 - 1 = 0$ for $i \ge 1$), every all-ones tensor factor collapses to a single basis rank-$1$ projector $e_0 e_0^\top$ under congruence by $U_m$: $U_m J_m U_m^\top = e_0^{(m)} (e_0^{(m)})^\top$. By bilinearity of Kronecker products,
+\[
+\widetilde{U} \left(\boxsum_{k=1}^d A_k\right) \widetilde{U}^\top
+= \sum_{k=1}^d \big(e_0^{(n_1)} (e_0^{(n_1)})^\top\big) \otimes \cdots \otimes \big(U_{n_k} A_k U_{n_k}^\top\big) \otimes \cdots \otimes \big(e_0^{(n_d)} (e_0^{(n_d)})^\top\big).
+\]
+In the $k$-th summand, an entry indexed by $(\alpha, \beta)$ vanishes identically whenever either $\alpha_j \ne 0$ or $\beta_j \ne 0$ for any $j \ne k$. In particular:
+\begin{enumerate}
+\item Any index $\alpha \in \Omega_{\ge 2}$ has at least two nonzero coordinates, so for every $k \in \{1,\dots,d\}$ at least one $j \ne k$ satisfies $\alpha_j \ne 0$. Thus every row and column in $\Omega_{\ge 2}$ is identically zero across all $d$ summands.
+\item For $\alpha \in S_k$ and $\beta \in S_\ell$ with $k \ne \ell$, every summand $m \in \{1,\dots,d\}$ satisfies either $m \ne k$ (so $\alpha_k \ne 0$ kills summand $m$) or $m \ne \ell$ (so $\beta_\ell \ne 0$ kills summand $m$), leaving every off-diagonal $(S_k, S_\ell)$ block identically zero.
+\item Within summand $k$, only rows/columns in $\{\mathbf{0}\} \cup S_k$ survive, producing $a_{00} = \sum_k (A_k)_{0,0}$ at $(\mathbf{0},\mathbf{0})$, $d_k^\top$ and $\tilde{d}_k$ on the borders, and $(U_{n_k} A_k U_{n_k}^\top)_{i,j} = (A_k)_{i,j} - (A_k)_{i,0} - (A_k)_{0,j} + (A_k)_{0,0} = (B_k)_{i,j}$ on $S_k \times S_k$.
+\end{enumerate}
+Applying the permutation $P$ gives \eqref{eq:arrow_collapse} verbatim. Setting $A_k = D(G_k)$ gives $a_{00} = 0$, $\tilde{d}_k = d_k$, and the rank bound.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_arrow_collapse.pdf}
+\caption{(a) Literal zero annihilation outside the $6\times 6$ arrow core $\mathcal{A}(D(P_3), D(C_4))$ under $U D(P_3 \boxprod C_4) U^\top$. (b) Exponential ambient matrix dimension $N = \prod n_k$ compared against the sharp arrow-core rank ceiling $1 + \sum (n_k - 1)$ across benchmark Cartesian products.}
+\label{fig:arrow_collapse}
+\end{figure}
+
+\section{Mixed and Homogeneous Hamming Distance SNF}
+
+Let $H(q_1, \dots, q_d) := K_{q_1} \boxprod \cdots \boxprod K_{q_d}$ ($d \ge 1$, integers $q_k \ge 2$). Each factor distance matrix $D(K_q) = J_q - I_q$ yields in Definition~\ref{def:arrow_core} a border vector $d_k = \onev_{q_k - 1}$ and diagonal block
+\[
+(B_k)_{i,j} = (1 - \delta_{ij}) - 1 - 1 + 0 = -(I_{q_k - 1} + J_{q_k - 1})_{i,j}.
+\]
+Let $M_{d+1}(q_1,\dots,q_d) \in \Z^{(d+1)\times(d+1)}$ be the bordered asymmetric diagonal matrix indexed by $\{0, 1, \dots, d\}$:
+\begin{equation}\label{eq:mixed_small_core}
+M_{d+1}(q_1,\dots,q_d) =
+\begin{pmatrix}
+0 & 1 & 1 & \cdots & 1 \\
+q_1 - 1 & -q_1 & 0 & \cdots & 0 \\
+q_2 - 1 & 0 & -q_2 & \cdots & 0 \\
+\vdots & \vdots & \vdots & \ddots & \vdots \\
+q_d - 1 & 0 & 0 & \cdots & -q_d
+\end{pmatrix}.
+\end{equation}
+
+\begin{lemma}[Unimodular Clique-Block Collapse]\label{lem:hamming_unimodular}
+For every $d \ge 1$ and $q_1, \dots, q_d \ge 2$, the arrow core $\mathcal{A}(D(K_{q_1}),\dots,D(K_{q_d}))$ is unimodularly equivalent over $\Z$ to $I_{\sum_{k=1}^d (q_k - 2)} \oplus M_{d+1}(q_1,\dots,q_d)$.
+\end{lemma}
+
+\begin{proof}
+Inspect each $(q_k - 1)$-dimensional block $S_k$ with local coordinates $\{1,\dots,m\}$ ($m = q_k - 1 \ge 1$). For $m = 1$ ($q_k = 2$), the block contributes $q_k - 2 = 0$ unit diagonal entries and already equals $[q_k - 1, -q_k]$ in spine position $k$ with border entry $1$. For $m \ge 2$, execute three unimodular moves within block $k$ and column $\mathbf{0}$:
+\begin{enumerate}
+\item Add rows $1, \dots, m - 1$ of block $k$ into row $m$ of block $k$: border entry $m$ changes from $1$ to $m = q_k - 1$, and every entry of row $m$ in block $k$ becomes $-\sum_{i=1}^m (\delta_{ij} + 1) = -(m + 1) = -q_k$.
+\item Subtract column $m$ from columns $1, \dots, m - 1$ inside block $k$: border row $\mathbf{0}$ in block $k$ turns from $\onev_m^\top$ into $(0,\dots,0, 1)$; row $m$ turns from $-q_k \onev_m^\top$ into $(0,\dots,0, -q_k)$; and for $1 \le i,j \le m - 1$, $(-(I+J))_{i,j} - (-(I+J))_{i,m} = -\delta_{ij}$. Meanwhile column $\mathbf{0}$ in row $i < m$ remains $1$ and column $m$ in row $i < m$ remains $-1$.
+\item Add columns $1, \dots, m - 1$ into column $\mathbf{0}$ and subtract columns $1, \dots, m - 1$ from column $m$ using the post-Step-2 columns $C'_j = -e_j^{(k)}$ ($1 \le j \le m - 1$). Because each $C'_j$ vanishes on rows $\mathbf{0}$, $m$, and all blocks $\ell \ne k$, adding $\sum_{j=1}^{m-1} C'_j$ to column $\mathbf{0}$ and subtracting $\sum_{j=1}^{m-1} C'_j$ from column $m$ zeroes both column $\mathbf{0}$ and column $m$ in all rows $1 \le i \le m - 1$ without disturbing row $\mathbf{0}$ or row $m$. Negating rows $1, \dots, m - 1$ turns $-I_{m-1}$ into $+I_{m-1}$.
+\end{enumerate}
+Permuting all $\sum_{k=1}^d (q_k - 2)$ isolated $1 \times 1$ unit blocks first and ordering the remaining $1 + d$ rows/columns as $(\mathbf{0}, m_1, \dots, m_d)$ yields $I_{\sum (q_k - 2)} \oplus M_{d+1}(q_1,\dots,q_d)$ with unimodular left/right multipliers $|\det U_H| = |\det V_H| = 1$.
+\end{proof}
+
+\begin{theorem}[Exact SNF of Mixed and Homogeneous Hamming Graphs]\label{thm:mixed_hamming}
+Let $d \ge 2$, $q_1, \dots, q_d \ge 2$, and $N = \prod_{k=1}^d q_k$. Define the global determinant factor
+\[
+\Delta(q_1,\dots,q_d) := \sum_{k=1}^d (q_k - 1) \prod_{\substack{j=1 \\ j\ne k}}^d q_j.
+\]
+Then the invariant factors of $M_{d+1}(q_1,\dots,q_d)$ satisfy $s_1 = s_2 = 1$, $D_r := \prod_{i=1}^r s_i$ is given for all $3 \le r \le d$ by
+\begin{equation}\label{eq:mixed_minor_gcd}
+D_r(M_{d+1}) = \gcd_{\substack{S \subseteq \{1,\dots,d\} \\ |S| = r - 2}} \prod_{j \in S} q_j,
+\end{equation}
+and $D_{d+1}(M_{d+1}) = |\det M_{d+1}| = \Delta(q_1,\dots,q_d)$, so $s_{d+1} = \Delta(q_1,\dots,q_d) / D_d$ (with $D_2 = 1$ directly at $d=2$). Equivalently, at each prime $p$, ordering $v_p(q_{(1)}) \le v_p(q_{(2)}) \le \cdots \le v_p(q_{(d)})$ gives $v_p(s_r) = v_p(q_{(r-2)})$ for $3 \le r \le d$. In particular:
+\begin{enumerate}
+\item[(i)] For any homogeneous Hamming graph $H(d,q) = K_q^{\boxprod d}$ ($d \ge 2, q \ge 2$),
+\[
+\SNF\big(D(H(d,q))\big) = \big(1^{d(q-2) + 2},\; q^{d-2},\; d q(q-1),\; 0^{q^d - 1 - d(q-1)}\big).
+\]
+\item[(ii)] For the $d$-dimensional hypercube $Q_d = H(d,2)$ ($d \ge 2$), $\SNF(D(Q_d)) = (1^2, 2^{d-2}, 2d, 0^{2^d - d - 1})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:arrow_collapse} and Lemma~\ref{lem:hamming_unimodular}, $D(H(q_1,\dots,q_d)) \sim_\Z I_{\sum (q_k - 2)} \oplus M_{d+1} \oplus 0_{N - 1 - \sum (q_k - 1)}$. Since $s_r = D_r / D_{r-1}$ where $D_r$ is the $\gcd$ of all $r \times r$ minors of $M_{d+1}$:
+\begin{itemize}
+\item \emph{Cases $r=1, 2$:} Entry $(0,1) = 1$ gives $D_1 = 1$. For $r=2$, choosing rows $\{0, 1\}$ and columns $\{0, 2\}$ yields $\det \begin{pmatrix} 0 & 1 \\ q_1 - 1 & 0 \end{pmatrix} = -(q_1 - 1)$, while rows $\{0,1\}$ and columns $\{1, 2\}$ yield $\det \begin{pmatrix} 1 & 1 \\ -q_1 & 0 \end{pmatrix} = q_1$. Since $\gcd(q_1 - 1, q_1) = 1$, $D_2 = 1$ unconditionally.
+\item \emph{Lower divisibility ($g_{r-2} \mid D_r$ for $3 \le r \le d$):} Let $g_{r-2} = \gcd_{|S|=r-2} \prod_{j\in S} q_j$. In $M_{d+1}$, deleting row $0$ and column $0$ leaves the purely diagonal matrix $-\operatorname{diag}(q_1,\dots,q_d)$. Expanding any $r \times r$ minor of $M_{d+1}$ along row $0$ (if present) and column $0$ (if present) shows that every nonzero term chooses at least $r - 2$ indices from $\{1,\dots,d\}$ whose diagonal entries multiply to $\pm \prod_{j \in T} q_j$ with $|T| \ge r - 2$. Since every $|T|$-product is a multiple of an $(r-2)$-product, $g_{r-2}$ divides every $r \times r$ minor and hence $g_{r-2} \mid D_r$.
+\item \emph{Upper divisibility ($D_r \mid g_{r-2}$ for $3 \le r \le d$):} Fix any subset $S \subseteq \{1,\dots,d\}$ of cardinality $|S| = r - 2$. Since $r \le d$, $|S| \le d - 2$, so there exist two distinct indices $a, b \in \{1,\dots,d\} \setminus S$. Consider the two $r \times r$ submatrices on rows $R = \{0, a\} \cup S$. In $M_{d+1}[R, \{0, b\} \cup S]$, column $b$ has a single nonzero entry $1$ (at row $0$), and after deleting row $0$ and column $b$, row $a$ has a single nonzero entry $q_a - 1$ (at column $0$); hence successive Laplace expansion along column $b$ and row $a$ gives
+\[
+\det M_{d+1}[R,\; \{0, b\} \cup S] = \pm (q_a - 1) \prod_{j \in S} (-q_j) = \pm (q_a - 1) \prod_{j \in S} q_j.
+\]
+Similarly, in $M_{d+1}[R, \{a, b\} \cup S]$, column $b$ has a single nonzero entry $1$ (at row $0$), after whose deletion row $a$ has a single nonzero entry $-q_a$ (at column $a$), giving
+\[
+\det M_{d+1}[R,\; \{a, b\} \cup S] = \pm (-q_a) \prod_{j \in S} (-q_j) = \pm q_a \prod_{j \in S} q_j.
+\]
+By the Bezout identity $q_a P - (q_a - 1) P = P$, the $\gcd$ of these two explicit $r \times r$ minors equals $\prod_{j \in S} q_j$. Taking $\gcd$ over all $(r-2)$-subsets $S$ yields $D_r \mid g_{r-2}$, proving \eqref{eq:mixed_minor_gcd}.
+\item \emph{Determinant $D_{d+1}$:} Expanding $\det M_{d+1}$ along column $0$ (or taking the Schur complement of $-\operatorname{diag}(q_1,\dots,q_d)$) gives $\det M_{d+1} = (-1)^d \sum_{k=1}^d (q_k - 1)\prod_{j\ne k} q_j = (-1)^d \Delta(q_1,\dots,q_d)$.
+\end{itemize}
+At any prime $p$, $v_p(D_r) = \min_{|S|=r-2} \sum_{j \in S} v_p(q_j) = \sum_{t=1}^{r-2} v_p(q_{(t)})$, whence $v_p(s_r) = v_p(q_{(r-2)})$. When $q_1 = \cdots = q_d = q$, $D_r = q^{r-2}$ ($3 \le r \le d$) and $\Delta = d(q-1)q^{d-1}$, giving $s_3 = \cdots = s_d = q$ and $s_{d+1} = \Delta / q^{d-2} = dq(q-1)$, establishing (i) and $q=2$ specialization (ii).
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_mixed_hamming_lattice.pdf}
+\caption{(a) Prime-by-prime sorted $p$-adic valuation law $v_p(s_r) = v_p(q)_{(r-2)}$ illustrated on $H(6, 6, 10, 15)$, yielding $\SNF = (1^{32}, 6, 3150, 0^{5366})$. (b) Exact top invariant factor scaling $s_{d+1} = dq(q-1)$ in homogeneous Hamming graphs.}
+\label{fig:mixed_hamming}
+\end{figure}
+
+\section{Universal Tree-Product Isomorphism and Hybrids}
+
+We now show that the arrow-core block $(d_k, B_k)$ of \emph{every} finite tree is integrally congruent to $( \onev_{n_k - 1}, -2 I_{n_k - 1})$, completely erasing combinatorial tree topology.
+
+\begin{theorem}[Universal Tree-Product Isomorphism \& Hybrid Law]\label{thm:tree_hybrid}
+Let $T_1, \dots, T_r$ ($r \ge 1$) be arbitrary finite trees on $n_1, \dots, n_r \ge 2$ vertices with total edge count $S_T = \sum_{i=1}^r (n_i - 1)$, and let $K_{q_1}, \dots, K_{q_s}$ ($s \ge 0$, $q_j \ge 2$) be arbitrary complete graphs with $N = (\prod_{i=1}^r n_i)(\prod_{j=1}^s q_j)$. Then:
+\begin{enumerate}
+\item[(i)] (\emph{Single-Tree Congruence}) For any tree $T$ on $n \ge 2$ vertices in topological BFS ordering $0, 1, \dots, n - 1$ rooted at $0$ (so $p(v) < v$), let $R \in \Z^{(n-1)\times(n-1)}$ be the upper-triangular ancestor-path incidence matrix ($R_{u,v} = 1$ iff $u \le v$ lies on the unique $0\text{--}v$ path in $T$). Then $R \in \mathrm{SL}_{n-1}(\Z)$ and
+\[
+R^{-\top} d_T = \onev_{n-1}, \qquad R^{-\top} B_T R^{-1} = -2 I_{n-1}.
+\]
+\item[(ii)] (\emph{Pure Multi-Tree Star Collapse}) Whenever $S_T \ge 2$, every Cartesian product of trees is unimodularly congruent to the distance matrix of a single star $K_{1, S_T}$:
+\begin{align*}
+D(T_1 \boxprod \cdots \boxprod T_r) &\cong_\Z D(K_{1, S_T}) \oplus 0_{\prod n_i - 1 - S_T}, \\
+\SNF\big(D(T_1 \boxprod \cdots \boxprod T_r)\big) &= \big(1^2,\; 2^{S_T - 2},\; 2 S_T,\; 0^{\prod n_i - 1 - S_T}\big).
+\end{align*}
+\item[(iii)] (\emph{Hybrid Tree--Hamming Law}) Whenever $S_T + s \ge 2$, replacing all $r$ tree factors by $Q_{S_T} = K_2^{\boxprod S_T}$ inside the arrow core preserves integral congruence:
+\begin{equation}\label{eq:hybrid_equiv}
+D\big(T_1 \boxprod \cdots \boxprod T_r \boxprod K_{q_1} \boxprod \cdots \boxprod K_{q_s}\big)
+\cong_\Z \mathcal{A}\big(D(K_2)^{\times S_T}, D(K_{q_1}),\dots,D(K_{q_s})\big) \oplus 0_{\Delta_0},
+\end{equation}
+where $\Delta_0 = N - 1 - S_T - \sum_{j=1}^s (q_j - 1)$, so its exact nonzero SNF matches the nonzero part of $\SNF\big(D(H(2^{(S_T)}, q_1,\dots,q_s))\big)$ from Theorem~\ref{thm:mixed_hamming}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Because vertex $0$ is the root and every vertex $v \ge 1$ has parent $p(v) < v$, every $u$ on the $0\text{--}v$ path $P(0,v)$ satisfies $u \le v$, so $R_{u,v} = 0$ for $u > v$: $R$ is upper-triangular with unit diagonal ($\det R = 1$). Explicitly, $(R^{-1})_{w,v} = \delta_{w,v} - \delta_{w,p(v)}$ for $w,v \in \{1,\dots,n-1\}$. Because every vertex $u$ has $(d_T)_u = D_T(0,u) = \operatorname{depth}(u) = |P(0,u)| = \sum_{w=1}^{n-1} R_{w,u}$, we have $d_T = R^\top \onev_{n-1}$, hence $R^{-\top} d_T = \onev_{n-1}$. Moreover, for any $u,v \ge 1$, the tree metric satisfies
+\[
+D_T(u,v) = \operatorname{depth}(u) + \operatorname{depth}(v) - 2\,\operatorname{depth}(\operatorname{lca}(u,v)),
+\]
+where $\operatorname{depth}(\operatorname{lca}(u,v)) = |P(0,u) \cap P(0,v)| = (R^\top R)_{u,v}$. Hence $(B_T)_{u,v} = D_T(u,v) - \operatorname{depth}(u) - \operatorname{depth}(v) = -2 (R^\top R)_{u,v}$, giving $R^{-\top} B_T R^{-1} = -2 I_{n-1}$ and proving (i).
+
+Applying block-diagonal congruence $W = \operatorname{diag}(1, R_1^{-\top}, \dots, R_r^{-\top}, I)$ to $\mathcal{A}$ in Theorem~\ref{thm:arrow_collapse} replaces all $r$ tree blocks simultaneously by the single bordered diagonal block $(\onev_{S_T}, -2 I_{S_T})$. For pure tree products ($s=0$), that core is literally $\mathcal{A}(D(K_{1, S_T}))$, whose $S_T$ diagonal $-2$ entries coincide with $S_T$ copies of $K_2$ (since $q_k = 2$ gives $[q_k - 1, -q_k] = [1, -2]$ in \eqref{eq:mixed_small_core}). Substituting into Theorem~\ref{thm:mixed_hamming}(ii) with $d = S_T$ yields $\SNF = (1^2, 2^{S_T - 2}, 2S_T, 0^{\dots})$ for (ii), and substituting $q = (2^{(S_T)}, q_1,\dots,q_s)$ proves (iii).
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_tree_hamming_hybrid.pdf}
+\caption{(a) Topology invariance across pure multi-tree products: every tree tuple of total edge count $S_T$ shares the exact spectrum of $K_{1, S_T}$. (b) Hybrid tree--Hamming reductions verified in \texttt{f131\_exact\_verification.json} via $T_1 \boxprod \cdots \boxprod T_r \mapsto Q_{S_T}$.}
+\label{fig:tree_hybrid}
+\end{figure}
+
+\section{Exact Computational \& Formal Verification}
+All numerical benchmarks ($72$ Cartesian configurations spanning $N \le 5{,}400$, totaling $23{,}589$ elementwise and invariant assertions) are verified without floating-point arithmetic (\texttt{ast\_floats = 0}, \texttt{ast\_divs = 0}) by \texttt{verify\_f131\_cartesian\_distance\_hamming\_snf.py}, matching direct Bareiss determinants and explicit unimodular factors. Complementing the analytical proofs, \texttt{CartesianDistanceHammingSNFCore.lean} proves $16$ auxiliary scalar ring identities and fixed numerical determinantal/product checks under Lean~4.36.0 (\texttt{-DwarningAsError=true}) with axioms confined to \texttt{[propext, Quot.sound]} (without formalizing matrices, graphs, or SNFs). Representative benchmarks appear in Table~\ref{tab:exemplars}.
+
+\begin{table}[h]
+\centering
+\caption{Exact verified nonzero SNF profiles across mixed Hamming, multi-tree, and hybrid products.}
+\label{tab:exemplars}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Product Graph & $N = \prod n_k$ & Core Size & Verified Nonzero $\SNF(D)$ \\
+\midrule
+$P_3 \boxprod C_4$ ($C_4 \cong Q_2$) & $12$ & $6$ & $(1^2, 2^2, 8)$ \\
+$H(3, 4) = K_4^{\boxprod 3}$ & $64$ & $10$ & $(1^8, 4, 36)$ \\
+$H(6, 6, 10, 15)$ & $5{,}400$ & $34$ & $(1^{32}, 6, 3150)$ \\
+$\mathrm{Bin}_7 \boxprod \mathrm{Deep}_8$ ($S_T = 13$) & $56$ & $14$ & $(1^2, 2^{11}, 26)$ \\
+$P_4 \boxprod K_3$ ($S_T = 3$) & $12$ & $6$ & $(1^4, 2, 26)$ \\
+$\mathrm{Fork}_5 \boxprod P_3 \boxprod K_4$ ($S_T = 6$) & $60$ & $10$ & $(1^4, 2^5, 30)$ \\
+$K_{1,3} \boxprod \mathrm{Cat}_6 \boxprod K_4 \boxprod K_6$ ($S_T = 8$) & $576$ & $17$ & $(1^8, 2^8, 134)$ \\
+$\mathrm{Bin}_7 \boxprod K_3 \boxprod K_6 \boxprod K_9$ ($S_T = 6$) & $1{,}134$ & $22$ & $(1^{16}, 2^4, 6, 582)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+\bibitem{GrahamPollak1971}
+R.~L.~Graham and H.~O.~Pollak, \emph{On the addressing problem for loop switching}, Bell System Technical Journal \textbf{50} (1971), 2495--2519.
+\bibitem{HouWoo2008}
+Y.~Hou and C.~Woo, \emph{Distance unimodular equivalence of graphs}, Linear and Multilinear Algebra \textbf{56}(6) (2008), 611--626.
+\bibitem{BapatSivasubramanian2020}
+R.~B.~Bapat and S.~Sivasubramanian, \emph{Smith Normal Form of a distance matrix inspired by the four-point condition}, Linear Algebra and its Applications \textbf{603} (2020), 301--312.
+\bibitem{Aalipour2016}
+G.~Aalipour, A.~Abiad, Z.~Berikkyzy, J.~Cummings, J.~De~Silva, W.~Gao, K.~Heysse, L.~Hogben, F.~H.~J.~Kenter, J.~C.-H.~Lin, and M.~Tait, \emph{On the distance spectra of graphs}, Linear Algebra and its Applications \textbf{497} (2016), 66--87.
+\end{thebibliography}
+
+\end{document}
