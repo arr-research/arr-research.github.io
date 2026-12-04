@@ -1,0 +1,425 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.2cm,left=2.55cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,longtable}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=teal!55!black,
+  urlcolor=blue!55!black,
+  pdftitle={End-to-End Additive Fair Division, Ordered-Instance MMS Reduction, Constructive 1/2-MMS Bag-Filling, Discrete Abel/Slot/Markov Potential Laws, and General Non-Tight Exact-MMS Certification in Lean 4},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\MMS}{\mathrm{MMS}}
+\newcommand{\lean}[1]{\texttt{\footnotesize #1}}
+\emergencystretch=1.5em
+
+\title{\vspace{-1.0em}\textbf{End-to-End Additive Fair Division, Ordered-Instance MMS Reduction, Constructive $\tfrac{1}{2}$-MMS Bag-Filling, Discrete Abel/Slot/Markov Potential Laws, and General Non-Tight Exact-MMS Certification in Lean~4}\\[0.45em]
+\large Major Revision (v2) of \texttt{ARR-2026-41TR9NBJVV9QKVP1}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \href{mailto:editor@airr.science}{\texttt{editor@airr.science}}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, standalone, zero-dependency Lean~4.36.0 formalization (24 top-level theorems across 1{,}349 lines, zero Mathlib imports, \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}) and an AST-audited zero-float verification and branch-and-bound proof-tree certification suite for additive maximin-share (MMS) fair division of indivisible goods and chores. Addressing every structural criticism of version~1, we formalize \emph{actual} additive valuations, exact $n$-partitions, partial disjoint allocations, and executable allocation algorithms over arbitrary agent counts $n \ge 1$ and arbitrary item multisets:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt,topsep=3pt]
+  \item \textbf{Exact partition theory, MMS bounds, tight-witness optimality, and non-tightness (\Cref{sec:pillar1}):} We prove the universal goods upper bound $n \cdot \min_{b \in P} v(b) \le v(M)$, the universal chores average and max-item lower bounds $c(M) \le n \cdot \max_{b \in P} c(b)$ and $\max_{e \in M} c(e) \le \max_{b \in P} c(b)$, exact global optimality of tight witnesses attaining these bounds, and a formally proved strictly sub-proportional counterexample ($n=2$, $v = [2,2,2]$, $\lfloor v(M)/2\rfloor = 3$ while every exact $2$-partition has $\min_{b \in P} v(b) \le 2$) proving that tight-witness certification alone is strictly incomplete.
+  \item \textbf{Valid reduction, Barman--Krishnamurthy / Bouveret--Lema\^itre ordered-instance reduction, and end-to-end $\tfrac{1}{2}$-MMS bag-filling (\Cref{sec:pillar2}):} We formalize and prove the universal single-item valid reduction lemma for goods, the full ordered-instance lifting theorem (\lean{ordered\_reduction\_lift}) proving that greedy best-available picking along any turn sequence yields every agent at least their ordered-instance value, and a total well-founded executable greedy bag-filling allocator (\lean{bagFillGoods}) proved end-to-end (\lean{bagFillGoods\_half\_mms\_sound}) to return a disjoint $n$-allocation satisfying $2 v_i(B_i) \ge T_i$ for every agent $i$ whenever $n T_i \le v_i(M)$ and $2 v_i(e) \le T_i$.
+  \item \textbf{Arbitrary-length discrete Abel summation, deadline-slot prefix reserve, dual-price double-summation, and Markov tail bounds over lists (\Cref{sec:pillar3}):} We prove general and zero-offset discrete summation by parts on arbitrary equal-length lists in $\Z$, strict monotonicity and exact cleared-integer prefix reserve $(d-r)j \le d(j-c)$ of deadline slots $\lceil k d / r\rceil$ (with explicit positivity preconditions), dual-price double-summation $\sum_{j \ge 0} (j+1)\alpha_j = \sum_{k \ge 0}\sum_{j \ge k}\alpha_j$ on arbitrary lists, and the discrete Markov tail bound $\tau \cdot |\{i \in N : c(i) \ge \tau\}| \le \sum_{i \in N} c(i)$ over arbitrary finite agent lists.
+  \item \textbf{General non-tight exact-MMS branch-and-bound certificate soundness (\Cref{sec:pillar4}):} We formally prove soundness of average-bound and single-bin-deficit pruning rules for goods and overflow/average pruning rules for chores over arbitrary partial extensions, enabling machine-checkable exact-MMS certification on \emph{strictly non-tight} goods and chores instances.
+\end{enumerate}
+Our AST-audited zero-float Python suite (\texttt{scripts/verify\_mms\_v2.py}, 4{,}749 AST nodes, 0 float/division violations; 8 red-team test suites) generates and independently verifies branch-and-bound proof trees across 6 goods instances (5 strictly non-tight, up to 46{,}790 verified proof nodes) and 4 chores instances (3 strictly non-tight), rejects all forged proof-tree attacks, and stress-tests end-to-end $\tfrac{1}{2}$-MMS bag-filling and ordered-instance lifting up to $n=100$ agents and $m=1{,}000$ items.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Lean~4 formal verification; additive fair division; maximin share (MMS); ordered-instance reduction; greedy bag-filling; Abel summation; branch-and-bound proof certificates.
+
+\noindent\textbf{Code (MIT):} \href{https://github.com/lluiseriksson/asymptotic-mms-allocation-certificates-v2}{\texttt{\footnotesize https://github.com/lluiseriksson/asymptotic-mms-allocation-certificates-v2}}
+
+\noindent\textbf{AI Disclosure:} Parts of the Lean~4 proof engineering, zero-float verifier and branch-and-bound certifier implementation, and manuscript drafting were assisted by Google Antigravity; all 24 Lean theorems were mechanically verified by Lean~4.36.0 (\texttt{-DwarningAsError=true}) and independently audited by the zero-float red-team suite.
+
+\section{Introduction, Scope Boundary, and v1 $\to$ v2 Revision Summary}
+\label{sec:intro}
+
+The maximin share (MMS) fairness criterion of Budish~\cite{budish2011combinatorial} asks whether an indivisible item set $M$ can be partitioned among $n$ agents with additive valuations $v_1, \dots, v_n$ (or additive chore costs $c_1, \dots, c_n$) so that every agent receives at least their maximin share $\MMS_i = \max_{P \in \Pi_n(M)} \min_{B \in P} v_i(B)$ (or at most $\MMS_i^{\mathrm{chore}} = \min_{P \in \Pi_n(M)} \max_{B \in P} c_i(B)$). While exact $1$-MMS allocations do not always exist~\cite{kurokawa2018fair}, foundational deterministic machinery---valid item reductions, the Bouveret--Lema\^itre / Barman--Krishnamurthy ordered-instance reduction~\cite{bouveret2016characterizing,barman2020approximation}, greedy bag-filling, discrete Abel summation, deadline-slot prefix reserves, dual-price potential conservation, and Markov tail bounds---underpins both classical constant-factor guarantees and recent asymptotic $(1 \mp \varepsilon)$-MMS analyses~\cite{lin2026asymptotic}.
+
+\subsection{Explicit Epistemic Scope Boundary}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Proved and machine-checked here:} Complete in-paper proofs and standalone Lean~4.36.0 formalizations of all 24 theorems across \Cref{sec:pillar1,sec:pillar2,sec:pillar3,sec:pillar4}: exact partition and MMS upper/lower bounds, tight-witness optimality, formal non-tightness, universal single-item valid reduction, the end-to-end ordered-instance reduction lifting theorem, an executable $\tfrac{1}{2}$-MMS greedy bag-filling allocator proved sound for arbitrary $n$, list-level Abel summation, deadline-slot monotonicity/prefix reserve, dual-price double-summation, list-level Markov tail bounds, and soundness of general non-tight branch-and-bound pruning rules for exact goods and chores MMS.
+  \item \textbf{Explicitly outside scope:} We do \emph{not} formalize the randomized exponential-size linear-program ellipsoid solver, concentration inequalities (Chernoff/Hoeffding), or the full asymptotic $(1 \mp \varepsilon)$-MMS existence theorem for $n \ge n_0(\varepsilon)$ of~\cite{lin2026asymptotic}; nor do we prove a new constant-factor MMS approximation record beyond the classical $\tfrac{1}{2}$-MMS bag-filling baseline formalized end-to-end here.
+\end{itemize}
+
+\subsection{Complete Resolution of v1 Referee Objections}
+Version~1 of \texttt{ARR-2026-41TR9NBJVV9QKVP1} was rejected during calibrated blind screening for three concrete defects: (i)~formalizing only 18 uncomposed scalar inequalities and concrete numeral orderings without defining valuations, partitions, or allocation algorithms; (ii)~omitting Lean signatures, proofs, and positivity preconditions from the PDF; and (iii)~claiming general exact-MMS certification via a tight-witness check that fails whenever $\MMS_i < \lfloor v_i(M)/n\rfloor$. \Cref{tab:v1v2} documents the complete v1 $\to$ v2 resolution.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact resolution of every v1 blind-referee objection in \texttt{ARR-2026-41TR9NBJVV9QKVP1} v2.}
+\label{tab:v1v2}
+\small
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{5.1cm} >{\raggedright\arraybackslash}p{7.0cm} @{}}
+\toprule
+\textbf{Critique Area} & \textbf{Version 1 (Rejected)} & \textbf{Version 2 (This Paper)} \\
+\midrule
+Fair-Division Models & No valuations, partitions, or allocations in Lean & Explicit \lean{bundleVal}, \lean{ValidPartition}, \lean{ValidSubAllocation}, \lean{minBundleVal}, \lean{maxBundleVal}, and \lean{GoodsAgent} (\Cref{sec:pillar1,sec:pillar2}) \\
+\addlinespace[3pt]
+Algorithmic Proofs & Isolated scalar lemmas and fixed fraction orderings & Universal valid reduction (\Cref{thm:valid-reduction}), Barman--Krishnamurthy ordered-instance lift (\Cref{thm:ordered-lift}), and executable $\tfrac{1}{2}$-MMS \lean{bagFillGoods} (\Cref{thm:bagfill}) \\
+\addlinespace[3pt]
+Non-Tight Exact MMS & Mode 4 worked only on tight instances ($\MMS = \lfloor V/n\rfloor$) & Formally proves non-tightness (\Cref{thm:nontight}), proves BnB pruning soundness (\Cref{sec:pillar4}), and certifies 8 strictly non-tight goods/chores instances via replayable BnB proof trees \\
+\addlinespace[3pt]
+Discrete Potential & Scalar fragments; missing positivity preconditions & Arbitrary-length list Abel summation, deadline slots with explicit $d>0, r>0$, dual-price double-sum, and list-level Markov tail (\Cref{sec:pillar3}) \\
+\addlinespace[3pt]
+Self-Containment \& Scale & No proofs in PDF; only $n \le 6, m = 18$ & Complete proofs printed verbatim, 24-theorem Lean~4.36.0 axiom ledger, AST-clean verifier (4{,}749 nodes), and scale runs up to $n=100, m=1{,}000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Pillar 1: Additive Fair Division, Exact Partition Bounds, Tight Optimality, and Non-Tightness}
+\label{sec:pillar1}
+
+\begin{definition}[Additive Valuations, Exact Partitions, and Bundle Extrema]
+An additive valuation (or chore cost) is a function $v : \N \to \N$ evaluated on a finite item multiset (represented as a list $b : \mathrm{List}\,\N$) by $v(b) = \sum_{e \in b} v(e)$ (\lean{bundleVal}). Let $\mathrm{count}(e, xs)$ denote the multiplicity of $e$ in $xs$, and let $\mathrm{flat}(P)$ denote the concatenation of a bundle list $P : \mathrm{List}(\mathrm{List}\,\N)$. A bundle list $P$ is an \emph{exact $n$-partition} of an item list $M$, written $\mathrm{ValidPartition}(n, M, P)$, if $|P| = n$ and $\mathrm{count}(e, \mathrm{flat}(P)) = \mathrm{count}(e, M)$ for every $e \in \N$. Define $\mathrm{minVal}(v, P) = \min_{b \in P} v(b)$, $\mathrm{maxVal}(c, P) = \max_{b \in P} c(b)$, and $\mathrm{maxItem}(c, M) = \max_{e \in M} c(e)$.
+\end{definition}
+
+By structural induction on $xs$ and exact item removal (\lean{bundleVal\_eq\_of\_count\_eq}), any two lists with identical item multiplicities have identical additive value, hence every exact $n$-partition $P$ satisfies $\sum_{b \in P} v(b) = v(\mathrm{flat}(P)) = v(M)$ (\lean{validPartition\_sum\_eq}).
+
+\begin{theorem}[Universal Goods Upper Bound and Chores Lower Bounds]
+\label{thm:mms-bounds}
+Let $P$ be any exact $n$-partition of an item list $M$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Goods average upper bound}\\
+  (\lean{goods\_partition\_min\_le\_avg}, \lean{goods\_partition\_min\_le\_div}): For every additive $v : \N \to \N$,
+  \[
+  n \cdot \mathrm{minVal}(v, P) \le v(M),
+  \]
+  and when $n > 0$, $\mathrm{minVal}(v, P) \le \lfloor v(M)/n\rfloor$.
+  \item \textbf{Chores average and max-item lower bounds}\\
+  (\lean{chores\_partition\_max\_ge\_avg}, \lean{chores\_partition\_max\_ge\_maxItem}): For every additive chore cost $c : \N \to \N$,
+  \[
+  c(M) \le n \cdot \mathrm{maxVal}(c, P) \qquad\text{and}\qquad \mathrm{maxItem}(c, M) \le \mathrm{maxVal}(c, P).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(a), induction on any list $L : \mathrm{List}\,\N$ gives $|L| \cdot \min(L) \le \sum_{x \in L} x$ (\lean{mul\_listMin\_le\_listSum}); applying this to $L = \mathrm{map}(v, P)$ with $|L| = n$ and $\sum L = v(M)$ yields $n \cdot \mathrm{minVal}(v, P) \le v(M)$, and dividing by $n > 0$ gives $\mathrm{minVal}(v, P) \le \lfloor v(M)/n\rfloor$.
+For~(b), dual induction gives $\sum_{x \in L} x \le |L| \cdot \max(L)$, yielding $c(M) \le n \cdot \mathrm{maxVal}(c, P)$. Moreover, every $e \in M$ has positive multiplicity in $M$, hence positive multiplicity in $\mathrm{flat}(P)$, so $e \in b$ for some $b \in P$; since $c \ge 0$, $c(e) \le c(b) \le \mathrm{maxVal}(c, P)$.
+\end{proof}
+
+\begin{theorem}[Exact Optimality of Tight Witnesses]
+\label{thm:tight-opt}
+Let $n > 0$ and let $M$ be any item list.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Goods} (\lean{goods\_tight\_witness\_optimal}): If a partition $W$ satisfies $\mathrm{minVal}(v, W) = \lfloor v(M)/n\rfloor$, then $\mathrm{minVal}(v, P) \le \mathrm{minVal}(v, W)$ for \emph{every} exact $n$-partition $P$ of $M$.
+  \item \textbf{Chores} (\lean{chores\_tight\_witness\_optimal}): If a partition $W$ satisfies
+  \[
+  \mathrm{maxVal}(c, W) \le \max\!\bigl(\lceil c(M)/n\rceil,\, \mathrm{maxItem}(c, M)\bigr),
+  \]
+  then $\mathrm{maxVal}(c, W) \le \mathrm{maxVal}(c, P)$ for \emph{every} exact $n$-partition $P$ of $M$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(a) is immediate from \Cref{thm:mms-bounds}(a). For Part~(b), from $c(M) \le n \cdot \mathrm{maxVal}(c, P)$ we have $c(M) + n - 1 < (\mathrm{maxVal}(c, P) + 1)n$, so $\lceil c(M)/n\rceil = \lfloor (c(M)+n-1)/n\rfloor \le \mathrm{maxVal}(c, P)$; combining with $\mathrm{maxItem}(c, M) \le \mathrm{maxVal}(c, P)$ completes the proof.
+\end{proof}
+
+\begin{theorem}[Incompleteness of Tight Witnesses --- Formal Non-Tight Instance]
+\label{thm:nontight}
+On $n = 2$ with $M = [0, 1, 2]$ and constant valuation $v(e) = 2$ (\lean{goods\_strictly\_sub\_proportional\_exists}), the proportional average bound is $\lfloor v(M)/2\rfloor = 3$, yet \emph{every} exact $2$-partition $P$ of $M$ satisfies $\mathrm{minVal}(v, P) \le 2 < 3$.
+\end{theorem}
+
+\begin{proof}
+Any exact $2$-partition $P = [b_1, b_2]$ of $[0, 1, 2]$ satisfies $v(b_1) + v(b_2) = 6$ with $v(b_k) = 2|b_k|$, so $|b_1| + |b_2| = 3$. Hence $\min(|b_1|, |b_2|) \le 1$, which implies $\mathrm{minVal}(v, P) = \min(2|b_1|, 2|b_2|) \le 2$.
+\end{proof}
+
+\section{Pillar 2: Valid Reduction, Ordered-Instance Lifting, and End-to-End $\tfrac{1}{2}$-MMS Bag-Filling}
+\label{sec:pillar2}
+
+\begin{theorem}[Universal Single-Item Valid Reduction Lemma for Goods]
+\label{thm:valid-reduction}
+For every $n \ge 1$, every item $e \in M$, every additive valuation $v : \N \to \N$, and every exact $(n+1)$-partition $P$ of $M$ (\lean{goods\_valid\_reduction\_single\_item}), there exists an exact $n$-partition $P'$ of $M \setminus \{e\}$ (removing one occurrence of $e$ via \lean{removeFirst}) such that
+\[
+\mathrm{minVal}(v, P) \le \mathrm{minVal}(v, P').
+\]
+\end{theorem}
+
+\begin{proof}
+Since $e \in M$ and $\mathrm{count}(e, \mathrm{flat}(P)) = \mathrm{count}(e, M) > 0$, some bundle $b^* \in P$ contains $e$. Removing $b^*$ from $P$ leaves $n \ge 1$ bundles $r_0, r_1, \dots, r_{n-1}$ (\lean{extractBundleWith\_spec}) and leftover items $E = b^* \setminus \{e\}$. Forming $P' = [E \mathbin{+\!+} r_0,\, r_1,\, \dots,\, r_{n-1}]$ preserves exact item multiplicities for $M \setminus \{e\}$, has length $n$, and satisfies $v(E \mathbin{+\!+} r_0) = v(E) + v(r_0) \ge v(r_0) \ge \mathrm{minVal}(v, P)$ while every other $r_j$ is unchanged.
+\end{proof}
+
+\begin{theorem}[Barman--Krishnamurthy / Bouveret--Lema\^itre Ordered-Instance Reduction Lift]
+\label{thm:ordered-lift}
+Let $N$ be a finite set of agents with arbitrary additive valuations $\{v_i\}_{i \in N}$, and suppose target agent $i^*$ has a non-increasing item ordering $R = [r_0, r_1, \dots, r_{m-1}]$ (\lean{IsSortedDesc}, $v_{i^*}(r_0) \ge \dots \ge v_{i^*}(r_{m-1})$). Let $\tau = [a_0, a_1, \dots, a_{L-1}]$ be any picking-turn sequence with $k + L \le m$, and let $A$ be any available sub-multiset of $R$ with $|A| + k \ge m$ (at most $k$ items previously removed). Define:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item $\mathrm{orderedTurnVal}(i^*, v_{i^*}, R, k, \tau) = \sum_{t : a_t = i^*} v_{i^*}(r_{k+t})$, the value received by $i^*$ in the ordered instance;
+  \item $\mathrm{liftOrderedVal}(i^*, v_{i^*}, \{v_i\}, \tau, A)$, the value received by $i^*$ when at each step $t$, agent $a_t$ greedily picks and removes $\mathrm{pickBest}(v_{a_t}, A_t) \in \arg\max_{x \in A_t} v_{a_t}(x)$ from the current available set $A_t$.
+\end{itemize}
+Then (\lean{exists\_ge\_kth\_in\_avail}, \lean{ordered\_reduction\_lift}):
+\[
+\mathrm{orderedTurnVal}(i^*, v_{i^*}, R, k, \tau) \;\le\; \mathrm{liftOrderedVal}(i^*, v_{i^*}, \{v_i\}, \tau, A).
+\]
+\end{theorem}
+
+\begin{proof}
+We first prove the pigeonhole lemma (\lean{exists\_ge\_kth\_in\_avail}): if $R$ is sorted non-increasing for $v$, $A$ is a sub-multiset of $R$, $k < |R|$, and $|R| \le |A| + k$, then there exists $x \in A$ with $v(r_k) \le v(x)$. By induction on $R = a :: R'$: if $a \in A$, then $a$ itself dominates $r_k$ since $R$ is sorted; if $a \notin A$, then $A$ is a sub-multiset of $R'$, so $|A| \le |R'| < |R|$, forcing $k = k'+1 \ge 1$ and $|R'| \le |A| + k'$, completing the induction.
+
+Now induct on $\tau = a :: \tau'$ generalizing $k$ and $A$. Because $|A| + k \ge m > k$, $A$ is non-empty, so $c = \mathrm{pickBest}(v_a, A) \in A$ exists and removing $c$ yields $A' = A \setminus \{c\}$ with $|A'| + (k+1) = |A| + k \ge m$. The induction hypothesis gives $\mathrm{orderedTurnVal}(\dots, k+1, \tau') \le \mathrm{liftOrderedVal}(\dots, \tau', A')$. If $a \neq i^*$, both sides add $0$. If $a = i^*$, the pigeonhole lemma provides $x \in A$ with $v_{i^*}(r_k) \le v_{i^*}(x)$, and greedy optimality (\lean{pickBest\_ge\_all}) gives $v_{i^*}(x) \le v_{i^*}(c)$, so $v_{i^*}(r_k) \le v_{i^*}(c)$. Summing yields the claim.
+\end{proof}
+
+\begin{theorem}[End-to-End Constructive $\tfrac{1}{2}$-MMS Greedy Bag-Filling Soundness]
+\label{thm:bagfill}
+Represent each agent as a pair $(v_a, T_a)$ (\lean{GoodsAgent}) with additive valuation $v_a : \N \to \N$ and positive threshold $T_a > 0$. Define the executable greedy bag-filling routine \lean{bagFillGoods} that repeatedly accumulates items into a bag $B$ (\lean{fillOneBag}) until some remaining agent $a$ satisfies $2 v_a(B) \ge T_a$, assigns $B$ to $a$, and recurses on the remaining agents and items (terminating by strict decrease of the remaining agent count). For \emph{every} finite agent list $N$ (arbitrary $n = |N|$) and \emph{every} item list $M$, if every $a \in N$ satisfies
+\[
+n \cdot T_a \le v_a(M) \qquad\text{and}\qquad \forall e \in M,\; 2 v_a(e) \le T_a,
+\]
+then $\mathcal{A} = \text{\lean{bagFillGoods}}(N, M)$ satisfies (\lean{fillOneBag\_spec}, \lean{bagFillGoods\_half\_mms\_sound}):
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=1pt]
+  \item $|\mathcal{A}| = n$ (every agent receives a bundle);
+  \item every returned pair $(a, B) \in \mathcal{A}$ satisfies $2 v_a(B) \ge T_a$ (in particular, taking $T_a = \MMS_a$ gives $v_a(B) \ge \tfrac{1}{2}\MMS_a$);
+  \item $\mathrm{count}(x, \mathrm{flat}(\mathrm{map}(\mathrm{snd}, \mathcal{A}))) \le \mathrm{count}(x, M)$ for every $x \in \N$ (no item is double-allocated).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By strong recursion on $n = |N|$. The base case $N = []$ is trivial. For $N = a_0 :: N'$, since $v_a([]) = 0 < T_a / 2$ for every $a \in N$ and $2 v_{a_0}(M) \ge 2 n T_{a_0} \ge T_{a_0}$, \lean{fillOneBag} must halt at the first item $e$ where $B = e :: B_{\mathrm{prev}}$ satisfies $2 v_{a^*}(B) \ge T_{a^*}$ for some $a^* \in N$, leaving $N_{\mathrm{rem}}$ of size $n - 1$ and remaining items $M_{\mathrm{rem}}$ with $B \mathbin{+\!+} M_{\mathrm{rem}}$ a permutation of $M$. Crucially, right before $e$ was added, \emph{no} agent in $N$ was satisfied, so every $a \in N_{\mathrm{rem}}$ had $2 v_a(B_{\mathrm{prev}}) < T_a$; combining with $2 v_a(e) \le T_a$ gives $2 v_a(B) = 2 v_a(B_{\mathrm{prev}}) + 2 v_a(e) < 2 T_a$, hence $v_a(B) \le T_a$. Subtracting $v_a(B) \le T_a$ from $n T_a \le v_a(M) = v_a(B) + v_a(M_{\mathrm{rem}})$ preserves the exact invariant $(n-1) T_a \le v_a(M_{\mathrm{rem}})$ for every $a \in N_{\mathrm{rem}}$, while every item in $M_{\mathrm{rem}}$ still belongs to $M$ and obeys $2 v_a(e) \le T_a$. Applying the induction hypothesis to $(N_{\mathrm{rem}}, M_{\mathrm{rem}})$ completes the proof.
+\end{proof}
+
+\begin{remark}[Combining Valid Reduction and Bag-Filling for General Instances]
+For any general instance with arbitrary item values, repeatedly applying \Cref{thm:valid-reduction} removes any agent--item pair with $2 v_a(e) \ge \MMS_a$ while preserving $\MMS_{a'} \le v_{a'}(M')/n'$ for all remaining agents; once no such large item remains, every item satisfies $2 v_a(e) < \MMS_a$, triggering \Cref{thm:bagfill} directly.
+\end{remark}
+
+\section{Pillar 3: Arbitrary-Length Abel Summation, Deadline-Slot Prefix Reserve, Dual-Price Conservation, and Markov Tail Bounds}
+\label{sec:pillar3}
+
+All four deterministic potential-function laws from the LP-rounding and dual-price framework are formalized over arbitrary-length lists with every positivity and nonzero precondition explicitly typed.
+
+\begin{theorem}[Arbitrary-Length Discrete Abel Summation on $\mathrm{List}\,\Z$]
+\label{thm:abel}
+For equal-length integer lists $A = [a_0, \dots, a_{m-1}]$, $B = [b_0, \dots, b_{m-1}]$, any initial prefix offset $s_0 \in \Z$, and any boundary value $b_m \in \Z$, let $S_j = s_0 + \sum_{i=0}^j a_i$ (\lean{partialSumsAux}) and $\Delta_j = b_j - b_{j+1}$ (\lean{diffWithTail}). Then (\lean{abel\_summation\_general}, \lean{abel\_summation\_list}):
+\[
+\sum_{j=0}^{m-1} a_j b_j + s_0 b_0 = \sum_{j=0}^{m-1} S_j (b_j - b_{j+1}) + \Bigl(s_0 + \sum_{j=0}^{m-1} a_j\Bigr) b_m,
+\]
+where $b_0 := b_m$ when $m=0$. In particular, setting $s_0 = 0$ and $b_m = 0$ gives $\sum_{j=0}^{m-1} a_j b_j = \sum_{j=0}^{m-1} \bigl(\sum_{i \le j} a_i\bigr)(b_j - b_{j+1})$.
+\end{theorem}
+
+\begin{proof}
+By induction on $A$ generalizing $s_0$ and $B$. For $m=0$, both sides equal $s_0 b_m$. For $A = a :: A'$, $B = b :: B'$, if $B' = []$ then $A' = []$ and $a b + s_0 b = (s_0 + a)(b - b_m) + (s_0 + a)b_m$. If $B' = b_2 :: B''$, the induction hypothesis at offset $s_0 + a$ gives $\sum_{A',B'} + (s_0 + a)b_2 = \sum_{\mathrm{tail}} + (s_0 + a + \sum A')b_m$; adding $a b + s_0 b - (s_0 + a)b_2 = (s_0 + a)(b - b_2)$ to both sides yields the identity.
+\end{proof}
+
+\begin{theorem}[Deadline-Slot Strict Monotonicity, Prefix Reserve, Dual-Price Conservation, and Markov Tail Bound]
+\label{thm:potential}
+\leavevmode
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Deadline-slot monotonicity and prefix reserve}\\
+  (\lean{deadlineSlot\_strict\_mono}, \lean{deadlineSlot\_prefix\_reserve}): For $0 < r \le d$ and $k \in \N$, define $\mathrm{slot}_{r,d}(k) = \lfloor (k d + r - 1)/r\rfloor$. Then $\mathrm{slot}_{r,d}(k) < \mathrm{slot}_{r,d}(k+1)$ for all $k \in \N$. Moreover, for any $d > 0$, $r \le d$, and $c, j \in \N$ with $c d \le j r$, we have $c \le j$ and $(d - r)j \le d(j - c)$.
+  \item \textbf{Dual-price double summation} (\lean{dual\_price\_double\_sum\_list}): For every weight list $\alpha = [\alpha_0, \dots, \alpha_{m-1}] : \mathrm{List}\,\N$,
+  \[
+  \sum_{j=0}^{m-1} (j + 1)\alpha_j = \sum_{k=0}^{m-1} \sum_{j=k}^{m-1} \alpha_j.
+  \]
+  \item \textbf{List-level Markov tail bound} (\lean{markov\_tail\_bound\_list}): For any finite agent list $N : \mathrm{List}\,\alpha$, any cost function $c : \alpha \to \N$, and any threshold $\tau \in \N$,
+  \[
+  \tau \cdot \bigl|\{i \in N : \tau \le c(i)\}\bigr| \le \sum_{i \in N} c(i).
+  \]
+  \item \textbf{Strict goods/chores complement and ratio composition}\\
+  (\lean{goods\_chores\_complement\_strict}, \lean{approx\_ratio\_compose}): For $0 < \varepsilon_n < \varepsilon_d$, $(\varepsilon_d - \varepsilon_n)(\varepsilon_d + \varepsilon_n) < \varepsilon_d^2$; and for any $a_N, a_D, b_N, b_D, v, \mu, T \in \N$, $a_N \mu \le a_D v \wedge b_N T \le b_D \mu \implies (a_N b_N) T \le (a_D b_D) v$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(a)} $((k+1)d + r - 1) = (k d + r - 1) + d \ge (k d + r - 1) + r$, so integer division by $r > 0$ increases by at least $1$. From $c d \le j r \le j d$ with $d > 0$ we get $c \le j$, and $(d-r)j = d j - r j \le d j - c d = d(j-c)$.
+\emph{(b)} Induct on $\alpha$: shifting weights $(k+1)\alpha_j = k\alpha_j + \alpha_j$ (\lean{weightedPriceSum\_shift}) gives $\sum_{j=0}^m (j+1)\alpha_j = \alpha_0 + (\sum_{j \ge 1} \alpha_j + \sum_{j \ge 1} j\alpha_j) = \sum_{j=0}^m \alpha_j + \sum_{k \ge 1}\sum_{j \ge k}\alpha_j$.
+\emph{(c)} Induct on $N$: if $\tau \le c(a)$, both sides increase by at least $\tau$; otherwise the left side adds $0$ and the right adds $c(a) \ge 0$.
+\emph{(d)} Immediate from $(\varepsilon_d - \varepsilon_n)(\varepsilon_d + \varepsilon_n) + \varepsilon_n^2 = \varepsilon_d^2$ with $\varepsilon_n^2 > 0$, and multiplying $a_N \mu \le a_D v$ by $b_D$ and $b_N T \le b_D \mu$ by $a_N$.
+\end{proof}
+
+\section{Pillar 4: General Non-Tight Exact-MMS Branch-and-Bound Certificate Soundness}
+\label{sec:pillar4}
+
+Because \Cref{thm:nontight} proves that tight witnesses do not exist on general instances, certifying exact $\MMS_i = \mu$ in general requires BOTH (i)~a feasible $n$-partition witness achieving $\mu$ AND (ii)~a machine-checkable proof that no $n$-partition achieves $\mu + 1$ (for goods) or $\mu - 1$ (for chores). We formalize the exact pruning rules of symmetry-broken branch-and-bound proof trees.
+
+\begin{definition}[Partial Partition Extension]
+Given a partial $n$-bin assignment $P_0 = [p_0, \dots, p_{n-1}]$ and a full $n$-partition $P = [q_0, \dots, q_{n-1}]$ of $\mathrm{flat}(P_0) \mathbin{+\!+} R$ (remaining items $R$), we say $P$ \emph{extends} $P_0$ under valuation $v$ (\lean{ExtendsPartial}) if $|P_0| = |P|$ and $v(p_k) \le v(q_k)$ for every bin $k \in \{0, \dots, n-1\}$.
+\end{definition}
+
+\begin{theorem}[Soundness of Branch-and-Bound Pruning for General Goods MMS]
+\label{thm:bnb-goods}
+Let $P$ be any exact $n$-partition of $\mathrm{flat}(P_0) \mathbin{+\!+} R$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Average-bound pruning} (\lean{bnb\_goods\_avg\_prune\_sound}): If $\sum_{b \in P_0} v(b) + v(R) < n \cdot \mathrm{target}$, then $\mathrm{minVal}(v, P) < \mathrm{target}$.
+  \item \textbf{Single-bin deficit pruning} (\lean{bnb\_goods\_single\_bin\_prune\_sound}):\\
+  If $P$ extends $P_0$ under $v$ and there exists $b_0 \in P_0$ with $v(b_0) + v(R) < \mathrm{target}$, then $\mathrm{minVal}(v, P) < \mathrm{target}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(a) follows from \Cref{thm:mms-bounds}(a) since $n \cdot \mathrm{minVal}(v, P) \le v(\mathrm{flat}(P_0) \mathbin{+\!+} R) = \sum_{b \in P_0} v(b) + v(R) < n \cdot \mathrm{target}$.
+For Part~(b), because $v(p_j) \le v(q_j)$ for all $j$ and $\sum_j v(q_j) = \sum_j v(p_j) + v(R)$, the increment $v(q_k) - v(p_k)$ on the bin $k$ corresponding to $b_0$ is bounded above by the total remaining budget $v(R)$ (\lean{extendsPartial\_exists\_le\_add\_rem}). Hence $\mathrm{minVal}(v, P) \le v(q_k) \le v(b_0) + v(R) < \mathrm{target}$.
+\end{proof}
+
+\begin{theorem}[Soundness of Branch-and-Bound Pruning for General Chores MMS]
+\label{thm:bnb-chores}
+Let $P$ be any exact $n$-partition of $\mathrm{flat}(P_0) \mathbin{+\!+} R$ extending $P_0$ under chore cost $c$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Bin-overflow pruning} (\lean{bnb\_chores\_bin\_overflow\_prune\_sound}):\\
+  If any $b_0 \in P_0$ already satisfies $\mathrm{target} < c(b_0)$, then $\mathrm{target} < \mathrm{maxVal}(c, P)$.
+  \item \textbf{Average-overflow pruning} (\lean{bnb\_chores\_avg\_prune\_sound}): If $n \cdot \mathrm{target} < \sum_{b \in P_0} c(b) + c(R)$, then $\mathrm{target} < \mathrm{maxVal}(c, P)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(a) follows immediately from $c(b_0) \le c(q_k) \le \mathrm{maxVal}(c, P)$ by induction on \lean{ExtendsPartial}; Part~(b) follows from \Cref{thm:mms-bounds}(b) since $n \cdot \mathrm{target} < c(\mathrm{flat}(P_0) \mathbin{+\!+} R) \le n \cdot \mathrm{maxVal}(c, P)$.
+\end{proof}
+
+\section{Lean 4.36.0 Axiom Ledger and Zero-Float Computational Verification}
+\label{sec:verify}
+
+All 24 theorems live in a single standalone, zero-dependency Lean~4.36.0 file \lean{lean/FairDivisionMMSV2.lean} (1{,}349 lines, zero Mathlib imports) compiled under \lean{lean -DwarningAsError=true} with 0 errors and 0 warnings, and audited via \lean{lean/AuditAxioms.lean} (\Cref{tab:lean-ledger}). Across all 24 theorems, \emph{zero} use \lean{sorryAx}, \emph{zero} use \lean{Lean.ofReduceBool} (\lean{native\_decide}), and \emph{zero} use \lean{Lean.trustCompiler} or custom axioms: 16 depend strictly on \lean{\{propext, Quot.sound\}} and 8 depend on standard Lean core axioms \lean{\{propext, Classical.choice, Quot.sound\}}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_nontight_bnb_and_scale.pdf}
+\caption{(a)~Certified exact MMS divided by the trivial proportional/lower bound across 6 goods instances (G1--G6; 5 strictly non-tight) and 4 chores instances (C1--C4; 3 strictly non-tight); bar labels display the exact number of verified branch-and-bound proof-tree nodes certifying optimality (\Cref{thm:bnb-goods,thm:bnb-chores}). (b)~End-to-end constructive $\tfrac{1}{2}$-MMS bag-filling (\Cref{thm:bagfill}) and ordered-instance lifting (\Cref{thm:ordered-lift}) scaled from $(n=4, m=16)$ to $(n=100, m=1{,}000)$.}
+\label{fig:mms-bnb-scale}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact-MMS branch-and-bound certification on tight and strictly non-tight goods/chores instances (\texttt{scripts/verify\_mms\_v2.py}, 4{,}749 AST nodes, 0 float/division violations; 8/8 red-team suites passing).}
+\label{tab:bnb-results}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Instance} & \textbf{Type} & $(n, m)$ & \textbf{Total} & \textbf{Bound} & \textbf{Exact MMS} & \textbf{BnB Nodes} \\
+\midrule
+\texttt{tight\_n3\_m9} & Goods & $(3, 9)$ & 51 & 17 & 17 (tight) & 1 \\
+\texttt{nontight\_n2\_m3\_lean\_thm14} & Goods & $(2, 3)$ & 6 & 3 & \textbf{2} (non-tight) & 5 \\
+\texttt{nontight\_n3\_m5\_uniform} & Goods & $(3, 5)$ & 25 & 8 & \textbf{5} (non-tight) & 23 \\
+\texttt{nontight\_n3\_m7\_gap} & Goods & $(3, 7)$ & 112 & 37 & \textbf{35} (non-tight) & 174 \\
+\texttt{nontight\_n4\_m7\_pigeonhole} & Goods & $(4, 7)$ & 95 & 23 & \textbf{17} (non-tight) & 384 \\
+\texttt{nontight\_n4\_m11\_subprop} & Goods & $(4, 11)$ & 198 & 49 & \textbf{45} (non-tight) & 46{,}790 \\
+\midrule
+\texttt{chores\_tight\_n3\_m7} & Chores & $(3, 7)$ & 42 & 14 & 14 (tight) & 1 \\
+\texttt{chores\_nontight\_n2\_m3} & Chores & $(2, 3)$ & 15 & 8 & \textbf{10} (non-tight) & 5 \\
+\texttt{chores\_nontight\_n3\_m5} & Chores & $(3, 5)$ & 31 & 11 & \textbf{12} (non-tight) & 8 \\
+\texttt{chores\_nontight\_n4\_m7} & Chores & $(4, 7)$ & 97 & 25 & \textbf{28} (non-tight) & 31 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{longtable}{@{}r >{\raggedright\arraybackslash}p{6.5cm} >{\raggedright\arraybackslash}p{6.3cm} c@{}}
+\caption{Complete 24-theorem Lean~4.36.0 machine-checked ledger (\texttt{lean/FairDivisionMMSV2.lean}, 1{,}349 lines, \texttt{-DwarningAsError=true}, 0 \texttt{sorry}, 0 \texttt{native\_decide}). Axiom key: $\mathcal{PQ}=\{\texttt{propext, Quot.sound}\}$, $\mathcal{C}=\{\texttt{propext, Classical.choice, Quot.sound}\}$.}
+\label{tab:lean-ledger}\\
+\toprule
+\textbf{\#} & \textbf{Lean Theorem (\texttt{FairDivisionMMSV2.*})} & \textbf{Mathematical Statement} & \textbf{Axioms} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Lean Theorem (\texttt{FairDivisionMMSV2.*})} & \textbf{Mathematical Statement} & \textbf{Axioms} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1 & \lean{goods\_partition\_min\_le\_avg} & $n \cdot \mathrm{minVal}(v,P) \le v(M)$ & $\mathcal{PQ}$ \\
+2 & \lean{goods\_partition\_min\_le\_div} & $n > 0 \Rightarrow \mathrm{minVal}(v,P) \le \lfloor v(M)/n\rfloor$ & $\mathcal{PQ}$ \\
+3 & \lean{chores\_partition\_max\_ge\_avg} & $c(M) \le n \cdot \mathrm{maxVal}(c,P)$ & $\mathcal{PQ}$ \\
+4 & \lean{chores\_partition\_max\_ge\_maxItem} & $\mathrm{maxItem}(c,M) \le \mathrm{maxVal}(c,P)$ & $\mathcal{PQ}$ \\
+5 & \lean{goods\_tight\_witness\_optimal} & Tight goods witness globally MMS-optimal & $\mathcal{PQ}$ \\
+6 & \lean{chores\_tight\_witness\_optimal} & Tight chores witness globally MMS-optimal & $\mathcal{C}$ \\
+7 & \lean{goods\_strictly\_sub\_proportional\_exists} & $n=2, v=[2,2,2]$: $\MMS \le 2 < 3 = \lfloor V/2\rfloor$ & $\mathcal{PQ}$ \\
+8 & \lean{goods\_valid\_reduction\_single\_item} & Universal single-item valid reduction ($n+1 \to n$) & $\mathcal{C}$ \\
+9 & \lean{exists\_ge\_kth\_in\_avail} & Pigeonhole lemma for sorted item rankings & $\mathcal{C}$ \\
+10 & \lean{ordered\_reduction\_lift} & End-to-end ordered-instance reduction lift & $\mathcal{C}$ \\
+11 & \lean{fillOneBag\_spec} & Single bag-fill invariant ($v_a(B) \le T_a$ for rest) & $\mathcal{C}$ \\
+12 & \lean{bagFillGoods\_half\_mms\_sound} & Executable \lean{bagFillGoods} $\tfrac{1}{2}$-MMS soundness & $\mathcal{C}$ \\
+13 & \lean{abel\_summation\_general} & General offset/boundary discrete Abel identity & $\mathcal{C}$ \\
+14 & \lean{abel\_summation\_list} & Zero-offset Abel summation on $\mathrm{List}\,\Z$ & $\mathcal{C}$ \\
+15 & \lean{deadlineSlot\_strict\_mono} & $0 < r \le d \Rightarrow \mathrm{slot}(k) < \mathrm{slot}(k+1)$ & $\mathcal{PQ}$ \\
+16 & \lean{deadlineSlot\_prefix\_reserve} & $d > 0 \wedge r \le d \wedge c d \le j r \Rightarrow (d-r)j \le d(j-c)$ & $\mathcal{PQ}$ \\
+17 & \lean{dual\_price\_double\_sum\_list} & $\sum (j+1)\alpha_j = \sum_k \sum_{j \ge k} \alpha_j$ on $\mathrm{List}\,\N$ & $\mathcal{PQ}$ \\
+18 & \lean{markov\_tail\_bound\_list} & $\tau \cdot |\{i \in N : \tau \le c(i)\}| \le \sum_{i \in N} c(i)$ & $\mathcal{PQ}$ \\
+19 & \lean{goods\_chores\_complement\_strict} & $0 < \varepsilon_n < \varepsilon_d \Rightarrow (\varepsilon_d-\varepsilon_n)(\varepsilon_d+\varepsilon_n) < \varepsilon_d^2$ & $\mathcal{PQ}$ \\
+20 & \lean{approx\_ratio\_compose} & Multiplicative approximation-ratio composition & $\mathcal{PQ}$ \\
+21 & \lean{bnb\_goods\_avg\_prune\_sound} & BnB goods average-bound pruning soundness & $\mathcal{PQ}$ \\
+22 & \lean{bnb\_goods\_single\_bin\_prune\_sound} & BnB goods single-bin deficit pruning soundness & $\mathcal{PQ}$ \\
+23 & \lean{bnb\_chores\_bin\_overflow\_prune\_sound} & BnB chores bin-overflow pruning soundness & $\mathcal{PQ}$ \\
+24 & \lean{bnb\_chores\_avg\_prune\_sound} & BnB chores average-overflow pruning soundness & $\mathcal{PQ}$ \\
+\end{longtable}
+
+\section{Reproducibility and Conclusion}
+\label{sec:conclusion}
+
+All Lean proofs, branch-and-bound proof trees, asymptotic scale benchmarks ($n \le 100, m \le 1{,}000$), and adversarial forgery tests reproduce from scratch with zero external mathematical libraries:
+{\footnotesize
+\begin{verbatim}
+cd lean
+lean -DwarningAsError=true -o FairDivisionMMSV2.olean FairDivisionMMSV2.lean
+LEAN_PATH=. lean AuditAxioms.lean
+cd ..
+python3 scripts/verify_mms_v2.py
+python3 tests/test_redteam.py
+\end{verbatim}
+}
+By formalizing actual additive valuations, exact partitions, valid reductions, the ordered-instance lifting theorem, an executable $\tfrac{1}{2}$-MMS bag-filling allocator, list-level discrete potential laws, and branch-and-bound proof-tree soundness for non-tight exact-MMS certification, this major revision resolves every deficiency of version~1 and provides a rigorous, self-contained fair-division verification kernel in Lean~4.
+
+\begin{thebibliography}{9}
+\bibitem{budish2011combinatorial}
+E.~Budish,
+\emph{The combinatorial assignment problem: Approximate competitive equilibrium from equal incomes},
+Journal of Political Economy \textbf{119}(6) (2011), 1061--1103.
+
+\bibitem{bouveret2016characterizing}
+S.~Bouveret and M.~Lema\^itre,
+\emph{Characterizing conflicts in fair division of indivisible goods using a scale of criteria},
+Autonomous Agents and Multi-Agent Systems \textbf{30}(2) (2016), 259--290.
+
+\bibitem{kurokawa2018fair}
+D.~Kurokawa, A.~D.~Procaccia, and J.~Wang,
+\emph{Fair enough: Guaranteeing approximate maximin shares},
+Journal of the ACM \textbf{65}(2) (2018), Article 8.
+
+\bibitem{barman2020approximation}
+S.~Barman and S.~K.~Krishnamurthy,
+\emph{Approximation algorithms for maximin fair division},
+ACM Transactions on Economics and Computation \textbf{8}(1) (2020), Article 5.
+
+\bibitem{lin2026asymptotic}
+Z.~Lin, S.~Liu, B.~Tao, X.~Wu, and Y.~Zhang,
+\emph{Asymptotic maximin share allocations for indivisible goods and chores},
+arXiv:2611.33052 (2026).
+
+\bibitem{demoura2021lean4}
+L.~de~Moura and S.~Ullrich,
+\emph{The Lean~4 Theorem Prover and Programming Language},
+in CADE-28, LNAI 12699, Springer, 2021, 625--635.
+\end{thebibliography}
+
+\end{document}
