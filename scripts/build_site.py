@@ -337,7 +337,7 @@ def page_shell(*, title: str, description: str, content: str, base: str, canonic
 
 
 def search_form(base: str, filters: str = "", help_text: bool = True) -> str:
-    help_html = '<p id="search-help">Search titles, abstracts, keywords and authors. Try SU(2), Weyl operators or an author name.</p>' if help_text else ""
+    help_html = '<p id="search-help">Search titles, abstracts, keywords, authors and paper IDs (full or partial). Try SU(2), Weyl operators, an author name or part of an ID.</p>' if help_text else ""
     described = ' aria-describedby="search-help"' if help_text else ""
     return f"""<form class="paper-search" role="search" action="{base}/search/" method="get">
   <label for="paper-query">Search papers</label>
