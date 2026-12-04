@@ -1,0 +1,322 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,microtype,xcolor,array}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[colorlinks=true,linkcolor=blue!65!black,citecolor=blue!65!black,urlcolor=blue!65!black]{hyperref}
+\emergencystretch=2.5em
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+\title{\bfseries Exact Distributional Envelopes, Continuum Quadratic Moment Duality, Scarf Curvature Bounds, and a 37-Site U.S.\ Census of Wind-Turbine Ranking Reversals}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026\\[4pt]
+\small Version 2 (substantive upgrade of \texttt{ARR-2026-76FTWW50T38K2RSY} v1)}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+When screening wind turbines from coarse wind-speed summaries, replacing an hourly wind distribution $V$ by within-bin mean wind speeds can invert the predicted mean-power ranking of two equally rated turbines. Version~1 of this record (\texttt{ARR-2026-76FTWW50T38K2RSY}~v1) observed 19/395 equal-rating reversals under a 4-mean summary on a single northern North Dakota site and verified one focal 1.5~MW pair (\texttt{Fuhrlander FL 1500\_70} vs.\ \texttt{GE 1.5sle}) on a second Minnesota site. This version~2 upgrades v1 into a general mathematical, moment-duality, and nationwide empirical theory backed by 23 standalone Mathlib-free Lean~4.36.0 theorems (\texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}, zero custom axioms) and an AST-audited zero-float stdlib verifier (\texttt{ZERO\_FLOAT\_AST\_CLEAN}, 24/24 live red-team rejections):
+\begin{enumerate}\setlength\itemsep{1pt}\setlength\topsep{2pt}
+\item \textbf{Hinge-basis stop-loss recovery, convex-order monotonicity, and sharp Scarf--Gallego--Moon curvature bounds (Theorem~\ref{thm:hinge}):} Every piecewise-linear differential power curve $D=P_A-P_B$ decomposes exactly into call-option hinges $(v-k_j)_+$, yielding exact finite-moment recovery of $\mathbb{E}[D(V)]$, convex-order monotonicity, Edmundson--Madansky support bounds, and a sharp second-moment Scarf--Gallego--Moon inequality $0\le\mathbb{E}[(V-k)_+]-(\mu-k)_+\le\frac{1}{2}(\sqrt{\sigma^2+(\mu-k)^2}-|\mu-k|)$ (proved via weighted Cauchy--Schwarz with constructive general asymmetric 2-point attainment).
+\item \textbf{Richter--Rogosinski envelopes, knot-aligned zero-error refinement, and continuum quadratic moment duality (Theorem~\ref{thm:duality}):} We establish sharp 2-point support-only hulls, necessary and sufficient distributional reversal immunity, aggregate mixture partition-refinement contraction, one-sided curvature-sign Jensen immunity, exact zero-error knot-aligned partitioning, and a complete three-case continuum Borel-measure quadratic polynomial dominance criterion certified purely via endpoints and discriminants $4AC-B^2\ge 0$.
+\item \textbf{Continuum variance-dual falsification of 4-mean plug-in estimates (Theorem~\ref{thm:empirical}(1)--(2)):} On North Dakota and Minnesota, exact continuum quadratic duals for \texttt{FL 1500\_70} minus \texttt{GE 1.5sle} shrink the support-only hulls by $35.09\%$ (ND: $[-48.99,+19.62]\to[-31.49,+13.05]\text{ kW}$) and $38.32\%$ (MN: $[-47.30,+18.29]\to[-30.23,+10.23]\text{ kW}$), matched by exact-$\mathbb{Q}$ 3-point primal witnesses to $<0.01\text{ kW}$. The continuum upper bounds \emph{strictly falsify} the 4-mean plug-in estimates ($+16.97>+13.05\text{ kW}$ on ND; $+15.05>+10.23\text{ kW}$ on MN) over all Borel laws with matching bin means and variances, while $0\in[-31.4890,+13.0369]\text{ kW}$ proves bin variances still cannot certify the winner.
+\item \textbf{37-site U.S.\ SAM census (324,120 hours) and $K$-bin phase transition (Theorem~\ref{thm:empirical}(3)--(4)):} Auditing all 37 official NREL SAM 80~m U.S.\ sites reveals reversals at \textbf{37/37 sites} ($779/15{,}788=4.93\%$ of pairs, up to $7.34\%$ in MI and $7.18\%$ in WY), with \texttt{FL 1500\_70} vs.\ \texttt{GE 1.5sle} reversing on \textbf{29/37 sites ($78.38\%$)}. On ND, even $K=32$ quantile bins leave $6/395$ ($1.52\%$) reversals, whereas knot-aligned partitioning achieves exact $0\text{ kW}$ error.
+\end{enumerate}
+\end{abstract}
+
+\section{Introduction and Advances over Version~1}
+
+Preliminary wind-turbine selection often relies on binned or clustered wind-speed summaries rather than full 8,760-hour time series~\cite{processing,flowers,zaidi}. While energy discretization bias is well known, \emph{ranking reversals}---where replacing hourly wind speeds inside each bin by the exact bin mean flips the predicted winner between two equally rated turbines---pose a sharper decision hazard because bias cannot be dismissed as a uniform scaling factor.
+
+Version~1 of this record (\texttt{ARR-2026-76FTWW50T38K2RSY}~v1~\cite{eriksson2026v1}) demonstrated 19/395 equal-rating reversals under a 4-center speed partition on a single northern North Dakota NREL System Advisor Model (SAM) file~\cite{sam} and confirmed that one selected 1.5~MW pair (\texttt{Fuhrlander FL 1500\_70} vs.\ \texttt{GE 1.5sle}) also reversed on a southwestern Minnesota file. However, v1 was a two-page empirical note without figures, without formal theorems or machine-checked proofs, without second-moment (variance-constrained) analysis, without multi-site U.S.\ generalization beyond 1--2 sites, without $K$-bin refinement analysis, and without zero-float or adversarial verification.
+
+This version~2 resolves all of those limitations. It develops a complete algebraic and moment-duality theory of piecewise-linear ranking reversals, proves 23 standalone Mathlib-free Lean~4.36.0 theorems, certifies continuum Borel-measure quadratic duals and 3-point exact-$\mathbb{Q}$ primal witnesses, and executes an exact rational census across all 37 official NREL SAM 80~m U.S.\ wind resource files (324,120 hourly observations, 15,788 equal-rating pairwise comparisons), archived in the public MIT repository:\\
+\centerline{\url{https://github.com/lluiseriksson/wind-turbine-reversal-bounds-v2}.}
+
+\section{Mathematical Theory: Hinge Recovery, Scarf Bounds, and Continuum Duality}
+
+Let $P_A,P_B:[v_{\min},v_{\max}]\to\mathbb{R}_{\ge 0}$ be continuous piecewise-linear turbine power curves and let $D(v):=P_A(v)-P_B(v)$ denote their differential curve on the merged sorted knot grid $k_0<k_1<\dots<k_m$ covering $[v_{\min},v_{\max}]$. Write segment slopes $s_j:=(D(k_{j+1})-D(k_j))/(k_{j+1}-k_j)$ ($0\le j<m$) and interior slope jumps (discrete curvature) $\delta_j:=s_j-s_{j-1}$ ($1\le j<m$). For any real number $x$, write $x_+:=\max(x,0)$.
+
+\begin{theorem}[Hinge-Basis Stop-Loss Recovery, Convex Order, and Sharp Scarf--Gallego--Moon Bounds]\label{thm:hinge}
+For every random wind speed $V$ supported on $[k_0,k_m]$ with mean $\mu=\mathbb{E}[V]$ and variance $\sigma^2=\operatorname{Var}(V)$:
+\begin{enumerate}\setlength\itemsep{2pt}
+\item \textbf{Exact stop-loss / hinge-basis recovery:}
+\begin{equation}\label{eq:hinge}
+\mathbb{E}[D(V)]=D(k_0)+s_0(\mu-k_0)+\sum_{j=1}^{m-1}\delta_j\,\mathbb{E}\bigl[(V-k_j)_+\bigr].
+\end{equation}
+Consequently, the plug-in error equals $\mathbb{E}[D(V)]-D(\mu)=\sum_{j=1}^{m-1}\delta_j\bigl(\mathbb{E}[(V-k_j)_+]-(\mu-k_j)_+\bigr)$, and $|\mathbb{E}[D(V)]-D(\mu)|\le\sum_{j=1}^{m-1}|\delta_j|\,E_j$ where $E_j:=\mathbb{E}[(V-k_j)_+]-(\mu-k_j)_+\ge 0$ (Lean~4 T1, T2, T7a, T7b).
+\item \textbf{Convex-order monotonicity:} If $V_1,V_2$ have equal mean and satisfy $\mathbb{E}[(V_1-k_j)_+]\le\mathbb{E}[(V_2-k_j)_+]$ at every interior knot, and $D$ is convex ($\delta_j\ge 0$), then $\mathbb{E}[D(V_1)]\le\mathbb{E}[D(V_2)]$ (Lean~4 T3).
+\item \textbf{Sharp Edmundson--Madansky support bound:} If $V\in[l,h]$ with $l<h$ and $k\in[l,h]$, then
+\begin{equation}\label{eq:em}
+(\mu-k)_+\le\mathbb{E}\bigl[(V-k)_+\bigr]\le\frac{\mu-l}{h-l}(h-k),
+\end{equation}
+with both sides strictly sharp (attained by the point mass at $\mu$ and the 2-point law on $\{l,h\}$; Lean~4 T2, T4).
+\item \textbf{Sharp Scarf--Gallego--Moon second-moment bound:} For every knot $k\in\mathbb{R}$, the hinge Jensen excess $E_k=\mathbb{E}[(V-k)_+]-(\mu-k)_+\ge 0$ satisfies the polynomial inequality
+\begin{equation}\label{eq:scarf_poly}
+4E_k^2+4|\mu-k|E_k\le\sigma^2\iff 0\le E_k\le\frac{\sqrt{\sigma^2+(\mu-k)^2}-|\mu-k|}{2},
+\end{equation}
+which in particular implies $E_k\le\sigma/2$. For every $(\mu,\sigma^2)$ with $d:=\sqrt{\sigma^2+(\mu-k)^2}>0$, exact equality in~\eqref{eq:scarf_poly} (over unconstrained support $\mathbb{R}$) is attained by the general asymmetric 2-point law placing masses $\tfrac{1}{2}\bigl(1-\frac{\mu-k}{d}\bigr)$ at $k-d$ and $\tfrac{1}{2}\bigl(1+\frac{\mu-k}{d}\bigr)$ at $k+d$ (reducing to symmetric $\tfrac{1}{2},\tfrac{1}{2}$ mass when $\mu=k$; mechanized over exact integer-weighted distributions with arbitrary signed offset $\delta\in[-d,d]$ in Lean~4 T0, T5, T6).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(1) holds pointwise because both sides agree at $k_0$ and share identical slopes $s_0+\sum_{k_j<v}\delta_j$ between consecutive knots; taking expectations yields~\eqref{eq:hinge}. Part~(2) follows by summing $\delta_j\ge 0$ times the knotwise stop-loss inequalities. Part~(3) follows from $(h-l)(v-k)_+\le(h-k)(v-l)$ on $[l,h]$ (since $(h-k)(v-l)-(h-l)(v-k)=(h-v)(k-l)\ge 0$ for $v\ge k$). For part~(4), using $2(v-k)_+=(v-k)+|v-k|$ gives $2E_k+|\mu-k|=\mathbb{E}[|V-k|]$; squaring and applying Cauchy--Schwarz yields $(2E_k+|\mu-k|)^2\le\mathbb{E}[(V-k)^2]=\sigma^2+(\mu-k)^2$, which simplifies algebraically to~\eqref{eq:scarf_poly} (formalized over exact integer-weighted discrete measures in Lean~4 T0, T5, T6).
+\end{proof}
+
+\begin{remark}[Multi-Knot Cancellation vs.\ Convexity]\label{rem:scarf_cancel}
+Summing $|\delta_j|E_j$ across all knots yields a closed-form variance-only error bound that is sharp for single-hinge or purely convex/concave $D$, but conservative when adjacent knots have alternating curvature signs ($\delta_j$ positive then negative), as occurs on \texttt{FL 1500\_70} minus \texttt{GE 1.5sle} (where $\pm 374\text{ kW}$ exceeds the support-only hull). Capturing cancellation across alternating knots requires coupling all knots simultaneously via the continuum quadratic moment dual of Theorem~\ref{thm:duality}(4).
+\end{remark}
+
+\begin{theorem}[Richter--Rogosinski Envelopes, Knot-Aligned Refinement, and Continuum Quadratic Moment Duality]\label{thm:duality}
+Let a $K$-bin partition assign weights $w_g>0$ ($\sum_{g=1}^K w_g=1$), bin supports $[a_g,b_g]$, means $\mu_g$, and second moments $m_{2,g}=\mu_g^2+\sigma_g^2$.
+\begin{enumerate}\setlength\itemsep{2pt}
+\item \textbf{Sharp support-only Richter--Rogosinski hull \& iff immunity:} On each bin $g$, let $\mathcal{V}_g:=\{a_g,b_g,\mu_g\}\cup(\{k_j\}\cap(a_g,b_g))$. The exact sharp range of $\mathbb{E}[D(V)]$ over all Borel laws matching $(w_g,[a_g,b_g],\mu_g)$ is $[\underline{\Delta}_{\mathrm{hull}},\overline{\Delta}_{\mathrm{hull}}]=\bigl[\sum_g w_g\check{D}_g(\mu_g),\,\sum_g w_g\hat{D}_g(\mu_g)\bigr]$, where $\check{D}_g(\mu_g)$ and $\hat{D}_g(\mu_g)$ are the minimum and maximum over the 1-point candidate $D(\mu_g)$ together with all strict 2-point chords $\frac{(h-\mu_g)D(l)+(\mu_g-l)D(h)}{h-l}$ for $l<\mu_g<h$ in $\mathcal{V}_g$, attained by $\le 2$-point atomic measures per bin. Strict positivity ($\mathbb{E}[D(V)]>0$) is certified across the ambiguity set iff $\underline{\Delta}_{\mathrm{hull}}>0$, and a downward reversal is achievable iff $\underline{\Delta}_{\mathrm{hull}}<0$ (discrete 2-point expectation realizability and interval sign-immunity logic are mechanized in Lean~4 T9--T10).
+\item \textbf{Refinement contraction and curvature-sign one-sidedness:} Splitting any parent bin $[a,b]$ at $c\in[a,b]$ places every mixture of sub-bin laws inside the parent ambiguity set ($\mathcal{P}(\Pi')\subseteq\mathcal{P}(\Pi)$), so the aggregate refined envelope contracts monotonically inside the parent bounds ($\underline{\Delta}_{\mathrm{hull}}(\Pi)\le\underline{\Delta}_{\mathrm{hull}}(\Pi')\le\overline{\Delta}_{\mathrm{hull}}(\Pi')\le\overline{\Delta}_{\mathrm{hull}}(\Pi)$; discrete mixture-inclusion contraction is proved in Lean~4 T12). If $D$ has constant curvature sign on bin $g$, then $\check{D}_g(\mu_g)=D(\mu_g)$ when convex ($\delta_j\ge 0$) and $\hat{D}_g(\mu_g)=D(\mu_g)$ when concave ($\delta_j\le 0$), eliminating one-sided reversals (Lean~4 T11).
+\item \textbf{Exact zero-error knot-aligned partition:} If no interior knot $k_j$ lies in the open interior $(a_g,b_g)$ of any bin $g$, then $D$ is affine on every bin and $\sum_g w_g D(\mu_g)=\mathbb{E}[D(V)]$ with identically zero error and zero ranking reversals for every wind distribution (Lean~4 T8).
+\item \textbf{Continuum Borel-measure quadratic moment duality:} Suppose for each bin $g$ there exist $(\lambda_{0,g}^+,\lambda_{1,g}^+,\lambda_{2,g}^+)\in\mathbb{Q}^3$ such that $q_g^+(v):=\lambda_{0,g}^++\lambda_{1,g}^+v+\lambda_{2,g}^+v^2\ge D(v)$ for all $v\in[a_g,b_g]$, and similarly $q_g^-(v)\le D(v)$. Then for \emph{every} Borel probability measure matching $(w_g,[a_g,b_g],\mu_g,m_{2,g})$,
+\begin{equation}\label{eq:quad_dual}
+\sum_{g=1}^K w_g\bigl(\lambda_{0,g}^-+\lambda_{1,g}^-\mu_g+\lambda_{2,g}^-m_{2,g}\bigr)\le\mathbb{E}[D(V)]\le\sum_{g=1}^K w_g\bigl(\lambda_{0,g}^++\lambda_{1,g}^+\mu_g+\lambda_{2,g}^+m_{2,g}\bigr).
+\end{equation}
+On each affine segment $[u_0,u_1]$ of $D$, $f(v):=A v^2+B v+C\ge 0$ holds on the entire real interval $[u_0,u_1]$ iff $f(u_0)\ge 0$, $f(u_1)\ge 0$, and---whenever $A>0$ and $u_0<-B/(2A)<u_1$---the discriminant satisfies $4AC-B^2\ge 0$ (all three algebraic dominance cases---$A>0$ interior vertex, $A\le 0$ concave, and $A>0$ exterior vertex---plus discrete moment-duality soundness are mechanized in Lean~4 T13a--T13c, T14).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Parts~(1)--(3) follow from Theorem~\ref{thm:hinge} and Carath\'eodory's theorem on the piecewise-linear graph $\{(v,D(v)):v\in[a_g,b_g]\}$ (with the discrete algebraic core mechanized in Lean~4 T8--T12). For part~(4), integrating $q_g^-(V)\le D(V)\le q_g^+(V)$ against any Borel probability measure on $[a_g,b_g]$ gives~\eqref{eq:quad_dual} (discrete counterpart in Lean~4 T14). Continuum nonnegativity of $f(v)=Av^2+Bv+C$ on $[u_0,u_1]$ follows algebraically from $4A f(v)=(2Av+B)^2+(4AC-B^2)\ge 0$ when $A>0$ and $4AC-B^2\ge 0$ (Lean~4 T13a), from $(u_1-u_0)f(v)=(u_1-v)f(u_0)+(v-u_0)f(u_1)+(-A)(u_1-u_0)(v-u_0)(u_1-v)\ge 0$ when $A\le 0$ (Lean~4 T13b), and from the exterior-vertex monotonicity identities $f(v)-f(u_0)=(v-u_0)(A(v-u_0)+2Au_0+B)\ge 0$ (for $2Au_0+B\ge 0$) and $f(v)-f(u_1)=(u_1-v)(A(u_1-v)-(2Au_1+B))\ge 0$ (for $2Au_1+B\le 0$) when $A>0$ (Lean~4 T13c).
+\end{proof}
+
+\section{Theorem 3: Exact-\texorpdfstring{$\mathbb{Q}$}{Q} 37-Site U.S.\ Census and Continuum Dual Verification}
+
+We apply Theorems~\ref{thm:hinge}--\ref{thm:duality} to the pinned NREL SAM turbine library (\texttt{Wind\_Turbines.csv}, 1--5~MW turbines) and all 37 official 80~m U.S.\ wind resource files at SAM commit \texttt{784177b6}~\cite{sam} (archived in \texttt{sam\_us\_sites\_80m.json}, $37\times 8{,}760=324{,}120$ hourly wind speeds). Following v1, the baseline 4-bin rule assigns each hour to the nearest of $\{2.99,3.18,6.25,10.12\}\text{ m/s}$ (ties to first), evaluates each curve at the realized bin means, and counts a ranking reversal whenever exact and binned gaps have strictly opposite signs with both margins exceeding $10^{-7}\text{ kW}$.
+
+\begin{theorem}[Complete Exact-$\mathbb{Q}$ Empirical Census and Continuum Dual Audit]\label{thm:empirical}
+Verified exclusively in exact rational arithmetic by \texttt{verify\_wind\_v2.py} (\texttt{ZERO\_FLOAT\_AST\_CLEAN}):
+\begin{enumerate}\setlength\itemsep{2pt}
+\item \textbf{Exact hinge recovery and knot-aligned zero error:} For \texttt{Fuhrlander FL 1500\_70} minus \texttt{GE 1.5sle} (45 nonzero interior slope jumps), the exact hourly gap is $-13.357211\text{ kW}$ on North Dakota (4-mean plug-in $+16.970586\text{ kW}$; 19/395 reversals) and $-13.240799\text{ kW}$ on Minnesota (4-mean plug-in $+15.046625\text{ kW}$; 17/445 reversals; Lean~4 T15). Both~\eqref{eq:hinge} and knot-aligned binning (97 non-empty bins on ND, 79 on MN) recover the hourly gap with exact rational error $0\text{ kW}$.
+\item \textbf{Continuum quadratic moment duality falsifies the 4-mean plug-in while proving persistent sign ambiguity (Table~\ref{tab:focal}, Figure~\ref{fig:duality}):}
+\begin{itemize}\setlength\itemsep{1pt}
+\item On \textbf{North Dakota}, the support-only Richter--Rogosinski hull is $[-48.9859,+19.6240]\text{ kW}$ (width $68.6100\text{ kW}$). Adding exact within-bin variances shrinks the certified continuum Borel-measure interval by $35.09\%$ to $[-31.4895,+13.0462]\text{ kW}$ (width $44.5357\text{ kW}$), bracketed by exact-$\mathbb{Q}$ 3-point primal measures at $-31.4890\text{ kW}$ (duality gap $0.0005\text{ kW}$) and $+13.0370\text{ kW}$ (gap $0.0092\text{ kW}$).
+\item On \textbf{Minnesota}, the support-only hull $[-47.2954,\,+18.2943]\text{ kW}$ (width $65.5897\text{ kW}$) shrinks by $38.32\%$ to the continuum dual $[-30.2279,\,+10.2307]\text{ kW}$ (width $40.4586\text{ kW}$), bracketed by 3-point primal witnesses at $-30.2279\text{ kW}$ (duality gap $0.000040\text{ kW}$) and $+10.2226\text{ kW}$ (gap $0.0081\text{ kW}$).
+\end{itemize}
+On both sites, the continuum upper bound lies \emph{strictly below} the 4-mean plug-in estimate (by $3.9244\text{ kW}$ on ND and $4.8159\text{ kW}$ on MN), proving over all Borel probability measures that the plug-in estimate is mathematically impossible given bin variances---yet $0\in(\underline{\Delta}_{\mathrm{prim}},\overline{\Delta}_{\mathrm{prim}})$ proves constructively that mean, variance, and support still cannot certify the winning turbine (Lean~4 T16--T18).
+\item \textbf{Nationwide 37-site U.S.\ census (Table~\ref{tab:census}, Figure~\ref{fig:census}(a)):} Every single one of the 37 official NREL SAM 80~m U.S.\ sites exhibits 4-mean reversals (\textbf{37/37 sites}): $779/15{,}788=4.93\%$ of equal-rating pairwise comparisons reverse (Lean~4 T19), ranging from $1.35\%$ ($6/445$, southern Florida, $\bar{v}=5.66\text{ m/s}$) to $7.34\%$ ($29/395$, western Lake Michigan, $\bar{v}=8.52\text{ m/s}$) and $7.18\%$ ($31/432$, southern Wyoming, $\bar{v}=10.18\text{ m/s}$). The focal 1.5~MW pair \texttt{FL 1500\_70} vs.\ \texttt{GE 1.5sle} is eligible on all 37 sites and reverses on \textbf{29/37 sites ($78.38\%$)}: all 8 agreeing sites have annual mean $\bar{v}\le 7.38\text{ m/s}$ (necessary within this 37-site set, alongside 5 lower-mean reversing sites in $[6.78,7.38]\text{ m/s}$). Exact rational tie-breaking also catches a float64 rounding flip in naive NumPy evaluation at $v=8.185\text{ m/s}$ on \texttt{TX South-Ocean} ($779$ exact reversals vs.\ $780$ in float64).
+\item \textbf{$K$-bin equal-size quantile phase transition (Table~\ref{tab:kbin}, Figure~\ref{fig:census}(b)):} Replacing the Winnipeg 4-center clustering with $K$ equal-size rank quantile bins immediately restores the correct sign for \texttt{FL 1500\_70} vs.\ \texttt{GE 1.5sle} at $K=4$ (ND: $-18.24\text{ kW}$; MN: $-16.99\text{ kW}$). Across all equal-rating pairs, Minnesota reaches $0/445$ ($0.00\%$) reversals for all $K\ge 12$, whereas North Dakota retains $6/395$ ($1.52\%$) reversals even at $K=32$ due to high-speed cut-out cliffs inside the top quantile bin---contrasting sharply with the exact $0\text{ kW}$ error of knot-aligned binning (Theorem~\ref{thm:duality}(3)).
+\end{enumerate}
+\end{theorem}
+
+\begin{table}[t]
+\centering
+\caption{Exact-$\mathbb{Q}$ identification intervals (kW) for \texttt{Fuhrlander FL 1500\_70} minus \texttt{GE 1.5sle} on North Dakota and Minnesota, comparing support-only Richter--Rogosinski hulls against continuum Borel-measure quadratic duals and 3-point primal witnesses.}
+\label{tab:focal}
+\smallskip
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Site & Exact & 4-Mean & Support Hull & Var.\ Dual & 3-Pt Primal & Shrink & Falsified? \\
+\midrule
+ND Flat & $-13.3572$ & $+16.9706$ & $[-48.9859,+19.6240]$ & $[-31.4895,+13.0462]$ & $[-31.4890,+13.0370]$ & $35.09\%$ & \textbf{Yes} ($-3.92$) \\
+MN Flat & $-13.2408$ & $+15.0466$ & $[-47.2954,+18.2943]$ & $[-30.2279,+10.2307]$ & $[-30.2279,+10.2226]$ & $38.32\%$ & \textbf{Yes} ($-4.82$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_differential_curve_and_moment_duality.pdf}
+\caption{\textbf{(a)} Differential power curve $D(v)=P_{\mathrm{FL\,1500\_70}}(v)-P_{\mathrm{GE\,1.5sle}}(v)$ (displayed on $[0,24.5]\text{ m/s}$; $D(v)=0$ identically for $v\ge 17.75\text{ m/s}$) with the four ND bins shaded (black dots at bin means) and the certified continuum quadratic upper and lower dual polynomials $q_3^+(v)\ge D(v)\ge q_3^-(v)$ certified across the full Bin~3 support $[8.187,28.365]\text{ m/s}$. \textbf{(b)} Comparison of support-only Richter--Rogosinski hulls, continuum 2nd-moment duals ($35.09\%$/$38.32\%$ narrower), exact hourly gaps, and 4-mean plug-in estimates strictly falsified by the continuum variance duals.}
+\label{fig:duality}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Representative slice of the complete 37-site U.S.\ NREL SAM 80~m exact-$\mathbb{Q}$ census (324,120 hourly speeds; 37/37 sites reverse; $779/15{,}788=4.93\%$ overall; \texttt{FL 1500\_70} vs.\ \texttt{GE 1.5sle} reverses on $29/37=78.38\%$ sites).}
+\label{tab:census}
+\smallskip
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+NREL SAM 80~m Site & Mean (m/s) & Curves & Pairs & Reversals (Rate) & FL vs.\ GE? \\
+\midrule
+WY Southern-Flat Lands (max count) & $10.1809$ & $107$ & $432$ & $31$ ($7.18\%$) & \textbf{Yes} \\
+MI Western-Lake (max rate) & $8.5161$ & $103$ & $395$ & $29$ ($7.34\%$) & \textbf{Yes} \\
+OR Northwestern-Ocean & $8.5668$ & $103$ & $395$ & $28$ ($7.09\%$) & \textbf{Yes} \\
+MA Southeastern-Ocean & $9.0732$ & $103$ & $395$ & $27$ ($6.84\%$) & \textbf{Yes} \\
+MT Northwestern-Flat Lands & $7.8504$ & $107$ & $432$ & $27$ ($6.25\%$) & \textbf{Yes} \\
+ND Northern-Flat Lands (v1 screen) & $8.4010$ & $103$ & $395$ & $19$ ($4.81\%$) & \textbf{Yes} \\
+MN Southwestern-Flat Lands (v1 check) & $8.3933$ & $108$ & $445$ & $17$ ($3.82\%$) & \textbf{Yes} \\
+TX Southeastern-Flat Lands & $7.3761$ & $110$ & $462$ & $14$ ($3.03\%$) & No \\
+ME Northern-Flat Lands & $6.7519$ & $110$ & $462$ & $10$ ($2.16\%$) & No \\
+FL Southern-Flat Lands (min) & $5.6597$ & $108$ & $445$ & $6$ ($1.35\%$) & No \\
+\midrule
+\textbf{All 37 U.S.\ Sites Combined} & $5.66$--$10.18$ & $103$--$110$ & $\mathbf{15{,}788}$ & $\mathbf{779}$ ($\mathbf{4.93\%}$) & $\mathbf{29/37}$ ($\mathbf{78.38\%}$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Exact-$\mathbb{Q}$ $K$-bin equal-size quantile phase transition on ND (395 pairs) and MN (445 pairs) vs.\ Winnipeg 4-center clustering and knot-aligned partitioning.}
+\label{tab:kbin}
+\smallskip
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+Metric & Win-4 & $K=1$ & $K=2$ & $K=4$ & $K=6$ & $K=8$ & $K=12$ & $K=16$ & $K=24$ & $K=32$ \\
+\midrule
+ND reversals (/395) & $19$ & $18$ & $24$ & $15$ & $5$ & $8$ & $6$ & $5$ & $6$ & $6$ \\
+ND FL$-$GE (kW; exact $-13.36$) & $+16.97$ & $-73.37$ & $+21.68$ & $-18.24$ & $-9.69$ & $-13.45$ & $-14.84$ & $-13.67$ & $-13.10$ & $-13.48$ \\
+MN reversals (/445) & $17$ & $23$ & $21$ & $10$ & $1$ & $6$ & $0$ & $0$ & $0$ & $0$ \\
+MN FL$-$GE (kW; exact $-13.24$) & $+15.05$ & $-73.15$ & $+21.80$ & $-16.99$ & $-9.75$ & $-14.31$ & $-14.75$ & $-13.31$ & $-13.24$ & $-13.04$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_us37_census_and_kbin_transition.pdf}
+\caption{\textbf{(a)} Complete 37-site U.S.\ NREL SAM 80~m census (324,120 hourly wind speeds, 15,788 equal-rating pairs): every site exhibits reversals ($1.35\%$--$7.34\%$), and \texttt{FL 1500\_70} vs.\ \texttt{GE 1.5sle} reverses on 29/37 sites ($78.38\%$, red circles) across moderate-to-high wind regimes. \textbf{(b)} $K$-bin equal-size quantile reversal phase transition: MN reaches $0.00\%$ at $K\ge 12$, whereas ND retains $1.52\%$ even at $K=32$, compared against exact $0.00\%$ knot-aligned partitioning.}
+\label{fig:census}
+\end{figure}
+
+\section{Formal Verification, Zero-Float Audit, and Reproducibility}
+
+Every theorem and empirical certificate is independently verified across three deterministic layers with an explicit trust boundary:
+
+\begin{enumerate}\setlength\itemsep{2pt}
+\item \textbf{Standalone Lean~4.36.0 Formalization (23 Public Theorems):} The module \texttt{WindTurbineReversalV2.lean} compiles without Mathlib under \texttt{-DwarningAsError=true} with \texttt{0 sorry}, \texttt{0 native\_decide}, and \texttt{0} custom axioms (audited by \texttt{AuditAxioms.lean}, Table~\ref{tab:lean}). Five theorems depend on zero axioms and eighteen use only standard core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}). Theorems T0--T14 formalize weighted Cauchy--Schwarz, hinge-basis recovery, convex-order monotonicity, Edmundson--Madansky and Scarf--Gallego--Moon bounds (with general asymmetric 2-point attainment), knot-aligned zero error, discrete 2-point expectation realizability, interval sign-immunity logic, one-sided curvature-sign Jensen, aggregate discrete mixture-inclusion refinement contraction, and all three quadratic dominance cases (T13a: interior-vertex $A>0$; T13b: concave $A\le 0$; T13c: exterior-vertex $A>0$, exhausting all 410/410 dual segments) over integer-weighted discrete measures. \emph{Python-to-Lean trust boundary:} raw SAM CSV/SRW/JSON parsing, 37-site pairwise enumeration, all 410 segment-by-segment quadratic dominance checks (10 interior-vertex $A>0$, 165 exterior-vertex $A>0$, 235 concave $A\le 0$), and 3-point Vandermonde primal verification are executed by the AST-audited zero-float Python verifier, which exports 16 exact rational summaries (\texttt{Q} literals); Lean theorems T15--T19 then machine-check all derived brackets, plug-in falsification gaps, shrinkage bounds, and census proportions with zero axioms via \texttt{decide}.
+\item \textbf{AST-Audited Stdlib Zero-Float Verifier and 24/24 Red-Team Battery:} The verifier \texttt{verify\_wind\_v2.py} passes its own AST audit (\texttt{ZERO\_FLOAT\_AST\_CLEAN}, $0$ violations: no \texttt{float} literals, no \texttt{ast.Div}, no negative-exponent \texttt{ast.Pow}, no \texttt{pow()}/\texttt{float()}/\texttt{round()}, and no external numerical libraries). Pinning all five data files by SHA-256, it verifies all 324,120 hourly speeds, all 15,788 equal-rating pairs, exact $0\text{ kW}$ hinge recovery and knot-aligned error, all 16 continuum quadratic dual polynomials across all 410 affine segments of $D$, all 16 exact-$\mathbb{Q}$ 3-point primal witnesses, all $K$-bin sweeps, and rejects \textbf{24/24} live adversarial attacks (hash tampering, dual polynomial shift/curvature corruption, primal moment/support/weight tampering, claim-gate falsification, and AST float smuggling).
+\item \textbf{Automated Test Suite and Cryptographic Manifest:} Running \texttt{pytest -v} on \texttt{test\_wind\_v2.py} passes 4/4 tests. All 8 core artifacts are cryptographically bound (Table~\ref{tab:hashes}) to:
+\begin{center}
+\scriptsize\texttt{master\_sha256 = 15ac1dadf19667e1599546c412bfdca6ee6d145598f33cfe720edca0a04a317d}
+\end{center}
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Catalog of all 23 machine-checked public theorems in \texttt{WindTurbineReversalV2.lean} (Lean~4.36.0, \texttt{-DwarningAsError=true}, audited by \texttt{AuditAxioms.lean}).}
+\label{tab:lean}
+\smallskip
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}rlp{7.8cm}@{}}
+\toprule
+Ref & Lean~4 Identifier & Certified Mathematical Content \\
+\midrule
+T0 & \texttt{weighted\_cauchy\_schwarz} & Weighted discrete Cauchy--Schwarz $(\sum w_i x_i)^2\le W\sum w_i x_i^2$ \\
+T1 & \texttt{hinge\_expectation\_recovery} & Exact hinge-basis / stop-loss expectation recovery identity \\
+T2 & \texttt{hinge\_jensen\_lower} & Exact Jensen lower bound $(\mathbb{E}[V]-k)_+\le\mathbb{E}[(V-k)_+]$ \\
+T3 & \texttt{convex\_order\_monotonicity} & Stop-loss / convex-order monotonicity for convex $D$ \\
+T4 & \texttt{edmundson\_madansky\_hinge\_upper} & Sharp Edmundson--Madansky support-only call-option upper bound \\
+T5 & \texttt{scarf\_second\_moment\_hinge\_bound} & Exact Scarf--Gallego--Moon inequality $4E_k^2+4|\mu-k|E_k\le\sigma^2$ \\
+T6 & \texttt{scarf\_bound\_sharp\_attained} & General asymmetric 2-point attainment on $\{k-d,k+d\}$ ($\delta\in[-d,d]$) \\
+T7a & \texttt{plugin\_error\_hinge\_decomposition} & Exact signed curvature-weighted hinge error decomposition \\
+T7b & \texttt{plugin\_error\_abs\_curvature\_bound} & Absolute plug-in error bounded by $\sum|\delta_j|E_j$ \\
+T8 & \texttt{knot\_aligned\_bin\_zero\_error} & Identically zero plug-in error when no interior knot splits bin \\
+T9 & \texttt{two\_point\_chord\_exact} & Exact 2-point discrete expectation \& chord realizability on \texttt{wSum} \\
+T10 & \texttt{reversal\_immunity\_iff} & Necessary \& sufficient interval sign-immunity logic \\
+T11 & \texttt{curvature\_sign\_one\_sided\_jensen} & One-sided Jensen bounds for purely convex or concave bins \\
+T12 & \texttt{partition\_refinement\_envelope\_contraction} & Aggregate discrete mixture-inclusion contraction $\mathcal{P}(\Pi')\subseteq\mathcal{P}(\Pi)$ \\
+T13a & \texttt{quad\_nonneg\_via\_discriminant} & Continuum nonnegativity for $A>0$ via $4AC-B^2\ge 0$ \\
+T13b & \texttt{quad\_nonneg\_concave\_on\_interval} & Continuum nonnegativity on $[u_0,u_1]$ for $A\le 0$ via endpoints \\
+T13c & \texttt{quad\_nonneg\_convex\_exterior\_vertex} & Continuum nonnegativity on $[u_0,u_1]$ for $A>0$ exterior vertex \\
+T14 & \texttt{quadratic\_moment\_duality\_sound} & Soundness of upper/lower quadratic dual bounds on $(W,M,M_2)$ \\
+T15 & \texttt{sam\_nd\_mn\_exact\_reversal\_brackets} & Exact 2-decimal brackets for ND \& MN sign reversals (0 axioms) \\
+T16 & \texttt{sam\_richter\_rogosinski\_hulls} & Exact ND \& MN support-only hull brackets containing $0$ (0 axioms) \\
+T17 & \texttt{sam\_continuum\_variance\_falsifies\_plugin} & Continuum duals falsify plug-in ($>3.92$, $>4.81\text{ kW}$) \& gap $<0.01\text{ kW}$ \\
+T18 & \texttt{sam\_variance\_envelope\_shrinkage} & Certified envelope shrinkage $>35\%$ (ND) and $>38\%$ (MN) (0 axioms) \\
+T19 & \texttt{sam\_37site\_census\_proportions} & $324{,}120$ h, $779/15{,}788\in(4.93,4.94)\%$, $29/37>78.3\%$ (0 axioms) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Cryptographic SHA-256 manifest of all 8 verified artifacts in \url{https://github.com/lluiseriksson/wind-turbine-reversal-bounds-v2}.}
+\label{tab:hashes}
+\smallskip
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Artifact Path & SHA-256 Digest \\
+\midrule
+\texttt{lean/WindTurbineReversalV2.lean} & \texttt{83d610d53d168f52b1d1af5a1cecf4a958de3bb7556598e0f667f63824958412} \\
+\texttt{lean/AuditAxioms.lean} & \texttt{07a8db76c0ef5de06a7a370e2b6f54f994b90aecdbb49071579408967866a8e0} \\
+\texttt{scripts/verify\_wind\_v2.py} & \texttt{bdfe648c6fcdbdf588ad71ee374769134a4426b7210ad78b3614223879ed3880} \\
+\texttt{data/Wind\_Turbines.csv} & \texttt{dcfbf9149a82dce3eaa1de07002ede19c73e4eea31456109eceacaf27fc0b2c1} \\
+\texttt{data/ND\_Northern-Flat\_Lands.srw} & \texttt{60c816a70089a5d20e4a50cd380f74b5e701630babb4e73132a5ccb829b57819} \\
+\texttt{data/MN\_Southwestern-Flat\_Lands.srw} & \texttt{d5c0cefc5942f6c3a5d83986d6410d9b37b56d4be0cc2d078b66bd69b0382ce0} \\
+\texttt{data/sam\_us\_sites\_80m.json} & \texttt{9a2fd3c8a72209307d8b291043bf0bf6120593d99b4c29aa6a4f66c69e087067} \\
+\texttt{data/quadratic\_moment\_certificates.json} & \texttt{dfcfcec340514aaaa5dd20d952c7b53ddbaa31e990f9e8cb65dbbb52df49cfbb} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion, Scope Boundaries, and Licensing}
+
+Two operational insights follow directly for wind-resource assessment and turbine screening: (i) reporting within-bin wind variances alongside means is valuable---it cuts worst-case distributional uncertainty by $35\%$--$38\%$ and immediately falsifies impossible plug-in scores---yet still fails to certify rankings whenever differential curvature changes sign inside broad bins; and (ii) aligning bins to curve knots (or publishing the finite vector of knot excesses $\mathbb{E}[(V-k_j)_+]$) eliminates ranking reversals completely with exact zero discretization error.
+
+We retain three strict epistemic boundaries: (i) all comparisons evaluate single-turbine common-inflow predictions from manufacturer power tables rather than measured generation, wakes, air-density corrections, availability, or farm layouts; (ii) the 37 SAM files are representative U.S.\ modeling years rather than a probabilistic sample of global wind sites; and (iii) turbine procurement depends on hub-height feasibility, capital/O\&M costs, and curve uncertainty beyond mean predicted power.
+
+\medskip\noindent\textbf{AI-Assistance Disclosure and Licensing.} Mathematical formulation, moment-duality optimization, exact-$\mathbb{Q}$ archival verification, Lean~4 formalization, plotting, and manuscript drafting were assisted by Google Antigravity AI agents, with every theorem and empirical quantity verified by deterministic machine checkers (Lean~4.36.0 and AST-audited zero-float Python). This manuscript is released under CC-BY-4.0, metadata and derived JSON certificates/archives under CC0-1.0, and Lean~4 / Python code under the MIT License (\texttt{AIRR-FOUNDER-1.0}). Raw NREL SAM files retain their upstream open-source terms.
+
+\begin{thebibliography}{9}\sloppy
+\bibitem{processing}
+M. S. H. Lipu et al.,
+\emph{Practices and Considerations in Wind Data Processing for Accurate and Efficient Wind Farm Energy Calculation},
+Energies \textbf{18}, 3402 (2025),
+\href{https://doi.org/10.3390/en18133402}{doi:10.3390/en18133402}.
+
+\bibitem{flowers}
+M. LoCascio et al.,
+\emph{FLOWERS AEP: An Analytical Model for Wind Farm Layout Optimization},
+Wind Energy \textbf{25}, 1299--1317 (2022),
+\href{https://doi.org/10.1002/we.2954}{doi:10.1002/we.2954}.
+
+\bibitem{sam}
+National Renewable Energy Laboratory,
+\emph{System Advisor Model (SAM) Turbine Library and Hourly Wind Resources},
+GitHub commit \texttt{784177b6},
+\url{https://github.com/NatLabRockies/SAM/tree/784177b634fa1475fda6672b70595e087a238aea/deploy}.
+
+\bibitem{zaidi}
+A. Zaidi,
+\emph{A surrogate-assisted reinforcement learning framework for layout optimization and economic assessment of dense urban vertical-axis wind turbine arrays},
+Wind Engineering (2026),
+\href{https://doi.org/10.1177/0309524X261506803}{doi:10.1177/0309524X261506803}.
+
+\bibitem{scarf1958}
+H. Scarf,
+\emph{A min-max solution of an inventory problem},
+in \emph{Studies in the Mathematical Theory of Inventory and Production}, Stanford Univ.\ Press (1958), pp.~201--209.
+
+\bibitem{gallego1993}
+G. Gallego and I. Moon,
+\emph{The distribution free newsboy problem: review and extensions},
+Journal of the Operational Research Society \textbf{44}(8), 825--834 (1993).
+
+\bibitem{edmundson1957}
+H. P. Edmundson, \emph{Bounds on the Expectation of a Convex Function of a Random Variable}, RAND Paper P-982 (1956);
+A. Madansky, \emph{Bounds on the expectation of a convex function of a multivariate random variable},
+Annals of Mathematical Statistics \textbf{30}(3), 743--746 (1959);
+W. W. Rogosinski, \emph{Moments of non-negative mass}, Proc.\ R.\ Soc.\ Lond.\ A \textbf{245}, 1--27 (1958).
+
+\bibitem{eriksson2026v1}
+L. Eriksson,
+\emph{When four mean wind speeds reverse a turbine choice},
+AIRR Working Paper \texttt{ARR-2026-76FTWW50T38K2RSY} v1 (2026),
+\url{https://airr.science/papers/ARR-2026-76FTWW50T38K2RSY/versions/v1/}.
+\end{thebibliography}
+
+\end{document}
