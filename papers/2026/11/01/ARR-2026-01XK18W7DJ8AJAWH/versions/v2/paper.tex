@@ -1,0 +1,539 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.45cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=teal!60!black,urlcolor=blue!60!black]{hyperref}
+\sloppy
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{definition}{Definition}[section]
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\GL}{\mathrm{GL}}
+\newcommand{\DXOR}{D_{\mathrm{XOR}}}
+\newcommand{\DCNOT}{D_{\mathrm{CNOT}}}
+\newcommand{\DCNOText}{D_{\mathrm{CNOT}}^{\mathrm{SWAP,anc}}}
+\newcommand{\CNOT}{\mathrm{CNOT}}
+\newcommand{\SWAP}{\mathrm{SWAP}}
+
+\title{\textbf{End-to-End Lean~4 Mechanization of Optimal CNOT Circuit Synthesis Hardness: From Graph Clique Dominance and Boyar--Matthews--Peralta Gate Elimination to Free-SWAP and Clean-Ancilla Lower Bounds}\\[0.55em]
+\large\normalfont Major Revision (v2) of \texttt{ARR-2026-01XK18W7DJ8AJAWH}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, Östersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a complete, standalone, zero-dependency Lean~4.36.0 mechanization (\texttt{CnotHardnessV2.lean}, 5,095 lines, zero Mathlib imports, compiled with \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms) of the full mathematical reduction establishing the NP-hardness of optimal linear-reversible $\CNOT$ circuit synthesis over $\F_2$ (Pavlogiannis, 2026, building on Boyar, Matthews, and Peralta, 2013), simultaneously for pure $\CNOT$ circuits and for extended circuits equipped with arbitrarily many zero-cost $\SWAP$ gates and clean $|0\rangle$ ancilla qubits.
+This major revision (v2) completely replaces the elementary scalar fragments of v1 with genuine mathematical objects and complete proofs across five pillars: (1)~finite simple graphs \texttt{SimpleGraph n}, exact clique dominance $\tau(G(H)) = 2\tau(H)+2n$ (always even), and an explicit alternating Hamiltonian path of length $2|C_H|+2n$ inside every lifted cover; (2)~$\F_2^d$ reversible $\CNOT$ semantics, universal involutivity $B_G^2 = I_{n+1+m}$, zero-cost $\SWAP$ elimination via wire relabeling, and constructive free-$\SWAP$ plus clean-ancilla translation into straight-line XOR circuits ($\DXOR \le \DCNOText$); (3)~sound single-gate deletion, descending multi-gate deletion, input substitution, and the universal $B_G \to F_G$ XOR lift ($\DXOR(B_G) \ge m + \DXOR(F_G)$); (4)~the full Case-(a) vertex-deletion and Case-(b) vertex-merging Boyar--Matthews--Peralta gate-elimination induction plus matching constructive upper bound establishing $\DXOR(F_G) = |E(G)| + \tau(G)$; and (5)~an executable Hamiltonian-path $\CNOT$ synthesizer \texttt{synthBG} proved wire-by-wire equal to $B_G$ in exactly $2m+|P|+1$ gates, the matching lower bound $\DCNOText(B_G) \ge 2m+\tau(G)$, and the end-to-end parity-rounding decision equivalence.
+Twenty audited primary theorems are verified by \texttt{AuditAxioms.lean} (6 strictly in $\{\texttt{propext}, \texttt{Quot.sound}\}$; 14 adding only \texttt{Classical.choice}), paired with an AST-audited zero-float Python certifier (6,460 AST nodes, 0 violations) verified up to $\GL(176,2)$ (327 exact $\CNOT$ gates on $G(C_5)$) and a 6/6 passing adversarial red-team suite.
+\end{abstract}
+
+\noindent\textbf{Subjects:} Computer and information sciences; Mathematics.\\
+\textbf{Companion repository (MIT, tagged \texttt{v1.0.0}):}\\
+\url{https://github.com/lluiseriksson/optimal-cnot-hardness-certificates-v2}
+
+\section{Introduction, Resolution of v1 Defects, and Epistemic Scope}
+
+Optimal synthesis of linear-reversible circuits over $\F_2$---finding a minimum-size sequence of $\CNOT$ gates realizing a given invertible matrix $A \in \GL(d, 2)$---is a foundational problem in quantum circuit compilation, fault-tolerant Clifford optimization, and reversible computing.
+For irreversible straight-line XOR circuits realizing a linear map $F \colon \F_2^k \to \F_2^m$, Boyar, Matthews, and Peralta~\cite{BMP2013} proved that minimizing the number of 2-input XOR gates, denoted $\DXOR(F)$, is NP-hard by linking the edge-form linear map $F_G(z, x_0, \dots, x_{n-1})_e = z \oplus x_u \oplus x_v$ ($e=\{u,v\} \in E(G)$) of a simple graph $G$ to its minimum vertex cover number $\tau(G)$ via the exact identity $\DXOR(F_G) = |E(G)| + \tau(G)$.
+Recently, Pavlogiannis~\cite{Pavlogiannis2026} resolved the reversible $\CNOT$ complexity problem by embedding $F_G$ into the involutive reversible oracle $B_G \in \GL(n+1+m, 2)$, constructing a clique-join reduction $H \mapsto G(H)$ whose minimum vertex cover has guaranteed even cardinality $\tau(G(H)) = 2\tau(H)+2n$ and induces a Hamiltonian path, synthesizing $B_G$ in $2m+\tau(G)+1$ pure $\CNOT$ gates, proving the universal lower bound $2m+\tau(G)$ even under arbitrary free $\SWAP$ gates and clean $|0\rangle$ ancillas, and closing the 1-gate gap between $2m+\tau(G)$ and $2m+\tau(G)+1$ via parity rounding $K' = 2\lfloor K/2\rfloor$.
+
+\subsection{Complete Resolution of v1 Structural Defects}
+
+The previous version (v1) of \texttt{ARR-2026-01XK18W7DJ8AJAWH} was rightly rejected by independent screening because its Lean artifact contained only 18 elementary 1-bit \texttt{Bool}/\texttt{Nat} identities with no formal graphs, vertex covers, $\F_2^d$ linear maps, circuits, gate elimination, or reduction theorems, alongside internal notation bugs (an undefined symbol $t$ in Lemma~2, unbound variables in a summary table, and conflation of $\DXOR(B_G)$ with $\DCNOT(B_G)$).
+Table~\ref{tab:v1v2} documents how every v1 criticism is completely resolved in v2.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact defect-by-defect resolution from v1 to v2 of \texttt{ARR-2026-01XK18W7DJ8AJAWH}.}
+\label{tab:v1v2}
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{6.6cm}@{}}
+\toprule
+\textbf{v1 Defect} & \textbf{Root Cause in v1} & \textbf{Complete Resolution in v2} \\
+\midrule
+Toy scalar Lean theorems & Only 18 \texttt{Bool}/\texttt{Nat} scalar lemmas; 0 graphs, 0 matrices, 0 circuits & 5,095-line standalone Lean~4.36.0 kernel (\texttt{CnotHardnessV2.lean}), 20 audited end-to-end theorems \\
+Undefined $t$ in Lemma~2 Hamiltonian path & Prose referenced $t$ without binding $t = 2|C_H|$ & Explicit constructive \texttt{hamPathLemma2} interleaving $s_1 \mathbin{\Vert} s_2$ ($t=2|C_H|$) with $K_{2n}$ (Thm.~\ref{thm:lemma2-tau}) \\
+No $\F_2^d$ circuits or zero-cost $\SWAP$ elimination & Only 1-bit \texttt{Bool} parity toggles & Full \texttt{State d}, \texttt{CNOTGate d}, \texttt{ExtGate d}, \texttt{WirePerm d}, \texttt{elimSwaps}, and clean-ancilla XOR translation (Thms.~\ref{thm:rev-inv}--\ref{thm:swap-ancilla}) \\
+Missing $B_G \to F_G$ lift and Lemma~3 gate elimination & Unformalized claims; no Case-(a)/(b) graph induction & Complete multi-gate deletion, $B_G \to F_G$ lift, and full Case-(a)/(b) Boyar--Matthews--Peralta induction (Thms.~\ref{thm:circuit-red}--\ref{thm:lemma3-exact}) \\
+Conflation of $\DXOR(B_G)$ and $\DCNOT(B_G)$ & Mislabeled $2m+\tau(G)$ vs.\ $[2m+\tau(G), 2m+\tau(G)+1]$ & Exact separation: $\DXOR(F_G)=m+\tau(G)$, $\DCNOText(B_G) \ge 2m+\tau(G)$, $\DCNOT(B_G) \le 2m+\tau(G)+1$ (Thms.~\ref{thm:synth-bg}--\ref{thm:thm5-e2e}) \\
+Unbound variables / missing audit trail & Unchecked prose formulas & 20-theorem \texttt{AuditAxioms.lean} ledger, 6,460-node zero-float AST audit, $\GL(176,2)$ verifier, 6/6 red-team tests \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Explicit Epistemic Scope Boundary}
+\label{sec:scope}
+
+To prevent any overstatement of scope, we state explicitly what is and is not mechanized inside Lean~4:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{100\% machine-checked in Lean~4.36.0 (\texttt{CnotHardnessV2.lean}, zero \texttt{sorry}, zero custom axioms):} Every finite graph definition, vertex-cover and minimum-vertex-cover predicate, Lemma~2 graph $G(H)$ and clique-dominance theorem $\tau(G(H))=2\tau(H)+2n$, explicit Hamiltonian path in $G(H)$, exact $\F_2^d$ semantics of $\CNOT$, $\SWAP$, clean-ancilla, and straight-line XOR circuits, $B_G^2 = I$, zero-cost $\SWAP$ elimination, free-$\SWAP$ + clean-ancilla to XOR translation, gate deletion and input substitution, universal $B_G \to F_G$ lift, complete Case-(a)/(b) Boyar--Matthews--Peralta lower bound and constructive upper bound $\DXOR(F_G) = m+\tau(G)$, executable Hamiltonian-path $\CNOT$ synthesis \texttt{synthBG} with exact wire-by-wire correctness and gate count $2m+|P|+1$, universal free-$\SWAP$/ancilla lower bound $2m+\tau(G)$, and the end-to-end decision equivalence (Theorem~\ref{thm:thm5-e2e}).
+\item \textbf{External classical complexity-theoretic premise (not formalized as a Turing-machine model in Lean):} The fact that \textsc{Vertex Cover} is NP-complete (Karp, 1972) and that the explicit combinatorial maps $H \mapsto G(H)$ ($4n$ vertices, $O(n^2)$ edges) and $G \mapsto B_G \in \GL(n+1+m, 2)$ are computable in deterministic polynomial time on a Turing machine are standard classical facts not encoded as a formal Turing-machine complexity class inside Lean~4. Combining that classical premise with Theorem~\ref{thm:thm5-e2e} yields NP-hardness of optimal $\CNOT$ synthesis with or without free $\SWAP$s and clean ancillas.
+\end{enumerate}
+
+\section{Pillar 1: Finite Simple Graphs, Vertex Covers, and Lemma~2 Clique Dominance}
+
+We model a finite undirected simple graph on vertex set $V = \mathrm{Fin}\, n = \{0, \dots, n-1\}$ as a structure \texttt{SimpleGraph n} consisting of a Boolean adjacency predicate $\mathrm{adj} \colon \mathrm{Fin}\,n \to \mathrm{Fin}\,n \to \mathrm{Bool}$ that is symmetric ($\mathrm{adj}\,u\,v = \mathrm{adj}\,v\,u$) and loopless ($\mathrm{adj}\,u\,u = \mathrm{false}$).
+A subset $S \colon \mathrm{Fin}\,n \to \mathrm{Bool}$ has cardinality $|S| = \texttt{cardFin}\; S := \sum_{u \in \mathrm{Fin}\,n} \mathbf{1}_{S(u)=\mathrm{true}}$.
+It is a \emph{vertex cover} (\texttt{IsVertexCover}) if $\mathrm{adj}\,u\,v = \mathrm{true} \implies S(u)=\mathrm{true} \lor S(v)=\mathrm{true}$, and a \emph{minimum vertex cover} of size $\tau$ (\texttt{IsMinVertexCover H S $\tau$}) if $S$ is a vertex cover with $|S|=\tau$ and every vertex cover $T$ of $H$ satisfies $\tau \le |T|$.
+The edge list \texttt{graphEdgeList G} enumerates all ordered pairs $(u,v)$ with $u < v$ and $\mathrm{adj}\,u\,v = \mathrm{true}$ in lexicographic order without duplicates, with length $|E(G)| = \texttt{graphEdgeCount}\; G$.
+
+\begin{definition}[Lemma~2 Graph Construction \texttt{lemma2Graph}]
+Given $H = (\mathrm{Fin}\,n, E_H)$, define $G(H)$ on $\mathrm{Fin}(4n)$ partitioned into three blocks:
+\[
+H_1 = \{0,\dots,n-1\},\qquad H_2 = \{n,\dots,2n-1\},\qquad K_{2n} = \{2n,\dots,4n-1\}.
+\]
+Two distinct vertices $u, v \in \mathrm{Fin}(4n)$ are adjacent in $G(H)$ if and only if:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+\item $u, v \in H_1$ and $\mathrm{adj}_H(u, v) = \mathrm{true}$;
+\item $u, v \in H_2$ and $\mathrm{adj}_H(u-n, v-n) = \mathrm{true}$;
+\item $u, v \in K_{2n}$ with $u \neq v$ (so $K_{2n}$ is a clique of size $2n$); or
+\item exactly one of $u, v$ lies in $H_1 \cup H_2$ and the other lies in $K_{2n}$ (complete bipartite join between $H_1 \cup H_2$ and $K_{2n}$).
+\end{enumerate}
+For any $C \colon \mathrm{Fin}\,n \to \mathrm{Bool}$, its \emph{lifted cover} $\widehat{C} = \texttt{liftCover}\; C \colon \mathrm{Fin}(4n) \to \mathrm{Bool}$ takes value $C(u)$ on $u \in H_1$, $C(u-n)$ on $u \in H_2$, and $\mathrm{true}$ on all $u \in K_{2n}$.
+\end{definition}
+
+\begin{theorem}[Universal Cover Bound and Lifted Cover Parity]
+\label{thm:lemma2-lift}
+\emph{Lean~4:} \texttt{\small min\_vertex\_cover\_le\_pred}, \texttt{\small lemma2\_cover\_lift\_valid\_and\_even}.\\
+Let $H$ be a \texttt{SimpleGraph n}.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item If $n \ge 1$, then $S_0(u) := (u \neq 0)$ is a vertex cover of $H$ with $|S_0| = n - 1$; consequently $\tau(H) \le n - 1$.
+\item If $C$ is any vertex cover of $H$, then $\widehat{C} = \texttt{liftCover}\; C$ is a vertex cover of $G(H)$ of exact even cardinality $|\widehat{C}| = 2|C| + 2n$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), because $H$ is loopless, any edge $\{u,v\}$ has $u \neq v$, so at most one endpoint equals $0$; hence $S_0(u) \lor S_0(v) = \mathrm{true}$, and $|S_0| = n - 1$.
+For~(2), every edge inside $H_1$ or $H_2$ is covered by the corresponding copy of $C$, while every edge incident to $K_{2n}$ (both intra-clique edges and join edges to $H_1 \cup H_2$) is covered because $\widehat{C}$ includes all of $K_{2n}$. Partitioning $\mathrm{Fin}(4n)$ into the three disjoint blocks gives $|\widehat{C}| = |C| + |C| + 2n = 2|C| + 2n$.
+\end{proof}
+
+\begin{theorem}[Clique Dominance and Alternating Hamiltonian Path]
+\label{thm:lemma2-tau}
+\emph{Lean~4:} \texttt{\small lemma2\_clique\_dominance\_exact\_tau}, \texttt{\small lemma2\_hamiltonian\_path\_in\_cover}.\\
+Let $H$ be a \texttt{SimpleGraph n} with $n \ge 1$, and let $C$ be a minimum vertex cover of $H$ with $|C| = \tau(H)$.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Exact clique dominance:} $\widehat{C} = \texttt{liftCover}\; C$ is a minimum vertex cover of $G(H)$ of exact even cardinality $\tau(G(H)) = 2\tau(H) + 2n$.
+\item \textbf{Constructive Hamiltonian path:} For \emph{any} subset $C \colon \mathrm{Fin}\,n \to \mathrm{Bool}$ (not even requiring $C$ to be a cover), let $s_1$ and $s_2$ list the vertices of $C$ in $H_1$ and $H_2$ respectively (so $t := |s_1 \mathbin{\Vert} s_2| = 2|C| \le 2n$), and let $k_{2n} = [2n, 2n+1, \dots, 4n-1]$. Then the interleaved sequence $P = \texttt{hamPathLemma2}\; C := \texttt{interleave}\;(s_1 \mathbin{\Vert} s_2)\;k_{2n}$ has no duplicate vertices, satisfies $|P| = 2|C| + 2n$, visits precisely the vertices of $\widehat{C}$ ($v \in P \iff \widehat{C}(v) = \mathrm{true}$), and is a valid simple graph path in $G(H)$ (\texttt{IsGraphPath}).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), by Theorem~\ref{thm:lemma2-lift}(2), $\widehat{C}$ is a valid cover of size $2\tau(H) + 2n$. Let $T$ be any vertex cover of $G(H)$, and let $T_{H_1}, T_{H_2}, T_K$ be its restrictions to $H_1, H_2, K_{2n}$.
+\emph{Case 1 ($K_{2n} \subseteq T$):} Because $T$ covers all intra-$H_1$ and intra-$H_2$ edges, $T_{H_1}$ and $T_{H_2}$ induce vertex covers of $H$, so $|T_{H_1}| \ge \tau(H)$ and $|T_{H_2}| \ge \tau(H)$, while $|T_K| = 2n$. Hence $|T| \ge 2\tau(H) + 2n$.
+\emph{Case 2 (some $w \in K_{2n}$ satisfies $T(w) = \mathrm{false}$):} Because $w$ is adjacent to every other vertex in $K_{2n}$ and to every vertex in $H_1 \cup H_2$, the vertex-cover condition forces $T(u) = \mathrm{true}$ for all $u \neq w$, giving $|T| = 4n - 1$. By Theorem~\ref{thm:lemma2-lift}(1), $\tau(H) \le n - 1$, so $2\tau(H) + 2n \le 4n - 2 < 4n - 1 = |T|$. Thus $\widehat{C}$ is strictly optimal over Case~2 and optimal over Case~1.
+
+For~(2), $s_1 \mathbin{\Vert} s_2$ consists of $t = 2|C| \le 2n$ distinct vertices in $H_1 \cup H_2$, while $k_{2n}$ consists of $2n$ distinct vertices in $K_{2n}$, disjoint from $H_1 \cup H_2$. Interleaving $a_0, b_0, a_1, b_1, \dots, a_{t-1}, b_{t-1}, b_t, \dots, b_{2n-1}$ preserves nodup and exact membership in $\widehat{C}$, has length $t + 2n = 2|C| + 2n$, and every consecutive pair is either in $(H_1 \cup H_2) \times K_{2n}$ (or $K_{2n} \times (H_1 \cup H_2)$), which is an edge by the complete bipartite join, or in $K_{2n} \times K_{2n}$ with distinct endpoints, which is an edge by the $K_{2n}$ clique.
+\end{proof}
+
+\section{Pillar 2: $\F_2^d$ Linear-Reversible Circuits, Free SWAPs, and Clean Ancillas}
+
+Let $\texttt{State}\; d := \mathrm{Fin}\,d \to \mathrm{Bool}$ denote the vector space $\F_2^d$.
+A pure $\CNOT$ gate \texttt{CNOTGate d} is a pair $(c, t) \in \mathrm{Fin}\,d \times \mathrm{Fin}\,d$ with $c \neq t$, acting on $s \in \F_2^d$ by updating wire $t \mapsto s(t) \oplus s(c)$ and leaving all other wires unchanged.
+An extended reversible gate \texttt{ExtGate d} is either $\texttt{cnot}(c, t)$ ($c \neq t$, unit cost) or $\texttt{swap}(u, v)$ (zero cost), where $\texttt{swap}(u, v)$ exchanges wire values $s(u)$ and $s(v)$.
+The $\CNOT$ cost of an extended circuit $C$ is $\texttt{countCNOTs}\; C$, the number of $\texttt{cnot}$ gates in $C$.
+
+Given a graph $G$ on $n$ vertices with $m = |E(G)|$ edges $e_0, \dots, e_{m-1}$ where $e_k = (a_k, b_k)$, the reversible oracle $B_G \colon \F_2^{n+1+m} \to \F_2^{n+1+m}$ (\texttt{evalBG}) acts on wire layout $(z, x_0, \dots, x_{n-1}, y_0, \dots, y_{m-1})$ by preserving $z$ and $x_0, \dots, x_{n-1}$ and mapping each edge wire $y_k$ to
+\[
+(B_G(s))_{n+1+k} \;=\; y_k \oplus z \oplus x_{a_k} \oplus x_{b_k} \;=\; y_k \oplus F_G(z, x)_{e_k}.
+\]
+
+\begin{theorem}[Circuit Reversibility and Universal Oracle Involutivity]
+\label{thm:rev-inv}
+\emph{Lean~4:} \texttt{\small evalCNOTCircuit\_reverse\_inverse}, \texttt{\small evalBG\_involutive}.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item For every pure $\CNOT$ circuit $C$ on $d$ wires and every state $s \in \F_2^d$, $\mathrm{eval}(C^{\mathrm{rev}}, \mathrm{eval}(C, s)) = s$.
+\item For every $n$, edge list $E$ of length $m$, and state $s \in \F_2^{n+1+m}$, $B_G(B_G(s)) = s$. In particular, $B_G \in \GL(n+1+m, 2)$ with $B_G^{-1} = B_G$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), a single $\CNOT(c,t)$ with $c \neq t$ leaves wire $c$ unchanged, so applying it twice replaces $s(t)$ by $(s(t) \oplus s(c)) \oplus s(c) = s(t)$; structural induction on $C$ yields $\mathrm{eval}(C^{\mathrm{rev}}, \mathrm{eval}(C, s)) = s$.
+For~(2), $B_G$ fixes $z$ and all $x_u$, so the second application XORs the identical term $z \oplus x_{a_k} \oplus x_{b_k}$ onto $y_k$ a second time, canceling identically.
+\end{proof}
+
+Next, we formalize \emph{straight-line irreversible XOR circuits} (\texttt{XORCircuit d}): a list of pairs $(r_1, r_2) \in \texttt{WireRef}\;d \times \texttt{WireRef}\;d$, where a wire reference is either constant \texttt{zero} ($0 \in \F_2$), an input wire \texttt{inp i} ($i \in \mathrm{Fin}\,d$), or a previously computed gate \texttt{gate k} ($k < j$ for gate index $j$; captured by the well-formedness predicate \texttt{C.wf}).
+For a reversible circuit $C$ on $d + a$ wires where the last $a$ wires are clean $|0\rangle$ ancillas, let $\texttt{padZero}\;d\;a\;s \in \F_2^{d+a}$ equal $s(i)$ for $i < d$ and $\mathrm{false}$ for $d \le i < d + a$.
+
+\begin{theorem}[Zero-Cost SWAP Elimination and Clean-Ancilla Translation]
+\label{thm:swap-ancilla}
+\emph{Lean~4:} \texttt{\small free\_swap\_zero\_cost\_elimination}, \texttt{\small free\_swap\_clean\_ancilla\_to\_xor\_circuit}.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Zero-cost $\SWAP$ elimination:} For every extended circuit $C \in \mathrm{List}(\texttt{ExtGate}\;d)$, the executable pass \texttt{elimSwaps C} produces a wire bijection $\pi \in S_d$ (\texttt{WirePerm d}) and a pure $\CNOT$ circuit $C'$ such that $|C'| = \texttt{countCNOTs}\;C$ and $\mathrm{eval}_{\mathrm{Ext}}(C, s)(i) = \mathrm{eval}_{\CNOT}(C', s)(\pi(i))$ for all $s \in \F_2^d$ and $i \in \mathrm{Fin}\,d$.
+\item \textbf{Free-$\SWAP$ and clean-ancilla to XOR translation:} For any $d, a \in \mathbb{N}$ and any extended circuit $C \in \mathrm{List}(\texttt{ExtGate}\;(d+a))$, the constructive translator \texttt{translateExtAncillaToXOR d a C} produces a wire-reference map $\omega \colon \mathrm{Fin}(d+a) \to \texttt{WireRef}\;d$ and a well-formed straight-line XOR circuit $C_{\mathrm{xor}}$ on $d$ primary inputs such that every $\omega(i)$ is well-formed for $C_{\mathrm{xor}}$,
+\[
+\mathrm{eval}_{\mathrm{XOR}}(C_{\mathrm{xor}}, s, \omega(i)) \;=\; \mathrm{eval}_{\mathrm{Ext}}(C, \texttt{padZero}\;d\;a\;s)(i) \qquad (\forall s \in \F_2^d,\; \forall i \in \mathrm{Fin}(d+a)),
+\]
+and $|C_{\mathrm{xor}}| \le \texttt{countCNOTs}\;C$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), maintain a current wire permutation $\pi$ initialized to $\mathrm{id}_d$. On encountering $\texttt{swap}(u,v)$, compose $\pi$ with transposition $(u\,v)$ and emit no gates. On encountering $\texttt{cnot}(c,t)$ ($c \neq t$), emit $\CNOT(\pi(c), \pi(t))$ (distinct because $\pi$ is bijective) and keep $\pi$ unchanged. Induction over $C$ maintains the wire-value invariant $\mathrm{eval}_{\mathrm{Ext}}(C, s)(i) = \mathrm{eval}_{\CNOT}(C', s)(\pi(i))$ with exact length $\texttt{countCNOTs}\;C$.
+
+For~(2), maintain a symbolic wire map $\omega \colon \mathrm{Fin}(d+a) \to \texttt{WireRef}\;d$ initialized to $\omega(i) = \texttt{inp}\;i$ for $i < d$ and $\omega(i) = \texttt{zero}$ for $d \le i < d+a$, together with an empty XOR circuit $C_{\mathrm{xor}}$. Each gate updates $(\omega, C_{\mathrm{xor}})$ as follows:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item $\texttt{swap}(u,v)$: swap $\omega(u)$ and $\omega(v)$; emit $0$ XOR gates.
+\item $\texttt{cnot}(c,t)$: if $\omega(c) = \texttt{zero}$, leave $\omega$ unchanged ($0$ gates); if $\omega(t) = \texttt{zero}$, set $\omega(t) := \omega(c)$ ($0$ gates); otherwise append one XOR gate $(\omega(t), \omega(c))$ at index $k = |C_{\mathrm{xor}}|$ and set $\omega(t) := \texttt{gate}\;k$ ($+1$ gate).
+\end{itemize}
+Because every $\CNOT$ adds at most $1$ XOR gate (and strictly $0$ whenever control or target holds \texttt{zero}) while every $\SWAP$ adds $0$ gates, induction over $C$ yields exact semantic preservation on $\texttt{padZero}\;d\;a\;s$ and $|C_{\mathrm{xor}}| \le \texttt{countCNOTs}\;C$.
+\end{proof}
+
+\section{Pillars 3--4: Circuit Reductions, the $B_G \to F_G$ Lift, and Boyar--Matthews--Peralta Gate Elimination}
+
+To establish tight circuit lower bounds on $B_G$, we first formalize structural surgery on straight-line XOR circuits: deleting redundant gates (individually and in batches) and substituting an input wire with a constant or another input wire.
+
+\begin{theorem}[Soundness of Gate Deletion and Input Substitution]
+\label{thm:circuit-red}
+\emph{Lean~4:} \texttt{\small deleteGate\_sound}, \texttt{\small deleteManyGates}, \texttt{\small substCircuit\_sound}.\\
+Let $C \in \texttt{XORCircuit}\;d$ be well-formed.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Single-gate deletion:} If $k < |C|$ and $r_0$ is a wire reference with $\mathrm{wf}(k, r_0)$ satisfying $\mathrm{eval}(C, s, \texttt{gate}\;k) = \mathrm{eval}(C, s, r_0)$ for all $s \in \F_2^d$, then $C' = \texttt{deleteGate}\;C\;k\;r_0$ is well-formed, has length $|C|-1$, and preserves every wire's Boolean function under the remapping $\texttt{remapRef}\;k\;r_0$.
+\item \textbf{Multi-gate deletion:} If $K = [k_1, \dots, k_r]$ is a duplicate-free list of gate indices $< |C|$ such that each $k \in K$ has an earlier semantically equivalent reference $r_k$ ($\mathrm{wf}(k, r_k)$), then there exist a well-formed circuit $C'$ with $|C'| + |K| = |C|$ and a well-formed reference map $\varphi$ such that $\mathrm{eval}(C', s, \varphi(r)) = \mathrm{eval}(C, s, r)$ for all $s$ and all well-formed $r$.
+\item \textbf{Input substitution:} For any input index $j \in \mathrm{Fin}\,d$ and any $r_0$ with $\mathrm{wf}(0, r_0)$ (i.e., \texttt{zero} or an input wire), $C' = \texttt{substCircuit}\;C\;j\;r_0$ is well-formed, has length $|C|$, and evaluates every remapped reference on state $s$ identically to evaluating $C$ on the modified state $s[j \mapsto \mathrm{eval}(C, s, r_0)]$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(1), removing gate $k$, substituting every reference to $\texttt{gate}\;k$ with $r_0$, and decrementing indices $> k$ by $1$ preserves topological acyclicity because $\mathrm{wf}(k, r_0)$ guarantees $r_0$ strictly precedes $k$; strong induction on gate index establishes semantic equivalence.
+For~(2), we induct on $|K|$ by deleting the \emph{maximum} index $k_{\max} = \max K$ first. Because every remaining $k \in K \setminus \{k_{\max}\}$ satisfies $k < k_{\max}$, its index and earlier witness reference $r_k$ (having $\mathrm{wf}(k, r_k)$, hence index $< k < k_{\max}$) are completely invariant under deleting $k_{\max}$, allowing the inductive hypothesis to apply cleanly.
+For~(3), replacing every occurrence of $\texttt{inp}\;j$ with $r_0$ leaves gate indices and lengths unchanged and induces the substitution $s[j \mapsto \mathrm{eval}(C, s, r_0)]$ by strong induction on gate index.
+\end{proof}
+
+\begin{theorem}[Universal $B_G \to F_G$ XOR Lower-Bound Lift]
+\label{thm:bg-to-fg}
+\emph{Lean~4:} \texttt{\small bg\_to\_fg\_xor\_lower\_bound}.\\
+Let $n, m \in \mathbb{N}$ and let $f_0, \dots, f_{m-1} \colon \F_2^{n+1} \to \F_2$ be any $m$ non-constant Boolean functions (each $f_e$ attains both values on $\F_2^{n+1}$).
+Suppose a well-formed circuit $C \in \texttt{XORCircuit}(n+1+m)$ computes the $m$ outputs $y_e \oplus f_e(z, x)$ ($e \in \mathrm{Fin}\,m$) at wire references $\mathrm{out}_e$.
+Then there exist a well-formed circuit $C_{\mathrm{fg}} \in \texttt{XORCircuit}(n+1)$ and wire references $\mathrm{out}'_e$ computing all $m$ functions $f_e(z, x)$ such that
+\[
+|C_{\mathrm{fg}}| + m \;\le\; |C|.
+\]
+In particular, $\DXOR(B_G) \ge m + \DXOR(F_G)$.
+\end{theorem}
+
+\begin{proof}
+We proceed by induction on $k \in \{0, \dots, m\}$, constructing for each $k$ a well-formed circuit $C_k \in \texttt{XORCircuit}(n+1+m)$ and output references $\mathrm{out}^{(k)}_e$ such that $|C_k| + k \le |C|$ and, for every state $s \in \F_2^{n+1+m}$,
+\[
+\mathrm{eval}(C_k, s, \mathrm{out}^{(k)}_e) \;=\;
+\begin{cases}
+f_e(z, x) & \text{if } e < k, \\
+y_e \oplus f_e(z, x) & \text{if } e \ge k.
+\end{cases}
+\]
+The base case $k = 0$ holds with $(C_0, \mathrm{out}^{(0)}) = (C, \mathrm{out})$.
+For the inductive step $k \to k+1$ (with $k < m$), consider wire $y_k = \texttt{inp}(n+1+k)$ in $C_k$.
+First, $\mathrm{out}^{(k)}_k$ cannot be \texttt{zero} or any input wire: flipping $y_k$ changes $y_k \oplus f_k(z, x)$ (ruling out \texttt{zero} and all inputs $\neq y_k$), while because $f_k$ is non-constant, varying $(z, x)$ with $y_k = 0$ changes $y_k \oplus f_k(z, x)$ (ruling out $\texttt{inp}(n+1+k)$).
+Hence $\mathrm{out}^{(k)}_k = \texttt{gate}\;g_0$ is a gate whose Boolean function depends sensitively on $y_k$.
+By well-ordering of $\mathbb{N}$, let $g^* \le g_0$ be the \emph{minimum} gate index in $C_k$ whose Boolean function depends sensitively on $y_k$.
+Inspecting the two operands $(a, b)$ of gate $g^*$, minimality implies that neither $a$ nor $b$ can be an earlier gate depending on $y_k$; hence at least one operand is literally $\texttt{inp}(n+1+k)$.
+
+Apply Theorem~\ref{thm:circuit-red}(3) to substitute input wire $y_k \leftarrow \texttt{zero}$ in $C_k$.
+In the substituted circuit $\widetilde{C}_k$, wire $k$ now evaluates to $0 \oplus f_k(z, x) = f_k(z, x)$, while every output $e \neq k$ is unaffected (since its target specification does not depend on $y_k$).
+Moreover, at least one operand of gate $g^*$ is now \texttt{zero}, so gate $g^*$ evaluates identically to its other operand (which has index $< g^*$).
+Deleting gate $g^*$ via Theorem~\ref{thm:circuit-red}(1) produces a well-formed circuit $C_{k+1}$ with $|C_{k+1}| = |\widetilde{C}_k| - 1 = |C_k| - 1$, hence $|C_{k+1}| + (k+1) \le |C|$, preserving all $m$ output specifications.
+At $k = m$, the outputs of $C_m$ depend only on $(z, x)$; restricting the input domain from $n+1+m$ to $n+1$ via padding all $y$-wires to \texttt{zero} yields the desired circuit $C_{\mathrm{fg}} \in \texttt{XORCircuit}(n+1)$ with $|C_{\mathrm{fg}}| + m \le |C|$.
+\end{proof}
+
+We now turn to the heart of the lower bound: the exact characterization $\DXOR(F_G) = |E(G)| + \tau(G)$ due to Boyar, Matthews, and Peralta~\cite{BMP2013} and used as Lemma~3 in~\cite{Pavlogiannis2026}.
+In \texttt{CnotHardnessV2.lean}, a circuit $C \in \texttt{XORCircuit}(n+1)$ satisfies \texttt{ComputesFG G C} if $C$ is well-formed and for every edge $u < v$ of $G$ there is a well-formed wire reference computing $\texttt{edgeForm}\;n\;u\;v\;(z, x) := z \oplus x_u \oplus x_v$.
+Define two graph operations on \texttt{SimpleGraph n}:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item \texttt{delVertex G u}: deletes all edges incident to vertex $u$ (isolating $u$); its edge count drops by $\deg_G(u)$.
+\item \texttt{mergeVertex G u v} (for $u \neq v$): deletes the edge $\{u,v\}$ if present, redirects every remaining neighbor $w \notin \{u,v\}$ of $u$ to become adjacent to $v$ (without creating parallel edges), and isolates $u$. Its edge count drops by $\mathbf{1}_{\{u,v\} \in E(G)} + |N_G(u) \cap N_G(v)|$.
+\end{itemize}
+
+\begin{theorem}[Edge-Count Drops and Exact Boyar--Matthews--Peralta Complexity]
+\label{thm:lemma3-exact}
+\emph{Lean~4:} \texttt{\small graphEdgeCount\_delVertex}, \texttt{\small graphEdgeCount\_mergeVertex}, \texttt{\small lemma3\_boyar\_matthews\_peralta\_lower\_bound}, \texttt{\small lemma3\_fg\_xor\_upper\_bound}, \texttt{\small lemma3\_exact\_dxor\_fg}.\\
+Let $G$ be a \texttt{SimpleGraph n} with $m = |E(G)|$ edges and minimum vertex cover number $\tau(G)$.
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Exact edge-count drops:} For every $u \in \mathrm{Fin}\,n$, $|E(G)| = |E(\texttt{delVertex}\;G\;u)| + \deg_G(u)$. For all $u \neq v \in \mathrm{Fin}\,n$, $|E(G)| = |E(\texttt{mergeVertex}\;G\;u\;v)| + \mathbf{1}_{\{u,v\} \in E(G)} + |N_G(u) \cap N_G(v)|$.
+\item \textbf{Lower bound (localized gate elimination):} For every straight-line circuit $C \in \texttt{XORCircuit}(n+1)$ with \texttt{ComputesFG G C}, there exists a vertex cover $S$ of $G$ such that $|E(G)| + |S| \le |C|$.
+\item \textbf{Constructive upper bound:} For every vertex cover $S$ of $G$, the explicit circuit \texttt{buildFGUpperCircuit G S} computes $F_G$ in exact length $|E(G)| + |S|$.
+\item \textbf{Exact characterization:} $\DXOR(F_G) = |E(G)| + \tau(G)$, i.e., there exists $C$ with \texttt{ComputesFG G C} and $|C| = m + \tau(G)$, and every $C$ with \texttt{ComputesFG G C} satisfies $m + \tau(G) \le |C|$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) is proved by counting unordered pairs $\{a,b\}$ ($a < b$) whose adjacency status changes from $\mathrm{true}$ to $\mathrm{false}$ under \texttt{delVertex} (precisely the $\deg_G(u)$ edges incident to $u$) and \texttt{mergeVertex} (precisely the edge $\{u,v\}$ if present, plus one collapsed parallel edge for each common neighbor $w \in N_G(u) \cap N_G(v)$).
+
+For Part~(3), \texttt{buildFGUpperCircuit G S} first computes $g_u = z \oplus x_u$ for every $u \in S$ ($|S|$ gates), and then for each edge $e = \{a,b\} \in E(G)$ picks an endpoint $u \in S \cap \{a,b\}$ and emits one gate $g_u \oplus x_v$ ($|E(G)|$ gates), achieving exact length $|E(G)| + |S|$.
+
+For Part~(2), we proceed by strong induction on circuit length $L$ with $|C| \le L$.
+If $|E(G)| = 0$, the empty cover $S = \emptyset$ satisfies $0 + 0 \le |C|$.
+Otherwise $G$ has at least one edge, so $|C| \ge 1$ (since $z \oplus x_u \oplus x_v$ has weight $3$ and cannot be computed by $0$ gates or even by gate $0$, which has weight $\le 2$).
+Inspect gate $0$ of $C$, which computes $a \oplus b$ for inputs $a, b \in \{\texttt{zero}, \texttt{inp}\;0, \dots, \texttt{inp}\;n\}$.
+If $a = \texttt{zero}$, $b = \texttt{zero}$, or $a = b$, gate $0$ is trivially redundant ($b$, $a$, or \texttt{zero}); deleting it via Theorem~\ref{thm:circuit-red}(1) gives $|C'| = |C|-1$ still computing $F_G$, and induction closes immediately.
+Otherwise $a, b$ are two distinct input wires, yielding exactly two non-trivial cases:
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Case~(a): Gate $0$ computes $z \oplus x_u$ for some vertex $u \in \mathrm{Fin}\,n$.}
+Substitute input wire $x_u \leftarrow z$ (using Theorem~\ref{thm:circuit-red}(3)).
+Gate $0$ now evaluates to $z \oplus z = 0$ (redundant).
+Moreover, for every neighbor $w \in N_G(u)$, the edge form $z \oplus x_u \oplus x_w$ becomes $z \oplus z \oplus x_w = x_w$, an existing input wire, so the gate $g_w$ that computed edge $\{u,w\}$ becomes redundant!
+Crucially, because all edge forms $z \oplus x_u \oplus x_w$ for distinct $w \in N_G(u)$ are pairwise distinct Boolean functions (and none can equal gate $0$, which has weight $2$), the gates $\{0\} \cup \{g_w : w \in N_G(u)\}$ are $1 + \deg_G(u)$ \emph{pairwise distinct} redundant gates in the substituted circuit!
+Deleting all $1 + \deg_G(u)$ of them via \texttt{deleteManyGates} (Theorem~\ref{thm:circuit-red}(2)) produces a circuit $C'$ of length $|C'| = |C| - 1 - \deg_G(u)$ that still computes $F_{G'}$ for $G' = \texttt{delVertex}\;G\;u$ (because no edge of $G'$ touches $u$).
+By induction, $G'$ has a vertex cover $S'$ with $|E(G')| + |S'| \le |C'|$.
+Setting $S := S' \cup \{u\}$ gives a valid vertex cover of $G$ (since $u$ covers all deleted edges), and by Part~(1):
+\[
+|E(G)| + |S| \;\le\; \bigl(|E(G')| + \deg_G(u)\bigr) + (|S'| + 1) \;\le\; |C'| + \deg_G(u) + 1 \;=\; |C|.
+\]
+
+\item \textbf{Case~(b): Gate $0$ computes $x_u \oplus x_v$ for two distinct vertices $u \neq v \in \mathrm{Fin}\,n$.}
+Substitute input wire $x_u \leftarrow x_v$ (Theorem~\ref{thm:circuit-red}(3)).
+Gate $0$ becomes $x_v \oplus x_v = 0$ (redundant).
+If $\{u,v\} \in E(G)$, the gate $g_{uv}$ computing $z \oplus x_u \oplus x_v$ becomes $z \oplus x_v \oplus x_v = z$ (redundant, and distinct from gate $0$).
+For every common neighbor $w \in N_G(u) \cap N_G(v)$, the two distinct gates $g_{uw}$ and $g_{vw}$ computing $z \oplus x_u \oplus x_w$ and $z \oplus x_v \oplus x_w$ now compute the \emph{same} Boolean function $z \oplus x_v \oplus x_w$, so the later gate $\max(g_{uw}, g_{vw})$ becomes redundant with the earlier gate $\min(g_{uw}, g_{vw})$!
+All such later gates (one per $w \in N_G(u) \cap N_G(v)$), together with gate $0$ and (if present) $g_{uv}$, are pairwise distinct because the original edge functions $z \oplus x_a \oplus x_b$ are pairwise distinct over distinct unordered pairs $\{a,b\}$.
+Deleting all $1 + \mathbf{1}_{\{u,v\} \in E(G)} + |N_G(u) \cap N_G(v)|$ redundant gates via \texttt{deleteManyGates} leaves a circuit $C'$ of length
+\[
+|C'| \;=\; |C| - 1 - \mathbf{1}_{\{u,v\} \in E(G)} - |N_G(u) \cap N_G(v)|
+\]
+that computes $F_{G'}$ for $G' = \texttt{mergeVertex}\;G\;u\;v$ (any edge $\{u,w\}$ with $w \notin \{u,v\}$ turns into $z \oplus x_v \oplus x_w$, which is precisely the redirected edge $\{v,w\}$ in $G'$!).
+By induction, $G'$ has a vertex cover $S'$ with $|E(G')| + |S'| \le |C'|$.
+Now construct a cover $S$ of $G$ from $S'$ as follows: if $v \in S'$, set $S := S' \cup \{u\}$ (covering $\{u,v\}$ and every edge $\{u,w\}$ of $G$); if $v \notin S'$, then because $S'$ covers all edges of $G'$ incident to $v$ (which include all neighbors $w \notin \{u,v\}$ of $u$ and of $v$ in $G$), every edge of $G$ except possibly $\{u,v\}$ is already covered by $S'$, so setting $S := S' \cup \{u\}$ again yields a valid vertex cover of $G$ with $|S| \le |S'| + 1$!
+Combining this with Part~(1) yields
+\[
+|E(G)| + |S| \;\le\; \bigl(|E(G')| + \mathbf{1}_{\{u,v\}\in E(G)} + |N_G(u)\cap N_G(v)|\bigr) + (|S'| + 1) \;\le\; |C|.
+\]
+\end{itemize}
+Part~(4) follows immediately from Parts~(2) and~(3) applied to a minimum vertex cover of size $\tau(G)$.
+\end{proof}
+
+\section{Pillar 5: Executable Hamiltonian-Path Synthesis and End-to-End CNOT Hardness}
+
+We now combine Pillars~1--4 into the executable upper-bound synthesizer, the matching free-$\SWAP$/clean-ancilla lower bound, and the full end-to-end decision equivalence.
+
+\begin{theorem}[Executable Hamiltonian-Path CNOT Synthesis]
+\label{thm:synth-bg}
+\emph{Lean~4:} \texttt{\small lemma4\_ham\_path\_cnot\_synth}.\\
+Let $G$ be a \texttt{SimpleGraph n} with $m = |E(G)|$ edges, and let $P = [p_0, \dots, p_{k-1}]$ be any nonempty duplicate-free simple graph path in $G$ ($k = |P| \ge 1$) whose vertex set is a vertex cover of $G$.
+Then the executable pure-$\CNOT$ synthesizer \texttt{synthBG (graphEdgeList G) P} realizes $B_G$ wire-for-wire across all $n+1+m$ wires:
+\[
+\forall s \in \F_2^{n+1+m},\qquad \mathrm{eval}_{\CNOT}(\texttt{synthBG}\;(\texttt{graphEdgeList}\;G)\;P,\; s) \;=\; B_G(s),
+\]
+using exact gate count
+\[
+|\texttt{synthBG}\;(\texttt{graphEdgeList}\;G)\;P| \;=\; 2m + k + 1.
+\]
+\end{theorem}
+
+\begin{proof}
+Partition $E(G)$ into the $k-1$ consecutive \emph{path edges} $\{p_i, p_{i+1}\}$ ($0 \le i < k-1$) and the $m - (k-1)$ \emph{non-path edges}. Because $P$ covers $G$, every non-path edge $e = \{a,b\}$ has a unique \emph{owner index} $i = \min\{j : p_j \in \{a,b\}\}$ and opposite endpoint $w \in \{a,b\} \setminus \{p_i\}$.
+The synthesizer maintains the loop invariant \texttt{SynthInv}: all $x$-wires remain unchanged, wire $z$ holds $z_0 \oplus x_{p_i}$ at step $i$, and every edge wire $y_e$ holds $y_e^{(0)} \oplus F_G(s_0)_e$ if $e$ has been processed before step $i$ and $y_e^{(0)}$ otherwise:
+\begin{enumerate}[leftmargin=1.5em,itemsep=1pt]
+\item \textbf{Initialize ($1$ gate):} Apply $\CNOT(x_{p_0}, z)$, setting $z \leftarrow z_0 \oplus x_{p_0}$.
+\item \textbf{At step $i$ ($u = p_i$):} For each non-path edge $e = \{u, w\}$ owned by step $i$, apply the 2-gate \texttt{nonPathEdgeGadget}: $\CNOT(z, y_e)$ then $\CNOT(x_w, y_e)$. This sets $y_e \leftarrow y_e \oplus (z_0 \oplus x_u) \oplus x_w = y_e \oplus F_G(s_0)_e$ while leaving $z = z_0 \oplus x_u$ intact.
+\item \textbf{Path transition $u = p_i \to v = p_{i+1}$ ($3$ gates):} Because $P$ is a simple graph path, $e = \{u,v\}$ is a distinct edge of $G$. Apply the 3-gate \texttt{pathStepGadget}:
+\[
+\CNOT(x_v, z),\qquad \CNOT(z, y_e),\qquad \CNOT(x_u, z).
+\]
+After the first gate, $z$ holds $z_0 \oplus x_u \oplus x_v = F_G(s_0)_e$; the second gate XORs this into $y_e$; the third gate cancels $x_u$, leaving $z = z_0 \oplus x_v$ for step $i+1$.
+\item \textbf{Finalize ($1$ gate):} After processing non-path edges owned by $p_{k-1}$, apply $\CNOT(x_{p_{k-1}}, z)$, restoring $z = z_0$.
+\end{enumerate}
+Every edge of $G$ is processed exactly once (each path edge during its unique transition, each non-path edge at its unique owner step), and all $x$-wires and $z$ return to their initial values, proving wire-for-wire equality with $B_G(s)$ (even in the degenerate case $m = 0$, $k = 1$, where $2 \cdot 0 + 1 + 1 = 2$ toggling gates cancel to $I = B_G$).
+The exact gate count is
+\[
+1 + 2\bigl(m - (k-1)\bigr) + 3(k-1) + 1 \;=\; 2m + k + 1. \qedhere
+\]
+\end{proof}
+
+\begin{theorem}[Universal Free-SWAP and Clean-Ancilla Lower Bound]
+\label{thm:lower-bound-bg}
+\emph{Lean~4:} \texttt{\small lemma4\_free\_swap\_ancilla\_lower\_bound}.\\
+Let $G$ be a \texttt{SimpleGraph n} with $m = |E(G)|$ edges and minimum vertex cover number $\tau(G)$.
+Let $a \in \mathbb{N}$ be arbitrary and let $C \in \mathrm{List}(\texttt{ExtGate}\;(n+1+m+a))$ be any extended circuit (with arbitrary free $\SWAP$ gates and $a$ clean $|0\rangle$ ancillas) that realizes the $m$ edge output wires of $B_G$ on $\texttt{padZero}\;(n+1+m)\;a\;s$:
+\[
+\forall s \in \F_2^{n+1+m},\;\forall e \in \mathrm{Fin}\,m,\quad
+\mathrm{eval}_{\mathrm{Ext}}(C, \texttt{padZero}\;(n+1+m)\;a\;s)_{n+1+e} \;=\; B_G(s)_{n+1+e}.
+\]
+Then $\texttt{countCNOTs}\;C \;\ge\; 2m + \tau(G)$.
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:swap-ancilla}(2), \texttt{translateExtAncillaToXOR} yields a well-formed straight-line XOR circuit $C_{\mathrm{xor}} \in \texttt{XORCircuit}(n+1+m)$ computing all $m$ outputs $y_e \oplus F_G(z, x)_e$ with $|C_{\mathrm{xor}}| \le \texttt{countCNOTs}\;C$.
+Because every edge form $F_G(z,x)_e = z \oplus x_a \oplus x_b$ is non-constant (flipping $z$ flips its value), Theorem~\ref{thm:bg-to-fg} extracts a well-formed circuit $C_{\mathrm{fg}} \in \texttt{XORCircuit}(n+1)$ computing $F_G$ with $|C_{\mathrm{fg}}| + m \le |C_{\mathrm{xor}}|$.
+Finally, Theorem~\ref{thm:lemma3-exact}(4) gives $m + \tau(G) \le |C_{\mathrm{fg}}|$. Chaining the three inequalities yields
+\[
+2m + \tau(G) \;=\; m + \bigl(m + \tau(G)\bigr) \;\le\; m + |C_{\mathrm{fg}}| \;\le\; |C_{\mathrm{xor}}| \;\le\; \texttt{countCNOTs}\;C. \qedhere
+\]
+\end{proof}
+
+\begin{theorem}[End-to-End CNOT Synthesis Hardness Reduction]
+\label{thm:thm5-e2e}
+\emph{Lean~4:} \texttt{\small theorem5\_end\_to\_end\_cnot\_hardness}.\\
+Let $H$ be any \texttt{SimpleGraph n} with $n \ge 1$ and minimum vertex cover size $\tau(H)$, let $G = G(H) = \texttt{lemma2Graph}\;H$ with $m = |E(G)|$ and $\tau(G) = 2\tau(H) + 2n$ (even), and let $K \in \mathbb{N}$ be any vertex-cover budget.
+Define the parity-rounded even budget $K' := 2\lfloor K / 2\rfloor$. Then the following three conditions are mutually equivalent:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item $\tau(G) \le K$ \quad(equivalently, $2\tau(H) + 2n \le K$);
+\item There exists a pure $\CNOT$ circuit $C \in \mathrm{List}(\texttt{CNOTGate}\;(4n+1+m))$ realizing $B_G$ wire-for-wire with $|C| \le 2m + K' + 1$;
+\item There exist an ancilla count $a \in \mathbb{N}$ and an extended circuit $C \in \mathrm{List}(\texttt{ExtGate}\;(4n+1+m+a))$ with arbitrary free $\SWAP$ gates and $a$ clean $|0\rangle$ ancillas realizing the $m$ edge output wires of $B_G$ with $\texttt{countCNOTs}\;C \le 2m + K' + 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+$(1) \implies (2)$: Since $\tau(G) = 2\tau(H) + 2n$ is even, $\tau(G) \le K$ implies $\tau(G) \le 2\lfloor K/2\rfloor = K'$. Because $n \ge 1$, $\tau(G) \ge 2$, so the constructive Hamiltonian path $P = \texttt{hamPathLemma2}\;C_H$ from Theorem~\ref{thm:lemma2-tau}(2) is nonempty and has length $\tau(G)$. By Theorem~\ref{thm:synth-bg}, $C = \texttt{synthBG}\;(\texttt{graphEdgeList}\;G)\;P$ is a pure $\CNOT$ circuit realizing $B_G$ wire-for-wire in exact length $2m + \tau(G) + 1 \le 2m + K' + 1$.
+
+$(2) \implies (3)$: Embed the pure $\CNOT$ circuit $C$ into $\texttt{ExtGate}$ with $a = 0$ clean ancillas and zero $\SWAP$ gates; its $\CNOT$ count is unchanged.
+
+$(3) \implies (1)$: By Theorem~\ref{thm:lower-bound-bg}, any extended circuit $C$ realizing the edge wires of $B_G$ satisfies $2m + \tau(G) \le \texttt{countCNOTs}\;C \le 2m + K' + 1$, hence $\tau(G) \le K' + 1$. Because both $\tau(G)$ and $K'$ are even integers, $\tau(G) \le K' + 1$ forces $\tau(G) \le K' = 2\lfloor K/2\rfloor \le K$.
+\end{proof}
+
+\begin{remark}[Resolution of v1's $\DXOR$ vs.\ $\DCNOT$ Conflation]
+Theorem~\ref{thm:thm5-e2e} shows cleanly why the 1-gate gap between the lower bound $2m + \tau(G)$ (from $\DXOR(B_G) \ge m + \DXOR(F_G) = 2m + \tau(G)$) and the pure $\CNOT$ upper bound $2m + \tau(G) + 1$ never breaks the reduction: because $\tau(G)$ is guaranteed even, any NO instance $K < \tau(G)$ has even rounding $K' \le \tau(G) - 2$, so its gate budget satisfies $2m + K' + 1 \le 2m + \tau(G) - 1 < 2m + \tau(G)$, strictly below the universal lower bound, while every YES instance $K \ge \tau(G)$ has $K' \ge \tau(G)$, so its budget satisfies $2m + K' + 1 \ge 2m + \tau(G) + 1$, meeting the constructive upper bound.
+\end{remark}
+
+\section{Mechanization Audit, Zero-Float Verification, and Red-Team Suite}
+
+\subsection{Complete Lean~4.36.0 Kernel and Axiom Ledger}
+
+The standalone file \texttt{lean/CnotHardnessV2.lean} (5,095 lines, zero Mathlib imports) compiles cleanly under Lean~4.36.0 with \texttt{-DwarningAsError=true} (exit code 0, zero warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, zero custom axioms).
+Table~\ref{tab:axioms} lists all 20 primary theorems audited by \texttt{lean/AuditAxioms.lean}; 6 depend strictly on $\{\texttt{propext}, \texttt{Quot.sound}\}$ (purely constructive) and 14 additionally use only standard \texttt{Classical.choice}.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 20-theorem Lean~4.36.0 axiom audit (\texttt{AuditAxioms.lean}, \texttt{-DwarningAsError=true}).}
+\label{tab:axioms}
+\scriptsize
+\begin{tabular}{@{}clll@{}}
+\toprule
+\textbf{\#} & \textbf{Lean Theorem Symbol} & \textbf{Paper Ref.} & \textbf{Verified Axiom Footprint} \\
+\midrule
+1  & \texttt{min\_vertex\_cover\_le\_pred} & Thm.~\ref{thm:lemma2-lift} & \texttt{\{propext, Quot.sound\}} \\
+2  & \texttt{lemma2\_cover\_lift\_valid\_and\_even} & Thm.~\ref{thm:lemma2-lift} & \texttt{\{propext, Quot.sound\}} \\
+3  & \texttt{lemma2\_clique\_dominance\_exact\_tau} & Thm.~\ref{thm:lemma2-tau} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+4  & \texttt{lemma2\_hamiltonian\_path\_in\_cover} & Thm.~\ref{thm:lemma2-tau} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+5  & \texttt{evalCNOTCircuit\_reverse\_inverse} & Thm.~\ref{thm:rev-inv} & \texttt{\{propext, Quot.sound\}} \\
+6  & \texttt{evalBG\_involutive} & Thm.~\ref{thm:rev-inv} & \texttt{\{propext, Quot.sound\}} \\
+7  & \texttt{free\_swap\_zero\_cost\_elimination} & Thm.~\ref{thm:swap-ancilla} & \texttt{\{propext, Quot.sound\}} \\
+8  & \texttt{free\_swap\_clean\_ancilla\_to\_xor\_circuit} & Thm.~\ref{thm:swap-ancilla} & \texttt{\{propext, Quot.sound\}} \\
+9  & \texttt{deleteGate\_sound} & Thm.~\ref{thm:circuit-red} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+10 & \texttt{deleteManyGates} & Thm.~\ref{thm:circuit-red} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+11 & \texttt{substCircuit\_sound} & Thm.~\ref{thm:circuit-red} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+12 & \texttt{bg\_to\_fg\_xor\_lower\_bound} & Thm.~\ref{thm:bg-to-fg} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+13 & \texttt{graphEdgeCount\_delVertex} & Thm.~\ref{thm:lemma3-exact} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+14 & \texttt{graphEdgeCount\_mergeVertex} & Thm.~\ref{thm:lemma3-exact} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+15 & \texttt{lemma3\_boyar\_matthews\_peralta\_lower\_bound} & Thm.~\ref{thm:lemma3-exact} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+16 & \texttt{lemma3\_fg\_xor\_upper\_bound} & Thm.~\ref{thm:lemma3-exact} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+17 & \texttt{lemma3\_exact\_dxor\_fg} & Thm.~\ref{thm:lemma3-exact} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+18 & \texttt{lemma4\_ham\_path\_cnot\_synth} & Thm.~\ref{thm:synth-bg} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+19 & \texttt{lemma4\_free\_swap\_ancilla\_lower\_bound} & Thm.~\ref{thm:lower-bound-bg} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+20 & \texttt{theorem5\_end\_to\_end\_cnot\_hardness} & Thm.~\ref{thm:thm5-e2e} & \texttt{\{propext, Classical.choice, Quot.sound\}} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Zero-Float Computational Certificates and Red-Team Verification}
+
+Alongside the formal proofs, \texttt{scripts/verify\_cnot\_v2.py} implements an independent pure-stdlib, exact-integer/bitmask certifier that self-audits its own Python AST (6,460 AST nodes, 0 violations: zero floating-point literals, zero \texttt{float}/\texttt{round}, zero true division \texttt{/}, and zero numeric libraries) and emits \texttt{verification\_report.json}:
+\begin{enumerate}[leftmargin=1.5em,itemsep=2pt]
+\item \textbf{Nine Lemma~2 graphs up to $\GL(176, 2)$ (Table~\ref{tab:lemma2-bench}, Figure~\ref{fig:cnot}):} For $H \in \{K_2, P_3, K_3, C_4, K_{1,3}, P_4, C_4{+}e, K_4, C_5\}$, exact branch-and-bound independently computes $\tau(G(H))$ and confirms $\tau(G(H))=2\tau(H)+2n$, explicit bitmask matrix multiplication verifies $B_G^2 = I_d$, and executing \texttt{synthBG} entry-for-entry reproduces $B_G \in \GL(d, 2)$ in exact gate count $2m_G+\tau(G)+1$ (up to $G(C_5)$ in $\GL(176,2)$ with $327$ exact $\CNOT$ gates) while verifying the Theorem~\ref{thm:thm5-e2e} parity-rounding separation between $K=\tau(G)-1$ and $K=\tau(G)$.
+\item \textbf{Free-$\SWAP$ and clean-ancilla translation (Table~\ref{tab:swap-l3}a):} Across 4 extended circuits (up to $33$ primary wires, $6$ clean ancillas, $40$ free $\SWAP$s, and $58$ $\CNOT$s on $G(K_2)$), both \texttt{elimSwaps} and \texttt{translateExtAncillaToXOR} are verified bit-exact over $\F_2$, with strict XOR-gate savings ($-2$ gates) from clean-ancilla zero-control and zero-target rules.
+\item \textbf{Executable Lemma~3 Case-(a)/(b) gate-elimination traces (Table~\ref{tab:swap-l3}b):} On $P_4, C_4{+}e, C_5, K_4$, both optimal Case-(a) circuits and adversarial Case-(b) ($x_u \oplus x_v$ first-gate) circuits are recursively reduced step-by-step, extracting valid vertex covers $S$ with $|E(G)| + |S| \le |C|$ at every step (Table~\ref{tab:swap-l3}b lists pre-simplification raw Case-(b) sizes; \texttt{run\_lemma3\_gate\_elimination} simplifies duplicate gates on $C_4{+}e$ ($10 \to 9$) and $K_4$ ($12 \to 10$) before Step~1).
+\item \textbf{Adversarial red-team suite (\texttt{tests/test\_redteam.py}, 6/6 passing):} Independently tests AST tamper rejection (injecting \texttt{float} and \texttt{/}), Lemma~2 invalid-cover forgery rejection, $B_G$ involution and corrupted-circuit detection, free-$\SWAP$/clean-ancilla semantics, Case-(a) and Case-(b) gate elimination with incomplete-circuit rejection for both, and live Lean~4.36.0 recompilation plus parsed 20-theorem axiom-set validation (verifying exact 6 / 14 split within $\{\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}\}$).
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_cnot_synthesis_and_parity.pdf}
+\caption{Zero-float computational verification of Theorems~\ref{thm:lemma2-tau}, \ref{thm:synth-bg}, and~\ref{thm:thm5-e2e}. (a)~Exact $\GL(d,2)$ wire dimensions and synthesized pure-$\CNOT$ gate counts $2m_G + \tau(G) + 1$ across all 9 Lemma~2 oracles up to $G(C_5)$ in $\GL(176,2)$ ($327$ exact $\CNOT$s). (b)~Theorem~\ref{thm:thm5-e2e} parity-rounding decision separation on $G(K_4)$ ($m_G=104$, $\tau(G)=14$ even): odd NO budget $K=13$ rounds to $K'=12$ with gate budget $221 < 222$, strictly below the Lemma~4 universal lower bound, while YES budget $K=14$ has gate budget $223$, matching \texttt{synthBG}.}
+\label{fig:cnot}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified Lemma~2 oracles, exact BnB $\tau(G)$, \texttt{synthBG} $\GL(d,2)$ synthesis, and Theorem~\ref{thm:thm5-e2e} separation.}
+\label{tab:lemma2-bench}
+\footnotesize
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+$H$ & $n_H$ & $m_H$ & $\tau(H)$ & $n_G$ & $m_G$ & $\tau(G)$ & $t=2\tau(H)$ & $\GL(d,2)$ & \texttt{synthBG} & NO / YES budgets \\
+\midrule
+$K_2$       & 2 & 1 & 1 &  8 &  24 &  6 & 2 &  33 &  55 &  53 /  55 \\
+$P_3$       & 3 & 2 & 1 & 12 &  55 &  8 & 2 &  68 & 119 & 117 / 119 \\
+$K_3$       & 3 & 3 & 2 & 12 &  57 & 10 & 4 &  70 & 125 & 123 / 125 \\
+$C_4$       & 4 & 4 & 2 & 16 & 100 & 12 & 4 & 117 & 213 & 211 / 213 \\
+$K_{1,3}$   & 4 & 3 & 1 & 16 &  98 & 10 & 2 & 115 & 207 & 205 / 207 \\
+$P_4$       & 4 & 3 & 2 & 16 &  98 & 12 & 4 & 115 & 209 & 207 / 209 \\
+$C_4{+}e$   & 4 & 5 & 2 & 16 & 102 & 12 & 4 & 119 & 217 & 215 / 217 \\
+$K_4$       & 4 & 6 & 3 & 16 & 104 & 14 & 6 & 121 & 223 & 221 / 223 \\
+$C_5$       & 5 & 5 & 3 & 20 & 155 & 16 & 6 & 176 & 327 & 325 / 327 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{(a)~Free-$\SWAP$ and clean-ancilla translation verification; (b)~Lemma~3 Case-(a)/(b) gate-elimination traces.}
+\label{tab:swap-l3}
+\footnotesize
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\multicolumn{6}{c}{\textbf{(a) Free-$\SWAP$ \& Clean-Ancilla Translation}} \\
+\midrule
+Instance & $d$ & $a$ & $\SWAP$s & $\CNOT$s & XOR gates \\
+\midrule
+$P_4$       &  8 & 3 &  8 & 12 & 10 \\
+$C_4{+}e$   & 10 & 4 & 12 & 16 & 14 \\
+$K_4$       & 11 & 5 & 14 & 19 & 17 \\
+$G(K_2)$    & 33 & 6 & 40 & 58 & 56 \\
+\bottomrule
+\end{tabular}
+\hfill
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\multicolumn{6}{c}{\textbf{(b) Lemma~3 Gate Elimination (Opt / Case-b)}} \\
+\midrule
+Graph & $m$ & $\tau$ & $\DXOR(F_G)$ & Opt $|C|\!\to\!|S|$ & Case-(b) $|C|\!\to\!|S|$ \\
+\midrule
+$P_4$     & 3 & 2 & 5 & $5 \to 2$ & $6 \to 3$ \\
+$C_4{+}e$ & 5 & 2 & 7 & $7 \to 2$ & $10 \to 3$ \\
+$C_5$     & 5 & 3 & 8 & $8 \to 3$ & $10 \to 4$ \\
+$K_4$     & 6 & 3 & 9 & $9 \to 3$ & $12 \to 3$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section*{Licensing, Provenance, and AI Assistance Disclosure}
+The manuscript text and figures are licensed under CC-BY-4.0; metadata and verification JSON data under CC0-1.0; and all Lean~4 proofs, Python scripts, and tests under the MIT License at \url{https://github.com/lluiseriksson/optimal-cnot-hardness-certificates-v2} (release \texttt{v1.0.0}).
+This work was produced with the assistance of Google Antigravity for Lean~4 proof engineering, zero-float verification scripting, and manuscript preparation; all mathematical claims are independently machine-checked by Lean~4.36.0 and reproduced by the public continuous-integration suite.
+
+\begin{thebibliography}{9}
+\bibitem{BMP2013}
+J.~Boyar, P.~Matthews, and R.~Peralta,
+``Logic minimization techniques with applications to cryptology,''
+\emph{Journal of Cryptology}, vol.~26, no.~2, pp.~280--312, 2013.
+
+\bibitem{Pavlogiannis2026}
+A.~Pavlogiannis,
+``Optimal CNOT circuit synthesis is NP-hard,''
+arXiv preprint \texttt{arXiv:2611.34138v1}, 2026.
+
+\bibitem{Karp1972}
+R.~M.~Karp,
+``Reducibility among combinatorial problems,''
+in \emph{Complexity of Computer Computations}, R.~E.~Miller and J.~W.~Thatcher, Eds., Plenum Press, pp.~85--103, 1972.
+
+\bibitem{MouraUllrich2021}
+L.~de~Moura and S.~Ullrich,
+``The Lean~4 theorem prover and programming language,''
+in \emph{CADE-28}, LNCS vol.~12699, Springer, pp.~625--635, 2021.
+\end{thebibliography}
+
+\end{document}
