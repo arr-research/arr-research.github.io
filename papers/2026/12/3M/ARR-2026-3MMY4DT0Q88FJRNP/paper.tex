@@ -1,0 +1,415 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage[left=1.12in,right=0.98in,top=1.0in,bottom=1.0in]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{array}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\Herm}{\mathcal{H}}
+
+\title{Tightness at $n=5$ and Breakdown for $n \ge 10$ of Pairwise Overlap Bounds for Quantum Antidistinguishability}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science} --- AIRR Record \texttt{ARR-2026-3MMY4DT0Q88FJRNP}}
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}\sloppy
+A central open problem posed by Johnston, Russo, and Sikora (\textit{Quantum} \textbf{9}, 1622, 2025) asks whether the pairwise overlap threshold $|\langle \psi_i | \psi_j \rangle| \le \sqrt{(n-2)/(2n-2)}$ guaranteeing antidistinguishability of $n$ pure quantum states (Corollary~5.4) is tight for $n \ge 5$, alongside a Section~6 claim that circulant Gram matrices only achieve constant off-diagonal modulus when $n \le 3$. We resolve both parts on opposite sides of a sharp geometric transition:
+\begin{enumerate}
+  \item \textbf{Circulant Refutation and Tightness at $n=5$:} We construct closed-form equimodular rank-$3$ circulant Gram matrices for both $n=4$ (off-diagonal modulus $1/\sqrt{3}$) and $n=5$ (off-diagonal modulus $\sqrt{3/8}$), refuting the Section~6 circulant claim. Using a qutrit elliptic dual-witness criterion ($H = \diag(-1, t_1, t_2)$), we prove that arbitrarily small upward perturbations of the top circulant eigenvalue produce strictly non-antidistinguishable sets converging to $\sqrt{3/8}$, establishing that Corollary~5.4 is \emph{tight} at $n=5$.
+  \item \textbf{Analytic Breakdown for All $n \ge 10$:} Conversely, combining Schur--Horn eigenvalue concavity, Heron's spectral quartic identity across four analytic tail-mass regimes, and Gerzon's bound $\operatorname{rank}(M_3) \le \dim_{\R}\Herm_3(\C) = 9$ on entrywise squares of rank-$3$ Gram matrices, we prove an explicit improved threshold $c_{\mathrm{proved}}(n) > \sqrt{(n-2)/(2n-2)}$ for \emph{every} $n \ge 10$ (beating $2/3$ at $n=10$ with $c_{\mathrm{proved}}(10) \ge 0.666892751$ and reaching $+6.85 \times 10^{-4}$ gain at $n=20$). The window $n \in \{6,7,8,9\}$ remains open and is geometrically delineated by $\dim_{\R}\Herm_3(\C)=9$.
+\end{enumerate}
+All core polynomial congruences, Lagrange dual identities, Gerzon variance bounds, and integer cutoff inequalities are formalized constructively in standalone Lean~4.36.0 (31 lemmas and theorems, zero \texttt{sorry}, zero \texttt{Classical.choice}), while three quantized $\Q[i]^3$ non-antidistinguishable witnesses at $n=5$ (down to $+4.87 \times 10^{-8}$ above $3/8$) and all certified $n \ge 10$ thresholds are audited by a zero-float, zero-division exact rational Python verifier ($112$ exact assertions) and $57$ \texttt{pytest} checks.
+\end{abstract}
+
+\section{Introduction and Background}
+
+A finite collection of pure quantum states $\{|\psi_0\rangle, \dots, |\psi_{n-1}\rangle\} \subset \C^d$ is called \emph{antidistinguishable} (also known as \emph{post-measurement conclusive exclusion}) if there exists a positive operator-valued measure (POVM) $\{E_0, \dots, E_{n-1}\}$ such that $\sum_{k=0}^{n-1} E_k = I_d$, $E_k \succeq 0$, and $\langle \psi_k | E_k | \psi_k \rangle = 0$ for every $k \in \{0,\dots,n-1\}$ \cite{CavesFuchsSchack2002,PuseyBarrettRudolph2012,BandyopadhyayJainOppenheimPerry2014,HeinosaariKerppo2018}. Equivalently, given a state drawn uniformly from the ensemble, a single measurement can always rule out at least one candidate with certainty. Antidistinguishability underpins quantum state reality no-go theorems \cite{PuseyBarrettRudolph2012}, communication complexity separations, and quantum state discrimination.
+
+A remarkably clean spectral sufficient condition established by Johnston, Russo, and Sikora \cite{JohnstonRussoSikora2025} depends solely on pairwise inner-product moduli:
+
+\begin{theorem}[Johnston--Russo--Sikora \cite{JohnstonRussoSikora2025}, Corollary~5.4]\label{thm:jrs_cor54}
+Let $\{|\psi_0\rangle, \dots, |\psi_{n-1}\rangle\}$ be $n \ge 2$ unit vectors. Define
+\begin{equation}\label{eq:jrs_bound}
+c_{\mathrm{JRS}}(n) := \sqrt{\frac{n-2}{2(n-1)}}.
+\end{equation}
+If $|\langle \psi_i | \psi_j \rangle| \le c_{\mathrm{JRS}}(n)$ for all distinct $i \ne j$, then the set is antidistinguishable.
+\end{theorem}
+
+For $n=2$, $c_{\mathrm{JRS}}(2) = 0$ (orthogonality) is tight. For $n=3$, $c_{\mathrm{JRS}}(3) = 1/2$ is tight \cite{CavesFuchsSchack2002}. For $n=4$, $c_{\mathrm{JRS}}(4) = 1/\sqrt{3}$ was already proved tight in \cite{JohnstonRussoSikora2025} via an explicit qutrit configuration. However, Section~6 of \cite{JohnstonRussoSikora2025} explicitly isolated two closely intertwined open questions:
+\begin{itemize}
+  \item \emph{Tightness for $n \ge 5$:} Whether Corollary~5.4 remains tight for any $n \ge 5$.
+  \item \emph{Circulant constant-modulus sets:} Section~6 of \cite{JohnstonRussoSikora2025} remarked that circulant Gram matrices achieve constant off-diagonal modulus (at the optimal rank-$3$ threshold) only for $n \le 3$.
+\end{itemize}
+
+\paragraph{Contributions.} We settle the $n=5$ tightness question in the affirmative, refute the circulant equimodularity remark at both $n=4$ and $n=5$, and prove that Corollary~5.4 is \emph{strictly non-tight} for every $n \ge 10$:
+\begin{enumerate}
+  \item In Section~\ref{sec:dual_qutrit}, we derive a clean semidefinite dual witness separation framework and an exact qutrit elliptic criterion ($b_k^2/t_1 + c_k^2/t_2 < a_k^2$ with $t_1 + t_2 < 1$), together with a Schur--Horn spectral inequality $\sqrt{\lambda_0} > \sum_{j=1}^{n-1}\sqrt{\lambda_j}$ valid for \emph{all} non-antidistinguishable Gram matrices.
+  \item In Section~\ref{sec:circulant_tightness}, we exhibit exact algebraic rank-$3$ circulant Gram matrices achieving constant off-diagonal modulus $1/\sqrt{3}$ at $n=4$ and $\sqrt{3/8}$ at $n=5$, and prove tightness at $n=5$ by constructing exact $\Q[i]^3$ unit-vector families whose $5\times 5$ dual witnesses $Y$ satisfy $\Re\Tr(YG) < 0$ and $Y_{-k} \succ 0$ via exact rational $LDL^T$.
+  \item In Section~\ref{sec:breakdown_n10}, we prove our main no-go theorem (Theorem~\ref{thm:breakdown_n10}): for every $n \ge 10$, $\max_{i\ne j} |\langle\psi_i|\psi_j\rangle|$ of any non-antidistinguishable set must strictly exceed $c_{\mathrm{JRS}}(n)$ by a concrete analytic margin arising from the interplay between Heron's spectral quartic identity and Gerzon's bound $\operatorname{rank}(M_3) \le 9$.
+\end{enumerate}
+
+\section{Dual SDP Witnesses, Qutrit Elliptic Criterion, and Schur--Horn Bound}\label{sec:dual_qutrit}
+
+Let $v_0, \dots, v_{n-1} \in \C^r$ be unit-norm column state vectors spanning $\C^r$, form the $n\times r$ matrix $V$ whose $k$-th row is $v_k^*$ (so $e_k^* V u = v_k^* u$), and let $G = V V^* \in \Herm_n(\C)$ be their Gram matrix with $G_{ij} = v_i^* v_j = \langle \psi_i | \psi_j \rangle$. Denote the $n$ eigenvalues of $G$ in non-increasing order by $\lambda_0 \ge \lambda_1 \ge \dots \ge \lambda_{n-1} \ge 0$ (with $\sum_{j=0}^{n-1}\lambda_j = n$). Note that $S_V := V^* V = \sum_{k=0}^{n-1} v_k v_k^* \in \Herm_r(\C)$ shares the nonzero eigenvalues $\lambda_0, \dots, \lambda_{r-1}$ of $G$.
+
+\begin{lemma}[Gram-Space Dual Separation]\label{lem:gram_dual}
+Suppose there exists a Hermitian matrix $Y \in \Herm_n(\C)$ such that:
+\begin{enumerate}
+  \item every $(n-1)\times(n-1)$ principal submatrix $Y_{-k}$ (deleting row and column $k$) is positive definite ($Y_{-k} \succ 0$ for all $k=0,\dots,n-1$), and
+  \item $\Tr(Y G) < 0$.
+\end{enumerate}
+Then $\{v_k\}_{k=0}^{n-1}$ is \emph{not} antidistinguishable.
+\end{lemma}
+\begin{proof}
+Assume toward contradiction that $\{E_k\}_{k=0}^{n-1} \subset \Herm_r(\C)$ satisfies $E_k \succeq 0$, $\sum_{k=0}^{n-1} E_k = I_r$, and $v_k^* E_k v_k = 0$. Since $E_k \succeq 0$, $v_k^* E_k v_k = 0$ implies $E_k v_k = 0$. Hence the rank-bounded PSD matrix $B_k := V E_k V^* \in \Herm_n(\C)$ has $k$-th row and $k$-th column identically zero, so its restriction $(B_k)_{-k} \in \Herm_{n-1}(\C)$ is positive semidefinite and satisfies
+\[
+\Tr(Y B_k) = \Tr\bigl(Y_{-k} (B_k)_{-k}\bigr) \ge 0,
+\]
+because the trace inner product of two PSD matrices is nonnegative. Summing over $k=0,\dots,n-1$ gives
+\[
+0 \le \sum_{k=0}^{n-1} \Tr(Y B_k) = \Tr\!\left(Y \, V \Bigl(\sum_{k=0}^{n-1} E_k\Bigr) V^*\right) = \Tr(Y V V^*) = \Tr(Y G) < 0,
+\]
+a contradiction.
+\end{proof}
+
+In state space $\C^r$, a Hermitian separation certificate yields a concrete geometric condition on vector coordinates, specialized in rank $3$ to an explicit elliptic criterion:
+
+\begin{theorem}[Qutrit Elliptic Witness Criterion and Lifting]\label{thm:qutrit_elliptic}
+Let $v_k = (a_k, b_k, c_k)^T \in \C^3$ ($k=0,\dots,n-1$) satisfy $S_V = \sum_{k=0}^{n-1} v_k v_k^* \succ 0$. Suppose there exist $t_1, t_2 > 0$ with $t_1 + t_2 < 1$ such that
+\begin{equation}\label{eq:elliptic_ineq}
+\frac{|b_k|^2}{t_1} + \frac{|c_k|^2}{t_2} < |a_k|^2 \qquad \forall k \in \{0,\dots,n-1\}.
+\end{equation}
+Set $H := \diag(-1, t_1, t_2)$, $P_V := V S_V^{-1} V^*$, and
+\begin{equation}\label{eq:Y_lift}
+Y(M) := V S_V^{-1} H S_V^{-1} V^* + M (I_n - P_V).
+\end{equation}
+Then:
+\begin{enumerate}
+  \item For every vector $u = (u_0, u_1, u_2)^T \in \C^3 \setminus \{0\}$ orthogonal to $v_k$ ($v_k^* u = 0$), we have $u^* H u > 0$.
+  \item For all $M \in \R$, $\Tr\bigl(Y(M) G\bigr) = \Tr(H) = t_1 + t_2 - 1 < 0$.
+  \item For sufficiently large $M > 0$, every $(n-1)\times(n-1)$ principal submatrix $Y(M)_{-k}$ is positive definite, certifying non-antidistinguishability by Lemma~\ref{lem:gram_dual}.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (1), $\overline{a_k} u_0 + \overline{b_k} u_1 + \overline{c_k} u_2 = 0$ and Cauchy--Schwarz give
+\[
+|a_k|^2 |u_0|^2 = |\overline{b_k} u_1 + \overline{c_k} u_2|^2 \le \left(\frac{|b_k|^2}{t_1} + \frac{|c_k|^2}{t_2}\right)\bigl(t_1 |u_1|^2 + t_2 |u_2|^2\bigr).
+\]
+Notice that $|a_k| > 0$ by \eqref{eq:elliptic_ineq}. If $t_1 |u_1|^2 + t_2 |u_2|^2 = 0$, then $u_1 = u_2 = 0$ and orthogonality forces $u_0 = 0$, impossible for $u \ne 0$. Hence $t_1 |u_1|^2 + t_2 |u_2|^2 > 0$, and strict inequality \eqref{eq:elliptic_ineq} yields $|u_0|^2 < t_1 |u_1|^2 + t_2 |u_2|^2$, i.e., $u^* H u > 0$. The cleared-denominator integer Lagrange form of this step is proved constructively in \texttt{AntidistinguishabilityCore.lean} (Theorems~9--10).
+
+For (2), since $G = V V^*$ and $P_V V = V$, $(I_n - P_V) G = 0$ and $\Tr(V S_V^{-1} H S_V^{-1} V^* V V^*) = \Tr(H) = t_1 + t_2 - 1 < 0$.
+
+For (3), fix $k$ and write any unit vector $x \in \C^n$ with $x_k = 0$ orthogonally as $x = V u + w$ with $w \in \operatorname{col}(V)^\perp = \ker(V^*)$. The nullspace of the quadratic form $w \mapsto \|w\|^2$ intersected with $\{x : x_k = 0\}$ consists of vectors $x = V u$ with $x_k = e_k^* V u = v_k^* u = 0$, on which $x^* Y(0) x = u^* (V^* V) S_V^{-1} H S_V^{-1} (V^* V) u = u^* H u > 0$ by (1). By compactness of the unit sphere and continuity of quadratic forms (Finsler's lemma), there exists $M_0 > 0$ such that $Y(M)_{-k} \succ 0$ for all $M \ge M_0$ and all $k=0,\dots,n-1$.
+\end{proof}
+
+Next we establish the universal spectral inequality needed in Section~\ref{sec:breakdown_n10} for \emph{arbitrary} rank $r \le n$ without restricting to rank $3$:
+
+\begin{theorem}[Schur--Horn Spectral Inequality for Non-Antidistinguishability]\label{thm:schur_horn_spectral}
+Let $G \in \Herm_n(\C)$ be the Gram matrix of a \emph{non-antidistinguishable} set of $n$ unit pure states, with ordered eigenvalues $\lambda_0 \ge \lambda_1 \ge \dots \ge \lambda_{n-1} \ge 0$. Then necessarily
+\begin{equation}\label{eq:sqrt_eigenvalue_strict}
+\sqrt{\lambda_0} > \sum_{j=1}^{n-1} \sqrt{\lambda_j}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Consider the semidefinite program for state exclusion: minimizing $\sum_{k=0}^{n-1} \langle v_k | E_k | v_k \rangle$ over $E_k \succeq 0$ with $\sum_k E_k = I_r$ (where $G = V V^*$, $V \in \C^{n\times r}$ has full column rank $r$, and $\operatorname{spec}(V^*V) = \{\lambda_0, \dots, \lambda_{r-1}\}$). Because $E_k = \frac{1}{n} I_r \succ 0$ is strictly feasible, strong duality holds, and non-antidistinguishability implies the existence of a Hermitian dual operator $W \in \Herm_r(\C)$ with $\Tr(W) > 0$ and $v_k v_k^* - W \succeq 0$ for every $k \in \{0,\dots,n-1\}$.
+
+Because $v_k v_k^*$ has rank $1$, subtracting $v_k v_k^*$ from the PSD matrix $v_k v_k^* - W$ shows by Weyl's inequality that $W$ has at most one strictly positive eigenvalue. Since $\Tr(W) > 0$, $W$ has exactly one positive eigenvalue $c > 0$. Diagonalizing $W = c\bigl(u_0 u_0^* - \sum_{j=1}^{r-1} t_j u_j u_j^*\bigr)$ in an orthonormal basis $\{u_0, \dots, u_{r-1}\}$ of $\C^r$ with $t_j \ge 0$ and $1 - \sum_{j=1}^{r-1} t_j = \Tr(W)/c > 0$ (we may perturb $t_j = 0$ to tiny $\varepsilon > 0$ while keeping $\sum t_j < 1$), writing $v_k$ in this basis gives $v_k v_k^* + c\,\diag(-1, t_1, \dots, t_{r-1}) \succeq 0$. Rescaling by $\diag(1, t_1^{-1/2}, \dots, t_{r-1}^{-1/2})$ reduces the $2\times 2$ effective minor along $\tilde{b}_k := (u_j^* v_k / \sqrt{t_j})_{j\ge 1}$ to
+\[
+|u_0^* v_k|^2 \ge c + \sum_{j=1}^{r-1} \frac{|u_j^* v_k|^2}{t_j} > \sum_{j=1}^{r-1} \frac{|u_j^* v_k|^2}{t_j} \qquad \forall k=0,\dots,n-1.
+\]
+Summing over $k=0,\dots,n-1$ and letting $d_j := \sum_{k=0}^{n-1} |u_j^* v_k|^2 = u_j^* (V^* V) u_j$ yields
+\[
+d_0 > \sum_{j=1}^{r-1} \frac{d_j}{t_j}.
+\]
+By Cauchy--Schwarz together with $\sum_{j=1}^{r-1} t_j < 1$,
+\[
+\left(\sum_{j=1}^{r-1} \sqrt{d_j}\right)^2 \le \left(\sum_{j=1}^{r-1} \frac{d_j}{t_j}\right)\left(\sum_{j=1}^{r-1} t_j\right) < d_0 \implies \sqrt{d_0} > \sum_{j=1}^{r-1} \sqrt{d_j}.
+\]
+Finally, by the Schur--Horn theorem, the diagonal vector $(d_0, \dots, d_{r-1})$ of $V^*V$ is majorized by its eigenvalue vector $(\lambda_0, \dots, \lambda_{r-1})$. Because $x \mapsto \sqrt{x}$ is concave on $[0,\infty)$, $\sum_{j=0}^{r-1} \sqrt{d_j} \ge \sum_{j=0}^{r-1} \sqrt{\lambda_j}$. Combining this with $d_0 \le \lambda_0$ gives
+\[
+2\sqrt{\lambda_0} \ge 2\sqrt{d_0} > \sum_{j=0}^{r-1}\sqrt{d_j} \ge \sum_{j=0}^{r-1}\sqrt{\lambda_j} = \sum_{j=0}^{n-1}\sqrt{\lambda_j},
+\]
+and subtracting $\sqrt{\lambda_0}$ yields $\sqrt{\lambda_0} > \sum_{j=1}^{n-1}\sqrt{\lambda_j}$.
+\end{proof}
+
+\section{Equimodular Rank-3 Circulants and Tightness at $n=5$}\label{sec:circulant_tightness}
+
+We now disprove the Section~6 remark of \cite{JohnstonRussoSikora2025} regarding circulant constant-modulus sets by giving exact closed-form equimodular rank-$3$ circulants at both $n=4$ and $n=5$, and settle the $n=5$ tightness problem.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig1_circulant_constellation_and_elliptic.pdf}
+  \caption{\textbf{(a)} Off-diagonal Gram entries $G_{0,d} = \langle \psi_0 | \psi_d \rangle$ for our exact rank-$3$ circulant solutions at $n=4$ (blue squares, exact modulus $1/\sqrt{3}$) and $n=5$ (crimson circles, exact modulus $\sqrt{3/8}$), refuting the Section~6 circulant claim of \cite{JohnstonRussoSikora2025}. \textbf{(b)} Qutrit elliptic criterion cone $b/a + c/a < 1$ in Theorem~\ref{thm:qutrit_elliptic}, showing our optimal $n=5$ boundary point and exact $\Q[i]^3$ witness sequence $\delta \to 0^+$ verified via exact rational $8\times 8$ $LDL^T$.}
+  \label{fig:fig1}
+\end{figure}
+
+\begin{theorem}[Exact Equimodular Rank-3 Circulants at $n=4$ and $n=5$]\label{thm:n4_n5_circulant}
+Let $\omega_n := e^{2\pi i/n}$ and consider rank-$3$ circulant Gram matrices $G^{(n)}_{j,k} = \frac{1}{n}\sum_{m=0}^{n-1} \lambda_m \omega_n^{m(j-k)}$ with $\sum_m \lambda_m = n$ and $\lambda_m \ge 0$:
+\begin{enumerate}
+  \item \textbf{Case $n=4$:} Let $t_4 := \frac{-1 + \sqrt{3 + 2\sqrt{3}}}{2} \approx 0.771230$ be the unique positive real root of $p_4(t) := 2t^4 + 4t^3 - 2t - 1 = 0$, and set
+  \[
+  \lambda^{(4)} = \frac{4}{D_4}\bigl((1+t_4)^2,\, 0,\, t_4^2,\, 1\bigr), \qquad D_4 := 2(1 + t_4 + t_4^2).
+  \]
+  Then $\sqrt{\lambda_0} = \sqrt{\lambda_2} + \sqrt{\lambda_3}$, and every off-diagonal entry satisfies $|G^{(4)}_{j,k}| = \frac{1}{\sqrt{3}} = c_{\mathrm{JRS}}(4)$ for all $j \ne k$.
+
+  \item \textbf{Case $n=5$:} Let
+  \begin{equation}\label{eq:t5_exact}
+  t_5 := \frac{\sqrt{2} - 1 + \sqrt{2\sqrt{2} - 1}}{2} \approx 0.8832035059
+  \end{equation}
+  be the unique positive real root of $p_5(t) := t^4 + 2t^3 + t^2 - 2t - 1 = (t^2+t+1)^2 - 2(t+1)^2 = 0$, and set
+  \begin{equation}\label{eq:n5_spectrum}
+  \lambda^{(5)} = \frac{5}{D_5}\bigl((1+t_5)^2,\, 0,\, 0,\, 1,\, t_5^2\bigr), \qquad D_5 := 2(1 + t_5 + t_5^2).
+  \end{equation}
+  Then $\sqrt{\lambda_0} = \sqrt{\lambda_3} + \sqrt{\lambda_4}$, and every off-diagonal entry satisfies $|G^{(5)}_{j,k}| = \sqrt{\frac{3}{8}} = c_{\mathrm{JRS}}(5)$ for all $j \ne k$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For $n=4$, $\omega_4 = i$ and the first three nontrivial entries of $G^{(4)}_{0,d}$ ($d=1,2,3$) satisfy
+\[
+D_4^2 |G^{(4)}_{0,1}|^2 = D_4^2 |G^{(4)}_{0,3}|^2 = (1+2t_4)^2 + 1, \qquad D_4^2 |G^{(4)}_{0,2}|^2 = \bigl(2t_4(1+t_4)\bigr)^2.
+\]
+Expanding in $\Z[t]$ yields two exact polynomial congruences (Lean Theorems~2--4):
+\begin{align*}
+3\bigl((1+2t)^2 + 1\bigr) - 4(1+t+t^2)^2 &= -2\,p_4(t), \\
+3\bigl(2t(1+t)\bigr)^2 - 4(1+t+t^2)^2 &= 4\,p_4(t).
+\end{align*}
+Evaluated at $p_4(t_4) = 0$, both expressions vanish, so $|G^{(4)}_{0,d}|^2 = \frac{1}{3}$ for $d \in \{1,2,3\}$. Notice $p_4(t) = 2(t^2+t)^2 - 2(t^2+t) - 1$ solves as $t^2 + t = (1 + \sqrt{3})/2$, yielding $t_4 = (-1 + \sqrt{3 + 2\sqrt{3}})/2 > 0$.
+
+For $n=5$, write $r_1 := \cos(2\pi/5) = (\sqrt{5}-1)/4$ and $r_2 := \cos(4\pi/5) = -(\sqrt{5}+1)/4$, so $r_1 + r_2 = -1/2$ and $\omega_5^{3-4} = \omega_5^{-1}$ has real part $r_1$. Expanding $|G^{(5)}_{0,1}|^2$ and $|G^{(5)}_{0,2}|^2$ for $\lambda^{(5)}$ yields
+\begin{align*}
+D_5^2 |G^{(5)}_{0,1}|^2 &= (1+t_5)^4 + 1 + t_5^4 + 2(1+t_5)^2(r_2 + t_5^2 r_1) + 2t_5^2 r_1, \\
+D_5^2 |G^{(5)}_{0,2}|^2 &= (1+t_5)^4 + 1 + t_5^4 + 2(1+t_5)^2(r_1 + t_5^2 r_2) + 2t_5^2 r_2.
+\end{align*}
+Subtracting, the $\sqrt{5}$ term vanishes identically at $t_5$ because
+\[
+D_5^2\bigl(|G^{(5)}_{0,1}|^2 - |G^{(5)}_{0,2}|^2\bigr) = 2(r_1 - r_2)\bigl(t_5^2(1+t_5)^2 + t_5^2 - (1+t_5)^2\bigr) = 2(r_1 - r_2)\, p_5(t_5) = 0,
+\]
+and $|G^{(5)}_{0,3}|^2 = |G^{(5)}_{0,2}|^2$, $|G^{(5)}_{0,4}|^2 = |G^{(5)}_{0,1}|^2$ by Hermitian symmetry. Averaging $d=1$ and $d=2$ via $r_1 + r_2 = -1/2$ produces the \emph{universal} polynomial identity in $\Z[t]$ (Lean Theorems~6--7):
+\[
+4\Bigl[2\bigl((1+t)^4 + 1 + t^4\bigr) - \bigl((1+t)^2 + t^2(1+t)^2 + t^2\bigr)\Bigr] = 12(1+t+t^2)^2 = 3 D_5(t)^2.
+\]
+Hence at $p_5(t_5) = 0$, every off-diagonal modulus squared is identically $\frac{3}{8}$. Factoring $p_5(t) = (t^2+t+1)^2 - 2(t+1)^2 = 0$ with $t > 0$ gives $t^2 + t + 1 = \sqrt{2}(t+1)$ and thus \eqref{eq:t5_exact}.
+\end{proof}
+
+\begin{corollary}[Corollary~5.4 is Tight at $n=5$]\label{cor:tight_n5}
+For every $\varepsilon > 0$, there exists a set of $n=5$ pure qutrit states $\{|\psi_0\rangle, \dots, |\psi_4\rangle\} \subset \C^3$ that is strictly \emph{not} antidistinguishable and satisfies $|\langle\psi_i|\psi_j\rangle| \le \sqrt{3/8} + \varepsilon$ for all $i \ne j$.
+\end{corollary}
+\begin{proof}
+Construct vectors $v_k = (a,\, b\,\omega_5^{3k},\, c\,\omega_5^{4k})^T \in \C^3$ ($k=0,\dots,4$) with $a,b,c > 0$, $a^2 + b^2 + c^2 = 1$. At the Theorem~\ref{thm:n4_n5_circulant} point $(a_*, b_*, c_*) = D_5^{-1/2}(1+t_5,\, 1,\, t_5)$, we have $b_* + c_* = a_*$ and $|\langle v_i|v_j\rangle| = \sqrt{3/8}$ for $i \ne j$. For any shrinking factor $\delta \in (0,1)$, set $b = (1-\delta)b_*$, $c = (1-\delta)c_*$, and $a = \sqrt{1 - b^2 - c^2} > a_* > b + c$. Setting
+\[
+s := \frac{1}{2}\left(\frac{b+c}{a} + 1\right) \in \left(\frac{b+c}{a}, 1\right), \qquad t_1 := s\,\frac{b}{b+c}, \qquad t_2 := s\,\frac{c}{b+c}
+\]
+gives $t_1, t_2 > 0$, $t_1 + t_2 = s < 1$, and
+\[
+\frac{b^2}{t_1} + \frac{c^2}{t_2} = \frac{b(b+c)}{s} + \frac{c(b+c)}{s} = \frac{(b+c)^2}{s} < a(b+c) < a^2.
+\]
+By Theorem~\ref{thm:qutrit_elliptic}, $\{v_k\}$ is not antidistinguishable, while continuity as $\delta \to 0^+$ sends off-diagonal moduli to $\sqrt{3/8}$.
+\end{proof}
+
+\begin{table}[h!]
+\centering
+\small
+\setlength{\tabcolsep}{4.5pt}
+\caption{Exact $\Q[i]^3$ unit-vector witnesses for $n=5$ ($G_{kk} = (1,0)$) and $8\times 8$ real-embedded rational $LDL^T$ dual certificates for all five $4\times 4$ principal submatrices $Y_{-k} \succ 0$ (\texttt{verify\_antidistinguishability.py}, Suite~2).}\label{tab:n5_witnesses}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Bits & $\delta$ & Max $|G_{ij}|^2 - 3/8$ & Dual $\Re\Tr(YG)$ & Min $LDL^T$ pivot & $5\times(4\times 4)$ PD \\
+\midrule
+$14$ & $1/2000$     & $+0.000582128$ & $-0.000486397$ & $+0.000904266$ & $\checkmark$ (all 5) \\
+$22$ & $1/200000$   & $+0.000005258$ & $-0.000004129$ & $+0.000006740$ & $\checkmark$ (all 5) \\
+$30$ & $1/20000000$ & $+0.000000048$ & $-0.000000039$ & $+0.000000063$ & $\checkmark$ (all 5) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:n5_witnesses} reports three concrete rational realizations in $\Q[i]^3$ constructed via stereographic parameterization and rational approximation of $e^{2\pi i/5}$, audited without floating-point arithmetic. Even at $+4.87 \times 10^{-8}$ above $3/8$, all $40$ rational $LDL^T$ pivots across the five $4 \times 4$ submatrices remain strictly positive while $\Re\Tr(YG) = t_1 + t_2 - 1 = -3.9 \times 10^{-8} < 0$.
+
+\section{Analytic Breakdown of Tightness for All $n \ge 10$}\label{sec:breakdown_n10}
+
+Why does tightness break down at larger $n$? Any saturation of Theorem~\ref{thm:jrs_cor54} requires $\Tr(G^2) = \sum_{j=0}^{n-1} \lambda_j^2 \le n + n(n-1)\frac{n-2}{2(n-1)} = \frac{1}{2}n^2$! At rank $3$ ($\lambda_0 + \lambda_1 + \lambda_2 = n$), minimizing $\lambda_0^2 + \lambda_1^2 + \lambda_2^2$ subject to Theorem~\ref{thm:schur_horn_spectral} forces $(\lambda_0, \lambda_1, \lambda_2) \to (\frac{2}{3}n, \frac{1}{6}n, \frac{1}{6}n)$, which achieves $\Tr(G^2) = \frac{1}{2}n^2$ in Frobenius norm---yet an equimodular rank-$3$ set of $n$ vectors defines a rank-$3$ matrix $M_3$ inside the $9$-dimensional real vector space $\Herm_3(\C) \cong \R^9$ (Gerzon's bound \cite{LemmensSeidel1973,RenesBlumeKohoutScottCaves2004})! For $n \ge 10$, a symmetric $n\times n$ matrix of rank at most $9$ cannot match the constant-modulus Frobenius spectrum without pushing spectral mass $T := \sum_{j=3}^{n-1}\lambda_j > 0$ into higher eigenmodes, which in turn forces Frobenius excess via Heron's identity.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig2_tightness_phase_diagram_n3_to_25.pdf}
+  \caption{Global phase diagram of pairwise-overlap antidistinguishability thresholds ($n=3\dots 25$). Corollary~5.4 of \cite{JohnstonRussoSikora2025} is tight at $n=3,4$ and $n=5$ (Theorem~\ref{thm:n4_n5_circulant}), strictly non-tight for all $n \ge 10$ (Theorem~\ref{thm:breakdown_n10}), and open on $n\in\{6,7,8,9\}$. Bottom panel shows the certified absolute separation $\Delta c = c_{\mathrm{proved}}(n) - c_{\mathrm{JRS}}(n)$ in units of $10^{-4}$.}
+  \label{fig:fig2}
+\end{figure}
+
+We begin with two self-contained lemmas connecting the tail mass $T := \sum_{j=3}^{n-1} \lambda_j$ to $\Tr(G^2)$ and to Gerzon's rank-$9$ space.
+
+\begin{lemma}[Heron Spectral Tail-Excess Bound]\label{lem:heron_excess}
+Let $\lambda_0 \ge \lambda_1 \ge \dots \ge \lambda_{n-1} \ge 0$ satisfy $\sum_{j=0}^{n-1} \lambda_j = n$ and $\sqrt{\lambda_0} > \sum_{j=1}^{n-1}\sqrt{\lambda_j}$. Define $t := T/n = \frac{1}{n}\sum_{j=3}^{n-1}\lambda_j \in [0, 1]$ and $\mathrm{ex} := \frac{\lambda_0^2 + \lambda_1^2 + \lambda_2^2}{n^2} - \frac{1}{2}$. Then:
+\begin{enumerate}
+  \item Whenever $t \in [0, 0.003]$, we have $\mathrm{ex} \ge \frac{1}{3}t - \frac{37}{6}t^2 \ge 0.314\, t$.
+  \item Whenever $t > 0.003$, we have $\mathrm{ex} \ge 0.000944$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Write $l_j := \lambda_j / n$ and $x_j := \sqrt{l_j}$ for $j=0,1,2$. Then $l_0 + l_1 + l_2 = 1 - t$ and by assumption,
+\[
+x_0 > x_1 + x_2 + \sum_{j=3}^{n-1}\sqrt{l_j} \ge x_1 + x_2 + \frac{t}{x_2},
+\]
+whenever $t > 0$ (as $x_2 \ge \sqrt{l_j}$ for all $j \ge 3$, forcing $x_2 > 0$). By AM--GM on $x_2 + t/x_2 \ge 2\sqrt{t}$, we also always have $x_0 > 2 x_2 + t/x_2 \ge 2\sqrt{2t}$, hence $l_0 > 8t$. Let $s := l_1 + l_2 = 1 - t - l_0$.
+
+\emph{Two universal lower bounds:} First, Cauchy--Schwarz gives $l_1^2 + l_2^2 \ge \frac{s^2}{2}$, hence
+\begin{equation}\label{eq:boundA}
+\mathrm{ex} \ge l_0^2 + \frac{(1 - t - l_0)^2}{2} - \frac{1}{2} =: \mathrm{ex}_A(l_0, t).
+\end{equation}
+Second, Heron's identity (Lean Theorem~12) together with $x_0 > x_1 + x_2 + t/x_2$ gives
+\begin{align*}
+2(l_0^2 + l_1^2 + l_2^2) - (1-t)^2 &= (x_0 + x_1 + x_2)(x_0 + x_1 - x_2)(x_0 - x_1 + x_2)(x_0 - x_1 - x_2) \\
+&> 8 x_1(x_1 + x_2) t \ge 8 s t,
+\end{align*}
+using $x_0 > x_1 + x_2$ on the first three factors and $x_1(x_1+x_2) \ge x_1^2 + x_2^2 = s$ for $x_1 \ge x_2 \ge 0$ (Lean Theorem~13). Dividing by $2$ yields
+\begin{equation}\label{eq:boundB}
+\mathrm{ex} > \frac{(1-t)^2}{2} + 4t(1 - t - l_0) - \frac{1}{2} =: \mathrm{ex}_B(l_0, t).
+\end{equation}
+Note that $\mathrm{ex}_A(\cdot,t)$ increases on $l_0 \ge \frac{1-t}{3}$ while $\mathrm{ex}_B(\cdot,t)$ decreases in $l_0$.
+
+\emph{Regime 1 ($t \in [0, 0.003]$) and Regime 2a ($t \in [0.003, 0.03]$):} Choose threshold $M_1(t) := \frac{2+2t}{3} \ge \frac{1-t}{3}$. If $l_0 \ge M_1(t)$, Lean Theorem~14 gives $\mathrm{ex}_A(l_0,t) \ge \mathrm{ex}_A(M_1(t), t) = \frac{1}{3}t + \frac{11}{6}t^2$; if $l_0 < M_1(t)$, Lean Theorem~15 gives $\mathrm{ex}_B(l_0,t) \ge \mathrm{ex}_B(M_1(t), t) = \frac{1}{3}t - \frac{37}{6}t^2$. Thus universally $\mathrm{ex} \ge \frac{1}{3}t - \frac{37}{6}t^2$. For $t \le 0.003$, $\frac{1}{3} - \frac{37}{6}(0.003) = 0.314833\dots > 0.314$. On $[0.003, 0.03]$, the concave quadratic $\frac{1}{3}t - \frac{37}{6}t^2$ achieves its minimum at $t = 0.003$ (Lean Theorems~18, 20), giving $\mathrm{ex} \ge 0.0009445 > 0.000944$.
+
+\emph{Regime 2b ($t \in [0.03, 0.064]$):} Evaluating at the fixed threshold $M_2 = 0.686$, we obtain $\mathrm{ex}_A(0.686, t) = 0.686^2 + \frac{1}{2}(0.314 - t)^2 - \frac{1}{2}$ (decreasing on $t \le 0.314$, minimum $0.001846$ at $t=0.064$) and $\mathrm{ex}_B(0.686, t) = \frac{1}{2}(1-t)^2 + 4t(0.314-t) - \frac{1}{2}$ (concave, minimum $0.002048$ at $t=0.064$); both strictly exceed $0.000944$.
+
+\emph{Regime 3 ($t \in [0.064, 0.08875]$):} Either $l_0 \ge 0.71$, giving $\mathrm{ex} \ge 0.71^2 - \frac{1}{2} = 0.0041 > 0.000944$; or $l_0 < 0.71$, so $x_0 < \sqrt{0.71}$ and $s = 1 - t - l_0 > 0.29 - t \ge 0.29 - b$ on each subinterval $[a,b]$ partitioning $[0.064, 0.08875]$ into $[0.064,0.068]$, $[0.068,0.072]$, $[0.072,0.076]$, $[0.076,0.082]$, $[0.082,0.08875]$. Setting $c = 0.26$ and $u = 0.326$, every $x_2 \in (0, \infty)$ falls into one of three exhaustive cases without assuming any upper bound on $s$:
+\begin{enumerate}
+  \item If $x_2 \le c$, then $x_1 = \sqrt{s - x_2^2} > \sqrt{0.29 - b - c^2}$ and $x_2 + t/x_2 \ge 2\sqrt{a}$, hence $x_0 > \sqrt{0.29 - b - c^2} + 2\sqrt{a} > \sqrt{0.71}$.
+  \item If $c < x_2 \le u$, then $x_2 \le x_1 \implies x_2 \le \sqrt{s/2}$, and since $x_2 \mapsto x_2\sqrt{s - x_2^2}$ increases on $[0, \sqrt{s/2}]$, $x_1 + x_2 = \sqrt{s + 2x_2\sqrt{s-x_2^2}} > \sqrt{0.29 - b + 2c\sqrt{0.29 - b - c^2}}$ while $t/x_2 \ge a/u$, yielding $x_0 > \sqrt{0.71}$.
+  \item If $x_2 > u$, since $2u^2 = 0.212552 > 0.08875 \ge t$, the difference $(2x_2 + t/x_2) - (2u + t/u) = (x_2 - u)(2 - t/(x_2 u)) > 0$, so $x_0 > 2x_2 + t/x_2 > 2u + a/u > \sqrt{0.71}$.
+\end{enumerate}
+Every inequality across all five subintervals is verified strictly in exact~$\Q$ in Suite~3.
+
+\emph{Regime 4 ($t > 0.08875$):} Since $l_0 > 8t > 8(0.08875) = 0.71$ (Lean Theorem~21), $\mathrm{ex} \ge l_0^2 - \frac{1}{2} > 0.0041 > 0.000944$.
+\end{proof}
+
+\begin{lemma}[Gerzon Rank-9 Frobenius Bridge]\label{lem:gerzon_bridge}
+Let $G \in \Herm_n(\C)$ ($n \ge 10$) be positive semidefinite with $G_{ii} = 1$, ordered eigenvalues $\lambda_0 \ge \dots \ge \lambda_{n-1} \ge 0$ satisfying $\sqrt{\lambda_0} > \sum_{j=1}^{n-1}\sqrt{\lambda_j}$, off-diagonal bound $c := \max_{i\ne j} |G_{ij}|$, and spectral tail $T := \sum_{j=3}^{n-1}\lambda_j$. Define $S := n - 2T + T^2/n$ and $\mu := n/2 - T^2/n$. If $T \le 0.003\,n$, then $\mu \ge S/9$ and
+\begin{equation}\label{eq:gerzon_c2}
+\bigl(n(n-1)\bigr)^{1/4} c + T \ge \left(\mu^2 + \frac{(S - \mu)^2}{8} - n\right)^{1/4}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Let $G = G_3 + G_{\mathrm{tail}}$ be the spectral decomposition separating the top $3$ eigenmodes $G_3 = \sum_{j=0}^2 \lambda_j u_j u_j^*$ ($\operatorname{rank} G_3 \le 3$) from $G_{\mathrm{tail}} = \sum_{j=3}^{n-1}\lambda_j u_j u_j^*$. Define the $n\times n$ matrix $M_3$ with entries $(M_3)_{ij} := |(G_3)_{ij}|^2$. Writing $w_i \in \C^3$ for the $i$-th row of $\bigl[\sqrt{\lambda_0}u_0, \sqrt{\lambda_1}u_1, \sqrt{\lambda_2}u_2\bigr]$, we have $(M_3)_{ij} = \Tr\bigl((w_i w_i^*)(w_j w_j^*)\bigr)$ as inner products in the $9$-dimensional real Euclidean space $\Herm_3(\C) \cong \R^9$. Thus $\operatorname{rank}(M_3) \le 9$, with eigenvalues $\nu_1 \ge \dots \ge \nu_9 \ge 0 = \nu_{10} = \dots = \nu_n$.
+
+First, let $d_i := (G_{\mathrm{tail}})_{ii} \ge 0$ ($\sum_{i=0}^{n-1} d_i = T$). Because both $G_3$ and $G_{\mathrm{tail}}$ are positive semidefinite with $G_3 + G_{\mathrm{tail}} = G$, each diagonal entry satisfies $(G_3)_{ii} = 1 - d_i \in [0, 1]$, so $(M_3)_{ii}^2 = (1 - d_i)^4 \le 1$ and $\sum_{i=0}^{n-1} (M_3)_{ii}^2 \le n$. Consequently,
+\[
+\Tr(M_3^2) - n = \sum_{i,j=0}^{n-1} |(G_3)_{ij}|^4 - n \le \sum_{i \ne j} |(G_3)_{ij}|^4.
+\]
+Applying the $\ell^4$ triangle inequality over the off-diagonal pairs $\{(i,j) : i \ne j\}$ to $(G_3)_{ij} = G_{ij} - (G_{\mathrm{tail}})_{ij}$ yields
+\[
+\bigl(\Tr(M_3^2) - n\bigr)^{1/4} \le \Bigl(\sum_{i \ne j} |G_{ij}|^4\Bigr)^{1/4} + \Bigl(\sum_{i \ne j} |(G_{\mathrm{tail}})_{ij}|^4\Bigr)^{1/4} \le \bigl(n(n-1)\bigr)^{1/4} c + T,
+\]
+where the second term uses $\|\cdot\|_{\ell^4} \le \|\cdot\|_{\ell^2}$ together with $\sum_{i,j} |(G_{\mathrm{tail}})_{ij}|^2 = \sum_{j=3}^{n-1}\lambda_j^2 \le T^2$.
+
+Next, by Cauchy--Schwarz on $(1-d_i)$, $\Tr(M_3) = \sum_{i=0}^{n-1} (1 - d_i)^2 \ge n - 2T + T^2/n = S$. Moreover, by the Rayleigh quotient on $\frac{1}{\sqrt{n}}\mathbf{1}$ and Lemma~\ref{lem:heron_excess}(1) (valid by hypothesis $\sqrt{\lambda_0} > \sum_{j\ge 1}\sqrt{\lambda_j}$, giving $\Tr(G_3^2) \ge \frac{1}{2}n^2 + 0.314\,nT \ge \frac{1}{2}n^2$),
+\[
+\nu_1 \ge \frac{1}{n}\mathbf{1}^T M_3 \mathbf{1} = \frac{1}{n}\sum_{i,j=0}^{n-1} |(G_3)_{ij}|^2 = \frac{1}{n}\Tr(G_3^2) \ge \frac{n}{2} > \frac{n}{2} - \frac{T^2}{n} = \mu \ge \frac{S}{9} \qquad (\forall n \ge 10),
+\]
+because $n \ge 10$ and $T \le 0.003\,n$ imply $\frac{n}{2} - \frac{T^2}{n} \ge \frac{n}{9}$ and $S > \mu > 0$. We split on $\nu_1 \le S$ versus $\nu_1 > S$:
+\begin{itemize}
+  \item If $\nu_1 \le S$, then $0 \le S - \nu_1 \le \Tr(M_3) - \nu_1$, so squaring preserves order and Lean Theorems~16--17 yield $\Tr(M_3^2) \ge \nu_1^2 + (S - \nu_1)^2/8 \ge \mu^2 + (S - \mu)^2/8$.
+  \item If $\nu_1 > S$, then $\Tr(M_3^2) \ge \nu_1^2 > S^2 \ge \mu^2 + (S - \mu)^2/8$ directly, since $8S^2 - \bigl(8\mu^2 + (S-\mu)^2\bigr) = (S-\mu)(7S + 9\mu) > 0$ (Lean Theorem~25).
+\end{itemize}
+Either way, $\Tr(M_3^2) - n \ge \mu^2 + (S - \mu)^2/8 - n > 0$, proving \eqref{eq:gerzon_c2}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\textwidth]{figures/fig3_gerzon_heron_tradeoff_n10_n20.pdf}
+  \caption{Analytic minimax proof of Theorem~\ref{thm:breakdown_n10} at \textbf{(a)} $n=10$ and \textbf{(b)} $n=20$. As spectral tail mass $T = \sum_{j\ge 3}\lambda_j$ varies over $[0, 0.003\,n]$, the Heron tail-excess bound $c_1(T)$ (crimson) crosses the Gerzon rank-$9$ bound $c_2(T)$ (blue) at $(T^*, c^*)$ strictly above the JRS threshold $c_{\mathrm{JRS}}(n)$ (dashed gray), while Regimes~2--4 cover all $T \ge 0.003\,n$ (dotted green).}
+  \label{fig:fig3}
+\end{figure}
+
+Combining Lemmas~\ref{lem:heron_excess} and \ref{lem:gerzon_bridge} immediately settles Corollary~5.4 for all $n \ge 10$:
+
+\begin{theorem}[Breakdown of Corollary~5.4 Tightness for All $n \ge 10$]\label{thm:breakdown_n10}
+For every $n \ge 10$, every non-antidistinguishable ensemble of $n$ pure quantum states $\{|\psi_0\rangle,\dots,|\psi_{n-1}\rangle\}$ satisfies
+\begin{equation}\label{eq:improved_n10}
+\max_{i \ne j} |\langle\psi_i|\psi_j\rangle| \ge c_{\mathrm{proved}}(n) > c_{\mathrm{JRS}}(n) = \sqrt{\frac{n-2}{2(n-1)}},
+\end{equation}
+where $c_{\mathrm{proved}}(n) := \min\bigl(c_{\mathrm{big}}(n),\, \max_{T \in [0, 0.003n]} \min(c_1(n,T),\, c_2(n,T))\bigr)$, with
+\begin{align*}
+c_1(n, T) &:= \sqrt{\frac{\frac{1}{2}n^2 + 0.314\, n T - n}{n(n-1)}}, \qquad
+c_{\mathrm{big}}(n) := \sqrt{\frac{(\frac{1}{2} + 0.000944)n^2 - n}{n(n-1)}}, \\
+c_2(n, T) &:= \frac{\bigl(\mu(n,T)^2 + \frac{1}{8}(S(n,T) - \mu(n,T))^2 - n\bigr)^{1/4} - T}{\bigl(n(n-1)\bigr)^{1/4}},
+\end{align*}
+for $\mu(n,T) = \frac{n}{2} - \frac{T^2}{n}$ and $S(n,T) = n - 2T + \frac{T^2}{n}$.
+\end{theorem}
+\begin{proof}
+Write $c := \max_{i\ne j} |\langle\psi_i|\psi_j\rangle|$ and $T := \sum_{j=3}^{n-1}\lambda_j$. Note that $G \succeq 0$ and $\sqrt{\lambda_0} > \sum_{j=1}^{n-1}\sqrt{\lambda_j}$ by Theorem~\ref{thm:schur_horn_spectral}. If $T > 0.003\,n$, Lemma~\ref{lem:heron_excess}(2) gives $n + n(n-1)c^2 \ge \Tr(G^2) \ge \lambda_0^2 + \lambda_1^2 + \lambda_2^2 \ge (\frac{1}{2} + 0.000944)n^2$, so $c \ge c_{\mathrm{big}}(n)$. If $T \in [0, 0.003\,n]$, observe that on $[0, 0.003\,n]$, $c_1(n, \cdot)$ increases strictly while $c_2(n, \cdot)$ decreases strictly (since $\mu$, $S$, and $S - \mu = \frac{n}{2} - 2T + \frac{2T^2}{n}$ all decrease on $[0, n/2]$, and $-T$ decreases strictly). Hence the concave-minimax optimum $T^* \in (0, 0.003\,n]$ realizing $\max_{T \in [0, 0.003n]} \min(c_1(n,T), c_2(n,T))$ satisfies: for $T \ge T^*$, $c \ge c_1(n,T) \ge c_1(n,T^*)$ by Lemma~\ref{lem:heron_excess}(1); for $T \le T^*$, $c \ge c_2(n,T) \ge c_2(n,T^*)$ by Lemma~\ref{lem:gerzon_bridge}. Whether $c_2(n, 0.003\,n) \ge c_1(n, 0.003\,n)$ (giving $T^* = 0.003\,n$ with $c_1(n, 0.003\,n) > c_{\mathrm{JRS}}(n)$) or $c_2(n, 0.003\,n) < c_1(n, 0.003\,n)$ (giving an interior crossing $c_1(n,T^*) = c_2(n,T^*) > c_1(n,0)$), the minimax value strictly exceeds $c_1(n,0) = c_{\mathrm{JRS}}(n)$ provided $c_2(n,0) > c_1(n,0)$.
+Comparing $c_2(n,0)$ against $c_{\mathrm{JRS}}(n)$ directly on fourth powers of $\bigl(n(n-1)\bigr)^{1/4} c$ reveals why $n \ge 10$ is exact for this mechanism: since $\mu(n,0)^2 + \frac{1}{8}(S(n,0) - \mu(n,0))^2 - n = \frac{9}{32}n^2 - n$ while $n(n-1)c_{\mathrm{JRS}}(n)^4 = \frac{n(n-2)^2}{4(n-1)}$, subtracting gives
+\[
+\frac{9}{32}n^2 - n - \frac{n(n-2)^2}{4(n-1)} = \frac{n\bigl[9n(n-1) - 32(n-1) - 8(n-2)^2\bigr]}{32(n-1)} = \frac{n^2(n-9)}{32(n-1)} > 0 \iff n \ge 10.
+\]
+Hence $c_2(n,0) > c_{\mathrm{JRS}}(n) = c_1(n,0)$ for every $n \ge 10$ (whereas at $n=9$, $\frac{9}{32}(81)-9 = \frac{441}{32} = \frac{9\cdot 49}{32}$ identically), guaranteeing $c_{\mathrm{proved}}(n) > c_{\mathrm{JRS}}(n)$ for all $n \ge 10$.
+\end{proof}
+
+\begin{table}[h!]
+\centering
+\small
+\setlength{\tabcolsep}{5pt}
+\caption{Certified exact-$\Q$ lower bounds $c_{\mathrm{proved}}(n)$ strictly exceeding $c_{\mathrm{JRS}}(n) = \sqrt{(n-2)/(2n-2)}$ across $n=10\dots 100$ (\texttt{verify\_antidistinguishability.py}, Suite~3). All decimal values are conservative truncated exact rationals.}\label{tab:n10_table}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$n$ & JRS $c_{\mathrm{JRS}}(n)$ & Proved $c_{\mathrm{proved}}(n)$ & Gap $\Delta c = c_{\mathrm{proved}} - c_{\mathrm{JRS}}$ & Crossing $T^*(n)$ \\
+\midrule
+$10$  & $0.666666666$ & $0.666892751$ & $+0.000226084$ & $0.008641644$ \\
+$11$  & $0.670820393$ & $0.671193690$ & $+0.000373296$ & $0.015954460$ \\
+$12$  & $0.674199862$ & $0.674672287$ & $+0.000472425$ & $0.022323752$ \\
+$13$  & $0.677003200$ & $0.677543935$ & $+0.000540734$ & $0.027991755$ \\
+$14$  & $0.679366220$ & $0.679954720$ & $+0.000588500$ & $0.033119411$ \\
+$15$  & $0.681385143$ & $0.682007278$ & $+0.000622134$ & $0.037818471$ \\
+$20$  & $0.688247201$ & $0.688932350$ & $+0.000685148$ & $0.057095193$ \\
+$30$  & $0.694808333$ & $0.695470452$ & $+0.000662118$ & $0.085017085$ \\
+$50$  & $0.699854212$ & $0.700424009$ & $+0.000569796$ & $0.124509010$ \\
+$100$ & $0.703526470$ & $0.703958346$ & $+0.000431875$ & $0.191649650$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:n10_table} summarizes the certified exact rational outputs from our zero-float verifier for $n \in \{10,\dots,100\}$, confirming strict improvement throughout. Note that for $n=10$, $\frac{9}{32}n^2 - n$ precisely clears the JRS threshold with room to spare ($\Delta c \ge +2.26 \times 10^{-4}$), whereas at $n=9$, $\frac{9}{32}(81) - 9 = \frac{441}{32} = \frac{9(9-2)^2}{4(9-1)}$ hits an exact equality.
+
+\section{Verification, Reproducibility, and the $6 \le n \le 9$ Gap}\label{sec:verification}
+
+To prevent floating-point rounding artifacts near the tight $n=5$ threshold and subtle regime edge cases for $n \ge 10$, every discrete and algebraic certificate in this study was checked across three independent layers:
+\begin{enumerate}
+  \item \textbf{Standalone Lean~4.36.0 (\texttt{src/lean/Anti\allowbreak distinguishabilityCore.lean}):} $31$ constructive lemmas and theorems compiled cleanly with \texttt{lean -DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{Classical.choice}, and zero \texttt{Lean.ofReduceBool} verified via \texttt{\#print axioms}. Formalized results cover the $n=4,5$ minimal polynomial factorizations, $\sqrt{5}$-cancellation polynomial identity, universal $3/8$ average modulus identity, Lagrange elliptic witness criterion, finite POVM dual sum separation, Heron's spectral quartic identity, Gerzon $8$-block Cauchy--Schwarz inequality, quadratic monotonicity, concave endpoint minimum principle, $S$-dominance identity, and cleared-denominator integer bounds. Standard real-analytic steps (Schur--Horn concavity, finite-dimensional Gerzon dimension count, and continuous compactness in Theorem~\ref{thm:qutrit_elliptic}(3)) are proved in prose in Sections~\ref{sec:dual_qutrit}--\ref{sec:breakdown_n10}.
+  \item \textbf{Zero-Float Exact-$\Q$ Verifier (\texttt{verify\_\allowbreak antidistinguishability.py}):} Pure standard-library arithmetic over $\Q$ and $\Q[i]$ passing a strict AST self-audit ($0$ float literals, $0$ \texttt{float()} calls, $0$ \texttt{/} divisions, $0$ \texttt{**} powers, $0$ \texttt{limit\_denominator}), executing $112$ exact assertions including $5$-subinterval Regime~3 box elimination, $40$ positive $8\times 8$ real-embedded $LDL^T$ pivots per $n=5$ witness, and the $n=4$ real simplex dual check ($c=2/3 + 1/100 \implies \Tr(YG) = -0.08 < 0$).
+  \item \textbf{Adversarial Test Suite (\texttt{tests/test\_adversarial.py}):} $57$ \texttt{pytest} checks covering AST invariants, singular-matrix rejection, indefinite Hermitian embedding failures, boundary sign flips across $n=4$ real and $n=5$ qutrit cones, $n=9$ tightness-limit confirmation, and $16$ certified runs of Theorem~\ref{thm:breakdown_n10} up to $n=200$.
+\end{enumerate}
+
+\paragraph{Limitations and Open Window ($6 \le n \le 9$).} Our exact equimodular circulant construction saturates Theorem~\ref{thm:jrs_cor54} up to $n=5$, while our Gerzon--Heron--Minkowski obstruction becomes strictly positive at $n=10$. For the intermediate regime $n \in \{6, 7, 8, 9\}$, rank-$3$ non-antidistinguishable configurations still fail equimodularity in numerical SDP trials at $c_{\mathrm{JRS}}(n)$ (where $\dim_{\R}\Herm_3(\C) = 9$ can accommodate rank-$3$ Gram matrices up to $9$ without the $n \ge 10$ variance squeeze, yet unit-norm and rank-$3$ conic constraints appear restrictive). Determining whether Corollary~5.4 is tight or strictly non-tight for $n \in \{6, 7, 8, 9\}$---and pushing the asymptotic non-tightness gap beyond $O(10^{-4})$ toward the equiangular line / SIC-POVM limits---remains an inviting direction for future work.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
