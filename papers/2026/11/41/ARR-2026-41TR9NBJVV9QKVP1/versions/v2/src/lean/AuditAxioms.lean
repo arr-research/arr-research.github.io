@@ -1,0 +1,26 @@
+import FairDivisionMMSV2
+
+#print axioms FairDivisionMMSV2.goods_partition_min_le_avg
+#print axioms FairDivisionMMSV2.goods_partition_min_le_div
+#print axioms FairDivisionMMSV2.chores_partition_max_ge_avg
+#print axioms FairDivisionMMSV2.chores_partition_max_ge_maxItem
+#print axioms FairDivisionMMSV2.goods_tight_witness_optimal
+#print axioms FairDivisionMMSV2.chores_tight_witness_optimal
+#print axioms FairDivisionMMSV2.goods_strictly_sub_proportional_exists
+#print axioms FairDivisionMMSV2.goods_valid_reduction_single_item
+#print axioms FairDivisionMMSV2.exists_ge_kth_in_avail
+#print axioms FairDivisionMMSV2.ordered_reduction_lift
+#print axioms FairDivisionMMSV2.fillOneBag_spec
+#print axioms FairDivisionMMSV2.bagFillGoods_half_mms_sound
+#print axioms FairDivisionMMSV2.abel_summation_general
+#print axioms FairDivisionMMSV2.abel_summation_list
+#print axioms FairDivisionMMSV2.deadlineSlot_strict_mono
+#print axioms FairDivisionMMSV2.deadlineSlot_prefix_reserve
+#print axioms FairDivisionMMSV2.dual_price_double_sum_list
+#print axioms FairDivisionMMSV2.markov_tail_bound_list
+#print axioms FairDivisionMMSV2.goods_chores_complement_strict
+#print axioms FairDivisionMMSV2.approx_ratio_compose
+#print axioms FairDivisionMMSV2.bnb_goods_avg_prune_sound
+#print axioms FairDivisionMMSV2.bnb_goods_single_bin_prune_sound
+#print axioms FairDivisionMMSV2.bnb_chores_bin_overflow_prune_sound
+#print axioms FairDivisionMMSV2.bnb_chores_avg_prune_sound
