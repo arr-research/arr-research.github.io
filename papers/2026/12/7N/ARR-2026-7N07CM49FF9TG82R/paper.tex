@@ -1,0 +1,404 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+\geometry{margin=2.2cm}
+\setlength{\emergencystretch}{1.8em}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!65!black,
+  citecolor=blue!65!black,
+  urlcolor=blue!65!black,
+  pdftitle={Exact Closed-Form Solutions of the Non-Trivial t = 2 Combinatorial LP Bound in Regular Semilattices, Universal Rao- and Fisher-Beating Infinite Families, and Delsarte Audits},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\OA}{\mathrm{OA}}
+\newcommand{\qbin}[3]{\genfrac{[}{]}{0pt}{}{#1}{#2}_{#3}}
+
+\title{\textbf{Exact Closed-Form Solutions of the Non-Trivial \texorpdfstring{$t = 2$}{t = 2} Combinatorial LP Bound in Regular Semilattices, Universal Rao- and Fisher-Beating Infinite Families, and Delsarte Audits}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+% Page-1 vertical left-margin AIRR publication stamp (placed after \maketitle)
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    anchor=center,
+    rotate=90,
+    font=\fontsize{14.5}{16}\selectfont\bfseries\rmfamily,
+    text=black!75
+  ] at ([xshift=0.95cm]current page.west) {AIRR.SCIENCE \;|\; ARR-2026-7N07CM49FF9TG82R \;|\; v1};
+\end{tikzpicture}
+
+\begin{abstract}
+Kiermaier and Klawuhn~\cite{kiermaier2026new} (\texttt{arXiv:2612.00648}) recently established a single-equality Cauchy--Schwarz characterization of $t$-designs in finite regular semilattices together with a purely combinatorial linear programming (LP) lower bound, characterizing when the bound collapses to the trivial index bound $\lambda \ge 1$ (Corollary~5 for $t = 2$: $\nu(1,m) \le (\theta(0)-\theta(2))/(\theta(1)-\theta(2))$). In this paper we derive an unconditional closed-form dual lower bound $B_k^*$ for the $t = 2$ combinatorial LP across all finite regular semilattices with Gaussian lower fiber counts $\nu(r,s) = \qbin{s}{r}{q}$ (covering Johnson $J(v,m)$, Hamming $H(m,v)$, and $q$-Johnson $J_q(v,m)$ schemes), characterize exact primal-dual LP optimality via $2$-point primal feasibility, and prove \emph{full universal combinatorial LP optimality across all higher-rank inequalities $3 \le r \le m$} for three infinite families. Using the nonnegative $q$-analog adjacent-pair quadratic $f_k^{(q)}(s) = ([s]_q - [k]_q)([s]_q - [k+1]_q) \ge 0$, our dual bound $B_k^*$ recovers $\lambda \ge 1$ at $k = 0$ with $2$-point primal feasibility algebraically equivalent to Corollary~5, and achieves exact primal-dual LP optimality across all $25$ benchmark schemes. In the $q$-Johnson regime ($q \ge 2$), we further prove that \emph{every short $q$-Johnson scheme} ($v \ge 2m$) satisfies Corollary~5 strictly and collapses to $\lambda \ge 1$ at $t = 2$, whereas over-half-rank schemes ($m + 2 \le v < 2m$) select $k^* = 2m - v$ and recover the exact trivial index bound $\theta'(0)/\theta'(2)$ of the complementary short scheme $J_q(v, v-m)$ (matching orthogonal-complement duality when $q$ is a prime power). Combining our dual certificate with an analytic Weierstrass product proof of all higher-rank inequalities $3 \le r \le m$, we establish full $t = 2$ combinatorial LP optimality for: (i)~every $v$-ary Hamming scheme $H(vj, v)$ ($v \ge 2, j \ge 2$, $m = vj$), where $B^* = (v-1)m + v$ strictly beats the classical Rao bound $1 + (v-1)m$ by $v - 1$, while odd binary Hamming $H(2j+1,2)$ ($j \ge 2$) oscillates back to exact equality with Rao ($B^* = m + 1$); and (ii)~every balanced Johnson scheme $J(2m,m)$ ($m \ge 3$), where $B^* = 2m + 3 - \frac{2}{m}$ (even $m$) and $B^* = 2m + 3 + \frac{2}{m-1}$ (odd $m$) strictly beat Fisher's inequality $B \ge 2m$ by $3 + O(1/m)$. We also complete a pure-$\Q$ primal and dual LP optimality audit of all six concrete combinatorial and Delsarte LP examples in~\cite{kiermaier2026new}, backed by a standalone zero-\texttt{Classical.choice} Lean~4.36.0 formalization ($13/13$ theorems) and pure-$\Q$ Python verifier (\texttt{AST\_AUDIT = (0,0,0)}).
+\end{abstract}
+
+\section{Introduction and Regular Semilattice Framework}\label{sec:intro}
+
+Delsarte's algebraic theory of $t$-designs in finite regular semilattices~\cite{delsarte1973algebraic,delsarte1976association} unifies block designs in the Johnson scheme $J(v,m)$, orthogonal arrays in the Hamming scheme $H(m,v)$, and subspace designs in the $q$-Johnson (Grassmann) scheme $J_q(v,m)$. Recently, Kiermaier and Klawuhn~\cite{kiermaier2026new} introduced an elementary Cauchy--Schwarz characterization of $t$-designs in a finite regular semilattice $(\mathcal{P}, \le)$ of height $m$ with lower fiber counts $\nu(r,s)$ (number of rank-$r$ elements below a fixed rank-$s$ element) and upper fiber counts $\theta(r)$ (number of top-rank elements above a fixed rank-$r$ element), yielding a purely combinatorial LP lower bound on $|D|$ that avoids computing association-scheme eigenmatrices.
+
+Recall that in a finite regular semilattice $(\mathcal{P}, \le)$ of height $m$ with top-rank fiber $X$, the lower fiber counts $\nu(r, s)$ depend only on $(r, s)$ by definition; in the classical families of~\cite{delsarte1976association,kiermaier2026new}, they take the Gaussian form $\nu(r, s) = \qbin{s}{r}{q}$ for a fixed integer $q \ge 1$ (where $[s]_q := \sum_{i=0}^{s-1} q^i$, $[s]_1 = s$, covering Boolean lower intervals at $q = 1$ and projective lower intervals at prime powers $q \ge 2$). Delsarte~\cite{delsarte1976association} calls $(\mathcal{P}, \le)$ \emph{short} when every element of $\mathcal{P}$ is a meet of top-rank elements ($X \wedge X = \mathcal{P}$), which for $J(v, m)$ and $J_q(v, m)$ holds if and only if $v \ge 2m$. For a nonempty \emph{simple} $t$-design $D \subseteq X$ (without repeated blocks) of size $B := |D|$, let $b_s \ge 0$ ($0 \le s \le m$) denote the average number of blocks $y \in D$ meeting a fixed block $x \in D$ in a meet $x \wedge y$ of rank $s$ (for prime-power $q$ and over-half-rank $J_q(v,m)$ with $v < 2m$, subspace intersection geometry forces $\dim(x \wedge y) \ge 2m - v$, so actual designs satisfy $b_s = 0$ for $s < 2m - v$, although we do not impose $b_s = 0$ explicitly in~\eqref{eq:comb-lp}). Simplicity forces $b_m = 1$, and $\sum_{s=0}^m b_s = B$. By~\cite[Theorem~2]{kiermaier2026new}, the $r$-th $\nu$-distribution moments $w_r := \sum_{s=0}^m \nu(r,s) b_s$ satisfy the combinatorial LP constraints
+\begin{equation}\label{eq:comb-lp}
+  \sum_{s=0}^{m} \qbin{s}{r}{q}\, b_s \;=\; \qbin{m}{r}{q}\frac{\theta(r)}{\theta(0)}\,B \quad (0 \le r \le t),
+  \qquad
+  \sum_{s=0}^{m} \qbin{s}{r}{q}\, b_s \;\ge\; \qbin{m}{r}{q}\frac{\theta(r)}{\theta(0)}\,B \quad (t < r \le m),
+\end{equation}
+together with $b_m = 1$ and $b_s \ge 0$ for $0 \le s \le m - 1$. Kiermaier and Klawuhn proved that Delsarte's LP bound always dominates~\eqref{eq:comb-lp} (\cite[Theorem~5 and Corollary~6]{kiermaier2026new}) and gave an exact criterion for when~\eqref{eq:comb-lp} reduces to the trivial index bound $\lambda \ge 1$, i.e., $B \ge \theta(0)/\theta(t)$; for $t = 2$, their Corollary~5 shows triviality holds if and only if
+\begin{equation}\label{eq:cor5}
+  \nu(1, m) \;\le\; \frac{\theta(0) - \theta(2)}{\theta(1) - \theta(2)}.
+\end{equation}
+
+In this paper we analyze the $t = 2$ combinatorial LP~\eqref{eq:comb-lp} in both its trivial and non-trivial regimes:
+\begin{enumerate}
+\item \textbf{Unified $q$-analog adjacent-pair dual bound, Corollary~5 equivalence, and short $q$-Johnson collapse (Section~\ref{sec:q-adj}):} For every $q \ge 1$ and $k \in \{0, \dots, m - 2\}$, the nonnegative $q$-quadratic $f_k^{(q)}(s) = ([s]_q - [k]_q)([s]_q - [k+1]_q)$ produces an unconditional closed-form dual lower bound $B \ge B_k^*$ whenever $c_B(k) > 0$, recovers $B_0^* = \theta(0)/\theta(2)$ at $k = 0$ (whose $2$-point primal feasibility is algebraically equivalent to~\eqref{eq:cor5}), and attains exact primal-dual LP optimality across all $25$ Johnson, Hamming, and $q$-Johnson benchmark schemes. Moreover, Proposition~\ref{prop:short-qjohnson} proves that every short $q$-Johnson scheme ($q \ge 2, v \ge 2m$) collapses strictly to Corollary~5 at $t = 2$, while over-half-rank schemes ($m + 2 \le v < 2m$) shift the active pair to $k^* = 2m - v$ and recover the exact trivial $\lambda' \ge 1$ bound of the complementary short scheme $J_q(v, v-m)$ via a universal $q$-Vandermonde LP transfer.
+\item \textbf{Universal two-parameter Rao-beating Hamming family, odd binary oscillation, and analytic higher-rank feasibility (Section~\ref{sec:hamming}):} For every $v \ge 2$ and $j \ge 2$ ($m = vj$), the $t = 2$ combinatorial LP achieves the exact global optimum $B^* = (v-1)m + v$, strictly beating the classical Rao bound $1 + (v-1)m$~\cite{rao1947factorial} by $v - 1$, whereas odd binary Hamming $H(2j+1,2)$ ($j \ge 2$) oscillates back to exact equality with Rao ($B^* = m + 1$). Both are proved across \emph{all} higher-rank constraints $3 \le r \le m$ via an analytic Weierstrass product argument.
+\item \textbf{Universal balanced Johnson Fisher-beating family for all $m \ge 3$ (Section~\ref{sec:johnson}):} For every $m \ge 3$, the $t = 2$ combinatorial LP on $J(2m,m)$ achieves the exact global optimum $B^* = 2m + 3 - \frac{2}{m}$ (even $m$) and $B^* = 2m + 3 + \frac{2}{m-1}$ (odd $m$), strictly beating Fisher's inequality $B \ge 2m$~\cite{fisher1940examination,bose1949note,raychaudhuri1975existence} by $3 + O(1/m)$ across both parities, again with full analytic higher-rank feasibility for all $3 \le r \le m$.
+\item \textbf{Complete pure-$\Q$ primal and dual LP optimality audit of~\cite{kiermaier2026new} (Section~\ref{sec:audit}):} Every primal inner distribution $\mathbf{a}$, $\nu$-distribution $\mathbf{w}$, Eberlein/Krawtchouk dual distribution $\hat{\mathbf{a}}$, and exact rational dual optimality certificate across all six concrete examples in~\cite{kiermaier2026new} is independently verified with zero floating-point arithmetic (and the three Hamming rows are additionally certified inside Lean~4.36.0).
+\end{enumerate}
+
+\section{Unified \texorpdfstring{$q$}{q}-Analog Adjacent-Pair Theorem}\label{sec:q-adj}
+
+For any integer $q \ge 1$ and $s \in \N$, define the $q$-integer $[s]_q$ recursively by $[0]_q = 0$, $[s+1]_q = q[s]_q + 1$ (so $[s]_1 = s$ and $[s]_q = (q^s - 1)/(q - 1)$ for $q \ge 2$), and the Gaussian binomial coefficient $\qbin{s}{2}{q}$ by the division-free recurrence $\qbin{0}{2}{q} = 0$, $\qbin{s+1}{2}{q} = q^2\qbin{s}{2}{q} + [s]_q$.
+
+\begin{lemma}[Adjacent-pair nonnegativity and Gaussian basis expansion; Lean Theorems~1--3]\label{lem:q-poly}
+For every integer $q \ge 1$ and all $s, k \in \N$, the $q$-analog adjacent-pair quadratic
+\begin{equation}\label{eq:fk-def}
+  f_k^{(q)}(s) \;:=\; \bigl([s]_q - [k]_q\bigr)\bigl([s]_q - [k+1]_q\bigr)
+\end{equation}
+satisfies:
+\begin{enumerate}
+\item[(a)] $f_k^{(q)}(s) \ge 0$ for all $s \in \N$, with $f_k^{(q)}(s) = 0$ if and only if $s \in \{k, k+1\}$;
+\item[(b)] $q(q+1)\qbin{s}{2}{q} = [s]_q([s]_q - 1)$ identically for all $s \in \N$; and
+\item[(c)] $f_k^{(q)}(s) = q(q+1)\qbin{s}{2}{q} + \bigl(1 - [k]_q - [k+1]_q\bigr)\qbin{s}{1}{q} + [k]_q [k+1]_q$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Since $q \ge 1$, the map $s \mapsto [s]_q$ is strictly increasing on $\N$. Hence for every integer $s \in \N$, if $s < k$ then both factors in~\eqref{eq:fk-def} are strictly negative (so $f_k^{(q)}(s) > 0$); if $s \in \{k, k+1\}$ then one factor vanishes (so $f_k^{(q)}(s) = 0$); and if $s > k + 1$ then both factors are strictly positive (so $f_k^{(q)}(s) > 0$). This proves both nonnegativity and the exact ``if and only if'' root characterization in~(a) (Lean Theorem~1). Part~(b) follows by induction on $s$ from $q(q+1)(q^2\qbin{s}{2}{q} + [s]_q) = q^2[s]_q([s]_q-1) + (q^2+q)[s]_q = (q[s]_q+1)(q[s]_q) = [s+1]_q([s+1]_q - 1)$ (Lean Theorem~3). Expanding $(x - a)(x - b) = x(x-1) + (1-a-b)x + ab$ (Lean Theorem~2) at $x = [s]_q$, $a = [k]_q$, $b = [k+1]_q$ and applying~(b) gives~(c).
+\end{proof}
+
+\begin{theorem}[Closed-form $t = 2$ dual bound and Corollary~5 threshold equivalence; Lean Theorems~1--4, 9]\label{thm:q-adj-dual}
+Let $(\mathcal{P}, \le)$ be a finite regular semilattice of height $m \ge 2$ with Gaussian lower fiber counts $\nu(r,s) = \qbin{s}{r}{q}$ ($q \ge 1$) and monotonically non-increasing upper fiber counts $\theta(0) > \theta(1) > \theta(2) \ge \theta(3) \ge \dots \ge \theta(m) = 1$. For each $k \in \{0, \dots, m - 2\}$, define
+\begin{equation}\label{eq:cB-c0}
+  c_B(k) \;:=\; q(q+1)\qbin{m}{2}{q}\frac{\theta(2)}{\theta(0)} + \bigl(1 - [k]_q - [k+1]_q\bigr)\qbin{m}{1}{q}\frac{\theta(1)}{\theta(0)} + [k]_q[k+1]_q,
+  \qquad
+  c_0(k) \;:=\; f_k^{(q)}(m).
+\end{equation}
+Then:
+\begin{enumerate}
+\item[(a)] \textbf{Unconditional dual lower bound:} For every feasible solution $(b_0, \dots, b_m)$ of the $t = 2$ combinatorial LP~\eqref{eq:comb-lp} (in particular, for every simple $2$-design $D$ with $B = |D|$), whenever $c_B(k) > 0$,
+\begin{equation}\label{eq:Bk-bound}
+  B \;\ge\; B_k^* \;:=\; \frac{c_0(k)}{c_B(k)} \;=\; \frac{([m]_q - [k]_q)([m]_q - [k+1]_q)}{c_B(k)}
+\end{equation}
+(formalized in cleared integer form in Lean Theorem~4), with equality if and only if $b_s = 0$ for all $s \notin \{k, k+1, m\}$ (following directly from Lemma~\ref{lem:q-poly}(a), Lean Theorem~1).
+\item[(b)] \textbf{Exact $2$-point primal and conditional global optimality:} Whenever $c_B(k) > 0$, setting $B = B_k^*$, the unique vector supported on $\{k, k+1, m\}$ with $b_m = 1$ satisfying the $r \in \{0, 1, 2\}$ equalities of~\eqref{eq:comb-lp} is
+\begin{equation}\label{eq:2pt-primal}
+  b_{k+1} \;=\; \frac{[m]_q\bigl(\frac{\theta(1)}{\theta(0)}B_k^* - 1\bigr) - [k]_q(B_k^* - 1)}{[k+1]_q - [k]_q},
+  \qquad
+  b_k \;=\; B_k^* - 1 - b_{k+1}.
+\end{equation}
+Moreover, $B_k^*$ is attained as the \textbf{exact global optimum} of the $t = 2$ combinatorial LP~\eqref{eq:comb-lp} if and only if~\eqref{eq:2pt-primal} satisfies $b_k \ge 0$, $b_{k+1} \ge 0$, and all higher-rank inequalities~\eqref{eq:comb-lp} for $3 \le r \le m$.
+\item[(c)] \textbf{Exact equivalence with Corollary~5 at $k = 0$:} At $k = 0$, $c_B(0) > 0$, $B_0^* = \theta(0)/\theta(2)$ recovers the trivial bound $\lambda \ge 1$, its $2$-point primal~\eqref{eq:2pt-primal} satisfies $b_1 > 0$ and all higher-rank inequalities $3 \le r \le m$ automatically (since $\theta(r) \le \theta(2)$ gives $\qbin{m}{r}{q}\frac{\theta(r)}{\theta(0)}B_0^* = \qbin{m}{r}{q}\frac{\theta(r)}{\theta(2)} \le \qbin{m}{r}{q} = \mathrm{LHS}_r$), and $b_0 \ge 0$ holds if and only if Kiermaier and Klawuhn's Corollary~5 condition~\eqref{eq:cor5} holds (the $r = 0,1,2$ equations and the equivalence $b_0 \ge 0 \iff \eqref{eq:cor5}$ are formalized in Lean Theorem~9). (For any genuine finite regular semilattice, the complete design $D = X$ makes~\eqref{eq:comb-lp} feasible and forces~\eqref{eq:cor5} at $m = 2$; for an abstract parameter tuple $(\theta(0),\theta(1),\theta(2))$ at $m = 2$, the $r = 2$ equality forces $B = \theta(0)/\theta(2)$, so~\eqref{eq:comb-lp} is infeasible if~\eqref{eq:cor5} fails.)
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(a), multiply the $r = 2, 1, 0$ equalities in~\eqref{eq:comb-lp} by $q(q+1)$, $(1 - [k]_q - [k+1]_q)$, and $[k]_q[k+1]_q$, respectively, and sum. By Lemma~\ref{lem:q-poly}(c), the left-hand side equals $\sum_{s=0}^m f_k^{(q)}(s) b_s$, while the right-hand side equals $c_B(k)\,B$. Since $b_m = 1$, $b_s \ge 0$, and $f_k^{(q)}(s) \ge 0$ by Lemma~\ref{lem:q-poly}(a), we obtain $c_B(k)\,B \ge f_k^{(q)}(m) = c_0(k)$ (formalized in cleared integer form in Lean Theorem~4, \texttt{combinatorial\_lp\_t2\_dual\_bound}), yielding~\eqref{eq:Bk-bound}; equality holds iff $\operatorname{supp}(b) \subseteq \{k, k+1, m\}$ directly by Lemma~\ref{lem:q-poly}(a) (Lean Theorem~1). For~(b), solving $b_k + b_{k+1} = B_k^* - 1$ and $[k]_q b_k + [k+1]_q b_{k+1} = [m]_q(\frac{\theta(1)}{\theta(0)}B_k^* - 1)$ uniquely gives~\eqref{eq:2pt-primal}, and the $r = 2$ equality holds automatically because $\sum_{s \in \{k, k+1, m\}} f_k^{(q)}(s) b_s = c_0(k) = c_B(k)\,B_k^*$. For~(c), $[0]_q = 0$ and $[1]_q = 1$ give $c_0(0) = [m]_q([m]_q - 1) = q(q+1)\qbin{m}{2}{q}$ and $c_B(0) = q(q+1)\qbin{m}{2}{q}\frac{\theta(2)}{\theta(0)} > 0$, so $B_0^* = \theta(0)/\theta(2)$, $b_1 = [m]_q(\theta(1)/\theta(2) - 1) > 0$, and $\theta(2)b_0 = \theta(0) - \theta(2) - \nu(1,m)(\theta(1) - \theta(2)) \ge 0 \iff \nu(1,m) \le \frac{\theta(0)-\theta(2)}{\theta(1)-\theta(2)}$ (formalized with all three $r = 0,1,2$ equations in Lean Theorem~9, \texttt{corollary5\_exact\_threshold\_equivalence}).
+\end{proof}
+
+\begin{proposition}[Universal Corollary~5 collapse of short $q$-Johnson schemes and over-half-rank LP duality; Part~(a): Lean Theorem~13]\label{prop:short-qjohnson}
+Let $q \ge 2$ and $m \ge 2$ be integers.
+\begin{enumerate}
+\item[(a)] For \textbf{every short $q$-Johnson scheme} $J_q(v, m)$ ($v \ge 2m$), $[m]_q^2 < [v]_q$ and
+\[
+  [m]_q^2\bigl([v-1]_q - [m-1]_q\bigr) \;<\; [v]_q[v-1]_q - [m]_q[m-1]_q.
+\]
+Multiplying by $\qbin{v-2}{m-2}{q}/([m]_q[m-1]_q) > 0$ yields $\nu(1,m)(\theta(1)-\theta(2)) < \theta(0)-\theta(2)$, so Kiermaier and Klawuhn's Corollary~5 holds strictly and the $t = 2$ combinatorial LP~\eqref{eq:comb-lp} collapses to the trivial index bound $B^* = B_0^* = \theta(0)/\theta(2)$ ($\lambda \ge 1$).
+\item[(b)] For \textbf{every over-half-rank $q$-Johnson parameter tuple} $J_q(v, m)$ with $m + 2 \le v < 2m$ (for any integer $q \ge 2$), let $d := 2m - v \ge 1$ and $m' := v - m \ge 2$. Then the unmodified $t = 2$ combinatorial LP~\eqref{eq:comb-lp} on $J_q(v, m)$ attains its \textbf{exact global optimum} at $k^* = d = 2m - v$ with $c_B(d) > 0$ and $B_d^* = \theta'(0)/\theta'(2)$ (the trivial index bound $\lambda' \ge 1$ of the complementary short scheme $J_q(v, m')$), forcing $b_s = 0$ for $s < 2m - v$ at optimality via Lemma~\ref{lem:q-poly}(a) even without imposing $b_s = 0$ explicitly in~\eqref{eq:comb-lp}. When $q$ is a prime power, this matches the geometric orthogonal-complement bijection $U \mapsto U^\perp$ on $\mathbb{F}_q^v$ between $2$-$(v, m, \lambda)_q$ and $2$-$(v, v - m, \lambda')_q$ designs (which satisfies $\dim(U \cap W) \ge 2m - v$ and shifts meet ranks by $s \mapsto s - (2m - v)$).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~(a), since $q \ge 2$ and $v \ge 2m$, $[v]_q \ge [2m]_q = (q^m + 1)[m]_q > \frac{q^m - 1}{q - 1}[m]_q = [m]_q^2$. Therefore
+\[
+  \bigl([v]_q[v-1]_q - [m]_q[m-1]_q\bigr) - [m]_q^2\bigl([v-1]_q - [m-1]_q\bigr)
+  \;=\; \bigl([v]_q - [m]_q^2\bigr)[v-1]_q + [m]_q\bigl([m]_q - 1\bigr)[m-1]_q \;>\; 0
+\]
+(formalized universally in Lean Theorem~13, \texttt{short\_qjohnson\_corollary5\_universal}).
+
+For~(b), fix integers $m \ge 2$ and $m + 2 \le v < 2m$, and set $d := 2m - v \ge 1$ and $m' := v - m \ge 2$. Since $v = 2m' + d > 2m'$, the complementary scheme $J_q(v, m')$ is short (with upper fiber counts $\theta'(j) = \qbin{v-j}{m'-j}{q}$ and $\theta'(0) = \qbin{v}{m'}{q} = \qbin{v}{m}{q} = \theta(0)$). First, we establish for every integer $q \ge 2$ and every $0 \le r \le m$ the $q$-Vandermonde transfer identity
+\begin{equation}\label{eq:qvand-rhs}
+  \sum_{j=\max(0,\,r-d)}^{\min(r,\,m')} q^{(d - r + j)j}\qbin{d}{r - j}{q}\qbin{m'}{j}{q}\qbin{v - j}{m' - j}{q}
+  \;=\; \qbin{m}{r}{q}\qbin{v - r}{m - r}{q}.
+\end{equation}
+Since $d - r + j \ge 0$ on the summation range, both sides of~\eqref{eq:qvand-rhs} are polynomials in $q$. For every prime power $q$, orthogonal complementation $U \mapsto U^\perp$ on $\mathbb{F}_q^v$ maps the complete design $X$ of $J_q(v,m)$ bijectively onto the complete design $X'$ of $J_q(v, m')$, so their meet-rank counts satisfy $b_s = 0$ ($s < d$) and $b_{s'+d} = b'_{s'}$ ($0 \le s' \le m'$), while double-counting rank-$r$ (resp.\ rank-$j$) subspaces yields $\sum_{s=0}^m \qbin{s}{r}{q} b_s = \qbin{m}{r}{q}\theta(r)$ and $\sum_{s'=0}^{m'} \qbin{s'}{j}{q} b'_{s'} = \qbin{m'}{j}{q}\theta'(j)$. Substituting the $q$-Vandermonde convolution $\qbin{s'+d}{r}{q} = \sum_{j=\max(0,\,r-d)}^{\min(r,\,m')} q^{(d-r+j)j}\qbin{d}{r-j}{q}\qbin{s'}{j}{q}$ into $\sum_{s'=0}^{m'} \qbin{s'+d}{r}{q} b'_{s'} = \qbin{m}{r}{q}\theta(r)$ and swapping the finite sums yields~\eqref{eq:qvand-rhs} at every prime power $q$; since two polynomials agreeing at infinitely many points are identical,~\eqref{eq:qvand-rhs} holds for every integer $q \ge 2$. Dividing~\eqref{eq:qvand-rhs} by $\theta(0) = \theta'(0) > 0$ gives $\sum_{j=\max(0,\,r-d)}^{\min(r,\,m')} q^{(d-r+j)j}\qbin{d}{r-j}{q}\qbin{m'}{j}{q}\frac{\theta'(j)}{\theta'(0)} = \qbin{m}{r}{q}\frac{\theta(r)}{\theta(0)}$.
+
+Now let $b' = (b'_0, b'_1, \dots, b'_{m'})$ be the optimal $k' = 0$ two-point primal of $J_q(v, m')$ from Part~(a) and Theorem~\ref{thm:q-adj-dual}(c), with $B' := \theta'(0)/\theta'(2)$, $b'_0 > 0$, $b'_1 > 0$, $b'_{m'} = 1$, and $b'_{s'} = 0$ for $2 \le s' < m'$. Define $b = (b_0, \dots, b_m)$ on $J_q(v, m)$ by $b_s := 0$ for $0 \le s < d$ and $b_{s'+d} := b'_{s'}$ for $0 \le s' \le m'$; then $b_s \ge 0$, $b_m = 1$, $\operatorname{supp}(b) = \{d, d+1, m\}$ (since $m' \ge 2 \implies d + 1 < m$), and $\sum_{s=0}^m b_s = B'$. For every $0 \le r \le m$, $q$-Vandermonde gives
+\[
+  \sum_{s=0}^{m}\qbin{s}{r}{q}\, b_s
+  \;=\; \sum_{j=\max(0,\,r-d)}^{\min(r,\,m')} q^{(d-r+j)j}\qbin{d}{r-j}{q}\sum_{s'=0}^{m'}\qbin{s'}{j}{q}\,b'_{s'},
+\]
+where every weight $q^{(d-r+j)j}\qbin{d}{r-j}{q}$ is nonnegative. Since $b'$ satisfies the $J_q(v, m')$ constraints with equality for $j \le 2$ and $\ge$ for $j > 2$, substituting~\eqref{eq:qvand-rhs} divided by $\theta(0)$ certifies that $b$ satisfies~\eqref{eq:comb-lp} on $J_q(v, m)$ with equality for $0 \le r \le 2$ and $\ge$ for $3 \le r \le m$ at objective $B'$. Applying the dual identity of Theorem~\ref{thm:q-adj-dual}(a) at $k = d$ to this feasible vector $b$ gives $c_B(d)\, B' = \sum_{s=0}^m f_d^{(q)}(s) b_s = f_d^{(q)}(m) b_m = c_0(d) > 0$ (since $f_d^{(q)}(d) = f_d^{(q)}(d+1) = 0$ and $d + 1 < m$). Because $B' > 0$, this forces $c_B(d) > 0$ and $B_d^* = c_0(d)/c_B(d) = B' = \theta'(0)/\theta'(2)$, so $b$ is globally optimal for~\eqref{eq:comb-lp} by Theorem~\ref{thm:q-adj-dual}(a)--(b), and Lemma~\ref{lem:q-poly}(a) forces $b_s = 0$ for all $s \notin \{d, d+1, m\}$ (in particular $s < 2m - v$) at any optimal solution. Both~\eqref{eq:qvand-rhs} and global LP optimality are also independently checked across all four over-half-rank entries of Table~\ref{tab:qjohnson} in Python Module~M2.
+\end{proof}
+
+Table~\ref{tab:qjohnson} illustrates Theorem~\ref{thm:q-adj-dual} and Proposition~\ref{prop:short-qjohnson} across seven $q$-Johnson schemes ($q = 2, 3$): the three short schemes ($v \ge 2m$) attain $k^* = 0$ ($\lambda \ge 1$), while the four over-half-rank schemes ($v < 2m$) attain exact primal-dual LP optimality at $k^* = 2m - v$ and recover the exact trivial bound $\theta'(0)/\theta'(2)$ of the complementary short scheme $J_q(v, v - m)$. Across the full $25$-scheme benchmark in Python Module~M2---comprising these $7$ $q$-Johnson schemes, $9$ Johnson schemes (four balanced $J(2m,m)$ for $m = 4, 5, 6, 7$ plus five non-balanced schemes $J(7,3), J(9,4), J(10,4), J(12,5), J(16,6)$), and $9$ Hamming schemes ($H(m,2)$ for $m = 4..8$ and $H(m,3)$ for $m = 5, 6, 8, 9$)---Theorem~\ref{thm:q-adj-dual} achieves exact primal-dual LP optimality on $25/25$ instances.
+
+\begin{table}[t]
+\centering
+\caption{Exact $t = 2$ combinatorial LP optima $B_{k^*}^*$ for $q$-Johnson schemes $J_q(v,m)$ (Python Module~M2), illustrating Proposition~\ref{prop:short-qjohnson}: short schemes ($v \ge 2m$) collapse to $k^* = 0$ (Corollary~5), while over-half-rank schemes ($v < 2m$) shift to $k^* = 2m - v$ and recover the trivial $\lambda' \ge 1$ bound of the orthogonal-complement short scheme $J_q(v, v-m)$.}
+\label{tab:qjohnson}
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcrrl@{}}
+\toprule
+Scheme $J_q(v,m)$ & Optimal $k^*$ & Raw $\theta(0)/\theta(2)$ & \textbf{Exact LP Opt $B_{k^*}^*$} & Short / Orthogonal-Complement Dual \\
+\midrule
+$J_2(6,3)$ & $0$ & $93$ & $93$ & Short ($v \ge 2m$, Cor.~5 trivial) \\
+$J_2(7,3)$ & $0$ & $381$ & $381$ & Short ($v \ge 2m$, Cor.~5 trivial) \\
+$J_2(8,4)$ & $0$ & $2{,}159/7$ & $2{,}159/7$ & Short ($v \ge 2m$, Cor.~5 trivial) \\
+$J_2(7,4)$ & $1$ & $381/5$ & $381$ & Over-half-rank ($k^* = 1$); dual $J_2(7,3)$ ($\lambda' \ge 1$) \\
+$J_2(8,5)$ & $2$ & $2{,}159/31$ & $10{,}795/7$ & Over-half-rank ($k^* = 2$); dual $J_2(8,3)$ ($\lambda' \ge 1$) \\
+$J_2(9,5)$ & $1$ & $8{,}687/31$ & $1{,}241$ & Over-half-rank ($k^* = 1$); dual $J_2(9,4)$ ($\lambda' \ge 1$) \\
+$J_3(7,4)$ & $1$ & $7{,}651/10$ & $7{,}651$ & Over-half-rank ($k^* = 1$); dual $J_3(7,3)$ ($\lambda' \ge 1$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Universal Rao-Beating Hamming Family and Parity Oscillation}\label{sec:hamming}
+
+In the $v$-ary Hamming scheme $H(m, v)$ ($q = 1$, $\nu(r,s) = \binom{s}{r}$, $\theta(r) = v^{m-r}$), a simple $2$-design is a simple orthogonal array $\OA(B, m, v, 2)$ of strength $t = 2$, subject to the classical Rao bound~\cite{rao1947factorial}:
+\[
+  B \;\ge\; N_{\mathrm{Rao}}(m, v) \;:=\; 1 + m(v - 1).
+\]
+Specializing Theorem~\ref{thm:q-adj-dual} and proving all higher-rank inequalities $3 \le r \le m$ analytically shows that the $t = 2$ combinatorial LP~\eqref{eq:comb-lp} achieves exact global optimality across both $H(vj, v)$ and $H(2j+1, 2)$, strictly beating Rao by $v - 1$ on $H(vj, v)$ while oscillating back to exact equality with Rao on $H(2j+1, 2)$.
+
+\begin{theorem}[Universal $v$-ary Hamming Rao-beating family and odd binary oscillation; Lean Theorems~5--6, 10, 12]\label{thm:hamming-rao}
+\leavevmode
+\begin{enumerate}
+\item[(a)] \textbf{Two-parameter family $H(vj, v)$ ($v \ge 2, j \ge 2$, $m = vj$):} Applying Theorem~\ref{thm:q-adj-dual} at $k = j - 1$ gives $c_B(j-1) = \frac{v-1}{v}j > 0$ and $c_0(j-1) = (v-1)j\bigl((v-1)j + 1\bigr)$, yielding the \textbf{exact global optimum} of the $t = 2$ combinatorial LP~\eqref{eq:comb-lp}:
+\begin{equation}\label{eq:hamming-rao-beat}
+  B^* \;=\; B_{j-1}^* \;=\; (v - 1)m + v \;=\; N_{\mathrm{Rao}}(m, v) + (v - 1),
+\end{equation}
+attained by the $2$-point primal $b_{j-1} = (v - 1)j$, $b_j = (v - 1)\bigl((v - 1)j + 1\bigr)$, $b_m = 1$, which satisfies all $r = 0, 1, 2$ equalities (Lean Theorem~5) and \textbf{every higher-rank inequality $3 \le r \le m$} for all $v \ge 2, j \ge 2$.
+\item[(b)] \textbf{Odd binary Hamming parity oscillation $H(2j+1, 2)$ ($j \ge 2$, $m = 2j+1$):} Both $k = j - 1$ and $k = j$ tie at $B_{j-1}^* = B_j^* = 2j + 2 = m + 1 = N_{\mathrm{Rao}}(m, 2)$ (with $c_B(j) = j/2 > 0$, $c_0(j) = j(j+1)$), attained by the $1$-point primal $b_j = 2j + 1$, $b_m = 1$, which satisfies all $r = 0, 1, 2$ equalities (Lean Theorem~6) and \textbf{every higher-rank inequality $3 \le r \le m$} for all $j \ge 2$. Hence the exact $t = 2$ combinatorial LP optimum equals $N_{\mathrm{Rao}}(m, 2)$ for all odd $m = 2j + 1 \ge 5$.
+\item[(c)] \textbf{Non-multiple ternary benchmarks (Lean Theorems~4 and~10):} Beyond $m = 3j$, ternary Hamming strictly beats Rao at $H(5,3)$ ($k=1$: $c_B(1) = \frac{8}{9}$, $c_0(1) = 12$, $B_1^* = \frac{27}{2} > 11$, primal $(b_1, b_2, b_5) = (\frac{15}{2}, 5, 1)$) and $H(8,3)$ ($k=2$: $c_B(2) = \frac{14}{9}$, $c_0(2) = 30$, $B_2^* = \frac{135}{7} > 17$, primal $(b_2, b_3, b_8) = (\frac{80}{7}, \frac{48}{7}, 1)$), alongside $H(6,3)$ ($15 > 13$) and $H(9,3)$ ($21 > 19$). For all four schemes, Lean Theorem~10 certifies $c_B(k) > 0$, $B^* = c_0(k)/c_B(k)$, and full $0 \le r \le m$ primal feasibility, yielding global LP optimality jointly with Lean Theorem~4.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(a), substituting $\theta(r)/\theta(0) = v^{-r}$, $m = vj$, and $k = j - 1$ into~\eqref{eq:cB-c0} at $q = 1$ gives $v^2 c_B(j-1) = m(m-1) - 2(j-1)vm + v^2(j-1)j = v(v-1)j > 0$ and $c_0(j-1) = (v-1)j((v-1)j + 1)$, so $B_{j-1}^* = (v-1)m + v$. All cleared identities for $c_B > 0$, $B_{j-1}^*$, the Rao gap $v - 1$, $b_{j-1}, b_j \ge 0$, and the $r \in \{0, 1, 2\}$ equations hold universally in Lean Theorem~5. (At the excluded boundary $j = 1$, $H(v, v)$ and $H(3, 2)$ satisfy Corollary~5 and fall in the trivial $k^* = 0$ regime $B_0^* = v^2$.) For~(b), substituting $m = 2j + 1, v = 2$ at $k = j$ gives $4 c_B(j) = 2j > 0$, $c_0(j) = j(j+1)$, $B_j^* = 2j + 2$, and the $r \in \{0,1,2\}$ equations for $b_j = 2j+1, b_m = 1$ (formalized in Lean Theorem~6), while $k = j - 1$ gives $4 c_B(j-1) = 2(j+2)$ and $c_0(j-1) = (j+1)(j+2)$ with the same ratio $B_{j-1}^* = B_j^* = 2j + 2$. For~(c), direct substitution into~\eqref{eq:cB-c0} gives $9 c_B(1) = 20 - 30 + 18 = 8$, $c_0(1) = 4 \cdot 3 = 12 \implies B_1^* = \frac{27}{2}$ on $H(5,3)$, and $9 c_B(2) = 56 - 96 + 54 = 14$, $c_0(2) = 6 \cdot 5 = 30 \implies B_2^* = \frac{135}{7}$ on $H(8,3)$; full $r = 0, \dots, m$ feasibility is certified in Lean Theorem~10.
+
+It remains to prove the higher-rank inequalities $3 \le r \le m$ universally for~(a) and~(b).
+
+\emph{Higher-rank proof for~(a), $H(vj, v)$:} We must show $\binom{j-1}{r} b_{j-1} + \binom{j}{r} b_j + \binom{vj}{r} \ge \binom{vj}{r} B^* / v^r$ for all $3 \le r \le vj$.
+\begin{itemize}
+\item \emph{Case $r \ge j + 1$:} By Bernoulli's inequality $v^j = (1 + (v-1))^j \ge 1 + j(v-1)$ (Lean Theorem~12(1)), $v^r \ge v^{j+1} \ge v(1 + j(v-1)) = B^*$, so the single term $\binom{vj}{r}$ already dominates $\binom{vj}{r} B^* / v^r$.
+\item \emph{Case $3 \le r \le j$ (vacuous when $j = 2$; hence $j \ge 3$):} Dividing by $\binom{vj}{r}/v^r$ and using $\binom{j-1}{r} = \frac{j-r}{j}\binom{j}{r}$, $b_{j-1} + b_j = B^* - 1$, and $\frac{b_{j-1}}{j} = v - 1$, the inequality is equivalent to
+\[
+  v^r - 1 \;\ge\; (B^* - 1)(1 - P) + P\,r(v - 1),
+  \qquad\text{where}\quad
+  P := v^r \frac{\binom{j}{r}}{\binom{vj}{r}} = \prod_{i=0}^{r-1}\left(1 - \frac{(v - 1)i}{vj - i}\right).
+\]
+By Weierstrass's product inequality $\prod_{i=0}^{r-1}(1 - x_i) \ge 1 - \sum_{i=0}^{r-1} x_i$ (for $x_i \in [0, 1]$), $1 - P \le \sum_{i=0}^{r-1}\frac{(v-1)i}{vj - i}$. Since $i \le j - 1$, we have $vj - i \ge (v-1)j + 1$, and $B^* - 1 = (v-1)(vj + 1)$ satisfies $\frac{vj + 1}{(v-1)j + 1} \le \frac{v}{v - 1}$ (as $v(v-1)j + v \ge (v-1)vj + v - 1$). Thus
+\[
+  (B^* - 1)(1 - P) + P\,r(v - 1)
+  \;\le\; v(v - 1)\frac{r(r - 1)}{2} + r(v - 1).
+\]
+For $v \ge 3$ and all $r \ge 3$, this right-hand side is at most $v^r - 1$: at $r = 3$, $3v^2 - 3 \le v^3 - 1 \iff (v-1)(v^2 - 2v - 2) \ge 0$ (true for $v \ge 3$), and stepping $r \to r+1$ adds $(v-1)(vr+1) \le (v-1)v^r$ using the auxiliary induction $vr + 1 \le v^r$ (base $r = 3$: $3v + 1 \le v^3$ for $v \ge 3$; step: $v(r+1) + 1 = (vr + 1) + v \le v^r + v \le v^{r+1}$). For $v = 2$, the upper bound simplifies to $r^2 \le r(r+1) \le 2^r - 1$, which holds for all $r \ge 5$ (Lean Theorem~12(2)). Finally, for $v = 2$ and $r \in \{3, 4\}$, substituting $j = r + t$ ($t \ge 0$) into $2^r(\binom{j-1}{r}j + \binom{j}{r}(j+1) + \binom{2j}{r}) - (2j+2)\binom{2j}{r}$ gives polynomials with strictly positive coefficients in $t$: $32 + \frac{104}{3}t + 12t^2 + \frac{4}{3}t^3 > 0$ ($r=3$) and $500 + \frac{1775}{3}t + \frac{770}{3}t^2 + \frac{145}{3}t^3 + \frac{10}{3}t^4 > 0$ ($r=4$, verified in Python Module~M3).
+\end{itemize}
+
+\emph{Higher-rank proof for~(b), $H(2j+1, 2)$:} For $r \ge j + 1$, $2^r \ge 2^{j+1} \ge 2j + 2 = B^*$ (by Bernoulli at $v=2$), so $\binom{2j+1}{r}$ alone wins. For $3 \le r \le j$ (vacuous when $j = 2$, so $j \ge 3$), we need $2^r - 1 \ge (2j + 1)(1 - P_{\mathrm{odd}})$ where $P_{\mathrm{odd}} = 2^r\binom{j}{r}/\binom{2j+1}{r} = \prod_{i=0}^{r-1}(1 - \frac{i+1}{2j+1-i})$. Since $i \le j - 1$ implies $\frac{2j+1}{2j+1-i} < 2$, Weierstrass gives $(2j+1)(1 - P_{\mathrm{odd}}) < 2\sum_{i=0}^{r-1}(i+1) = r(r+1) \le 2^r - 1$ for all $r \ge 5$ (Lean Theorem~12(2)). For $r \in \{3, 4\}$, setting $j = r + t$ ($t \ge 0$) in the cleared difference $2^r\bigl(\binom{j}{r}(2j+1) + \binom{2j+1}{r}\bigr) - (2j+2)\binom{2j+1}{r}$ gives $56 + \frac{146}{3}t + 14t^2 + \frac{4}{3}t^3 > 0$ ($r = 3$) and $900 + 905t + \frac{1010}{3}t^2 + 55t^3 + \frac{10}{3}t^4 > 0$ ($r = 4$, Python Module~M3).
+\end{proof}
+
+\begin{remark}[Fixed-$r$ asymptotic ratio for $H(2j, 2)$]
+For fixed $r \ge 3$ as $j \to \infty$, expanding $\binom{j}{r}/\binom{2j}{r} = 2^{-r}\bigl(1 - \frac{r(r-1)}{4j} + O(j^{-2})\bigr)$ and $\binom{j-1}{r}/\binom{2j}{r} = 2^{-r}\bigl(1 - \frac{r(r+3)}{4j} + O(j^{-2})\bigr)$ gives the $r$-th moment ratio of the $2$-point primal on $H(2j, 2)$:
+\[
+  R_r(j) \;:=\; \frac{\binom{j-1}{r}j + \binom{j}{r}(j+1) + \binom{2j}{r}}{\binom{2j}{r}(2j+2)/2^r}
+  \;=\; 1 + \frac{2^{r-1}}{j}\left(1 - \frac{r^2 + r + 2}{2^{r+1}}\right) + O(j^{-2}),
+\]
+whose $j^{-1}$ coefficient equals $+\frac{1}{2}$ at $r = 3$, $+\frac{5}{2}$ at $r = 4$, $+8$ at $r = 5$, and $+21$ at $r = 6$ (while the normalized surplus $(\mathrm{LHS}_r - \mathrm{RHS}_r)/\binom{2j}{r}$ tends to $1 - \frac{r^2+r+2}{2^{r+1}} > 0$). Note that fixed-$r$ asymptotics alone do not cover $r = \Theta(j)$, which is why the uniform Weierstrass argument in the proof of Theorem~\ref{thm:hamming-rao} is essential.
+\end{remark}
+
+\section{Universal Balanced Johnson Fisher-Beating Family for All \texorpdfstring{$m \ge 3$}{m >= 3}}\label{sec:johnson}
+
+In the Johnson scheme $J(v, m)$ ($q = 1$, $\nu(r,s) = \binom{s}{r}$, $\theta(r) = \binom{v-r}{m-r}$), a simple $2$-design is a simple $2$-$(v, m, \lambda)$ block design, subject to Fisher's inequality $B \ge v$~\cite{fisher1940examination,bose1949note,raychaudhuri1975existence}. Setting $v = 2m$ yields the \emph{balanced Johnson family} $J(2m, m)$, where $\theta(1)/\theta(0) = \frac{1}{2}$ and $\theta(2)/\theta(0) = \frac{m-1}{2(2m-1)}$. Remarkably, the dual denominator $c_B(k)$ undergoes an exact algebraic cancellation across both parities of $m$, and the $2$-point primal is globally optimal across all higher-rank inequalities $3 \le r \le m$.
+
+\begin{theorem}[Universal balanced Johnson Fisher-beating family; Lean Theorems~7--8, 12]\label{thm:johnson-fisher}
+For every integer $m \ge 3$, the $t = 2$ combinatorial LP~\eqref{eq:comb-lp} on $J(2m, m)$ has the following \textbf{exact global optimum} strictly beating Fisher's inequality $B \ge 2m$:
+\begin{enumerate}
+\item[(a)] \textbf{Even $m = 2p$ ($p \ge 2$, $v = 4p$, $k = p - 1$):} $c_B(p - 1) = \frac{p^2}{4p - 1}$ and $c_0(p - 1) = p(p + 1)$, giving
+\begin{equation}\label{eq:johnson-even}
+  B^* \;=\; B_{p-1}^* \;=\; \frac{(p + 1)(4p - 1)}{p} \;=\; 2m + 3 - \frac{2}{m} \;>\; 2m + 2 \;>\; 2m,
+\end{equation}
+attained by the $2$-point primal $b_{p-1} = p$, $b_p = \frac{(3p-1)(p+1)}{p}$, $b_{2p} = 1$, which satisfies the $r \in \{0, 1, 2\}$ equations (Lean Theorem~7) and every higher-rank inequality $3 \le r \le m$ for all $p \ge 2$.
+\item[(b)] \textbf{Odd $m = 2p + 1$ ($p \ge 1$, $v = 4p + 2$, $k = p$, including the boundary $J(6, 3)$ at $p = 1$ with $B_1^* = 10 > 6$):} $c_B(p) = \frac{p^2}{4p + 1}$ and $c_0(p) = p(p + 1)$, giving
+\begin{equation}\label{eq:johnson-odd}
+  B^* \;=\; B_{p}^* \;=\; \frac{(p + 1)(4p + 1)}{p} \;=\; 2m + 3 + \frac{2}{m - 1} \;>\; 2m + 3 \;>\; 2m,
+\end{equation}
+attained by the $2$-point primal $b_p = \frac{(2p+1)(3p+1)}{2p}$, $b_{p+1} = \frac{(2p+1)(p+1)}{2p}$, $b_{2p+1} = 1$, which satisfies the $r \in \{0, 1, 2\}$ equations (Lean Theorem~8) and every higher-rank inequality $3 \le r \le m$ for all $p \ge 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+At $v = 2m$, substituting $\frac{\theta(1)}{\theta(0)} = \frac{1}{2}$ and $\frac{\theta(2)}{\theta(0)} = \frac{m-1}{2(2m-1)}$ into~\eqref{eq:cB-c0} yields $c_B(k) = \frac{m(m-1)^2}{2(2m-1)} - km + k(k+1)$. (At the excluded boundary $m = 2$, $J(4,2)$ satisfies Corollary~5 and falls in the trivial $k^* = 0$ regime $B_0^* = 6$.) For $m = 2p, k = p - 1$, $(4p - 1)c_B(p - 1) = p^2$, giving $B_{p-1}^* = \frac{(p+1)(4p-1)}{p}$ and all $r \in \{0,1,2\}$ primal equations in Lean Theorem~7. For $m = 2p + 1, k = p$, $(4p + 1)c_B(p) = p^2$, giving $B_p^* = \frac{(p+1)(4p+1)}{p}$ and all $r \in \{0,1,2\}$ primal equations for all $p \ge 1$ in Lean Theorem~8.
+
+To prove the higher-rank inequalities $3 \le r \le m$, note that $\frac{\theta(r)}{\theta(0)} = \frac{\binom{m}{r}}{\binom{2m}{r}}$ and $\frac{\binom{2m}{r}}{\binom{m}{r}} = \prod_{i=0}^{r-1}\frac{2m-i}{m-i} \ge 2^r$. Dividing $\binom{k}{r}b_k + \binom{k+1}{r}b_{k+1} + \binom{m}{r} \ge \binom{m}{r}\frac{\binom{m}{r}}{\binom{2m}{r}}B^*$ by $\binom{m}{r}^2/\binom{2m}{r}$ gives the equivalent inequality
+\[
+  \left(\frac{\binom{2m}{r}}{\binom{m}{r}} - 1\right) \;\ge\; (B^* - 1)(1 - Q) + Q\,\frac{r}{k+1} b_k,
+  \qquad Q := \frac{\binom{2m}{r}\binom{k+1}{r}}{\binom{m}{r}^2}.
+\]
+\begin{itemize}
+\item \emph{Case $r > k + 1$:} Here $Q = 0$, so we only need $\frac{\binom{2m}{r}}{\binom{m}{r}} \ge B^*$. For even $m = 2p$ with $p \ge 4$, $2^r \ge 2^{p+1} \ge 4p + 3 > B^*$; for $p \in \{2, 3\}$, $\frac{\binom{8}{3}}{\binom{4}{3}} = 14 > \frac{21}{2}$ and $\frac{\binom{12}{4}}{\binom{6}{4}} = 33 > \frac{44}{3}$ (and $\binom{2m}{r}/\binom{m}{r}$ increases with $r$). For odd $m = 2p + 1$ with $p \ge 2$, $2^r \ge 2^{p+2} \ge 4p + 6 > B^*$; for $p = 1$ ($J(6,3)$), $\frac{\binom{6}{3}}{\binom{3}{3}} = 20 > 10$.
+\item \emph{Case $3 \le r \le k + 1$ (even $m = 2p, k + 1 = p$, vacuous when $p = 2$, so $p \ge 3$):} We have $Q = \prod_{i=0}^{r-1}\frac{(4p-i)(p-i)}{(2p-i)^2} = \prod_{i=0}^{r-1}\bigl(1 - \frac{pi}{(2p-i)^2}\bigr)$, so $Q \le 1$ and Weierstrass yields $1 - Q \le \sum_{i=0}^{r-1}\frac{pi}{(2p-i)^2}$. Since $i \le p - 1$, $(2p-i)^2 \ge (p+1)^2$, while $B^* - 1 < 4p + 2$ gives $\frac{p(B^*-1)}{(p+1)^2} < 4$ and $\frac{r}{p}b_k = r$. Thus $(B^*-1)(1-Q) + Q\frac{r}{p}b_k < 4\frac{r(r-1)}{2} + r = 2r^2 - r \le 2^r - 1$ for all $r \ge 7$ (as $4(2r^2 - r) \le 9r^2 + 3r \le 4(2^r - 1)$ by Lean Theorem~12(3)). For $r \in \{3, 4, 5, 6\}$ ($p = r + t, t \ge 0$), the cleared difference $p\binom{4p}{r}(\mathrm{LHS}_r - \mathrm{RHS}_r)$ is a polynomial in $t$ of a priori degree at most $2r + 2$ (dropping to exact degree $2r + 1$ by leading-term cancellation, hence uniquely recovered from $2r + 4$ sample points) with strictly positive rational coefficients through $t^{2r+1}$ (certified in Python Module~M4).
+\item \emph{Case $3 \le r \le k + 1$ (odd $m = 2p + 1, k + 1 = p + 1$, vacuous when $p = 1$, so $p \ge 2$):} Writing $Q = \prod_{i=0}^{r-1} f_i$ with $f_i := \frac{(4p+2-i)(p+1-i)}{(2p+1-i)^2} = 1 + \frac{2p+1-(p+1)i}{(2p+1-i)^2}$, for every $0 \le i \le p$ we have $2p+1-i \ge p+1$, hence $0 \le \frac{(p+1)i}{(2p+1-i)^2} \le \frac{i}{p+1} < 1$ and $f_i > 1 - \frac{(p+1)i}{(2p+1-i)^2} > 0$, so Weierstrass gives $1 - Q \le \sum_{i=0}^{r-1}\frac{(p+1)i}{(2p+1-i)^2} \le \frac{r(r-1)}{2(p+1)}$. Moreover, for $r \ge 7$ (hence $p \ge r - 1 \ge 6$), every factor $f_i$ with $2 \le i \le r - 1$ satisfies $0 < f_i < 1$ (as $2p+1-(p+1)i \le -1$), while $f_0 f_1 = \frac{(2p+2)(4p+1)}{(2p+1)(4p)} = 1 + \frac{6p+2}{8p^2+4p} < 1 + \frac{3}{4p}$ (as $24p^2 + 8p < 24p^2 + 12p$) and $f_5 = 1 - \frac{3p+4}{(2p-4)^2} < 1 - \frac{3}{4p}$ (as $4p(3p+4) = 12p^2 + 16p > 12p^2 - 48p + 48 = 3(2p-4)^2$ for all $p \ge 6$). Therefore $Q < f_0 f_1 f_5 < (1 + \frac{3}{4p})(1 - \frac{3}{4p}) < 1$. Using $B^* - 1 = 4p + 4 + \frac{1}{p} \le \frac{9}{2}(p+1)$ and $\frac{b_k}{p+1} = \frac{(2p+1)(3p+1)}{2p(p+1)} < 3$ (for all $p \ge 2$), we obtain $(B^*-1)(1-Q) + Q\frac{r}{p+1}b_k < \frac{9}{4}r(r-1) + 3r = \frac{9r^2 + 3r}{4} \le 2^r - 1$ for all $r \ge 7$ (Lean Theorem~12(3)). For $r \in \{3, 4, 5, 6\}$ ($p = \max(2, r-1) + t, t \ge 0$), the cleared difference $2p\binom{4p+2}{r}(\mathrm{LHS}_r - \mathrm{RHS}_r)$ likewise has a priori degree at most $2r + 2$, exact degree $2r + 1$, and strictly positive rational coefficients through $t^{2r+1}$ (certified in Python Module~M4).
+\end{itemize}
+\end{proof}
+
+Figure~\ref{fig:main} summarizes the exact Rao and Fisher excesses established in Theorems~\ref{thm:hamming-rao} and~\ref{thm:johnson-fisher}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.88]
+  % Panel (a): Hamming H(v*j, v) excess over Rao bound = v - 1, plus binary parity oscillation
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[anchor=west, font=\small\bfseries] at (-0.1, 5.15) {(a) Hamming $H(m, v)$: Excess $B^* - N_{\mathrm{Rao}}$};
+    \draw[->, thick] (0.35, 0.65) -- (7.35, 0.65);
+    \draw[->, thick] (0.35, 0.65) -- (0.35, 4.65);
+    \foreach \yv in {0, 1, 2, 3, 4} {
+      \pgfmathsetmacro{\yp}{0.65 + \yv*0.85}
+      \draw (0.27, \yp) -- (0.43, \yp);
+      \node[left, font=\scriptsize] at (0.25, \yp) {\ifnum\yv=0 $0$\else $+\yv$\fi};
+    }
+    \foreach \xc/\lbl/\val/\col/\txt in {
+      0.85/{$H(4,2)$}/1.0/teal!75!black/{$+1$},
+      1.70/{$H(5,2)$}/0.0/gray!65/{$0$},
+      2.55/{$H(6,2)$}/1.0/teal!75!black/{$+1$},
+      3.40/{$H(5,3)$}/2.5/blue!70!black/{$+\frac{5}{2}$},
+      4.25/{$H(6,3)$}/2.0/blue!70!black/{$+2$},
+      5.10/{$H(8,3)$}/2.286/blue!70!black/{$+\frac{16}{7}$},
+      5.95/{$H(8,4)$}/3.0/violet!75!black/{$+3$},
+      6.80/{$H(10,5)$}/4.0/orange!80!black/{$+4$}
+    } {
+      \pgfmathsetmacro{\yh}{0.65 + \val*0.85}
+      \fill[\col] (\xc - 0.28, 0.65) rectangle (\xc + 0.28, \yh);
+      \node[below, font=\tiny, rotate=25, anchor=north east] at (\xc + 0.08, 0.60) {\lbl};
+      \node[above, font=\tiny\bfseries] at (\xc, \yh + 0.03) {\txt};
+    }
+    \node[align=left, font=\scriptsize, draw=black!40, fill=black!3, rounded corners=2pt, inner sep=3pt]
+      at (2.60, 3.92) {$H(vj, v)$: exact gap $v - 1$\\[-1pt] $H(2j{+}1, 2)$: gap $0$ (Rao)};
+  \end{scope}
+
+  % Panel (b): Balanced Johnson J(2m, m) excess over Fisher bound 2m
+  \begin{scope}[xshift=8.75cm, yshift=0cm]
+    \node[anchor=west, font=\small\bfseries] at (-0.1, 5.15) {(b) Balanced Johnson $J(2m, m)$: $B^* - 2m$ vs.\ $m$};
+    \draw[->, thick] (0.40, 0.65) -- (7.05, 0.65);
+    \draw[->, thick] (0.40, 0.65) -- (0.40, 4.65);
+    \foreach \m in {4, 6, 8, 10, 12, 14} {
+      \pgfmathsetmacro{\xp}{0.7 + (\m - 4)*0.6}
+      \draw (\xp, 0.57) -- (\xp, 0.73);
+      \node[below, font=\scriptsize] at (\xp, 0.55) {\m};
+    }
+    \foreach \yv/\lbl in {2.0/2.0, 2.5/2.5, 3.0/3.0, 3.5/3.5, 4.0/4.0} {
+      \pgfmathsetmacro{\yp}{0.65 + (\yv - 2.0)*1.9}
+      \draw (0.32, \yp) -- (0.48, \yp);
+      \node[left, font=\scriptsize] at (0.30, \yp) {\lbl};
+    }
+    \draw[red!75!black, thick, dashed] (0.40, 2.55) -- (6.95, 2.55);
+    \node[above right, font=\tiny\bfseries, text=red!75!black] at (0.50, 2.57) {asymptote $+3$};
+    \draw[teal!75!black, very thick]
+      (0.7, 1.600) -- (1.9, 1.917) -- (3.1, 2.075) -- (4.3, 2.170) -- (5.5, 2.233) -- (6.7, 2.279);
+    \foreach \xp/\yp in {0.7/1.600, 1.9/1.917, 3.1/2.075, 4.3/2.170, 5.5/2.233, 6.7/2.279} {
+      \fill[teal!75!black] (\xp, \yp) circle (2.2pt);
+    }
+    \draw[blue!75!black, very thick]
+      (1.3, 3.500) -- (2.5, 3.183) -- (3.7, 3.025) -- (4.9, 2.930) -- (6.1, 2.867);
+    \foreach \xp/\yp in {1.3/3.500, 2.5/3.183, 3.7/3.025, 4.9/2.930, 6.1/2.867} {
+      \fill[blue!75!black] (\xp, \yp) circle (2.2pt);
+    }
+    \node[above, font=\tiny\bfseries, text=blue!75!black] at (2.85, 3.35) {odd $m$: $3 + \frac{2}{m-1}$};
+    \node[below, font=\tiny\bfseries, text=teal!75!black] at (3.25, 1.75) {even $m$: $3 - \frac{2}{m}$};
+    \node[below, font=\scriptsize] at (3.7, 0.14) {Block size $m$ ($v = 2m$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a)~Exact combinatorial LP excess $B^* - N_{\mathrm{Rao}}$ in Hamming schemes (Theorem~\ref{thm:hamming-rao}): exact gap $v - 1$ along $H(vj, v)$, odd binary oscillation back to $0$, and ternary benchmarks. (b)~Exact balanced Johnson excess $B^* - 2m$ over Fisher's bound (Theorem~\ref{thm:johnson-fisher}), converging to $+3$ from below on even $m$ and from above on odd $m$ (with $m = 3$, $J(6,3)$, at $B^* - 6 = +4$).}
+\label{fig:main}
+\end{figure}
+
+\section{Pure-\texorpdfstring{$\Q$}{Q} Audit of Kiermaier--Klawuhn Examples and Verification}\label{sec:audit}
+
+In distance-indexed notation $a_i := b_{m - i}$ ($0 \le i \le m$, so $a_0 = 1$, $a_i \ge 0$, and $w_r = \sum_{i=0}^m \binom{m-i}{r} a_i$), the dual distribution $\hat{\mathbf{a}} = Q\mathbf{a}$ is obtained via the association-scheme dual eigenmatrix $Q$ (Krawtchouk polynomials $K_k(i; m, v)$ in $H(m, v)$ and normalized Eberlein polynomials $\frac{\mu_k}{v_i} E_i(k)$ in $J(v, m)$~\cite{delsarte1973algebraic}). Python Module~M1 audits all six concrete combinatorial and Delsarte LP solutions reported in~\cite{kiermaier2026new} (Table~\ref{tab:examples}), verifying $a_0 = 1$, $a_i \ge 0$, the exact transform $\mathbf{w}$, all primal LP constraints ($0 \le r \le m$), the full dual distribution $\hat{\mathbf{a}}$, and an explicit rational \textbf{dual LP optimality certificate} $\mathbf{y}$ certifying exact primal-dual objective equality on every one of the six rows. For the first row, $4$-$(24, 12, \lambda)$ in $J(24,12)$, Module~M1 additionally verifies that the combinatorial LP optimum already satisfies Delsarte primal feasibility ($\hat{a}_1 = \dots = \hat{a}_4 = 0$ and $\hat{a}_5, \dots, \hat{a}_{12} \ge 0$), which together with~\cite[Theorem~5]{kiermaier2026new} certifies that the combinatorial and Delsarte LP optima coincide at $22{,}540/67$. In addition, Lean Theorem~11 independently certifies all primal constraints, all Krawtchouk dual entries $\hat{a}_k$ (including $\hat{a}_7 = -20$ on $\OA(N,7,2,4)$, $\hat{a}_k \ge 0$ on Delsarte $\OA(N,7,2,4)$, and $\hat{a}_5 = -4$ on $\OA(N,5,2,2)$), and the exact rational dual optimality certificates for all three starred Hamming rows.
+
+\begin{table}[t]
+\centering
+\caption{Exact pure-$\Q$ primal and dual LP optimality audit of all six concrete examples from Kiermaier and Klawuhn~\cite{kiermaier2026new} (Python Module~M1 certifies all $6/6$ primal+dual pairs; starred Hamming rows are additionally certified end-to-end in Lean Theorem~11).}
+\label{tab:examples}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lllrrl@{}}
+\toprule
+Design / Array & Scheme & LP Formulation & Exact Opt $B^*$ & Last Dual $\hat{a}_m$ & Primal+Dual Audit \\
+\midrule
+$4$-$(24, 12, \lambda)$ & $J(24,12)$ & Combinatorial (= Delsarte) & $22{,}540/67$ & $+10{,}400{,}600/67$ & Python M1 \\
+$\OA(N,7,2,4)^*$ & $H(7,2)$ & Combinatorial LP & $36$ & $-20 < 0$ & Python M1 + Lean Thm~11 \\
+$\OA(N,7,2,4)^*$ & $H(7,2)$ & Delsarte LP & $128/3$ & $0$ & Python M1 + Lean Thm~11 \\
+$6$-$(19, 9, \lambda)$ & $J(19,9)$ & Combinatorial LP & $2{,}261/2$ & $-41{,}990 < 0$ & Python M1 \\
+$6$-$(19, 9, \lambda)$ & $J(19,9)$ & Delsarte LP & $3{,}553$ & $0$ & Python M1 \\
+$\OA(N,5,2,2)^*$ & $H(5,2)$ & Combinatorial LP & $6$ & $-4 < 0$ & Python M1 + Lean Thm~11 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Verification architecture and explicit scope.}
+Our results are backed by two zero-dependency verification layers with transparent coverage (Table~\ref{tab:digests} lists the cryptographic SHA-256 digests of all verified release artifacts):
+\begin{enumerate}
+\item \textbf{Standalone Lean~4.36.0 Development} ({\scriptsize\texttt{work/lean/\allowbreak RegularSemilattice\allowbreak DesignsT2LP\allowbreak Complete.lean}}, $1{,}058$ lines, $55{,}802$ bytes, zero imports, zero Mathlib): Compiles with zero warnings under {\scriptsize\texttt{lean} \texttt{-DwarningAsError=true}}, zero \texttt{sorry}, and zero \texttt{Classical.choice} across all $13/13$ theorems ($1$ strictly axiom-free, $1$ \texttt{[propext]}-only, and $11$ \texttt{[propext, Quot.sound]}). Lean formalizes the exact $q$-analog polynomial (Thms~1--3), the general $t = 2$ combinatorial LP dual bound over arbitrary nonnegative distributions (Thm~4), the universal Hamming and balanced Johnson $r \in \{0,1,2\}$ theorems (Thms~5--8), the genuine $k = 0$ Corollary~5 primal-dual equivalence (Thm~9), the full $r = 0..m$ LP derivations for $H(5,3), H(6,3), H(8,3), H(9,3)$ (Thm~10), full primal + Krawtchouk + dual optimality certificates for all three starred Hamming rows of Table~\ref{tab:examples} (Thm~11), the Bernoulli and exponential threshold lemmas used in our analytic Weierstrass proofs (Thm~12), and the universal Corollary~5 collapse of all short $q$-Johnson schemes $J_q(v,m)$ ($q \ge 2, v \ge 2m$, Thm~13).
+\item \textbf{Pure-$\Q$ Python Verifier} ({\scriptsize\texttt{work/src/\allowbreak verify\_\allowbreak regular\_\allowbreak semilattice\_\allowbreak designs\_\allowbreak t2\_\allowbreak lp\_\allowbreak complete.py}}, $31{,}921$ bytes, {\small\texttt{AST\_AUDIT = (0,0,0)}}: zero float literals, zero math/third-party imports, zero true-division operators): Independently certifies primal and dual optimality across all $6$ Table~\ref{tab:examples} examples (including all three Johnson rows, and Delsarte primal feasibility on $4$-$(24,12,\lambda)$), all $25$ benchmark schemes ($9$ Johnson, $7$ $q$-Johnson for $q = 2, 3$ with explicit verification of~\eqref{eq:qvand-rhs} on all four over-half-rank rows plus an $80$-point short $q$-Johnson grid, $9$ Hamming), all $25$ pairs $(v,j) \in [2,6]^2$ of $H(vj,v)$, odd $H(2j+1,2)$ ($j \in [2,10]$), exact Remark~3.2 $O(j^{-1})$ coefficients ($1/2, 5/2, 8, 21$), both parities of $J(2m,m)$ ($m \in [3,18]$), exact degree, strict positivity, and printed coefficients of the low-$r$ binary Hamming polynomials ($r \in \{3,4\}$), and exact degree $2r+1$ and strict coefficient positivity of all low-$r$ $J(2m,m)$ polynomials ($r \in \{3,4,5,6\}$). All five \texttt{pytest} tests (including canonical digest verification) pass under {\small\texttt{pytest -W error}}.
+\end{enumerate}
+
+\begin{table}[htbp]
+\centering
+\caption{Cryptographic SHA-256 digests of the verified release artifacts.}
+\label{tab:digests}
+\tiny
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Artifact & SHA-256 Digest \\
+\midrule
+\texttt{RegularSemilatticeDesignsT2LPComplete.lean} (file) & \texttt{23fe4f1467209c5e56fd4007a35bea8976c8ca16db8f7048cba071038d7600ea} \\
+\texttt{verify\_regular\_semilattice\_designs\_t2\_lp\_complete.py} (file) & \texttt{9d77012d366c3da2912c2d5a5eccb748a74155e6bd0ed22a08b123f65b01bf69} \\
+\texttt{verification\_report.json} (on-disk file) & \texttt{e53d5ad652a0e8fdbbda4435e466212c0f0abe68436cc8e5f68f3ddcd3b21c6a} \\
+\texttt{verification\_report.json} (canonical payload \texttt{sha256}) & \texttt{1ce05eec4cb34bb1d5a260c8a5839528a41cd6fb7c5101db4f31e0825c571853} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
