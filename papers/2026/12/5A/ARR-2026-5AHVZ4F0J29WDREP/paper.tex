@@ -1,0 +1,418 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,multirow}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\lcm}{lcm}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\im}{im}
+\DeclareMathOperator{\spec}{spec}
+\DeclareMathOperator{\diam}{diam}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Distance Laplacians and Distance Signless Laplacians: Twin-Module Compression, Diameter-$2$ Join Congruence, Multipartite/Split Laws, and Paley Conference Rigidity}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For a finite connected simple graph $G$ on $n$ vertices with shortest-path distance matrix $D(G)$ and diagonal transmission matrix $\Tr(G)$, we investigate the integral Smith normal forms (SNFs) of the distance Laplacian $D^L(G) = \Tr(G) - D(G)$ and the distance signless Laplacian $D^Q(G) = \Tr(G) + D(G)$ over $\mathbb{Z}$. We establish four exact structural theorems. First, for \emph{arbitrary} connected graphs of \emph{arbitrary} diameter, we prove an unconditional Twin-Module Compression Theorem (Theorem~\ref{thm:twin}): explicit local unimodular equivalences $P_i, Q_i \in \GL_{m_i}(\mathbb{Z})$ split off $(t_i + c_i)I_{m_i-2}$ from $D^L(G)$ and $(t_i - c_i)I_{m_i-2}$ from $D^Q(G)$ for every true-twin ($c_i=1$) or false-twin ($c_i=2$) class $T_i$ of size $m_i \ge 2$ and transmission $t_i$, collapsing each class to a symmetric $2 \times 2$ auxiliary block coupled only through a single representative coordinate. Second, combining the classical diameter-$\le 2$ complement identity with a single-vertex border augmentation (Theorem~\ref{thm:diam2}), we establish an exact $\GL_{n+1}(\mathbb{Z})$-congruence between $1 \oplus D^L(G_1 \vee \cdots \vee G_k)$ and a bordered block-diagonal matrix over $\bigoplus_{i=1}^k (nI_{n_i} + L(\overline{G_i}))$, yielding the exact distance-Laplacian Jacobian order $|K^L(G_1 \vee \cdots \vee G_k)| = n^{-2}\prod_{i=1}^k \det(nI_{n_i} + L(\overline{G_i}))$ and full $\mathbb{Z}_{(p)}$-decoupling at every prime $p \nmid n$. Third, reducing the compressed cores via similarity conjugation $P(I_k + J_k)P^{-1}$ yields complete closed-form SNFs for $D^L(K_a \vee \overline{K}_b)$ (all $a, b \ge 1$) and for \emph{both} $D^L(K_{m^k})$ and $D^Q(K_{m^k})$ (all $k, m \ge 2$), with exact $2$-adic coupling governed by $h = \gcd(4, k+1)$ and $H = \gcd(4, (k+1)m)$ (Theorem~\ref{thm:multipartite}). Fourth, for symmetric conference graphs on $q \equiv 1 \pmod 4$ vertices (including all Paley graphs $P(q)$), we derive exact fraction-free quadratic integral identities linking $D^L(G)$ and $D^Q(G)$ to $m_L = (9q-1)/4$ and $m_Q = (9q^2-37q+36)/4$, proving closed-form $\SNF(D^L(G))$ for all square-free self-complementary conference orders (even when $m_L$ is non-square-free) and closed-form $\SNF(D^Q(G))$ for all self-complementary conference orders with $3 \nmid q$---including non-square-free prime-power Paley graphs such as $P(25)$ and $P(49)$---with coupling factor $g_Q = \gcd(m_Q, q-1) \in \{1,2,4,8\}$ determined purely by $q \bmod 32$, alongside the sharp $3 \mid q$ obstruction witnessed by $P(9)$ (Theorem~\ref{thm:paley}). All four theorems are cross-checked on $116$ exact zero-float integer instances (including explicit matrix verification of $P M Q$ and $U^T(1 \oplus D^L)U$) and accompanied by $20$ constructive scalar arithmetic lemmas in standalone Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+Let $G = (V, E)$ be a finite, connected, simple undirected graph on $n = |V| \ge 2$ vertices with shortest-path distance matrix $D(G) = (d_G(u,v))_{u,v \in V}$. The \emph{transmission} of $v \in V$ is $\Tr_G(v) = \sum_{u \in V} d_G(v,u)$, and $\Tr(G) = \diag(\Tr_G(v))_{v \in V}$. Introduced by Aouchiche and Hansen~\cite{AouchicheHansen2013}, the \emph{distance Laplacian} and \emph{distance signless Laplacian} of $G$ are the symmetric integer matrices
+\[
+  D^L(G) = \Tr(G) - D(G), \qquad D^Q(G) = \Tr(G) + D(G).
+\]
+While the real spectra of $D(G)$, $D^L(G)$, and $D^Q(G)$ have been extensively surveyed~\cite{AouchicheHansen2014Props,AouchicheHansen2014Survey,AouchicheHansen2016Signless}, their \emph{integral} structure---encoded by the Smith normal form (SNF) over $\mathbb{Z}$---is considerably subtler and far less developed than the classical theory for ordinary Laplacians~\cite{Lorenzini2008,BrouwerHaemers2012} or plain distance matrices~\cite{BapatKirklandNeumann2005,HouWoo2008,AlfaroTaylor2020}. For any $M \in \mathbb{Z}^{n \times n}$, there exist unimodular matrices $P, Q \in \GL_n(\mathbb{Z})$ such that $P M Q = \diag(s_1, \dots, s_r, 0, \dots, 0)$ with positive integers $s_1 \mid s_2 \mid \cdots \mid s_r$~\cite{Newman1972}; we write $M \sim_{\mathbb{Z}} N$ for two-sided unimodular equivalence ($P M Q = N$) and $M \cong_{\GL_n(\mathbb{Z})} N$ for unimodular congruence ($U^T M U = N$, which is stronger and implies $M \sim_{\mathbb{Z}} N$). For a prime $p$, we denote by $\mathbb{Z}_{(p)}$ the localization of $\mathbb{Z}$ at $(p)$ and by $\SNF_{\mathbb{Z}_{(p)}}(M) = \diag(p^{v_p(s_1)}, \dots, p^{v_p(s_r)}, 0, \dots, 0)$ the $p$-local Smith normal form, where $v_p(x)$ is the $p$-adic valuation. Because $D^L(G)\mathbf{1}_n = \mathbf{0}$ and $\mathbf{1}_n^T D^L(G) = \mathbf{0}^T$ with $\rank(D^L(G)) = n-1$ for every connected $G$~\cite{AouchicheHansen2013}, $\im_{\mathbb{Z}}(D^L(G))$ is a finite-index sublattice of $\mathbb{Z}^n_{\mathrm{sum}=0} = \{x \in \mathbb{Z}^n : \mathbf{1}_n^T x = 0\}$. Its finite abelian quotient
+\[
+  K^L(G) \coloneqq \mathbb{Z}^n_{\mathrm{sum}=0} / \im_{\mathbb{Z}}(D^L(G)) \cong \bigoplus_{j=1}^{n-1} \mathbb{Z} / s_j(D^L(G))\mathbb{Z}
+\]
+is the \emph{distance-Laplacian Jacobian} (or critical group) of $G$, of order $|K^L(G)| = \prod_{j=1}^{n-1} s_j(D^L(G))$. By contrast, $D^Q(G)$ is positive definite for every connected graph on $n \ge 2$ vertices~\cite{AouchicheHansen2013}, hence nonsingular with $\prod_{j=1}^n s_j(D^Q(G)) = \det(D^Q(G))$.
+
+\paragraph{Relation to prior work and main contributions.}
+Hou and Woo~\cite{HouWoo2008} determined $\SNF(D(G))$ for trees, cycles, wheels, and complete multipartite graphs, while Alfaro and Taylor~\cite{AlfaroTaylor2020} introduced distance ideals covering both $D(G)$ and $D^L(G)$ on small coinvariant classes. For strongly regular Paley graphs $P(q)$, Brouwer and van Eijl~\cite{BrouwerVanEijl1992} analyzed adjacency $p$-ranks and Chandler, Sin, and Xiang~\cite{ChandlerSinXiang2015} computed the complete SNFs of the ordinary adjacency and Laplacian matrices $A(P(q))$ and $L(P(q))$. In contrast, general structural SNF laws for $D^L(G)$ and $D^Q(G)$ across arbitrary-diameter twin blow-ups, general $k$-fold joins, balanced complete multipartite graphs, and Paley/conference graphs have remained open. Our four main theorems fill this gap:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Theorem~\ref{thm:twin} (Twin-Module Compression, arbitrary diameter):} Exact local $P_i, Q_i \in \GL_{m_i}(\mathbb{Z})$ splitting off $(t_i \pm c_i) I_{m_i-2}$ and collapsing every twin class to a symmetric $2 \times 2$ auxiliary block coupled only through one coordinate, valid for all connected graphs regardless of diameter.
+  \item \textbf{Theorem~\ref{thm:diam2} (Diameter-$\le 2$ Join Congruence and Jacobian Factorization):} Building on Aouchiche and Hansen's diameter-$\le 2$ identity $D^L(G) = nI_n - J_n + L(\overline{G})$~\cite{AouchicheHansen2013}, an exact $\GL_{n+1}(\mathbb{Z})$-congruence for arbitrary $k$-fold joins $G_1 \vee \cdots \vee G_k$, exact Jacobian factorization $|K^L(G)| = n^{-2}\prod_{i=1}^k \det(nI_{n_i} + L(\overline{G_i}))$, and full $\mathbb{Z}_{(p)}$-decoupling for every prime $p \nmid n$.
+  \item \textbf{Theorem~\ref{thm:multipartite} (Complete Split and Balanced Multipartite Closed Forms):} Complete closed-form $\SNF(D^L(K_a \vee \overline{K}_b))$ for all $a, b \ge 1$, and complete closed-form $\SNF(D^L(K_{m^k}))$ and $\SNF(D^Q(K_{m^k}))$ for all $k, m \ge 2$ via uniform $P(I_k + J_k)P^{-1}$ reduction to $3 \times 3$ cores.
+  \item \textbf{Theorem~\ref{thm:paley} (Paley and Conference Rigidity):} Exact fraction-free quadratic integral identities for $D^L(G)$ and $D^Q(G)$ on all symmetric conference graphs, yielding closed-form $\SNF(D^L(G))$ for all square-free self-complementary orders (including arbitrarily non-square-free $m_L$) and closed-form $\SNF(D^Q(G))$ for all self-complementary orders with $3 \nmid q$---including non-square-free prime-power Paley graphs $P(25)$ and $P(49)$---together with the exact $q \bmod 32$ law for $g_Q$ and the sharp $3 \mid q$ obstruction at $P(9)$.
+\end{enumerate}
+
+\paragraph{Honest Verification Scope.}
+We separate three verification layers explicitly: (a) \emph{Analytical proofs} in Sections~\ref{sec:twin}--\ref{sec:paley} establish all four matrix-level theorems in full generality over $\mathbb{Z}$ and $\mathbb{Z}_{(p)}$; (b) \emph{Exact zero-float Python verification} (\texttt{src/python/verify\_f114\_distance\_laplacian.py}, self-AST-audited with \texttt{ast\_floats=0} and \texttt{ast\_divs=0}) independently verifies $116$ exact integer assertions across five suites---including explicit construction and matrix-multiplication verification of $P M Q = F$ in Theorem~\ref{thm:twin}, $U^T(1 \oplus D^L)U = B_{\mathrm{aug}}$ in Theorem~\ref{thm:diam2}, exact Euclidean SNFs up to order $49$ ($P(49)$), and every row of Table~\ref{tab:showcase}---serialized to \texttt{data/f114\_exact\_verification.json}; and (c) \emph{Auxiliary Lean~4.36.0 formalization} (\texttt{src/lean/DistanceLaplacianSNFCore.lean}, standalone Mathlib-free, compiled under \texttt{-DwarningAsError=true} with zero \texttt{Classical.choice}, zero \texttt{sorryAx}, and zero \texttt{Lean.ofReduceBool}) formally proves $20$ constructive scalar \texttt{Nat}-arithmetic, multiplicity-sum, divisibility, and congruence lemmas supporting Theorems~\ref{thm:twin}, \ref{thm:multipartite}, and \ref{thm:paley}. The Lean file certifies only these $20$ auxiliary scalar arithmetic lemmas; the matrix-level unimodular equivalences, congruences, and $p$-adic localizations are proved analytically and checked computationally in Python, not formalized in Lean.
+
+\section{Universal Twin-Module Compression for Arbitrary Diameter}\label{sec:twin}
+
+Let $G$ be a connected graph on $n$ vertices. A nonempty subset $T \subseteq V(G)$ of size $m \ge 2$ is a \emph{true-twin class} ($c = 1$) if $T$ induces $K_m$ and $N_G(u) \setminus T = N_G(v) \setminus T$ for all $u, v \in T$; it is a \emph{false-twin class} ($c = 2$) if $T$ induces $\overline{K}_m$ and $N_G(u) = N_G(v)$ for all $u, v \in T$. In both cases, all vertices in $T$ share a common distance $d_G(u,v) = c \in \{1, 2\}$ ($u \ne v$ in $T$), identical external distances $d_G(u, w) = d_G(v, w)$ for all $w \in V(G) \setminus T$, and a common transmission $t = \Tr_G(v)$ ($v \in T$).
+
+\begin{theorem}[Universal Twin-Module Compression]\label{thm:twin}
+Let $G$ be any connected graph on $n$ vertices (of arbitrary diameter $d \ge 1$), and let $T_1, \dots, T_r \subseteq V(G)$ be pairwise disjoint twin classes of sizes $m_i \ge 2$, internal distances $c_i \in \{1,2\}$, and common transmissions $t_i$. Set
+\[
+  \alpha_i^L \coloneqq t_i + c_i, \qquad \alpha_i^Q \coloneqq t_i - c_i \qquad (1 \le i \le r),
+\]
+and let $R = V(G) \setminus \bigcup_{i=1}^r T_i$ denote the remaining vertices. Then there exist explicit block-diagonal unimodular matrices $P, Q \in \GL_n(\mathbb{Z})$---acting identically on $R$ and independently inside each $T_i$---such that
+\begin{equation}\label{eq:twin-split}
+  D^L(G) \sim_{\mathbb{Z}} \bigoplus_{i=1}^r \alpha_i^L I_{m_i - 2} \;\oplus\; \widehat{D}^L(G), \qquad
+  D^Q(G) \sim_{\mathbb{Z}} \bigoplus_{i=1}^r \alpha_i^Q I_{m_i - 2} \;\oplus\; \widehat{D}^Q(G),
+\end{equation}
+where $\widehat{D}^L(G)$ and $\widehat{D}^Q(G)$ are symmetric integer matrices of order $|R| + 2r$ obtained from $D^L(G)$ and $D^Q(G)$ by replacing each $m_i$-vertex class $T_i$ with a $2 \times 2$ auxiliary--representative block
+\begin{equation}\label{eq:twin-2x2}
+  B_i^L = \begin{pmatrix} -m_i \alpha_i^L & \alpha_i^L \\ \alpha_i^L & -c_i \end{pmatrix}, \qquad
+  B_i^Q = \begin{pmatrix} -m_i \alpha_i^Q & \alpha_i^Q \\ \alpha_i^Q & +c_i \end{pmatrix},
+\end{equation}
+whose auxiliary coordinate is uncoupled from all other blocks, and whose representative coordinate retains the exact single-vertex couplings $-d_G(T_i, w)$ (in $\widehat{D}^L$) and $+d_G(T_i, w)$ (in $\widehat{D}^Q$) to every vertex $w \in R$ and to the representative coordinate of every other class $T_j$ ($j \ne i$).
+\end{theorem}
+
+\begin{proof}
+Treat $D^L(G)$ and $D^Q(G)$ uniformly by writing $M \in \{D^L(G), D^Q(G)\}$, $\sigma = -1$ for $D^L$ and $\sigma = +1$ for $D^Q$, so that on a single twin class $T = \{v_1, \dots, v_m\}$ ($m \ge 2$) with internal distance $c \in \{1,2\}$ and transmission $t$, the diagonal $T \times T$ block is
+\[
+  M_{T,T} = t I_m + \sigma c (J_m - I_m) = \alpha I_m + \sigma c J_m, \qquad \alpha \coloneqq t - \sigma c \in \{t + c, t - c\},
+\]
+while the off-diagonal coupling to $W \coloneqq V(G) \setminus T$ has constant rows $M_{T,W} = \mathbf{1}_m b^T$ and constant columns $M_{W,T} = b \mathbf{1}_m^T$, where $b_w = \sigma d_G(T, w)$. We apply six elementary unimodular steps solely on the coordinates $\{1, \dots, m\}$ of $T$ (where $m$ designates the representative vertex):
+\begin{enumerate}[leftmargin=1.8em,itemsep=1pt]
+  \item Subtract row $m$ from rows $1, \dots, m-1$, and subtract column $m$ from columns $1, \dots, m-1$. Because $M_{T,W} = \mathbf{1}_m b^T$ and $M_{W,T} = b \mathbf{1}_m^T$, rows $1, \dots, m-1$ become identically zero on $W$, and columns $1, \dots, m-1$ become identically zero on $W$. Meanwhile, $M_{T,T}$ transforms into
+  \[
+    \begin{pmatrix} \alpha(I_{m-1} + J_{m-1}) & -\alpha \mathbf{1}_{m-1} \\ -\alpha \mathbf{1}_{m-1}^T & t \end{pmatrix}.
+  \]
+  \item For $2 \le i \le m-1$, subtract row $1$ from row $i$, and add columns $2, \dots, m-1$ to column $1$. Since rows and columns $1, \dots, m-1$ vanish on $W$, the couplings $b^T, b$ at index $m$ are untouched. Row $i$ ($2 \le i \le m-1$) becomes $\alpha e_i^T$ (zero in columns $1$, $m$, and $W$); row $1$ becomes $\alpha(m, 1, \dots, 1 \mid -1)$; and row $m$ becomes $(-(m-1)\alpha, -\alpha, \dots, -\alpha \mid t)$ on $T$.
+  \item For $2 \le i \le m-1$, subtract row $i$ from row $1$ and add row $i$ to row $m$. Again, rows $2, \dots, m-1$ vanish on $W$, so $b^T$ in row $m$ is untouched. Now rows and columns $2, \dots, m-1$ are completely decoupled with diagonal $\alpha I_{m-2}$, while the remaining $2 \times 2$ block on indices $\{1, m\}$ is $\begin{psmallmatrix} m\alpha & -\alpha \\ -(m-1)\alpha & t \end{psmallmatrix}$.
+  \item Add row $1$ (which vanishes on $W$) to row $m$. The $\{1, m\}$ block becomes $\begin{psmallmatrix} m\alpha & -\alpha \\ \alpha & t - \alpha \end{psmallmatrix}$, and since $\alpha = t - \sigma c$, we have $t - \alpha = \sigma c$ ($-c$ for $D^L$, $+c$ for $D^Q$).
+  \item Negate row $1$ to obtain the symmetric $2 \times 2$ block $\begin{psmallmatrix} -m\alpha & \alpha \\ \alpha & \sigma c \end{psmallmatrix}$.
+  \item Permute coordinates inside $T$ so that indices $2, \dots, m-1$ precede $(1, m)$.
+\end{enumerate}
+Every step multiplies $M$ on the left or right by an elementary matrix in $\GL_m(\mathbb{Z})$ acting solely on $T$, and leaves $b^T, b$ on index $m$ unchanged. Because distinct twin classes $T_1, \dots, T_r$ are pairwise disjoint and each $M_{T_i, T_j} = \sigma d_G(T_i, T_j) J_{m_i \times m_j}$ has constant rows and columns, the local unimodular pairs $(P_i, Q_i)$ commute across all $i = 1, \dots, r$, yielding~\eqref{eq:twin-split}--\eqref{eq:twin-2x2}.
+\end{proof}
+
+\begin{remark}\label{rem:twin-det}
+The determinant of $B_i^L$ is $\det(B_i^L) = m_i c_i \alpha_i^L - (\alpha_i^L)^2 = -\alpha_i^L (t_i - (m_i - 1)c_i) = -\alpha_i^L t_i^{\mathrm{ext}}$, where $t_i^{\mathrm{ext}} = \sum_{w \notin T_i} d_G(T_i, w)$ is the external transmission (verified arithmetically in \texttt{twin\_ext\_transmission}). Figure~\ref{fig:fig1}(a) illustrates the exact dimension collapse across blow-ups of diameters $1$--$4$.
+\end{remark}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_twin_compression_and_split.pdf}
+  \caption{(a) Exact unimodular twin-module compression (Theorem~\ref{thm:twin}) reducing $N$-vertex blow-ups of diameters $2$--$4$ to compressed core dimension $C$, verified by explicit matrix multiplication $P M Q = F$ for both $D^L$ and $D^Q$. (b) Exact invariant-factor staircases of $D^L(K_a \vee \overline{K}_b)$ (Theorem~\ref{thm:multipartite}(i)) comparing coprime ($g=1$) and non-coprime ($g \in \{2, 6\}$) complete split graphs.}
+  \label{fig:fig1}
+\end{figure}
+
+\section{Diameter-$\le 2$ Complement Duality and $k$-Fold Join Congruence}\label{sec:diam2}
+
+For any connected graph $G$ on $n$ vertices with $\diam(G) \le 2$, every pair of distinct vertices has distance $1$ if adjacent and $2$ if non-adjacent, so $D(G) = J_n - I_n + A(\overline{G})$ and $\Tr_G(v) = (n-1) + d_{\overline{G}}(v)$. Writing $L(\overline{G}) = D(\overline{G}) - A(\overline{G})$ and $Q(\overline{G}) = D(\overline{G}) + A(\overline{G})$ for the ordinary Laplacian and signless Laplacian of the complement $\overline{G}$, Aouchiche and Hansen~\cite{AouchicheHansen2013} observed the diameter-$\le 2$ identities
+\begin{equation}\label{eq:diam2-id}
+  D^L(G) = n I_n - J_n + L(\overline{G}), \qquad D^Q(G) = (n - 2) I_n + J_n + Q(\overline{G}).
+\end{equation}
+We lift~\eqref{eq:diam2-id} from real spectra to exact $\mathbb{Z}$-congruences, $p$-adic invariant factors, and $k$-fold joins.
+
+\begin{theorem}[Diameter-$\le 2$ Complement Duality and $k$-Fold Join Congruence]\label{thm:diam2}
+Let $G$ be a connected graph on $n \ge 2$ vertices with $\diam(G) \le 2$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Prime-local complement duality:} Set $M(G) \coloneqq n I_n + L(\overline{G}) = D^L(G) + J_n$. For every prime $p \nmid n$, if $\SNF_{\mathbb{Z}_{(p)}}(M(G)) = \diag(1, \tilde{s}_1, \dots, \tilde{s}_{n-1})$, then
+  \begin{equation}\label{eq:local-dual}
+    \SNF_{\mathbb{Z}_{(p)}}\big(D^L(G)\big) = \diag(\tilde{s}_1, \dots, \tilde{s}_{n-1}, 0).
+  \end{equation}
+  \item \emph{Exact $\GL_{n+1}(\mathbb{Z})$-congruence for $k$-fold joins:} If $G = G_1 \vee \cdots \vee G_k$ is the join of arbitrary graphs $G_i$ on $n_i \ge 1$ vertices ($n = \sum_{i=1}^k n_i$, $k \ge 2$), then $\overline{G} = \bigsqcup_{i=1}^k \overline{G_i}$ and the upper-triangular unimodular matrix $U = \begin{psmallmatrix} 1 & \mathbf{1}_n^T \\ \mathbf{0} & I_n \end{psmallmatrix} \in \GL_{n+1}(\mathbb{Z})$ satisfies
+  \begin{equation}\label{eq:join-cong}
+    U^T \begin{pmatrix} 1 & \mathbf{0}^T \\ \mathbf{0} & D^L(G_1 \vee \cdots \vee G_k) \end{pmatrix} U
+    = \begin{pmatrix} 1 & \mathbf{1}_n^T \\ \mathbf{1}_n & \bigoplus_{i=1}^k \big(n I_{n_i} + L(\overline{G_i})\big) \end{pmatrix}.
+  \end{equation}
+  \item \emph{Exact Jacobian order and prime-local decoupling:} For every $k$-fold join $G = G_1 \vee \cdots \vee G_k$,
+  \begin{equation}\label{eq:join-jac}
+    \big|K^L(G_1 \vee \cdots \vee G_k)\big|
+    = \frac{1}{n^2} \prod_{i=1}^k \det\!\big(n I_{n_i} + L(\overline{G_i})\big)
+    = n^{k-2} \prod_{i=1}^k \prod_{\lambda \in \spec^+(L(\overline{G_i}))} (n + \lambda),
+  \end{equation}
+  where $\spec^+(L(\overline{G_i}))$ denotes the multiset of $n_i - 1$ eigenvalues of $L(\overline{G_i})$ orthogonal to $\mathbf{1}_{n_i}$. Moreover, at every prime $p \nmid n$, $\SNF_{\mathbb{Z}_{(p)}}(D^L(G_1 \vee \cdots \vee G_k))$ equals $\SNF_{\mathbb{Z}_{(p)}}(\bigoplus_{i=1}^k (n I_{n_i} + L(\overline{G_i})))$ with one leading unit $1$ removed and a trailing $0$ appended.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Because $L(\overline{G}) \mathbf{1}_n = \mathbf{0}$ and $D^L(G)\mathbf{1}_n = \mathbf{0}$, both $D^L(G)$ and $M(G) = D^L(G) + J_n$ preserve the orthogonal decomposition over $\mathbb{Z}_{(p)}$ whenever $p \nmid n$. Specifically, since $n \in \mathbb{Z}_{(p)}^\times$, the projection $\frac{1}{n} J_n$ has entries in $\mathbb{Z}_{(p)}$, so $\mathbb{Z}_{(p)}^n = \mathbb{Z}_{(p)}\mathbf{1}_n \oplus \Lambda_p$, where $\Lambda_p = \{x \in \mathbb{Z}_{(p)}^n : \mathbf{1}_n^T x = 0\}$ is a direct summand over $\mathbb{Z}_{(p)}$. On $\Lambda_p$, $J_n$ acts as zero, so $D^L(G)|_{\Lambda_p} = M(G)|_{\Lambda_p}$. On $\mathbb{Z}_{(p)}\mathbf{1}_n$, $D^L(G)$ acts as $0$ while $M(G)$ acts as multiplication by $n \in \mathbb{Z}_{(p)}^\times$. Thus $\SNF_{\mathbb{Z}_{(p)}}(M(G)) = 1 \oplus \SNF_{\mathbb{Z}_{(p)}}(D^L(G)|_{\Lambda_p})$ and $\SNF_{\mathbb{Z}_{(p)}}(D^L(G)) = \SNF_{\mathbb{Z}_{(p)}}(D^L(G)|_{\Lambda_p}) \oplus 0$, proving~\eqref{eq:local-dual}.
+
+(ii) Since $\overline{G_1 \vee \cdots \vee G_k} = \bigsqcup_{i=1}^k \overline{G_i}$, we have $L(\overline{G}) = \bigoplus_{i=1}^k L(\overline{G_i})$, and hence $D^L(G) + J_n = \bigoplus_{i=1}^k (n I_{n_i} + L(\overline{G_i}))$. Direct block multiplication gives
+\[
+  \begin{pmatrix} 1 & \mathbf{0}^T \\ \mathbf{1}_n & I_n \end{pmatrix}
+  \begin{pmatrix} 1 & \mathbf{0}^T \\ \mathbf{0} & D^L(G) \end{pmatrix}
+  \begin{pmatrix} 1 & \mathbf{1}_n^T \\ \mathbf{0} & I_n \end{pmatrix}
+  = \begin{pmatrix} 1 & \mathbf{1}_n^T \\ \mathbf{1}_n & D^L(G) + \mathbf{1}_n \mathbf{1}_n^T \end{pmatrix},
+\]
+which equals the right-hand side of~\eqref{eq:join-cong} since $\mathbf{1}_n \mathbf{1}_n^T = J_n$ and $\det(U) = 1$.
+
+(iii) Let $0 < \mu_1 \le \cdots \le \mu_{n-1}$ be the positive eigenvalues of the symmetric zero-row-sum integer matrix $D^L(G)$. By the standard cofactor formula for symmetric zero-row-sum matrices (whose $n-1$ nonzero invariant factors multiply to any $(n-1) \times (n-1)$ principal minor), $|K^L(G)| = \frac{1}{n}\prod_{j=1}^{n-1} \mu_j$. Meanwhile, $M(G) = D^L(G) + J_n = \bigoplus_{i=1}^k (nI_{n_i} + L(\overline{G_i}))$ has eigenvalue $n$ on $\mathbf{1}_n$ and eigenvalues $\mu_1, \dots, \mu_{n-1}$ on $\mathbf{1}_n^\perp$, so $\prod_{i=1}^k \det(nI_{n_i} + L(\overline{G_i})) = n \prod_{j=1}^{n-1} \mu_j = n^2 |K^L(G)|$. Since each $L(\overline{G_i})$ has one eigenvalue $0$ on $\mathbf{1}_{n_i}$, $\det(nI_{n_i} + L(\overline{G_i})) = n \prod_{\lambda \in \spec^+(L(\overline{G_i}))}(n + \lambda)$, giving~\eqref{eq:join-jac}. The final $\mathbb{Z}_{(p)}$-decoupling statement follows immediately from~(i) because $M(G)$ is block diagonal.
+\end{proof}
+
+\section{Closed-Form Laws for Complete Split and Balanced Multipartite Graphs}\label{sec:multipartite}
+
+Combining Theorem~\ref{thm:twin} with exact unimodular reduction of the resulting small cores yields complete closed-form integral SNFs for complete split graphs and balanced complete multipartite graphs.
+
+\begin{theorem}[Complete Split and Balanced Multipartite Closed Forms]\label{thm:multipartite}
+\leavevmode
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=3pt]
+  \item \emph{Complete split graphs $K_a \vee \overline{K}_b$ ($a, b \ge 1$, $n = a + b$):}
+  For $a = 1$ (star $S_{b+1}$), $\SNF(D^L(S_{b+1})) = \diag(1, (2b+1)^{b-1}, 0)$; for $b = 1$ (clique $K_{a+1}$), $\SNF(D^L(K_{a+1})) = \diag(1, (a+1)^{a-1}, 0)$. For all $a \ge 2, b \ge 2$, setting $g = \gcd(a, b)$, $r = \min(a-2, b-2)$, $M = \max(a-2, b-2)$, and $u = n$ if $a \ge b$ else $n + b$,
+  \begin{equation}\label{eq:split-dl}
+    \SNF\!\big(D^L(K_a \vee \overline{K}_b)\big)
+    = \diag\!\left(1, 1,\; g^r,\; u^{M-r},\; \left(\frac{n(n+b)}{g}\right)^r,\; n(n+b),\; 0\right).
+  \end{equation}
+  \item \emph{Balanced complete multipartite distance Laplacian $D^L(K_{m^k})$ ($k \ge 2, m \ge 2$):}
+  \begin{equation}\label{eq:bal-dl}
+    \SNF\!\big(D^L(K_{m^k})\big)
+    = \diag\!\Big(1^{k-1},\; k+1,\; \big((k+1)m\big)^{k(m-2)},\; (k+1)m^2,\; \big(k(k+1)m^2\big)^{k-2},\; 0\Big).
+  \end{equation}
+  \item \emph{Balanced complete multipartite distance signless Laplacian $D^Q(K_{m^k})$ ($k \ge 2, m \ge 2$):}
+  Let $a = (k+1)m - 4$, $b = (k+2)m - 4$, $h = \gcd(4, k+1) \in \{1, 2, 4\}$, and $H = \gcd(4, (k+1)m) \in \{1, 2, 4\}$. Then $h \mid H$, $h \mid a$, $(H/h) \mid b$, $H \mid 2(a+2)$, and
+  \begin{equation}\label{eq:bal-dq}
+    \SNF\!\big(D^Q(K_{m^k})\big)
+    = \diag\!\left(1^{k-1},\; h,\; a^{k(m-2)},\; \frac{H}{h}\, a,\; (ab)^{k-2},\; \frac{2(a+2)}{H}\, ab\right).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) For $b = 1$, $D^L(K_{a+1}) = (a+1)I_{a+1} - J_{a+1}$ has standard SNF $(1, (a+1)^{a-1}, 0)$. For $a = 1$, $b \ge 2$, the $b$ leaves form a false-twin class ($c=2$, $t = 1 + 2(b-1) = 2b - 1$, $\alpha^L = 2b+1$), and Theorem~\ref{thm:twin} splits off $(2b+1)I_{b-2}$ with $3 \times 3$ core
+\[
+  \begin{pmatrix} -b(2b+1) & 2b+1 & 0 \\ 2b+1 & -2 & -1 \\ 0 & -1 & b \end{pmatrix},
+\]
+where adding $b \times (\text{row } 2)$ to row $3$ turns row $3$ into $(b(2b+1), -(2b+1), 0) = -(\text{row } 1)$, leaving pivot $-1$ at $(2,3)$, entry $\gcd(-b(2b+1), 2b+1) = 2b+1$, and $0$; hence $\SNF = (1, (2b+1)^{b-1}, 0)$. For $a, b \ge 2$, $K_a$ is a true-twin class ($c_1=1$, $t_1 = n-1$, $\alpha_1^L = n$) and $\overline{K}_b$ is a false-twin class ($c_2=2$, $t_2 = a + 2(b-1) = n + b - 2$, $\alpha_2^L = n + b$). Theorem~\ref{thm:twin} yields $D^L(K_a \vee \overline{K}_b) \sim_{\mathbb{Z}} n I_{a-2} \oplus (n+b)I_{b-2} \oplus C_{4\times 4}^L$, where
+\[
+  C_{4\times 4}^L = \begin{pmatrix} -a n & n & 0 & 0 \\ n & -1 & 0 & -1 \\ 0 & 0 & -b(n+b) & n+b \\ 0 & -1 & n+b & -2 \end{pmatrix}.
+\]
+Pivoting on $(2,2) = -1$ (adding row $2$ to row $4$ and $n \times (\text{row } 2)$ to row $1$, and symmetrically on columns) reduces $C_{4\times 4}^L$ to $(-1)$ plus a $3 \times 3$ matrix on $\{1,3,4\}$ whose $(3,3)$ entry is $-2 + 1 = -1$. Pivoting on that $-1$ leaves the $2 \times 2$ matrix
+\[
+  \begin{pmatrix} n(n-a) + n^2 & -n(n+b) \\ -n(n+b) & (n+b)(n+b-b) \end{pmatrix}
+  = n(n+b) \begin{pmatrix} 1 & -1 \\ -1 & 1 \end{pmatrix} \sim_{\mathbb{Z}} \diag\big(n(n+b), 0\big).
+\]
+Hence $D^L(K_a \vee \overline{K}_b) \sim_{\mathbb{Z}} \diag(1, 1, n^{a-2}, (n+b)^{b-2}, n(n+b), 0)$. Since $\gcd(n, n+b) = \gcd(a+b, b) = \gcd(a,b) = g$ and $\lcm(n, n+b) = n(n+b)/g$, pairing $r = \min(a-2, b-2)$ copies of $n$ and $n+b$ via $\diag(n, n+b) \sim_{\mathbb{Z}} \diag(g, n(n+b)/g)$ produces~\eqref{eq:split-dl} (with $g \mid u \mid \lcm(n, n+b) \mid n(n+b)$).
+
+(ii)--(iii) In $K_{m^k}$ ($k, m \ge 2$, $n = km$), each of the $k$ parts is a false-twin class ($c = 2$) with transmission $t = (k-1)m + 2(m-1) = (k+1)m - 2$. Thus $\alpha^L = t + 2 = (k+1)m$ and $\alpha^Q = t - 2 = (k+1)m - 4 = a$. Grouping all $k$ auxiliary coordinates before all $k$ representative coordinates in Theorem~\ref{thm:twin}, we obtain
+\[
+  D^L(K_{m^k}) \sim_{\mathbb{Z}} \alpha^L I_{k(m-2)} \oplus M^L, \qquad
+  D^Q(K_{m^k}) \sim_{\mathbb{Z}} a I_{k(m-2)} \oplus M^Q,
+\]
+where the $2k \times 2k$ cores have uniform block structure
+\[
+  M^L = \begin{pmatrix} -m\alpha^L I_k & \alpha^L I_k \\ \alpha^L I_k & -(I_k + J_k) \end{pmatrix}, \qquad
+  M^Q = \begin{pmatrix} -m a I_k & a I_k \\ a I_k & I_k + J_k \end{pmatrix}.
+\]
+Let $P = \begin{psmallmatrix} I_{k-1} & -\mathbf{1}_{k-1} \\ \mathbf{0}^T & 1 \end{psmallmatrix} \in \GL_k(\mathbb{Z})$, with $P^{-1} = \begin{psmallmatrix} I_{k-1} & \mathbf{1}_{k-1} \\ \mathbf{0}^T & 1 \end{psmallmatrix}$. Direct multiplication gives
+\[
+  P (I_k + J_k) P^{-1} = \begin{pmatrix} I_{k-1} & \mathbf{0} \\ \mathbf{1}_{k-1}^T & k + 1 \end{pmatrix}, \qquad P I_k P^{-1} = I_k.
+\]
+Multiplying $M^Q$ on the left by $P \oplus P$ and on the right by $P^{-1} \oplus P^{-1}$ yields
+\[
+  (P \oplus P) M^Q (P^{-1} \oplus P^{-1})
+  = \begin{pmatrix} -m a I_{k-1} & \mathbf{0} & a I_{k-1} & \mathbf{0} \\ \mathbf{0}^T & -m a & \mathbf{0}^T & a \\ a I_{k-1} & \mathbf{0} & I_{k-1} & \mathbf{0} \\ \mathbf{0}^T & a & \mathbf{1}_{k-1}^T & k + 1 \end{pmatrix}.
+\]
+Using the $(3,3)$ block $I_{k-1}$ as pivot: subtract $a \times (\text{row block } 3)$ from row block~$1$, subtract $\mathbf{1}_{k-1}^T \times (\text{row block } 3)$ from row~$4$, and subtract $a \times (\text{col block } 3)$ from col block~$1$. This decouples $I_{k-1}$ completely and leaves
+\[
+  \begin{pmatrix} -a(a+m) I_{k-1} & \mathbf{0} & \mathbf{0} \\ \mathbf{0}^T & -m a & a \\ -a \mathbf{1}_{k-1}^T & a & k + 1 \end{pmatrix}
+  = \begin{pmatrix} -ab I_{k-1} & \mathbf{0} & \mathbf{0} \\ \mathbf{0}^T & -m a & a \\ -a \mathbf{1}_{k-1}^T & a & k + 1 \end{pmatrix}.
+\]
+For $k \ge 3$ and each $j \in \{2, \dots, k-1\}$, subtracting column~$1$ from column~$j$ zeroes entry $(k+1, j)$ while creating $+ab$ at $(1, j)$, and then adding row~$j$ to row~$1$ restores $(1, j) = 0$; this splits off $(k - 2)$ diagonal copies of $-ab \sim ab$ and leaves the single $3 \times 3$ matrix
+\[
+  M_3^Q = \begin{pmatrix} -ab & 0 & 0 \\ 0 & -m a & a \\ -a & a & k + 1 \end{pmatrix}.
+\]
+Compute the determinantal divisors $D_1, D_2, D_3$ of $M_3^Q$:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item $D_1 = \gcd(ab, ma, a, k+1) = \gcd(a, k+1) = \gcd((k+1)m - 4, k+1) = \gcd(4, k+1) = h$.
+  \item The nonzero $2 \times 2$ minors of $M_3^Q$ are $a^2$ (rows $\{2,3\}$, cols $\{1,3\}$), $-ma^2$, $-a^2 b$, $-ab(k+1)$, $mab^2$, and $-a(m(k+1) + a) = -a \cdot 2(a+2)$. Therefore
+  \[
+    D_2 = a \cdot \gcd\big(a,\; b(k+1),\; 2(a+2)\big).
+  \]
+  Since $\gcd(a, 2(a+2)) = \gcd(a, 4) = \gcd((k+1)m, 4) = H$ and $b(k+1) = (a + m)(k+1) \equiv (k+1)m \pmod{a}$, we get $\gcd(a, b(k+1), 4) = \gcd((k+1)m, 4) = H$, hence $D_2 = a H$.
+  \item $|\det(M_3^Q)| = ab \cdot a(m(k+1) + a) = 2(a+2) a^2 b$, so $\SNF(M_3^Q) = \diag(h,\; (H/h)a,\; (2(a+2)/H)ab)$.
+\end{itemize}
+Recombining $\SNF(M_3^Q)$ with $1^{k-1}$, $a^{k(m-2)}$, and $(ab)^{k-2}$ yields~\eqref{eq:bal-dq}, because the divisibility chain $1 \mid h \mid a \mid (H/h)a \mid ab \mid (2(a+2)/H)ab$ holds unconditionally for all $k, m \ge 2$ (verified modulo~$4$ in the Lean lemmas \texttt{balanced\_dq\_h\_div\_a}, \texttt{balanced\_dq\_h\_div\_H}, \texttt{balanced\_dq\_ratio\_div\_b}, and \texttt{balanced\_dq\_H\_div\_per}).
+
+The exact same reduction applied to $M^L$ (with $-(I_k + J_k)$ and $\alpha = \alpha^L = (k+1)m$) splits off $1^{k-1}$ and $(k - 2)$ copies of $\alpha(\alpha - m) = k(k+1)m^2$, leaving
+\[
+  M_3^L = \begin{pmatrix} k(k+1)m^2 & 0 & 0 \\ 0 & -m\alpha & \alpha \\ \alpha & \alpha & -(k+1) \end{pmatrix}.
+\]
+Here $\det(M_3^L) = k(k+1)m^2 \alpha (m(k+1) - \alpha) = 0$, $D_1(M_3^L) = \gcd(\alpha, k+1) = k+1$, and the $2 \times 2$ minors are $0, -\alpha^2 = -(k+1)^2 m^2, m\alpha^2, -k(k+1)^2 m^2, k(k+1)^2 m^3, -k(k+1)^2 m^4$, whose gcd is $(k+1)^2 m^2$. Thus $\SNF(M_3^L) = \diag(k+1,\; (k+1)m^2,\; 0)$. Because $1 \mid (k+1) \mid (k+1)m \mid (k+1)m^2 \mid k(k+1)m^2 \mid 0$ holds for all $k, m \ge 2$, recombining with $1^{k-1}$, $((k+1)m)^{k(m-2)}$, and $(k(k+1)m^2)^{k-2}$ establishes~\eqref{eq:bal-dl}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_balanced_multipartite_dl_dq.pdf}
+  \caption{(a) Four-tier invariant-factor ladder of $D^L(K_{m^k})$ (Theorem~\ref{thm:multipartite}(ii)) across $(k, m) \in \{(3,4),(4,3),(4,4),(5,3)\}$. (b) Exact $2$-adic parameter grid $(h, H) = (\gcd(4, k+1), \gcd(4, (k+1)m))$ governing $D^Q(K_{m^k})$ (Theorem~\ref{thm:multipartite}(iii)) with ratio $r = H/h \mid b$ over $2 \le k, m \le 6$.}
+  \label{fig:fig2}
+\end{figure}
+
+\section{Quadratic Integral Identities and Paley Conference Rigidity}\label{sec:paley}
+
+Recall that a \emph{symmetric conference graph} on $q$ vertices ($q \equiv 1 \pmod 4$, $q \ge 5$) is a strongly regular graph $\mathrm{srg}(q, \frac{q-1}{2}, \frac{q-5}{4}, \frac{q-1}{4})$~\cite{BrouwerHaemers2012}; every Paley graph $P(q)$ (for prime powers $q = p^r \equiv 1 \pmod 4$) is a self-complementary symmetric conference graph. Its adjacency matrix $A = A(G)$ satisfies $A \mathbf{1}_q = \frac{q-1}{2}\mathbf{1}_q$ and
+\begin{equation}\label{eq:conf-adj}
+  A^2 + A = \frac{q - 1}{4} I_q + \frac{q - 5}{4} J_q,
+\end{equation}
+and since $\mu = \frac{q-1}{4} \ge 1$, $G$ is connected with $\diam(G) = 2$ and constant transmission $\Tr_G(v) = \frac{q-1}{2} + 2\cdot\frac{q-1}{2} = \frac{3(q-1)}{2}$. Thus
+\begin{equation}\label{eq:conf-dldq}
+  D^L(G) = \frac{3q + 1}{2} I_q - 2 J_q + A, \qquad
+  D^Q(G) = \frac{3q - 7}{2} I_q + 2 J_q - A.
+\end{equation}
+Define the positive integers (integral for every $q = 4t + 1 \ge 5$, cf.\ \texttt{paley\_mL\_exact}, \texttt{paley\_mQ\_exact}):
+\[
+  m_L \coloneqq \frac{9q - 1}{4}, \qquad m_Q \coloneqq \frac{9q^2 - 37q + 36}{4} = q m_L - 9(q - 1).
+\]
+
+\begin{theorem}[Paley and Self-Complementary Conference Rigidity]\label{thm:paley}
+Let $G$ be any symmetric conference graph on $q \equiv 1 \pmod 4$ vertices ($q \ge 5$).
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=3pt]
+  \item \emph{Exact fraction-free quadratic integral identities:}
+  \begin{align}
+    D^L(G)\big(3q I_q - D^L(G)\big) &= m_L(q I_q - J_q), \label{eq:paley-idL}\\
+    D^Q(G)\big((3q - 6) I_q - D^Q(G)\big) &= m_Q I_q - m_L J_q, \label{eq:paley-idQ}
+  \end{align}
+  with complement relations $3q I_q - D^L(G) = D^L(\overline{G}) + 3 J_q$ and $(3q - 6) I_q - D^Q(G) = D^Q(\overline{G}) - 3 J_q$.
+  \item \emph{Closed-form $D^L(G)$ rigidity:} If $G \cong \overline{G}$ is self-complementary and $q$ is square-free (in particular, for every prime Paley graph $P(q)$ with $q \equiv 1 \pmod 4$), then---even when $m_L$ is arbitrarily non-square-free---
+  \begin{equation}\label{eq:paley-snfL}
+    \SNF\!\big(D^L(G)\big) = \diag\!\Big(1^{(q-1)/2},\; m_L,\; (q m_L)^{(q-3)/2},\; 0\Big).
+  \end{equation}
+  \item \emph{Closed-form $D^Q(G)$ rigidity (including non-square-free prime powers):} If $G \cong \overline{G}$ is self-complementary and $3 \nmid q$ (in particular, for \emph{every} prime-power Paley graph $P(p^r)$ with $p \ne 3$ and $p^r \equiv 1 \pmod 4$, whether square-free or not), then
+  \begin{equation}\label{eq:paley-snfQ}
+    \SNF\!\big(D^Q(G)\big) = \diag\!\left(1^{(q-1)/2},\; g_Q,\; m_Q^{(q-3)/2},\; \frac{3(q-1) m_Q}{g_Q}\right),
+  \end{equation}
+  where $g_Q = \gcd(m_Q, q-1) = \gcd(m_Q, 8) \in \{1, 2, 4, 8\}$ is determined purely by $q \bmod 32$:
+  \[
+    g_Q = \begin{cases}
+      1 & \text{if } q \equiv 5 \pmod 8,\\
+      2 & \text{if } q \equiv 1 \text{ or } 17 \pmod{32},\\
+      4 & \text{if } q \equiv 9 \pmod{32},\\
+      8 & \text{if } q \equiv 25 \pmod{32}.
+    \end{cases}
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Since $A(\overline{G}) = J_q - I_q - A$, substituting~\eqref{eq:conf-dldq} gives
+\[
+  3q I_q - D^L(G) = \frac{3q - 1}{2} I_q + 2 J_q - A = \frac{3q + 1}{2} I_q + J_q + A(\overline{G}) = D^L(\overline{G}) + 3 J_q,
+\]
+and $(3q - 6)I_q - D^Q(G) = \frac{3q - 5}{2}I_q - 2 J_q + A = \frac{3q - 7}{2}I_q - J_q - A(\overline{G}) = D^Q(\overline{G}) - 3 J_q$. On $\mathbf{1}_q^\perp$, $J_q$ vanishes and~\eqref{eq:conf-adj} becomes $A^2 + A = \frac{q-1}{4} I$. Setting $L = D^L(G) = \frac{3q+1}{2}I + A$ on $\mathbf{1}_q^\perp$, we have
+\[
+  L(3q I - L) = \left(\frac{3q+1}{2}I + A\right)\left(\frac{3q-1}{2}I - A\right)
+  = \frac{9q^2 - 1}{4} I - (A^2 + A)
+  = \frac{9q^2 - q}{4} I = q m_L I.
+\]
+Since $L \mathbf{1}_q = \mathbf{0}$ and $(q I_q - J_q)\mathbf{1}_q = \mathbf{0}$ while $(q I_q - J_q)|_{\mathbf{1}_q^\perp} = q I$, both sides of~\eqref{eq:paley-idL} agree on $\mathbb{Q}\mathbf{1}_q \oplus \mathbf{1}_q^\perp = \mathbb{Q}^q$, proving~\eqref{eq:paley-idL}. Similarly, on $\mathbf{1}_q^\perp$, $Q = D^Q(G) = \frac{3q-7}{2}I - A$ satisfies
+\[
+  Q((3q - 6)I - Q) = \left(\frac{3q-7}{2}I - A\right)\left(\frac{3q-5}{2}I + A\right)
+  = \frac{9q^2 - 36q + 35}{4} I - (A^2 + A) = m_Q I.
+\]
+On $\mathbf{1}_q$, $Q \mathbf{1}_q = 3(q-1)\mathbf{1}_q$, so $Q((3q-6)I - Q)\mathbf{1}_q = 3(q-1)(-3)\mathbf{1}_q = -9(q-1)\mathbf{1}_q = (m_Q - q m_L)\mathbf{1}_q$ (as $m_Q + 9(q-1) = q m_L$), proving~\eqref{eq:paley-idQ}.
+
+(ii) Let $L = D^L(G)$ and $B_L = 3q I_q - L$. From~\eqref{eq:paley-idL}, the nonzero eigenvalues of $L$ are $\frac{3q \pm \sqrt{q}}{2}$ (each of multiplicity $(q-1)/2$), so $|K^L(G)| = q^{-1}(q m_L)^{(q-1)/2} = m_L (q m_L)^{(q-3)/2}$. Every prime divisor of $|K^L(G)|$ divides $q$ or $m_L$, and $\gcd(3q, m_L) = 1$ unconditionally (since $3q = 12t + 3$ and $m_L = 9t + 2$, cf.\ \texttt{paley\_coprime\_3q\_mL}). We determine $\SNF_{\mathbb{Z}_{(p)}}(L)$ prime by prime:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Case $p \mid m_L$ (possibly $p^a \parallel m_L$ with $a \ge 2$):} Here $p \nmid 3q$, so $q \in \mathbb{Z}_{(p)}^\times$ and $3q \in \mathbb{Z}_{(p)}^\times$. As in Theorem~\ref{thm:diam2}(i), $\mathbb{Z}_{(p)}^q = \mathbb{Z}_{(p)}\mathbf{1}_q \oplus \Lambda_p$ splits unimodularly over $\mathbb{Z}_{(p)}$, with $L|_{\mathbb{Z}_{(p)}\mathbf{1}_q} = 0$. On the rank-$(q-1)$ lattice $\Lambda_p$, the restricted operators $\bar{L} = L|_{\Lambda_p}$ and $\bar{B}_L = B_L|_{\Lambda_p}$ satisfy
+  \[
+    \bar{L} + \bar{B}_L = 3q I_{\Lambda_p}, \qquad \bar{L}\,\bar{B}_L = q m_L I_{\Lambda_p}.
+  \]
+  Because $3q \in \mathbb{Z}_{(p)}^\times$, the ideals $(\bar{L})$ and $(\bar{B}_L)$ are comaximal in $\operatorname{End}(\Lambda_p)$: if $x \in \Lambda_p$ satisfies $\bar{L} x \equiv 0 \pmod{p^a}$, then $\bar{B}_L x \equiv 3q x \pmod{p^a}$ is a unit multiple of $x$. By the Chinese Remainder Theorem for finitely generated $\mathbb{Z}_{(p)}$-modules,
+  \[
+    (\mathbb{Z}_{(p)} / p^a \mathbb{Z}_{(p)})^{q-1} \cong \Lambda_p / (q m_L)\Lambda_p \cong \Lambda_p / \bar{L}\Lambda_p \;\oplus\; \Lambda_p / \bar{B}_L \Lambda_p.
+  \]
+  Consequently, every $p$-local invariant factor of $\bar{L}$ is either $1$ or $p^a$. Furthermore, since $G \cong \overline{G}$, there exists a permutation matrix $\Pi$ such that $\Pi^T A(G) \Pi = A(\overline{G})$; because $\Pi$ preserves $\Lambda_p$ and $J_q$ vanishes on $\Lambda_p$, the relation $B_L = D^L(\overline{G}) + 3 J_q$ gives $\bar{B}_L = \Pi^T \bar{L} \Pi$. Hence $\Lambda_p / \bar{L}\Lambda_p \cong \Lambda_p / \bar{B}_L \Lambda_p$, forcing exact equipartition: $\SNF_{\mathbb{Z}_{(p)}}(\bar{L}) = \diag(1^{(q-1)/2}, (p^a)^{(q-1)/2})$, and therefore $\SNF_{\mathbb{Z}_{(p)}}(L) = \diag(1^{(q-1)/2}, (p^a)^{(q-1)/2}, 0)$.
+  \item \emph{Case $p \mid q$ (square-free, so $v_p(q) = 1$):} Since $q$ is odd and $\gcd(q, m_L) = 1$, $p$ is odd and $m_L \in \mathbb{Z}_{(p)}^\times$. Reducing~\eqref{eq:paley-idL} modulo $p$ gives $L^2 \equiv m_L J_q \pmod{p}$, while $\mathbf{1}_q^T L = \mathbf{0}^T$ and $L \mathbf{1}_q = \mathbf{0}$. Let $\Lambda_{\mathbb{F}_p} = \{x \in \mathbb{F}_p^q : \mathbf{1}_q^T x = 0\}$ (of dimension $q - 1$). Since $J_q$ vanishes on $\Lambda_{\mathbb{F}_p}$, we have $L^2|_{\Lambda_{\mathbb{F}_p}} = 0$, so $\im_{\mathbb{F}_p}(L|_{\Lambda_{\mathbb{F}_p}}) \subseteq \ker_{\mathbb{F}_p}(L|_{\Lambda_{\mathbb{F}_p}})$. By rank--nullity on $\Lambda_{\mathbb{F}_p}$, $2 \rank_{\mathbb{F}_p}(L|_{\Lambda_{\mathbb{F}_p}}) \le q - 1$, hence $\rank_{\mathbb{F}_p}(L|_{\Lambda_{\mathbb{F}_p}}) \le (q-1)/2$. Since $\dim(\mathbb{F}_p^q / \Lambda_{\mathbb{F}_p}) = 1$, it follows that
+  \[
+    \rank_{\mathbb{F}_p}(L) \le 1 + \rank_{\mathbb{F}_p}(L|_{\Lambda_{\mathbb{F}_p}}) \le \frac{q + 1}{2}.
+  \]
+  Conversely, $|K^L(G)| = m_L (q m_L)^{(q-3)/2}$ satisfies $v_p(|K^L(G)|) = (q-3)/2$ (as $v_p(q) = 1$ and $p \nmid m_L$). Because $L$ has $q - 1$ nonzero invariant factors and every factor divisible by $p$ contributes at least $1$ to $v_p(|K^L(G)|)$, at most $(q-3)/2$ nonzero invariant factors are divisible by $p$; therefore at least $(q-1) - (q-3)/2 = (q+1)/2$ invariant factors are $p$-adic units, giving $\rank_{\mathbb{F}_p}(L) \ge (q+1)/2$. Equality forces $\rank_{\mathbb{F}_p}(L) = (q+1)/2$ and forces all $(q-3)/2$ remaining nonzero $p$-local invariant factors to equal $p$, yielding $\SNF_{\mathbb{Z}_{(p)}}(L) = \diag(1^{(q+1)/2}, p^{(q-3)/2}, 0)$.
+\end{itemize}
+Assembling all primes $p \mid m_L$ and $p \mid q$ yields~\eqref{eq:paley-snfL}.
+
+(iii) Let $Q = D^Q(G)$ and $B_Q = (3q - 6)I_q - Q$. Its eigenvalues are $3(q-1)$ (on $\mathbf{1}_q$) and $\frac{3q - 6 \mp \sqrt{q}}{2}$ (each of multiplicity $(q-1)/2$ on $\mathbf{1}_q^\perp$), so $\det(Q) = 3(q-1) m_Q^{(q-1)/2}$. Observe two crucial arithmetic facts when $3 \nmid q$:
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
+  \item $4 m_Q = (3q - 6)^2 - q = 9q^2 - 37q + 36 = (q-1)(9q - 28) + 8$. Since $3q - 6$ is odd (\texttt{paley\_odd\_3q\_minus\_6}), any prime $p$ dividing both $3q - 6$ and $m_Q$ must be odd and divide $q$, hence divide $6$, hence $p = 3$; because $3 \nmid q$, we have $\gcd(3q - 6, m_Q) = 1$ unconditionally.
+  \item Similarly, $4 m_Q \equiv 36 \pmod q$ implies $\gcd(q, m_Q) \mid 9$; since $3 \nmid q$, we have $\gcd(q, m_Q) = 1$ and $3 \nmid m_Q$. Moreover, $4 m_Q = (q-1)(9q-28) + 8$ implies $\gcd(3(q-1), m_Q) = \gcd(q-1, m_Q) = \gcd(8, m_Q) = g_Q \in \{1, 2, 4, 8\}$. Writing $q = 8s + 1$ when $q \equiv 1 \pmod 8$ gives $m_Q = 2(72s^2 - 19s + 1)$, whose $2$-adic valuation as a function of $s \bmod 4$ yields the exact $q \bmod 32$ classification.
+\end{enumerate}
+Now analyze $\SNF_{\mathbb{Z}_{(p)}}(Q)$ at every prime $p$:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Case $p \mid q$:} Since $3 \nmid q$, $p \nmid 3(q-1)$ and $p \nmid m_Q$, so $p \nmid \det(Q)$ and $\SNF_{\mathbb{Z}_{(p)}}(Q) = I_q$, even when $p^2 \mid q$.
+  \item \emph{Case $p \nmid q$:} Because $q \in \mathbb{Z}_{(p)}^\times$, $\mathbb{Z}_{(p)}^q = \mathbb{Z}_{(p)}\mathbf{1}_q \oplus \Lambda_p$ splits unimodularly over $\mathbb{Z}_{(p)}$, with $Q|_{\mathbb{Z}_{(p)}\mathbf{1}_q} = (3(q-1))$. On $\Lambda_p$, $\bar{Q} = Q|_{\Lambda_p}$ and $\bar{B}_Q = B_Q|_{\Lambda_p}$ satisfy $\bar{Q} + \bar{B}_Q = (3q-6) I_{\Lambda_p}$ and $\bar{Q}\bar{B}_Q = m_Q I_{\Lambda_p}$. At every prime $p \mid m_Q$ (with $p^a \parallel m_Q$, including $p = 2$), $\gcd(3q-6, m_Q) = 1$ ensures $3q - 6 \in \mathbb{Z}_{(p)}^\times$, and self-complementarity $G \cong \overline{G}$ gives $\bar{B}_Q = \Pi^T \bar{Q} \Pi$ (via $B_Q = D^Q(\overline{G}) - 3 J_q$). Exactly as in~(ii), comaximal module splitting plus permutation similarity force $\SNF_{\mathbb{Z}_{(p)}}(\bar{Q}) = \diag(1^{(q-1)/2}, (p^a)^{(q-1)/2})$. Recombining the $1 \times 1$ summand $(3(q-1))$ with $\diag(1^{(q-1)/2}, m_Q^{(q-1)/2})$ across all primes $p \nmid q$ gives
+  \[
+    \SNF(D^Q(G)) = \SNF\!\Big(\diag\!\big(1^{(q-1)/2},\; m_Q^{(q-1)/2},\; 3(q-1)\big)\Big),
+  \]
+  which simplifies immediately to~\eqref{eq:paley-snfQ} via $\diag(m_Q, 3(q-1)) \sim_{\mathbb{Z}} \diag(g_Q, 3(q-1)m_Q/g_Q)$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{remark}[Sharpness of the $3 \mid q$ and Square-Free Hypotheses]\label{rem:paley-sharp}
+Both hypotheses in Theorem~\ref{thm:paley}(ii)--(iii) are sharp. At the prime-power Paley graph $P(25)$ ($q = 5^2$, $3 \nmid 25$, $q \equiv 25 \pmod{32}$), $D^Q(P(25))$ satisfies~\eqref{eq:paley-snfQ} with zero prime-power defect ($g_Q = 8$, $\SNF = (1^{12}, 8, 1184^{11}, 10656)$), whereas $D^L(P(25))$ exhibits $5$-adic splitting ($1^9, 5^3, 280^5, 1400^7, 0$) because $v_5(25) = 2$. At $P(49)$ ($q = 7^2$, $3 \nmid 49$, $q \equiv 17 \pmod{32}$), $D^Q(P(49))$ again matches~\eqref{eq:paley-snfQ} exactly ($g_Q = 2$, $m_Q = 4958$). Conversely, at $P(9)$ ($q = 3^2$, $3 \mid q$), $3 \mid \gcd(3q-6, m_Q) = \gcd(21, 108) = 3$, breaking comaximality at $p=3$ and producing $\SNF(D^Q(P(9))) = (1^4, 12, 36, 108^2, 648)$ (with a $3$-adic split $36 = 108/3$; see Figure~\ref{fig:fig3}(b)).
+\end{remark}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_paley_conference_rigidity.pdf}
+  \caption{(a) Growth of exact $D^L(P(q))$ and $D^Q(P(q))$ invariant factors across primes $q \in \{5,13,17,29,37,41\}$ and prime-power exact $D^Q$ hits $P(25), P(49)$ (Theorem~\ref{thm:paley}). (b) Exact coupling factor $g_Q = \gcd(m_Q, 3(q-1))$ classified by $q \bmod 32$, contrasting zero-defect prime-power hits ($P(25)$ with $g_Q=8$, $P(49)$ with $g_Q=2$) against the sharp $3 \mid q$ barrier at $P(9)$.}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Exact Computational Verification and Showcase}\label{sec:verify}
+
+The script \texttt{src/python/verify\_f114\_distance\_laplacian.py} executes $116$ exact integer checks with zero floating-point constants and zero true-division operators (\texttt{ast\_floats=0, ast\_divs=0}):
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item \textbf{Suite~1 ($30$ checks, Theorem~\ref{thm:twin}):} $15$ mixed clique/independent twin blow-ups of diameters $2$--$4$ ($K_2, P_3, P_4, P_5, C_4, C_5, C_6, K_3, S_4$ bases), explicitly constructing block-diagonal $P, Q \in \GL_N(\mathbb{Z})$ ($\det = \pm 1$) and verifying exact matrix equality $P D^L Q = F^L$ and $P D^Q Q = F^Q$ as well as exact SNF equality.
+  \item \textbf{Suite~2 ($24$ checks, Theorem~\ref{thm:diam2}):} $12$ arbitrary $2$-fold, $3$-fold, and $4$-fold joins (e.g., $C_4 \vee P_3$, $P_4 \vee C_5$, $K_1 \vee P_3 \vee C_4 \vee \overline{K}_2$), verifying~\eqref{eq:diam2-id}, exact congruence $U^T(1 \oplus D^L)U = B_{\mathrm{aug}}$, exact Jacobian order~\eqref{eq:join-jac}, and $\mathbb{Z}_{(p)}$-decoupling at every prime $p \nmid n$ dividing $|K^L(G)|$.
+  \item \textbf{Suite~3 ($43$ checks, Theorem~\ref{thm:multipartite}):} $18$ complete split graphs $K_a \vee \overline{K}_b$ ($1 \le a \le 6, 1 \le b \le 8$) and all $25$ balanced complete multipartite graphs $K_{m^k}$ ($2 \le k, m \le 6$, covering all six $(h, H)$ regimes, computed directly up to $n = 20$ and via verified Theorem~\ref{thm:twin} compression for $n \in \{24, 25, 30, 36\}$).
+  \item \textbf{Suite~4 ($9$ checks, Theorem~\ref{thm:paley}):} All six prime Paley graphs $P(q)$ for $q \in \{5, 13, 17, 29, 37, 41\}$ (including non-square-free $m_L = 92 = 4\cdot 23$ and $m_Q = 3412 = 4\cdot 853$ at $q = 41$) and prime-power Paley graphs $P(9), P(25), P(49)$, verifying both quadratic integral identities~\eqref{eq:paley-idL}--\eqref{eq:paley-idQ} and closed-form SNFs~\eqref{eq:paley-snfL}--\eqref{eq:paley-snfQ} (plus the $3 \mid q$ split at $P(9)$).
+  \item \textbf{Suite~5 ($10$ showcase assertions):} Direct verification of every row of Table~\ref{tab:showcase} against its closed-form or compressed-core prediction.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms of $D^L(G)$ and $D^Q(G)$ for ten representative graphs certified in Suite~5 of \texttt{data/f114\_exact\_verification.json} (exponents denote multiplicities).}
+\label{tab:showcase}
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lccll@{}}
+\toprule
+Graph $G$ & $n$ & $\diam$ & $\SNF(D^L(G))$ & $\SNF(D^Q(G))$ \\
+\midrule
+$S_6 = K_1 \vee \overline{K}_5$ & $6$ & $2$ & $(1, 11^4, 0)$ & $(1^2, 7^3, 560)$ \\
+$K_3 \vee \overline{K}_5$ & $8$ & $2$ & $(1^3, 13^2, 104^2, 0)$ & $(1^2, 3, 9^2, 18^2, 468)$ \\
+$K_{4,4,4}$ & $12$ & $2$ & $(1^2, 4, 16^6, 64, 192, 0)$ & $(1^2, 4, 12^7, 192, 1344)$ \\
+$K_{3,3,3,3}$ & $12$ & $2$ & $(1^3, 5, 15^4, 45, 180^2, 0)$ & $(1^4, 11^5, 154^2, 4004)$ \\
+$K_{3,3,3,3,3}$ & $15$ & $2$ & $(1^4, 6, 18^5, 54, 270^3, 0)$ & $(1^4, 2, 14^6, 238^3, 3808)$ \\
+$C_4 \vee P_3$ & $7$ & $2$ & $(1^3, 9, 63^2, 0)$ & $(1^4, 5, 35, 2520)$ \\
+$P_4[\overline{K}_3, K_2, \overline{K}_4, K_1]$ & $10$ & $3$ & $(1^6, 17, 323, 1303951, 0)$ & $(1^7, 39, 585, 12268620)$ \\
+$P(17)$ ($q \equiv 17 \bmod 32$) & $17$ & $2$ & $(1^8, 38, 646^7, 0)$ & $(1^8, 2, 502^7, 12048)$ \\
+$P(41)$ ($q \equiv 9 \bmod 32$) & $41$ & $2$ & $(1^{20}, 92, 3772^{19}, 0)$ & $(1^{20}, 4, 3412^{19}, 102360)$ \\
+$P(25)$ ($q = 5^2$, $3 \nmid q$) & $25$ & $2$ & $(1^9, 5^3, 280^5, 1400^7, 0)$ & $(1^{12}, 8, 1184^{11}, 10656)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Open Problems and Disclosures}
+
+Several concrete directions remain open: (1) determining the exact $p$-adic splitting of $\SNF(D^L(P(p^r)))$ for non-square-free prime-power Paley orders $r \ge 2$ (extending the ordinary Laplacian analysis of~\cite{ChandlerSinXiang2015} to $D^L$ and the $3 \mid q$ barrier for $D^Q(P(3^{2s}))$); (2) closing the exact SNF of $D^Q(K_a \vee \overline{K}_b)$ and unbalanced multipartite $D^L(K_{n_1, \dots, n_k})$ across primes dividing $n$; and (3) extending Theorem~\ref{thm:twin} from twin modules to arbitrary lexicographic products $G[H]$ via the fiber-Laplacian shift $(m \Tr_G(u) + m)I_m + L(\overline{H})$.
+
+\paragraph{AI Disclosure, Funding, and Licensing (\texttt{AIRR-FOUNDER-1.0}).}
+This research was conducted by Lluis Eriksson as an independent researcher in \"Ostersund, Sweden, with zero external funding and no competing interests. In accordance with \texttt{AIRR-FOUNDER-1.0}, Google Antigravity assisted with symbolic exploration, exact-integer verification scripting, Lean~4 scalar lemma formalization, figure generation, and \LaTeX{} typesetting; all theorem statements, proof steps, and verification artifacts were audited and certified by the author. The manuscript and figures are released under CC-BY-4.0, data under CC0-1.0, and Python/Lean source code under the MIT License.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
