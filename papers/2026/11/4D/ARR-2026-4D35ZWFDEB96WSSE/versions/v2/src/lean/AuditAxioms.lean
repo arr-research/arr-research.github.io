@@ -1,0 +1,22 @@
+import SunflowerBehrendV2
+
+#print axioms SunflowerBehrendV2.IntVec.sqNorm_nonneg
+#print axioms SunflowerBehrendV2.IntVec.sqNorm_eq_zero_iff
+#print axioms SunflowerBehrendV2.IntVec.parallelogram_law
+#print axioms SunflowerBehrendV2.IntVec.behrend_sphere_3ap_free
+#print axioms SunflowerBehrendV2.IntVec.behrend_average_sphere_rigidity
+#print axioms SunflowerBehrendV2.IntVec.v1_omitted_sphere_hypothesis_counterexample
+#print axioms SunflowerBehrendV2.IntVec.cauchy_schwarz
+#print axioms SunflowerBehrendV2.nodup_same_length_subset_eq
+#print axioms SunflowerBehrendV2.familyProduct_uniform_and_distinct
+#print axioms SunflowerBehrendV2.abbott_hanson_supermultiplicativity
+#print axioms SunflowerBehrendV2.abbott_hanson_exponential_power
+#print axioms SunflowerBehrendV2.triangle_base_3sunflower_free
+#print axioms SunflowerBehrendV2.exponential_3sunflower_free_family
+#print axioms SunflowerBehrendV2.BitVecF2.bxor_eq_zero_iff
+#print axioms SunflowerBehrendV2.BitVecF2.bxor_cancel_right
+#print axioms SunflowerBehrendV2.BitVecF2.head_tail_xor_split
+#print axioms SunflowerBehrendV2.two_head_ie_false_tie_cancellation
+#print axioms SunflowerBehrendV2.behrend_shell_pigeonhole
+#print axioms SunflowerBehrendV2.planar_semiperimeter_strict_pos
+#print axioms SunflowerBehrendV2.planar_subdivision_semiperimeter_gain
