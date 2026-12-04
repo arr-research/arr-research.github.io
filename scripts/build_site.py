@@ -1102,12 +1102,12 @@ def external_reference_record(item: dict) -> str:
 
 def external_citation_source_label(item: dict) -> str:
     identifier = item.get("identifier", "").lower()
-    url = item.get("url", "").lower()
-    if identifier.startswith("arxiv:") or "arxiv.org" in url:
+    host = (urlsplit(item.get("url", "")).hostname or "").lower()
+    if identifier.startswith("arxiv:") or host in {"arxiv.org", "www.arxiv.org"}:
         return "arXiv"
-    if "zenodo" in identifier or "zenodo.org" in url:
+    if identifier.startswith("doi:10.5281/zenodo.") or host in {"zenodo.org", "www.zenodo.org"}:
         return "Zenodo"
-    if "github" in item.get("id", "").lower() or "github.com" in url:
+    if item.get("id", "").lower().startswith("github-") or host in {"github.com", "www.github.com"}:
         return "GitHub"
     return "External"
 
