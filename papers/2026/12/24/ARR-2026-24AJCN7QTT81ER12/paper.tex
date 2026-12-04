@@ -1,0 +1,262 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\Tors}{Tors}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\nullity}{nullity}
+\DeclareMathOperator{\im}{im}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Seidel Adjacency Matrices, Paley/Conference Graphs, Complete Multipartite Switching Classes, and $r$-Cone/$r$-Suspension Laplacians}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish an exact integral Smith normal form (SNF) theory over $\mathbb{Z}$ for Seidel adjacency matrices $S(G) = J_n - I_n - 2A(G)$, symmetric conference matrices, complete multipartite switching classes, and $r$-cone/$r$-suspension Laplacians $L(G \vee K_r)$ and $L(G \vee \overline{K}_r)$ acting on arbitrary finite simple graphs $G$. First, we prove universal Seidel switching integral congruence $S(G^{(U)}) = D_U S(G) D_U$ together with three unconditional $2$-adic parity laws valid for \emph{every} graph $G$ on $n \ge 2$ vertices: even $n$ forces $\det S(G)$ to be odd (so $S(G)$ is unconditionally nonsingular with all invariant factors odd), odd $n$ forces $s_1, \dots, s_{n-1}$ odd and $s_n$ even (or $0$), and $S(G) + I_n = J_n - 2A(G)$ always satisfies $s_1 = 1$ and $2 \mid s_2$ (Theorem~\ref{thm:parity}). Second, for every prime $q \equiv 1 \pmod 4$, we prove that every symmetric conference graph on $q$ vertices satisfying $S^2 = q I_q - J_q$ and $S \mathbf{1}_q = \mathbf{0}$ (in particular the Paley graph $P_q$) has exact integral SNF $\SNF(S(P_q)) = (1^{(q+1)/2}, q^{(q-3)/2}, 0)$, while its associated $(q + 1) \times (q + 1)$ symmetric conference matrix $C_{q+1} = S(P_q \sqcup K_1) \cong_{\mathbb{Z}} S(P_q \vee K_1)$ satisfies $\SNF(C_{q+1}) = (1^{(q+1)/2}, q^{(q+1)/2})$ (Theorem~\ref{thm:paley}). Third, we prove an explicit unimodular $a \times a$ core reduction $P S(K_{m_1, \dots, m_a}) Q \sim_{\mathrm{perm}} (-I_{n - a}) \oplus M_{\mathrm{core}}(\mathbf{m})$ for arbitrary complete multipartite graphs ($a \ge 2$), yielding the completely gcd-free balanced Tur\'an Seidel law $\SNF(S(K_a[\overline{K}_m])) = (1^{am - a + 1}, (2m - 1)^{a - 2}, (2m - 1)((a - 2)m + 1))$ (Theorem~\ref{thm:multi}). Fourth, for \emph{every} finite simple graph $G$ on $n \ge 1$ vertices (including non-regular and disconnected graphs) and every $r \ge 2$, explicit unimodular matrices $P, Q \in \GL_{n+r}(\mathbb{Z})$ ($|\det P| = |\det Q| = 1$) establish $L(G \vee K_r) \sim_{\mathbb{Z}} (L(G) + r I_n + J_n) \oplus (-1) \oplus 0_1 \oplus (n + r) I_{r - 2}$ and $L(G \vee \overline{K}_r) \sim_{\mathbb{Z}} \begin{psmallmatrix} L(G) + r I_n & -\mathbf{1}_n \\ -\mathbf{1}_n^T & 0 \end{psmallmatrix} \oplus 0_1 \oplus n I_{r - 2}$, giving exact spanning-tree laws and the exact closed-form complete split-graph SNF $\SNF(L(K_r \vee \overline{K}_n))$ via $g = \gcd(n, r)$ and $\ell = \operatorname{lcm}(r, n + r)$ (Theorem~\ref{thm:rcone}). All four theorems are corroborated on $225/225$ exact integer assertions in Python (zero floating-point constants and zero true-division operators), accompanied by $16$ constructive scalar/parity/balance lemmas in standalone Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+Let $G = (V, E)$ be a finite simple graph on $n = |V| \ge 1$ vertices with adjacency matrix $A(G) \in \{0, 1\}^{n \times n}$, degree matrix $\Delta(G)$, combinatorial Laplacian $L(G) = \Delta(G) - A(G)$, and \emph{Seidel adjacency matrix}~\cite{vanLintSeidel1966,Seidel1976,BrouwerHaemers2012}
+\[
+  S(G) \;\coloneqq\; J_n - I_n - 2 A(G) \;\in\; \{-1, 0, 1\}^{n \times n},
+\]
+whose entries are $0$ on the diagonal, $-1$ for adjacent pairs, and $+1$ for distinct non-adjacent pairs. For an integer matrix $M \in \mathbb{Z}^{N \times N}$, its unique \emph{Smith normal form} $\SNF(M) = (s_1, \dots, s_r, 0^{N - r})$ ($s_i > 0$, $s_i \mid s_{i+1}$) classifies unimodular equivalence $M \sim_{\mathbb{Z}} N$ ($P M Q = N$, $P, Q \in \GL_N(\mathbb{Z})$)~\cite{Newman1972}; we write $M \cong_{\mathbb{Z}} N$ for integral congruence ($P M P^T = N$, $P \in \GL_N(\mathbb{Z})$) and $M \sim_{\mathrm{perm}} N$ for equivalence under simultaneous row/column permutation ($P_0 M P_0^T = N$ for a permutation matrix $P_0$). Given graphs $G$ and $H$, $G[H]$ denotes the lexicographic composition (inflating each vertex of $G$ into a copy of $H$; in particular $K_a[\overline{K}_m]$ is the balanced complete $a$-partite Tur\'an graph of $a$ parts of size~$m$).
+
+Seidel~\cite{vanLintSeidel1966,Seidel1976} introduced two-graphs and Seidel switching to classify equiangular line sets and strongly regular graphs, where Paley graphs $P_q$ ($q \equiv 1 \pmod 4$) and symmetric conference matrices $C_{q+1}$ occupy an extremal role~\cite{CvetkovicDoobSachs1980,BrouwerHaemers2012}. Brouwer and van Eijl~\cite{BrouwervanEijl1992} analyzed $p$-ranks of adjacency and strongly regular matrices via Smith normal forms, Chandler, Sin, and Xiang~\cite{ChandlerSinXiang2015} determined the Smith and critical groups of $A(P_q)$ and $L(P_q)$ using Jacobi sums, and Lorenzini~\cite{Lorenzini2008} developed the general theory of Laplacian SNFs and critical groups. For join and cone Laplacians, Goel and Perkinson~\cite{GoelPerkinson2019} determined the critical groups of iterated cones $G \vee K_r$ (recovering the $L(G)+rI_n+J_n$ and $(n+r)I_{r-2}$ torsion structure), and Jacobson, Niedermaier, and Reiner~\cite{JacobsonNiedermaierReiner2003} determined the critical groups of complete multipartite graphs (subsuming complete split graphs $K_r \vee \overline{K}_n$). Complementing those critical-group theorems, we focus here on (a) elementary Jacobi-sum-free integral SNFs of prime conference/Paley Seidel matrices and complete multipartite switching classes, and (b) \emph{explicit constructive unimodular shear matrices} $P, Q \in \GL_{n+r}(\mathbb{Z})$ valid uniformly for arbitrary (possibly non-regular or disconnected) base graphs $G$ across both $r$-cones $G \vee K_r$ and $r$-suspensions $G \vee \overline{K}_r$.
+
+\paragraph{Honest Verification Scope.}
+We separate three verification layers explicitly: (1) all four main theorems are proved analytically over $\mathbb{Z}$ in Sections~\ref{sec:parity}--\ref{sec:rcone}; (2) \texttt{src/python/verify\_f124\_seidel\_paley\_rcone\_snf.py} executes $225/225$ exact arbitrary-precision integer assertions (AST self-audited with \texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across five suites---including explicit switching congruence checks in Suite~1, explicit Paley/conference SNFs up to $q = 29$ in Suite~2, explicit $P S(K_{\mathbf{m}}) Q \sim_{\mathrm{perm}} (-I_{n-a}) \oplus M_{\mathrm{core}}$ with Bareiss $|\det P| = |\det Q| = 1$ in Suite~3, explicit $P L(G \vee H_r) Q$ reductions with $|\det P| = |\det Q| = 1$ across six graphs (including disconnected $K_2 \sqcup K_3$) in Suite~4, and exact SNF-equality assertions for all ten showcase rows in Suite~5---saving results to \texttt{data/f124\_exact\_verification.json}; (3) \texttt{src/lean/SeidelPaleyRConeSNFCore.lean} formalizes $16$ auxiliary scalar, parity, multiplicity, nullvector-balance, and divisibility-chain lemmas in standalone Mathlib-free Lean~4.36.0 (\texttt{-DwarningAsError=true}, zero \texttt{Classical.choice}, zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}). The Lean~4 file does \emph{not} formalize graph matrices, quadratic residues, or matrix Smith normal forms; those rest on our analytical proofs and exact Python verification.
+
+\section{Seidel Switching Congruence and Universal $2$-Adic Parity Laws}\label{sec:parity}
+
+For any vertex subset $U \subseteq V(G)$, \emph{Seidel switching} with respect to $U$ produces the graph $G^{(U)}$ obtained by toggling all adjacencies between $U$ and $V(G) \setminus U$ while leaving edges inside $U$ and inside $V(G) \setminus U$ unchanged~\cite{Seidel1976}.
+
+\begin{theorem}[Seidel Switching Congruence and Universal $2$-Adic Parity Laws]\label{thm:parity}
+Let $G$ be any finite simple graph on $n \ge 2$ vertices with Seidel matrix $S(G) = J_n - I_n - 2 A(G)$ and invariant factors $\SNF(S(G)) = (s_1, \dots, s_n)$ (allowing $s_n = 0$ if singular).
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Switching congruence invariance:} For every $U \subseteq V(G)$, letting $D_U \in \GL_n(\mathbb{Z})$ be the diagonal sign matrix with $(D_U)_{uu} = -1$ for $u \in U$ and $+1$ for $u \notin U$, we have $S(G^{(U)}) = D_U S(G) D_U$. In particular, both the $\GL_n(\mathbb{Z})$ congruence class and $\SNF(S(G))$ are invariants of the two-graph switching class of $G$.
+  \item \emph{Even-order nonsingularity and oddness:} If $n$ is even, then $\det S(G)$ is odd; consequently $S(G)$ is unconditionally nonsingular over $\mathbb{Q}$, and every invariant factor $s_1, \dots, s_n$ is odd.
+  \item \emph{Odd-order $2$-adic rigidity:} If $n$ is odd, then $s_1, \dots, s_{n-1}$ are all odd, while $s_n$ is even (in particular $2 \mid \det S(G)$, or $s_n = 0$ if singular).
+  \item \emph{Shifted Seidel $2$-adic split:} For every $n \ge 2$, $S(G) + I_n = J_n - 2 A(G)$ satisfies $s_1(S(G) + I_n) = 1$ and $2 \mid s_2(S(G) + I_n)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) For distinct vertices $x, y$, $(D_U S(G) D_U)_{xy} = -S(G)_{xy}$ if and only if exactly one of $x, y$ belongs to $U$, which matches toggling adjacency between $U$ and $V(G) \setminus U$; diagonal entries remain $0$. Since $D_U^T = D_U$ and $\det D_U = (-1)^{|U|} = \pm 1$, $S(G^{(U)}) \cong_{\mathbb{Z}} S(G)$.
+
+(ii)--(iii) Reducing $S(G) = J_n - I_n - 2 A(G)$ modulo~$2$ eliminates $A(G)$ completely: $S(G) \equiv J_n - I_n \pmod{2}$ identically for \emph{every} graph $G$ on $n$ vertices. Over $\mathbb{Z}$, $\det(J_n - I_n) = (-1)^{n-1}(n - 1)$ and $\SNF(J_n - I_n) = (1^{n-1}, n - 1)$.
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item When $n$ is even, $n - 1$ is odd, so $\det S(G) \equiv \det(J_n - I_n) \equiv 1 \pmod{2}$. Hence $\det S(G) \neq 0$ is odd, and every invariant factor $s_i \mid \det S(G)$ is odd.
+  \item When $n$ is odd, $n - 1$ is even, so $\rank_{\mathbb{F}_2}(S(G)) = \rank_{\mathbb{F}_2}(J_n - I_n) = n - 1$ (since $J_n - I_n$ has $(n-1) \times (n-1)$ leading principal minor $(-1)^{n-2}(n-2) \equiv 1 \pmod 2$, while $(J_n - I_n)\mathbf{1}_n = (n-1)\mathbf{1}_n \equiv \mathbf{0} \pmod 2$). Because the number of odd invariant factors of an integer matrix equals its $\mathbb{F}_2$-rank~\cite{Newman1972}, $s_1, \dots, s_{n-1}$ are odd and $s_n$ is even (possibly $0$).
+\end{itemize}
+
+(iv) Reducing $S(G) + I_n = J_n - 2 A(G)$ modulo~$2$ yields $J_n$, which has $\rank_{\mathbb{F}_2}(J_n) = 1$ for every $n \ge 2$. Therefore $S(G) + I_n$ has exactly one odd invariant factor $s_1$, and since $S(G) + I_n$ has off-diagonal entries $\pm 1$, $s_1 = \gcd(\text{entries}) = 1$ while $2 \mid s_2$.
+\end{proof}
+
+\section{Prime Paley Graphs and Symmetric Conference Matrices}\label{sec:paley}
+
+Recall that for a prime $q \equiv 1 \pmod 4$, the \emph{Paley graph} $P_q$ on $\mathbb{F}_q$ joins $x, y \in \mathbb{F}_q$ iff $x - y$ is a nonzero square in $\mathbb{F}_q$~\cite{BrouwerHaemers2012,ChandlerSinXiang2015}. Its Seidel matrix $S(P_q)$ is the $(x - y)$-Legendre symbol matrix satisfying $S(P_q)\mathbf{1}_q = \mathbf{0}$ and $S(P_q)^2 = q I_q - J_q$.
+
+\begin{theorem}[Exact Integral SNF of Prime Conference Graphs and Conference Matrices]\label{thm:paley}
+Let $q \equiv 1 \pmod 4$ be prime, and let $G$ be any conference graph on $q$ vertices whose Seidel matrix $S = S(G)$ satisfies $S \mathbf{1}_q = \mathbf{0}$ and $S^2 = q I_q - J_q$ (in particular $G = P_q$). Then:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Conference-graph Seidel SNF:}
+  \begin{equation}\label{eq:paley-snf}
+    \SNF\big(S(G)\big) \;=\; \Big(1^{(q + 1)/2},\; q^{(q - 3)/2},\; 0\Big).
+  \end{equation}
+  \item \emph{Symmetric conference matrix SNF:} Bordering $S(G)$ with an isolated vertex (or equivalently, by Seidel switching at the apex, forming the cone $G \vee K_1$) produces the symmetric $(q + 1) \times (q + 1)$ conference matrix $C_{q+1} = \begin{psmallmatrix} S(G) & \mathbf{1}_q \\ \mathbf{1}_q^T & 0 \end{psmallmatrix} = S(G \sqcup K_1) \cong_{\mathbb{Z}} S(G \vee K_1)$ satisfying $C_{q+1}^2 = q I_{q+1}$ and
+  \begin{equation}\label{eq:conf-snf}
+    \SNF\big(C_{q+1}\big) \;=\; \SNF\big(S(G \sqcup K_1)\big) \;=\; \SNF\big(S(G \vee K_1)\big) \;=\; \Big(1^{(q + 1)/2},\; q^{(q + 1)/2}\Big).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Because $S$ is real symmetric with $S \mathbf{1}_q = \mathbf{0}$ and $S^2 = q I_q - J_q$, its eigenvalues are $0$ (multiplicity~$1$), $+\sqrt{q}$ (multiplicity $(q - 1)/2$), and $-\sqrt{q}$ (multiplicity $(q - 1)/2$, since $\operatorname{tr}(S) = 0$). Let $U \in \GL_q(\mathbb{Z})$ be the elementary matrix obtained by adding rows~$1, \dots, q - 1$ to row~$q$, so that $\det U = 1$ and $e_q^T U = \mathbf{1}_q^T$. Then $U S U^T = S_{\mathrm{red}} \oplus 0_1$, where $S_{\mathrm{red}} \in \mathbb{Z}^{(q-1) \times (q-1)}$ is the leading $(q - 1) \times (q - 1)$ principal submatrix of $S$. By symmetric adjugate structure, since $\ker(S) = \mathbb{R}\mathbf{1}_q$ we have $S \operatorname{adj}(S) = \mathbf{0}$, so every column of $\operatorname{adj}(S)$ lies in $\mathbb{R}\mathbf{1}_q$ and hence $\operatorname{adj}(S) = c J_q$ for a scalar $c$ with $q c = \operatorname{tr}(\operatorname{adj}(S)) = \sum_{m=1}^q \prod_{j \neq m} \lambda_j(S) = \prod_{j=1}^{q-1} \lambda_j(S)$ (since $\lambda_q(S) = 0$). Because $q \equiv 1 \pmod 4$, $(q-1)/2$ is even, so $\prod_{j=1}^{q-1} \lambda_j(S) = (-\sqrt{q})^{(q-1)/2}(+\sqrt{q})^{(q-1)/2} = q^{(q-1)/2}$ and therefore
+\[
+  |\det S_{\mathrm{red}}| \;=\; \big|(\operatorname{adj} S)_{qq}\big| \;=\; c \;=\; \frac{1}{q} q^{(q - 1)/2} \;=\; q^{(q - 3)/2}.
+\]
+Furthermore, for any $z \in \mathbb{Z}^{q - 1}$, set $x \coloneqq U^{-1}(z, 0)^T = (z, -\mathbf{1}_{q - 1}^T z)^T \in \mathbf{1}_q^\perp \cap \mathbb{Z}^q$ (since $e_q^T U = \mathbf{1}_q^T$ implies $\mathbf{1}_q^T x = e_q^T U x = 0$). Then $S(Sx) = q x - (\mathbf{1}_q^T x)\mathbf{1}_q = q x$; multiplying on the left by $U$ yields $(U S U^T)(U^{-T} S x) = U S(Sx) = q U x = (q z, 0)^T$. Writing $U^{-T} S x = (w, w_q)^T \in \mathbb{Z}^q$ gives $S_{\mathrm{red}} w = q z$, so $q \mathbb{Z}^{q - 1} \subseteq \im_{\mathbb{Z}}(S_{\mathrm{red}})$, meaning every invariant factor $s_i$ of $S_{\mathrm{red}}$ divides $q$. Because $q$ is \emph{prime}, each $s_i \in \{1, q\}$. Since $\prod_{i=1}^{q - 1} s_i = |\det S_{\mathrm{red}}| = q^{(q - 3)/2}$, exactly $(q - 3)/2$ invariant factors equal $q$ and the remaining $(q - 1) - (q - 3)/2 = (q + 1)/2$ equal $1$, proving~\eqref{eq:paley-snf}.
+
+(ii) Direct block multiplication checks $C_{q+1}^2 = \begin{psmallmatrix} S^2 + J_q & S\mathbf{1}_q \\ \mathbf{1}_q^T S & \mathbf{1}_q^T \mathbf{1}_q \end{psmallmatrix} = q I_{q+1}$. Taking determinants yields $|\det C_{q+1}| = q^{(q + 1)/2}$, and $C_{q+1}^2 = q I_{q+1}$ implies $q \mathbb{Z}^{q+1} \subseteq \im_{\mathbb{Z}}(C_{q+1})$, so every invariant factor of $C_{q+1}$ divides the prime $q$. Since the product of the $(q + 1)$ invariant factors in $\{1, q\}$ equals $q^{(q + 1)/2}$, exactly $(q + 1)/2$ equal $1$ and $(q + 1)/2$ equal $q$, proving~\eqref{eq:conf-snf} (Figure~\ref{fig:fig1}). Switching the apex vertex of $G \sqcup K_1$ yields $G \vee K_1$, so $S(G \vee K_1) \cong_{\mathbb{Z}} C_{q+1}$ by Theorem~\ref{thm:parity}(i).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_paley_conference_and_parity.pdf}
+  \caption{Exact multiplicity splits from Theorem~\ref{thm:paley} across prime $q \equiv 1 \pmod 4$: (a) Paley graph Seidel matrix $\SNF(S(P_q)) = (1^{(q+1)/2}, q^{(q-3)/2}, 0)$; (b) symmetric conference matrix $\SNF(C_{q+1}) = (1^{(q+1)/2}, q^{(q+1)/2})$.}
+  \label{fig:fig1}
+\end{figure}
+
+\section{Complete Multipartite Seidel Reduction and Tur\'an Seidel Law}\label{sec:multi}
+
+\begin{theorem}[Complete Multipartite Seidel $a \times a$ Core and Tur\'an Seidel Law]\label{thm:multi}
+Let $G = K_{m_1, \dots, m_a}$ be a complete $a$-partite graph ($a \ge 2$, $m_i \ge 1$, $n = \sum_{i=1}^a m_i$).
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Explicit $a \times a$ unimodular reduction:} Explicit unimodular matrices $P, Q \in \GL_n(\mathbb{Z})$ ($|\det P| = |\det Q| = 1$) satisfy
+  \begin{equation}\label{eq:multi-core}
+    P \, S(K_{m_1, \dots, m_a}) \, Q \;\sim_{\mathrm{perm}}\; (-I_{n - a}) \;\oplus\; M_{\mathrm{core}}(\mathbf{m}),
+    \qquad
+    \big(M_{\mathrm{core}}(\mathbf{m})\big)_{ij} \;=\; (2 m_i - 1)\delta_{ij} - m_j \quad (1 \le i, j \le a).
+  \end{equation}
+  In particular, for $a = 2$, $S(K_{p,q}) \cong_{\mathbb{Z}} S(\overline{K}_{p+q})$ and $\SNF(S(K_{p,q})) = \SNF(S(\overline{K}_{p+q})) = (1^{p+q-1}, p+q-1)$.
+  \item \emph{Balanced Tur\'an Seidel closed form ($m_1 = \cdots = m_a = m$, $a \ge 2, m \ge 1$):}
+  \begin{equation}\label{eq:turan-seidel}
+    \SNF\big(S(K_a[\overline{K}_m])\big) \;=\; \Big(1^{am - a + 1},\; (2m - 1)^{a - 2},\; (2m - 1)\big((a - 2)m + 1\big)\Big).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) In $S(K_{m_1, \dots, m_a})$, diagonal block~$i$ ($1 \le i \le a$) is $J_{m_i} - I_{m_i}$ ($0$ on diagonal, $+1$ off diagonal), and every off-diagonal block $(i, j)$ ($i \neq j$) is $-J_{m_i \times m_j}$. Designate the first vertex of each part~$i$ as its \emph{head} $h_i$. Perform three elementary unimodular steps:
+\begin{enumerate}[leftmargin=2.0em,itemsep=1pt]
+  \item Within each part~$i$, subtract row~$h_i$ from all non-head rows $t \in \text{part } i \setminus \{h_i\}$. Every non-head row~$t$ becomes $+e_{h_i}^T - e_t^T$ (all off-block entries cancel to $0$).
+  \item Within each part~$i$, add all non-head columns $t \in \text{part } i \setminus \{h_i\}$ to column~$h_i$. Then every non-head row~$t$ becomes purely $-e_t^T$, while on head rows $(h_i, h_j)$ the entries become $m_i - 1 = (2m_i - 1) - m_i$ for $i = j$ and $-m_j$ for $i \neq j$.
+  \item Using each pure non-head row $-e_t^T$, clear all remaining non-head entries in every head row ($+1$ in the same part, $-1$ in other parts) without changing any head column.
+\end{enumerate}
+This decouples $-I_{n - a}$ on all non-head indices and leaves $M_{\mathrm{core}}(\mathbf{m})$ on the $a$ heads, proving~\eqref{eq:multi-core}. For $a = 2$, switching one part of $K_{p,q}$ yields $\overline{K}_{p+q}$ directly by Theorem~\ref{thm:parity}(i).
+
+(ii) Setting $m_1 = \cdots = m_a = m$ gives $M_{\mathrm{core}} = (2m - 1) I_a - m J_a$. Subtracting row~$1$ from rows~$2, \dots, a$ and adding cols~$2, \dots, a$ to col~$1$ transforms $M_{\mathrm{core}}$ into
+\[
+  \begin{pmatrix}
+    2m - 1 - a m & -m & \cdots & -m \\
+    0 & 2m - 1 & \cdots & 0 \\
+    \vdots & \vdots & \ddots & \vdots \\
+    0 & 0 & \cdots & 2m - 1
+  \end{pmatrix}.
+\]
+Because $\gcd(m, 2m - 1) = 1$, row~$1$ and row~$2$ combine on column~$2$ ($-m$ and $2m - 1$) via B\'ezout's identity to decouple a unit $I_1$ while turning the remaining combined row into $\big(-((a - 2)m + 1)(2m - 1),\; 0,\; -m(2m - 1), \dots, -m(2m - 1)\big)$. Adding $m$ times rows~$3, \dots, a$ (each having diagonal entry $2m - 1$) clears columns~$3, \dots, a$ of this row completely, leaving $(a - 2)$ diagonal copies of $(2m - 1)$ plus $(2m - 1)((a - 2)m + 1)$ (note that $(2m - 1) \mid (2m - 1)((a - 2)m + 1)$ holds unconditionally, and at $m = 1$, $2m - 1 = 1$ merges into the leading unit block). Combining with $I_{am - a}$ proves~\eqref{eq:turan-seidel} (Figure~\ref{fig:fig2}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_turan_seidel_closed_form.pdf}
+  \caption{Exact complete multipartite Seidel SNFs from Theorem~\ref{thm:multi}: (a) balanced Tur\'an top factor $(2m-1)((a-2)m+1)$; (b) non-balanced multipartite top factors obtained from the $a \times a$ core $M_{\mathrm{core}}(\mathbf{m})$.}
+  \label{fig:fig2}
+\end{figure}
+
+\section{Universal $r$-Cone and $r$-Suspension Laplacian Collapse}\label{sec:rcone}
+
+We finally establish an explicit unimodular reduction for the Laplacian of the $r$-cone $G \vee K_r$ and $r$-suspension $G \vee \overline{K}_r$ of an \emph{arbitrary} finite simple graph $G$.
+
+\begin{theorem}[Universal $r$-Cone and $r$-Suspension Integral Laplacian Collapse]\label{thm:rcone}
+Let $G$ be any finite simple graph on $n \ge 1$ vertices (not necessarily regular or connected) with Laplacian $L(G)$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Single-apex cone ($r = 1$):} Adding rows~$1 \dots n$ to row~$n + 1$ and cols~$1 \dots n$ to col~$n + 1$ gives the exact integral congruence $L(G \vee K_1) \cong_{\mathbb{Z}} (L(G) + I_n) \oplus 0_1$.
+  \item \emph{Constructive $r$-cone and $r$-suspension reductions ($r \ge 2$):} Distinct explicit unimodular pairs $(P_K, Q_K)$ and $(P_E, Q_E)$ in $\GL_{n+r}(\mathbb{Z})$ (with $|\det| = 1$) satisfy
+  \begin{align}
+    P_K \, L(G \vee K_r) \, Q_K &\;=\; \big(L(G) + r I_n + J_n\big) \;\oplus\; (-1) \;\oplus\; 0_1 \;\oplus\; (n + r) I_{r - 2}, \label{eq:rcone} \\
+    P_E \, L(G \vee \overline{K}_r) \, Q_E &\;=\; \begin{pmatrix} L(G) + r I_n & -\mathbf{1}_n \\ -\mathbf{1}_n^T & 0 \end{pmatrix} \;\oplus\; 0_1 \;\oplus\; n I_{r - 2}, \label{eq:rsusp}
+  \end{align}
+  where the $(r - 2)$ diagonal blocks are empty at $r = 2$ (for $G \vee K_r$, eq.~\eqref{eq:rcone} recovers the critical-group decomposition of Goel and Perkinson~\cite{GoelPerkinson2019} via explicit $(P_K, Q_K)$ shear transformations). Consequently, for all $r \ge 1$,
+  \begin{equation}\label{eq:rcone-tau}
+    \tau(G \vee K_r) \;=\; \frac{(n + r)^{r - 1}}{r} \det\big(L(G) + r I_n\big),
+    \qquad
+    \tau(G \vee \overline{K}_r) \;=\; \frac{n^{r - 1}}{r} \det\big(L(G) + r I_n\big).
+  \end{equation}
+  \item \emph{Complete split graphs ($G = \overline{K}_n$, $n \ge 2, r \ge 2$, cf.~\cite{JacobsonNiedermaierReiner2003}):} Letting $g = \gcd(n, r) = \gcd(r, n + r)$ and $\ell = \operatorname{lcm}(r, n + r) = r(n + r)/g$, we have the unimodular diagonalization $L(K_r \vee \overline{K}_n) \sim_{\mathbb{Z}} I_2 \oplus r I_{n - 2} \oplus (n + r) I_{r - 2} \oplus (r(n + r)) \oplus 0_1$ and exact closed-form Smith normal form
+  \begin{equation}\label{eq:split}
+    \SNF\big(L(K_r \vee \overline{K}_n)\big) \;=\; \begin{cases}
+      \Big(1^2,\; g^{r - 2},\; r^{n - r},\; \ell^{r - 2},\; r(n + r),\; 0\Big) & \text{if } n \ge r, \\[4pt]
+      \Big(1^2,\; g^{n - 2},\; (n + r)^{r - n},\; \ell^{n - 2},\; r(n + r),\; 0\Big) & \text{if } r > n,
+    \end{cases}
+  \end{equation}
+  where $g^{\min(n,r)-2}$ merges into $1^2$ whenever $g = 1$ (and empty blocks are omitted).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Write $L(G \vee K_1) = \begin{psmallmatrix} L(G) + I_n & -\mathbf{1}_n \\ -\mathbf{1}_n^T & n \end{psmallmatrix}$. Since $(L(G) + I_n)\mathbf{1}_n = \mathbf{1}_n$, adding rows~$1 \dots n$ to row~$n+1$ and cols~$1 \dots n$ to col~$n+1$ clears row~$n+1$ and col~$n+1$ identically to $0$.
+
+(ii) Treat $H_r \in \{K_r, \overline{K}_r\}$ uniformly by setting $(c, \varepsilon) = (n + r, 1)$ for $K_r$ and $(c, \varepsilon) = (n, 0)$ for $\overline{K}_r$, so $L(G \vee H_r) = \begin{psmallmatrix} L + r I_n & -J_{n \times r} \\ -J_{r \times n} & c I_r - \varepsilon J_r \end{psmallmatrix}$. Index apex vertices as $n, n + 1, \dots, n + r - 1$ and execute three unimodular phases:
+\begin{enumerate}[leftmargin=2.0em,itemsep=1pt]
+  \item \emph{Apex decoupling:} Subtract row~$n$ from rows~$n + 1, \dots, n + r - 1$ and col~$n$ from cols~$n + 1, \dots, n + r - 1$. The apex subblock becomes $\begin{psmallmatrix} c - \varepsilon & -c\mathbf{1}_{r-1}^T \\ -c\mathbf{1}_{r-1} & c(I_{r-1} + J_{r-1}) \end{psmallmatrix}$ while apex slots $n + 1 \dots n + r - 1$ decouple completely from $V(G)$. Next, subtract row~$n + 1$ from rows~$n + 2 \dots n + r - 1$, add cols~$n + 2 \dots n + r - 1$ to col~$n + 1$ (making rows~$n + 2 \dots n + r - 1$ pure $c e_{n+t}^T$), and clear cols~$n + 2 \dots n + r - 1$ from rows~$n$ and $n + 1$. This decouples $c I_{r - 2}$ completely, leaving on $\{0 \dots n - 1, n, n + 1\}$ the $(n + 2) \times (n + 2)$ core
+  \[
+    C_{n+2} \;=\; \begin{pmatrix} L + r I_n & -\mathbf{1}_n & \mathbf{0} \\ -\mathbf{1}_n^T & c - \varepsilon & -(r - 1)c \\ \mathbf{0} & -c & r c \end{pmatrix}.
+  \]
+  \item \emph{Exact zero-mode extraction:} Using $(L + r I_n)\mathbf{1}_n = r \mathbf{1}_n$ and $-n + r(c - \varepsilon) - (r - 1)c = -n + c - r\varepsilon = 0$ (verified for both $(n+r, 1)$ and $(n, 0)$), one checks that $C_{n+2}$ has primitive right nullvector $v = (\mathbf{1}_n, r, 1)^T$ and primitive left nullvector $u^T = (\mathbf{1}_n^T, r, r - 1)$. Adding $\sum_{i=0}^{n-1} \text{col } i + r \cdot \text{col } n$ to col~$n + 1$ zeroes col~$n + 1$ identically. On rows, first replace row~$n$ by $\text{row } n + \text{row } (n + 1)$ (turning row~$n$ into $(-\mathbf{1}_n^T, -\varepsilon, 0)$ since col~$n + 1$ is already zero, and rewriting $u^T$ in the new basis as $(\mathbf{1}_n^T, r, -1)$), then subtract $r$ times the new row~$n$ and $\sum_{i=0}^{n-1} \text{row } i$ from row~$n + 1$. This zeroes row~$n + 1$ identically, decoupling $0_1$ and leaving $\begin{psmallmatrix} L + r I_n & -\mathbf{1}_n \\ -\mathbf{1}_n^T & -\varepsilon \end{psmallmatrix}$ on $\{0 \dots n\}$.
+  \item \emph{Unit pivot for $K_r$ ($\varepsilon = 1$):} At $\varepsilon = 0$ this is already~\eqref{eq:rsusp}. At $\varepsilon = 1$, subtracting row~$n$ from rows~$0 \dots n - 1$ and col~$n$ from cols~$0 \dots n - 1$ pivots on $(n, n) = -1$, decoupling $(-1)$ and turning the top-left $n \times n$ block into $L(G) + r I_n + J_n$, proving~\eqref{eq:rcone}.
+\end{enumerate}
+For~\eqref{eq:rcone-tau}, since $r \ge 1$ and $n \ge 1$, every apex connects to every vertex of $G$, so $G \vee H_r$ is unconditionally connected; by Kirchhoff's Matrix-Tree Theorem, $\tau(G \vee H_r)$ equals the product of the $n + r - 1$ nonzero invariant factors of $L(G \vee H_r)$. At $r = 1$, $G \vee K_1 = G \vee \overline{K}_1$, so part~(i) immediately yields $\tau(G \vee K_1) = \det(L(G) + I_n)$, matching~\eqref{eq:rcone-tau}. For $r \ge 2$, using $(L(G) + r I_n)^{-1} \mathbf{1}_n = \frac{1}{r} \mathbf{1}_n$, the matrix determinant lemma gives $\det(L(G) + r I_n + J_n) = (1 + \frac{n}{r})\det(L(G) + r I_n) = \frac{n + r}{r}\det(L(G) + r I_n)$, and Schur complement gives $\big|\det \begin{psmallmatrix} L + r I_n & -\mathbf{1}_n \\ -\mathbf{1}_n^T & 0 \end{psmallmatrix}\big| = \frac{n}{r}\det(L(G) + r I_n)$. Multiplying by $(n + r)^{r - 2}$ and $n^{r - 2}$, respectively, gives~\eqref{eq:rcone-tau} for all $r \ge 2$ (Figure~\ref{fig:fig3}).
+
+(iii) Setting $G = \overline{K}_n$ ($L(\overline{K}_n) = \mathbf{0}$) in~\eqref{eq:rcone} gives $L(K_r \vee \overline{K}_n) \sim_{\mathbb{Z}} I_1 \oplus (r I_n + J_n) \oplus (n + r) I_{r - 2} \oplus 0_1$. Subtracting row~$1$ from rows~$2 \dots n$, adding cols~$2 \dots n$ to col~$1$, pivoting on $(1, 2) = 1$, and adding rows~$3 \dots n$ to row~$2$ to clear its remaining $-r$ entries diagonalizes $r I_n + J_n$ to $\diag(1, -r(n+r), r, \dots, r)$, so $\SNF(r I_n + J_n) = (1, r^{n - 2}, r(n + r))$ for all $n \ge 2$ and hence $L(K_r \vee \overline{K}_n) \sim_{\mathbb{Z}} I_2 \oplus r I_{n - 2} \oplus (n + r) I_{r - 2} \oplus (r(n + r)) \oplus 0_1$. Pairing $k = \min(n - 2, r - 2)$ copies of $r$ with $k$ copies of $n + r$ via $\diag(r, n + r) \sim_{\mathbb{Z}} \diag(g, \ell)$ (where $g = \gcd(r, n + r) = \gcd(n, r)$ and $\ell = \operatorname{lcm}(r, n + r) = r(n + r)/g$) leaves $|n - r|$ unpaired copies of $r$ (if $n \ge r$) or $n + r$ (if $r > n$). Because $1 \mid g \mid r, (n + r) \mid \ell \mid r(n + r)$, the resulting diagonal entries form an exact divisibility chain, proving~\eqref{eq:split}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_rcone_and_rsuspension_collapse.pdf}
+  \caption{Exact $r$-cone and $r$-suspension laws from Theorem~\ref{thm:rcone}: (a) spanning-tree growth across $r \in \{1..5\}$ on $\mathrm{House}$ and $K_{2,3}$; (b) graph-independent ratio $\tau(G \vee K_r) / \tau(G \vee \overline{K}_r) = (1 + r/n)^{r - 1}$.}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Exact Computational Verification and Concluding Remarks}\label{sec:verify}
+
+All four theorems were verified in \texttt{src/python/verify\_f124\_seidel\_paley\_rcone\_snf.py} (\texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across $225/225$ exact integer assertions in five suites:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Suite~1 ($36$ assertions):} Explicit Seidel switching congruence $D_U S(G) D_U = S(G^{(U)})$, even/odd $n$ $2$-adic parity laws, and $S(G) + I_n$ parity laws across twelve graphs (including disconnected $K_2 \sqcup K_3$).
+  \item \emph{Suite~2 ($16$ assertions):} Exact $S(P_q)^2 = q I_q - J_q$, $\SNF(S(P_q)) = (1^{(q+1)/2}, q^{(q-3)/2}, 0)$, and symmetric conference matrix $\SNF(C_{q+1}) = \SNF(S(P_q \vee K_1)) = (1^{(q+1)/2}, q^{(q+1)/2})$ across all four primes $q \in \{5, 13, 17, 29\}$.
+  \item \emph{Suite~3 ($37$ assertions):} Explicit $P S(K_{\mathbf{m}}) Q = (-I_{n-a}) \oplus M_{\mathrm{core}}(\mathbf{m})$ with Bareiss $|\det P| = |\det Q| = 1$ across eleven multipartite graphs ($22$ assertions), plus closed-form balanced Tur\'an Seidel checks~\eqref{eq:turan-seidel} across $a \in \{2..5\}, m \in \{1..4\}$ with $am \le 16$ ($15$ assertions).
+  \item \emph{Suite~4 ($126$ assertions):} Explicit $r = 1$ congruence ($6$ assertions), explicit $P L(G \vee H_r) Q$ reductions with $|\det P| = |\det Q| = 1$ and exact spanning-tree laws~\eqref{eq:rcone-tau} across six graphs (including $K_2 \sqcup K_3$) and $r \in \{2, 3, 4\}$ ($108$ assertions), plus complete split-graph checks~\eqref{eq:split} ($12$ assertions).
+  \item \emph{Suite~5 ($10$ assertions):} Exact SNF-equality verification for all ten showcase instances in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms verified in Suite~5 across Theorems~\ref{thm:parity}--\ref{thm:rcone} (exponents denote invariant-factor multiplicities).}
+\label{tab:showcase}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Seidel / Conference / Cone Operator & Theorem & Order $N$ & Exact $\SNF(M)$ over $\mathbb{Z}$ \\
+\midrule
+$S(\mathrm{House})$ [odd $n = 5$] & Thm.~\ref{thm:parity} & $5$ & $(1^4,\; 12)$ \\
+$S(P_4)$ [even $n = 4$] & Thm.~\ref{thm:parity} & $4$ & $(1^3,\; 5)$ \\
+$S(\text{Paley } P_{13})$ & Thm.~\ref{thm:paley} & $13$ & $(1^7,\; 13^5,\; 0)$ \\
+$S(\text{Paley } P_{17})$ & Thm.~\ref{thm:paley} & $17$ & $(1^9,\; 17^7,\; 0)$ \\
+$C_{14} = S(P_{13} \sqcup K_1)$ & Thm.~\ref{thm:paley} & $14$ & $(1^7,\; 13^7)$ \\
+$S(K_{2,3,4})$ [multipartite] & Thm.~\ref{thm:multi} & $9$ & $(1^8,\; 88)$ \\
+$S(K_4[\overline{K}_2])$ [Tur\'an Seidel] & Thm.~\ref{thm:multi} & $8$ & $(1^5,\; 3^2,\; 15)$ \\
+$S(K_3[\overline{K}_3])$ [Tur\'an Seidel] & Thm.~\ref{thm:multi} & $9$ & $(1^7,\; 5,\; 20)$ \\
+$L(\mathrm{House} \vee K_3)$ [$3$-cone] & Thm.~\ref{thm:rcone} & $8$ & $(1^5,\; 8,\; 9512,\; 0)$ \\
+$L(\mathrm{House} \vee \overline{K}_3)$ [$3$-susp.] & Thm.~\ref{thm:rcone} & $8$ & $(1^5,\; 5,\; 5945,\; 0)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Open problems.}
+Extending Theorem~\ref{thm:paley} to prime-power Paley graphs $P_{p^e}$ ($e \ge 2$, where $p$-power elementary divisors can mix intermediate exponents $p^j$, $0 \le j \le e$), determining the Seidel SNF of non-Paley strongly regular graphs in regular two-graph switching classes, and obtaining a closed-form integral join law for arbitrary $L(G \vee H)$ beyond $H \in \{K_r, \overline{K}_r\}$ remain open directions.
+
+\paragraph{Reproducibility and AI Assistance Disclosure.}
+All Python scripts, Lean~4.36.0 source, exact verification JSON, and figure generators are bundled with this record under open licenses (CC-BY-4.0 / CC0-1.0 / MIT). Research workflow, symbolic prototyping, Python verification, Lean~4 formalization, and manuscript drafting were assisted by Google Antigravity; all proofs, theorems, and computational certificates were audited by the author.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
