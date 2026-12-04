@@ -1,0 +1,266 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,xcolor,hyperref,microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\SNF}{\operatorname{SNF}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\boxprod}{\mathbin{\square}}
+\newcommand{\onev}{\mathbf{1}}
+\newcommand{\diag}{\operatorname{diag}}
+\sloppy
+
+\title{\textbf{Constructive Unimodular Reduction and Exact Integral Smith Normal Forms of Distance Matrices on Arbitrary Cycle Tori and Unified Tree--Cycle--Hamming Products}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine the complete integral Smith Normal Form ($\SNF$) of shortest-path distance matrices for arbitrary multi-dimensional cycle tori $C_{n_1} \boxprod \cdots \boxprod C_{n_d}$ ($n_k \ge 3$) and their Cartesian hybrids with arbitrary non-trivial trees and complete graphs ($|V(T_i)| \ge 2$, $q_\ell \ge 2$). Whereas even and odd cycle factors behave antithetically inside Cartesian products---even cycles collapse half their ambient dimension into exact zero nullity while odd cycles preserve full factor rank minus zero---we prove the multi-factor arrow-core collapse and construct explicit, border-preserving unimodular factorizations inside the Cartesian arrow core for both parities. First, for every even cycle $C_{2k}$ ($k \ge 2$), an explicit antipodal-reflection shear $U_{\mathrm{even}}(k) \in \mathrm{SL}_{2k}(\Z)$ annihilates $k - 1$ rows and columns identically and establishes $D(C_{2k_1} \boxprod \cdots \boxprod C_{2k_r}) \sim_\Z D(K_{1, S_E}) \oplus 0_{N - 1 - S_E}$, where $S_E = \sum_{i=1}^r k_i$, yielding universal invariant factors $(1^2, 2^{S_E - 2}, 2S_E, 0^{N - 1 - S_E})$. Second, for every odd cycle $C_{2m+1}$ ($m \ge 1$), an explicit edge-difference, bidiagonal-Schur ($T_m^{-1}$), and Hessenberg--Toeplitz ($T_m^\top$) reduction isolates $I_{2m-1}$ with exact gluing invariants $(U_{\mathrm{odd}})_{:,0} = e_{2m-1}$ and $(V_{\mathrm{odd}})_{0,:} = e_{2m-1}^\top$ and collapses the core entry cleanly to the coprime pair $(\mu_m, 2m+1) = (m(m+1), 2m+1)$ satisfying $(2m+1)^2 - 4m(m+1) = 1$, solving all pure odd tori $C_{2m_1+1} \boxprod \cdots \boxprod C_{2m_s+1}$ via exact determinantal minor GCDs $D_r = \gcd_{|S| = r-2} \prod_{j\in S} n_j$. Third, synthesizing arbitrary trees ($S_T$ edges), even cycles ($S_E$ half-circumferences), cliques ($K_{q_\ell}$, $q_\ell \ge 2$), and odd cycles ($C_{2m_r+1}$, $m_r \ge 1$) into a single coprime bordered system yields a closed-form master SNF law whenever $D \ge 2$. All analytic formulas are corroborated by $1{,}660$ zero-float Python assertions, while $16$ Lean~4.36.0 kernel-checked theorems establish auxiliary integer arithmetic and single-case algebraic identities under \texttt{-DwarningAsError=true}.
+\end{abstract}
+
+\section{Introduction}
+Shortest-path distance matrices of cycle graphs $C_n$ exhibit a dramatic parity bifurcation at determinant level \cite{HouWoo2008}: Hou and Woo~\cite{HouWoo2008} solved single cycles and single trees individually, showing that even cycles $C_{2k}$ ($k \ge 2$) are singular ($\rank D(C_{2k}) = k + 1$), whereas odd cycles $C_{2m+1}$ ($m \ge 1$) are nonsingular with signed determinant $\det D(C_{2m+1}) = m(m+1)$. Under $d$-fold Cartesian products $G = G_1 \boxprod \cdots \boxprod G_d$ of connected graphs $G_k$ on $n_k \ge 2$ vertices ($N = \prod_{k=1}^d n_k$), distances add componentwise: $D(G)[u, w] = \sum_{k=1}^d D_k[u_k, w_k]$, where $D_k = D(G_k)$ (cf.~\cite{GrahamPollak1971,AalipourEtAl2016,BapatSivasubramanian2020}). Fixing a basepoint $0 \in V(G_k)$ in each factor defines the shifted border vector $d_k = (D_k[0,i])_{i=1}^{n_k-1}$, shifted factor block $(B_k)_{i,j} = D_k[i,j] - D_k[i,0] - D_k[0,j]$ ($1 \le i,j \le n_k-1$), and multi-factor arrow-core matrix
+\[
+\mathcal{A}(D(G_1),\dots,D(G_d)) =
+\begin{pmatrix}
+0 & d_1^\top & \cdots & d_d^\top \\
+d_1 & B_1 & & 0 \\
+\vdots & & \ddots & \\
+d_d & 0 & & B_d
+\end{pmatrix} \in \Z^{(1 + \sum_{k=1}^d (n_k - 1)) \times (1 + \sum_{k=1}^d (n_k - 1))}.
+\]
+
+\begin{proposition}[Universal Cartesian Arrow-Core Collapse]\label{prop:arrow_core}
+Let $G_1, \dots, G_d$ ($d \ge 1$) be finite connected graphs with $n_k = |V(G_k)| \ge 2$ and $N = \prod_{k=1}^d n_k$. Then
+\begin{equation}\label{eq:arrow_core_iso}
+D(G_1 \boxprod \cdots \boxprod G_d) \sim_\Z \mathcal{A}(D(G_1),\dots,D(G_d)) \oplus 0_{N - 1 - \sum_{k=1}^d (n_k - 1)}.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Index $V(G)$ by tuples $v = (v_1,\dots,v_d)$ with $\mathrm{wt}(v) = |\{k : v_k \ne 0\}|$. Define the lower-unitriangular change of basis $P \in \mathrm{SL}_N(\Z)$ mapping $e_{(0,\dots,0)} \mapsto e_{(0,\dots,0)}$, first-order tuples ($\mathrm{wt}(v)=1$, $v_k = i \ne 0$) to $r_{k,i} = e_{(0,\dots,i,\dots,0)} - e_{(0,\dots,0)}$, and higher-weight tuples ($\mathrm{wt}(v) \ge 2$) to
+\[
+r_v = e_v - \sum_{k : v_k \ne 0} e_{(0,\dots,v_k,\dots,0)} + (\mathrm{wt}(v) - 1)\, e_{(0,\dots,0)}.
+\]
+Ordering vertices by nondecreasing Hamming weight makes $P$ unit lower-triangular ($\det P = 1$). Computing $P\, D(G)\, P^\top$ via $D(G)[u, w] = \sum_{\ell=1}^d D_\ell[u_\ell, w_\ell]$ and $D_\ell[0,0] = 0$: for any $v$ with $\mathrm{wt}(v) \ge 2$ and any $\ell \in \{1,\dots,d\}$, if $v_\ell = 0$ then every basis term in $r_v$ has $\ell$-coordinate $0$ and scalar weights summing to $1 - \mathrm{wt}(v) + (\mathrm{wt}(v) - 1) = 0$; if $v_\ell \ne 0$ then $e_v$ and $-e_{(0,\dots,v_\ell,\dots,0)}$ carry $+1$ and $-1$ at $\ell$-coordinate $v_\ell$, while all remaining terms carry $\ell$-coordinate $0$ with weights summing to $-(\mathrm{wt}(v)-1) + (\mathrm{wt}(v)-1) = 0$. Thus $r_v^\top D(G) = 0$ (and symmetrically $D(G)\, r_w = 0$) whenever $\mathrm{wt}(v) \ge 2$. On $e_0$ and $\{r_{k,i}\}$, $e_0^\top D(G) e_0 = 0$, $e_0^\top D(G) r_{k,i} = D_k[0,i]$, $r_{k,i}^\top D(G) r_{k,j} = (B_k)_{i,j}$, and for $k \ne \ell$, $r_{k,i}^\top D(G) r_{\ell,j} = (D_k[i,0] + D_\ell[0,j]) - D_k[i,0] - D_\ell[0,j] + 0 = 0$, proving \eqref{eq:arrow_core_iso}.
+\end{proof}
+
+Because \eqref{eq:arrow_core_iso} decouples factors across distinct diagonal blocks $(B_k)$ joined only along row/column~$0$, any unimodular pair $(U_k, V_k)$ on block $\{0\} \cup \{1,\dots,n_k-1\}$ satisfying $(U_k)_{:,0} = e_{p_0}$ and $(V_k)_{0,:} = e_{p_0}^\top$ isolates its unit diagonal pivots inside $\mathcal{A}$ without interfering with any other factor. This paper executes that program constructively for both even and odd cycles and solves every mixed Cartesian torus, tree, and Hamming hybrid in closed form.
+
+\section{Antipodal Collapse of Even Cycles and Even Tori}
+
+Fix $n = 2k$ ($k \ge 2$) and label $V(C_{2k}) = \{0, 1, \dots, 2k-1\}$ cyclically so $d(x, y) = \min(|x-y|, 2k - |x-y|)$. Every antipodal pair $\{i, i + k\}$ satisfies the metric involution
+\begin{equation}\label{eq:antipodal_involution}
+d(x, i) + d(x, i + k) = k \qquad \text{for all } x \in V(C_{2k}).
+\end{equation}
+
+\begin{theorem}[Constructive Even-Cycle \& Even-Torus Star Isomorphism]\label{thm:even_tori}
+For every $k \ge 2$, define the lower-triangular/unit-shear matrix $U_{\mathrm{even}}(k) \in \mathrm{SL}_{2k}(\Z)$ acting on $\{0, 1, \dots, 2k-1\}$ by row $0 \mapsto e_0$, path-difference rows $i \in \{2,\dots,k\} \mapsto e_i - e_{i-1}$ ($1 \mapsto e_1$), and antipodal annihilation rows $k + i \mapsto e_i + e_{i+k} - e_k$ ($1 \le i \le k - 1$). Then:
+\begin{enumerate}
+\item[(i)] $U_{\mathrm{even}}(k)\, \mathcal{A}(D(C_{2k}))\, U_{\mathrm{even}}(k)^\top = \begin{pmatrix} 0 & \onev_k^\top \\ \onev_k & -2 I_k \end{pmatrix} \oplus 0_{k-1} = \mathcal{A}(D(K_{1,k})) \oplus 0_{k-1}$.
+\item[(ii)] For any even cycles $C_{2k_1}, \dots, C_{2k_r}$ ($r \ge 1, k_i \ge 2$) with $S_E = \sum_{i=1}^r k_i$, $N = \prod_{i=1}^r (2k_i)$,
+\[
+D(C_{2k_1} \boxprod \cdots \boxprod C_{2k_r}) \sim_\Z D(K_{1, S_E}) \oplus 0_{N - 1 - S_E},
+\]
+and hence $\SNF(D(C_{2k_1} \boxprod \cdots \boxprod C_{2k_r})) = (1^2,\; 2^{S_E - 2},\; 2S_E,\; 0^{N - 1 - S_E})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+At the antipodal vertex $k$, \eqref{eq:antipodal_involution} with $i=0$ gives $d(k, j) = k - d(0, j)$ for all $j$, so $d_{2k}[k] = k$ and $(B_{2k})_{k, j} = d(k, j) - k - d(0, j) = -2 d(0, j)$. For any $1 \le i \le k - 1$, the shifted border satisfies $(d_{2k})_i + (d_{2k})_{i+k} - (d_{2k})_k = i + (k - i) - k = 0$, while for every $1 \le j \le 2k - 1$,
+\[
+(B_{2k})_{i, j} + (B_{2k})_{i+k, j} - (B_{2k})_{k, j}
+= \big(d(i,j) + d(i+k,j) - k\big) - \big(d(i,0) + d(i+k,0) - k\big) = 0
+\]
+by \eqref{eq:antipodal_involution}. Thus rows and columns $k+1, \dots, 2k-1$ vanish identically after $U_{\mathrm{even}}(k)$ congruence. On the surviving shortest-path arc $\{0, 1, \dots, k\}$, $d_{2k}[i] = i$ and $d(i, j) = |i - j| = i + j - 2\min(i, j)$, matching the path $P_{k+1}$ whose difference basis $e_i - e_{i-1}$ produces $\big(\onev_k, -2 I_k\big)$, proving (i). For (ii), Proposition~\ref{prop:arrow_core} gives $D(C_{2k_1}\boxprod\cdots\boxprod C_{2k_r}) \sim_\Z \mathcal{A}(D(C_{2k_1}),\dots,D(C_{2k_r})) \oplus 0_{N - 1 - \sum_{i=1}^r (2k_i - 1)}$. Since $(U_{\mathrm{even}}(k_i))_{0,:} = e_0^\top$ and $(U_{\mathrm{even}}(k_i))_{:,0} = e_0$, the $(2k_i-1)\times(2k_i-1)$ block $\widetilde{U}_i = U_{\mathrm{even}}(k_i)[1{:}, 1{:}]$ lies in $\mathrm{SL}_{2k_i - 1}(\Z)$ and satisfies $\diag(1, \widetilde{U}_1, \dots, \widetilde{U}_r) \in \mathrm{SL}_{1 + \sum (2k_i-1)}(\Z)$, acting independently on each factor block $(d_{2k_i}, B_{2k_i})$ to produce $\mathcal{A}(D(K_{1, S_E})) \oplus 0_{N - 1 - S_E}$ (where $\mathcal{A}(D(K_{1, S_E}))$ is the $(S_E+1)\times(S_E+1)$ matrix with row/col $0$ equal to $(0,\onev_{S_E}^\top)$ and bottom-right block $-2 I_{S_E}$). If $S_E \ge 2$, subtracting row~$1$ from rows $2,\dots,S_E$ and col~$1$ from cols $2,\dots,S_E$ isolates border pivots $(0,1)=(1,0)=1$, clearing row/col~$1$ into $\begin{pmatrix} 0 & 1 \\ 1 & 0 \end{pmatrix} \oplus (-2)(I_{S_E-1} + J_{S_E-1})$. Inside $I_{S_E-1} + J_{S_E-1}$, adding cols $2,\dots,S_E-1$ to col~$1$ sets col~$1$ to $S_E\onev$, and subtracting row~$1$ from rows $2,\dots,S_E-1$ leaves col~$1$ equal to $S_E e_1$ above $I_{S_E-2}$, yielding $\SNF(-2(I_{S_E-1}+J_{S_E-1})) = (2^{S_E-2}, 2S_E)$ and hence $\SNF(D(K_{1,S_E})) = (1^2, 2^{S_E-2}, 2S_E)$ (consistent also for $r=1, k_1 \ge 2$ since $S_E \ge 2$).
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_even_cycle_antipodal.pdf}
+\caption{(a) Antipodal annihilation $U_{\mathrm{even}}(4)\, \mathcal{A}(D(C_8))\, U_{\mathrm{even}}(4)^\top = \mathcal{A}(D(K_{1,4})) \oplus 0_3$. (b) Ambient even-torus dimension $N = \prod (2k_i)$ compared against the collapsed star rank $S_E + 1$.}
+\label{fig:even_torus}
+\end{figure}
+
+\section{Constructive Schur--Hessenberg Collapse of Odd Cycles and Odd Tori}
+
+For an odd cycle $C_{2m+1}$ ($m \ge 1, n = 2m+1$), distances increase around $\{1,\dots,m\}$ and decrease around $\{m+1,\dots,2m\}$. Passing to the consecutive edge-difference congruence $L_n \in \mathrm{SL}_n(\Z)$ defined by $(L_n)_{0,0} = 1$, $(L_n)_{0,j} = (L_n)_{i,0} = 0$ ($1 \le i,j \le 2m$), and $(L_n)_{i,j} = \delta_{i,j} - \delta_{i-1,j}\,[i \ge 2]$ ($1 \le i,j \le 2m$) transforms $d_n[j] - d_n[j-1]$ to $+1$ on $1 \le j \le m$, $0$ at $j = m+1$ (since $d_n[m+1] = d_n[m] = m$), and $-1$ on $m+2 \le j \le 2m$, while the second difference $(d(i,j) - d(i-1,j)) - (d(i,j-1) - d(i-1,j-1))$ vanishes off the diagonal except on the two antipodal cut diagonals $j - i \in \{m, m+1\}$ ($1 \le i \le m$, $m+1 \le j \le 2m$). This exposes an exact symmetric block decomposition of $\widetilde{B}_n = L_n[1{:},1{:}]\, B_n\, L_n[1{:},1{:}]^\top$:
+\begin{equation}\label{eq:odd_bidiagonal_decomp}
+L_n \mathcal{A}(D(C_n)) L_n^\top =
+\begin{pmatrix}
+0 & \onev_m^\top & -f_m^\top \\
+\onev_m & -2 I_m & T_m \\
+-f_m & T_m^\top & -2 I_m
+\end{pmatrix},
+\end{equation}
+where $f_m = (0, 1, \dots, 1)^\top \in \Z^m$ and $T_m \in \mathrm{SL}_m(\Z)$ is the unit upper-bidiagonal matrix $(T_m)_{i,j} = \delta_{i,j} + \delta_{i+1,j}$, whose exact integer inverse is $(T_m^{-1})_{i,j} = (-1)^{j-i} [j \ge i]$.
+
+\begin{lemma}[Odd-Cycle Core Factorization]\label{lem:odd_cycle_elim}
+For every $m \ge 1$ and $n = 2m + 1$, there exist explicit unimodular matrices $U_{\mathrm{odd}}(m), V_{\mathrm{odd}}(m) \in \mathrm{GL}_n(\Z)$ ($|\det U_{\mathrm{odd}}| = |\det V_{\mathrm{odd}}| = 1$) satisfying the border-gluing invariants $(U_{\mathrm{odd}}(m))_{:,0} = e_{2m-1}$ and $(V_{\mathrm{odd}}(m))_{0,:} = e_{2m-1}^\top$ such that
+\[
+U_{\mathrm{odd}}(m)\, \mathcal{A}(D(C_{2m+1}))\, V_{\mathrm{odd}}(m) = I_{2m-1} \oplus
+\begin{pmatrix}
+0 & 1 \\
+m(m+1) & -(2m+1)
+\end{pmatrix}.
+\]
+\end{lemma}
+
+\begin{proof}
+Starting from \eqref{eq:odd_bidiagonal_decomp} (whose congruence $L_n \in \mathrm{SL}_n(\Z)$ preserves $\det \mathcal{A}(D(C_{2m+1})) = \det D(C_{2m+1}) = +m(m+1)$ \cite{HouWoo2008}), multiply row-block $1$ (indices $\{1,\dots,m\}$) on the left by $T_m^{-1}$ and add $2 T_m^{-1}$ times col-block $2$ ($\{m+1,\dots,2m\}$) on the right into col-block $1$. Since $(f_m^\top T_m^{-1})_j = \sum_{i=2}^j (-1)^{j-i} = \mathbf{1}[j \text{ even}]$, row $0$ on col-block $1$ becomes $\mathbf{a}_m^\top := \onev_m^\top - 2 f_m^\top T_m^{-1} = (1, -1, 1, \dots, (-1)^{m-1})$, while the top-right $m \times m$ pivot becomes $T_m^{-1} T_m = I_m$. Clearing border row $0$ on col-block $2$ via $R_0 \leftarrow R_0 + f_m^\top R_1$, col $0$ on row-block $1$ via $C_0 \leftarrow C_0 - C_2 (T_m^{-1} \onev_m)$, and row-block $2$ on col-block $2$ via $R_2 \leftarrow R_2 + 2 R_1$ (all determinant-$1$ elementary shears) and swapping col-block $1$ with col-block $2$ (contributing factor $(-1)^{m^2} = (-1)^m$ to the matrix determinant) isolates $I_m$ and places on $(\{0\}\cup\{m+1,\dots,2m\}) \times (\{0\}\cup\{m+1,\dots,2m\})$ the $(m+1)\times(m+1)$ Schur matrix
+\[
+K_m =
+\begin{pmatrix}
+c_m & \mathbf{a}_m^\top \\
+\mathbf{b}_m & T_m^\top - 4 T_m^{-1}
+\end{pmatrix},
+\qquad
+c_m = f_m^\top T_m^{-1} \onev_m = \sum_{j=1}^m \mathbf{1}[j \text{ even}] = \left\lfloor \frac{m}{2} \right\rfloor,
+\]
+where $\mathbf{b}_m = -f_m + 2 T_m^{-1} \onev_m$. Notice $T_m^\top - 4 T_m^{-1} = T_m^{-1}(T_m T_m^\top - 4 I_m) = -T_m^{-1} M_m$, where $M_m := 4 I_m - T_m T_m^\top = \mathrm{tridiag}(-1;\, 2,\dots,2,3;\, -1)$ satisfies $\det M_1 = 3$, $\det M_2 = 5$, and $\det M_m = 2\det M_{m-1} - \det M_{m-2}$ ($m \ge 3$) by cofactor expansion, so $\det M_m = 2m+1$ and hence
+\[
+\det(T_m^\top - 4 T_m^{-1}) = (-1)^m \det(T_m^{-1}) \det M_m = (-1)^m (2m + 1) \qquad (\det T_m = 1).
+\]
+Write $T_m^\top = I_m + S$ ($S_{i,j} = \delta_{i, j+1}$). For every $1 \le j \le m - 1$, consecutive columns of $T_m^{-1}$ satisfy $(T_m^{-1})_{:, j} + (T_m^{-1})_{:, j+1} = e_{j+1}$, so $(T_m^{-1} T_m^\top)_{:, j} = S_{:, j}$ while column $m$ equals $(T_m^{-1})_{:,m}$. Right-multiplying columns $\{1,\dots,m\}$ of $K_m$ by $T_m^\top \in \mathrm{SL}_m(\Z)$ turns $\mathbf{a}_m^\top T_m^\top = (0,\dots,0,(-1)^{m-1})$ and converts the first $m-1$ columns of $(T_m^\top - 4 T_m^{-1}) T_m^\top$ into $I_m + 2S + S^2 - 4S = I_m - 2S + S^2$, a unit-diagonal lower-triangular Toeplitz band with subdiagonals $-2$ and $+1$ (leaving column $m$ equal to $e_m - 4(T_m^{-1})_{:,m}$). Eliminating from top to bottom along unit diagonal entries $\{1,\dots,m-1\}$ ($\det = +1$) isolates $I_{m-1}$ without modifying border row~$0$ (already zero on columns $1,\dots,m-1$). Since all unit-diagonal shears preserve $\det((T_m^\top - 4 T_m^{-1})T_m^\top) = (-1)^m(2m+1)$, symmetrically placing the $2m-1$ isolated unit pivots before $\{0, 2m\}$ preserves determinant sign ($+1$) and yields a $2\times 2$ block
+\[
+\begin{pmatrix}
+\lfloor m/2 \rfloor & (-1)^{m-1} \\
+\tilde{b}_m & (-1)^m (2m + 1)
+\end{pmatrix}.
+\]
+Subtracting $(-1)^{m-1}\lfloor m/2 \rfloor$ times column~$2m$ from column~$0$ clears $(0,0) \mapsto 0$ ($\det = +1$), and multiplying column~$2m$ alone by $(-1)^{m-1}$ sets $(0,1) = +1$ and $(1,1) = (-1)^{2m-1}(2m+1) = -(2m+1)$. Neither row~$0$ nor column~$0$ is ever added into the $I_{2m-1}$ pivot rows/columns, preserving $(U_{\mathrm{odd}}(m))_{:,0} = e_{2m-1}$ and $(V_{\mathrm{odd}}(m))_{0,:} = e_{2m-1}^\top$. Finally, the net determinant product of all transformations is $\det U_{\mathrm{odd}}(m) \det V_{\mathrm{odd}}(m) = (-1)^m (-1)^{m-1} = -1$, so $- \tilde{b}_m' = \det\!\begin{pmatrix} 0 & 1 \\ \tilde{b}_m' & -(2m+1) \end{pmatrix} = -\det D(C_{2m+1}) = -m(m+1)$, forcing $\tilde{b}_m' = m(m+1)$.
+\end{proof}
+
+\begin{theorem}[Exact SNF of Arbitrary Odd Tori]\label{thm:odd_tori}
+Let $s \ge 2$ and let $C_{n_1}, \dots, C_{n_s}$ be arbitrary odd cycles with $n_j = 2m_j + 1 \ge 3$ and $\mu_j = m_j(m_j+1)$. For every $j$, $(2m_j + 1)^2 - 4 m_j(m_j + 1) = 1$, so $\gcd(\mu_j, n_j) = 1$. Inside $\mathcal{A}(D(C_{n_1}),\dots,D(C_{n_s}))$, Lemma~\ref{lem:odd_cycle_elim} applies block-by-block, producing unimodular equivalence
+\[
+D(C_{n_1} \boxprod \cdots \boxprod C_{n_s}) \sim_\Z I_{\sum_{j=1}^s (n_j - 2)} \oplus M_{s+1}^{\mathrm{odd}}(\boldsymbol{\mu}, \mathbf{n}) \oplus 0_{N - 1 - \sum_{j=1}^s (n_j - 1)},
+\]
+where $M_{s+1}^{\mathrm{odd}}(\boldsymbol{\mu}, \mathbf{n})$ has row $0 = [0, 1,\dots, 1]$, col $0 = [0, \mu_1, \dots, \mu_s]^\top$, and diagonal $-\operatorname{diag}(n_1,\dots,n_s)$. Consequently, $s_1 = s_2 = 1$ in $M_{s+1}^{\mathrm{odd}}$, $D_r = \gcd_{|S|=r-2} \prod_{j\in S} n_j$ for $3 \le r \le s$, and $s_{s+1} = \Delta_{\mathrm{odd}} / D_s$ where $\Delta_{\mathrm{odd}} = \sum_{j=1}^s \mu_j \prod_{\ell \ne j} n_\ell$.
+\end{theorem}
+
+\begin{proof}
+By Proposition~\ref{prop:arrow_core}, $D(C_{n_1}\boxprod\cdots\boxprod C_{n_s}) \sim_\Z \mathcal{A}(D(C_{n_1}),\dots,D(C_{n_s})) \oplus 0_{N - 1 - \sum_{j=1}^s (n_j - 1)}$. Since $(U_{\mathrm{odd}}(m_j))_{:,0} = e_{2m_j - 1}$ and $(V_{\mathrm{odd}}(m_j))_{0,:} = e_{2m_j - 1}^\top$ in Lemma~\ref{lem:odd_cycle_elim}, the blockwise unimodular pairs acting on $\{0\}\cup B_j$ preserve border alignment across distinct blocks $j \ne \ell$ and zero out the $(0,0)$-shifts independently via each factor's $(0,1)$-unit column, collapsing $\mathcal{A}(D(C_{n_1}),\dots,D(C_{n_s}))$ directly to $I_{\sum_{j=1}^s (2m_j - 1)} \oplus M_{s+1}^{\mathrm{odd}}(\boldsymbol{\mu}, \mathbf{n})$.
+
+Entry $(0,1) = 1$ gives $D_1 = 1$, and because $s \ge 2$, the $2\times 2$ minors on $\{0,1\}\times\{1,2\}$ and $\{0,1\}\times\{0,2\}$ equal $\det(\begin{smallmatrix} 1 & 1 \\ -n_1 & 0 \end{smallmatrix}) = n_1$ and $\det(\begin{smallmatrix} 0 & 1 \\ \mu_1 & 0 \end{smallmatrix}) = -\mu_1$, so $\gcd(\mu_1, n_1) = 1$ forces $D_2 = 1$ and $s_1 = s_2 = 1$. For $3 \le r \le s$, put $g_{r-2} = \gcd_{|S|=r-2} \prod_{j\in S} n_j$. Every $r\times r$ minor of $M_{s+1}^{\mathrm{odd}}$ expands along row~$0$ and column~$0$ as $0$, $\pm \prod_{j\in S'} n_j$ ($|S'| \ge r - 1$), $\pm \mu_a \prod_{j\in S} n_j$ ($|S|=r-2$), or $(-1)^{r-1}\sum_{t \in R'} \mu_t \prod_{u \in R'\setminus\{t\}} n_u$ ($|R'| = r - 1$), every summand containing a product of at least $r-2$ diagonal moduli $n_j$, so $g_{r-2} \mid D_r$. Conversely, for any $S \subseteq \{1,\dots,s\}$ with $|S|=r-2 \le s-2$, choosing two distinct indices $a, b \notin S$ yields the $r\times r$ minors on $(\{0,a\}\cup S) \times (\{b,a\}\cup S)$ equal to $\pm n_a \prod_{j\in S} n_j$ and on $(\{0,a\}\cup S) \times (\{0,b\}\cup S)$ equal to $\pm \mu_a \prod_{j\in S} n_j$. Since $\gcd(\mu_a, n_a) = 1$, $D_r \mid \prod_{j\in S} n_j$ for all $|S|=r-2$, forcing $D_r = g_{r-2}$. Expanding $|\det M_{s+1}^{\mathrm{odd}}|$ along row~$0$ and col~$0$ yields $\Delta_{\mathrm{odd}}$ and hence $s_{s+1} = \Delta_{\mathrm{odd}} / D_s$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_odd_torus_schur.pdf}
+\caption{(a) Coprime odd-cycle parameters $\mu_m = m(m+1)$ and $n = 2m+1$ satisfying $(2m+1)^2 - 4m(m+1) = 1$. (b) Exact invariant factor pairs $(s_s, s_{\mathrm{top}})$ across 3-dimensional odd tori.}
+\label{fig:odd_torus}
+\end{figure}
+
+\section{Unified Tree--Cycle--Hamming Master Law}
+
+Synthesizing Theorem~\ref{thm:even_tori}, Lemma~\ref{lem:odd_cycle_elim}, rooted tree congruence, and complete-graph collapse solves the entire multi-family product class inside Proposition~\ref{prop:arrow_core}'s arrow core.
+
+\begin{lemma}[Border-Preserving Tree and Clique Reductions]\label{lem:tree_clique}
+\begin{enumerate}
+\item[(i)] For any tree $T$ on $n_T \ge 2$ vertices rooted at $0$ in topological order (parent $p(u) < u$ for $u \ge 1$), let $R_T \in \mathrm{SL}_{n_T}(\Z)$ map $e_0 \mapsto e_0$, $e_u \mapsto e_u$ when $p(u) = 0$, and $e_u \mapsto e_u - e_{p(u)}$ when $p(u) \ge 1$. Then $(R_T)_{:,0} = e_0$, $(R_T)_{0,:} = e_0^\top$, and $R_T \mathcal{A}(D(T)) R_T^\top = \mathcal{A}(D(K_2),\dots,D(K_2))$ ($n_T - 1$ copies of $(1, -2)$).
+\item[(ii)] For any complete graph $K_q$ ($q \ge 2$), there exist $U_q, V_q \in \mathrm{GL}_q(\Z)$ with $(U_q)_{:,0} = e_{q-2}$ and $(V_q)_{0,:} = e_{q-2}^\top$ such that
+\[
+U_q \mathcal{A}(D(K_q)) V_q = I_{q-2} \oplus
+\begin{pmatrix}
+0 & 1 \\
+q-1 & -q
+\end{pmatrix}.
+\]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (i), since $p(u) \ge 1$ for $e_u - e_{p(u)}$ while $p(u)=0$ leaves $e_u$ fixed, $(R_T)_{:,0}=e_0$ and $(R_T)_{0,:}=e_0^\top$ hold identically. For any $u \ge 1$, the border entry is $d_T(0, u) = 1$ when $p(u) = 0$ and $d_T(0, u) - d_T(0, p(u)) = 1$ when $p(u) \ge 1$, giving $\onev_{n_T - 1}$. Using $d_T(x, y) = d_T(x,0) + d_T(0,y) - 2\, d_T(0, \mathrm{lca}(x,y))$ makes $(B_T)_{x,y} = -2\, d_T(0, \mathrm{lca}(x,y))$ (vanishing if either vertex is $0$, as $\mathrm{lca}(u, 0) = 0$), so replacing $e_u$ ($p(u) \ge 1$) by $e_u - e_{p(u)}$ gives bilinear product $-2\delta_{u,v}$ for all $u, v \ge 1$, yielding $-2 I_{n_T - 1}$. For (ii), $d_{K_q} = \onev_{q-1}$ and $B_{K_q} = -(I_{q-1} + J_{q-1})$. Adding rows $2,\dots,q-1$ into row~$1$ turns row~$1$ into $(q-1,\; -q\onev_{q-1}^\top)$. Subtracting col~$1$ from cols $2,\dots,q-1$ zeroes cols $2,\dots,q-1$ in rows $0$ and $1$ and converts the $(q-2)\times(q-2)$ subblock on $\{2,\dots,q-1\}$ to $-I_{q-2}$. Pivoting on $-I_{q-2}$ clears cols $0$ and $1$ on rows $2,\dots,q-1$ via column operations $C_0 \leftarrow C_0 + \sum_{j=2}^{q-1} C_j$ and $C_1 \leftarrow C_1 - \sum_{j=2}^{q-1} C_j$ (leaving rows $0$ and $1$ untouched), and negating/reordering indices isolates $I_{q-2} \oplus \begin{pmatrix} 0 & 1 \\ q-1 & -q \end{pmatrix}$ without ever adding row~$0$ or col~$0$ into any other row/column.
+\end{proof}
+
+Given any list of coprime integer pairs $\mathcal{P} = ((\mu_t, p_t))_{t=1}^D$ with $p_t \ge 2$ and $\gcd(\mu_t, p_t) = 1$, define the $(D+1)\times(D+1)$ bordered matrix
+\[
+M_{D+1}(\mathcal{P}) =
+\begin{pmatrix}
+0 & 1 & \cdots & 1 \\
+\mu_1 & -p_1 & & 0 \\
+\vdots & & \ddots & \\
+\mu_D & 0 & & -p_D
+\end{pmatrix}.
+\]
+
+\begin{theorem}[Unified Tree--Cycle--Hamming SNF Master Law]\label{thm:unified_master}
+Let $a, b, c, d \ge 0$ and let
+\[
+G = (T_1 \boxprod \cdots \boxprod T_a) \boxprod (C_{2k_1} \boxprod \cdots \boxprod C_{2k_b}) \boxprod (K_{q_1} \boxprod \cdots \boxprod K_{q_c}) \boxprod (C_{2m_1+1} \boxprod \cdots \boxprod C_{2m_d+1}),
+\]
+where $|V(T_i)| \ge 2$, $k_j \ge 2$, $q_\ell \ge 2$, and $m_r \ge 1$. Put $S_T = \sum_{i=1}^a (|V(T_i)| - 1)$ and $S_E = \sum_{j=1}^b k_j$, and form the signature list of $D = S_T + S_E + c + d$ coprime pairs
+\[
+\mathcal{P} = \big((1, 2)^{\times (S_T + S_E)},\; (q_\ell - 1, q_\ell)_{\ell=1}^c,\; (m_r(m_r+1), 2m_r+1)_{r=1}^d\big) = \big((\mu_t, p_t)\big)_{t=1}^D.
+\]
+Let $E_1 = \sum_{\ell=1}^c (q_\ell - 2) + \sum_{r=1}^d (2m_r - 1)$, $N = |V(G)|$, and $\Delta_{\mathcal{P}} = \sum_{t=1}^D \mu_t \prod_{u \ne t} p_u$. Define $D_2 = 1$ and, for $3 \le r \le D$, $D_r = \gcd_{|S| = r - 2} \prod_{t \in S} p_t$. Whenever $D \ge 2$:
+\begin{enumerate}
+\item[(i)] $D(G) \sim_\Z I_{E_1} \oplus M_{D+1}(\mathcal{P}) \oplus 0_{N - E_1 - D - 1}$, so $\rank D(G) = E_1 + D + 1$.
+\item[(ii)] Its positive invariant factors are $(1^{E_1 + 2},\; s_3,\dots,s_D,\; s_{D+1})$ where $s_r = D_r / D_{r-1}$ ($3 \le r \le D$) and $s_{D+1} = \Delta_{\mathcal{P}} / D_D$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (i), apply Proposition~\ref{prop:arrow_core} to collapse $D(G)$ onto $\mathcal{A}(D(G_1),\dots,D(G_{a+b+c+d})) \oplus 0_{N - 1 - \sum (n_k - 1)}$. Since the unimodular factor transformations in Theorem~\ref{thm:even_tori}(i) ($U_{\mathrm{even}}(k_j)$), Lemma~\ref{lem:odd_cycle_elim} ($U_{\mathrm{odd}}(m_r), V_{\mathrm{odd}}(m_r)$), and Lemma~\ref{lem:tree_clique}(i)--(ii) ($R_{T_i}$, $U_{q_\ell}, V_{q_\ell}$) all preserve row/column~$0$ alignment across distinct blocks while each $(0,0)$-shift from Lemma~\ref{lem:odd_cycle_elim} clears via its own $(0,1)$-pivot column, applying them block-by-block collapses the arrow core directly to $I_{E_1} \oplus M_{D+1}(\mathcal{P}) \oplus 0_{\sum (k_j - 1)}$, giving $\rank D(G) = E_1 + D + 1$ since $\det M_{D+1}(\mathcal{P}) = (-1)^D \Delta_{\mathcal{P}} \ne 0$. For (ii), $D \ge 2$ implies $(0,1) = 1$ so $D_1 = 1$, while the $2\times 2$ minors on $\{0,1\}\times\{1,2\}$ and $\{0,1\}\times\{0,2\}$ equal $p_1$ and $-\mu_1$, so $\gcd(\mu_1, p_1) = 1$ forces $D_2 = 1$ and $s_1 = s_2 = 1$ in $M_{D+1}(\mathcal{P})$ (which already completes $D = 2$ with $s_3 = \Delta_{\mathcal{P}} / D_2 = \Delta_{\mathcal{P}}$). Under the Bezout identities $1 \cdot 2 - 1 \cdot 1 = 1$, $1 \cdot q_\ell - 1 \cdot (q_\ell - 1) = 1$, and $(2m_r+1)^2 - 4m_r(m_r+1) = 1$, the two-sided $r \times r$ minor proof of Theorem~\ref{thm:odd_tori} proves $D_r = \gcd_{|S|=r-2} \prod_{t\in S} p_t$ for all $3 \le r \le D$, while column-$0$/row-$0$ expansion gives $|\det M_{D+1}(\mathcal{P})| = \Delta_{\mathcal{P}}$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_unified_cycle_hybrids.pdf}
+\caption{(a) Exact linear growth $s_{\mathrm{top}}$ vs.\ even-torus total half-circumference $S_E$ across mixed even--odd tori. (b) Unified master formula verified across tree--cycle--Hamming hybrids.}
+\label{fig:unified_hybrids}
+\end{figure}
+
+\section{Exact Computational \& Formal Verification}
+All analytical theorems are verified in pure integer arithmetic (\texttt{ast\_floats = 0}, \texttt{ast\_divs = 0}) via \texttt{verify\_f132\_cycle\_torus\_distance\_snf.py} ($1{,}660 / 1{,}660$ assertions covering explicit unimodular gluing matrices $U_{\mathrm{even}}$, $(U_{\mathrm{odd}}, V_{\mathrm{odd}})$, rooted tree congruences $R_T$, and clique pairs $(U_q, V_q)$ with $(U_q)_{:,0}=e_{q-2}$, $(V_q)_{0,:}=e_{q-2}^\top$, full Cartesian tensor SNFs up to $N \le 36$ for pure even tori, $N \le 45$ for pure odd tori, and $N \le 40$ for mixed tree--cycle--clique hybrids, and arrow-core SNFs up to $N = 11{,}520$ including $\mathrm{Cat}_6$ defined as the $6$-vertex caterpillar with edges $\{(0,1),(1,2),(1,3),(2,4),(4,5)\}$). Additionally, $16$ Lean~4.36.0 theorems in \texttt{CycleTorusDistanceSNFCore.lean} compile under \texttt{-DwarningAsError=true} with axioms strictly confined to \texttt{[propext, Quot.sound]}; as an auxiliary check, the Lean module formalizes scalar integer arithmetic, Bezout coprimality, and small $2\times 2$/diagonal determinant identities rather than general matrix SNF theorems (Table~\ref{tab:f132_benchmarks}).
+
+\begin{table}[h]
+\centering
+\caption{Verified closed-form nonzero SNF benchmarks across even, odd, mixed, and unified products.}
+\label{tab:f132_benchmarks}
+\begin{tabular}{@{}lrrl@{}}
+\toprule
+Product Graph & $N$ & Core Rank & Exact Nonzero $\SNF(D)$ \\
+\midrule
+$C_6 \boxprod C_8$ ($S_E = 7$) & $48$ & $8$ & $(1^2, 2^5, 14)$ \\
+$C_5 \boxprod C_5 \boxprod C_5$ & $125$ & $13$ & $(1^{11}, 5, 90)$ \\
+$C_4 \boxprod C_6 \boxprod C_5$ ($S_E = 5$) & $120$ & $10$ & $(1^6, 2^3, 74)$ \\
+$P_4 \boxprod C_6 \boxprod C_5$ & $120$ & $11$ & $(1^6, 2^4, 84)$ \\
+$P_4 \boxprod \mathrm{Cat}_6 \boxprod C_4 \boxprod C_5 \boxprod K_4 \boxprod K_6$ & $11{,}520$ & $23$ & $(1^{12}, 2^{10}, 934)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{thebibliography}{9}
+\bibitem{AalipourEtAl2016}
+G.~Aalipour, A.~Abiad, Z.~Berikkyzy, J.~Cummings, J.~De Silva, W.~Gao, K.~Heysse, L.~Hogben, F.~H.~J. Kenter, J.~C.-H. Lin, and M.~Tait, \emph{On the distance spectra of graphs}, Linear Algebra and its Applications \textbf{497} (2016), 66--87.
+\bibitem{BapatSivasubramanian2020}
+R.~B.~Bapat and S.~Sivasubramanian, \emph{Smith normal form of a distance matrix inspired by the four-point condition}, Linear Algebra and its Applications \textbf{603} (2020), 301--312.
+\bibitem{GrahamPollak1971}
+R.~L.~Graham and H.~O.~Pollak, \emph{On the addressing problem for loop switching}, Bell System Technical Journal \textbf{50} (1971), 2495--2519.
+\bibitem{HouWoo2008}
+Y.~Hou and C.~Woo, \emph{Distance unimodular equivalence of graphs}, Linear and Multilinear Algebra \textbf{56} (2008), no.~6, 611--626.
+\end{thebibliography}
+
+\end{document}
