@@ -1,0 +1,22 @@
+import StabilizerChromaticChasm
+
+#print axioms StabilizerChromaticChasm.disjunctive_indep_proj_left
+#print axioms StabilizerChromaticChasm.disjunctive_indep_proj_right
+#print axioms StabilizerChromaticChasm.nodup_length_le_of_subset
+#print axioms StabilizerChromaticChasm.listProd_length
+#print axioms StabilizerChromaticChasm.mem_listProd
+#print axioms StabilizerChromaticChasm.disjunctive_indep_card_le
+#print axioms StabilizerChromaticChasm.cayley_averaging_bound
+#print axioms StabilizerChromaticChasm.minority_flat_nonorth
+#print axioms StabilizerChromaticChasm.odd_two_inv_mod
+#print axioms StabilizerChromaticChasm.rank2_gaussian_binomial_threshold
+#print axioms StabilizerChromaticChasm.rm24_spectral_moments
+#print axioms StabilizerChromaticChasm.rm24_chromatic_window
+#print axioms StabilizerChromaticChasm.exp_base_16_9_strict
+#print axioms StabilizerChromaticChasm.complex_flat3_spectral_moments
+#print axioms StabilizerChromaticChasm.complex_flat3_chromatic_lower_bound
+#print axioms StabilizerChromaticChasm.complex_flat_steeper_than_real
+#print axioms StabilizerChromaticChasm.grm332_spectral_moments
+#print axioms StabilizerChromaticChasm.grm332_averaging_and_separation
+#print axioms StabilizerChromaticChasm.exp_base_27_25_strict
+#print axioms StabilizerChromaticChasm.pure_b0_n4_odd_edge_parity
