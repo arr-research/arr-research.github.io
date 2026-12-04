@@ -1,0 +1,469 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Universal Integral Smith Normal Forms of Graph Distance Matrices: Cartesian-Wedge Congruence Duality, Arbitrary Block-Cut Invariance, and Cyclic-Gromov Arrowhead Reduction},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\cof}{cof}
+\DeclareMathOperator{\GL}{GL}
+
+\graphicspath{{figures/}}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Graph Distance Matrices:\\
+Cartesian-Wedge Congruence Duality, Arbitrary Block-Cut Invariance,\\
+and Cyclic-Gromov Arrowhead Reduction}}
+
+\author{Lluis Eriksson\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}.}}
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a unified integral matrix framework governing the Smith normal form ($\SNF$) and unimodular congruence class of the distance matrix $D(G)$ under Cartesian products, arbitrary cut-vertex (block-cut tree) decompositions, and cyclic-Gromov block reductions.
+First, for any $k \ge 1$ finite connected graphs $G_1, \dots, G_k$ on $n_1, \dots, n_k \ge 1$ vertices with arbitrary basepoints $v_r \in V(G_r)$, let $N = \prod_{r=1}^k n_r$ and $M = 1 + \sum_{r=1}^k (n_r - 1)$. Using the tensor product $E_{n_1}^{(v_1)} \otimes \cdots \otimes E_{n_k}^{(v_k)} \in \GL_N(\mathbb{Z})$ of root-centering unimodular matrices, we prove an exact \emph{Cartesian-Wedge Congruence Duality}
+\[
+D(G_1 \square \cdots \square G_k) \;\cong_{\GL_N(\mathbb{Z})}\; D\bigl((G_1, v_1) \vee_{v_0} \cdots \vee_{v_0} (G_k, v_k)\bigr) \;\oplus\; 0_{N-M},
+\]
+collapsing exponential-size product distance matrices linearly over $\mathbb{Z}$ and immediately proving that $\SNF\bigl(D(G_1 \vee_{v_0} \cdots \vee_{v_0} G_k)\bigr)$ is completely independent of the basepoints $v_r \in V(G_r)$ even for asymmetric $2$-connected factors.
+Second, via constructive cut-vertex unimodular peeling along the block-cut tree, we lift the classical Graham--Hoffman--Hosoya determinant theorem (1977) and the Chen--Hou block-graph theorem (2016) to \emph{arbitrary $2$-connected blocks}: for every finite connected graph $G$ with blocks $B_1, \dots, B_b$, $D(G) \cong_{\GL_n(\mathbb{Z})} D(B_1 \vee_{v_0} \cdots \vee_{v_0} B_b)$, so $\SNF(D(G))$ depends solely on the unordered multiset $\{B_1, \dots, B_b\}$ and is invariant under arbitrary re-gluing and block-cut tree reconfiguration.
+Third, we prove a \emph{Universal Cyclic-Gromov Arrowhead Theorem}: whenever $b \ge 2$ blocks satisfy $\SNF(\widetilde{D}_{v_i}(B_i)) = \diag(1^{m_i-2}, c_i)$ with $c_i = |\cof(D(B_i))| \ge 1$, $\gcd(|\det D(B_i)|, c_i) = 1$, and $S = |\det D(G)| \neq 0$, then
+\[
+\SNF\bigl(D(G)\bigr) \;=\; \diag\!\Bigl(1^{\,n - b + 1},\; d_1,\; \dots,\; d_{b-2},\; \frac{S}{\prod_{i=1}^{b-2} d_i}\Bigr),
+\]
+where $d_1 \mid \cdots \mid d_b$ are the invariant factors of $\diag(c_1, \dots, c_b)$.
+Fourth, combining an exact antipodal unimodular congruence $D(C_{2s}) \cong_{\GL_{2s}(\mathbb{Z})} D(P_{s+1}) \oplus 0_{s-1}$ for even cycles with a closed-form integral inverse identity $\widetilde{D}(C_{2r+1})\bigl(4 J_{2r} - (2r+1) H_r\bigr) = (2r+1) I_{2r}$ for odd cycles, we obtain a single closed-form integral $\SNF$ law simultaneously resolving all heterogeneous block graphs, all mixed Hamming graphs $K_{m_1} \square \cdots \square K_{m_b}$, all $k$-dimensional even, odd, and mixed tori $C_{m_1} \square \cdots \square C_{m_k}$, all cactus graphs, and all block-cactus hybrids.
+Every theorem is corroborated by $90$ deterministic zero-float, zero-division (AST-audited) exact integer Euclidean $\SNF$ checks and $20$ standalone strictly constructive Lean~4.36.0 natural-number lemmas.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 05C50, 05C12, 15A21, 05C76.
+
+\noindent\textbf{Keywords:} Smith normal form, distance matrix, Cartesian product, block-cut tree, Gromov product, Hamming graph, discrete torus, block-cactus graph, Lean 4 formalization.
+
+% =============================================================================
+\section{Introduction}\label{sec:intro}
+% =============================================================================
+
+For a finite connected simple graph $G = (V, E)$ on $n = |V|$ vertices, the \emph{distance matrix} $D(G) = (d_G(u,v))_{u,v \in V} \in \mathbb{Z}^{n \times n}$ records shortest-path distances between all vertex pairs~\cite{AouchicheHansen2014}. Its integral \emph{Smith normal form} ($\SNF$)~\cite{Stanley2016} is the unique diagonal matrix $\SNF(D(G)) = \diag(s_1, \dots, s_n)$ with nonnegative integers $s_1 \mid s_2 \mid \cdots \mid s_n$ obtained via unimodular equivalence $P D(G) Q = \SNF(D(G))$ ($P, Q \in \GL_n(\mathbb{Z})$), where $0$ divides only $0$. Two symmetric integer matrices $A, B \in \mathbb{Z}^{n \times n}$ are \emph{unimodularly congruent over $\mathbb{Z}$}, written $A \cong_{\GL_n(\mathbb{Z})} B$, if $U A U^T = B$ for some $U \in \GL_n(\mathbb{Z})$; congruence strictly refines unimodular equivalence and therefore preserves $\SNF$, signature, and determinant simultaneously.
+
+The modern algebraic theory of graph distance matrices began with Graham and Pollak's celebrated formula $\det D(T) = (-1)^{n-1}(n-1) 2^{n-2}$ for every tree $T$ on $n$ vertices~\cite{GrahamPollak1971}, independent of tree structure. Graham, Hoffman, and Hosoya~\cite{GrahamHoffmanHosoya1977} generalized this to arbitrary graphs with $2$-connected blocks $B_1, \dots, B_b$, proving
+\begin{equation}\label{eq:ghh}
+\det D(G) \;=\; \sum_{i=1}^b \det D(B_i) \prod_{j \neq i} \cof D(B_j),
+\end{equation}
+where $\cof(M) := \mathbf{1}^T \operatorname{adj}(M) \mathbf{1}$ denotes the sum of all cofactors of $M$. Subsequent structural identities connected $D(T)^{-1}$ to the tree Laplacian $L(T)$~\cite{GrahamLovasz1978,BapatKirklandNeumann2005}. Lifting determinant formulas to full integral Smith normal forms, Hou and Woo~\cite{HouWoo2008} proved that every tree $T$ on $n \ge 3$ vertices satisfies $\SNF(D(T)) = \diag(1, 1, 2^{n-3}, 2(n-1))$, and determined $\SNF(D(G))$ for cycles, wheels, and cycle complements. Later, Chen and Hou~\cite{ChenHou2016} showed that for \emph{block graphs} (connected graphs whose blocks are cliques $K_{m_i}$), $\SNF(D(G))$ is independent of block attachments, and obtained an explicit formula in the \emph{uniform} case $m_1 = \cdots = m_b = q$; Alfaro and Taylor~\cite{AlfaroTaylor2020} further linked distance invariant factors to distance ideals of graphs.
+
+Despite this progress, four fundamental questions remained open or fragmented across disparate graph classes:
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item \textbf{Cartesian products:} How does the $N \times N$ distance matrix of an arbitrary $k$-fold Cartesian product $G_1 \square \cdots \square G_k$ ($N = \prod_{r=1}^k n_r$) behave over $\mathbb{Z}$?
+  \item \textbf{Arbitrary $2$-connected blocks:} Does the block-cut invariance of Graham--Hoffman--Hosoya~\eqref{eq:ghh} and Chen--Hou~\cite{ChenHou2016} lift to full integral congruence and $\SNF$ invariance for \emph{arbitrary} (possibly asymmetric, non-clique, singular) $2$-connected blocks?
+  \item \textbf{Heterogeneous block graphs and mixed Hamming graphs:} What is the closed-form integral $\SNF$ when clique sizes $m_1, \dots, m_b \ge 2$ are completely arbitrary?
+  \item \textbf{Cycles, tori, and block-cactus hybrids:} Can odd cycles, even cycles, cliques, and trees be unified under one closed-form integral $\SNF$ law for both cactus-type decompositions and $k$-dimensional discrete tori $C_{m_1} \square \cdots \square C_{m_k}$?
+\end{enumerate}
+
+In this paper, we answer all four questions simultaneously through a single elementary mechanism: \emph{root-centered Gromov unimodular congruence}. Our main contributions are:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item \textbf{Theorem~\ref{thm:cart-wedge} (Cartesian-Wedge Congruence Duality):} An explicit tensor-product unimodular congruence collapses $D(G_1 \square \cdots \square G_k)$ onto $D(G_1 \vee_{v_0} \cdots \vee_{v_0} G_k) \oplus 0_{N-M}$, proving exponential-to-linear compression over $\mathbb{Z}$ and unconditional basepoint-independence of wedge $\SNF$s.
+  \item \textbf{Theorem~\ref{thm:block-cut} (Arbitrary Block-Cut Invariance):} Constructive cut-vertex unimodular peeling proves $D(G) \cong_{\GL_n(\mathbb{Z})} D(B_1 \vee_{v_0} \cdots \vee_{v_0} B_b)$ for arbitrary $2$-connected blocks $B_1, \dots, B_b$, lifting~\eqref{eq:ghh} and~\cite{ChenHou2016} to full integral congruence and topology-independent $\SNF$.
+  \item \textbf{Theorem~\ref{thm:arrowhead} (Cyclic-Gromov Arrowhead Theorem):} Whenever every block $B_i$ has cyclic Gromov cokernel $\mathbb{Z}/c_i\mathbb{Z}$ with $\gcd(|\det D(B_i)|, c_i) = 1$, a $p$-adic rank-1 perturbation analysis solves $\SNF(D(G))$ and $\SNF(D(B_1 \square \cdots \square B_b))$ in closed form across all primes simultaneously.
+  \item \textbf{Theorem~\ref{thm:block-cactus} (Unified Block-Cactus and Torus Law):} An exact even-cycle isometric path collapse $D(C_{2s}) \cong_{\GL_{2s}(\mathbb{Z})} D(P_{s+1}) \oplus 0_{s-1}$ and a five-line closed-form odd-cycle Gromov inverse identity $\widetilde{D}(C_{2r+1})(4J_{2r} - (2r+1)H_r) = (2r+1)I_{2r}$ unify heterogeneous block graphs, mixed Hamming graphs, arbitrary $k$-dimensional tori, and block-cactus hybrids into one explicit formula.
+\end{itemize}
+
+\paragraph{Honest Verification Scope.}
+Section~\ref{sec:verify} pairs all analytical proofs with two machine artifacts: (i) a deterministic zero-float, zero-division (AST-audited) exact integer Python verifier checking $90$ concrete matrix congruences, inverses, and $\SNF$s, and (ii) a standalone Mathlib-free Lean~4.36.0 file (\texttt{DistanceMatrixSNFCore.lean}) certifying $20$ auxiliary natural-number dimension, coprimality, determinant-product, and divisibility lemmas strictly constructively (\texttt{0 Classical.choice}, \texttt{0 sorryAx}). The matrix congruences and $p$-adic $\SNF$ reductions themselves are proved analytically in Sections~\ref{sec:cart-block}--\ref{sec:block-cactus} and tested exactly in Python, not formalized in Lean~4.
+
+% =============================================================================
+\section{Cartesian-Wedge Duality and Arbitrary Block-Cut Invariance}\label{sec:cart-block}
+% =============================================================================
+
+\begin{definition}[Root-Centering Matrix and Gromov Block]
+Let $G$ be a finite connected graph on $n \ge 1$ vertices with a chosen basepoint $v \in V(G)$. Order $V(G)$ with $v$ first followed by $V(G) \setminus \{v\} = \{u_1, \dots, u_{n-1}\}$.
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item The \emph{root-centering matrix} $E_n^{(v)} \in \GL_n(\mathbb{Z})$ has first row $e_1^T$ and row $i+1$ equal to $e_{i+1}^T - e_1^T$ for $1 \le i \le n-1$. It is unit lower-triangular ($\det E_n^{(v)} = 1$) and satisfies $E_n^{(v)} \mathbf{1}_n = e_1$ and $E_n^{(v)} J_n (E_n^{(v)})^T = e_1 e_1^T$, where $J_n = \mathbf{1}_n \mathbf{1}_n^T$.
+  \item Conjugating $D(G)$ by $E_n^{(v)}$ yields the \emph{centered distance matrix}
+  \begin{equation}\label{eq:gromov-def}
+  E_n^{(v)} D(G) (E_n^{(v)})^T \;=\; \begin{pmatrix} 0 & \mathbf{d}_{G,v}^T \\ \mathbf{d}_{G,v} & \widetilde{D}_v(G) \end{pmatrix},
+  \end{equation}
+  where $(\mathbf{d}_{G,v})_i = d_G(u_i, v)$ and the $(n-1) \times (n-1)$ \emph{Gromov block} $\widetilde{D}_v(G)$ has entries
+  \[
+  \bigl(\widetilde{D}_v(G)\bigr)_{i,j} \;=\; d_G(u_i, u_j) - d_G(u_i, v) - d_G(v, u_j) \qquad (1 \le i, j \le n-1).
+  \]
+  \item Given pointed connected graphs $(G_1, v_1), \dots, (G_k, v_k)$ of orders $n_1, \dots, n_k \ge 1$, their \emph{bordered Gromov matrix} of order $M = 1 + \sum_{r=1}^k (n_r - 1)$ is
+  \begin{equation}\label{eq:bordered-gromov}
+  \mathcal{M}\bigl((G_1, v_1), \dots, (G_k, v_k)\bigr) \;=\;
+  \begin{pmatrix}
+  0 & \mathbf{d}_{G_1,v_1}^T & \cdots & \mathbf{d}_{G_k,v_k}^T \\
+  \mathbf{d}_{G_1,v_1} & \widetilde{D}_{v_1}(G_1) & & 0 \\
+  \vdots & & \ddots & \\
+  \mathbf{d}_{G_k,v_k} & 0 & & \widetilde{D}_{v_k}(G_k)
+  \end{pmatrix}.
+  \end{equation}
+\end{enumerate}
+\end{definition}
+
+Note immediately that $\det \widetilde{D}_v(G) = \cof D(G)$ for every basepoint $v \in V(G)$: taking the $(1,1)$ cofactor of~\eqref{eq:gromov-def} and using $(E_n^{(v)})^{-T} e_1 = \mathbf{1}_n$ gives
+\begin{equation}\label{eq:det-gromov-cof}
+\det \widetilde{D}_v(G) \;=\; e_1^T \operatorname{adj}\!\bigl(E_n^{(v)} D(G) (E_n^{(v)})^T\bigr) e_1 \;=\; \mathbf{1}_n^T \operatorname{adj}(D(G)) \mathbf{1}_n \;=\; \cof D(G).
+\end{equation}
+
+Recall that the \emph{Cartesian product} $G_1 \square \cdots \square G_k$ has vertex set $V(G_1) \times \cdots \times V(G_k)$ and additive shortest-path distance $d((x_1,\dots,x_k),(y_1,\dots,y_k)) = \sum_{r=1}^k d_{G_r}(x_r, y_r)$, while the \emph{pointed wedge} (or $1$-sum) $(G_1, v_1) \vee_{v_0} \cdots \vee_{v_0} (G_k, v_k)$ is obtained from the disjoint union $\bigsqcup_{r=1}^k G_r$ by identifying all basepoints $v_1, \dots, v_k$ into a single vertex $v_0$.
+
+\begin{theorem}[Universal Cartesian-Wedge Congruence Duality]\label{thm:cart-wedge}
+Let $G_1, \dots, G_k$ ($k \ge 1$) be arbitrary finite connected simple graphs on $n_1, \dots, n_k \ge 1$ vertices with arbitrary basepoints $v_r \in V(G_r)$. Set $N = \prod_{r=1}^k n_r$, $M = 1 + \sum_{r=1}^k (n_r - 1)$, and $W = (G_1, v_1) \vee_{v_0} \cdots \vee_{v_0} (G_k, v_k)$. Then:
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Exact Integral Congruence:} With $E := E_{n_1}^{(v_1)} \otimes \cdots \otimes E_{n_k}^{(v_k)} \in \GL_N(\mathbb{Z})$, there is a permutation matrix $P \in \GL_N(\mathbb{Z})$ such that
+  \begin{equation}\label{eq:cart-wedge}
+  (P E)\, D(G_1 \square \cdots \square G_k)\, (P E)^T \;=\; \mathcal{M}\bigl((G_1,v_1), \dots, (G_k,v_k)\bigr) \;\oplus\; 0_{N-M},
+  \end{equation}
+  and hence
+  \begin{equation}\label{eq:cart-wedge-cong}
+  D(G_1 \square \cdots \square G_k) \;\cong_{\GL_N(\mathbb{Z})}\; D(W) \;\oplus\; 0_{N-M}.
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Unconditional Basepoint-Independence:} For any second choice of basepoints $v_r' \in V(G_r)$ with wedge $W' = (G_1, v_1') \vee_{v_0} \cdots \vee_{v_0} (G_k, v_k')$,
+  \begin{equation}\label{eq:basepoint-indep}
+  D(W) \oplus 0_{N-M} \;\cong_{\GL_N(\mathbb{Z})}\; D(W') \oplus 0_{N-M}
+  \qquad\text{and}\qquad
+  \SNF\bigl(D(W)\bigr) \;=\; \SNF\bigl(D(W')\bigr).
+  \end{equation}
+  \item[\emph{(iii)}] \textbf{Arbitrary Tree-Products, Grids, and Hypercubes:} If $T_1, \dots, T_k$ are arbitrary trees on $n_1, \dots, n_k \ge 1$ vertices with $M = 1 + \sum_{r=1}^k (n_r - 1) \ge 3$, then
+  \begin{equation}\label{eq:tree-prod}
+  \SNF\bigl(D(T_1 \square \cdots \square T_k)\bigr) \;=\; \diag\!\bigl(1,\; 1,\; 2^{M-3},\; 2(M-1),\; 0^{N-M}\bigr).
+  \end{equation}
+  In particular, for the $k$-dimensional hypercube $Q_k = K_2^{\square k}$ ($k \ge 2$), $\SNF(D(Q_k)) = \diag(1, 1, 2^{k-2}, 2k, 0^{2^k - k - 1})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), distance additivity in the Cartesian product yields the exact Kronecker sum decomposition
+\[
+D(G_1 \square \cdots \square G_k) \;=\; \sum_{r=1}^k J_{n_1} \otimes \cdots \otimes J_{n_{r-1}} \otimes D(G_r) \otimes J_{n_{r+1}} \otimes \cdots \otimes J_{n_k}.
+\]
+Ordering each $V(G_r)$ with $v_r$ first and conjugating by $E = E_{n_1}^{(v_1)} \otimes \cdots \otimes E_{n_k}^{(v_k)} \in \GL_N(\mathbb{Z})$ (note $\det E = \prod_{r=1}^k (\det E_{n_r}^{(v_r)})^{N/n_r} = 1$) uses $E_{n_s}^{(v_s)} J_{n_s} (E_{n_s}^{(v_s)})^T = e_1 e_1^T$ on every factor $s \neq r$, giving
+\[
+E\, D(G_1 \square \cdots \square G_k)\, E^T \;=\; \sum_{r=1}^k (e_1 e_1^T) \otimes \cdots \otimes \bigl(E_{n_r}^{(v_r)} D(G_r) (E_{n_r}^{(v_r)})^T\bigr) \otimes \cdots \otimes (e_1 e_1^T).
+\]
+Consider any index tuple $\mathbf{i} = (i_1, \dots, i_k) \in \prod_{r=1}^k \{1, \dots, n_r\}$. If two or more coordinates of $\mathbf{i}$ exceed $1$, then every summand $r$ has at least one factor $s \neq r$ with $i_s > 1$, so row $\mathbf{i}$ (and symmetrically column $\mathbf{i}$) vanishes identically in every summand! The remaining $M = 1 + \sum_{r=1}^k (n_r - 1)$ support tuples consist of $(1,\dots,1)$ together with the $k$ disjoint axis sets $\mathcal{A}_r = \{(1,\dots,i_r,\dots,1) : 2 \le i_r \le n_r\}$. On $(1,\dots,1) \times (1,\dots,1)$ every summand contributes $d_{G_r}(v_r, v_r) = 0$; between $(1,\dots,1)$ and $\mathcal{A}_r$, only summand $r$ contributes $\mathbf{d}_{G_r,v_r}$; on $\mathcal{A}_r \times \mathcal{A}_r$, only summand $r$ contributes $\widetilde{D}_{v_r}(G_r)$; and on $\mathcal{A}_r \times \mathcal{A}_s$ ($r \neq s$), every summand vanishes. Placing $(1,\dots,1), \mathcal{A}_1, \dots, \mathcal{A}_k$ first via a permutation matrix $P \in \GL_N(\mathbb{Z})$ yields~\eqref{eq:cart-wedge}.
+
+Now consider the pointed wedge $W$ rooted at $v_0$. For $u \in V(G_r) \setminus \{v_r\}$ and $w \in V(G_s) \setminus \{v_s\}$ with $r \neq s$, every path between $u$ and $w$ in $W$ passes through $v_0$, so $d_W(u, w) = d_{G_r}(u, v_r) + d_{G_s}(v_s, w)$, and therefore the off-block Gromov entry $d_W(u, w) - d_W(u, v_0) - d_W(v_0, w) = 0$ vanishes identically. Within each $G_r$, $d_W$ coincides with $d_{G_r}$. Hence $E_M^{(v_0)} D(W) (E_M^{(v_0)})^T = \mathcal{M}((G_1,v_1), \dots, (G_k,v_k))$, establishing~\eqref{eq:cart-wedge-cong}.
+
+For~(ii), the left-hand side $D(G_1 \square \cdots \square G_k)$ of~\eqref{eq:cart-wedge-cong} is independent of the choice of basepoints $(v_1, \dots, v_k)$, so $D(W) \oplus 0_{N-M} \cong_{\GL_N(\mathbb{Z})} D(W') \oplus 0_{N-M}$. Since unimodular congruence preserves $\SNF$ and appending $N-M$ zeros appends exactly $N-M$ trailing zeros to $\SNF$, stripping them gives $\SNF(D(W)) = \SNF(D(W'))$.
+
+For~(iii), the wedge $W = T_1 \vee_{v_0} \cdots \vee_{v_0} T_k$ of trees is itself a tree on $M$ vertices. Applying Hou and Woo's tree theorem~\cite[Theorem~2.1]{HouWoo2008} ($\SNF(D(T)) = \diag(1, 1, 2^{M-3}, 2(M-1))$ for $M \ge 3$) inside~\eqref{eq:cart-wedge-cong} gives~\eqref{eq:tree-prod} immediately; setting $T_r = K_2$ gives $Q_k$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_cart_wedge_compression.pdf}
+  \caption{\textbf{Cartesian-Wedge Congruence Duality (Theorem~\ref{thm:cart-wedge}).} (a)~Exponential ambient dimension $N = q^k$ versus linear wedge core $M = 1 + k(q-1)$ for hypercubes $Q_k$ and Hamming graphs $H(k,3), H(k,4)$. (b)~Exact support pattern of $(E_6 \otimes E_5)\, D(G_{\mathrm{asym6}} \square G_{\mathrm{house}})\, (E_6 \otimes E_5)^T$ after permuting the $M = 10$ support indices first, leaving an identically zero $20 \times 20$ block over $\mathbb{Z}$.}
+  \label{fig:cart-wedge}
+\end{figure}
+
+We now lift Theorem~\ref{thm:cart-wedge} from star-shaped wedges to completely arbitrary block-cut trees.
+
+\begin{theorem}[Universal Arbitrary-Block-Cut-Tree Integral Congruence and $\SNF$ Invariance]\label{thm:block-cut}
+Let $G$ be any finite connected simple graph on $n \ge 2$ vertices whose $2$-connected components (blocks) are $B_1, \dots, B_b$ ($|V(B_i)| = m_i \ge 2$, $n = 1 + \sum_{i=1}^b (m_i - 1)$). Fix any vertex $v_0 \in V(B_1)$, and for each $i \in \{2, \dots, b\}$ let $w_i \in V(B_i)$ be the unique cut-vertex of $B_i$ separating $B_i \setminus \{w_i\}$ from $v_0$ (with $w_1 := v_0$). Then:
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Exact Integral Congruence to a Star Wedge:}
+  \begin{equation}\label{eq:block-cut-cong}
+  D(G) \;\cong_{\GL_n(\mathbb{Z})}\; \mathcal{M}\bigl((B_1, w_1), \dots, (B_b, w_b)\bigr) \;\cong_{\GL_n(\mathbb{Z})}\; D\bigl((B_1, w_1) \vee_{v_0} \cdots \vee_{v_0} (B_b, w_b)\bigr).
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Topology- and Attachment-Independent $\SNF$:} For any choice of basepoints $v_i \in V(B_i)$,
+  \begin{equation}\label{eq:block-cut-snf}
+  \SNF\bigl(D(G)\bigr) \;=\; \SNF\!\Bigl(D\bigl((B_1, v_1) \vee_{v_0} \cdots \vee_{v_0} (B_b, v_b)\bigr)\Bigr),
+  \end{equation}
+  and $\SNF\bigl(D(B_1 \square \cdots \square B_b)\bigr) = \SNF(D(G)) \oplus 0_{N-n}$ ($N = \prod_{i=1}^b m_i$). In particular, $\SNF(D(G))$ depends solely on the unordered multiset of isomorphism classes $\{B_1, \dots, B_b\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We prove~(i) by induction on the number of blocks $b \ge 1$. For $b = 1$, $G = B_1$ and $E_n^{(v_0)} D(B_1) (E_n^{(v_0)})^T = \mathcal{M}((B_1, v_0))$.
+
+For $b \ge 2$, the block-cut tree of $G$ rooted at $B_1$ possesses a leaf block distinct from $B_1$; relabeling blocks if necessary, let $B_b$ be such a leaf block, attached to the connected subgraph $H = \bigcup_{i=1}^{b-1} B_i$ at the unique cut-vertex $w = w_b \in V(H) \cap V(B_b)$. Let $n_H = |V(H)|$, and order $V(G)$ with $v_0$ first, followed by $V(H) \setminus \{v_0\}$, followed by $Z := V(B_b) \setminus \{w\}$. Let $M^{(0)} := E_n^{(v_0)} D(G) (E_n^{(v_0)})^T$. Notice that its leading $n_H \times n_H$ principal submatrix equals $E_{n_H}^{(v_0)} D(H) (E_{n_H}^{(v_0)})^T$, because $H$ is an isometric subgraph of $G$.
+
+If $w = v_0$, then every shortest path between $Z$ and $V(H) \setminus \{v_0\}$ passes through $v_0$, so $M^{(0)}$ already decouples $Z$ from $V(H) \setminus \{v_0\}$ with border $\mathbf{d}_{B_b, w}$ and diagonal block $\widetilde{D}_w(B_b)$.
+
+If $w \neq v_0$, then for every $z \in Z$ and every $x \in V(H)$, $d_G(z, x) = d_{B_b}(z, w) + d_H(w, x)$. Hence in $M^{(0)}$:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item $M^{(0)}_{z, v_0} = d_G(z, v_0) = d_{B_b}(z, w) + d_H(w, v_0)$;
+  \item for every $u \in V(H) \setminus \{v_0\}$ (including $u = w$),
+  \[
+  M^{(0)}_{z, u} \;=\; \bigl(d_{B_b}(z, w) + d_H(w, u)\bigr) - \bigl(d_{B_b}(z, w) + d_H(w, v_0)\bigr) - d_H(u, v_0) \;=\; M^{(0)}_{w, u};
+  \]
+  in particular $M^{(0)}_{z, w} = M^{(0)}_{w, w} = -2 d_H(w, v_0)$;
+  \item for all $z, z' \in Z$,
+  \[
+  M^{(0)}_{z, z'} \;=\; d_{B_b}(z, z') - \bigl(d_{B_b}(z, w) + d_H(w, v_0)\bigr) - \bigl(d_{B_b}(z', w) + d_H(w, v_0)\bigr) \;=\; \bigl(\widetilde{D}_w(B_b)\bigr)_{z, z'} - 2 d_H(w, v_0).
+  \]
+\end{itemize}
+Now let $S_w \in \GL_n(\mathbb{Z})$ be the unit lower-triangular matrix that leaves rows in $V(H)$ unchanged and subtracts row $w$ from every row $z \in Z$, and form $M^{(1)} := S_w M^{(0)} S_w^T$. Then $M^{(1)}$ leaves the $V(H) \times V(H)$ submatrix untouched, while for every $z, z' \in Z$ and $u \in V(H) \setminus \{v_0\}$:
+\begin{align*}
+M^{(1)}_{z, v_0} &\;=\; M^{(0)}_{z, v_0} - M^{(0)}_{w, v_0} \;=\; d_{B_b}(z, w), \\
+M^{(1)}_{z, u} &\;=\; M^{(0)}_{z, u} - M^{(0)}_{w, u} \;=\; 0, \\
+M^{(1)}_{z, z'} &\;=\; M^{(0)}_{z, z'} - M^{(0)}_{w, z'} - M^{(0)}_{z, w} + M^{(0)}_{w, w} \;=\; \bigl(\widetilde{D}_w(B_b)\bigr)_{z, z'}.
+\end{align*}
+Thus $M^{(1)}$ decouples $(Z, \mathbf{d}_{B_b,w}, \widetilde{D}_w(B_b))$ completely from $V(H) \setminus \{v_0\}$ without altering $E_{n_H}^{(v_0)} D(H) (E_{n_H}^{(v_0)})^T$. Applying the inductive hypothesis to $H$ (via a unimodular congruence acting strictly on $V(H) \setminus \{v_0\}$, which preserves both row/column $v_0$ and the decoupled $Z$ block) establishes the first congruence in~\eqref{eq:block-cut-cong}; the second follows from Theorem~\ref{thm:cart-wedge}(i).
+
+Finally,~(ii) follows immediately from~(i) combined with Theorem~\ref{thm:cart-wedge}(i)--(ii): the star wedge $W = (B_1, w_1) \vee_{v_0} \cdots \vee_{v_0} (B_b, w_b)$ has the same $\SNF$ as $(B_1, v_1) \vee_{v_0} \cdots \vee_{v_0} (B_b, v_b)$ for arbitrary basepoints $v_i \in V(B_i)$ and matches the nonzero core of $D(B_1 \square \cdots \square B_b)$.
+\end{proof}
+
+\begin{remark}[Lifting Classical Determinant and Block-Graph Theorems]
+Taking determinants in~\eqref{eq:block-cut-cong} and expanding the Schur complement of $\bigoplus_{i=1}^b \widetilde{D}_{w_i}(B_i)$ via~\eqref{eq:det-gromov-cof} recovers the Graham--Hoffman--Hosoya theorem~\eqref{eq:ghh} in two lines. Restricting Theorem~\ref{thm:block-cut}(ii) to clique blocks $B_i = K_{m_i}$ recovers the attachment-independence theorem of Chen and Hou~\cite{ChenHou2016}, while extending it simultaneously to arbitrary $2$-connected blocks (including asymmetric and singular blocks) and full $\GL_n(\mathbb{Z})$ congruence.
+\end{remark}
+
+% =============================================================================
+\section{Universal Cyclic-Gromov Arrowhead Reduction}\label{sec:arrowhead}
+% =============================================================================
+
+We now derive an exact closed-form integral $\SNF$ for every block-decomposable graph and every Cartesian product whose factors satisfy a single local algebraic condition on their Gromov blocks.
+
+\begin{definition}[Coprime Cyclic-Gromov Block]
+A finite connected simple graph $B$ on $m \ge 2$ vertices is called a \emph{coprime cyclic-Gromov block} if, for some (equivalently every) basepoint $v \in V(B)$,
+\begin{equation}\label{eq:ccg}
+\SNF\bigl(\widetilde{D}_v(B)\bigr) \;=\; \diag\bigl(1^{m-2},\; c_B\bigr)
+\qquad\text{with } c_B = |\cof D(B)| \ge 1
+\qquad\text{and}\qquad
+\gcd\bigl(|\det D(B)|,\; c_B\bigr) \;=\; 1.
+\end{equation}
+\end{definition}
+
+\begin{theorem}[Universal Cyclic-Gromov Arrowhead $\SNF$ Theorem]\label{thm:arrowhead}
+Let $B_1, \dots, B_b$ ($b \ge 2$) be coprime cyclic-Gromov blocks on $m_1, \dots, m_b \ge 2$ vertices with $c_i = |\cof D(B_i)| \ge 1$, $n = 1 + \sum_{i=1}^b (m_i - 1)$, and $N = \prod_{i=1}^b m_i$. Let $G$ be any connected graph whose blocks are $B_1, \dots, B_b$, and let $P = B_1 \square \cdots \square B_b$. Let $d_1 \mid d_2 \mid \cdots \mid d_b$ be the invariant factors of $\diag(c_1, \dots, c_b)$ (i.e., $d_k = \Delta_k / \Delta_{k-1}$ where $\Delta_k = \gcd_{|I|=k} \prod_{i \in I} c_i$), and set
+\begin{equation}\label{eq:S-def}
+S \;=\; |\det D(G)| \;=\; \left|\sum_{i=1}^b \det D(B_i) \prod_{j \neq i} \cof D(B_j)\right|.
+\end{equation}
+Whenever $S \neq 0$, the exact integral Smith normal forms of $D(G)$ and $D(P)$ are
+\begin{align}
+\SNF\bigl(D(G)\bigr) &\;=\; \diag\!\Bigl(1^{\,n - b + 1},\; d_1,\; d_2,\; \dots,\; d_{b-2},\; \frac{S}{\prod_{i=1}^{b-2} d_i}\Bigr), \label{eq:arrowhead-G} \\
+\SNF\bigl(D(P)\bigr) &\;=\; \SNF\bigl(D(G)\bigr) \;\oplus\; 0_{N - n}. \label{eq:arrowhead-P}
+\end{align}
+(When $b = 2$, the list $d_1, \dots, d_{b-2}$ is empty and the empty product equals $1$, giving $\SNF(D(G)) = \diag(1^{n-1}, S)$.)
+\end{theorem}
+
+\begin{proof}
+By Theorem~\ref{thm:block-cut}(i), $D(G) \cong_{\GL_n(\mathbb{Z})} \mathcal{M}((B_1, w_1), \dots, (B_b, w_b))$. For each $i \in \{1, \dots, b\}$,~\eqref{eq:ccg} yields unimodular matrices $U_i, V_i \in \GL_{m_i - 1}(\mathbb{Z})$ such that $U_i \widetilde{D}_{w_i}(B_i) V_i = \diag(1^{m_i - 2}, c_i)$. Multiplying $\mathcal{M}$ on the left by $1 \oplus \bigoplus_{i=1}^b U_i$ and on the right by $1 \oplus \bigoplus_{i=1}^b V_i$ leaves the $(0,0)$ entry $0$ and transforms the $i$-th block border into vectors $\mathbf{u}_i = U_i \mathbf{d}_{B_i, w_i}$ and $\mathbf{v}_i^T = \mathbf{d}_{B_i, w_i}^T V_i$. Clearing the first $m_i - 2$ entries of $\mathbf{u}_i$ and $\mathbf{v}_i^T$ in each block $i$ using the unit pivots $1$ shifts the $(0,0)$ entry by $\gamma_i := -\sum_{t=1}^{m_i - 2} (\mathbf{u}_i)_t (\mathbf{v}_i)_t \in \mathbb{Z}$ and yields
+\[
+D(G) \;\sim_{\mathbb{Z}}\; I_{\sum_{i=1}^b (m_i - 2)} \;\oplus\; \mathcal{A},
+\qquad
+\mathcal{A} \;=\;
+\begin{pmatrix}
+\Gamma & \beta_1 & \beta_2 & \cdots & \beta_b \\
+\alpha_1 & c_1 & 0 & \cdots & 0 \\
+\alpha_2 & 0 & c_2 & \cdots & 0 \\
+\vdots & \vdots & \vdots & \ddots & \vdots \\
+\alpha_b & 0 & 0 & \cdots & c_b
+\end{pmatrix},
+\]
+where $\Gamma = \sum_{i=1}^b \gamma_i$, $\alpha_i = (\mathbf{u}_i)_{m_i - 1}$, $\beta_i = (\mathbf{v}_i)_{m_i - 1}$, and $\sum_{i=1}^b (m_i - 2) = n - b - 1$. Performing the identical elimination on the single-block matrix $E_{m_i}^{(w_i)} D(B_i) (E_{m_i}^{(w_i)})^T$ produces $I_{m_i - 2} \oplus \begin{pmatrix} \gamma_i & \beta_i \\ \alpha_i & c_i \end{pmatrix}$, whose determinant magnitude equals $|\det D(B_i)|$; thus $|\gamma_i c_i - \alpha_i \beta_i| = |\det D(B_i)|$. Together with $\gcd(|\det D(B_i)|, c_i) = 1$, this forces
+\begin{equation}\label{eq:ab-coprime}
+\gcd(\alpha_i, c_i) \;=\; \gcd(\beta_i, c_i) \;=\; 1 \qquad (\forall\, i = 1, \dots, b).
+\end{equation}
+Furthermore, $|\det \mathcal{A}| = |\det D(G)| = S$ by~\eqref{eq:ghh}.
+
+It remains to determine $\SNF(\mathcal{A})$ over the local PID $\mathbb{Z}_{(p)}$ for every prime $p$. Permute the blocks $\{1, \dots, b\}$ so that $0 \le e_1 \le e_2 \le \cdots \le e_b$, where $e_i := v_p(c_i)$. By the definition of the elementary divisors of $\diag(c_1, \dots, c_b)$, we have $v_p(d_k) = e_k$ for all $1 \le k \le b$.
+
+\emph{Case 1 ($e_b = 0$):} Every $c_i \in \mathbb{Z}_{(p)}^\times$ is a unit, so $\diag(c_1, \dots, c_b) \in \GL_b(\mathbb{Z}_{(p)})$. Taking the Schur complement of $\diag(c_1, \dots, c_b)$ in $\mathcal{A}$ gives $\mathcal{A} \sim_{\mathbb{Z}_{(p)}} I_b \oplus (\det \mathcal{A}) \sim_{\mathbb{Z}_{(p)}} \diag(1^b, p^{v_p(S)})$. Since $e_1 = \cdots = e_{b-2} = 0$, this matches $(1, 1, p^{e_1}, \dots, p^{e_{b-2}}, p^{v_p(S) - \sum_{i=1}^{b-2} e_i})$.
+
+\emph{Case 2 ($e_b \ge 1$):} Let $e := e_b \ge 1$, and let $t \in \{1, \dots, b\}$ be the multiplicity of $e$, so $e_1 \le \cdots \le e_{b-t} < e_{b-t+1} = \cdots = e_b = e$. Since $p \mid c_b$,~\eqref{eq:ab-coprime} gives $\alpha_b, \beta_b \in \mathbb{Z}_{(p)}^\times$. First clear row~$0$ over $\mathbb{Z}_{(p)}$ using column~$b$ (pivot $\beta_b$): subtracting $(\Gamma/\beta_b)$ times column~$b$ from column~$0$ replaces entry $(b, 0)$ by
+\[
+\tilde{\alpha}_b \;=\; \alpha_b - \frac{\Gamma}{\beta_b}\, c_b \;\equiv\; \alpha_b \not\equiv 0 \pmod p,
+\]
+so $\tilde{\alpha}_b \in \mathbb{Z}_{(p)}^\times$ remains a unit; subtracting $(\beta_j/\beta_b)$ times column~$b$ from column~$j$ ($1 \le j \le b-1$) replaces entry $(b, j)$ by $-(\beta_j/\beta_b) c_b$. Next clear column~$0$ using row~$b$ (pivot $\tilde{\alpha}_b$): for $1 \le i \le b-1$, subtracting $(\alpha_i/\tilde{\alpha}_b)$ times row~$b$ from row~$i$ eliminates row/column~$0$ and row/column~$b$ as two unit pivots $(1, 1)$, leaving the $(b-1) \times (b-1)$ matrix $R \in \mathbb{Z}_{(p)}^{(b-1) \times (b-1)}$ with entries
+\[
+R_{i, j} \;=\; c_i \delta_{i, j} \;+\; c_b\, \frac{\alpha_i \beta_j}{\tilde{\alpha}_b \beta_b} \qquad (1 \le i, j \le b-1).
+\]
+Observe that every off-diagonal entry of $R$ lies in $p^e \mathbb{Z}_{(p)}$. For $i = 1, \dots, b-t$, we have $v_p(c_i) = e_i < e$, so $R_{i,i} = c_i + O(p^e)$ has exact valuation $e_i$ and strictly dominates every other entry in row~$i$ and column~$i$. Performing sequential Gaussian elimination on pivots $i = 1, \dots, b-t$ over $\mathbb{Z}_{(p)}$ adds multiples of $O(p^e) \cdot O(p^e) / p^{e_i} = O(p^{2e - e_i}) \subset p^{e+1} \mathbb{Z}_{(p)}$ to the remaining submatrix. Consequently, if $t = 1$, then $R$ reduces completely to $\diag(p^{e_1}, \dots, p^{e_{b-1}})$, and since $v_p(S) = \sum_{j=1}^{b-1} e_j$ (the $i = b$ summand in~\eqref{eq:S-def} has strictly smaller valuation $\sum_{j=1}^{b-1} e_j$ than every $i < b$ summand, which has valuation $\ge e_b + \sum_{j=1}^{b-2} e_j$), we have $e_{b-1} = v_p(S) - \sum_{i=1}^{b-2} e_i$.
+
+If $t \ge 2$, sequential elimination on $i = 1, \dots, b-t$ extracts invariant factors $p^{e_1}, \dots, p^{e_{b-t}}$ and leaves a $(t-1) \times (t-1)$ Schur complement $T \in p^e \mathbb{Z}_{(p)}^{(t-1) \times (t-1)}$ of the form
+\[
+p^{-e} T \;\equiv\; \diag(u_{b-t+1}, \dots, u_{b-1}) \;+\; u_b \tilde{\alpha}_b^{-1} \beta_b^{-1} \mathbf{a}\mathbf{b}^T \pmod p,
+\]
+where $u_i := p^{-e} c_i \in \mathbb{Z}_{(p)}^\times$, $\mathbf{a} = (\alpha_{b-t+1}, \dots, \alpha_{b-1})^T$, and $\mathbf{b} = (\beta_{b-t+1}, \dots, \beta_{b-1})^T$. Because $\diag(u_{b-t+1}, \dots, u_{b-1}) \in \GL_{t-1}(\mathbb{F}_p)$ has rank $t-1$ over $\mathbb{F}_p$ and the perturbation has rank at most~$1$, $\operatorname{rank}_{\mathbb{F}_p}(p^{-e} T) \ge t - 2$. Hence $p^{-e} T$ has at least $t - 2$ unit invariant factors $1$ over $\mathbb{Z}_{(p)}$, which means the first $t - 2$ invariant factors of $T$ are exactly $p^e = p^{e_{b-t+1}} = \cdots = p^{e_{b-2}}$. Because $|\det \mathcal{A}| = S \neq 0$, the single remaining (largest) invariant factor of $T$ must have exact $p$-adic valuation $v_p(S) - \sum_{i=1}^{b-2} e_i$ (which is $\ge e_{b-1} \ge e_{b-2}$ since every summand in~\eqref{eq:S-def} has valuation $\ge \sum_{i=1}^{b-1} e_i$).
+
+Combining the $n - b - 1$ unit pivots from the Gromov reductions with the two unit pivots $(1, 1)$ from $\mathcal{A}$ gives $n - b + 1$ ones followed by $d_1, \dots, d_{b-2}$ and $S / \prod_{i=1}^{b-2} d_i$ globally over $\mathbb{Z}$, proving~\eqref{eq:arrowhead-G}. Equation~\eqref{eq:arrowhead-P} then follows from Theorem~\ref{thm:block-cut}(ii).
+\end{proof}
+
+\begin{corollary}[Complete Closed-Form $\SNF$ of Heterogeneous Block Graphs and Mixed Hamming Graphs]\label{cor:block-hamming}
+Let $b \ge 2$ and $m_1, \dots, m_b \ge 2$ be arbitrary integers, with $n = 1 + \sum_{i=1}^b (m_i - 1)$, $N = \prod_{i=1}^b m_i$, and $S = \sum_{i=1}^b (m_i - 1) \prod_{j \neq i} m_j > 0$. Let $d_1 \mid \cdots \mid d_b$ be the invariant factors of $\diag(m_1, \dots, m_b)$. Then for every block graph $G$ with clique blocks $K_{m_1}, \dots, K_{m_b}$ and for the mixed Hamming graph $H = K_{m_1} \square \cdots \square K_{m_b}$:
+\begin{align}
+\SNF\bigl(D(G)\bigr) &\;=\; \diag\!\Bigl(1^{\,n - b + 1},\; d_1,\; \dots,\; d_{b-2},\; \frac{S}{\prod_{i=1}^{b-2} d_i}\Bigr), \label{eq:hetero-block} \\
+\SNF\bigl(D(H)\bigr) &\;=\; \SNF\bigl(D(G)\bigr) \;\oplus\; 0_{N - n}. \label{eq:mixed-hamming}
+\end{align}
+In the uniform case $m_1 = \cdots = m_b = q \ge 2$, this simplifies to $\SNF(D(G)) = \diag(1^{b(q-2)+2}, q^{b-2}, bq(q-1))$ (recovering Chen--Hou~\cite{ChenHou2016}) and $\SNF(D(H(b, q))) = \diag(1^{b(q-2)+2}, q^{b-2}, bq(q-1), 0^{q^b - 1 - b(q-1)})$.
+\end{corollary}
+
+\begin{proof}
+For each clique $K_m$ ($m \ge 2$), $D(K_m) = J_m - I_m$ has $\det D(K_m) = (-1)^{m-1}(m-1)$ and $\widetilde{D}_v(K_m) = -(I_{m-1} + J_{m-1})$. Subtracting row~$1$ from rows $2, \dots, m-1$ of $I_{m-1} + J_{m-1}$ and adding columns $2, \dots, m-1$ to column~$1$ reduces $I_{m-1} + J_{m-1}$ unimodularly to $\diag(1^{m-2}, m)$, so $\cof D(K_m) = \det \widetilde{D}_v(K_m) = (-1)^{m-1} m$ and $\SNF(\widetilde{D}_v(K_m)) = \diag(1^{m-2}, m)$. Since $\gcd(m-1, m) = 1$ (certified in \texttt{DistanceMatrixSNFCore.clique\_det\_cof\_coprime}) and $\det D(K_m)/\cof D(K_m) = (m-1)/m > 0$ for every $m \ge 2$, every term in~\eqref{eq:S-def} has identical sign $(-1)^{\sum (m_i-1)}$, giving $S = \sum_{i=1}^b (m_i - 1)\prod_{j\neq i} m_j > 0$. Applying Theorem~\ref{thm:arrowhead} gives~\eqref{eq:hetero-block}--\eqref{eq:mixed-hamming}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_arrowhead_block_hamming.pdf}
+  \caption{\textbf{Universal Cyclic-Gromov Arrowhead Law (Theorem~\ref{thm:arrowhead} and Corollary~\ref{cor:block-hamming}).} (a)~Linear growth of the largest nonzero invariant factor $s_{\max} = bq(q-1)$ in uniform block graphs and Hamming graphs $H(b,q)$ for $q \in \{2,3,4,5\}$. (b)~Exact penultimate ($d_{b-2}$) and top ($S/\prod_{i=1}^{b-2} d_i$) invariant factors for heterogeneous block graphs from \texttt{f109\_exact\_verification.json}.}
+  \label{fig:arrowhead}
+\end{figure}
+
+% =============================================================================
+\section{Cycles, Discrete Tori, and Unified Block-Cactus Hybrids}\label{sec:block-cactus}
+% =============================================================================
+
+We now prove that both even cycles and odd cycles plug directly into the framework of Sections~\ref{sec:cart-block}--\ref{sec:arrowhead}: even cycles collapse isometrically to paths (and hence bridges $K_2$) plus exact zero blocks, while odd cycles are coprime cyclic-Gromov blocks via a five-line closed-form inverse identity.
+
+\begin{theorem}[Even-Cycle Collapse, Odd-Cycle Gromov Inverse, and Unified Block-Cactus/Torus $\SNF$]\label{thm:block-cactus}
+\leavevmode
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Even-Cycle Isometric Path Collapse:} For every integer $s \ge 2$, there is an explicit unimodular matrix $U_{2s} \in \GL_{2s}(\mathbb{Z})$ ($\det U_{2s} = 1$) such that
+  \begin{equation}\label{eq:even-collapse}
+  U_{2s}\, D(C_{2s})\, U_{2s}^T \;=\; D(P_{s+1}) \;\oplus\; 0_{s-1}.
+  \end{equation}
+  In particular, inside any block decomposition or Cartesian product, every even cycle $C_{2s}$ is unimodularly replaceable by $s$ bridge blocks $K_2$ together with $s - 1$ zero invariant factors.
+  \item[\emph{(ii)}] \textbf{Odd-Cycle Gromov Inverse Identity:} For every integer $r \ge 1$ ($m = 2r+1$), define the symmetric $2r \times 2r$ integer matrix $H_r$ on $\{1, \dots, 2r\}$ by $(H_r)_{i,i} = 2$, $(H_r)_{i,j} = 1$ if $i - j \equiv \pm r \pmod m$, and $(H_r)_{i,j} = 0$ otherwise. Then
+  \begin{equation}\label{eq:odd-gromov-inv}
+  \widetilde{D}_0(C_{2r+1})\,\bigl(4 J_{2r} - (2r+1) H_r\bigr) \;=\; (2r+1)\, I_{2r}.
+  \end{equation}
+  Consequently, $\SNF(\widetilde{D}_0(C_{2r+1})) = \diag(1^{2r-1}, 2r+1)$, $\cof D(C_{2r+1}) = 2r+1$, $\det D(C_{2r+1}) = r(r+1)$, and $C_{2r+1}$ is a coprime cyclic-Gromov block with $(a, c) = (r(r+1), 2r+1)$.
+  \item[\emph{(iii)}] \textbf{Unified Master Law for Block-Cactus Graphs and Mixed Tori:} Let $\mathcal{F}$ be any finite multiset of cliques $K_{m_i}$ ($m_i \ge 2$), odd cycles $C_{2r_j+1}$ ($r_j \ge 1$), even cycles $C_{2s_\ell}$ ($s_\ell \ge 2$), and trees $T_u$ ($|V(T_u)| = t_u \ge 2$). Replace each $T_u$ by $t_u - 1$ pairs $(1, 2)$, each $C_{2s_\ell}$ by $s_\ell$ pairs $(1, 2)$ (recording $z_\ell = s_\ell - 1$ local zeros), each $K_{m_i}$ by $(m_i - 1, m_i)$, and each $C_{2r_j+1}$ by $(r_j(r_j+1), 2r_j+1)$, obtaining $b$ effective pairs $(a_1, c_1), \dots, (a_b, c_b)$. Set $Z_{\mathrm{loc}} = \sum_\ell (s_\ell - 1)$, $n_{\mathrm{tot}} = 1 + \sum_{B \in \mathcal{F}}(|V(B)| - 1)$, $n_{\mathrm{eff}} = n_{\mathrm{tot}} - Z_{\mathrm{loc}}$, and $N = \prod_{B \in \mathcal{F}} |V(B)|$. Assuming $b \ge 2$, let $d_1 \mid \cdots \mid d_b$ be the invariant factors of $\diag(c_1, \dots, c_b)$ and $S = \sum_{k=1}^b a_k \prod_{q \neq k} c_q > 0$. Then for every block-cactus graph $G$ whose blocks are $\mathcal{F}$ and for the Cartesian product $P = \square_{B \in \mathcal{F}} B$:
+  \begin{align}
+  \SNF\bigl(D(G)\bigr) &\;=\; \diag\!\Bigl(1^{\,n_{\mathrm{eff}} - b + 1},\; d_1,\; \dots,\; d_{b-2},\; \frac{S}{\prod_{k=1}^{b-2} d_k},\; 0^{Z_{\mathrm{loc}}}\Bigr), \label{eq:master-cactus} \\
+  \SNF\bigl(D(P)\bigr) &\;=\; \diag\!\Bigl(1^{\,n_{\mathrm{eff}} - b + 1},\; d_1,\; \dots,\; d_{b-2},\; \frac{S}{\prod_{k=1}^{b-2} d_k},\; 0^{N - n_{\mathrm{eff}}}\Bigr). \label{eq:master-torus}
+  \end{align}
+  \item[\emph{(iv)}] \textbf{$k$-Dimensional Even Tori:} In particular, for any $k$-dimensional even torus $C_{2s_1} \square \cdots \square C_{2s_k}$ ($s_i \ge 2$, $N = 2^k \prod_{i=1}^k s_i$, $L = \sum_{i=1}^k s_i \ge 2$),
+  \begin{equation}\label{eq:even-torus}
+  \SNF\bigl(D(C_{2s_1} \square \cdots \square C_{2s_k})\bigr) \;=\; \diag\!\bigl(1,\; 1,\; 2^{L-2},\; 2L,\; 0^{N - L - 1}\bigr),
+  \end{equation}
+  so every $k$-dimensional even torus has the exact same nonzero distance invariant factors as any tree on $L + 1$ vertices.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), label $V(C_{2s}) = \{0, 1, \dots, 2s-1\}$ cyclically. Every pair of antipodal vertices $(y, y+s \bmod 2s)$ satisfies $d_{C_{2s}}(y, x) + d_{C_{2s}}(y+s, x) = s$ for every $x \in V(C_{2s})$. Define $U_{2s} \in \GL_{2s}(\mathbb{Z})$ by keeping rows $0, \dots, s$ fixed and replacing row $s + j$ ($1 \le j \le s-1$) by $\mathrm{row}(s+j) + \mathrm{row}(j) - \mathrm{row}(s) - \mathrm{row}(0)$. Then $U_{2s}$ is unit lower-triangular ($\det U_{2s} = 1$), and for every $1 \le j \le s-1$ and every $x \in V(C_{2s})$,
+\[
+\bigl(U_{2s} D(C_{2s})\bigr)_{s+j,\, x} \;=\; \bigl(d(s+j, x) + d(j, x)\bigr) - \bigl(d(s, x) + d(0, x)\bigr) \;=\; s - s \;=\; 0.
+\]
+Hence rows and columns $s+1, \dots, 2s-1$ of $U_{2s} D(C_{2s}) U_{2s}^T$ vanish identically, while on $\{0, \dots, s\}$ we have $d_{C_{2s}}(a, b) = |a - b| = d_{P_{s+1}}(a, b)$, proving~\eqref{eq:even-collapse}. Notice further that the row operations for $s+j$ leave row~$0$ unchanged and add multiples of row~$0$, row~$j$, and row~$s$ strictly inside $\{1, \dots, 2s-1\}$; conjugating by $E_{2s}^{(0)}$ therefore preserves the bordered structure $\mathcal{M}$ and replaces the $(C_{2s}, 0)$ block by $(P_{s+1}, 0) \oplus 0_{s-1}$ inside any wedge or block decomposition.
+
+For~(ii), let $m = 2r + 1$ and write $\widetilde{D} := \widetilde{D}_0(C_m)$ with indices $i, j \in \{1, \dots, 2r\}$, extending $\widetilde{D}_{i, 0} := d(i, 0) - d(i, 0) - d(0, 0) = 0$. First, since every row of $D(C_m)$ sums to $2(1 + 2 + \cdots + r) = r(r+1)$, the row sum of $\widetilde{D}$ is
+\[
+\sum_{k=1}^{2r} \widetilde{D}_{i, k} \;=\; \bigl(r(r+1) - d(i,0)\bigr) - 2r\, d(i,0) - r(r+1) \;=\; -m\, d(i, 0),
+\]
+whence $(\widetilde{D} \cdot 4 J_{2r})_{i, j} = -4 m\, d(i, 0)$. Second, define $g(x) := 2 d(0, x) + d(0, x+r) + d(0, x-r)$ for $x \in \mathbb{Z}/m\mathbb{Z}$. For $x = 0$, $g(0) = 0 + r + r = 2r = m - 1$; for $1 \le x \le r$, $d(0, x) = x$, $d(0, x+r) = m - (x+r) = r + 1 - x$, and $d(0, x-r) = r - x$, giving $g(x) = 2x + (r+1-x) + (r-x) = 2r + 1 = m$; by symmetry $g(-x) = g(x)$, so $g(x) = m - \delta_{x, 0}$ for all $x \in \mathbb{Z}/m\mathbb{Z}$. Using $\widetilde{D}_{i, 0} = 0$, we compute for every $i, j \in \{1, \dots, 2r\}$ (so $j \not\equiv 0 \pmod m$, whence $g(j) = m$):
+\begin{align*}
+(\widetilde{D} H_r)_{i, j}
+&\;=\; 2 \widetilde{D}_{i, j} + \widetilde{D}_{i, j+r} + \widetilde{D}_{i, j-r} \\
+&\;=\; g(i - j) - 4 d(i, 0) - g(j)
+\;=\; (m - \delta_{i, j}) - 4 d(i, 0) - m
+\;=\; -4 d(i, 0) - \delta_{i, j}.
+\end{align*}
+Combining both pieces yields
+\[
+\bigl(\widetilde{D}\,(4 J_{2r} - m H_r)\bigr)_{i, j} \;=\; -4 m\, d(i, 0) - m\bigl(-4 d(i, 0) - \delta_{i, j}\bigr) \;=\; m\, \delta_{i, j},
+\]
+proving~\eqref{eq:odd-gromov-inv}. Because $B := 4 J_{2r} - m H_r \in \mathbb{Z}^{2r \times 2r}$ satisfies $\widetilde{D} B = m I_{2r}$, every invariant factor of $\widetilde{D}$ and of $B$ divides $m$. For every prime power $p^e \parallel m$ (necessarily $p$ odd, so $4 \in \mathbb{Z}_{(p)}^\times$), we have $B \equiv 4 J_{2r} \pmod{p^e}$. Subtracting row~$1$ of $B$ from rows $2, \dots, 2r$ yields a unit pivot $4 \in \mathbb{Z}_{(p)}^\times$ in the $(1,1)$ position with all remaining entries in rows $2, \dots, 2r$ divisible by $p^e$. Hence the remaining $2r - 1$ invariant factors of $B$ over $\mathbb{Z}_{(p)}$ are all divisible by $p^e$ and divide $p^e$, forcing $\SNF_{\mathbb{Z}_{(p)}}(B) = \diag(1, p^e, \dots, p^e)$. By the duality $s_{2r+1-k}(\widetilde{D}) \cdot s_k(B) = m$ over $\mathbb{Z}_{(p)}$, it follows that $\SNF(\widetilde{D}) = \diag(1^{2r-1}, m)$ globally over $\mathbb{Z}$.
+
+Next, we determine both exact signs $\det D(C_m) = r(r+1)$ and $\cof D(C_m) = m$ directly from~\eqref{eq:odd-gromov-inv} (also matching~\cite{HouWoo2008}). By~\eqref{eq:det-gromov-cof} and $\SNF(\widetilde{D}) = \diag(1^{2r-1}, m)$, we have $|\cof D(C_m)| = |\det \widetilde{D}| = m$. Since $D(C_m)$ is a real symmetric circulant of odd order $m = 2r+1$, its eigenvalues are $\lambda_0 = r(r+1) > 0$ together with $r$ identical real pairs $\lambda_j = \lambda_{m-j}$ ($1 \le j \le r$), giving $\det D(C_m) = \lambda_0 \bigl(\prod_{j=1}^r \lambda_j\bigr)^2 > 0$ (as $D(C_m)$ is nonsingular because $\det \widetilde{D} \neq 0$ and the Schur complement below is nonzero). To evaluate the Schur complement in~\eqref{eq:gromov-def}, note that $\mathbf{d}^T \mathbf{1}_{2r} = r(r+1)$ and, because $d(0, 0) = 0$, $(H_r \mathbf{d})_j = 2 d(0, j) + d(0, j+r) + d(0, j-r) = g(j) = m$ for every $j \in \{1, \dots, 2r\}$. Hence
+\[
+\mathbf{d}^T (4 J_{2r} - m H_r) \mathbf{d} \;=\; 4 \bigl(r(r+1)\bigr)^2 - m^2 r(r+1) \;=\; r(r+1)\bigl(4 r(r+1) - (2r+1)^2\bigr) \;=\; -r(r+1),
+\]
+using the B\'ezout identity $4 r(r+1) + 1 = (2r+1)^2$ (certified in \texttt{odd\_cycle\_bezout\_sq}). Dividing by $m$ gives $\mathbf{d}^T \widetilde{D}^{-1} \mathbf{d} = -r(r+1)/m$, so $\det D(C_m) = -\mathbf{d}^T \widetilde{D}^{-1} \mathbf{d}\, \det \widetilde{D} = \frac{r(r+1)}{m} \det \widetilde{D}$. Together with $\det D(C_m) > 0$ and $|\det \widetilde{D}| = m$, this simultaneously forces $\det \widetilde{D} = \cof D(C_m) = 2r+1$ and $\det D(C_m) = r(r+1)$. Finally, $4 r(r+1) + 1 = (2r+1)^2$ gives $\gcd(r(r+1), 2r+1) = 1$ (certified in \texttt{odd\_cycle\_det\_cof\_coprime}), proving that $C_{2r+1}$ is a coprime cyclic-Gromov block.
+
+For~(iii), apply Theorem~\ref{thm:block-cut}(i) to decouple the blocks of $G$, apply~(i) to replace every even cycle $C_{2s_\ell}$ by $P_{s_\ell+1} \oplus 0_{s_\ell-1}$ (which splits into $s_\ell$ edge blocks $K_2$ plus $s_\ell - 1$ zeros), and split every tree $T_u$ into its $t_u - 1$ edge blocks $K_2$. Every remaining block $B$ is a clique $K_m$ (with $\det D(K_m)/\cof D(K_m) = (m-1)/m > 0$) or an odd cycle $C_{2r+1}$ (with $\det D(C_{2r+1})/\cof D(C_{2r+1}) = r(r+1)/(2r+1) > 0$). Because every ratio $\det D(B)/\cof D(B)$ is strictly positive, all summands in~\eqref{eq:S-def} carry the exact same sign, so $S = \sum_{k=1}^b a_k \prod_{q \neq k} c_q > 0$ unconditionally. Applying Theorem~\ref{thm:arrowhead} to the $b$ effective coprime cyclic-Gromov blocks yields~\eqref{eq:master-cactus} and~\eqref{eq:master-torus}.
+
+For~(iv), each $C_{2s_i}$ reduces to $s_i$ pairs $(1, 2)$, giving $b = L = \sum_{i=1}^k s_i$ uniform pairs $(1, 2)$, $n_{\mathrm{eff}} = L + 1$, $d_1 = \cdots = d_{L-2} = 2$, and $S / 2^{L-2} = (L \cdot 2^{L-1}) / 2^{L-2} = 2L$, yielding~\eqref{eq:even-torus}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_cycles_tori_cactus.pdf}
+  \caption{\textbf{Cycles, Even Tori, and Odd-Cycle Arrowhead Pairs (Theorem~\ref{thm:block-cactus}).} (a)~Exact rank collapse of the $2$D even torus $C_{2s} \square C_{2s}$ from ambient order $4s^2$ down to tree core rank $2s+1$ (nullity $4s^2 - 2s - 1$). (b)~Coprime odd-cycle determinant $|\det D(C_{2r+1})| = r(r+1)$ versus cofactor $|\cof D(C_{2r+1})| = 2r+1$ governed by $4r(r+1) + 1 = (2r+1)^2$.}
+  \label{fig:cycles-tori}
+\end{figure}
+
+% =============================================================================
+\section{Worked Examples and Complete Exact Verification}\label{sec:verify}
+% =============================================================================
+
+Table~\ref{tab:showcase} summarizes twelve representative Cartesian products, heterogeneous block graphs, discrete tori, and mixed block-cactus graphs whose full distance matrices $D(G)$ were computed from scratch by exact breadth-first search and reduced by zero-float integer Euclidean $\SNF$ in \texttt{verify\_f109\_distance\_matrix.py}. Every single invariant factor, multiplicity of $1$s, and zero nullity agrees identically with Theorems~\ref{thm:cart-wedge}--\ref{thm:block-cactus}.
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms $\SNF(D(G))$ for twelve showcase graphs across Cartesian products, mixed Hamming graphs, discrete tori, heterogeneous block graphs, and mixed block-cactus hybrids (Suite~5 of \texttt{f109\_exact\_verification.json}). All block-cactus graphs are glued along non-star path block-cut trees.}
+\label{tab:showcase}
+\small
+\begin{tabular}{@{}llrrlr@{}}
+\toprule
+Graph $G$ & Type & $|V(G)|$ & $\#(1)$ & Nontrivial invariant factors & $\#(0)$ \\
+\midrule
+$Q_4 = K_2^{\square 4}$ & Hypercube & $16$ & $2$ & $2,\, 2,\, 8$ & $11$ \\
+$K_2 \square K_3 \square K_4$ & Mixed Hamming & $24$ & $6$ & $46$ & $17$ \\
+$H(3,3) = K_3^{\square 3}$ & Uniform Hamming & $27$ & $5$ & $3,\, 18$ & $20$ \\
+$C_4 \square C_6$ & $2$D Even Torus & $24$ & $2$ & $2,\, 2,\, 2,\, 10$ & $18$ \\
+$C_5 \square C_6$ & $2$D Mixed Torus & $30$ & $6$ & $2,\, 54$ & $22$ \\
+$C_3 \square C_3 \square C_3$ & $3$D Odd Torus & $27$ & $5$ & $3,\, 18$ & $20$ \\
+\midrule
+$\mathrm{Block}(3,6,9)$ & Hetero.\ Block & $16$ & $14$ & $3,\, 129$ & $0$ \\
+$\mathrm{Block}(4,6,8,12)$ & Hetero.\ Block & $27$ & $24$ & $2,\, 4,\, 972$ & $0$ \\
+$\mathrm{Cactus}(K_4, C_5, C_6)$ & Block-Cactus & $13$ & $8$ & $2,\, 2,\, 138$ & $2$ \\
+$\mathrm{Cactus}(C_5, C_5, C_5, K_5)$ & Block-Cactus & $17$ & $14$ & $5,\, 5,\, 110$ & $0$ \\
+$\mathrm{Cactus}(K_6, C_9, K_3, C_4)$ & Block-Cactus & $19$ & $16$ & $6,\, 510$ & $1$ \\
+$\mathrm{Cactus}(K_4, K_6, C_3, C_9, C_6)$ & Block-Cactus & $24$ & $18$ & $2,\, 2,\, 6,\, 1290$ & $2$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Deterministic Zero-Float Python Verification ($90/90$ Checks).}
+\sloppy
+The standalone script \texttt{src/python/verify\_f109\_distance\_matrix.py} enforces a self-AST audit (\texttt{AST\_FLOATS=0}, \texttt{AST\_DIVS=0}) and executes $90$ exact integer checks serialized to \texttt{data/f109\_exact\_verification.json}:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item \textbf{Suite~1 ($20$ checks, Theorem~\ref{thm:cart-wedge}):} Explicit entrywise matrix equality $(E_{n_1}^{(v_1)} \otimes E_{n_2}^{(v_2)}) D(G_1 \square G_2) (E_{n_1}^{(v_1)} \otimes E_{n_2}^{(v_2)})^T = \mathcal{M} \oplus 0$ with $|\det E| = 1$ on asymmetric $2$-connected graphs ($G_{\mathrm{asym6}}$, house graph $G_{\mathrm{house}}$, diamond $K_4-e$, $K_{2,3}$, wheel $W_5$), basepoint-independence across all $6$ vertices of $G_{\mathrm{asym6}}$, hypercubes $Q_2$--$Q_5$, $3$-fold products, and tree products.
+  \item \textbf{Suite~2 ($12$ checks, Theorem~\ref{thm:block-cut}):} Path-chain, star-wedge, and branched block-cut gluings of non-clique $2$-connected blocks ($G_{\mathrm{asym6}}, G_{\mathrm{house}}, K_4-e, K_{2,3}, W_5, C_5, C_6, K_4$) checked against each other and directly against $\mathcal{M}(B_1, \dots, B_b)$.
+  \item \textbf{Suite~3 ($20$ checks, Theorem~\ref{thm:arrowhead} \& Corollary~\ref{cor:block-hamming}):} $12$ heterogeneous non-uniform block graphs up to $(4,4,6,6,12)$ and $8$ mixed Hamming graphs up to $K_2 \square K_4 \square K_4$ ($N = 32$).
+  \item \textbf{Suite~4 ($26$ checks, Theorem~\ref{thm:block-cactus}):} Direct entrywise matrix identity $\widetilde{D}_0(C_{2r+1})(4J_{2r} - (2r+1)H_r) = (2r+1)I_{2r}$ and $\SNF(\widetilde{D}_0(C_{2r+1}))$ for $r = 1, \dots, 10$ ($C_3$ through $C_{21}$); explicit unimodular congruence $U_{2s} D(C_{2s}) U_{2s}^T = D(P_{s+1}) \oplus 0_{s-1}$ for $s = 2, \dots, 7$ ($C_4$ through $C_{14}$); and $10$ even, odd, and mixed $2$D/$3$D tori and prisms.
+  \item \textbf{Suite~5 ($12$ checks, Table~\ref{tab:showcase}):} Full end-to-end verification of every row in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\paragraph{Standalone Lean 4.36.0 Constructive Core ($20/20$ Theorems).}
+The Mathlib-free file \texttt{src/lean/DistanceMatrixSNFCore.lean} compiles cleanly under \texttt{lean -DwarningAsError=true} (Lean~4.36.0) with all $20$ public theorems audited via \texttt{\#print axioms} to depend exclusively on constructive foundations (\texttt{[propext, Quot.sound]} or no axioms; zero \texttt{Classical.choice}, zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}). These lemmas certify the core scalar natural-number invariants underlying Theorems~\ref{thm:cart-wedge}--\ref{thm:block-cactus}: Cartesian nullity splitting (\texttt{cart\_nullity\_two}), hypercube core bounds (\texttt{hypercube\_core\_le}), uniform and arrowhead invariant-factor counts (\texttt{arrowhead\_factor\_count}, \texttt{uniform\_block\_unit\_count}), even-cycle and even-torus rank/determinant identities (\texttt{even\_cycle\_rank\_split}, \texttt{tree\_det\_product}), the odd-cycle quadratic B\'ezout identity $4r(r+1)+1 = (2r+1)^2$ and its coprimality corollaries (\texttt{odd\_cycle\_bezout\_sq}, \texttt{odd\_cycle\_det\_cof\_coprime}, \texttt{odd\_cycle\_four\_coprime}), clique coprimality (\texttt{clique\_det\_cof\_coprime}), and arrowhead determinant-product and divisibility identities (\texttt{uniform\_block\_det\_product}, \texttt{uniform\_odd\_cycle\_det\_product}, \texttt{three\_block\_d1\_dvd\_sum}, \texttt{three\_block\_uniform\_sq\_dvd}).
+
+% =============================================================================
+\section{Concluding Remarks and Open Directions}\label{sec:conclusion}
+% =============================================================================
+
+We have shown that root-centered Gromov congruence unifies Cartesian products, arbitrary block-cut tree decompositions, heterogeneous block graphs, mixed Hamming graphs, discrete tori, and block-cactus hybrids into a single integral $\SNF$ architecture. Two natural open problems remain:
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item \textbf{Non-cyclic Gromov blocks:} Extending Theorem~\ref{thm:arrowhead} to $2$-connected blocks $B_i$ whose Gromov cokernels $\coker(\widetilde{D}_{v_i}(B_i))$ require two or more nontrivial invariant factors (for instance complete bipartite graphs $K_{p,q}$ with $p, q \ge 3$ or generalized Petersen graphs), where the reduced arrowhead matrix acquires block-diagonal entries of size $\ge 2$.
+  \item \textbf{Non-coprime couplings ($\gcd(|\det D(B_i)|, |\cof D(B_i)|) > 1$):} Classifying the exact $p$-adic torsion splitting at primes dividing both $\det D(B_i)$ and $\cof D(B_i)$, where the unit-pivot hypothesis~\eqref{eq:ab-coprime} fails and cross-block couplings can alter intermediate invariant factors.
+\end{enumerate}
+
+\section*{Data Availability and Reproducibility}
+All verification scripts (\texttt{src/python/verify\_f109\_distance\_matrix.py}, \texttt{src/python/generate\_figures.py}), exact certificates (\texttt{data/f109\_exact\_verification.json}), vector figures (\texttt{figures/fig1\_cart\_wedge\_compression.pdf}--\texttt{figures/fig3\_cycles\_tori\_cactus.pdf}), and the Lean~4.36.0 constructive core (\texttt{src/lean/DistanceMatrixSNFCore.lean}) are archived verbatim alongside the canonical PDF in the AIRR record \texttt{ARR-2026-1WKGFYXKXD8WFS93}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
