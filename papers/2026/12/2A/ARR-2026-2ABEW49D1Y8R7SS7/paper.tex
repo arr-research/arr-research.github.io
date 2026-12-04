@@ -1,0 +1,439 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Universal Integral Smith Normal Forms of Signed-Graph Laplacians: Edge-Laplacian Parity Dichotomy, Pure-2-Power Prefixes, Signed k-Subdivision Duality, and Multipartite Blow-Ups},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\rank}{rank}
+
+\graphicspath{{figures/}}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Signed-Graph\\
+Laplacians: Edge-Laplacian Parity Dichotomy, Pure-$2$-Power\\
+Prefixes, Signed $k$-Subdivision Duality, and Multipartite Blow-Ups}}
+
+\author{Lluis Eriksson\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}.}}
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We develop an exact integral Smith normal form ($\SNF$) theory for the signed vertex Laplacian $L(\Sigma) = B(\Sigma) B(\Sigma)^T = D(G) - A_\sigma(G)$ and the signed edge Laplacian $L_{\mathrm{edge}}(\Sigma) = B(\Sigma)^T B(\Sigma)$ of an arbitrary connected signed graph $\Sigma = (G, \sigma)$ on $n \ge 2$ vertices and $m$ edges, unifying ordinary Laplacians ($\sigma \equiv +1$), signless Laplacians $Q(G) = D(G) + A(G)$ ($\sigma \equiv -1$), and shifted line-graph adjacency matrices $A(L(G)) + 2 I_m$.
+First, we prove a \emph{Universal Edge-Laplacian and Line-Graph Parity Dichotomy} (Theorem~\ref{thm:edge-lap}): for every connected signed graph $\Sigma$, $\SNF(B(\Sigma)^T B(\Sigma))$ is completely independent of the graph topology beyond $(n, m)$ and balance, equaling $\diag(1^{\oplus (n-2)}, n, 0^{\oplus (m-n+1)})$ if $\Sigma$ is balanced, $\diag(1^{\oplus (n-1)}, 4, 0^{\oplus (m-n)})$ if $\Sigma$ is unbalanced with $n$ odd, and $\diag(1^{\oplus (n-2)}, 2, 2, 0^{\oplus (m-n)})$ if $\Sigma$ is unbalanced with $n$ even; setting $\sigma \equiv -1$ determines $\SNF(A(L(G)) + 2 I_m)$ for every connected simple graph $G$.
+Second, we prove a \emph{Universal Odd-Prime Corank Bound, Pure-$2$-Power Prefix Law, and Unicyclic Cycle-Length Dichotomy} (Theorem~\ref{thm:prefix}): for every connected unbalanced $\Sigma$, $\dim_{\mathbb{F}_p} \ker_{\mathbb{F}_p}(L(\Sigma)) \le m - n$ for every odd prime $p \ge 3$, forcing the leading $2n - m$ invariant factors $s_1, \dots, s_{2n - m}$ of $L(\Sigma)$ to be pure powers of~$2$ whenever $n \le m < 2n$, while $2 \mid s_n$, $4 \mid s_{n-1} s_n$, and for unicyclic unbalanced graphs ($m = n$) with unique cycle $C$, $\SNF(L(\Sigma))$ equals $\diag(1^{\oplus(n-1)}, 4)$ if $|C|$ is odd and $\diag(1^{\oplus(n-2)}, 2, 2)$ if $|C|$ is even.
+Third, we prove a \emph{Universal Signed $k$-Subdivision Theorem} (Theorem~\ref{thm:subdiv}): $L(\Sigma^{(k)}) \sim_{\mathbb{Z}} I_{(k-2)m} \oplus \mathcal{M}_k(\Sigma)$ for all $k \ge 2$, yielding exact closed-form integral $\SNF$s for every odd $k \ge 3$ on unbalanced $\Sigma$, for all $k \ge 2$ on balanced $\Sigma$ (while $k = 1$ is tautologically $\Sigma^{(1)} = \Sigma$), and an exact parity bifurcation for signless Laplacians $Q(S_k(G))$ of $k$-subdivisions ($k \ge 2$) of non-bipartite graphs.
+Fourth, we establish exact $(k + r_2)$-core $\mathbb{Z}$-compression for arbitrary signed independent-set blow-ups $\Sigma[\overline{K_{m_1}}, \dots, \overline{K_{m_k}}]$ and derive the exact closed-form $\SNF(Q(K_{m,\dots,m}))$ for all $k \ge 3$ and $m \ge 1$ (Theorem~\ref{thm:blowup}).
+All results are corroborated by $128$ deterministic zero-float, zero true-division (\texttt{ast.Div=0}) exact integer checks and $20$ standalone strictly constructive Lean~4.36.0 natural-number lemmas.
+\end{abstract}
+
+\noindent\textbf{MSC 2020:} 05C50, 05C22, 15A21, 05C76.
+
+\noindent\textbf{Keywords:} Smith normal form, signed graph, signed Laplacian, signless Laplacian, line graph, edge subdivision, critical group, complete multipartite graph, Lean 4 formalization.
+
+% =============================================================================
+\section{Introduction}\label{sec:intro}
+% =============================================================================
+
+A \emph{signed graph} $\Sigma = (G, \sigma)$ consists of a finite simple graph $G = (V, E)$ with $n = |V|$ vertices and $m = |E|$ edges together with an edge-sign map $\sigma \colon E \to \{+1, -1\}$~\cite{Zaslavsky1982}. Choosing an arbitrary reference orientation on each edge $e = (u, v) \in E$ defines the $n \times m$ \emph{signed incidence matrix} $B(\Sigma) \in \{0, \pm 1\}^{n \times m}$ with entries $B_{u, e} = +1$, $B_{v, e} = -\sigma(e)$, and $B_{w, e} = 0$ for $w \notin \{u, v\}$. Its two Gram matrices are the \emph{signed vertex Laplacian} and the \emph{signed edge Laplacian},
+\begin{equation}\label{eq:gram-defs}
+L(\Sigma) \;:=\; B(\Sigma) B(\Sigma)^T \;=\; D(G) - A_\sigma(G) \in \mathbb{Z}^{n \times n},
+\qquad
+L_{\mathrm{edge}}(\Sigma) \;:=\; B(\Sigma)^T B(\Sigma) \in \mathbb{Z}^{m \times m},
+\end{equation}
+where $D(G)$ is the vertex degree matrix and $(A_\sigma(G))_{u,v} = \sigma(uv)$ for $uv \in E$ ($0$ otherwise)~\cite{Zaslavsky1982,Bapat2014}. Two classical special cases sit inside~\eqref{eq:gram-defs}:
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item $\sigma \equiv +1$ yields the ordinary graph Laplacian $L(G) = D(G) - A(G)$ (whose integral Smith normal form encodes the sandpile/critical group~\cite{CoriRossin2000,Lorenzini2008,Stanley2016});
+  \item $\sigma \equiv -1$ yields the \emph{signless Laplacian} $Q(G) = D(G) + A(G)$~\cite{CvetkovicRowlinsonSimic2007} and the shifted line-graph adjacency matrix $L_{\mathrm{edge}}(G, -) = B(G)^T B(G) = A(L(G)) + 2 I_m$~\cite{Bapat2014}.
+\end{itemize}
+\emph{Vertex switching} at $X \subseteq V$ multiplies $B(\Sigma)$ on the left by $\Sigma_X = \diag(\tau_1, \dots, \tau_n) \in \GL_n(\mathbb{Z})$ ($\tau_v = -1$ if $v \in X$, $+1$ otherwise), replacing $L(\Sigma)$ by $\Sigma_X L(\Sigma) \Sigma_X$ (with simultaneous edge-sign/orientation adjustment on cut edges preserving the $+1$ head convention, which conjugates $L_{\mathrm{edge}}(\Sigma)$ by a diagonal sign matrix $\Delta_X \in \GL_m(\mathbb{Z})$); reorienting edges multiplies $B(\Sigma)$ on the right by a diagonal sign matrix $\Delta \in \GL_m(\mathbb{Z})$, leaving $L(\Sigma)$ strictly unchanged and conjugating $L_{\mathrm{edge}}(\Sigma)$ by $\Delta$. Thus the integral Smith normal forms $\SNF(L(\Sigma))$ and $\SNF(L_{\mathrm{edge}}(\Sigma))$ are switching- and orientation-invariant. Recall that $\Sigma$ is \emph{balanced} if every cycle has an even number of negative edges (equivalently, $\Sigma$ switches to $(G, +1)$) and \emph{unbalanced} otherwise~\cite{Zaslavsky1982}; in particular, $(G, -1)$ is balanced if and only if $G$ is bipartite.
+
+Throughout, $M \sim_{\mathbb{Z}} N$ (resp.\ $M \sim_{\mathbb{Z}_{(p)}} N$) denotes two-sided equivalence $U M V = N$ with $U, V \in \GL(\mathbb{Z})$ (resp.\ $\GL(\mathbb{Z}_{(p)})$), and $M \cong_{\GL(\mathbb{Z})} N$ denotes unimodular congruence $U M U^T = N$. For an $r \times c$ integer matrix $M$, $\SNF(M) = \diag(s_1, \dots, s_{\min(r,c)})$ has $0 \le s_1 \mid s_2 \mid \cdots \mid s_{\min(r,c)}$ (zeros trailing, $c^{\oplus t}$ denoting $t$ copies of $c$), and $\Delta_j(M) = s_1 \cdots s_j$ equals the greatest common divisor of all $j \times j$ minors of $M$~\cite{Stanley2016}. While Grossman, Kulkarni, and Schochetman~\cite{GrossmanKulkarniSchochetman1995} determined $\SNF(B(G))$ for unoriented incidence matrices, Chaiken~\cite{Chaiken1982} established the all-minors signed matrix-tree theorem, Lorenzini~\cite{Lorenzini1991,Lorenzini2008} bounded ordinary Laplacian invariant factors in terms of the cyclomatic number, Jacobson, Niedermaier, and Reiner~\cite{JacobsonNiedermaierReiner2003} determined ordinary Laplacian critical groups of complete multipartite graphs, and Reiner and Tseng~\cite{ReinerTseng2014} related signed critical groups to double covers up to $2$-torsion, exact universal $\SNF$ laws for $L_{\mathrm{edge}}(\Sigma)$, sparse unbalanced $L(\Sigma)$, signed $k$-subdivisions, and signed/signless blow-ups have remained far less developed.
+
+\paragraph{Honest Verification Scope.}
+{\sloppy Section~\ref{sec:verify} complements our analytical proofs with (i)~a deterministic zero-float, zero true-division (\texttt{ast.Div=0}; exact integer floor division \texttt{//} only) Python verifier (\texttt{verify\_f112\_signed\_laplacian.py}) checking $128$ exact instances serialized to \texttt{data/f112\_exact\_verification.json}, and (ii)~a standalone Mathlib-free Lean~4.36.0 file (\texttt{SignedLaplacianSNFCore.lean}) certifying $20$ auxiliary natural-number parity, coprimality, dimension-conservation, and divisibility lemmas strictly constructively (\texttt{0 Classical.choice}, \texttt{0 sorryAx}). All matrix factorizations, local $\mathbb{Z}_{(p)}$ eliminations, and $\SNF$ theorems are proved analytically in Sections~\ref{sec:edge-lap}--\ref{sec:blowup} and verified computationally on $128$ instances, not formalized in Lean~4.\par}
+
+% =============================================================================
+\section{Universal Signed Edge-Laplacian and Line-Graph Dichotomy}\label{sec:edge-lap}
+% =============================================================================
+
+We first recall the incidence $\SNF$ of a connected signed graph (extending~\cite{GrossmanKulkarniSchochetman1995} from all-negative signs to arbitrary $\sigma$) and then prove that $\SNF(B(\Sigma)^T B(\Sigma))$ is completely rigid.
+
+\begin{lemma}[Signed Incidence $\SNF$]\label{lem:inc-snf}
+Let $\Sigma = (G, \sigma)$ be a connected signed graph on $n \ge 2$ vertices and $m \ge n - 1$ edges.
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] If $\Sigma$ is balanced, then $\SNF(B(\Sigma))$ has diagonal $(1^{\oplus(n-1)}, 0)$ (or $(1^{\oplus(n-1)})$ when $m = n - 1$).
+  \item[\emph{(ii)}] If $\Sigma$ is unbalanced (forcing $m \ge n$), then $\SNF(B(\Sigma)) = \diag(1^{\oplus(n-1)}, 2)$ padded with $m - n$ zero columns.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Pick a spanning tree $T \subseteq E$ ($n - 1$ edges) and switch $\Sigma$ so every edge of $T$ has sign $+1$. The submatrix $B_T$ is the oriented incidence matrix of $T$, which is totally unimodular with an $(n-1) \times (n-1)$ minor $\pm 1$~\cite{Bapat2014}, so $s_1(B) = \cdots = s_{n-1}(B) = 1$. If $\Sigma$ is balanced, all edges switch to $+1$, so $\mathbf{1}_n^T B = \mathbf{0}^T$ over $\mathbb{Z}$ and $\rank(B) = n - 1$, proving~(i). If $\Sigma$ is unbalanced, some chord $e = \{u, v\} \notin T$ has sign $-1$ after tree-switching. In the $n \times n$ submatrix $B_{T \cup \{e\}}$, adding rows $1, \dots, n - 1$ to row~$n$ turns row~$n$ into $(0, \dots, 0, 2)$ (every tree column sums to $0$, while column $e$ sums to $1 - (-1) = 2$), leaving an $(n-1) \times (n-1)$ spanning-tree minor $\pm 1$; hence $|\det B_{T \cup \{e\}}| = 2$. Meanwhile $\mathbf{1}_n^T B \equiv \mathbf{0}^T \pmod 2$ forces every $n \times n$ minor of $B$ to be even, so $\Delta_n(B) = 2$ and $s_n(B) = 2$.
+\end{proof}
+
+\begin{theorem}[Universal Signed Edge-Laplacian and Line-Graph Parity Dichotomy]\label{thm:edge-lap}
+Let $\Sigma = (G, \sigma)$ be any connected signed graph on $n \ge 2$ vertices and $m$ edges, with signed edge Laplacian $L_{\mathrm{edge}}(\Sigma) = B(\Sigma)^T B(\Sigma) \in \mathbb{Z}^{m \times m}$.
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Balanced Regime:} If $\Sigma$ is balanced, then
+  \begin{equation}\label{eq:edge-bal}
+  \SNF\bigl(B(\Sigma)^T B(\Sigma)\bigr) \;=\; \diag\!\Bigl(1^{\oplus (n - 2)},\; n,\; 0^{\oplus (m - n + 1)}\Bigr).
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Unbalanced Regime:} If $\Sigma$ is unbalanced, then
+  \begin{equation}\label{eq:edge-unbal}
+  \SNF\bigl(B(\Sigma)^T B(\Sigma)\bigr) \;=\;
+  \begin{cases}
+  \diag\!\bigl(1^{\oplus (n - 1)},\; 4,\; 0^{\oplus (m - n)}\bigr) & \text{if } n \text{ is odd}, \\[3pt]
+  \diag\!\bigl(1^{\oplus (n - 2)},\; 2,\; 2,\; 0^{\oplus (m - n)}\bigr) & \text{if } n \text{ is even}.
+  \end{cases}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:inc-snf}, there exist $U \in \GL_n(\mathbb{Z})$ and $V \in \GL_m(\mathbb{Z})$ such that $U^{-1} B V^{-1} = \begin{pmatrix} D & 0 \end{pmatrix}$, where $D = \diag(1^{\oplus(n-1)}, 0)$ if $\Sigma$ is balanced (omitting the zero column when $m = n - 1$) and $D = \diag(1^{\oplus(n-1)}, 2)$ if $\Sigma$ is unbalanced. Set $M := U^T U \in \GL_n(\mathbb{Z})$ (symmetric positive definite with $\det M = 1$), and let $M_{11} \in \mathbb{Z}^{(n-1)\times(n-1)}$ be the top-left principal submatrix of $M$. Since $M^{-1} = U^{-1} U^{-T}$, Cramer's rule gives
+\begin{equation}\label{eq:cramer-M11}
+\det M_{11} \;=\; (M^{-1})_{n, n} \;=\; \|\mathbf{u}_n\|_2^2,
+\end{equation}
+where $\mathbf{u}_n^T \in \mathbb{Z}^n$ denotes the $n$-th row of $U^{-1}$.
+
+In the balanced case~(i), $B^T B = V^T (M_{11} \oplus 0_{m - n + 1}) V$, so $\SNF(B^T B) = \SNF(M_{11}) \oplus 0_{m - n + 1}$. From $U^{-1} B V^{-1} = \begin{psmallmatrix} I_{n-1} & 0 \\ 0 & 0 \end{psmallmatrix}$, row~$n$ gives $\mathbf{u}_n^T B = \mathbf{0}^T$. After switching $\Sigma$ to $(G, +1)$ (which multiplies $\mathbf{u}_n$ entrywise by $\pm 1$ without changing $\|\mathbf{u}_n\|_2^2$), connectivity of $G$ gives $\ker_{\mathbb{Z}}(B^T) = \mathbb{Z}\mathbf{1}_n$; since $\mathbf{u}_n$ is a primitive row of $U^{-1} \in \GL_n(\mathbb{Z})$, we have $\mathbf{u}_n \in \{\pm 1\}^n$ and $\det M_{11} = \|\mathbf{u}_n\|_2^2 = n$. Because the first $n - 1$ rows of $M \in \GL_n(\mathbb{Z})$ form a primitive $(n-1) \times n$ block $[M_{11} \mid \mathbf{m}_{12}]$ of full $\mathbb{F}_p$-rank $n - 1$ for every prime $p$, deleting the single column $\mathbf{m}_{12}$ reduces the $\mathbb{F}_p$-rank by at most~$1$; hence $\rank_{\mathbb{F}_p}(M_{11}) \ge n - 2$ for every prime $p$. Thus the first $n - 2$ invariant factors of $M_{11}$ equal~$1$, and $\det M_{11} = n$ forces $\SNF(M_{11}) = \diag(1^{\oplus(n-2)}, n)$, proving~\eqref{eq:edge-bal}.
+
+In the unbalanced case~(ii), $B^T B = V^T (D M D \oplus 0_{m - n}) V$, where $\det(D M D) = (\det D)^2 \det M = 4$. Hence $\SNF(D M D)$ can only be $\diag(1^{\oplus(n-1)}, 4)$ (if $\Delta_{n-1}(D M D)$ is odd) or $\diag(1^{\oplus(n-2)}, 2, 2)$ (if $\Delta_{n-1}(D M D)$ is even). Every $(n-1) \times (n-1)$ minor of $D M D$ that includes row~$n$ or column~$n$ is divisible by~$2$ (since $D_{n,n} = 2$), while the unique $(n-1) \times (n-1)$ minor avoiding both row~$n$ and column~$n$ is $\det M_{11}$. Therefore $\Delta_{n-1}(D M D) \equiv \det M_{11} = \|\mathbf{u}_n\|_2^2 \pmod 2$. Reducing $U^{-1} B = \begin{pmatrix} D & 0 \end{pmatrix} V$ modulo~$2$ yields $\mathbf{u}_n^T B \equiv \mathbf{0}^T \pmod 2$; since $U^{-1} \in \GL_n(\mathbb{Z})$ implies $\mathbf{u}_n \not\equiv \mathbf{0} \pmod 2$ and $G$ is connected, $\mathbf{u}_n \equiv \mathbf{1}_n \pmod 2$ uniquely. Consequently $\|\mathbf{u}_n\|_2^2 \equiv \sum_{i=1}^n 1^2 = n \pmod 2$, so $\Delta_{n-1}(D M D)$ is odd iff $n$ is odd and even iff $n$ is even, proving~\eqref{eq:edge-unbal}.
+\end{proof}
+
+\begin{corollary}[Universal Shifted Line-Graph Theorem]\label{cor:line-graph}
+For \emph{every} connected finite simple graph $G$ on $n \ge 2$ vertices and $m$ edges with line graph $L(G)$,
+\[
+\SNF\bigl(A(L(G)) + 2 I_m\bigr) \;=\;
+\begin{cases}
+\diag\bigl(1^{\oplus(n-2)},\; n,\; 0^{\oplus(m-n+1)}\bigr) & \text{if } G \text{ is bipartite}, \\
+\diag\bigl(1^{\oplus(n-1)},\; 4,\; 0^{\oplus(m-n)}\bigr) & \text{if } G \text{ is non-bipartite and } n \text{ is odd}, \\
+\diag\bigl(1^{\oplus(n-2)},\; 2,\; 2,\; 0^{\oplus(m-n)}\bigr) & \text{if } G \text{ is non-bipartite and } n \text{ is even}.
+\end{cases}
+\]
+\end{corollary}
+
+\begin{proof}
+Take $\sigma \equiv -1$ in Theorem~\ref{thm:edge-lap}, where $B(G, -)^T B(G, -) = A(L(G)) + 2 I_m$~\cite{Bapat2014}, and recall that $(G, -)$ is balanced if and only if $G$ is bipartite.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_edge_laplacian_and_prefix.pdf}
+  \caption{\textbf{Universal Edge-Laplacian Dichotomy and Pure-$2$-Power Prefix Law (Theorems~\ref{thm:edge-lap} and~\ref{thm:prefix}).} (a)~Observed largest nonzero invariant factor of $B(\Sigma)^T B(\Sigma)$ across $40$ connected signed graphs in Suite~1, splitting cleanly into balanced ($n$), unbalanced odd-$n$ ($4$), and unbalanced even-$n$ ($2$, multiplicity~$2$). (b)~Guaranteed pure-$2$-power prefix length $2n - m$ vs.\ observed leading $2$-power factors in $\SNF(L(\Sigma))$ across $30$ sparse unbalanced signed graphs in Suite~2 ($0$ violations).}
+  \label{fig:edge-prefix}
+\end{figure}
+
+% =============================================================================
+\section{Odd-Prime Corank Bounds, Pure-$2$-Power Prefixes, and Unicyclic Parity}\label{sec:prefix}
+% =============================================================================
+
+Reversing the incidence product from $B^T B$ to $L(\Sigma) = B B^T$ exposes universal constraints on the invariant factors $s_1 \mid \cdots \mid s_n$ of every signed Laplacian.
+
+\begin{theorem}[Corank Bound, Pure-$2$-Power Prefixes, and Unicyclic Parity]\label{thm:prefix}
+Let $\Sigma = (G, \sigma)$ be a connected unbalanced signed graph on $n \ge 3$ vertices and $m \ge n$ edges with signed Laplacian $L(\Sigma) = B(\Sigma) B(\Sigma)^T$ and invariant factors $s_1 \mid s_2 \mid \cdots \mid s_n$ ($s_n > 0$).
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Universal Odd-Prime Corank Bound:} For every odd prime $p \ge 3$,
+  \begin{equation}\label{eq:corank-bound}
+  \dim_{\mathbb{F}_p} \ker_{\mathbb{F}_p}\bigl(L(\Sigma)\bigr) \;\le\; m - n.
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Pure-$2$-Power Prefix Law:} Whenever $n \le m < 2n$, the first $2n - m$ invariant factors $s_1, \dots, s_{2n - m}$ of $L(\Sigma)$ are unconditionally pure powers of~$2$ (having no odd prime divisors).
+  \item[\emph{(iii)}] \textbf{$2$-Adic Unbalanced Obstruction:} Always $2 \mid s_n$ and $4 \mid s_{n-1} s_n$ (in particular, $4 \mid s_n$ whenever $s_{n-1}$ is odd).
+  \item[\emph{(iv)}] \textbf{Unicyclic Cycle-Length Parity Dichotomy:} If $m = n$ (so $G$ is unicyclic with unique negative cycle $C$ of length $\ell = |C| \ge 3$), then
+  \begin{equation}\label{eq:unicyclic-dichotomy}
+  \SNF\bigl(L(\Sigma)\bigr) \;=\;
+  \begin{cases}
+  \diag\bigl(1^{\oplus (n - 1)},\; 4\bigr) & \text{if } \ell \text{ is odd (e.g., every signless unicyclic graph)}, \\
+  \diag\bigl(1^{\oplus (n - 2)},\; 2,\; 2\bigr) & \text{if } \ell \text{ is even}.
+  \end{cases}
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Write $B = U \begin{pmatrix} D & 0_{n \times (m - n)} \end{pmatrix} V$ as in Lemma~\ref{lem:inc-snf}(ii) with $D = \diag(1^{\oplus(n-1)}, 2)$, and partition $V = \begin{psmallmatrix} V_1 \\ V_2 \end{psmallmatrix}$ where $V_1 \in \mathbb{Z}^{n \times m}$ and $V_2 \in \mathbb{Z}^{(m - n) \times m}$. Then
+\begin{equation}\label{eq:L-gram-V1}
+L(\Sigma) \;=\; B B^T \;=\; U \, D (V_1 V_1^T) D \, U^T \;\cong_{\GL_n(\mathbb{Z})}\; D (V_1 V_1^T) D.
+\end{equation}
+Because $V \in \GL_m(\mathbb{Z})$, the symmetric Gram matrix $V V^T = \begin{psmallmatrix} V_1 V_1^T & V_1 V_2^T \\ V_2 V_1^T & V_2 V_2^T \end{psmallmatrix}$ lies in $\GL_m(\mathbb{Z})$. For any prime $p$, its first $n$ columns $\begin{psmallmatrix} V_1 V_1^T \\ V_2 V_1^T \end{psmallmatrix}$ have full $\mathbb{F}_p$-rank~$n$; deleting the bottom $m - n$ rows $V_2 V_1^T$ drops the $\mathbb{F}_p$-rank by at most $m - n$, yielding $\rank_{\mathbb{F}_p}(V_1 V_1^T) \ge n - (m - n) = 2n - m$, i.e., $\dim_{\mathbb{F}_p} \ker_{\mathbb{F}_p}(V_1 V_1^T) \le m - n$. For every odd prime $p \ge 3$, $D \in \GL_n(\mathbb{Z}_{(p)})$, proving~\eqref{eq:corank-bound}.
+
+For~(ii), if $n \le m < 2n$, let $r_p := \dim_{\mathbb{F}_p} \ker_{\mathbb{F}_p}(L(\Sigma)) \le m - n$. Since $r_p$ equals the number of invariant factors divisible by $p$, at least $n - r_p \ge 2n - m$ leading invariant factors are coprime to $p$ (certified in \texttt{prefix\_bound\_from\_corank}). Holding simultaneously for every odd prime $p \ge 3$, this forces $s_1, \dots, s_{2n - m}$ to be pure powers of~$2$.
+
+For~(iii), from~\eqref{eq:L-gram-V1}, $\det L(\Sigma) = 4 \det(V_1 V_1^T)$ is divisible by~$4$, and row~$n$ of $D (V_1 V_1^T) D$ is divisible by~$2$, so $\rank_{\mathbb{F}_2}(L(\Sigma)) \le n - 1$ and $2 \mid s_n$. Since $s_1 \mid \cdots \mid s_n$, if $s_{n-1}$ is even then $4 \mid s_{n-1} s_n$, whereas if $s_{n-1}$ is odd then $s_1, \dots, s_{n-1}$ are all odd and $4 \mid \det L(\Sigma) = s_1 \cdots s_n$ forces $4 \mid s_n$, so $4 \mid s_{n-1} s_n$ unconditionally.
+
+For~(iv), when $m = n$, $V_1 = V \in \GL_n(\mathbb{Z})$, so $L(\Sigma) \cong_{\GL_n(\mathbb{Z})} D (V V^T) D$ has $\det L(\Sigma) = 4$. Exactly as in the proof of Theorem~\ref{thm:edge-lap}(ii), $\Delta_{n-1}(D(V V^T) D) \equiv ((V V^T)^{-1})_{n,n} = \|\mathbf{v}_n\|_2^2 \pmod 2$, where $\mathbf{v}_n$ is the $n$-th column of $V^{-1}$. Reducing $B V^{-1} = U D$ modulo~$2$ gives $B \mathbf{v}_n \equiv \mathbf{0} \pmod 2$ with $\mathbf{v}_n \not\equiv \mathbf{0} \pmod 2$. Since $G$ is connected and unicyclic, the unique nonzero vector in the $\mathbb{F}_2$-cycle space $\ker_{\mathbb{F}_2}(B)$ is the indicator vector $\mathbf{1}_C$ of the unique cycle $C$; hence $\mathbf{v}_n \equiv \mathbf{1}_C \pmod 2$ and $\|\mathbf{v}_n\|_2^2 \equiv |C| = \ell \pmod 2$, proving~\eqref{eq:unicyclic-dichotomy}.
+\end{proof}
+
+\begin{remark}[Balanced Comparison]\label{rem:bal-prefix}
+For a connected \emph{balanced} signed graph $\Sigma$ ($n - 1 \le m$, $L(\Sigma) \cong_{\GL(\mathbb{Z})} L(G)$), Lemma~\ref{lem:inc-snf}(i) yields $L(\Sigma) \cong_{\GL(\mathbb{Z})} (V_1 V_1^T) \oplus 0_1$ with $V_1 \in \mathbb{Z}^{(n-1)\times m}$ and $V_2 \in \mathbb{Z}^{(m-n+1)\times m}$, with \emph{no} factor of~$2$ in $D$. Consequently $\dim_{\mathbb{F}_p} \ker_{\mathbb{F}_p}(V_1 V_1^T) \le m - n + 1$ holds for \emph{every} prime $p$ including $p = 2$, forcing $s_1 = \cdots = s_{2n - 2 - m} = 1$ whenever $n - 1 \le m < 2n - 2$ (\texttt{bal\_unit\_prefix\_bound}).
+\end{remark}
+
+% =============================================================================
+\section{Universal Signed $k$-Subdivision Theorem and Signless Parity Bifurcation}\label{sec:subdiv}
+% =============================================================================
+
+For a signed graph $\Sigma = (G, \sigma)$ and integer $k \ge 1$, the \emph{signed $k$-subdivision} $\Sigma^{(k)}$ replaces every edge $e = \{u, v\} \in E(G)$ by a path of length $k$ whose edge-sign product equals $\sigma(e)$ (which is unique up to vertex switching on internal vertices; fix the canonical switching where the first $k - 1$ edges carry $+1$ and the last carries $\sigma(e)$). By contrast, the ordinary unsigned $k$-subdivision $S_k(G)$ equipped with the signless Laplacian ($\sigma \equiv -1$ on every subdivided edge) gives every subdivided path edge-sign product $(-1)^k$: thus $Q(S_k(G)) = L((G, -)^{(k)})$ when $k$ is odd, whereas $S_k(G)$ is bipartite and $Q(S_k(G)) \cong_{\GL(\mathbb{Z})} L((G, +)^{(k)}) = L(S_k(G))$ when $k$ is even!
+
+\begin{theorem}[Universal Signed $k$-Subdivision Theorem and Signless Parity Bifurcation]\label{thm:subdiv}
+Let $\Sigma = (G, \sigma)$ be a connected signed graph on $n \ge 2$ vertices and $m$ edges with incidence matrix $B = B(\Sigma)$ and signed Laplacian $L(\Sigma)$ having invariant factors $s_1 \mid \cdots \mid s_n$.
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Universal Block Reduction ($k \ge 2$):} For every integer $k \ge 2$ and every signed graph $\Sigma$ (balanced or unbalanced),
+  \begin{equation}\label{eq:subdiv-block}
+  L\bigl(\Sigma^{(k)}\bigr) \;\sim_{\mathbb{Z}}\; I_{(k - 2)m} \;\oplus\; \mathcal{M}_k(\Sigma),
+  \qquad
+  \mathcal{M}_k(\Sigma) \;:=\; \begin{pmatrix} k I_m & B^T \\ B & 0_n \end{pmatrix}.
+  \end{equation}
+  \item[\emph{(ii)}] \textbf{Closed-Form Unbalanced Odd-$k$ and Balanced All-$k$ Laws ($k \ge 2$):} (For $k = 1$, $\Sigma^{(1)} = \Sigma$ tautologically.)
+  \begin{itemize}[nosep,leftmargin=1.4em]
+    \item If $\Sigma$ is unbalanced ($m \ge n$) and $k \ge 3$ is \emph{odd}, then
+    \begin{equation}\label{eq:subdiv-unbal}
+    \SNF\bigl(L(\Sigma^{(k)})\bigr) =
+    \begin{cases}
+    \diag\bigl(1^{\oplus (k - 1)m},\; s_1, \dots, s_{2n - m},\; k s_{2n - m + 1}, \dots, k s_n\bigr), & n \le m \le 2n, \\[3pt]
+    \diag\bigl(1^{\oplus ((k - 2)m + 2n)},\; k^{\oplus (m - 2n)},\; k s_1, \dots, k s_n\bigr), & m \ge 2n.
+    \end{cases}
+    \end{equation}
+    (For even $k \ge 2$ on unbalanced $\Sigma$, the local $\mathbb{Z}_{(p)}$ factors of~\eqref{eq:subdiv-unbal} still hold identically at every odd prime $p \ge 3$.)
+    \item If $\Sigma$ is balanced ($s_n = 0$, $m \ge n - 1$), then for \emph{every} integer $k \ge 2$ (odd or even),
+    \begin{equation}\label{eq:subdiv-bal}
+    \begin{aligned}
+    &\SNF\bigl(L(\Sigma^{(k)})\bigr) = \\
+    &\begin{cases}
+    \diag\bigl(1^{\oplus (k - 1)m},\; s_1, \dots, s_{2n - 2 - m},\; k s_{2n - 1 - m}, \dots, k s_{n - 1},\; 0\bigr), & n - 1 \le m \le 2n - 2, \\[3pt]
+    \diag\bigl(1^{\oplus ((k - 2)m + 2n - 2)},\; k^{\oplus (m - 2n + 2)},\; k s_1, \dots, k s_{n - 1},\; 0\bigr), & m \ge 2n - 2.
+    \end{cases}
+    \end{aligned}
+    \end{equation}
+  \end{itemize}
+  \item[\emph{(iii)}] \textbf{Signless Laplacian Parity Bifurcation ($k \ge 2$):} For any connected non-bipartite simple graph $G$ with $\SNF(Q(G)) = \diag(q_1, \dots, q_n)$ and $\SNF(L(G)) = \diag(\ell_1, \dots, \ell_{n-1}, 0)$, the signless Laplacian $Q(S_k(G))$ of its $k$-subdivision $S_k(G)$ satisfies~\eqref{eq:subdiv-unbal} with $s_i = q_i$ for every odd $k \ge 3$ (strictly positive definite, $\det Q(S_k(G)) = k^{m - n} \det Q(G)$), and satisfies~\eqref{eq:subdiv-bal} with $s_i = \ell_i$ for every even $k \ge 2$ (bipartite, singular). For $k = 1$, $Q(S_1(G)) = Q(G)$ directly.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), let $x \in \mathbb{Z}^n$ index the original vertices $V$ and, on each edge $e = (u, v)$ with sign $\sigma(e)$, let $w_1^{(e)}, \dots, w_{k-1}^{(e)}$ index the $k - 1$ internal vertices along the canonical subdivided path $(+1, \dots, +1, \sigma(e))$. Apply the unimodular lower-triangular change of basis $z_1^{(e)} := w_1^{(e)} - x_u$ and $z_j^{(e)} := w_j^{(e)} - w_{j-1}^{(e)}$ ($2 \le j \le k - 1$) on each edge $e$, leaving $x$ unchanged. Then $w_{k-1}^{(e)} = x_u + \sum_{j=1}^{k-1} z_j^{(e)}$, so the quadratic form of edge $e$ becomes
+\[
+\sum_{j=1}^{k-1} \bigl(z_j^{(e)}\bigr)^2 \;+\; \Bigl(x_v - \sigma(e) x_u - \sigma(e)\sum_{j=1}^{k-1} z_j^{(e)}\Bigr)^2
+\;=\; \sum_{j=1}^{k-1} \bigl(z_j^{(e)}\bigr)^2 \;+\; \Bigl((B^T x)_e + \sum_{j=1}^{k-1} z_j^{(e)}\Bigr)^2,
+\]
+since $(B^T x)_e = x_u - \sigma(e) x_v$ and $\sigma(e)^2 = 1$. Summing over all $m$ edges shows that $L(\Sigma^{(k)})$ is unimodularly congruent to the $( (k-1)m + n ) \times ( (k-1)m + n )$ block matrix
+\[
+L\bigl(\Sigma^{(k)}\bigr) \;\cong_{\GL(\mathbb{Z})}\;
+\begin{pmatrix}
+I_m \otimes (I_{k-1} + J_{k-1}) & (I_m \otimes \mathbf{1}_{k-1}) B^T \\
+B (I_m \otimes \mathbf{1}_{k-1}^T) & B B^T
+\end{pmatrix}.
+\]
+Inside each $(k-1) \times (k-1)$ block $I_{k-1} + J_{k-1}$ ($k \ge 2$): (1)~subtract row~$1$ from rows $2, \dots, k - 1$, converting $I_{k-1} + J_{k-1}$ to $\begin{psmallmatrix} 2 & \mathbf{1}_{k-2}^T \\ -\mathbf{1}_{k-2} & I_{k-2} \end{psmallmatrix}$ and $(I_m \otimes \mathbf{1}_{k-1}) B^T$ to $(I_m \otimes e_1) B^T$; (2)~subtract rows $2, \dots, k - 1$ from row~$1$, converting row~$1$ to $(k, 0, \dots, 0)$ with right block $B^T$; (3)~for each edge $e$, subtract column $B_e$ times rows $2, \dots, k - 1$ from the bottom $n$ rows, clearing columns $2, \dots, k - 1$ in the bottom-left block while changing column~$1$ of the bottom-left block from $B_e$ to $B_e + (k - 2) B_e = (k - 1) B_e$ and leaving $B B^T$ unchanged; (4)~use column operations on the $I_{k-2}$ unit pivots to clear $-\mathbf{1}_{k-2}$, decoupling $I_{(k-2)m}$ completely and leaving $\begin{psmallmatrix} k I_m & B^T \\ (k-1) B & B B^T \end{psmallmatrix}$. Finally, subtract $B$ times the top $m$ rows from the bottom $n$ rows: the bottom-left becomes $(k-1)B - k B = -B$ and the bottom-right becomes $B B^T - B B^T = 0_n$. Negating the bottom $n$ rows yields~\eqref{eq:subdiv-block}.
+
+For~(ii), treat first unbalanced $\Sigma$ with odd $k \ge 3$ and work locally over $\mathbb{Z}_{(p)}$ for every prime $p$.
+\begin{itemize}[nosep,leftmargin=1.4em]
+  \item If $p \nmid k$ (which includes $p = 2$ since $k$ is odd!), $k I_m \in \GL_m(\mathbb{Z}_{(p)})$, so taking the Schur complement of $k I_m$ in $\mathcal{M}_k(\Sigma)$ gives $\mathcal{M}_k(\Sigma) \sim_{\mathbb{Z}_{(p)}} I_m \oplus (-k^{-1} B B^T) \sim_{\mathbb{Z}_{(p)}} I_m \oplus L(\Sigma)$. Combined with $I_{(k-2)m}$, this gives $I_{(k-1)m} \oplus L(\Sigma)$ over $\mathbb{Z}_{(p)}$, matching~\eqref{eq:subdiv-unbal} at every $p \nmid k$.
+  \item If $p \mid k$, then $p \ge 3$ is odd, so $D = \diag(1^{\oplus(n-1)}, 2) \in \GL_n(\mathbb{Z}_{(p)})$ and $U^{-1} B V^{-1} = \begin{pmatrix} I_n & 0_{n \times (m - n)} \end{pmatrix}$ over $\mathbb{Z}_{(p)}$ for $U \in \GL_n(\mathbb{Z}_{(p)})$, $V \in \GL_m(\mathbb{Z}_{(p)})$. Write $V = \begin{psmallmatrix} V_1 \\ V_2 \end{psmallmatrix}$ and $V^{-1} = [C_1 \mid C_2]$ ($C_1 \in \mathbb{Z}_{(p)}^{m \times n}$, $C_2 \in \mathbb{Z}_{(p)}^{m \times (m - n)}$). Multiplying $\mathcal{M}_k(\Sigma)$ on the left by $\diag(I_m, U^{-1})$ and on the right by $\diag(V^{-1}, I_n)$ yields
+  \[
+  \begin{pmatrix} k C_1 & k C_2 & B^T \\ I_n & 0 & 0 \end{pmatrix}
+  \;\sim_{\mathbb{Z}_{(p)}}\;
+  I_n \;\oplus\; \begin{pmatrix} k C_2 & B^T \end{pmatrix}.
+  \]
+  Now multiply $\begin{pmatrix} k C_2 & B^T \end{pmatrix}$ on the left by $V \in \GL_m(\mathbb{Z}_{(p)})$ and on the right by $\diag(I_{m-n}, U^{-T})$: since $V C_2 = \begin{psmallmatrix} 0 \\ I_{m-n} \end{psmallmatrix}$ and $B = U V_1$, we obtain
+  \[
+  \mathcal{M}_k(\Sigma) \;\sim_{\mathbb{Z}_{(p)}}\; I_n \;\oplus\; N,
+  \qquad
+  N \;:=\; \begin{pmatrix} 0_{n \times (m-n)} & V_1 V_1^T \\ k I_{m-n} & V_2 V_1^T \end{pmatrix}.
+  \]
+  Choose $P_1, Q_1 \in \GL_n(\mathbb{Z}_{(p)})$ with $P_1 (V_1 V_1^T) Q_1 = \diag(s_1, \dots, s_n)$ (since $L(\Sigma) \sim_{\mathbb{Z}_{(p)}} V_1 V_1^T$), and let $r := \dim_{\mathbb{F}_p} \ker_{\mathbb{F}_p}(L(\Sigma)) \le m - n$ (Theorem~\ref{thm:prefix}(i)), so $s_1, \dots, s_{n-r} \in \mathbb{Z}_{(p)}^\times$ are units and $p \mid s_{n-r+1} \mid \cdots \mid s_n$. Extracting the $n - r$ unit pivots $s_1, \dots, s_{n-r}$ and clearing the first $n - r$ columns of $X := V_2 V_1^T Q_1$ leaves
+  \[
+  \begin{pmatrix} 0_{r \times (m - n)} & \diag(s_{n-r+1}, \dots, s_n) \\ k I_{m - n} & X_{\mathrm{tail}} \end{pmatrix},
+  \]
+  where $X_{\mathrm{tail}} \in \mathbb{Z}_{(p)}^{(m-n)\times r}$ has full $\mathbb{F}_p$-rank~$r$ (because $\begin{psmallmatrix} P_1 V_1 V_1^T Q_1 \\ V_2 V_1^T Q_1 \end{psmallmatrix}$ is primitive mod~$p$ and the top $n$ rows of its last $r$ columns vanish mod~$p$). Writing $X_{\mathrm{tail}} = W_L \begin{psmallmatrix} I_r \\ 0 \end{psmallmatrix} W_R$ ($W_L \in \GL_{m-n}(\mathbb{Z}_{(p)})$, $W_R \in \GL_r(\mathbb{Z}_{(p)})$), multiplying the bottom rows by $W_L^{-1}$, the left columns by $W_L$ (preserving $k I_{m-n}$!), and the right columns by $W_R^{-1}$ turns the matrix into
+  \[
+  \begin{pmatrix} 0_{r \times r} & 0 & \diag(s_{n-r+1}, \dots, s_n) W_R^{-1} \\ k I_r & 0 & I_r \\ 0 & k I_{m-n-r} & 0 \end{pmatrix}.
+  \]
+  Using the $I_r$ pivots to clear the top-right block subtracts $k \cdot \diag(s_{n-r+1}, \dots, s_n) W_R^{-1}$ into the top-left $r \times r$ block and extracts $r$ more unit pivots, leaving
+  \[
+  \mathcal{M}_k(\Sigma) \;\sim_{\mathbb{Z}_{(p)}}\; I_{2n} \;\oplus\; k I_{m - n - r} \;\oplus\; \diag(k s_{n-r+1}, \dots, k s_n).
+  \]
+  Combining with $I_{(k-2)m}$ yields $\SNF_{\mathbb{Z}_{(p)}}(L(\Sigma^{(k)})) = \diag(1^{\oplus((k-2)m + 2n)}, k^{\oplus(m-n-r)}, k s_{n-r+1}, \dots, k s_n)$. Because $r \le m - n$ implies $s_1, \dots, s_{n-r}$ are $p$-adic units (so $v_p(k s_i) = v_p(k)$ for $i \le n - r$), this matches~\eqref{eq:subdiv-unbal} identically in both regimes $m \ge 2n$ (where $2n - m \le 0$) and $n \le m \le 2n$ (where $v_p(s_1) = \cdots = v_p(s_{2n - m}) = 0$ by Theorem~\ref{thm:prefix}(ii))!
+\end{itemize}
+Gluing across all primes proves~\eqref{eq:subdiv-unbal}. The balanced proof~\eqref{eq:subdiv-bal} is identical with $n$ replaced by $n - 1$ (extracting the single trailing zero column/row of $B = U \begin{psmallmatrix} I_{n-1} & 0 \\ 0 & 0 \end{psmallmatrix} V$ over $\mathbb{Z}$, valid for \emph{all} primes including $p = 2$ and hence all $k \ge 1$). Part~(iii) follows immediately from $Q(S_k(G)) = L((G,-)^{(k)})$ (odd $k$) and $Q(S_k(G)) \cong_{\GL(\mathbb{Z})} L((G,+)^{(k)})$ (even $k$).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig2_subdivision_bifurcation.pdf}
+  \caption{\textbf{Signed $k$-Subdivision Duality and Signless Parity Bifurcation (Theorem~\ref{thm:subdiv}).} (a)~Sawtooth alternation of the largest nonzero invariant factor of $Q(S_k(G))$ between odd-$k$ unbalanced and even-$k$ bipartite regimes. (b)~Exact block decomposition of the $(m+n) \times (m+n)$ matrix $\mathcal{M}_k(\Sigma)$ across the sparse ($n \le m \le 2n$) to dense ($m \ge 2n$) transition.}
+  \label{fig:subdiv}
+\end{figure}
+
+% =============================================================================
+\section{Signed Blow-Up $(k + r_2)$-Core Compression and Multipartite Signless Laws}\label{sec:blowup}
+% =============================================================================
+
+Let $\Sigma = (H, \sigma)$ be a signed quotient graph on $k \ge 2$ vertices, and let $m_1, \dots, m_k \ge 1$ be positive integers ($N = \sum_{i=1}^k m_i$). The \emph{signed independent-set blow-up} $\Sigma[\overline{K_{m_1}}, \dots, \overline{K_{m_k}}]$ replaces each vertex $i \in V(H)$ by an independent set $V_i$ of $m_i$ false twins, joining every pair $(x, y) \in V_i \times V_j$ ($i \neq j$, $ij \in E(H)$) by an edge of sign $\sigma(ij)$. Each vertex in $V_i$ has degree $d_i := \sum_{j \sim_H i} m_j$.
+
+\begin{theorem}[$(k + r_2)$-Core Signed Blow-Up Compression and Uniform Multipartite Signless Law]\label{thm:blowup}
+Let $\Sigma[\overline{K_{m_1}}, \dots, \overline{K_{m_k}}]$ be a signed independent-set blow-up with $N = \sum_{i=1}^k m_i$ and part degrees $d_i = \sum_{j \sim_H i} m_j$, and let $I_{\ge 2} := \{i \in \{1, \dots, k\} : m_i \ge 2\}$ ($r_2 := |I_{\ge 2}|$).
+\begin{enumerate}[nosep,leftmargin=1.8em]
+  \item[\emph{(i)}] \textbf{Unconditional $(k + r_2)$-Core Compression over $\mathbb{Z}$:}
+  \begin{equation}\label{eq:blowup-core}
+  L\bigl(\Sigma[\overline{K_{m_1}}, \dots, \overline{K_{m_k}}]\bigr)
+  \;\sim_{\mathbb{Z}}\;
+  \left(\bigoplus_{i \in I_{\ge 2}} d_i I_{m_i - 2}\right) \;\oplus\; C(\Sigma; m_1, \dots, m_k),
+  \end{equation}
+  where $C(\Sigma; m_1, \dots, m_k)$ is the $(k + r_2) \times (k + r_2)$ block upper-triangular matrix
+  \[
+  C(\Sigma; m_1, \dots, m_k) \;=\;
+  \begin{pmatrix}
+  \diag(d_1, \dots, d_k) - A_\sigma(H) \diag(m_1, \dots, m_k) & -\bigl(A_\sigma(H)\bigr)_{:, I_{\ge 2}} \\
+  0_{r_2 \times k} & \diag(d_i : i \in I_{\ge 2})
+  \end{pmatrix}.
+  \]
+  \item[\emph{(ii)}] \textbf{Closed-Form Uniform Complete Multipartite Signless Laplacian:} For every $k \ge 3$ and $m \ge 2$,
+  \begin{equation}\label{eq:mp-Q-uniform}
+  \begin{aligned}
+  \SNF\bigl(Q(K_{m,\dots,m})\bigr) \;=\; \diag\Bigl(&1^{\oplus (k - 1)},\; k - 1,\; \bigl((k - 1)m\bigr)^{\oplus k(m - 2)}, \\
+  &(k - 1)m^2,\; \bigl((k - 2)(k - 1)m^2\bigr)^{\oplus (k - 2)},\; 2(k - 2)(k - 1)m^2\Bigr),
+  \end{aligned}
+  \end{equation}
+  while for $m = 1$ (the complete graph $K_k$, $k \ge 3$),
+  \begin{equation}\label{eq:complete-Q}
+  \SNF\bigl(Q(K_k)\bigr) \;=\; \diag\!\Bigl(1,\; (k - 2)^{\oplus (k - 2)},\; 2(k - 1)(k - 2)\Bigr).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), index each part $V_i$ as $\{1_i, 2_i, \dots, m_i\}$. Perform three elementary $\mathbb{Z}$-equivalence steps across all parts $i \in I_{\ge 2}$:
+\begin{enumerate}[nosep,leftmargin=1.5em]
+  \item Subtract row $1_i$ from rows $2_i, \dots, m_i$: because all vertices of $V_i$ share identical off-block entries $-\sigma(ij)$, rows $2_i, \dots, m_i$ vanish identically outside part~$i$, leaving $(-d_i \mathbf{1}_{m_i - 1} \mid d_i I_{m_i - 1})$ inside part~$i$.
+  \item Add columns $2_i, \dots, m_i$ to column $1_i$: inside part~$i$, rows $2_i, \dots, m_i$ become $(0 \mid d_i I_{m_i - 1})$ while row $1_i$ remains $(d_i, 0, \dots, 0)$; outside part~$i$, in every row $1_j$ ($j \sim_H i$), column $1_i$ becomes $-m_i \sigma(ji)$ while columns $2_i, \dots, m_i$ remain $-\sigma(ji)$.
+  \item For each $i$ with $m_i \ge 3$, subtract column $2_i$ from columns $3_i, \dots, m_i$: this clears all off-block entries in columns $3_i, \dots, m_i$ to~$0$ while replacing row $2_i$ inside part~$i$ (columns $\{1_i, 2_i, \dots, m_i\}$) by $(0, d_i, -d_i \mathbf{1}_{m_i - 2}^T)$; then add rows $3_i, \dots, m_i$ to row $2_i$ to restore $d_i I_{m_i - 1}$ in columns $\{2_i, \dots, m_i\}$ without altering any other row. Thus rows/columns $3_i, \dots, m_i$ decouple identically as $d_i I_{m_i - 2}$, and the remaining rows/columns $\{1_1, \dots, 1_k\} \cup \{2_i : i \in I_{\ge 2}\}$ form precisely $C(\Sigma; m_1, \dots, m_k)$, proving~\eqref{eq:blowup-core}.
+\end{enumerate}
+
+For~(ii), take $H = K_k$ ($k \ge 3$) and $\sigma \equiv -1$, so $-A_\sigma(H) = J_k - I_k$. When $m = 1$, $Q(K_k) = (k - 2) I_k + J_k$; letting $E := \begin{psmallmatrix} 1 & 0 \\ -\mathbf{1}_{k-1} & I_{k-1} \end{psmallmatrix} \in \GL_k(\mathbb{Z})$ with $E^{-1} = \begin{psmallmatrix} 1 & 0 \\ \mathbf{1}_{k-1} & I_{k-1} \end{psmallmatrix}$, the similarity
+\[
+E Q(K_k) E^{-1} \;=\; \begin{pmatrix} 2(k-1) & \mathbf{1}_{k-1}^T \\ \mathbf{0} & (k-2) I_{k-1} \end{pmatrix}
+\]
+immediately pivots on the $(1, 2)$ entry $+1$ to yield~\eqref{eq:complete-Q}.
+
+When $m \ge 2$, $d_i = (k - 1) m =: d$ for all $i$ and $I_{\ge 2} = \{1, \dots, k\}$, so~\eqref{eq:blowup-core} gives $Q(K_{m,\dots,m}) \sim_{\mathbb{Z}} d I_{k(m-2)} \oplus C_{2k}$, where
+\[
+C_{2k} \;=\; \begin{pmatrix} d I_k + m(J_k - I_k) & J_k - I_k \\ 0_k & d I_k \end{pmatrix}.
+\]
+Apply the exact block similarity $\diag(E, E) C_{2k} \diag(E^{-1}, E^{-1})$: since $E I_k E^{-1} = I_k$ and $E (J_k - I_k) E^{-1} = \begin{psmallmatrix} k - 1 & \mathbf{1}_{k-1}^T \\ \mathbf{0} & -I_{k-1} \end{psmallmatrix}$, reordering coordinates into the $1$-dimensional first coordinate and $(k-1)$-dimensional tail gives
+\[
+C_{2k} \;\sim_{\mathbb{Z}}\;
+\begin{pmatrix}
+2(k-1)m & k - 1 & m \mathbf{1}_{k-1}^T & \mathbf{1}_{k-1}^T \\
+0 & (k-1)m & \mathbf{0}^T & \mathbf{0}^T \\
+\mathbf{0} & \mathbf{0} & (k-2)m I_{k-1} & -I_{k-1} \\
+\mathbf{0} & \mathbf{0} & 0 & (k-1)m I_{k-1}
+\end{pmatrix}.
+\]
+Using the $-I_{k-1}$ unit pivots in block $(3, 4)$ to clear block $(1, 4)$ (adding block-row~$3$ to row~$1$, which replaces $m \mathbf{1}_{k-1}^T$ by $(k-1)m \mathbf{1}_{k-1}^T$) and to clear block $(4, 4)$ (adding $(k-1)m$ times block-row~$3$ to block-row~$4$, creating $(k-2)(k-1)m^2 I_{k-1}$ in block $(4, 3)$), then clearing block $(3, 3)$ via column operations extracts $I_{k-1}$ and leaves the $(k+1) \times (k+1)$ matrix
+\[
+\begin{pmatrix}
+2(k-1)m & k - 1 & (k-1)m \mathbf{1}_{k-1}^T \\
+0 & (k-1)m & \mathbf{0}^T \\
+\mathbf{0} & \mathbf{0} & (k-2)(k-1)m^2 I_{k-1}
+\end{pmatrix}.
+\]
+Pivoting on entry $(1, 2) = k - 1$ (subtracting $2m$ times column~$2$ from column~$1$ and $m \mathbf{1}_{k-1}^T$ times column~$2$ from columns $3, \dots, k+1$, then clearing column~$2$) extracts $(k - 1)$ and leaves
+\[
+(k - 1) m^2 \begin{pmatrix} -2 & -\mathbf{1}_{k-1}^T \\ \mathbf{0} & (k - 2) I_{k-1} \end{pmatrix}.
+\]
+Pivoting on entry $(1, 2) = -1$ extracts $1$ copy of $(k - 1)m^2$, replaces row~$2$ by $(-2(k-2), 0, -(k-2)\mathbf{1}_{k-2}^T)$ (whose trailing entries are cleared by rows $3, \dots, k$), and reduces the $k \times k$ factor to $\diag(1, (k-2)^{\oplus(k-2)}, 2(k-2))$! Reassembling with $I_{k-1}$, $(k-1)$, and $((k-1)m) I_{k(m-2)}$ (note that $\gcd(k - 2, k - 1) = 1$ by \texttt{consec\_coprime}, and the divisibility chain $(k-1) \mid (k-1)m \mid (k-1)m^2 \mid (k-2)(k-1)m^2 \mid 2(k-2)(k-1)m^2$ is certified in \texttt{uniform\_mp\_div1}--\texttt{uniform\_mp\_div3}) proves~\eqref{eq:mp-Q-uniform}, providing the signless counterpart to the ordinary multipartite critical groups of~\cite{JacobsonNiedermaierReiner2003}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig3_multipartite_and_blowup.pdf}
+  \caption{\textbf{Uniform Multipartite Signless Law and $(k + r_2)$-Core Compression (Theorem~\ref{thm:blowup}).} (a)~Top invariant factor $2(k-2)(k-1)m^2$ of $Q(K_{m,\dots,m})$ for $k \in \{3, 4, 5, 6\}$. (b)~Dimension reduction $N = km \to 2k$ core ($r_2 = k$) plus $k(m-2)$ decoupled degree factors $d_i$ over $\mathbb{Z}$.}
+  \label{fig:blowup}
+\end{figure}
+
+% =============================================================================
+\section{Worked Examples and Complete Exact Verification}\label{sec:verify}
+% =============================================================================
+
+Table~\ref{tab:showcase} summarizes ten representative edge-Laplacian, signed-Laplacian, $k$-subdivision, and multipartite signless matrices spanning Theorems~\ref{thm:edge-lap}--\ref{thm:blowup}, verified from scratch by exact integer Euclidean $\SNF$ in \texttt{verify\_f112\_signed\_laplacian.py}.
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms across Theorems~\ref{thm:edge-lap}--\ref{thm:blowup} (Suite~5 of \texttt{f112\_exact\_verification.json}).}
+\label{tab:showcase}
+\footnotesize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}llrrlr@{}}
+\toprule
+Matrix / Graph & Theorem & Dim & $\#(1)$ & Nontrivial invariant factors & $\#(0)$ \\
+\midrule
+$A(L(K_4)) + 2I_6$ & Cor.~\ref{cor:line-graph} (non-bip., even $n$) & $6$ & $2$ & $2,\; 2$ & $2$ \\
+$A(L(K_5)) + 2I_{10}$ & Cor.~\ref{cor:line-graph} (non-bip., odd $n$) & $10$ & $4$ & $4$ & $5$ \\
+$A(L(C_4)) + 2I_4$ & Cor.~\ref{cor:line-graph} (bipartite, $n=4$) & $4$ & $2$ & $4$ & $1$ \\
+$Q(K_4 - e)$ & Thm.~\ref{thm:prefix} ($n=4, m=5$) & $4$ & $2$ & $4,\; 4$ & $0$ \\
+\midrule
+$Q(S_3(K_4 - e))$ & Thm.~\ref{thm:subdiv}(iii) (odd $k=3$) & $14$ & $12$ & $4,\; 12$ & $0$ \\
+$Q(S_2(K_4 - e))$ & Thm.~\ref{thm:subdiv}(iii) (even $k=2$, bip.) & $9$ & $6$ & $2,\; 16$ & $1$ \\
+$Q(S_3(K_5))$ & Thm.~\ref{thm:subdiv}(iii) (odd $k=3$, $m=2n$) & $25$ & $20$ & $3,\; 9^{\oplus 3},\; 72$ & $0$ \\
+$Q(S_2(K_5))$ & Thm.~\ref{thm:subdiv}(iii) (even $k=2$, bip.) & $15$ & $8$ & $2^{\oplus 3},\; 10^{\oplus 3}$ & $1$ \\
+\midrule
+$Q(K_{3,3,3})$ & Thm.~\ref{thm:blowup}(ii) ($k=3, m=3$) & $9$ & $2$ & $2,\; 6^{\oplus 3},\; 18^{\oplus 2},\; 36$ & $0$ \\
+$Q(K_{2,2,2,2})$ & Thm.~\ref{thm:blowup}(ii) ($k=4, m=2$) & $8$ & $3$ & $3,\; 12,\; 24^{\oplus 2},\; 48$ & $0$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Deterministic Zero-Float Python Verification ($128/128$ Checks).}
+{\sloppy The standalone script \texttt{src/python/verify\_f112\_signed\_laplacian.py} enforces a self-AST audit (\texttt{AST\_FLOATS=0}, \texttt{AST\_DIVS=0}; exact integer floor division \texttt{//} only) and verifies $128$ instances serialized to \texttt{data/f112\_exact\_verification.json}:\par}
+\begin{itemize}[nosep,leftmargin=1.5em]
+  \item \textbf{Suite~1 ($40$ checks, Theorem~\ref{thm:edge-lap}):} $40$ connected balanced and unbalanced signed graphs ($3 \le n \le 8$), verifying $\SNF(B^T B)$ across all three branches plus random vertex-switching invariance on $12$ trials.
+  \item \textbf{Suite~2 ($30$ checks, Theorem~\ref{thm:prefix}):} $30$ connected unbalanced signed graphs in the sparse regime $n \le m < 2n$ (including $5$ unicyclic graphs covering both odd and even negative cycles), verifying $\SNF(B)$, $2 \mid s_n$, $4 \mid s_{n-1} s_n$, the pure-$2$-power prefix $s_1, \dots, s_{2n-m}$, odd-prime corank $\le m - n$, and~\eqref{eq:unicyclic-dichotomy}.
+  \item \textbf{Suite~3 ($31$ checks, Theorem~\ref{thm:subdiv}):} Full signed $k$-subdivisions, block matrices $\mathcal{M}_k(\Sigma)$, and signless parity bifurcations $Q(S_k(G))$ across $C_3$, Paw, $K_4 - e$, $K_4$, House, and $K_5$ for $k \in \{2, 3, 4, 5\}$ ($24$ checks), direct block-matrix $\mathcal{M}_k$ verification on dense $K_6$ ($m = 15 > 2n = 12$) for $k \in \{2, 3, 4, 5\}$ ($4$ checks, unbalanced odd $k \in \{3, 5\}$ and balanced all $k \in \{2, 3, 4, 5\}$), plus $3$ full mixed-sign unbalanced signed $k$-subdivisions on $K_4$, House, and $K_4 - e$.
+  \item \textbf{Suite~4 ($17$ checks, Theorem~\ref{thm:blowup}):} $5$ arbitrary signed/heterogeneous independent-set blow-ups confirming $(k+r_2)$-core compression plus $12$ uniform complete multipartite and complete graphs $Q(K_{m,\dots,m})$ ($k \in \{3, 4, 5\}$, $m \in \{1, 2, 3, 4\}$).
+  \item \textbf{Suite~5 ($10$ checks, Table~\ref{tab:showcase}):} End-to-end exact verification of every row in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\paragraph{Standalone Lean 4.36.0 Constructive Core ($20/20$ Theorems).}
+The Mathlib-free file \texttt{src/lean/SignedLaplacianSNFCore.lean} compiles cleanly under \texttt{lean -DwarningAsError=true} (Lean~4.36.0) with all $20$ public theorems audited via \texttt{\#print axioms} to depend strictly on constructive foundations (\texttt{[propext, Quot.sound]} or zero axioms; zero \texttt{Classical.choice}, zero \texttt{sorryAx}, zero \texttt{Lean.ofReduceBool}).
+
+% =============================================================================
+\section{Concluding Remarks}\label{sec:conclusion}
+% =============================================================================
+
+Factoring signed-graph matrices through the universal incidence decomposition $B(\Sigma) = U \begin{psmallmatrix} D & 0 \end{psmallmatrix} V$ reveals a striking structural asymmetry between the two Gram products: $B^T B$ is completely rigid across all graph topologies (Theorem~\ref{thm:edge-lap}), whereas $L(\Sigma) = B B^T$ carries rich arithmetic torsion governed by universal odd-prime corank bounds, pure-$2$-power prefixes, and cycle-length parity (Theorem~\ref{thm:prefix}), interacts cleanly with edge $k$-subdivisions via $\mathcal{M}_k(\Sigma)$ (Theorem~\ref{thm:subdiv}), and admits exact $(k + r_2)$-core blow-up compression (Theorem~\ref{thm:blowup}). Open problems include resolving the $2$-adic behavior of $\mathcal{M}_{2r}(\Sigma)$ on unbalanced signed graphs (complementing the double-cover odd-prime splitting of~\cite{ReinerTseng2014}) and deriving a closed-form $\SNF(Q(K_{m_1,\dots,m_k}))$ for arbitrary heterogeneous part sizes.
+
+\section*{Data Availability and Reproducibility}
+{\sloppy All scripts (\texttt{src/python/verify\_f112\_signed\_laplacian.py}, \texttt{src/python/generate\_figures.py}), exact certificates (\texttt{data/f112\_exact\_verification.json}), vector figures (\texttt{figures/fig1\_edge\_laplacian\_and\_prefix.pdf}--\texttt{figures/fig3\_multipartite\_and\_blowup.pdf}), and the Lean~4.36.0 core (\texttt{src/lean/SignedLaplacianSNFCore.lean}) are archived verbatim in AIRR record \texttt{ARR-2026-2ABEW49D1Y8R7SS7}.\par}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
