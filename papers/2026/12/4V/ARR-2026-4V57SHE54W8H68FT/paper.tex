@@ -1,0 +1,344 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\coker}{coker}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\im}{im}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Corona, Neighborhood-Corona, and Edge-Corona Graph Products: Exact Inhomogeneous Laplacian Congruence, Rank-$1$ Satellite Collapse, and Parity-Controlled Torsion Laws}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We establish a unified integral block-unimodular reduction theory over $\mathbb{Z}$ for the adjacency matrix $A$, combinatorial Laplacian $L$, and signless Laplacian $Q$ of three classical graph corona operations---the vertex corona $G \circ H$, neighborhood corona $G \star H$, and edge corona $G \diamond H$---acting on an arbitrary finite simple base graph $G$ on $n \ge 1$ vertices and $m = |E(G)|$ edges. First, we prove an exact integral congruence $P L(G \circ (H_1, \dots, H_n)) P^T = L(G) \oplus \bigoplus_{i=1}^n (L(H_i) + I_{k_i})$ via an explicit unit upper-triangular matrix $P \in \GL_N(\mathbb{Z})$ for arbitrary inhomogeneous satellite tuples $(H_1, \dots, H_n)$ (Theorem~\ref{thm:inhom}), yielding immediate critical-group splitting, exact iterated corona tower multiplicities $n((k+1)^r - 1)/k$, and closed-form invariant factors for $\overline{K}_k$, $K_k$, and $S_k$ satellites (Corollary~\ref{cor:sat}). Second, we prove a universal block-unimodular collapse for rank-$1$-perturbed satellite coronas $\mathcal{U}(M_G, \alpha, \beta, k, s)$ reducing $n(k+1) \times n(k+1)$ matrices to $I_n \oplus (\alpha I_n)^{\oplus(k-2)}$ plus an explicit $2n \times 2n$ block (Theorem~\ref{thm:masterU}); specializing gives $A(G \circ \overline{K}_k) \sim_{\mathbb{Z}} I_{2n} \oplus \mathbf{0}_{(k-1)n}$, $A(G \circ K_k) \sim_{\mathbb{Z}} I_{nk} \oplus ((k-1)A(G) - k I_n)$, universal signless-Laplacian SNF invariance $Q(G \circ \overline{K}_k) \sim_{\mathbb{Z}} I_{nk} \oplus Q(G)$, and an exact $2n \times 2n$ law for $Q(G \circ K_k)$. Third, we establish an unconditional block collapse for general rank-$1$-coupled systems $\mathcal{B}(M_G, B, C, s, k)$ together with a constructive B\'ezout coprimality theorem showing that one additional copy of $C$ decouples whenever $k I_m$ is invertible modulo $C$ (Theorem~\ref{thm:blockB}); for neighborhood coronas $G \star \overline{K}_k$, this exposes an exact arithmetic obstruction governed by $\gcd(k, \deg_G(v))$, alongside exact formulas for $A(G \star \overline{K}_k)$ and $A(G \star K_k)$. Fourth, specializing to edge coronas $G \diamond H$ yields an exact parity-controlled $2$-torsion dichotomy for $L(G \diamond \overline{K}_k)$ and $Q(G \diamond \overline{K}_k)$: odd $k = 2r+1$ decouples $(2 I_m)^{\oplus 2r}$, whereas even $k = 2r$ collapses the top-left Laplacian block via $B B^T = Q(G) = 2\Delta(G) - L(G)$ directly to $(r + 1) L(G)$ (Theorem~\ref{thm:edge}). All four theorems are verified across $235$ exact zero-float integer assertions---including explicit $P M Q = R$ matrix-multiplication certificates with $|\det P| = |\det Q| = 1$ for every theorem---and supported by $16$ constructive scalar/inductive lemmas in standalone Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+Let $G$ be a finite simple undirected graph on $n \ge 1$ vertices with $m = |E(G)|$ edges, adjacency matrix $A(G)$, diagonal degree matrix $\Delta(G)$, combinatorial Laplacian $L(G) = \Delta(G) - A(G)$, signless Laplacian $Q(G) = \Delta(G) + A(G)$, and unsigned vertex-edge incidence matrix $B(G) \in \{0,1\}^{n \times m}$ satisfying $B(G) B(G)^T = Q(G) = 2\Delta(G) - L(G)$~\cite{BrouwerHaemers2012}. For any integer matrix $M \in \mathbb{Z}^{N \times N}$, its \emph{Smith normal form} $\SNF(M) = \diag(s_1, \dots, s_r, 0, \dots, 0)$ over $\mathbb{Z}$ ($s_i > 0$, $s_i \mid s_{i+1}$) is unique up to unimodular equivalence $P M Q = \SNF(M)$ with $P, Q \in \GL_N(\mathbb{Z})$~\cite{Newman1972}; we write $M \sim_{\mathbb{Z}} N$ for unimodular equivalence and $M \cong_{\mathbb{Z}} N$ for integral congruence $P M P^T = N$ ($P \in \GL_N(\mathbb{Z})$). The torsion subgroup of $\coker_{\mathbb{Z}}(L(G)) = \mathbb{Z}^N / \im_{\mathbb{Z}}(L(G))$ is the \emph{critical group} (or sandpile/Jacobian group) $K(G)$~\cite{Lorenzini2008}, while $\coker_{\mathbb{Z}}(A(G))$ is the \emph{Smith group}.
+
+\paragraph{Corona products and relation to prior work.}
+Three corona graph products are central in algebraic graph theory:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item The \emph{vertex corona} $G \circ H$ of Frucht and Harary~\cite{FruchtHarary1970} attaches a private copy $H_i \cong H$ to each vertex $i \in V(G)$ and joins $i$ to all vertices of $H_i$ (more generally, the \emph{inhomogeneous corona} $G \circ (H_1, \dots, H_n)$ attaches an arbitrary satellite $H_i$ of order $k_i \ge 0$ to vertex $i$).
+  \item The \emph{neighborhood corona} $G \star H$ of Gopalapillai~\cite{Gopalapillai2011} takes one copy of $G$ and $n$ copies $H_1, \dots, H_n$ of $H$, joining every vertex of $H_i$ to all neighbors $N_G(i)$ of $i$ in $G$.
+  \item The \emph{edge corona} $G \diamond H$ of Hou and Shiu~\cite{HouShiu2010} takes one copy of $G$ and $m = |E(G)|$ copies $H_e$ of $H$, joining every vertex of $H_e$ to both endpoints of edge $e \in E(G)$.
+\end{enumerate}
+The real \emph{eigenvalue spectra} of $G \circ H$, $G \diamond H$, and $G \star H$ have been thoroughly characterized by Barik, Pati, and Sarma~\cite{BarikPatiSarma2007}, Hou and Shiu~\cite{HouShiu2010}, Gopalapillai~\cite{Gopalapillai2011}, and McLeman and McNicholas~\cite{McLemanMcNicholas2011} via Schur complements over $\mathbb{R}$ and coronal functions. Over $\mathbb{Z}$, however, real Schur complements fail whenever denominators are non-unit, so integral invariant factors exhibit subtle torsion couplings invisible to eigenvalues. While critical groups of homogeneous coronas of specific base families (such as trees and cycles) have been studied case by case, a unified operator-level integral unimodular reduction theory covering inhomogeneous vertex coronas, rank-$1$-perturbed satellites across $A$ and $Q$, neighborhood coronas, and edge coronas for \emph{arbitrary} finite base graphs $G$ has been missing. We supply four operator-level theorems (Theorems~\ref{thm:inhom}, \ref{thm:masterU}, \ref{thm:blockB}, and~\ref{thm:edge}) that collapse all three corona families over $\mathbb{Z}$ and expose exact arithmetic obstructions ($\gcd(k, \deg_G(v))$ and edge-corona parity $k \bmod 2$).
+
+\paragraph{Honest Verification Scope.}
+We separate three verification layers explicitly:
+(a) \emph{Analytical proofs} in Sections~\ref{sec:inhom}--\ref{sec:edge} prove Theorems~\ref{thm:inhom}--\ref{thm:edge} and Corollary~\ref{cor:sat} over $\mathbb{Z}$ for arbitrary finite simple graphs $G$ and all stated parameters;
+(b) \emph{Exact zero-float Python verification} (\texttt{src/python/verify\_f117\_corona\_snf.py}, self-AST-audited with \texttt{ast\_floats=0} and \texttt{ast\_divs=0}) independently verifies $235$ exact integer assertions across five suites---including explicit construction and matrix-multiplication verification of $P M Q = R$ with exact fraction-free Bareiss determinant checks $|\det P| = |\det Q| = 1$ on graph-constructed matrices across \emph{all four} main theorems, plus exact Euclidean SNF checks across eight diverse base graphs (including disconnected $K_2 \sqcup K_3$ and $K_1$) and all ten rows of Table~\ref{tab:showcase}---serialized to \texttt{data/f117\_exact\_verification.json}; and
+(c) \emph{Auxiliary Lean~4.36.0 formalization} (\texttt{src/lean/CoronaSNFCore.lean}, standalone Mathlib-free, compiled under \texttt{-DwarningAsError=true} with zero \texttt{Classical.choice}, zero \texttt{sorryAx}, and zero \texttt{Lean.ofReduceBool}) formally proves $16$ constructive \texttt{Nat}/\texttt{Int} algebraic, inductive, B\'ezout-elimination, and incidence-parity identities supporting Theorems~\ref{thm:inhom}--\ref{thm:edge}. The Lean file certifies only these $16$ scalar and inductive identities; matrix-level congruences, block unimodular equivalences, and Euclidean SNFs are proved analytically and verified computationally in Python, not formalized in Lean.
+
+\section{Universal Inhomogeneous Corona Laplacian Congruence}\label{sec:inhom}
+
+\begin{theorem}[Universal Inhomogeneous Corona Laplacian Congruence]\label{thm:inhom}
+Let $G$ be any finite simple graph on $n \ge 1$ vertices, and let $H_1, \dots, H_n$ be arbitrary finite simple graphs on $k_1, \dots, k_n \ge 0$ vertices, respectively. Let $N = n + \sum_{i=1}^n k_i$ and order $V(G \circ (H_1, \dots, H_n))$ as $V(G)$ followed by $V(H_1), \dots, V(H_n)$. Define the block-diagonal row vector $E \coloneqq \bigoplus_{i=1}^n \mathbf{1}_{k_i}^T \in \{0,1\}^{n \times (N-n)}$ and the unit upper-triangular matrix
+\begin{equation}\label{eq:congruence-P}
+  P \coloneqq \begin{pmatrix} I_n & E \\ \mathbf{0} & I_{N-n} \end{pmatrix} \in \GL_N(\mathbb{Z}).
+\end{equation}
+Then $L\big(G \circ (H_1, \dots, H_n)\big)$ is integrally congruent over $\mathbb{Z}$ to a block-diagonal direct sum:
+\begin{equation}\label{eq:inhom-cong}
+  P\, L\!\big(G \circ (H_1, \dots, H_n)\big)\, P^T \;=\; L(G) \;\oplus\; \bigoplus_{i=1}^n \big(L(H_i) + I_{k_i}\big).
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+In the corona $G \circ (H_1, \dots, H_n)$, vertex $i \in V(G)$ gains $k_i$ new edges to $V(H_i)$ while each vertex of $H_i$ gains one edge to vertex $i$. Writing $K = \diag(k_1, \dots, k_n)$ and $M_S = \bigoplus_{i=1}^n (L(H_i) + I_{k_i})$, the Laplacian takes the exact block form
+\[
+  L\!\big(G \circ (H_1, \dots, H_n)\big) = \begin{pmatrix} L(G) + K & -E \\ -E^T & M_S \end{pmatrix}.
+\]
+Because $L(H_i)\mathbf{1}_{k_i} = \mathbf{0}$ and $\mathbf{1}_{k_i}^T L(H_i) = \mathbf{0}$ for every finite simple graph $H_i$, we have $E M_S = \bigoplus_{i=1}^n \mathbf{1}_{k_i}^T (L(H_i) + I_{k_i}) = E$, $M_S E^T = E^T$, and $E E^T = \diag(\mathbf{1}_{k_i}^T \mathbf{1}_{k_i})_{i=1}^n = K$. Multiplying directly yields
+\begin{align*}
+  P \begin{pmatrix} L(G) + K & -E \\ -E^T & M_S \end{pmatrix} P^T
+  &= \begin{pmatrix} L(G) + K - E E^T & -E + E M_S \\ -E^T & M_S \end{pmatrix}
+     \begin{pmatrix} I_n & \mathbf{0} \\ E^T & I_{N-n} \end{pmatrix} \\
+  &= \begin{pmatrix} L(G) & \mathbf{0} \\ -E^T + M_S E^T & M_S \end{pmatrix}
+   = \begin{pmatrix} L(G) & \mathbf{0} \\ \mathbf{0} & M_S \end{pmatrix}.
+\end{align*}
+Since $P$ is unit upper-triangular, $\det(P) = 1$, so $P \in \GL_N(\mathbb{Z})$ and~\eqref{eq:inhom-cong} holds unconditionally (including empty satellites $k_i = 0$ and disconnected $G$ or $H_i$).
+\end{proof}
+
+\begin{corollary}[Critical-Group Splitting, Iterated Towers, and Closed Satellite SNFs]\label{cor:sat}
+Under the hypotheses of Theorem~\ref{thm:inhom}:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Critical-group splitting:} Since each $L(H_i) + I_{k_i}$ is strictly diagonally dominant hence nonsingular over $\mathbb{Q}$, $K(G \circ (H_1, \dots, H_n)) \cong K(G) \oplus \bigoplus_{i=1}^n \coker_{\mathbb{Z}}(L(H_i) + I_{k_i})$.
+  \item \emph{Iterated homogeneous corona towers:} Define $G^{(0)} = G$ and $G^{(r)} = G^{(r-1)} \circ H$ for a fixed $k$-vertex satellite $H$ ($k \ge 1$). By induction on $r \ge 0$ (\texttt{iter\_corona\_geom\_sum}, \texttt{iter\_corona\_vertex\_count}),
+  \begin{equation}\label{eq:iter-tower}
+    L\!\big(G^{(r)}\big) \;\cong_{\mathbb{Z}}\; L(G) \;\oplus\; \big(L(H) + I_k\big)^{\oplus\, n\frac{(k+1)^r - 1}{k}}.
+  \end{equation}
+  \item \emph{Closed-form satellite blocks:} Over $\mathbb{Z}$,
+  \begin{align}
+    \SNF\!\big(L(\overline{K}_k) + I_k\big) &= \big(1^k\big) \quad (k \ge 1), \label{eq:sat-E}\\
+    \SNF\!\big(L(K_k) + I_k\big) &= \big(1,\; (k+1)^{k-1}\big) \quad (k \ge 2), \label{eq:sat-K}\\
+    \SNF\!\big(L(S_k) + I_k\big) &= \big(1^2,\; 2^{k-3},\; 2(k+1)\big) \quad (k \ge 3). \label{eq:sat-S}
+  \end{align}
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(i) follows directly from~\eqref{eq:inhom-cong} because $L(H_i) + I_{k_i}$ is positive definite, so $\coker_{\mathbb{Z}}(L(H_i)+I_{k_i})$ is finite torsion.
+(ii) Let $s_r$ be the number of satellite copies per base vertex after $r$ steps. Then $s_0 = 0$ and step $r+1$ attaches one copy of $H$ to each of the $n(k+1)^r$ vertices of $G^{(r)}$, giving $n s_{r+1} = n s_r + n(k+1)^r$, or equivalently $s_{r+1} = (k+1) s_r + 1$; induction gives $k s_r + 1 = (k+1)^r$.
+(iii) Equation~\eqref{eq:sat-E} is immediate since $L(\overline{K}_k) + I_k = I_k$. For~\eqref{eq:sat-K}, $L(K_k) + I_k = (k+1)I_k - J_k$; subtracting row~$1$ from rows $2,\dots,k$ and adding columns $2,\dots,k$ to column~$1$ reduces it to $\begin{psmallmatrix} 1 & -\mathbf{1}_{k-1}^T \\ \mathbf{0} & (k+1)I_{k-1} \end{psmallmatrix}$, where pivoting on $(1,1) = 1$ yields $I_1 \oplus (k+1)I_{k-1}$. For~\eqref{eq:sat-S} ($k \ge 3$), order the center of $S_k$ as vertex~$0$ and its leaves as vertices $1,\dots,k-1$: $L(S_k) + I_k$ has row~$0$ equal to $(k, -1, \dots, -1)$ and each leaf row $j \in \{1,\dots,k-1\}$ equal to $(-1, 0, \dots, 2, \dots, 0)$ (with $2$ at column~$j$). First pivot on $(0, 1) = -1$: add $2$ times row~$0$ to row~$1$ (clearing $(1,1) = 2$ and setting row~$1$ to $(2k-1, 0, -2, \dots, -2)$), then clear row~$0$ using column~$1$. This decouples $I_1$, leaving on rows $\{1,\dots,k-1\}$ and columns $\{0, 2,\dots,k-1\}$: row~$1$ is $(2k-1, -2, \dots, -2)$, and each row $j \in \{2,\dots,k-1\}$ is $(-1, 0, \dots, 2, \dots, 0)$ with $2$ solely at column~$j$. Next, for every $j \in \{3,\dots,k-1\}$, subtract row~$2$ from row~$j$ (turning row~$j$ into $(0, -2, 0, \dots, 2, \dots, 0)$) and then add column~$j$ to column~$2$ (zeroing $(j,2)$ so row~$j$ has $+2$ solely at column~$j$, while leaving $(2,2) = 2$ and changing $(1,2)$ to $-2(k-2)$). Clearing $(2,j) = 0$ (already zero) and $(1, j) = -2$ by adding row~$j$ to row~$1$ decouples $2 I_{k-3}$ completely. On the remaining $2 \times 2$ block (rows $\{1, 2\}$, columns $\{0, 2\}$) we have $\begin{psmallmatrix} 2k-1 & -2(k-2) \\ -1 & 2 \end{psmallmatrix}$; pivoting on $(2,1) = -1$ decouples a second $I_1$ and leaves determinant $2(2k-1) - 2(k-2) = 2(k+1)$ (\texttt{star\_sat\_det\_identity}, \texttt{star\_sat\_div\_chain}), proving~\eqref{eq:sat-S}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_corona_congruence_and_towers.pdf}
+  \caption{(a) Exact invariant-factor preservation and $4$-torsion multiplicity growth $2n(4^r-1)/3$ in the iterated corona tower $L(C_5 \circ K_3^{\circ r})$ (Corollary~\ref{cor:sat}(ii)). (b) Guaranteed unit-pivot collapse across $A(C_5 \circ K_k)$, $Q(C_5 \circ \overline{K}_k)$, $A(C_5 \star K_k)$, and $A(C_5 \diamond K_k)$ (Theorems~\ref{thm:masterU}--\ref{thm:edge}).}
+  \label{fig:fig1}
+\end{figure}
+
+\section{Universal Rank-$1$-Perturbed Satellite Corona Collapse}\label{sec:masterU}
+
+While Theorem~\ref{thm:inhom} resolves $L(G \circ H)$ for arbitrary $H$, the adjacency matrix $A(G \circ H)$ and signless Laplacian $Q(G \circ H)$ do not annihilate $\mathbf{1}_k$. When the satellite block takes the rank-$1$-perturbed form $\alpha I_k + \beta J_k$ (which covers $H = \overline{K}_k$ and $H = K_k$ across $A$, $L$, and $Q$), all $n(k+1)$ degrees of freedom collapse universally to an explicit $2n \times 2n$ block.
+
+\begin{theorem}[Universal Rank-$1$-Perturbed Satellite Corona Collapse]\label{thm:masterU}
+Let $M_G \in \mathbb{Z}^{n \times n}$ be any integer matrix ($n \ge 1$), let $\alpha, \beta \in \mathbb{Z}$, $s \in \{+1, -1\}$, and $k \ge 2$. Reordering the satellite vertices by slot index $a \in \{1,\dots,k\}$ gives the $(k+1) \times (k+1)$ block matrix
+\[
+  \mathcal{U}(M_G, \alpha, \beta, k, s) \;\coloneqq\;
+  \begin{pmatrix}
+    M_G & s I_n & s I_n & \cdots & s I_n \\
+    s I_n & (\alpha+\beta) I_n & \beta I_n & \cdots & \beta I_n \\
+    s I_n & \beta I_n & (\alpha+\beta) I_n & \ddots & \vdots \\
+    \vdots & \vdots & \ddots & \ddots & \beta I_n \\
+    s I_n & \beta I_n & \cdots & \beta I_n & (\alpha+\beta) I_n
+  \end{pmatrix}.
+\]
+Then over $\mathbb{Z}$,
+\begin{equation}\label{eq:masterU}
+  \mathcal{U}(M_G, \alpha, \beta, k, s) \;\sim_{\mathbb{Z}}\;
+  I_n \;\oplus\; (\alpha I_n)^{\oplus(k-2)} \;\oplus\;
+  \begin{pmatrix}
+    I_n - (\alpha+\beta) M_G & k I_n - (\alpha + k\beta) M_G \\
+    -\alpha I_n & \mathbf{0}_n
+  \end{pmatrix}.
+\end{equation}
+In particular, for every finite simple graph $G$ on $n \ge 1$ vertices and every $k \ge 1$:
+\begin{align}
+  A(G \circ \overline{K}_k) &\sim_{\mathbb{Z}} I_{2n} \;\oplus\; \mathbf{0}_{(k-1)n}, \label{eq:cor-AE}\\
+  A(G \circ K_k) &\sim_{\mathbb{Z}} I_{nk} \;\oplus\; \big((k - 1) A(G) - k I_n\big), \label{eq:cor-AK}\\
+  Q(G \circ \overline{K}_k) &\sim_{\mathbb{Z}} I_{nk} \;\oplus\; Q(G), \label{eq:cor-QE}\\
+  Q(G \circ K_k) &\sim_{\mathbb{Z}} I_n \;\oplus\; \big((k-1)I_n\big)^{\oplus(k-2)} \;\oplus\;
+  \begin{pmatrix}
+    -Q(G) & (2k - 1) Q(G) + 2k(k-1) I_n \\
+    (k - 1) I_n & \mathbf{0}_n
+  \end{pmatrix} \quad (k \ge 2). \label{eq:cor-QK}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+Label block-rows and block-columns $0, 1, \dots, k$ (each of size $n$). We perform four explicit integral block steps on $\mathcal{U}(M_G, \alpha, \beta, k, s)$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \emph{Coupling compression:} Subtract block-row~$1$ from block-rows $2, \dots, k$, and subtract block-column~$1$ from block-columns $2, \dots, k$. Now row~$0$ is $(M_G, s I_n, \mathbf{0}, \dots, \mathbf{0})$, row~$1$ is $(s I_n, (\alpha+\beta)I_n, -\alpha I_n, \dots, -\alpha I_n)$, and for $b \in \{2,\dots,k\}$ row~$b$ is $(\mathbf{0}, -\alpha I_n, \alpha I_n, \dots, 2\alpha I_n, \dots, \alpha I_n)$ (with $2\alpha I_n$ on the diagonal).
+  \item \emph{First unit-pivot decoupling:} Clear $(0, 0) = M_G$ by adding $(-s M_G)$ times row~$1$ to row~$0$. Then clear $(1, 1)$ and $(1, b)$ ($b \ge 2$) using column~$0$ ($(1,0) = s I_n$): add $(-s(\alpha+\beta)I_n)$ times col~$0$ to col~$1$ and $(+s\alpha I_n)$ times col~$0$ to cols $2,\dots,k$. This decouples $(1, 0) = s I_n \sim_{\mathbb{Z}} I_n$ completely, leaving row~$0$ as $(s(I_n - (\alpha+\beta)M_G), s\alpha M_G, \dots, s\alpha M_G)$ on cols $\{1,\dots,k\}$ while rows $2,\dots,k$ are unchanged.
+  \item \emph{Decoupling $(\alpha I_n)^{\oplus(k-2)}$:} For each $b \in \{3,\dots,k\}$, subtract row~$2$ from row~$b$, then add col~$b$ to col~$2$. Row~$b$ ($b \ge 3$) now has $+\alpha I_n$ solely at column~$b$ and $\mathbf{0}$ elsewhere; col~$2$ accumulates $(k-1) s\alpha M_G$ in row~$0$ and $k\alpha I_n$ in row~$2$. Clear $(2, b) = \alpha I_n$ by subtracting row~$b$ from row~$2$, and clear $(0, b) = s\alpha M_G$ by adding $(-s M_G)$ times row~$b$ to row~$0$. Blocks $3,\dots,k$ are now completely decoupled as $(\alpha I_n)^{\oplus(k-2)}$.
+  \item \emph{Final $2n \times 2n$ simplification:} Multiply row~$0$ by $s \in \{+1,-1\}$. The remaining $2n \times 2n$ block on rows $\{0, 2\}$ and cols $\{1, 2\}$ is $\begin{psmallmatrix} I_n - (\alpha+\beta) M_G & (k-1)\alpha M_G \\ -\alpha I_n & k\alpha I_n \end{psmallmatrix}$ (whose scalar block determinant satisfies \texttt{master\_U\_det\_identity}). Adding $k$ times col~$1$ to col~$2$ zeroes $(2, 2)$ and transforms $(0, 2)$ into $(k-1)\alpha M_G + k(I_n - (\alpha+\beta)M_G) = k I_n - (\alpha + k\beta) M_G$, yielding~\eqref{eq:masterU}.
+\end{enumerate}
+Now specialize~\eqref{eq:masterU} (checking $k=1$ directly on the $2n \times 2n$ matrix $\begin{psmallmatrix} M_G & sI_n \\ sI_n & (\alpha+\beta)I_n \end{psmallmatrix} \sim_{\mathbb{Z}} I_n \oplus ((\alpha+\beta)M_G - I_n)$):
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item For $A(G \circ \overline{K}_k)$: $M_G = A$, $\alpha = \beta = 0$, $s = +1$. Equation~\eqref{eq:masterU} gives $I_n \oplus \mathbf{0}_{(k-2)n} \oplus \begin{psmallmatrix} I_n & k I_n \\ \mathbf{0} & \mathbf{0} \end{psmallmatrix} \sim_{\mathbb{Z}} I_{2n} \oplus \mathbf{0}_{(k-1)n}$ (and at $k=1$, $\begin{psmallmatrix} A & I_n \\ I_n & \mathbf{0} \end{psmallmatrix} \sim_{\mathbb{Z}} I_{2n}$), proving~\eqref{eq:cor-AE}.
+  \item For $A(G \circ K_k)$: $M_G = A$, $\alpha = -1$, $\beta = 1$, $s = +1$. Since $-\alpha I_n = I_n$ is a unit pivot in~\eqref{eq:masterU}, it decouples another $I_n$, leaving $I_{nk} \oplus (k I_n - (k-1) A) \sim_{\mathbb{Z}} I_{nk} \oplus ((k-1)A - k I_n)$ (\texttt{adj\_clique\_corona\_poly}), proving~\eqref{eq:cor-AK} (at $k=1$, $K_1 = \overline{K}_1$ gives $I_n \oplus (-I_n) \sim_{\mathbb{Z}} I_{2n}$, matching~\eqref{eq:cor-AK}).
+  \item For $Q(G \circ \overline{K}_k)$: $M_G = Q + k I_n$, $\alpha = 1$, $\beta = 0$, $s = +1$. Again $-\alpha I_n = -I_n$ decouples, and $k I_n - (Q + k I_n) = -Q(G)$ (\texttt{signless\_empty\_corona\_invariance}), proving universal signless-Laplacian SNF invariance~\eqref{eq:cor-QE}.
+  \item For $Q(G \circ K_k)$ ($k \ge 2$): $M_G = Q + k I_n$, $\alpha = k - 1$, $\beta = 1$, $s = +1$. Equation~\eqref{eq:masterU} gives the $2n \times 2n$ block $\begin{psmallmatrix} I_n - k(Q+kI_n) & kI_n - (2k-1)(Q+kI_n) \\ -(k-1)I_n & \mathbf{0} \end{psmallmatrix}$. Adding $-(Q + (k+1)I_n)$ times block-row~$2$ to block-row~$1$ reduces $(1,1)$ identically to $-Q(G)$ (\texttt{signless\_clique\_corona\_tl\_reduce}), while negating col~$2$ and row~$2$ turns $(1,2)$ into $(2k-1)Q(G) + 2k(k-1)I_n$ (\texttt{signless\_clique\_corona\_tr\_expand}) and $(2,1)$ into $(k-1)I_n$, proving~\eqref{eq:cor-QK}. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Universal Rank-$1$-Coupled Block System and Neighborhood Coronas}\label{sec:blockB}
+
+In both neighborhood coronas $G \star H$ (where the coupling block is $B = A(G)$) and edge coronas $G \diamond H$ (where the coupling block is the incidence matrix $B = B(G)$), the off-diagonal coupling is no longer $I_n$, so unit pivots disappear. Nevertheless, the $k$-fold satellite symmetry induces a universal block collapse governed by an exact B\'ezout coprimality condition.
+
+\begin{theorem}[Universal Rank-$1$-Coupled Block System and Neighborhood Coronas]\label{thm:blockB}
+Let $M_G \in \mathbb{Z}^{n \times n}$, $B \in \mathbb{Z}^{n \times m}$, $C \in \mathbb{Z}^{m \times m}$, $s \in \{+1, -1\}$, and $k \ge 2$. Define the slot-ordered $(n + mk) \times (n + mk)$ block matrix
+\[
+  \mathcal{B}(M_G, B, C, s, k) \;\coloneqq\;
+  \begin{pmatrix}
+    M_G & s B & s B & \cdots & s B \\
+    s B^T & C & \mathbf{0} & \cdots & \mathbf{0} \\
+    \vdots & \mathbf{0} & \ddots & \ddots & \vdots \\
+    s B^T & \mathbf{0} & \cdots & \mathbf{0} & C
+  \end{pmatrix}.
+\]
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Unconditional $(k-2)$-fold collapse:} Over $\mathbb{Z}$ for all $(M_G, B, C, s)$ and all $k \ge 2$,
+  \begin{equation}\label{eq:blockB-uncond}
+    \mathcal{B}(M_G, B, C, s, k) \;\sim_{\mathbb{Z}}\;
+    C^{\oplus(k-2)} \;\oplus\;
+    \begin{pmatrix}
+      M_G & s B & \mathbf{0} \\
+      k s B^T & C & \mathbf{0} \\
+      s B^T & \mathbf{0} & C
+    \end{pmatrix}.
+  \end{equation}
+  \item \emph{B\'ezout coprimality collapse:} Suppose there exist integer matrices $X, Y \in \mathbb{Z}^{m \times m}$ with $k X + C Y = I_m$ and $X C = C X$. Then one additional copy of $C$ decouples over $\mathbb{Z}$:
+  \begin{equation}\label{eq:blockB-coprime}
+    \mathcal{B}(M_G, B, C, s, k) \;\sim_{\mathbb{Z}}\;
+    C^{\oplus(k-1)} \;\oplus\;
+    \begin{pmatrix}
+      M_G & s B \\
+      k s B^T & C
+    \end{pmatrix}.
+  \end{equation}
+  \item \emph{Neighborhood-corona specializations:} For every finite simple graph $G$ on $n \ge 1$ vertices and $k \ge 2$:
+  \begin{align}
+    A(G \star \overline{K}_k) &\sim_{\mathbb{Z}} A(G) \;\oplus\; A(G) \;\oplus\; \mathbf{0}_{(k-1)n}, \label{eq:nbhd-AE}\\
+    A(G \star K_k) &\sim_{\mathbb{Z}} I_{n(k-1)} \;\oplus\;
+    \begin{pmatrix}
+      A(G) & k A(G) \\
+      A(G) & (k - 1) I_n
+    \end{pmatrix}, \label{eq:nbhd-AK}
+  \end{align}
+  while $L(G \star \overline{K}_k) = \mathcal{B}(L(G)+k\Delta(G), A(G), \Delta(G), -1, k)$ and $Q(G \star \overline{K}_k) = \mathcal{B}(Q(G)+k\Delta(G), A(G), \Delta(G), +1, k)$ satisfy~\eqref{eq:blockB-uncond} unconditionally, and collapse to the $(k-1)$-fold form~\eqref{eq:blockB-coprime} whenever $\gcd(k, \deg_G(v)) = 1$ for every $v \in V(G)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Label block-rows and block-columns $0$ (size $n$) and $1, \dots, k$ (size $m$). Subtract block-row~$1$ from rows $2,\dots,k$ and block-column~$1$ from cols $2,\dots,k$: row~$0$ becomes $(M_G, s B, \mathbf{0}, \dots, \mathbf{0})$, row~$1$ becomes $(s B^T, C, -C, \dots, -C)$, and row~$b$ ($b \ge 2$) becomes $(\mathbf{0}, -C, C, \dots, 2C, \dots, C)$. Next, for each $b \in \{3,\dots,k\}$, subtract row~$2$ from row~$b$, then add col~$b$ to col~$2$; row~$b$ ($b \ge 3$) now has $+C$ solely in column~$b$, row~$1$ has $(s B^T, C, -(k-1)C, -C, \dots, -C)$, and row~$2$ has $(\mathbf{0}, -C, k C, C, \dots, C)$. Clear $(2, b) = C$ and $(1, b) = -C$ by subtracting row~$b$ from row~$2$ and adding row~$b$ to row~$1$ ($b = 3,\dots,k$). Blocks $3,\dots,k$ decouple completely as $C^{\oplus(k-2)}$, leaving on $\{0, 1, 2\}$ the matrix $\begin{psmallmatrix} M_G & sB & \mathbf{0} \\ sB^T & C & -(k-1)C \\ \mathbf{0} & -C & k C \end{psmallmatrix}$. Adding row~$1$ to row~$2$ turns row~$2$ into $(s B^T, \mathbf{0}, C)$, and then adding $(k-1)$ times row~$2$ to row~$1$ clears $(1,2)$ and turns row~$1$ into $(k s B^T, C, \mathbf{0})$, proving~\eqref{eq:blockB-uncond}.
+
+(ii) Starting from the $3$-block matrix in~\eqref{eq:blockB-uncond}, add $(-X)$ times block-row~$1$ to block-row~$2$. Using $I_m - k X = C Y$ (\texttt{bezout\_coprime\_row\_elim}) and $X C = C X$, block-row~$2$ becomes $(C Y s B^T, -C X, C)$. Because block-column~$2$ is $(\mathbf{0}, \mathbf{0}, C)^T$, adding $(-s Y B^T)$ on the right of col~$2$ to col~$0$ and $(+X)$ on the right of col~$2$ to col~$1$ zeroes out $(2,0)$ and $(2,1)$ without altering rows~$0$ or~$1$. Thus block~$2$ decouples as $C$, yielding~\eqref{eq:blockB-coprime}.
+
+(iii) Setting $M_G = A(G)$, $B = A(G)$, $C = \mathbf{0}_n$, $s = +1$ in~\eqref{eq:blockB-uncond} (or simply subtracting row~$1$/col~$1$ from $2,\dots,k$) gives $\begin{psmallmatrix} A & A \\ A & \mathbf{0} \end{psmallmatrix} \oplus \mathbf{0}_{(k-1)n} \sim_{\mathbb{Z}} A \oplus A \oplus \mathbf{0}_{(k-1)n}$ (via subtracting row~$1$ from row~$0$ and negating), proving~\eqref{eq:nbhd-AE}. For $A(G \star K_k)$, reorder by slot: $A(G \star K_k) = \begin{psmallmatrix} A & A \otimes \mathbf{1}_k^T \\ A \otimes \mathbf{1}_k & I_n \otimes (J_k - I_k) \end{psmallmatrix}$. Repeating Step~1 (subtract row~$1$/col~$1$ from $2,\dots,k$) turns the bottom-right $k \times k$ block into $\begin{psmallmatrix} \mathbf{0} & I_n \otimes \mathbf{1}_{k-1}^T \\ I_n \otimes \mathbf{1}_{k-1} & -I_n \otimes (I_{k-1} + J_{k-1}) \end{psmallmatrix}$. For $b = 3,\dots,k$, subtracting row~$2$ from row~$b$, adding col~$b$ to col~$2$, and clearing $(1, b) = I_n$ and $(2, b) = -I_n$ via row~$b$ ($(b, b) = -I_n$) decouples $(-I_n)^{\oplus(k-2)} \sim_{\mathbb{Z}} I_{n(k-2)}$, leaving on $\{0, 1, 2\}$ the $3n \times 3n$ matrix $\begin{psmallmatrix} A & A & \mathbf{0} \\ A & \mathbf{0} & (k-1)I_n \\ \mathbf{0} & I_n & -k I_n \end{psmallmatrix}$. Pivoting on $(2, 1) = I_n$ (subtracting $A$ times row~$2$ from row~$0$ and adding $k$ times col~$1$ to col~$2$) decouples one more $I_n$ and leaves $\begin{psmallmatrix} A & k A \\ A & (k-1) I_n \end{psmallmatrix}$, proving~\eqref{eq:nbhd-AK}. Finally, for $L(G \star \overline{K}_k)$ and $Q(G \star \overline{K}_k)$, $C = \Delta(G) = \diag(\deg_G(v))$ is diagonal; hence diagonal integer matrices $X, Y$ with $k X + \Delta(G) Y = I_n$ (automatically commuting with $\Delta(G)$) exist if and only if $\gcd(k, \deg_G(v)) = 1$ for every $v \in V(G)$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/fig3_coprimality_obstruction.pdf}
+  \caption{Exact coprimality obstruction map for neighborhood coronas $L(G \star \overline{K}_k)$ (Theorem~\ref{thm:blockB}): an additional copy of $\Delta(G)$ decouples into the $2n \times 2n$ block~\eqref{eq:blockB-coprime} if and only if $\gcd(k, d) = 1$, whereas $\gcd(k, d) > 1$ enforces the $3n \times 3n$ coupled form~\eqref{eq:blockB-uncond}.}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Universal Edge-Corona Collapse and Parity-Controlled $2$-Torsion Dichotomy}\label{sec:edge}
+
+Specializing the rank-$1$-coupled machinery to the edge corona $G \diamond H$ (where $m = |E(G)|$, $B = B(G) \in \{0,1\}^{n \times m}$, and $C = 2 I_m$) produces a sharp arithmetic dichotomy between odd and even satellite sizes $k$, driven by $B B^T = Q(G) = 2\Delta(G) - L(G)$.
+
+\begin{theorem}[Universal Edge-Corona Collapse and Parity Dichotomy]\label{thm:edge}
+Let $G$ be any finite simple graph on $n \ge 1$ vertices with $m = |E(G)|$ edges and unsigned incidence matrix $B = B(G) \in \{0,1\}^{n \times m}$.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=2pt]
+  \item \emph{Adjacency edge coronas ($k \ge 2$):} Over $\mathbb{Z}$,
+  \begin{align}
+    A(G \diamond \overline{K}_k) &\sim_{\mathbb{Z}}
+    \begin{pmatrix} A(G) & B \\ B^T & \mathbf{0}_m \end{pmatrix} \;\oplus\; \mathbf{0}_{(k-1)m}, \label{eq:edge-AE}\\
+    A(G \diamond K_k) &\sim_{\mathbb{Z}}
+    I_{m(k-1)} \;\oplus\;
+    \begin{pmatrix} A(G) & k B \\ B^T & (k - 1) I_m \end{pmatrix}. \label{eq:edge-AK}
+  \end{align}
+  \item \emph{Odd-$k$ Laplacian and signless-Laplacian collapse ($k = 2r + 1$, $r \ge 0$):} Because $\gcd(2r+1, 2) = 1$, $(2 I_m)^{\oplus 2r}$ decouples completely:
+  \begin{align}
+    L(G \diamond \overline{K}_{2r+1}) &\sim_{\mathbb{Z}}
+    (2 I_m)^{\oplus 2r} \;\oplus\;
+    \begin{pmatrix} (r + 1) L(G) + \Delta(G) & -B \\ -B^T & 2 I_m \end{pmatrix}, \label{eq:edge-L-odd}\\
+    Q(G \diamond \overline{K}_{2r+1}) &\sim_{\mathbb{Z}}
+    (2 I_m)^{\oplus 2r} \;\oplus\;
+    \begin{pmatrix} Q(G) + r L(G) + \Delta(G) & B \\ B^T & 2 I_m \end{pmatrix}. \label{eq:edge-Q-odd}
+  \end{align}
+  \item \emph{Even-$k$ Laplacian and signless-Laplacian scalar collapse ($k = 2r$, $r \ge 1$):} Because $2 \mid k$, $(2 I_m)^{\oplus(2r-2)}$ decouples and the incidence identity $B B^T = Q(G) = 2\Delta(G) - L(G)$ collapses the top-left block directly to $(r+1) L(G)$ and $Q(G) + r L(G)$:
+  \begin{align}
+    L(G \diamond \overline{K}_{2r}) &\sim_{\mathbb{Z}}
+    (2 I_m)^{\oplus(2r-2)} \;\oplus\;
+    \begin{pmatrix}
+      (r + 1) L(G) & -B & \mathbf{0} \\
+      \mathbf{0} & 2 I_m & \mathbf{0} \\
+      -B^T & \mathbf{0} & 2 I_m
+    \end{pmatrix}, \label{eq:edge-L-even}\\
+    Q(G \diamond \overline{K}_{2r}) &\sim_{\mathbb{Z}}
+    (2 I_m)^{\oplus(2r-2)} \;\oplus\;
+    \begin{pmatrix}
+      Q(G) + r L(G) & B & \mathbf{0} \\
+      \mathbf{0} & 2 I_m & \mathbf{0} \\
+      B^T & \mathbf{0} & 2 I_m
+    \end{pmatrix}. \label{eq:edge-Q-even}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Equations~\eqref{eq:edge-AE} and~\eqref{eq:edge-AK} follow by repeating the exact block steps of Theorem~\ref{thm:blockB}(iii) with the $n \times m$ coupling matrix $B$ replacing $A(G)$ and $I_m$ replacing $I_n$.
+
+(ii) In $G \diamond \overline{K}_k$, every vertex $v \in V(G)$ gains $k \deg_G(v)$ edges while each satellite vertex has degree~$2$ (joined to the two endpoints of its host edge), so $L(G \diamond \overline{K}_k) = \mathcal{B}(L(G) + k\Delta(G), B, 2 I_m, -1, k)$ and $Q(G \diamond \overline{K}_k) = \mathcal{B}(Q(G) + k\Delta(G), B, 2 I_m, +1, k)$. For $k = 1$ ($r = 0$),~\eqref{eq:edge-L-odd}--\eqref{eq:edge-Q-odd} are identities. For odd $k = 2r + 1 \ge 3$, take $X = I_m$ and $Y = -r I_m$ in Theorem~\ref{thm:blockB}(ii), satisfying $(2r+1)X + (2I_m)Y = I_m$. This decouples $(2I_m)^{\oplus 2r}$ and leaves $\begin{psmallmatrix} L+(2r+1)\Delta & -B \\ -(2r+1)B^T & 2I_m \end{psmallmatrix}$ (for $L$). Adding $r B^T$ on the right of block-column~$1$ to block-column~$0$ reduces $(1,0)$ from $-(2r+1)B^T$ to $-B^T$ and transforms $(0,0)$ into
+\[
+  L(G) + (2r+1)\Delta(G) - r B B^T = L(G) + (2r+1)\Delta(G) - r(2\Delta(G) - L(G)) = (r + 1) L(G) + \Delta(G)
+\]
+(\texttt{edge\_corona\_odd\_lap\_id}), proving~\eqref{eq:edge-L-odd}. For $Q$, subtracting $r B^T$ on the right of block-column~$1$ from block-column~$0$ turns $(1,0)$ into $+B^T$ and $(0,0)$ into $Q + (2r+1)\Delta - r Q = Q + r(2\Delta - Q) + \Delta = Q + r L + \Delta$ (\texttt{edge\_corona\_odd\_signless\_id}), proving~\eqref{eq:edge-Q-odd}.
+
+(iii) For even $k = 2r \ge 2$, Theorem~\ref{thm:blockB}(i) unconditionally decouples $(2 I_m)^{\oplus(2r-2)}$ and leaves $\begin{psmallmatrix} M_G & s B & \mathbf{0} \\ 2r s B^T & 2 I_m & \mathbf{0} \\ s B^T & \mathbf{0} & 2 I_m \end{psmallmatrix}$. Because $2r$ is even, we clear $(1,0) = 2r s B^T$ completely over $\mathbb{Z}$ by adding $(-r s B^T)$ on the right of block-column~$1$ to block-column~$0$: $(1,0)$ becomes $\mathbf{0}$, $(2,0) = s B^T$ is unchanged (since $(2,1) = \mathbf{0}$), and $(0,0)$ becomes $M_G - r s^2 B B^T = M_G - r Q(G)$. For $M_G = L + 2r\Delta$, $L + 2r\Delta - r(2\Delta - L) = (r+1) L(G)$ (\texttt{edge\_corona\_even\_lap\_id}); for $M_G = Q + 2r\Delta$, $Q + 2r\Delta - r Q = Q(G) + r L(G)$ (\texttt{edge\_corona\_even\_signless\_id}), proving~\eqref{eq:edge-L-even}--\eqref{eq:edge-Q-even}.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_parity_torsion_dichotomy.pdf}
+  \caption{Exact parity-controlled $2$-torsion dichotomy in edge coronas $G \diamond \overline{K}_k$ (Theorem~\ref{thm:edge}). (a) Exact multiplicity of invariant factor $s_j = 2$ in $L(C_5 \diamond \overline{K}_k)$ and $Q(C_5 \diamond \overline{K}_k)$ for odd versus even $k \in \{1,\dots,6\}$. (b) Parity-modulated growth of the largest nonzero invariant factor across $P_4$, $C_5$, and $K_4$.}
+  \label{fig:fig2}
+\end{figure}
+
+\section{Exact Computational Verification and Concluding Remarks}\label{sec:verify}
+
+Every theorem above was audited independently in \texttt{src/python/verify\_f117\_corona\_snf.py} (\texttt{ast\_floats=0}, \texttt{ast\_divs=0}) across $235$ exact integer assertions in five suites:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Suite~1 ($32$ assertions):} Explicit unit upper-triangular congruence $P L P^T = L(G) \oplus \bigoplus_i (L(H_i)+I_{k_i})$ with $|\det P| = 1$ on eight base graphs ($K_1, P_4, C_5, K_4, S_4, \mathrm{Paw}, K_{2,3}, K_2 \sqcup K_3$), iterated corona towers $G^{(2)}$ across $9$ pairs, and closed-form satellite SNFs~\eqref{eq:sat-E}--\eqref{eq:sat-S} for $k \le 6$.
+  \item \emph{Suite~2 ($72$ assertions):} Explicit unimodular matrix-multiplication certificates $P M Q = R$ (with Bareiss check $|\det P| = |\det Q| = 1$ for $n \le 4, k \le 3$) and exact Euclidean SNF checks for~\eqref{eq:cor-AE}--\eqref{eq:cor-QK} across all eight base graphs and $k \in \{2,3,4\}$.
+  \item \emph{Suite~3 ($79$ assertions):} Exact SNF checks for $A(G \star \overline{K}_k)$ and $A(G \star K_k)$, explicit $P M Q = R$ verification of both the unconditional~\eqref{eq:blockB-uncond} and B\'ezout-coprime~\eqref{eq:blockB-coprime} reductions of $L(G \star \overline{K}_k)$ and $Q(G \star \overline{K}_k)$.
+  \item \emph{Suite~4 ($42$ assertions):} Exact SNF checks for $A(G \diamond \overline{K}_k)$ and $A(G \diamond K_k)$, plus odd-$k$ ($k \in \{1,3,5\}$) and even-$k$ ($k \in \{2,4\}$) parity-dichotomy checks for $L$ and $Q$ across six base graphs, including explicit $P M Q = R$ and $|\det P| = |\det Q| = 1$ certificates for both odd $k=3$ and even $k=2$.
+  \item \emph{Suite~5 ($10$ assertions):} Complete exact SNFs for all ten showcase instances in Table~\ref{tab:showcase}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms verified in Suite~5 across Theorems~\ref{thm:inhom}--\ref{thm:edge} (exponents denote invariant-factor multiplicities; $\overline{K}_k$ written $E_k$).}
+\label{tab:showcase}
+\small
+\begin{tabular}{@{}llcl@{}}
+\toprule
+Matrix / Corona Product & Theorem & Order $N$ & Exact $\SNF(M)$ over $\mathbb{Z}$ \\
+\midrule
+$L(P_4 \circ (E_2, K_3, S_4, P_3))$ & Thm.~\ref{thm:inhom} & $16$ & $(1^{10},\; 2^2,\; 4^2,\; 40,\; 0)$ \\
+$L(C_5 \circ K_3)$ & Thm.~\ref{thm:inhom} & $20$ & $(1^9,\; 4^9,\; 20,\; 0)$ \\
+$A(C_5 \circ K_4)$ & Thm.~\ref{thm:masterU} & $25$ & $(1^{23},\; 19,\; 38)$ \\
+$Q(C_5 \circ E_4)$ & Thm.~\ref{thm:masterU} & $25$ & $(1^{24},\; 4)$ \\
+$Q(K_4 \circ K_3)$ & Thm.~\ref{thm:masterU} & $16$ & $(1^5,\; 2^8,\; 22^2,\; 924)$ \\
+$A(C_5 \star K_3)$ & Thm.~\ref{thm:blockB} & $20$ & $(1^{18},\; 2,\; 4)$ \\
+$L(K_4 \star E_2)$ [$\gcd(2,3)=1$] & Thm.~\ref{thm:blockB} & $12$ & $(1^6,\; 3^2,\; 21,\; 84^2,\; 0)$ \\
+$L(K_4 \star E_3)$ [$\gcd(3,3)=3$] & Thm.~\ref{thm:blockB} & $16$ & $(1^6,\; 3^6,\; 27,\; 108^2,\; 0)$ \\
+$L(C_5 \diamond E_3)$ [odd $k=3$] & Thm.~\ref{thm:edge} & $20$ & $(1^8,\; 2^7,\; 10^3,\; 50,\; 0)$ \\
+$L(C_5 \diamond E_4)$ [even $k=4$] & Thm.~\ref{thm:edge} & $25$ & $(1^8,\; 2^{12},\; 12^3,\; 60,\; 0)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Open problems.}
+Extending Theorem~\ref{thm:masterU} from rank-$1$-perturbed satellites $\alpha I_k + \beta J_k$ to general $d$-regular satellites $H$ (where $A(H)$ and $Q(H)$ share $\mathbf{1}_k$ as an eigenvector but $A(H)|_{\mathbf{1}_k^\perp}$ is non-scalar), determining closed-form SNFs of $L(G \diamond K_k)$ and $L(G \star K_k)$ beyond $\overline{K}_k$, and extending the parity dichotomy of Theorem~\ref{thm:edge} to subdivision-vertex and subdivision-edge coronas remain natural open directions.
+
+\paragraph{Reproducibility and AI Assistance Disclosure.}
+All scripts, Lean~4.36.0 source, verification JSON, and figure generators are bundled with this record under open licenses (CC-BY-4.0 / CC0-1.0 / MIT). Research workflow, symbolic prototyping, Python verification, Lean~4 formalization, and manuscript drafting were assisted by Google Antigravity; all proofs, theorems, and computational certificates were audited by the author.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

@@ -1,0 +1,339 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\SNF}{SNF}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\nullity}{nullity}
+\DeclareMathOperator{\im}{im}
+
+\title{\textbf{Universal Integral Smith Normal Forms of Cartesian Graph Products: Chebyshev Path and Cycle Collapse, Star/Clique Polynomial Factorizations, Rectangular Rook's Graphs, and Generalized Ladder Laws}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{4 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For an arbitrary finite simple graph $G$ on $n \ge 1$ vertices, we develop a unified block-unimodular reduction theory for the integral Smith normal forms (SNFs) over $\mathbb{Z}$ of the adjacency matrix $A(G \square H)$, combinatorial Laplacian $L(G \square H)$, and signless Laplacian $Q(G \square H)$ across four fundamental Cartesian factors $H \in \{P_m, C_m, S_m, K_m\}$. First, by exact block-tridiagonal elimination along subdiagonal unit pivots, we prove the Universal Chebyshev Path Collapse Theorem (Theorem~\ref{thm:path}): for every $G$ and every $m \ge 1$, $A(G \square P_m) \sim_{\mathbb{Z}} I_{(m-1)n} \oplus U_m(A(G))$, $L(G \square P_m) \sim_{\mathbb{Z}} I_{(m-1)n} \oplus L(G) U_{m-1}(L(G) + 2I_n)$, and $Q(G \square P_m) \sim_{\mathbb{Z}} I_{(m-1)n} \oplus Q(G) U_{m-1}(Q(G) + 2I_n)$, where $U_k(x) \in \mathbb{Z}[x]$ is the $k$-th monic Chebyshev polynomial of the second kind, immediately recovering the grid adjacency nullity $\nullity(A(P_a \square P_b)) = \gcd(a+1, b+1) - 1$. Second, for every cycle $C_m$ ($m \ge 3$), we collapse all three $mn \times mn$ matrices of $G \square C_m$ to an explicit symmetric $2n \times 2n$ Chebyshev block matrix with $(m-2)n$ unit pivots and block-determinant identity governed by the Chebyshev Cassini relation $U_{m-1} U_{m-3} - U_{m-2}^2 = -1$ (Theorem~\ref{thm:cycle}). Third, we establish explicit block-unimodular cubic factorizations for star products $G \square S_m$ ($m \ge 3$) and quadratic factorizations for clique products $G \square K_m$ ($m \ge 2$) uniformly across $A$, $L$, and $Q$ (Theorem~\ref{thm:star-clique}). Fourth, specializing to $G = K_a$ ($a \ge 2$) yields complete closed-form integral diagonal reductions for all three matrices $A, L, Q$ of rectangular Rook's graphs $K_a \square K_b$ ($a, b \ge 2$, extending prior square-Rook results to arbitrary rectangular parameters and signless Laplacians), together with completely gcd-free closed-form Laplacian SNFs for all generalized ladders $K_a \square P_m$ and clique-stars $K_a \square S_m$ (Theorem~\ref{thm:closed}). All four theorems are corroborated on $186$ exact zero-float integer assertions (including explicit matrix-multiplication verification of $P M Q$ for path and star products) and accompanied by $20$ non-trivial constructive lemmas in standalone Lean~4.36.0.
+\end{abstract}
+
+\section{Introduction and Honest Verification Scope}
+
+Let $G$ and $H$ be finite simple undirected graphs on $n$ and $m$ vertices, respectively. Their \emph{Cartesian product} $G \square H$ has vertex set $V(G) \times V(H)$, with $(u, x) \sim (v, y)$ if either $u = v$ and $xy \in E(H)$, or $uv \in E(G)$ and $x = y$~\cite{BrouwerHaemers2012}. Ordering $V(G \square H)$ fiber-by-fiber according to $V(H)$, the adjacency matrix $A$, combinatorial Laplacian $L = \Delta - A$ (where $\Delta$ is the diagonal degree matrix), and signless Laplacian $Q = \Delta + A$ satisfy the exact Kronecker-sum identities
+\begin{equation}\label{eq:kron-sum}
+  M(G \square H) = I_m \otimes M(G) + M(H) \otimes I_n, \qquad M \in \{A, L, Q\}.
+\end{equation}
+For any integer matrix $M \in \mathbb{Z}^{N \times N}$, there exist unimodular matrices $P, Q \in \GL_N(\mathbb{Z})$ such that $P M Q = \diag(s_1, \dots, s_r, 0, \dots, 0)$ with positive integers $s_1 \mid s_2 \mid \cdots \mid s_r$, the \emph{Smith normal form} $\SNF(M)$~\cite{Newman1972}; we write $M \sim_{\mathbb{Z}} N$ whenever $P M Q = N$ for some $P, Q \in \GL_N(\mathbb{Z})$. The nonzero invariant factors of $L(G)$ determine the \emph{critical group} (or sandpile/Jacobian group) $K(G)$~\cite{Lorenzini2008}, while those of $A(G)$ determine the \emph{Smith group} $\mathbb{Z}^N / \im_{\mathbb{Z}}(A(G))$.
+
+\paragraph{Relation to prior work and main contributions.}
+While eigenvalues of~\eqref{eq:kron-sum} are simply pairwise sums of factor eigenvalues, integral invariant factors over $\mathbb{Z}$ are far more delicate because eigenvector bases are generally non-integral. Prior SNF studies of Cartesian products have focused on specific graph families: Jacobson, Niedermaier, and Reiner~\cite{JacobsonNiedermaierReiner2003} analyzed critical groups of Cartesian products of complete graphs; Bai~\cite{Bai2003} determined critical-group structures of $n$-cubes $Q_n = K_2^{\square n}$; Ducey, Gerhard, and Watson~\cite{DuceyGerhardWatson2016} computed the Smith and critical groups of the \emph{square} Rook's graph $K_n \square K_n$ and its complement; Chandler, Sin, and Xiang~\cite{ChandlerSinXiang2017} determined the Smith group of $A(Q_n)$; and Hou and Woo~\cite{HouWoo2008} studied distance unimodular equivalence on related structured families.
+
+In contrast to family-by-family spectral analyses, we treat the \emph{operator} $G \mapsto M(G \square H)$ directly over $\mathbb{Z}$ for an \emph{arbitrary} finite base graph $G$ and all three standard graph matrices $M \in \{A, L, Q\}$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Theorem~\ref{thm:path} (Universal Chebyshev Path Collapse):} Exact block-unimodular reduction of $A(G \square P_m)$, $L(G \square P_m)$, and $Q(G \square P_m)$ to $I_{(m-1)n}$ plus an $n \times n$ monic Chebyshev polynomial evaluated at $A(G)$, $L(G)$, or $Q(G)$.
+  \item \textbf{Theorem~\ref{thm:cycle} (Universal $2n \times 2n$ Chebyshev Cycle Collapse):} Exact block-unimodular collapse of $A(G \square C_m)$, $L(G \square C_m)$, and $Q(G \square C_m)$ ($m \ge 3$) to $I_{(m-2)n}$ plus a symmetric $2n \times 2n$ Chebyshev block matrix whose determinant reduces via the Cassini identity $U_{m-1} U_{m-3} - U_{m-2}^2 = -1$.
+  \item \textbf{Theorem~\ref{thm:star-clique} (Universal Cubic Star and Quadratic Clique Factorizations):} Explicit block-unimodular equivalences factoring $M(G \square S_m)$ ($m \ge 3$) into $I_{2n} \oplus M_1^{\oplus(m-3)}$ plus a cubic polynomial in $M(G)$, and $M(G \square K_m)$ ($m \ge 2$) into $I_n \oplus M_1^{\oplus(m-2)}$ plus a quadratic polynomial in $M(G)$, uniformly for $M \in \{A, L, Q\}$.
+  \item \textbf{Theorem~\ref{thm:closed} (Rectangular Rook's Graphs, Generalized Ladders, and Clique-Stars):} Complete closed-form diagonal reductions for $A, L, Q$ on arbitrary rectangular Rook's graphs $K_a \square K_b$ ($a, b \ge 2$), plus gcd-free closed-form $\SNF(L(K_a \square P_m))$ and $\SNF(L(K_a \square S_m))$ for all $a \ge 2, m \ge 1$ (resp.\ $m \ge 3$).
+\end{enumerate}
+
+\paragraph{Honest Verification Scope.}
+We separate three verification layers explicitly: (a) \emph{Analytical proofs} in Sections~\ref{sec:path}--\ref{sec:closed} prove all four matrix theorems over $\mathbb{Z}$ for arbitrary finite graphs $G$ and all parameter values; (b) \emph{Exact zero-float Python verification} (\texttt{src/python/verify\_f116\_cartesian\_chebyshev.py}, self-AST-audited with \texttt{ast\_floats=0} and \texttt{ast\_divs=0}) independently verifies $186$ exact integer assertions across five suites---including explicit construction and matrix-multiplication verification of $P M Q$ for path products (Theorem~\ref{thm:path}) and all three star-product matrices $A, L, Q$ (Theorem~\ref{thm:star-clique}(i)), exact Euclidean SNF checks across paths, cycles, stars, cliques, rectangular Rook's graphs, grids, ladders, and all ten rows of Table~\ref{tab:showcase}---serialized to \texttt{data/f116\_exact\_verification.json}; and (c) \emph{Auxiliary Lean~4.36.0 formalization} (\texttt{src/lean/CartesianChebyshevSNFCore.lean}, standalone Mathlib-free, compiled under \texttt{-DwarningAsError=true} with zero \texttt{Classical.choice}, zero \texttt{sorryAx}, and zero \texttt{Lean.ofReduceBool}) formally proves $20$ non-trivial constructive \texttt{Nat}/\texttt{Int} lemmas including the parity law $U_k(-x) = (-1)^k U_k(x)$, the Chebyshev Cassini identity $U_{k+2}(x) U_k(x) - U_{k+1}(x)^2 = -1$, strict positivity $U_k(d+2) \ge k+1$, and all polynomial/multiplicity identities underlying Theorems~\ref{thm:path}--\ref{thm:closed}. The Lean file certifies only these $20$ scalar and polynomial-recurrence lemmas; all matrix-level unimodular equivalences and exact SNFs are proved analytically and checked computationally in Python, not formalized in Lean.
+
+\section{Universal Chebyshev Path Collapse}\label{sec:path}
+
+Define the \emph{monic Chebyshev polynomials of the second kind} $U_k(x) \in \mathbb{Z}[x]$ recursively by
+\[
+  U_{-1}(x) = 0, \qquad U_0(x) = 1, \qquad U_1(x) = x, \qquad U_{k+1}(x) = x\, U_k(x) - U_{k-1}(x) \quad (k \ge 1),
+\]
+so that $U_k(2\cos\theta) = \sin((k+1)\theta)/\sin\theta$ and $U_k(-x) = (-1)^k U_k(x)$ (\texttt{chebU\_neg}).
+
+\begin{theorem}[Universal Chebyshev Path Collapse]\label{thm:path}
+Let $G$ be any finite simple graph on $n \ge 1$ vertices and let $P_m$ be the path on $m \ge 1$ vertices. Then over $\mathbb{Z}$,
+\begin{align}
+  A(G \square P_m) &\sim_{\mathbb{Z}} I_{(m-1)n} \;\oplus\; U_m\!\big(A(G)\big), \label{eq:path-A}\\
+  L(G \square P_m) &\sim_{\mathbb{Z}} I_{(m-1)n} \;\oplus\; L(G)\, U_{m-1}\!\big(L(G) + 2 I_n\big), \label{eq:path-L}\\
+  Q(G \square P_m) &\sim_{\mathbb{Z}} I_{(m-1)n} \;\oplus\; Q(G)\, U_{m-1}\!\big(Q(G) + 2 I_n\big). \label{eq:path-Q}
+\end{align}
+\end{theorem}
+
+\begin{proof}
+For $m = 1$, $U_1(A) = A$ and $U_0 = 1$, so~\eqref{eq:path-A}--\eqref{eq:path-Q} are identities. Assume $m \ge 2$ and consider a general $m \times m$ block-tridiagonal matrix with commuting $n \times n$ integer blocks $B_0, B_1 \in \mathbb{Z}^{n \times n}$ and $s \in \{+1, -1\}$:
+\[
+  T_m(B_0, B_1, s) = \begin{pmatrix}
+    B_0 & s I_n & \mathbf{0} & \cdots & \mathbf{0} \\
+    s I_n & B_1 & s I_n & \ddots & \vdots \\
+    \mathbf{0} & s I_n & \ddots & \ddots & \mathbf{0} \\
+    \vdots & \ddots & \ddots & B_1 & s I_n \\
+    \mathbf{0} & \cdots & \mathbf{0} & s I_n & B_0
+  \end{pmatrix}.
+\]
+Set $Y_0 = -s B_0$ and $Y_1 = -s B_1$, and define the commuting matrix polynomials $R_0 = I_n$, $R_1 = Y_0$, $R_j = Y_1 R_{j-1} - R_{j-2}$ ($2 \le j \le m - 1$), and $R_m = Y_0 R_{m-1} - R_{m-2}$. Writing a block vector as $x = (x_0, \dots, x_{m-1})^T$, the first $m - 1$ block-rows of $T_m(B_0, B_1, s) x = 0$ read $B_0 x_0 + s x_1 = 0$ and $s x_{j-2} + B_1 x_{j-1} + s x_j = 0$ ($2 \le j \le m - 1$). Multiplying by $s \in \{+1, -1\}$ yields the integral recurrence
+\[
+  x_1 = Y_0 x_0 = R_1 x_0, \qquad
+  x_j = Y_1 x_{j-1} - x_{j-2} = R_j x_0 \quad (2 \le j \le m - 1).
+\]
+Equivalently, right-multiplying $T_m(B_0, B_1, s)$ by the unit lower-triangular block matrix $Q_1 \in \GL_{mn}(\mathbb{Z})$ whose $0$-th block-column is $(I_n, R_1, \dots, R_{m-1})^T$ and whose remaining $(m-1) \times (m-1)$ diagonal is $I_{(m-1)n}$ zeroes out entries $(0,0), \dots, (m-2, 0)$ while replacing entry $(m-1, 0)$ by
+\[
+  s R_{m-2} + B_0 R_{m-1} = s (R_{m-2} - Y_0 R_{m-1}) = -s R_m.
+\]
+The top-right $(m-1)n \times (m-1)n$ submatrix of $T_m Q_1$ is lower-triangular with diagonal blocks $s I_n \in \GL_n(\mathbb{Z})$, hence unimodular; left-multiplying by an invertible block matrix $P_1 \in \GL_{mn}(\mathbb{Z})$ clears the bottom-right $(m-1)$ blocks and reduces the top-right $(m-1)n \times (m-1)n$ block to $I_{(m-1)n}$ without altering column~$0$. Thus $T_m(B_0, B_1, s) \sim_{\mathbb{Z}} I_{(m-1)n} \oplus R_m$. We now specialize to $A$, $L$, and $Q$:
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \emph{Adjacency $A(G \square P_m)$:} $B_0 = B_1 = A$, $s = +1$, so $Y_0 = Y_1 = -A$. Thus $R_k = U_k(-A) = (-1)^k U_k(A)$, giving~\eqref{eq:path-A}.
+  \item \emph{Laplacian $L(G \square P_m)$:} $B_0 = L + I_n$, $B_1 = L + 2I_n$, $s = -1$, so $Y_0 = L + I_n$ and $Y_1 = L + 2I_n = Y_0 + I_n$. By induction on $k \ge 1$, $R_k = U_k(Y_1) - U_{k-1}(Y_1)$ (base: $R_1 = Y_0 = Y_1 - I_n = U_1(Y_1) - U_0(Y_1)$; step: $R_k = Y_1(U_{k-1}(Y_1) - U_{k-2}(Y_1)) - (U_{k-2}(Y_1) - U_{k-3}(Y_1)) = U_k(Y_1) - U_{k-1}(Y_1)$). Therefore
+  \begin{align*}
+    R_m &= Y_0 R_{m-1} - R_{m-2}
+      = (Y_1 - I_n)\big(U_{m-1}(Y_1) - U_{m-2}(Y_1)\big) - \big(U_{m-2}(Y_1) - U_{m-3}(Y_1)\big) \\
+      &= \big(Y_1 U_{m-1}(Y_1) - U_{m-2}(Y_1)\big) - U_{m-1}(Y_1) - \big(Y_1 U_{m-2}(Y_1) - U_{m-3}(Y_1)\big) + U_{m-2}(Y_1) \\
+      &= \big(Y_1 - 2 I_n\big) U_{m-1}(Y_1) = L\, U_{m-1}(L + 2I_n),
+  \end{align*}
+  proving~\eqref{eq:path-L}.
+  \item \emph{Signless Laplacian $Q(G \square P_m)$:} Because $P_m$ is bipartite, conjugating $Q(P_m)$ by $\Sigma = \diag((-1)^j)_{j=0}^{m-1}$ yields $\Sigma Q(P_m) \Sigma = L(P_m)$. Thus $(\Sigma \otimes I_n)\, Q(G \square P_m)\, (\Sigma \otimes I_n) = I_m \otimes Q(G) + L(P_m) \otimes I_n$, which has the exact block form $T_m(Q + I_n, Q + 2I_n, -1)$ and reduces identically to~\eqref{eq:path-Q}. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{corollary}[Rectangular Grid Adjacency Nullity]\label{cor:grid}
+For every $a, b \ge 1$, $\SNF(A(P_a \square P_b)) = I_{(b-1)a} \oplus \SNF(U_b(A(P_a)))$ and $\nullity(A(P_a \square P_b)) = \gcd(a+1, b+1) - 1$.
+\end{corollary}
+
+\begin{proof}
+The eigenvalues of $A(P_a)$ are $2\cos(\pi j/(a+1))$ ($1 \le j \le a$), so the eigenvalues of $U_b(A(P_a))$ are $\sin(\pi j(b+1)/(a+1)) / \sin(\pi j/(a+1))$, which vanish precisely when $(a+1) \mid j(b+1)$. The number of such $j \in \{1, \dots, a\}$ is $\gcd(a+1, b+1) - 1$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_collapse_and_grids.pdf}
+  \caption{(a) Guaranteed unit-pivot collapse across path, cycle, star, and clique Cartesian factors on $C_5 \square H_m$ ($m \in \{3,4,5\}$, Theorems~\ref{thm:path}--\ref{thm:star-clique}). (b) Exact grid adjacency nullity $\nullity(A(P_a \square P_b)) = \gcd(a+1, b+1) - 1$ verified across $15$ grids in Suite~1.}
+  \label{fig:fig1}
+\end{figure}
+
+\section{Universal $2n \times 2n$ Chebyshev Cycle Collapse}\label{sec:cycle}
+
+\begin{theorem}[Universal $2n \times 2n$ Chebyshev Cycle Collapse]\label{thm:cycle}
+Let $G$ be any finite simple graph on $n \ge 1$ vertices and let $C_m$ be the cycle on $m \ge 3$ vertices. For $M \in \{A, L, Q\}$, define the $n \times n$ integer matrix
+\[
+  Y_M \coloneqq \begin{cases}
+    -A(G) & \text{if } M = A,\\
+    L(G) + 2 I_n & \text{if } M = L,\\
+    -\big(Q(G) + 2 I_n\big) & \text{if } M = Q.
+  \end{cases}
+\]
+Then over $\mathbb{Z}$,
+\begin{equation}\label{eq:cycle-2n}
+  M(G \square C_m) \;\sim_{\mathbb{Z}}\; I_{(m-2)n} \;\oplus\;
+  \begin{pmatrix}
+    -\big(Y_M + U_{m-3}(Y_M)\big) & I_n + U_{m-2}(Y_M) \\
+    I_n + U_{m-2}(Y_M) & -U_{m-1}(Y_M)
+  \end{pmatrix}.
+\end{equation}
+Moreover, the $2n \times 2n$ reduced block $C_m(Y_M)$ satisfies the exact polynomial block-determinant identity
+\begin{equation}\label{eq:cycle-det}
+  \big(Y_M + U_{m-3}(Y_M)\big) U_{m-1}(Y_M) - \big(I_n + U_{m-2}(Y_M)\big)^2
+  = Y_M U_{m-1}(Y_M) - 2 U_{m-2}(Y_M) - 2 I_n.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+In all three cases, $M(G \square C_m)$ is the $m \times m$ block-circulant tridiagonal matrix with diagonal block $X = -s Y_M$ and cyclic off-diagonal blocks $s I_n$, where $s = +1$ for $M \in \{A, Q\}$ and $s = -1$ for $M = L$. Write $Y = Y_M$ and $x = (x_0, x_1, \dots, x_{m-1})^T$. Multiply all $m$ block-rows by $s$ (a sign flip in $\GL_{mn}(\mathbb{Z})$), turning the diagonal into $-Y$ and the cyclic off-diagonals into $+I_n$. The interior $m - 2$ block-rows ($1 \le k \le m - 2$) read
+\[
+  x_{k-1} - Y x_k + x_{k+1} = 0 \quad \Longleftrightarrow \quad x_{k+1} = Y x_k - x_{k-1}.
+\]
+Because the coefficient of $x_{k+1}$ is $+I_n$, sequential block-column elimination solves $x_2, \dots, x_{m-1}$ uniquely as integral polynomials in $(x_0, x_1)$: by induction on $k \in \{1, \dots, m - 1\}$,
+\[
+  x_k = U_{k-1}(Y)\, x_1 - U_{k-2}(Y)\, x_0
+\]
+(base cases $k = 1$: $U_0(Y) x_1 - U_{-1}(Y) x_0 = x_1$; $k = 2$: $Y x_1 - x_0 = U_1(Y) x_1 - U_0(Y) x_0$; step: $Y(U_{k-1} x_1 - U_{k-2} x_0) - (U_{k-2} x_1 - U_{k-3} x_0) = U_k x_1 - U_{k-1} x_0$). Eliminating the $m - 2$ interior pivots $+I_n$ decouples $I_{(m-2)n}$ completely and substitutes $x_{m-2}$ and $x_{m-1}$ into the two boundary block-rows $0$ and $m - 1$:
+\begin{align*}
+  \text{Row } 0:\quad &-Y x_0 + x_1 + x_{m-1}
+    = -\big(Y + U_{m-3}(Y)\big) x_0 + \big(I_n + U_{m-2}(Y)\big) x_1, \\
+  \text{Row } (m-1):\quad &x_0 + x_{m-2} - Y x_{m-1}
+    = \big(I_n - U_{m-4}(Y) + Y U_{m-3}(Y)\big) x_0 + \big(U_{m-3}(Y) - Y U_{m-2}(Y)\big) x_1 \\
+    &= \big(I_n + U_{m-2}(Y)\big) x_0 - U_{m-1}(Y)\, x_1,
+\end{align*}
+where at $m = 3$ we use $x_1 = x_1$, $x_2 = Y x_1 - x_0$, giving $x_0 + x_1 - Y(Y x_1 - x_0) = (I_n + Y) x_0 - (Y^2 - I_n) x_1 = (I_n + U_1(Y)) x_0 - U_2(Y) x_1$. This yields the exact symmetric $2n \times 2n$ block in~\eqref{eq:cycle-2n}. Finally, since all four $n \times n$ blocks are polynomials in $Y$, they commute pairwise, and the Chebyshev Cassini identity $U_{m-1}(Y) U_{m-3}(Y) - U_{m-2}(Y)^2 = -I_n$ (\texttt{chebU\_cassini}, \texttt{cycle\_2x2\_block\_det}) immediately gives~\eqref{eq:cycle-det}.
+\end{proof}
+
+\section{Universal Cubic Star and Quadratic Clique Factorizations}\label{sec:star-clique}
+
+\begin{theorem}[Universal Star and Clique Polynomial Factorizations]\label{thm:star-clique}
+Let $G$ be any finite simple graph on $n \ge 1$ vertices.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=3pt]
+  \item \emph{Cubic Star-Product Factorization ($S_m = K_{1,m-1}$, $m \ge 3$):} Over $\mathbb{Z}$,
+  \begin{align}
+    A(G \square S_m) &\sim_{\mathbb{Z}} I_{2n} \;\oplus\; A(G)^{\oplus(m-3)} \;\oplus\; A(G)\big(A(G)^2 - (m - 1)I_n\big), \label{eq:star-A}\\
+    L(G \square S_m) &\sim_{\mathbb{Z}} I_{2n} \;\oplus\; \big(L(G) + I_n\big)^{\oplus(m-3)} \;\oplus\; L(G)\big(L(G) + I_n\big)\big(L(G) + m I_n\big), \label{eq:star-L}\\
+    Q(G \square S_m) &\sim_{\mathbb{Z}} I_{2n} \;\oplus\; \big(Q(G) + I_n\big)^{\oplus(m-3)} \;\oplus\; Q(G)\big(Q(G) + I_n\big)\big(Q(G) + m I_n\big). \label{eq:star-Q}
+  \end{align}
+  \item \emph{Quadratic Clique-Product Factorization ($K_m$, $m \ge 2$):} Over $\mathbb{Z}$,
+  \begin{align}
+    A(G \square K_m) &\sim_{\mathbb{Z}} I_n \;\oplus\; \big(A(G) - I_n\big)^{\oplus(m-2)} \;\oplus\; \big(A(G) - I_n\big)\big(A(G) + (m - 1)I_n\big), \label{eq:clq-A}\\
+    L(G \square K_m) &\sim_{\mathbb{Z}} I_n \;\oplus\; \big(L(G) + m I_n\big)^{\oplus(m-2)} \;\oplus\; L(G)\big(L(G) + m I_n\big), \label{eq:clq-L}\\
+    Q(G \square K_m) &\sim_{\mathbb{Z}} I_n \;\oplus\; \big(Q(G) + (m - 2)I_n\big)^{\oplus(m-2)} \;\oplus\; \big(Q(G) + (m - 2)I_n\big)\big(Q(G) + (2m - 2)I_n\big). \label{eq:clq-Q}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Ordering the center vertex of $S_m$ as block~$0$ and its $m - 1$ leaves as blocks $1, \dots, m - 1$, all three matrices $A(G \square S_m), L(G \square S_m), Q(G \square S_m)$ take the uniform commuting-block form ($M_0 M_1 = M_1 M_0$, $s \in \{+1, -1\}$)
+\[
+  \mathcal{S}_m(M_0, M_1, s) = \begin{pmatrix}
+    M_0 & s I_n & s I_n & \cdots & s I_n \\
+    s I_n & M_1 & \mathbf{0} & \cdots & \mathbf{0} \\
+    \vdots & \mathbf{0} & \ddots & \ddots & \vdots \\
+    s I_n & \mathbf{0} & \cdots & \mathbf{0} & M_1
+  \end{pmatrix}.
+\]
+We prove $\mathcal{S}_m(M_0, M_1, s) \sim_{\mathbb{Z}} I_{2n} \oplus M_1^{\oplus(m-3)} \oplus M_1(M_0 M_1 - (m - 1)I_n)$ via five elementary block steps over $\mathbb{Z}$:
+\begin{enumerate}[leftmargin=1.8em,itemsep=1pt]
+  \item Subtract block-row~$1$ from block-rows $2, \dots, m - 1$, and subtract block-column~$1$ from block-columns $2, \dots, m - 1$. Now block-row~$0$ is $(M_0, s I_n, \mathbf{0}, \dots, \mathbf{0})$, block-row~$1$ is $(s I_n, M_1, -M_1, \dots, -M_1)$, and for $b \ge 2$ block-row~$b$ is $(\mathbf{0}, -M_1, M_1, \dots, 2 M_1, \dots, M_1)$ (with $2M_1$ on the diagonal).
+  \item Clear $(0, 0) = M_0$ by adding $(-s M_0)$ times block-row~$1$ to block-row~$0$; then clear row~$1$ using $(1, 0) = s I_n$ (adding $-s M_1$ times col~$0$ to col~$1$ and $+s M_1$ times col~$0$ to cols $2, \dots, m - 1$). This decouples the first pivot $s I_n \sim I_n$ at $(1, 0)$ completely, leaving on rows $\{0, 2, \dots, m-1\}$ and cols $\{1, 2, \dots, m-1\}$: row~$0$ equals $(s(I_n - M_0 M_1), s M_0 M_1, \dots, s M_0 M_1)$, and row~$b$ ($b \ge 2$) is unchanged.
+  \item Add block-column~$1$ to block-columns $2, \dots, m - 1$. Row~$0$ becomes $(s(I_n - M_0 M_1), s I_n, \dots, s I_n)$, while each row~$b$ ($b \ge 2$) simplifies to $(-M_1, \mathbf{0}, \dots, M_1, \dots, \mathbf{0})$ (with $M_1$ solely at col~$b$).
+  \item For each $b \in \{3, \dots, m - 1\}$, subtract block-column~$2$ from block-column~$b$, add block-row~$b$ to block-row~$2$, and add block-column~$b$ to block-column~$1$. This decouples blocks $3, \dots, m - 1$ completely as $M_1^{\oplus(m-3)}$, leaving on rows $\{0, 2\}$ and cols $\{1, 2\}$ the $2n \times 2n$ matrix $\begin{psmallmatrix} s(I_n - M_0 M_1) & s I_n \\ -(m-2) M_1 & M_1 \end{psmallmatrix}$.
+  \item Pivot on $(0, 2) = s I_n$: add $(-s M_1)$ times row~$0$ to row~$2$ and clear $(0, 1)$ via col~$2$. Using $s^2 = 1$, entry $(2, 1)$ becomes $-(m-2) M_1 - M_1(I_n - M_0 M_1) = M_1(M_0 M_1 - (m - 1)I_n)$, decoupling the second $s I_n \sim I_n$.
+\end{enumerate}
+Specializing: for $A$, $(M_0, M_1, s) = (A, A, +1)$ gives~\eqref{eq:star-A}; for $L$, $(M_0, M_1, s) = (L + (m-1)I_n, L + I_n, -1)$ satisfies $M_0 M_1 - (m-1)I_n = L(L + m I_n)$ (\texttt{star\_lap\_poly\_id}), giving~\eqref{eq:star-L}; for $Q$, $(M_0, M_1, s) = (Q + (m-1)I_n, Q + I_n, +1)$ gives~\eqref{eq:star-Q}.
+
+(ii) Observe that for any $M \in \mathbb{Z}^{n \times n}$ and $s \in \{+1, -1\}$, the matrix $I_m \otimes M + s J_m \otimes I_n$ ($m \ge 2$) reduces via standard block operations (subtracting block-row~$m$ from rows $1..m-1$, adding cols $1..m-1$ to col~$m$, decoupling blocks $2..m-1$ via col~$1$/row~$i$, and pivoting on $(m, 1) = s I_n$) to
+\[
+  I_m \otimes M + s J_m \otimes I_n \;\sim_{\mathbb{Z}}\; I_n \;\oplus\; M^{\oplus(m-2)} \;\oplus\; M(M + s m I_n).
+\]
+Now substitute:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item $A(G \square K_m) = I_m \otimes (A - I_n) + J_m \otimes I_n$ ($M = A - I_n$, $s = +1$), yielding~\eqref{eq:clq-A};
+  \item $L(G \square K_m) = I_m \otimes (L + m I_n) - J_m \otimes I_n$ ($M = L + m I_n$, $s = -1$), yielding~\eqref{eq:clq-L};
+  \item $Q(G \square K_m) = I_m \otimes (Q + (m - 2)I_n) + J_m \otimes I_n$ ($M = Q + (m - 2)I_n$, $s = +1$), yielding~\eqref{eq:clq-Q}. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Rectangular Rook's Graphs, Generalized Ladders, and Clique-Stars}\label{sec:closed}
+
+Recall that for any integers $\alpha, \beta$ and $a \ge 2$, the elementary $a \times a$ matrix $\alpha I_a + \beta J_a$ satisfies
+\begin{equation}\label{eq:elem-diag}
+  \alpha I_a + \beta J_a \;\sim_{\mathbb{Z}}\;
+  \begin{cases}
+    \diag\big(|\beta|,\; 0^{a-1}\big) & \text{if } \alpha = 0,\\
+    \diag\!\left(g,\; |\alpha|^{a-2},\; \dfrac{|\alpha(\alpha + a\beta)|}{g}\right) & \text{if } \alpha \ne 0,\ g = \gcd(\alpha, \beta).
+  \end{cases}
+\end{equation}
+Specializing Theorems~\ref{thm:path} and~\ref{thm:star-clique} to $G = K_a$ ($a \ge 2$) immediately produces complete closed-form reductions.
+
+\begin{theorem}[Rectangular Rook's Graphs, Generalized Ladders, and Clique-Stars]\label{thm:closed}
+Let $a \ge 2$ be an integer.
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2.2em,itemsep=3pt]
+  \item \emph{Rectangular Rook's Graphs $K_a \square K_b$ ($b \ge 2$):} Over $\mathbb{Z}$, all three matrices diagonalize completely via~\eqref{eq:elem-diag}:
+  \begin{align}
+    A(K_a \square K_b) &\sim_{\mathbb{Z}} I_a \;\oplus\; (J_a - 2 I_a)^{\oplus(b-2)} \;\oplus\; \big(-2(b-2)I_a + (a+b-4)J_a\big), \label{eq:rook-A}\\
+    L(K_a \square K_b) &\sim_{\mathbb{Z}} I_a \;\oplus\; \big((a+b)I_a - J_a\big)^{\oplus(b-2)} \;\oplus\; \diag\!\Big(a+b,\; \big(a(a+b)\big)^{a-2},\; 0\Big), \label{eq:rook-L}\\
+    Q(K_a \square K_b) &\sim_{\mathbb{Z}} I_a \;\oplus\; \big((a+b-4)I_a + J_a\big)^{\oplus(b-2)} \;\oplus\; \big((a+b-4)(a+2b-4)I_a + (3a+3b-8)J_a\big). \label{eq:rook-Q}
+  \end{align}
+  \item \emph{Generalized Ladders $K_a \square P_m$ ($m \ge 1$):} Setting $u = U_{m-1}(a + 2) \in \mathbb{Z}_{>0}$,
+  \begin{equation}\label{eq:ladder-L}
+    \SNF\!\big(L(K_a \square P_m)\big) = \diag\!\Big(1^{(m-1)a},\; u,\; (a u)^{a-2},\; 0\Big).
+  \end{equation}
+  In particular, the ordinary ladder $P_2 \square P_m = K_2 \square P_m$ has cyclic critical group $K(P_2 \square P_m) \cong \mathbb{Z} / U_{m-1}(4)\mathbb{Z}$ for every $m \ge 1$.
+  \item \emph{Clique-Star Products $K_a \square S_m$ ($m \ge 3$):}
+  \begin{equation}\label{eq:clqstar-L}
+    \SNF\!\big(L(K_a \square S_m)\big)
+    = \diag\!\Big(1^{2a + m - 3},\; (a + 1)^{(m-3)(a-1)},\; (a+1)(a+m),\; \big(a(a+1)(a+m)\big)^{a-2},\; 0\Big).
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) For $G = K_a$, we have $A(K_a) = J_a - I_a$, $L(K_a) = a I_a - J_a$, and $Q(K_a) = (a-2)I_a + J_a$, with $J_a^2 = a J_a$. Substituting into Theorem~\ref{thm:star-clique}(ii) with $m = b$:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item $(A - I_a)(A + (b-1)I_a) = (J_a - 2I_a)(J_a + (b-2)I_a) = -2(b-2)I_a + (a+b-4)J_a$, proving~\eqref{eq:rook-A} (note that on $\mathbf{1}_a$, the scalar is $(a-2)(a+b-2)$, cf.\ \texttt{rook\_adj\_perron\_id});
+  \item $L(L + bI_a) = (a I_a - J_a)((a+b)I_a - J_a) = (a+b)(a I_a - J_a) \sim_{\mathbb{Z}} \diag(a+b, (a(a+b))^{a-2}, 0)$, proving~\eqref{eq:rook-L};
+  \item $(Q + (b-2)I_a)(Q + (2b-2)I_a) = ((a+b-4)I_a + J_a)((a+2b-4)I_a + J_a) = (a+b-4)(a+2b-4)I_a + (3a+3b-8)J_a$, proving~\eqref{eq:rook-Q} (Perron identity verified in \texttt{rook\_signless\_perron\_id}).
+\end{itemize}
+
+(ii) Since $L(K_a) = a I_a - J_a$ satisfies $L(K_a)^2 = a L(K_a)$, for every polynomial $f(x) \in \mathbb{Z}[x]$ we have $L(K_a) f(L(K_a)) = f(a) L(K_a)$. Applying Theorem~\ref{thm:path} eq.~\eqref{eq:path-L} gives
+\[
+  L(K_a)\, U_{m-1}\!\big(L(K_a) + 2 I_a\big) = U_{m-1}(a + 2)\, L(K_a) \;\sim_{\mathbb{Z}}\; \diag\!\Big(u,\; (a u)^{a-2},\; 0\Big),
+\]
+where $u = U_{m-1}(a+2) \ge m \ge 1$ (\texttt{chebU\_ge\_succ}). Since $1 \mid u \mid a u \mid 0$, adjoining $I_{(m-1)a}$ establishes~\eqref{eq:ladder-L}.
+
+(iii) Similarly, $L(K_a) + I_a = (a+1)I_a - J_a \sim_{\mathbb{Z}} \diag(1, (a+1)^{a-1})$ (by~\eqref{eq:elem-diag} with $g = 1$ and $\alpha + a\beta = 1$), while $L(K_a)(L(K_a) + I_a)(L(K_a) + m I_a) = (a+1)(a+m) L(K_a) \sim_{\mathbb{Z}} \diag((a+1)(a+m), (a(a+1)(a+m))^{a-2}, 0)$. Substituting into Theorem~\ref{thm:star-clique}(i) eq.~\eqref{eq:star-L} and collecting the $2a + (m - 3)$ units yields~\eqref{eq:clqstar-L}, whose divisibility chain $1 \mid (a+1) \mid (a+1)(a+m) \mid a(a+1)(a+m) \mid 0$ holds unconditionally for all $a \ge 2, m \ge 3$ (\texttt{clique\_star\_lap\_mult\_sum}, \texttt{clique\_star\_div1}, \texttt{clique\_star\_div2}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_ladders_and_rook.pdf}
+  \caption{(a) Growth of the exact Chebyshev ladder critical factor $U_{m-1}(a+2)$ in $\SNF(L(K_a \square P_m))$ (Theorem~\ref{thm:closed}(ii)). (b) Normalized nonzero SNF profiles of $A, L, Q$ on the rectangular Rook's graph $K_3 \square K_4$ and $L$ on the clique-star $K_4 \square S_5$ (Suite~5).}
+  \label{fig:fig2}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_torus_and_critical_orders.pdf}
+  \caption{(a) Exact Laplacian SNF staircases for Rook's graph $K_4 \square K_6$, torus $C_5 \square C_4$, and generalized ladder $K_3 \square P_4$. (b) Exact critical group order $\log_{10}|K(K_a \square K_b)|$ over $2 \le a, b \le 5$ computed from Theorem~\ref{thm:closed}(i).}
+  \label{fig:fig3}
+\end{figure}
+
+\section{Exact Computational Verification and Showcase}\label{sec:verify}
+
+The script \texttt{src/python/verify\_f116\_cartesian\_chebyshev.py} executes $186$ exact zero-float, zero-true-division assertions (\texttt{ast\_floats=0, ast\_divs=0}) serialized to \texttt{data/f116\_exact\_verification.json}:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item \textbf{Suite~1 ($51$ checks, Theorem~\ref{thm:path} \& Corollary~\ref{cor:grid}):} All three matrices $A, L, Q$ on $G \square P_m$ ($G \in \{P_4, C_5, \text{House}\}$, $m \in \{2, 3, 4, 5\}$), including explicit construction and matrix-multiplication verification of $P A(G \square P_m) Q = I_{(m-1)n} \oplus U_m(A)$ ($\det = \pm 1$) for $m \le 4$ on $P_4, C_5$, plus grid nullity $\gcd(a+1, b+1) - 1$ across $15$ grids $P_a \square P_b$.
+  \item \textbf{Suite~2 ($27$ checks, Theorem~\ref{thm:cycle}):} Exact $2n \times 2n$ Chebyshev collapse~\eqref{eq:cycle-2n} for all three matrices $A, L, Q$ on $G \square C_m$ ($G \in \{P_4, C_5, \text{House}\}$, $m \in \{3, 4, 5\}$).
+  \item \textbf{Suite~3 ($54$ checks, Theorem~\ref{thm:star-clique}):} Explicit construction and matrix-multiplication verification of $P \mathcal{S}_m Q = I_{2n} \oplus M_1^{\oplus(m-3)} \oplus M_1(M_0 M_1 - (m-1)I_n)$ ($\det = \pm 1$) across all $27$ star-product instances ($A, L, Q$; $G \in \{P_4, C_5, \text{House}\}$; $m \in \{3, 4, 5\}$), plus all $27$ clique-product instances ($m \in \{2, 3, 4\}$).
+  \item \textbf{Suite~4 ($44$ checks, Theorem~\ref{thm:closed}):} All $16$ rectangular Rook's graphs $K_a \square K_b$ ($2 \le a, b \le 5$, checking $A, L, Q$ simultaneously), all $16$ generalized ladders $K_a \square P_m$ ($2 \le a, m \le 5$), and all $12$ clique-stars $K_a \square S_m$ ($2 \le a \le 5, 3 \le m \le 5$).
+  \item \textbf{Suite~5 ($10$ showcase assertions):} Direct verification of every row of Table~\ref{tab:showcase}.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integral Smith normal forms of Cartesian product matrices certified in Suite~5 of \texttt{data/f116\_exact\_verification.json} (exponents denote multiplicities).}
+\label{tab:showcase}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lccl@{}}
+\toprule
+Cartesian Product \& Matrix & Order & Theorem & Exact $\SNF$ over $\mathbb{Z}$ \\
+\midrule
+Ladder $P_2 \square P_5$, $L$ & $10$ & Thm.~\ref{thm:closed}(ii) & $(1^8,\; 209,\; 0)$ \\
+Generalized ladder $K_3 \square P_4$, $L$ & $12$ & Thm.~\ref{thm:closed}(ii) & $(1^9,\; 115,\; 345,\; 0)$ \\
+Clique-star $K_4 \square S_5$, $L$ & $20$ & Thm.~\ref{thm:closed}(iii) & $(1^{10},\; 5^6,\; 45,\; 180^2,\; 0)$ \\
+Rook $K_3 \square K_4$, $A$ & $12$ & Thm.~\ref{thm:closed}(i) & $(1^6,\; 2^4,\; 4,\; 20)$ \\
+Rook $K_3 \square K_4$, $L$ & $12$ & Thm.~\ref{thm:closed}(i) & $(1^5,\; 7^4,\; 28,\; 84,\; 0)$ \\
+Rook $K_3 \square K_4$, $Q$ & $12$ & Thm.~\ref{thm:closed}(i) & $(1^6,\; 3^3,\; 18,\; 126,\; 1260)$ \\
+Rook $K_4 \square K_6$, $L$ & $24$ & Thm.~\ref{thm:closed}(i) & $(1^8,\; 10^9,\; 20^2,\; 60^2,\; 120^2,\; 0)$ \\
+Grid $P_3 \square P_5$, $A$ & $15$ & Thm.~\ref{thm:path} & $(1^{14},\; 0)$ \\
+Cylinder $C_5 \square P_4$, $A$ & $20$ & Thm.~\ref{thm:path} & $(1^{16},\; 0^4)$ \\
+Torus $C_5 \square C_4$, $L$ & $20$ & Thm.~\ref{thm:cycle} & $(1^{15},\; 19^2,\; 779,\; 15580,\; 0)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Open Problems and Disclosures}
+
+Three concrete directions remain open: (1) characterizing exact closed-form invariant factors of $L(P_a \square P_b)$ and $L(C_a \square C_b)$ directly from the $a \times a$ and $2a \times 2a$ Chebyshev operators of Theorems~\ref{thm:path}--\ref{thm:cycle}; (2) iterating Theorem~\ref{thm:star-clique}(ii) to resolve $3$-dimensional Hamming graphs $K_a \square K_b \square K_c$ over $\mathbb{Z}$ across all primes dividing $a + b + c$; and (3) extending block-unimodular polynomial collapse to general tree factors $G \square T$ beyond paths and stars.
+
+\paragraph{AI Disclosure, Funding, and Licensing (\texttt{AIRR-FOUNDER-1.0}).}
+This research was conducted by Lluis Eriksson as an independent researcher in \"Ostersund, Sweden, with zero external funding and no competing interests. In accordance with \texttt{AIRR-FOUNDER-1.0}, Google Antigravity assisted with symbolic exploration, exact-integer verification scripting, Lean~4 scalar/Chebyshev lemma formalization, figure generation, and \LaTeX{} typesetting; all theorem statements, proof steps, and verification artifacts were audited and certified by the author. The manuscript and figures are released under CC-BY-4.0, data under CC0-1.0, and Python/Lean source code under the MIT License.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
