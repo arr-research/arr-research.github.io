@@ -721,47 +721,85 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
                 self.assertIn("Top-rated screened papers", rendered)
                 self.assertIn("featured-home", rendered)
 
-    def test_home_top_papers_section_renders_top_10_in_assessment_order(self):
-        self.assertEqual(build_site.HOME_TOP_PAPERS_LIMIT, 10)
+    def test_home_top_papers_section_renders_top_3_in_assessment_order(self):
+        self.assertEqual(build_site.HOME_TOP_PAPERS_LIMIT, 3)
         sample_papers = [
             type(self.paper)(
                 path=self.paper.path,
                 metadata={**self.paper.metadata, "id": f"ARR-2026-00000000000000{i:02d}", "title": f"Sample Paper {i:02d}"},
             )
-            for i in range(12)
+            for i in range(6)
         ]
         # Give each paper a distinct rating:
-        # Paper 11 = 7* Exceptional (rank #01)
-        # Papers 09..02 = 6* Excellent uncapped (ranks #02..#09)
-        # Paper 10 = 6* tier_capped (rank #10, below uncapped 6*)
-        # Papers 01..00 = 5* Very good (excluded from top 10)
+        # Paper 05 = 7* Exceptional (rank #01)
+        # Paper 03 = 6* Excellent uncapped (rank #02)
+        # Paper 02 = 6* Excellent uncapped (rank #03)
+        # Paper 04 = 6* tier_capped (rank #04, below uncapped 6*, excluded from top 3)
+        # Papers 01..00 = 5* Very good (excluded from top 3)
         ratings = {
             sample_papers[i].id: {
-                "score": 5.00 + i * 0.20,
-                "stars": 7 if i == 11 else (5 if i < 2 else 6),
+                "score": 5.00 + i * 0.40,
+                "stars": 7 if i == 5 else (5 if i < 2 else 6),
                 "tier": (
-                    "Exceptional" if i == 11
-                    else ("Unverified high score (single-provider)" if i == 10 else ("Very good" if i < 2 else "Excellent"))
+                    "Exceptional" if i == 5
+                    else ("Unverified high score (single-provider)" if i == 4 else ("Very good" if i < 2 else "Excellent"))
                 ),
-                "tier_capped": i == 10,
+                "tier_capped": i == 4,
                 "count": 2,
-                "active_provider_count": 2 if i != 10 else 1,
-                "provider_count": 2 if i != 10 else 1,
+                "active_provider_count": 2 if i != 4 else 1,
+                "provider_count": 2 if i != 4 else 1,
                 "material_objection_report_ids": [],
             }
-            for i in range(12)
+            for i in range(6)
         }
         with patch.object(build_site, "paper_rating", side_effect=lambda p, _a: ratings[p.id]):
             rendered = build_site.home_top_papers_section(sample_papers, [{}], "/preview")
-        self.assertIn("Top 10 papers on AIRR", rendered)
+        self.assertIn("Top 3 papers on AIRR", rendered)
         self.assertIn('id="top-papers"', rendered)
         self.assertIn("/preview/assessments/", rendered)
-        self.assertEqual(rendered.count("home-top-row"), 10)
-        # Paper 11 (7* Exceptional) must be rank #01; Paper 09 (uncapped 6*) must outrank capped Paper 10
-        self.assertLess(rendered.index("Sample Paper 11"), rendered.index("Sample Paper 09"))
-        self.assertLess(rendered.index("Sample Paper 09"), rendered.index("Sample Paper 10"))
-        self.assertNotIn("Sample Paper 00", rendered)
+        self.assertEqual(rendered.count("home-top-row"), 3)
+        # Paper 05 (7* Exceptional) must be rank #01; uncapped 6* Papers 03 & 02 must outrank capped Paper 04
+        self.assertLess(rendered.index("Sample Paper 05"), rendered.index("Sample Paper 03"))
+        self.assertLess(rendered.index("Sample Paper 03"), rendered.index("Sample Paper 02"))
+        self.assertNotIn("Sample Paper 04", rendered)
         self.assertNotIn("Sample Paper 01", rendered)
+        self.assertNotIn("Sample Paper 00", rendered)
+
+    def test_build_home_places_external_citations_before_top_papers(self):
+        fake_citation = {
+            "id": "zenodo-1",
+            "identifier": "doi:10.5281/zenodo.1",
+            "title": "External Citing Paper",
+            "authors": [{"name": "Jane Doe"}],
+            "date": "2026-12-03",
+            "venue": "Preprint",
+            "url": "https://zenodo.org/records/1",
+            "source_version": "v1",
+            "verified_on": "2026-12-04",
+            "reference_record": {"id": "REF-1", "versions": [{"version": "v1", "pdf_sha256": "0" * 64}]},
+            "cites": [{"paper_id": self.paper.id, "version": self.paper.version, "summary": "Uses Theorem 1."}],
+        }
+        fake_rating = {
+            "score": 7.50,
+            "stars": 7,
+            "tier": "Exceptional",
+            "tier_capped": False,
+            "count": 2,
+            "active_provider_count": 2,
+            "provider_count": 2,
+            "material_objection_report_ids": [],
+        }
+        timestamps = {(self.paper.id, self.paper.version): {"publication_state": "published", "published_at": "2026-12-01T00:00:00Z", "deposit_recorded_at": "2026-12-01T00:00:00Z"}}
+        with (
+            patch.object(build_site, "EXTERNAL_CITATIONS", [fake_citation]),
+            patch.object(build_site, "EXTERNAL_CITED", {}),
+            patch.object(build_site, "paper_rating", return_value=fake_rating),
+        ):
+            html = build_site.build_home([self.paper], timestamps, "/preview", "https://example.test/preview", assessments=[{}])
+        self.assertIn("cited-in-literature", html)
+        self.assertIn('id="top-papers"', html)
+        self.assertLess(html.index("cited-in-literature"), html.index('id="top-papers"'))
+        self.assertLess(html.index('id="top-papers"'), html.index("<h2>Latest research</h2>"))
 
     def test_zenodo_working_paper_metadata_and_manifest_pinned_doi_routing(self):
         wp = type(self.paper)(
