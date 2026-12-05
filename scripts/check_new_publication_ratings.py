@@ -7,6 +7,7 @@ import subprocess
 
 from arrlib import ROOT, discover_papers, select_paper
 from assessmentlib import assessments_for, load_assessment_registry, validate_assessment
+from ratinglib import is_lightweight_model, provider_family
 
 
 def publication_rating_errors(papers, reports):
@@ -19,22 +20,33 @@ def publication_rating_errors(papers, reports):
                           'numerical exact-PDF assessment with overall and five criterion stars; '
                           'a qualitative report or predecessor score does not satisfy this gate.')
             continue
-        providers = {
-            ((r.get('runtime_provenance') or r).get('provider') or '').strip().lower()
+        provider_families = {
+            provider_family(((r.get('runtime_provenance') or r).get('provider') or ''))
             for r in valid
         }
         scores = [float(r['millennium_score']) for r in valid]
-        if len(providers) < 2 and max(scores) >= 9.50:
+        frontier_scores = [
+            float(r['millennium_score'])
+            for r in valid
+            if not is_lightweight_model(((r.get('runtime_provenance') or r).get('model_id') or ''))
+        ]
+        if len(provider_families) < 2 and max(scores) >= 9.50:
             errors.append(
                 f'{paper.id} {paper.version}: single-provider assessment contains score >= 9.50 '
                 '(Millennium-resolution benchmark); recalibrate under ARR-CALIB-2026 or provide '
-                'independent cross-provider verification (>= 2 distinct providers).'
+                'independent cross-provider verification (>= 2 distinct provider families).'
             )
-        elif len(providers) < 2 and (sum(scores) / len(scores)) >= 8.50:
+        elif len(provider_families) < 2 and (
+            (sum(scores) / len(scores)) >= 6.00
+            or (frontier_scores and max(frontier_scores) >= 6.00)
+        ):
             errors.append(
-                f'{paper.id} {paper.version}: single-provider aggregate >= 8.50 is blocked by '
-                'AIRR-RATING-1.1 anti-inflation gate; obtain cross-provider verification '
-                '(>= 2 distinct providers) before depositing.'
+                f'{paper.id} {paper.version}: single-provider score >= 6.00 (mean '
+                f'{sum(scores) / len(scores):.2f}, max frontier '
+                f'{max(frontier_scores) if frontier_scores else max(scores):.2f}) is blocked by '
+                'AIRR-RATING-1.2 unified cross-provider anti-inflation gate; obtain independent '
+                'cross-provider verification (>= 2 distinct provider families, e.g. Anthropic + Google) '
+                'under ARR-CALIB-2026 before depositing.'
             )
     return errors
 
