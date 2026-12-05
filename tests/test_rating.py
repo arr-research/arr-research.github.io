@@ -288,10 +288,10 @@ class RatingTests(unittest.TestCase):
         self.assertTrue(is_lightweight_model("gpt-5-mini"))
         self.assertTrue(is_lightweight_model("carbon"))
 
-    def test_airr_rating_1_3_anti_inflation_and_corroboration_gates(self):
+    def test_airr_rating_1_4_anti_inflation_and_corroboration_gates(self):
         from assessmentlib import aggregate_assessments
         from ratinglib import POLICY, apply_display_tier_gates
-        self.assertEqual(POLICY, "AIRR-RATING-1.3")
+        self.assertEqual(POLICY, "AIRR-RATING-1.4")
         # 1. Lightweight model scoring > 2.0 above a lone frontier model is excluded (w=0.0)
         c_hi = self.fixture.response(score=9.6)
         c_hi["provider"], c_hi["model_id"] = "Google", "carbon"
@@ -353,5 +353,55 @@ class RatingTests(unittest.TestCase):
         cp8_bad = apply_display_tier_gates(aggregate_assessments([he8, op8_bad]))
         self.assertTrue(cp8_bad["tier_capped"])
         self.assertEqual(cp8_bad["stars"], 6)
+        self.assertEqual(cp8_bad["tier"], "Excellent")
+        self.assertEqual(cp8_bad["tier_cap_reason"], "Uncorroborated high score (criterion mismatch)")
+
+    def test_airr_rating_1_4_multi_review_consensus_and_minor_revision_handling(self):
+        from assessmentlib import aggregate_assessments
+        from ratinglib import apply_display_tier_gates
+        # 1. Editorial minor_revision with 0 material objections does NOT block 7* or label as adverse report
+        op = self.fixture.response(score=7.10)
+        op["provider"], op["model_id"] = "Anthropic", "claude-opus-5-5"
+        hy = self.fixture.response(score=7.00)
+        hy["provider"], hy["model_id"] = "Google", "hydrogen"
+        he = self.fixture.response(score=6.40)
+        he["provider"], he["model_id"] = "Google", "helium"
+        he["recommendation"] = "minor_revision"
+        he["unresolved_material_objections"] = []
+        ca = self.fixture.response(score=8.50)
+        ca["provider"], ca["model_id"] = "Google", "carbon"
+        agg_ruler = apply_display_tier_gates(aggregate_assessments([op, hy, he, ca]))
+        self.assertFalse(agg_ruler["tier_capped"])
+        self.assertEqual(agg_ruler["stars"], 7)
+        self.assertEqual(agg_ruler["tier"], "Exceptional")
+        self.assertEqual(agg_ruler["blocking_report_ids"], [])
+        self.assertAlmostEqual(agg_ruler["score"], (7.10 + 7.00 + 6.40) / 3.0, places=4)
+
+        # 2. 3-provider breakthrough with 9.0 minor_revision (0 obj) and conservative Opus 5.15 accept earns 8*
+        hy95 = self.fixture.response(score=9.50)
+        hy95["provider"], hy95["model_id"] = "Google", "hydrogen"
+        lu90 = self.fixture.response(score=9.00)
+        lu90["provider"], lu90["model_id"] = "OpenAI", "gpt-6-luna"
+        lu90["recommendation"] = "minor_revision"
+        lu90["unresolved_material_objections"] = []
+        op515 = self.fixture.response(score=5.15)
+        op515["provider"], op515["model_id"] = "Anthropic", "claude-opus-5-5"
+        op515["criteria"]["significance"]["stars"] = 3
+        agg_turan = apply_display_tier_gates(aggregate_assessments([hy95, lu90, op515]))
+        self.assertFalse(agg_turan["tier_capped"])
+        self.assertEqual(agg_turan["stars"], 8)
+        self.assertEqual(agg_turan["tier"], "Potentially field-shaping")
+        self.assertAlmostEqual(agg_turan["score"], (9.50 + 9.00 + 5.15) / 3.0, places=4)
+
+        # 3. Genuine major_revision / unresolved material objections STILL block 7*..10* with clean tier label
+        op_maj = copy.deepcopy(op515)
+        op_maj["recommendation"] = "major_revision"
+        op_maj["unresolved_material_objections"] = ["Gap in Lemma 2 proof."]
+        agg_blocked = apply_display_tier_gates(aggregate_assessments([hy95, lu90, op_maj]))
+        self.assertTrue(agg_blocked["tier_capped"])
+        self.assertEqual(agg_blocked["stars"], 6)
+        self.assertEqual(agg_blocked["tier"], "Excellent")
+        self.assertEqual(agg_blocked["tier_cap_reason"], "Uncorroborated high score (adverse report)")
+        self.assertEqual(len(agg_blocked["material_objection_report_ids"]), 1)
 
 if __name__=="__main__":unittest.main()

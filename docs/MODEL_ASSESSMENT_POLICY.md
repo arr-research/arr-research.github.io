@@ -2,7 +2,7 @@
 
 **Founder-authored rule updated: 2026-09-09 — AIRR-FOUNDER-1.0.**
 
-**Review eligibility and rating revision: 2026-12-03 — AIRR-RATING-1.3** (superseding AIRR-RATING-1.0 / 1.1 / 1.2).
+**Review eligibility and rating revision: 2026-12-05 — AIRR-RATING-1.4** (superseding AIRR-RATING-1.0 / 1.1 / 1.2 / 1.3; monotonic ranking, multi-review consensus without minor-revision or single-conservative-reviewer vetoes, and automatic graduation of reworked historical imports).
 This revision takes effect when this commit is released. The
 assessment response format remains ARR-ASSESS-1.0. The aggregation method has its
 own version so that original reports do not need to be rewritten.

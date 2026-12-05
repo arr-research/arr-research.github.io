@@ -53,6 +53,8 @@ def main() -> int:
     metadata_path = destination / "metadata.json"
     metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
     previous_version_id = metadata["version_id"]
+    was_archived = metadata.get("status") == "archived"
+    prior_archival = metadata.pop("archival_source", None) if was_archived else None
     metadata.update(
         {
             "schema_version": "1.4",
@@ -65,6 +67,13 @@ def main() -> int:
         }
     )
     metadata.pop("release_url", None)
+    if was_archived:
+        if metadata.get("source_of_truth") == "external_pdf":
+            metadata["source_of_truth"] = "paper.tex" if (destination / "paper.tex").is_file() else "paper.pdf"
+        deposit = metadata.setdefault("deposit", {})
+        if deposit.get("terms_version") == "ARR-HISTORICAL-IMPORT-1.0":
+            prior_conflicts = metadata.get("editorial", {}).get("conflicts", [])
+            deposit["terms_version"] = "AIRR-FOUNDER-1.0" if "author_is_founder_editor" in prior_conflicts else "ARR-DEPOSIT-2.2"
     metadata["screening"] = {
         "protocol": metadata.get("screening", {}).get("protocol", "ARR-SCREEN-1.0"),
         "status": "not_assessed",
@@ -73,17 +82,24 @@ def main() -> int:
         "evaluators": [],
     }
     verification = metadata.setdefault("verification", {})
+    if was_archived and verification.get("protocol") == "ARR-HISTORICAL-IMPORT-1.0":
+        verification["protocol"] = "ARR-VERIFY-1.0"
     verification["bibliography"] = "not_assessed"
     verification["reproducibility"] = "not_assessed"
     verification["lean4"] = "not_assessed" if any(destination.glob("**/*.lean")) else "not_applicable"
     verification.pop("report", None)
+    prior_ref = (
+        f" (graduating from historical import {prior_archival['archive']}:{prior_archival['identifier']})"
+        if isinstance(prior_archival, dict) and prior_archival.get("identifier")
+        else ""
+    )
     metadata["editorial"] = {
         "decision": "working_deposit",
         "signed_by": metadata.get("deposit", {}).get("depositor_name", "Depositor"),
         "conflicts": [],
         "statement": (
-            f"Working-paper version {next_version} supersedes {latest.version}. Declared {args.change_size} revision: {summary} "
-            "It remains outside the AIRR accepted collection until this exact version passes review and receives a human decision."
+            f"Working-paper version {next_version} supersedes {latest.version}{prior_ref}. Declared {args.change_size} revision: {summary} "
+            "This reworked version joins the main AIRR collection upon passing review and human admission, with canonical AIRR links and ARK/SHA-256 provenance."
         ),
     }
     metadata_path.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
@@ -95,9 +111,16 @@ def main() -> int:
             {
                 "version_id": metadata["version_id"],
                 "supersedes_version_id": previous_version_id,
+                "source_of_truth": metadata["source_of_truth"],
                 "revision": metadata["revision"],
             }
         )
+        if isinstance(prior_archival, dict):
+            provenance["graduated_from_archival_source"] = {
+                "archive": prior_archival.get("archive"),
+                "identifier": prior_archival.get("identifier"),
+                "abstract_url": prior_archival.get("abstract_url"),
+            }
         provenance_path.write_text(
             json.dumps(provenance, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",

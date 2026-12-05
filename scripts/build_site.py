@@ -1406,7 +1406,7 @@ SHOW_HOME_FEATURED_SPOTLIGHT = False
 
 
 def top_assessed_papers(papers: list, assessments: list[dict] | None) -> list[tuple[object, dict]]:
-    """Return original screened papers ordered identically to /assessments/ (AIRR-RATING-1.3)."""
+    """Return original screened papers ordered monotonically under AIRR-RATING-1.4."""
     if not assessments:
         return []
     ranked: list[tuple[object, dict]] = []
@@ -1421,9 +1421,10 @@ def top_assessed_papers(papers: list, assessments: list[dict] | None) -> list[tu
     ranked.sort(
         key=lambda item: (
             -item[1]["stars"],
-            1 if item[1].get("tier_capped") else 0,
-            -item[1]["score"],
+            -round(item[1]["score"], 2),
+            -item[1].get("active_provider_count", item[1].get("provider_count", 1)),
             -item[1]["count"],
+            -item[1].get("preserved_reports", item[1]["count"]),
             item[0].metadata["title"].casefold(),
         )
     )
@@ -1483,12 +1484,7 @@ def home_top_papers_section(
 
 
 def featured_ranked_papers(papers: list, assessments: list[dict] | None, min_score: float = FEATURED_MIN_SCORE, *, homepage: bool = False) -> list[tuple[object, dict]]:
-    """Return original, non-withdrawn papers ranked by capability-weighted assessment score.
-
-    Under AIRR-RATING-1.3, uncorroborated high-star scores capped at 6* (`tier_capped`)
-    are excluded from the homepage hero spotlight and ranked below verified cross-provider
-    papers so uncalibrated single-provider inflation cannot hijack the front page.
-    """
+    """Return original, non-withdrawn papers ranked monotonically under AIRR-RATING-1.4."""
     if not assessments:
         return []
     ranked: list[tuple[object, dict]] = []
@@ -1500,31 +1496,20 @@ def featured_ranked_papers(papers: list, assessments: list[dict] | None, min_sco
         aggregate = paper_rating(paper, assessments)
         if aggregate is not None and not aggregate.get("material_objection_report_ids"):
             ranked.append((paper, aggregate))
-    if homepage:
-        # Homepage spotlight: exclude unverified single-provider capped papers (>=8.50 single-provider),
-        # and prioritize cross-provider audited papers (provider_count >= 2) first.
-        eligible = [item for item in ranked if not item[1].get("tier_capped")]
-        eligible.sort(
-            key=lambda item: (
-                0 if item[1].get("cross_provider") else 1,
-                -item[1]["score"],
-                -item[1]["count"],
-                item[0].metadata["date"],
-                item[0].id,
-            )
-        )
-        return eligible if eligible else ranked
     ranked.sort(
         key=lambda item: (
-            1 if item[1].get("tier_capped") else 0,
-            0 if item[1].get("cross_provider") else 1,
-            -item[1]["score"],
+            -item[1]["stars"],
+            -round(item[1]["score"], 2),
+            -item[1].get("active_provider_count", item[1].get("provider_count", 1)),
             -item[1]["count"],
+            -item[1].get("preserved_reports", item[1]["count"]),
             item[0].metadata["date"],
             item[0].id,
         )
     )
-    high_impact = [item for item in ranked if item[1]["score"] >= min_score and not item[1].get("tier_capped")]
+    if homepage:
+        return ranked
+    high_impact = [item for item in ranked if item[1]["score"] >= min_score]
     return high_impact if len(high_impact) >= 10 else ranked
 
 
@@ -2379,6 +2364,23 @@ def build_paper_page(
         activity_value = "Not available"
         activity_note = "Bulk historical-release assets are not yet included in AIRR's per-record download snapshot."
     else:
+        prior_archival = next(
+            (
+                v.metadata["archival_source"]
+                for v in sorted(source_versions.values(), key=lambda p: p.version_number)
+                if v.version != metadata["version"] and isinstance(v.metadata.get("archival_source"), dict)
+            ),
+            None,
+        )
+        if isinstance(prior_archival, dict):
+            prior_id = prior_archival["identifier"]
+            prior_url = prior_archival["abstract_url"]
+            archival_notice = (
+                f'<aside class="version-notice"><strong>Reworked AIRR original edition · supersedes historical import</strong> '
+                f'(<a href="{esc(prior_url)}" rel="external noopener">ai.viXra:{esc(prior_id)}</a>). '
+                f'This revised version belongs to the main AIRR collection with full assessment coverage, permanent ARK/canonical links, '
+                f'and exact SHA-256 verification for cross-linked archive updates.</aside>'
+            )
         record_timestamp_panel = timestamp_panel(timestamp)
         activity_heading = "Canonical PDF downloads"
         activity_value = metric_number(activity["pdf_downloads"])
@@ -2536,10 +2538,12 @@ def build_assessments(papers: list, assessments: list[dict], highlights: list[di
             ranked.append((paper, aggregate))
     ranked.sort(
         key=lambda item: (
+            1 if item[1].get("material_objection_report_ids") else 0,
             -item[1]["stars"],
-            1 if item[1].get("tier_capped") else 0,
-            -item[1]["score"],
+            -round(item[1]["score"], 2),
+            -item[1].get("active_provider_count", item[1].get("provider_count", 1)),
             -item[1]["count"],
+            -item[1].get("preserved_reports", item[1]["count"]),
             item[0].metadata["title"].casefold(),
         )
     )
@@ -2647,11 +2651,12 @@ def build_assessments(papers: list, assessments: list[dict], highlights: list[di
         )
     coverage = (
         '<section class="assessment-section coverage-section" id="coverage">'
-        '<div class="section-heading"><div><span>Complete catalogue &amp; legacy records</span>'
+        '<div class="section-heading"><div><span>Complete catalogue</span>'
         '<h2>Assessment coverage: every current paper</h2></div>'
         '<a href="#scale">Back to scale ↑</a></div>'
-        '<p class="coverage-note">Existing editorial status and assessment coverage are separate. '
-        'A legacy acceptance does not invent a modern score; a private candidate report cannot be assigned to the public predecessor.</p>'
+        '<p class="coverage-note">Every current AIRR paper version is listed below with its live assessment coverage. '
+        'Reworked versions of earlier historical imports graduate automatically into the main AIRR collection; '
+        'a private candidate report is never assigned to an older predecessor.</p>'
         '<div class="coverage-list">' + "".join(coverage_cards) + "</div>"
         "</section>"
     )
@@ -2660,10 +2665,10 @@ def build_assessments(papers: list, assessments: list[dict], highlights: list[di
     content = f"""
 <section class="assessment-index">
   <header><div><span>ARR-ASSESS-1.0 · exact-version evidence</span><h1>Model assessments &amp; research scale</h1></div><a class="policy-link" href="https://github.com/arr-research/arr-research.github.io/blob/main/docs/MODEL_ASSESSMENT_POLICY.md">Full policy</a></header>
-  <div class="assessment-index-meta"><span>{len(ranked)} rated current versions</span><span>{unrated_count} not yet rated</span><span>{len(assessments)} preserved reports</span><span>{highlight_count} signed highlights</span><nav class="assessment-jump-nav" aria-label="Page sections"><a href="#scale">Scale</a><a href="#ranking">Top-rated papers</a><a href="#coverage">Legacy &amp; coverage</a><a href="#rating-method">Method</a></nav></div>
-  <section class="scale-panel" id="scale"><header class="scale-panel-header"><div><span>High-ceiling research scale</span><h2>Five is very good, not a failing grade.</h2></div><div class="scale-legend" aria-label="Scale bands">{legend_html}</div></header><p>The 0.00–10.00 Millennium scale is not a school percentage or a probability of correctness. Three stars is the acceptable publication floor. Under <strong>{esc(RATING_POLICY)}</strong>, extraordinary tiers (<strong>7★–10★</strong>) require independent cross-provider frontier corroboration, strict minimum-score floors, tight inter-model agreement, coherent core criteria (&ge;4★ on correctness, significance and novelty), and zero unresolved objections; uncorroborated high scores are capped to 6★ and ranked below corroborated higher tiers. Ten is the top comparison anchor and cannot be established by a model alone.</p><div class="table-scroll"><table class="scale-table"><thead><tr><th>Stars</th><th>Score range</th><th>Display</th><th>Tier</th><th>Meaning &amp; anchor</th></tr></thead><tbody>{scale_rows}</tbody></table></div></section>
+  <div class="assessment-index-meta"><span>{len(ranked)} rated current versions</span><span>{unrated_count} not yet rated</span><span>{len(assessments)} preserved reports</span><span>{highlight_count} signed highlights</span><nav class="assessment-jump-nav" aria-label="Page sections"><a href="#scale">Scale</a><a href="#ranking">Top-rated papers</a><a href="#coverage">Full coverage</a><a href="#rating-method">Method</a></nav></div>
+  <section class="scale-panel" id="scale"><header class="scale-panel-header"><div><span>High-ceiling research scale</span><h2>Five is very good, not a failing grade.</h2></div><div class="scale-legend" aria-label="Scale bands">{legend_html}</div></header><p>The 0.00–10.00 Millennium scale is not a school percentage or a probability of correctness. Three stars is the acceptable publication floor. Under <strong>{esc(RATING_POLICY)}</strong>, extraordinary tiers (<strong>7★–10★</strong>) require cross-provider frontier panels, coherent high-score criteria, and zero unresolved material objections or major-revision/reject findings; multi-review consensus is never vetoed by editorial minor-revision notes or a single conservative reviewer, and rankings always stay strictly monotonic by tier and weighted score. Ten is the top comparison anchor and cannot be established by a model alone.</p><div class="table-scroll"><table class="scale-table"><thead><tr><th>Stars</th><th>Score range</th><th>Display</th><th>Tier</th><th>Meaning &amp; anchor</th></tr></thead><tbody>{scale_rows}</tbody></table></div></section>
   <section class="assessment-section" id="ranking">
-    <div class="section-heading"><div><span>Capability-weighted frontier-model ranking</span><h2>Top-rated papers</h2></div><a href="#coverage">Legacy &amp; full coverage →</a></div>
+    <div class="section-heading"><div><span>Capability-weighted frontier-model ranking</span><h2>Top-rated papers</h2></div><a href="#coverage">Full catalogue coverage →</a></div>
     <div class="assessment-rank-head"><span>Rank</span><span>Paper</span><span>Weighted score · evidence</span></div>
     <ol class="assessment-ranking">{''.join(rows)}</ol>
   </section>
