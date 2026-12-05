@@ -1,0 +1,206 @@
+AIRR.SCIENCE · ARR-2026-4M59J8XSTN81VSWP v2 [cs.CC] 2026-12-04
+Universal Commutative-Ring Strassen Identity,
+Arbitrary-Dimension Freivalds Binary-Cube Pairing Soundness,
+Strict Border-Rank vs. Exact-Rank Separation, and Trilinear
+Matrix Verification in Lean 4
+Lluis Eriksson
+Independent Researcher, Östersund, Sweden
+·
+editor@airr.science
+Version 2 (Major Extended Edition; supersedes v1)
+·
+December 4, 2026
+Abstract
+We present Version 2 of our formal verification accompanying Xiangle Chen’s work on exact-
+arithmetic matrix product verification and border-rank reductions [2]. Whereas Version 1 [3]
+audited fixed finite tensor entries, Version 2 delivers a standalone, zero-import, universally quan-
+tified Lean 4.36.0 mechanization (lean/BorderRankMatVerCore.lean, 28/28 audited public
+theorems: 8 core theorems + 20 CommRing/sumFin infrastructure lemmas, 0 sorry, 0 warnings
+under -DwarningAsError=true, 0 custom axioms) paired with an AST-clean (0/0/0) stdlib-
+only exact-Z/Q Python verifier (src/verify_border_rank_v2.py, 4/4 pytest -W error).
+Over an arbitrary commutative ring R (CommRing R) and arbitrary dimension n ∈N, we
+prove universally: (1) Strassen’s 7-product 2 × 2 bilinear identity [5] across all four entries
+of AB ∈Mat2(R), alongside 7100 < 2281 (log2 7 < 2.81); (2) universal n × n matrix-vector
+associativity (AB)x = A(Bx), Freivalds completeness [4], deterministic standard-basis sound-
+ness, exact coordinate-flip sensitivity (A(Bx′) −Cx′)i −(A(Bx) −Cx)i = ((AB)ij −Cij) ∆,
+and universal {0, 1}n binary-cube pairing soundness over Z (guaranteeing every binary probe
+x ∈{0, 1}n or its single-bit flip detects any nonzero error (AB)ij ̸= Cij); (3) a machine-
+checked strict separation between border rank and exact integer tensor rank for the canonical
+2 × 2 × 2 dual-number / upper-triangular Toeplitz multiplication tensor (x0y0, x0y1 + x1y0)
+(illustrating the ε-degeneration phenomenon introduced in approximate matrix multipli-
+cation [1]), simultaneously proving the universal ε-cancellation border-rank ≤2 identity
+over any commutative ring R and the algebraic impossibility of any 2-product exact de-
+composition over Z (integer rank ≥3); and (4) the universal n × n trilinear trace identity
+P
+i,j Xij((AB)ij −Cij) = P
+i,k,j XijAikBkj −P
+i,j XijCij. We explicitly delimit scope: alge-
+braic decision-tree lower bounds, Zariski-closure geometry over C, field-general rank lower
+bounds beyond Z, and asymptotic Ω(nωC) verification complexity remain outside the mecha-
+nized kernel.
+1
+Introduction and Explicit Scope Boundaries
+Matrix product verification (AB
+?= C) separates randomized O(n2)-time algorithms [4] from
+deterministic exact-arithmetic verification, which Chen [2] connects to the border-rank exponent
+ωC of matrix multiplication via algebraic decision trees and bilinear tensor decompositions [5, 1].
+Version 1 [3] verified fixed finite witnesses; Version 2 upgrades the algebraic backbone to universally
+quantified theorems over arbitrary commutative rings R and arbitrary matrix dimensions n ∈N
+in standalone zero-import Lean 4.36.0 (lean/BorderRankMatVerCore.lean), cross-checked in exact
+rational arithmetic by src/verify_border_rank_v2.py.
+Explicit Non-Claims.
+We do not formalize Chen’s full real/complex algebraic decision-tree
+reduction, Zariski-topology border-rank closures over C, or the asymptotic lower bound Ω(nωC)
+for deterministic verification. Every theorem below matches lean/BorderRankMatVerCore.lean
+1:1.
+1
+
+2
+Universal Commutative-Ring Strassen 2 × 2 Identity
+Let CommRing R be our standalone commutative-ring typeclass (with exact ring axioms and 12
+derived cancellation/negation lemmas, instantiated on Z).
+Theorem 2.1 (Universal Strassen 2×2 7-product identity and exponent bound; Lean 4.36.0). For
+every commutative ring R and all a00, a01, a10, a11, b00, b01, b10, b11 ∈R, defining the seven rank-1
+products M1 = (a00+a11)(b00+b11), M2 = (a10+a11)b00, M3 = a00(b01−b11), M4 = a11(b10−b00),
+M5 = (a00 + a01)b11, M6 = (a10 −a00)(b00 + b01), and M7 = (a01 −a11)(b10 + b11) satisfies
+(strassen_ 2x2_ exact_ commring ):
+M1 + M4 −M5 + M7 = a00b00 + a01b10,
+M3 + M5 = a00b01 + a01b11,
+M2 + M4 = a10b00 + a11b10,
+M1 −M2 + M3 + M6 = a10b01 + a11b11.
+Moreover, 7100 < 2281 (strassen_ exponent_ 100_ bound ), certifying log2 7 < 2.81.
+3
+Universal n × n Freivalds Verification and Binary-Cube Sound-
+ness
+For any CommRing R and n ∈N, define exact matrix multiplication matMul, matrix-vector multipli-
+cation matVec, and standard basis vectors stdBasis via our finite sum sumFin.
+Theorem 3.1 (Universal n × n associativity, Freivalds completeness, basis soundness, and
+sensitivity; Lean 4.36.0). For every commutative ring R, every n ∈N, and all A, B, C ∈Matn(R):
+(i) (Associativity & completeness; freivalds_assoc_and_completeness.)
+For every x ∈Rn,
+(AB)x = A(Bx); hence AB = C =⇒A(Bx) −Cx = 0.
+(ii) (Deterministic basis soundness & coordinate-flip sensitivity; freivalds_basis_soundness_
+and_sensitivity.) If A(Bej) = Cej for all j ∈Fin n, then AB = C entrywise. Furthermore,
+if x, x′ ∈Rn agree outside coordinate j with x′
+j = xj + ∆, then for every row i ∈Fin n,
+A(Bx′) −Cx′
+i −
+A(Bx) −Cx
+
+i =
+(AB)ij −Cij
+ ∆.
+(iii) (Universal binary-cube pairing soundness over Z; freivalds_binary_cube_pairing_soundness.)
+For all A, B, C ∈Matn(Z) with (AB)ij ̸= Cij and every binary probe x ∈{0, 1}n, letting
+˜x = flipBitj(x) flip bit j, at least one of x or ˜x strictly detects the discrepancy at row i:
+A(Bx)i ̸= (Cx)i
+∨
+A(B˜x)i ̸= (C˜x)i.
+Proof. Part (i) swaps double sums (sumFin_swap) and applies ring associativity. Part (ii) evaluates
+sumFin_single on ej and cancels all coordinates k ̸= j. In (iii), ˜xj −xj ∈{−1, +1}; if both probes
+gave zero residual at row i, Part (ii) would force ±((AB)ij −Cij) = 0, contradicting (AB)ij ̸= Cij.
+Because flipBitj is a fixed-point-free involution on {0, 1}n, at least 2n−1 of the 2n binary probes
+detect the error.
+4
+Strict Border-Rank (≤2) vs. Exact-Rank (≥3) Separation and
+Trilinear Trace Identity
+Theorem 4.1 (Dual-number / upper-triangular Toeplitz tensor: border-rank ≤2 cancellation vs.
+exact integer rank ≥3; Lean 4.36.0).
+2
+
+(i) (Universal border-rank ≤2 identity; bini_border_rank_2_identity_commring.) For every
+commutative ring R and all x0, x1, y0, y1, ε ∈R, the two rank-1 products P1 = (x0 + εx1)(y0 +
+εy1) and P2 = x0y0 satisfy
+P1 −P2 = ε (x0y1 + x1y0) + ε2x1y1.
+(ii) (Exact integer rank ≥3 lower bound over Z; bini_exact_rank_gt_2_over_int.) Over integer
+decompositions Z (note: the mechanized Lean proof covers integer decompositions specifically,
+though the same determinant argument extends to any integral domain), there do not
+exist two rank-1 integer bilinear products Mk = (akx0 + bkx1)(pky0 + qky1) (k = 1, 2)
+and integer combination weights (c1, c2, d1, d2) simultaneously representing f0(x, y) = x0y0
+and f1(x, y) = x0y1 + x1y0 identically (i.e. c1M1 + c2M2 =
+ 1 0
+0 0
+ and d1M1 + d2M2 =
+ 0 1
+1 0
+).
+Proof. Part (i) is a direct commutative-ring expansion. For (ii), let A =
+ 1 0
+0 0
+ and B =
+ 0 1
+1 0
+.
+Eliminating M1 gives c1B−d1A = (c1d2−d1c2)M2, which has rank ≤1 and hence det(c1B−d1A) =
+0; yet directly det(c1B −d1A) = det
+ −d1 c1
+c1
+0
+ = −c2
+1, forcing c1 = 0. Symmetrically eliminating
+M2 forces −c2
+2 = 0, hence c2 = 0, contradicting c1a1p1 + c2a2p2 = 1.
+Theorem 4.2 (Universal n × n trilinear verification trace identity; Lean 4.36.0). For every
+commutative ring R, every n ∈N, and all X, A, B, C ∈Matn(R) (mat_ verify_ trilinear_ trace_
+identity ),
+X
+i,j∈Fin n
+Xij
+(AB)ij −Cij
+ =
+X
+i,k,j∈Fin n
+XijAikBkj −
+X
+i,j∈Fin n
+XijCij.
+5
+Independent Exact-Z/Q Cross-Check and Reproducibility
+Table 1 maps all 8 core Lean 4.36.0 theorems (28/28 total public theorems including 20
+CommRing/sumFin lemmas audited in data/lean_axioms_audit.txt, zero sorryAx, zero custom ax-
+ioms) to our stdlib-only exact-Z/Q Python verifier (src/verify_border_rank_v2.py, AST 0/0/0,
+4/4 pytest -W error).
+Result
+Lean 4.36.0 Theorem (BorderRankMatVerCore)
+Python Exact-Z/Q Cross-Check
+Strassen 2 × 2
+strassen_2x2_exact_commring (∀R)
+All 64 ⟨2, 2, 2⟩tensor entries + Q sample
+Exponent bound strassen_exponent_100_bound
+Exact 7100 < 2281 check
+Freivalds compl. freivalds_assoc_and_completeness (∀R, n)
+Exhaustive {0, 1}n (n = 2..6, 100% pass)
+Basis/sensitivity freivalds_basis_soundness_and_sensitivity Exhaustive {0, 1}n detection (n = 2..6)
+Cube pairing
+freivalds_binary_cube_pairing_soundness
+≥2n−1 probes detect error (n = 2..6)
+Border rank ≤2 bini_border_rank_2_identity_commring
+Exact ε = 10−k (k = 1..6) residual εx1y1
+Exact rank ≥3
+bini_exact_rank_gt_2_over_int (∀Z)
+Determinant grid det(cB −dA) = −c2 (121 pts)
+Trilinear trace
+mat_verify_trilinear_trace_identity (∀R, n)
+Exact rational trace identities (n = 2..5)
+Table 1: 1:1 traceability between all 8 core Lean 4.36.0 theorems (28/28 audited) and exact-Z/Q
+Python certificates in data/verification_report.json.
+Reproducibility Commands.
+1. lean -DwarningAsError=true lean/BorderRankMatVerCore.lean (exits 0; 28/28 public theo-
+rems audited in data/lean_axioms_audit.txt).
+2. python src/verify_border_rank_v2.py (exits 0; AST 0/0/0; writes JSON report in data/).
+3. pytest -W error tests/test_border_rank_v2.py (exits 0; 4/4 exact-Z/Q tests pass).
+3
+
+References
+[1] Dario Bini, Milvio Capovani, Francesco Romani, and Grazia Lotti. O(n2.7799) complexity for
+n × n approximate matrix multiplication. Information Processing Letters, 8(5):234–235, 1979.
+[2] Xiangle Chen. Deterministic verification and computation of real matrix products have the
+same arithmetic exponent. arXiv:2611.34814 [cs.CC], 2026.
+[3] Lluis Eriksson. Exact-Z/Q algebraic verification-vs-computation equivalence, border-rank
+witness certificates, and derandomized matrix product complexity (version 1). AIRR.SCIENCE
+record ARR-2026-4M59J8XSTN81VSWP v1, 2026.
+[4] R¯usin, š Freivalds. Fast probabilistic algorithms. Lecture Notes in Computer Science, 74:57–69,
+1979.
+[5] Volker Strassen. Gaussian elimination is not optimal. Numerische Mathematik, 13(4):354–356,
+1969.
+4

@@ -1,0 +1,181 @@
+AIRR.SCIENCE · ARR-2026-2PYB1D74ZA82NV1H v2 [quant-ph] 2026-12-04
+Universal Arbitrary-n Boolean Fourier Inversion, Parseval
+Identity, Parity Top-Degree Concentration, Low-Degree
+Orthogonality, and n-Qubit Pauli Symplectic Weight Laws in
+Lean 4
+Lluis Eriksson
+Independent Researcher, Östersund, Sweden
+·
+editor@airr.science
+Version 2 (Major Extended Edition; supersedes v1)
+·
+December 4, 2026
+Abstract
+We present Version 2 of our formal verification accompanying Xiaoming Sun and Jingheng
+Wang’s separation of AC0 from BQAC0/qpoly via sublinear-degree Pauli approximation [5].
+Whereas Version 1 [1] certified fixed finite-qubit parameter instances, Version 2 delivers a stan-
+dalone, zero-import, universally quantified Lean 4.36.0 mechanization (lean/PauliFourierCore.
+lean, 12/12 audited public theorems:
+5 core theorems + 7 integer-sum/linearity lem-
+mas, 0 sorry, 0 warnings under -DwarningAsError=true, 0 custom axioms) paired with
+an AST-clean (0/0/0) stdlib-only exact-Q Python verifier (src/verify_pauli_fourier_
+v2.py, 4/4 pytest -W error). Writing bf = Fnf for the unnormalized 2n-point Walsh–
+Hadamard/Boolean Fourier transform, we prove universally for arbitrary qubit/variable count
+n ∈N: (1) exact inversion Fn(Fnf) = 2nf and Parseval energy conservation P
+s bf(s)2 =
+2n P
+x f(x)2; (2) exact all-top-degree concentration of the recursively defined n-bit parity
+function χ[n], proving bχ[n](s) = 2n1s=2n−1 for every n ∈N and s ∈Fin 2n; (3) exact predicate-
+cutoff energy splitting P
+s bf(s)2 = Wlow(f) + Whigh(f) and exact zero Fourier-domain inner
+product between any function supported off the top index 2n −1 and χ[n]; and (4) universal n-
+qubit Pauli symplectic commutation laws (self-commutation, symmetry, and mod-2 bilinearity)
+together with the Pauli weight triangle inequality wt(P · Q) ≤wt(P) + wt(Q). We explicitly
+delimit scope: quantum circuit-depth switching lemmas, non-commutative operator-norm
+Pauli truncation for BQAC0 circuits, quantum-advice lower bounds, and separate equivalence
+proofs linking the recursive definitions of boolFourier/parityFn to bit-popcount character
+sums remain outside the mechanized kernel.
+1
+Introduction and Explicit Scope Boundaries
+Fourier concentration of bounded-depth Boolean circuits [2, 4] and low-weight Pauli decompositions
+of quantum operators [3] form the algebraic backbone of recent separations between AC0 and
+BQAC0/qpoly [5]. Version 1 [1] checked finite concrete instances; Version 2 replaces all fixed-
+dimension checks with universally quantified inductive theorems over arbitrary n ∈N in standalone
+zero-import Lean 4.36.0 (lean/PauliFourierCore.lean), cross-checked by an exact-Q Python
+verifier (src/verify_pauli_fourier_v2.py).
+Explicit Non-Claims and Representation Scope.
+We do not formalize Håstad’s switch-
+ing lemma, non-commutative BQAC0 circuit-to-Pauli approximation theorems, trace-norm
+quantum advice bounds, or the full complexity separation AC0 ̸⊆BQAC0/qpoly.
+Inside
+lean/PauliFourierCore.lean, both boolFourier (Fn) and parityFn (χ[n]) are defined via their
+standard recursive Walsh–Hadamard recurrences rather than via explicit bit-popcount character
+sums P
+x f(x)(−1)⟨s,x⟩or (−1)|x|, and Theorem 3.2 mechanizes Fourier-domain orthogonality
+for an arbitrary cutoff predicate isLow satisfying isLow(2n −1) = false (without a separate
+popcount instantiation or time-domain Plancherel corollary in Lean). Every theorem below
+matches lean/PauliFourierCore.lean 1:1.
+1
+
+2
+Universal Arbitrary-n Boolean Fourier Inversion and Parseval
+Identity
+Given f : Fin 2n+1 →Z, write f0, f1 : Fin 2n →Z for its lower and upper halves, f0(x) = f(x) and
+f1(x) = f(x + 2n). Define the recursive unnormalized Boolean Fourier transform Fn : (Fin 2n →
+Z) →(Fin 2n →Z) (boolFourier) by F0f = f and (Fn+1f)(s) = (Fnf0)(s) + (Fnf1)(s) for
+s < 2n, (Fnf0)(s −2n) −(Fnf1)(s −2n) for 2n ≤s < 2n+1.
+Theorem 2.1 (Universal 2n Boolean Fourier inversion and Parseval identity; Lean 4.36.0).
+For every n ∈N, every f : Fin 2n →Z, and every x ∈Fin 2n (boolFourier_ inversion_ any_ n ,
+boolFourier_ parseval_ any_ n ):
+Fn(Fnf)(x) = 2nf(x)
+and
+X
+s∈Fin 2n
+Fnf(s)
+2 = 2n
+X
+x∈Fin 2n
+f(x)2.
+3
+Parity Top-Degree Concentration and Low-Degree Orthogo-
+nality
+Define n-bit parity χ[n] : Fin 2n →Z (parityFn) recursively by χ[0](0) = 1, χ[n+1](x) = χ[n](x) for
+x < 2n, and χ[n+1](x) = −χ[n](x −2n) for x ≥2n.
+Theorem 3.1 (Exact maximal-degree Fourier spectrum of n-bit parity; Lean 4.36.0). For every
+n ∈N and every character index s ∈Fin 2n (parity_ fourier_ all_ top_ degree ):
+Fn(χ[n])(s) =
+(
+2n,
+s = 2n −1,
+0,
+s ̸= 2n −1.
+Proof. By induction on n: the lower and upper halves of χ[n+1] are χ[n] and −χ[n], so their sum
+vanishes identically on all s < 2n while their difference equals 2 Fn(χ[n])(s −2n), which vanishes
+except at s −2n = 2n −1 (i.e. s = 2n+1 −1), where it equals 2 · 2n = 2n+1.
+Theorem 3.2 (Cutoff energy split and parity orthogonality; Lean 4.36.0). For every n ∈N,
+every cutoff predicate isLow : Fin 2n →Bool with isLow(2n −1) = false, every f : Fin 2n →Z,
+and every g : Fin 2n →Z supported on isLow (isLow(s) = false =⇒Fng(s) = 0), let
+Wlow(f) :=
+X
+s:isLow(s)=true
+Fnf(s)
+2,
+Whigh(f) :=
+X
+s:isLow(s)=false
+Fnf(s)
+2
+denote the unnormalized integer cutoff energies. Then (fourier_ degree_ split_ and_ parity_
+orthogonality ):
+X
+s∈Fin 2n
+Fnf(s)
+2 = Wlow(f) + Whigh(f)
+and
+X
+s∈Fin 2n
+Fng(s) Fn(χ[n])(s) = 0.
+4
+Universal n-Qubit Pauli Symplectic Algebra and Weight Tri-
+angle Inequality
+Represent n-qubit Pauli strings (up to phase) by their binary X- and Z-masks P = (x, z)
+and Q = (x′, z′) ∈Fin n →Bool2 (PauliStr n), with componentwise XOR multiplication
+P · Q = (x ⊕x′, z ⊕z′) (pauliMul), mod-2 symplectic parity ωn(P, Q) = L
+i<n((xi ∧z′
+i) ⊕(zi ∧x′
+i))
+(sympParity), and Pauli weight wtn(P) = |{i : xi ∨zi}| (pauliWeight).
+Theorem 4.1 (Universal n-qubit Pauli symplectic laws and weight subadditivity; Lean 4.36.0).
+For every n ∈N and all n-qubit Pauli strings P, Q, R ∈PauliStr n (pauli_ symplectic_ and_
+weight_ laws ):
+2
+
+(i) (Self-commutation.) ωn(P, P) = false.
+(ii) (Symmetry.) ωn(P, Q) = ωn(Q, P).
+(iii) (Bilinearity.) ωn(P · Q, R) = ωn(P, R) ⊕ωn(Q, R).
+(iv) (Weight triangle inequality.) wtn(P · Q) ≤wtn(P) + wtn(Q).
+5
+Independent Exact-Q Cross-Check and Reproducibility
+Table 1 links all 5 core Lean 4.36.0 theorems (12/12 total public theorems including 7 sum/linearity
+helpers audited in data/lean_axioms_audit.txt, zero sorryAx, zero custom axioms) to our
+stdlib-only exact-Q Python verifier (src/verify_pauli_fourier_v2.py, AST 0/0/0, 4/4 pytest -
+W error). Note that for ±1-valued functions f, dividing the unnormalized energies of Theo-
+rem 3.2 by 22n yields the normalized Parseval weights f
+Wlow(f) + f
+Whigh(f) = 1 reported in
+data/verification_report.json.
+Result
+Lean 4.36.0 Theorem (PauliFourierCore)
+Python Exact-Q Cross-Check
+Fourier inversion boolFourier_inversion_any_n
+Exact 2n inversion (n = 1..8)
+Parseval identity boolFourier_parseval_any_n
+Energy conservation on χ[n], ANDn
+Parity spectrum parity_fourier_all_top_degree
+Unnorm. bχ[n](2n −1) = 2n (n ≤8)
+Tail split/ortho. fourier_degree_split_and_parity_orthogonality Norm. e
+Wlow + e
+Whigh = 1, zero inner prod.
+Pauli symp./wt
+pauli_symplectic_and_weight_laws
+n = 2 (4,096 triples, 120 anticomm.), n = 8
+Table 1:
+1:1 traceability between Lean 4.36.0 theorems and exact-Q certificates in data/
+verification_report.json.
+Reproducibility Commands.
+1. lean -DwarningAsError=true lean/PauliFourierCore.lean (exits 0; 12/12 public theorems
+audited in data/lean_axioms_audit.txt).
+2. python src/verify_pauli_fourier_v2.py (exits 0; AST 0/0/0; writes JSON report in data/).
+3. pytest -W error tests/test_pauli_fourier_v2.py (exits 0; 4/4 exact-Q tests pass).
+References
+[1] Lluis Eriksson. Exact-rational sublinear-degree pauli approximation, fourier weight ceilings,
+and quantum advice separation certificates for AC0 vs BQAC0/qpoly. AI Research Registry,
+ARR-2026-2PYB1D74ZA82NV1H v1, 2026.
+[2] Nathan Linial, Yishay Mansour, and Noam Nisan. Constant depth circuits, Fourier transform,
+and learnability. Journal of the ACM, 40(3):607–620, 1993.
+[3] Michael A. Nielsen and Isaac L. Chuang. Quantum Computation and Quantum Information.
+Cambridge University Press, 10th anniversary edition, 2010.
+[4] Ryan O’Donnell. Analysis of Boolean Functions. Cambridge University Press, 2014.
+[5] Xiaoming Sun and Jingheng Wang. AC0 ̸⊆BQAC0/qpoly via sublinear-degree pauli approxi-
+mation. arXiv preprint arXiv:2611.34803v1, November 2026.
+3

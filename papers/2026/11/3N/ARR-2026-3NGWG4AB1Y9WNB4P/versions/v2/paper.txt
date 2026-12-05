@@ -1,0 +1,273 @@
+AIRR.SCIENCE · ARR-2026-3NGWG4AB1Y9WNB4P v2 [math.CO] 2026-12-04
+Universal Kantorovich Weak Duality, Exact Lin–Lu–Yau
+Curvature of Extremal Joins Kt−1 ∨Km, Bonnet–Myers Bounds,
+and Girth-5 Obstructions in Lean 4
+Lluis Eriksson
+Independent Researcher, Östersund, Sweden
+·
+editor@airr.science
+Version 2 (Major Extended Edition; supersedes v1)
+·
+December 4, 2026
+Abstract
+We present Version 2 of our formal verification accompanying Linyuan Lu’s work on
+topological clique exclusion in positively curved graphs [3]. Whereas Version 1 [1] checked
+fixed finite graph instances, Version 2 delivers a standalone, zero-import, universally quantified
+Lean 4.36.0 mechanization (lean/LinLuYauCurvature.lean, 27/27 audited public theorems:
+7 core theorems + 20 RatQ/sumFin infrastructure lemmas, 0 sorry, 0 warnings under -
+DwarningAsError=true, 0 custom axioms) paired with a stdlib-only exact-Q Python primal-
+dual certifier (src/verify_lly_curvature_v2.py, AST 0/0/0, 4/4 pytest -W error). We
+prove universally: (1) Kantorovich weak duality P
+x f(x)(µ(x) −ν(x)) ≤P
+x,y d(x, y)π(x, y)
+on arbitrary finite metric spaces (Fin n, d) over Q; (2) the exact Lin–Lu–Yau Ricci curvature
+κLLY(Kn) =
+n
+n−1 for all n ≥2; (3) the exact Lin–Lu–Yau curvature of Lu’s sharp extremal
+join family Kt−1 ∨Km for all t ≥3 and m ≥1, establishing κLLY(u, w) =
+t
+t−2+m > 0 on
+every clique-to-independent edge (certified simultaneously by a universal lower bound over
+all 1-Lipschitz potentials and an attaining witness) and κLLY(u, u′) = t−1+m
+t−2+m > 1 on every
+clique edge; (4) the exact hypercube curvature κLLY(Qd) = 2
+d for all d ≥1; (5) the discrete
+Bonnet–Myers diameter bound Lκ ≤2; (6) the exact local obstruction without cross-edges
+κLLY(u, v) ≤c+2
+du + c+1
+dv −1, proving that no graph of girth ≥5 and minimum degree ≥3
+admits positive Lin–Lu–Yau curvature; and (7) bipartite Hall double-counting degree and
+expansion bounds. Independently, our Python verifier constructs explicit zero-gap primal-dual
+Kantorovich couplings on 72 join instances (3 ≤t ≤8, 1 ≤m ≤12), verifies Bonnet–Myers
+tightness on Q1–Q7, and certifies the Petersen girth-5 witness.
+1
+Introduction and Explicit Scope Boundaries
+The Lin–Lu–Yau (LLY) Ricci curvature [2] modifies Ollivier’s coarse Ricci curvature [5] by
+taking the lazy-walk limit κLLY(u, v) = limα→1
+1−W1(µα
+u,µα
+v )
+1−α
+, which Münch and Wojciechowski [4]
+characterized via the limit-free variational identity
+κLLY(u, v) =
+inf
+f∈Lip1(G)
+f(v)−f(u)=1
+∆f(u) −∆f(v)
+,
+∆f(x) = 1
+dx
+X
+y∼x
+f(y) −f(x)
+.
+(1)
+In [3], Lu proves polynomial and quasi-exponential maximum-degree bounds for locally finite
+graphs with κLLY > 0 excluding topological cliques TKt or minors Kt under minimum-degree
+thresholds, exhibiting the join graphs Kt−1 ∨Km (having δ = t −1, treewidth ≤t −1, hence no
+Kt+1 minor, yet unbounded ∆= t −2 + m) as sharp extremal barriers.
+Explicit Non-Claims and Formal-vs-Prose Boundary.
+We do not formalize Lu’s full
+asymptotic degree bounds (∆(G) ≤Ct7, ∆(G) ≤Ct3(log t)3/2), Robertson–Seymour / Komlós–
+Szemerédi topological-minor machinery, or infinite locally finite graph limits. Furthermore, within
+our Lean 4.36.0 file lean/LinLuYauCurvature.lean, Theorem 2.1 (kantorovich_weak_duality_any_
+n) is mechanized directly on arbitrary finite metric spaces (Fin n, d), whereas Theorems 3.1–4.3
+mechanize the reduced rational/algebraic curvature inequalities and Laplacian gradient formulas
+1
+
+(llyGrad and telescoping/double-counting inequalities) after applying (1), rather than formalizing
+finite graph adjacency structures or linking kantorovich_weak_duality_any_n to llyGrad inside
+Lean; the explicit finite-graph 1-Lipschitz checks and exact zero-gap primal-dual couplings are
+verified independently in src/verify_lly_curvature_v2.py.
+2
+Universal Kantorovich Weak Duality on Arbitrary Finite Spaces
+Let RatQ denote our standalone exact-rational ordered commutative ring of fractions (with setoid
+equivalence ≈, order ≤q, and constructors ofFrac/ofInt/ofNat). On (Fin n, d), a potential f :
+Fin n →Q is 1-Lipschitz (IsOneLip) if f(x)−f(y) ≤q d(x, y) for all x, y, and π : Fin n×Fin n →Q
+is a coupling (IsCoupling) between µ and ν if π ≥q 0, P
+y π(x, y) ≈µ(x), and P
+x π(x, y) ≈ν(y).
+Theorem 2.1 (Universal Kantorovich weak duality on Fin n; Lean 4.36.0). For every n ∈N,
+every cost matrix d, every pair of distributions µ, ν, every 1-Lipschitz potential f, and every valid
+coupling π (kantorovich_ weak_ duality_ any_ n ),
+X
+x∈Fin n
+f(x)
+µ(x) −ν(x)
+ ≤q
+X
+x∈Fin n
+X
+y∈Fin n
+d(x, y) π(x, y).
+Proof. Expanding µ(x) ≈P
+y π(x, y) and ν(y) ≈P
+x π(x, y), swapping double sums (sumFin_
+swap), and combining terms yields P
+x f(x)(µ(x) −ν(x)) ≈P
+x,y(f(x) −f(y))π(x, y). Applying
+f(x) −f(y) ≤q d(x, y) and π(x, y) ≥q 0 termwise concludes the proof.
+3
+Exact Lin–Lu–Yau Curvature of Kn, Lu’s Join Kt−1 ∨Km, and
+Qd
+For an edge u ∼v with degrees du, dv > 0, c common neighbors C = N(u) ∩N(v), f(u) = 0, and
+f(v) = 1, define llyGrad by
+Ldu,dv(c, sU, sV , sC) = 1 + sC + sU
+du
+−−1 + (sC −c) + sV
+dv
+,
+where sC = P
+z∈C f(z), sU = P
+y∈N(u)\(C∪{v}) f(y), and sV = P
+w∈N(v)\(C∪{u})(f(w)−1). By (1),
+κLLY(u, v) equals the infimum of Ldu,dv over all 1-Lipschitz potentials normalized to f(u) =
+0, f(v) = 1.
+Theorem 3.1 (Exact LLY curvature of complete graphs Kn; Lean 4.36.0). For every n ≥2 and
+every common-neighbor sum sC ∈Q (lly_ complete_ graph_ exact ),
+Ln−1, n−1(n −2, 0, 0, sC) ≈
+n
+n −1.
+Theorem 3.2 (Exact LLY curvature of Lu’s sharp extremal joins Kt−1 ∨Km; Lean 4.36.0).
+Let t ≥3, m ≥1, du = t −2 + m, and dw = t −1. In Kt−1 ∨Km, every vertex z ∈C
+(|C| = t −2) is adjacent to every y ∈I′ (|I′| = m −1), so for any 1-Lipschitz potential with
+f(u) = 0, f(w) = 1, letting M = maxz∈C f(z) ≥0 forces sC ≤q (t −2)M and f(y) ≥M −1,
+hence sI ≥q (m −1)(M −1). Under these hypotheses (lly_ lu_ extremal_ join_ exact ):
+(i) (Universal lower bound.)
+t
+t −2 + m ≤q Ldu,dw(t −2, sI, 0, sC) for every admissible potential.
+(ii) (Strict positivity.) 0 <q
+t
+t −2 + m for all t ≥3, m ≥1.
+(iii) (Sharp attainment.) The 1-Lipschitz witness f|C = 0, f|I′ = −1 (sC = 0, sI = −(m −1))
+attains Ldu,dw(t −2, −(m −1), 0, 0) ≈
+t
+t −2 + m.
+2
+
+(iv) (Clique–clique edges.)
+For every clique edge (u, u′) and every sall ∈Q, Ldu,du(t −3 +
+m, 0, 0, sall) ≈t −1 + m
+t −2 + m > 1.
+Proof. Subtracting
+t
+du from Ldu,dw(t −2, sI, 0, sC) produces the exact algebraic decomposition
+Ldu,dw(t−2, sI, 0, sC)−t
+du
+= m −1
+dudw
+(t−2)M −sC
++ 1
+du
+sI −(m−1)(M −1)
++ m −1
+dudw
+M ≥q 0,
+whose cleared-denominator integer polynomial identity is verified directly in Lean 4.36.0. Parts (ii)–
+(iv) follow by direct rational evaluation.
+Theorem 3.3 (Exact LLY curvature of hypercubes Qd; Lean 4.36.0). For every d ≥1 and any
+1-Lipschitz potential on an edge (u, v) of Qd (whose d −1 private neighbors are linked by a perfect
+matching, forcing −(d −1) ≤q sU −(sV + d −1)), we have (lly_ hypercube_ exact )
+2
+d ≤q Ld,d(0, sU, sV , 0)
+and
+Ld,d(0, 0, 0, 0) ≈2
+d.
+4
+Bonnet–Myers Diameter Bound, Girth-5 Obstruction, and
+Hall Counting
+Theorem 4.1 (Discrete Bonnet–Myers telescoping diameter bound; Lean 4.36.0). For any path
+length L ∈N, curvature lower bound κ ∈Q, and Laplacian sequence lap : N →Q satisfying
+κ ≤q lap(k) −lap(k + 1) for all 0 ≤k < L, lap(0) ≤q 1, and −1 ≤q lap(L), we have (bonnet_
+myers_ diameter_ bound )
+L · κ ≤q 2.
+Theorem 4.2 (Zero-cross-edge positive-curvature obstruction and girth ≥5 impossibility;
+Lean 4.36.0). Let (u, v) be an edge with degrees du, dv ≥c + 1 and c common neighbors, with
+no edges between N(u) \ (C ∪{v}) and N(v) \ (C ∪{u}). Setting f(u) = 0, f(v) = 1, f|C =
+0, f|N′u = −1, f|N′v = 1, and f(x) = 0 on all remaining vertices outside B1(u) ∪B1(v) gives a
+global 1-Lipschitz potential with sU = −(du −1 −c) and sV = 0
+(positive_ curvature_ no_ cross_ edge_ obstruction ), satisfying:
+(i) Ldu,dv(c, −(du −1 −c), 0, 0) ≈c + 2
+du
++ c + 1
+dv
+−1.
+(ii) If this upper bound is strictly positive, then dudv < (c + 2)dv + (c + 1)du.
+(iii) If c = 0 (girth ≥5 around uv) and du ≥3, dv ≥3, then 2
+du
++ 1
+dv
+−1 ≤q 0; hence no graph of
+girth ≥5 and minimum degree ≥3 admits positive LLY curvature.
+Theorem 4.3 (Bipartite Hall double-counting degree and expansion bound; Lean 4.36.0). For
+any natural numbers |A|, |B|, dA, dB, E with |A|dA ≤E ≤|B|dB (hall_ double_ counting_ bound ):
+|A|dA ≤|B|dB; if 0 < dA and dB ≤dA then |A| ≤|B|; and if 0 < dB ≤dA and kdB < |A| then
+kdA < |B|.
+5
+Primal-Dual Exact-Q Cross-Check and Reproducibility
+Table 1 maps all 7 core Lean 4.36.0 theorems (27/27 total public theorems including 20
+RatQ/sumFin helpers audited in data/lean_axioms_audit.txt, zero sorryAx, zero custom ax-
+ioms) to our independent exact-Q Python verifier (src/verify_lly_curvature_v2.py, AST 0/0/0,
+4/4 pytest -W error). Notably, for all 72 join graphs Kt−1 ∨Km (3 ≤t ≤8, 1 ≤m ≤12), the
+Python verifier constructs an explicit α = 1
+2 optimal coupling π achieving exact zero primal-dual
+gap against Theorem 3.2’s dual potential f∗, confirming κLLY(u, w) =
+t
+t−2+m via strong duality.
+3
+
+Result
+Lean 4.36.0 Theorem (LinLuYauCurvature)
+Python Exact-Q Graph Cross-Check
+Kantorovich duality
+kantorovich_weak_duality_any_n (∀n, full)
+72 zero-gap primal-dual couplings
+Kn (llyGrad alg.)
+lly_complete_graph_exact (∀n ≥2)
+Join m = 1 (K3–K8) exact
+n
+n−1
+Lu joins (llyGrad alg.) lly_lu_extremal_join_exact (∀t ≥3, m ≥1)
+72 joins + clique witnesses, gap = 0
+Qd (llyGrad alg.)
+lly_hypercube_exact (∀d ≥1)
+Q1–Q7: BFS diam = d, κ = 2/d
+Bonnet–Myers (alg.)
+bonnet_myers_diameter_bound (∀L)
+Sharpness diam(Qd)κ(Qd) = 2
+Girth-5 (llyGrad alg.)
+positive_curvature_no_cross_edge_obstruction
+C5 ( 1
+2 ), Petersen (0), 382 pairs
+Hall counting (alg.)
+hall_double_counting_bound (∀|A|, |B|, k)
+Verified unconditionally in Lean
+Table 1: 1:1 traceability between Lean 4.36.0 theorems (kantorovich_weak_duality_any_n on arbi-
+trary (Fin n, d); Theorems 3.1–4.3 on the reduced algebraic llyGrad/telescoping/Hall inequalities)
+and explicit finite-graph exact-Q Python certificates in data/verification_report.json.
+Reproducibility Commands.
+1. lean -DwarningAsError=true lean/LinLuYauCurvature.lean (exits 0; 27/27 public theorems
+audited in data/lean_axioms_audit.txt).
+2. python src/verify_lly_curvature_v2.py (exits 0; generates data/verification_report.json;
+AST 0/0/0).
+3. pytest -W error tests/test_lly_curvature_v2.py (exits 0; 4/4 exact-Q tests pass).
+References
+[1] Lluis Eriksson.
+Exact primal-dual curvature and constructive lean 4 certificates
+for topological clique exclusion in positively curved graphs.
+AI Research Registry,
+ARR-2026-3NGWG4AB1Y9WNB4P v1, 2026.
+[2] Yong Lin, Linyuan Lu, and Shing-Tung Yau. Ricci curvature of graphs. Tohoku Mathematical
+Journal, 63(4):605–627, 2011.
+[3] Linyuan Lu.
+Topological clique exclusion in positively curved graphs.
+arXiv preprint
+arXiv:2611.33694v1, November 2026.
+[4] Florentin Münch and Radosław K. Wojciechowski.
+Ollivier Ricci curvature for general
+graph Laplacians: Heat equation, Laplacian comparison, non-explosion and diameter bounds.
+Advances in Mathematics, 356:106759, 2019.
+[5] Yann Ollivier. Ricci curvature of Markov chains on metric spaces. Journal of Functional
+Analysis, 256(3):810–864, 2009.
+4

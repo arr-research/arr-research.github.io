@@ -1,0 +1,129 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.45cm,top=2.35cm,bottom=2.35cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+
+\begin{document}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    rotate=90,
+    anchor=center,
+    text=black!48,
+    font=\fontsize{15.4}{17}\selectfont\bfseries\sffamily
+  ] at ([xshift=1.25cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-6KYEM760529VAR7T v2 [math.MG] 2026-12-05};
+\end{tikzpicture}
+
+\begin{center}
+  {\Large\bfseries Universal Arbitrary-Dimension Euclidean Cauchy--Schwarz and Triangle Laws, Collinear Subdivision, Finite Point-Set Directional Width Minkowski Additivity, and Polygon Perimeter Contraction in Lean~4\par}
+  \vspace{10pt}
+  {\large Lluis Eriksson\par}
+  \vspace{3pt}
+  {\small Independent Researcher, {\"O}stersund, Sweden \quad$\cdot$\quad \texttt{editor@airr.science}\par}
+  \vspace{4pt}
+  {\small Version 2 (Major Extended Edition; supersedes v1) \quad$\cdot$\quad December 5, 2026\par}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+We present Version~2 of our formal verification of exact Euclidean geometry and convex-body width invariants motivated by embeddings of planar mean width into Strassen's asymptotic spectrum of tensors~\cite{Strassen1988Asymptotic,Schneider2014Convex}. Whereas Version~1~\cite{Eriksson2026MeanWidthV1} proved 2D fixed-coordinate lemmas, Version~2 delivers a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/EuclideanMeanWidthCore.lean}, 19/19~audited public theorems: 4~core theorems + 15~\code{sumInt}/\code{maxFin}/\code{minFin} infrastructure lemmas, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) paired with an AST-clean (0/0/0) stdlib-only exact-$\ZZ/\QQ$ Python verifier (\code{src/verify_euclidean_width_v2.py}, 4/4~\code{pytest -W error}). We prove universally: (1)~arbitrary-dimension $d \in \NN$ Euclidean scaling $\|cu\|^2 = c^2\|u\|^2$, translation invariance, Cauchy--Schwarz $(u\cdot v)^2 \le \|u\|^2\|v\|^2$, and the radical-free triangle inequality $\|u+v\|^2 \le (r_u+r_v)^2$ whenever $\|u\|^2 \le r_u^2$ and $\|v\|^2 \le r_v^2$ ($r_u, r_v \ge 0$); (2)~Euclid's 2D Pythagorean parametrization and exact rational collinear subdivision along any segment $AB$; (3)~for arbitrary nonempty finite planar sets $S : \mathrm{Fin}(n+1) \to \ZZ^2$ and $T : \mathrm{Fin}(m+1) \to \ZZ^2$, directional width nonnegativity, translation invariance $w_u(S+t) = w_u(S)$, positive homogeneity $w_u(c S) = c\,w_u(S)$ ($c \ge 0$), and exact Minkowski-sum additivity $w_u(S + T) = w_u(S) + w_u(T)$; and (4)~arbitrary-$n$ closed-polygon perimeter contraction monotonicity and scaling. We explicitly delimit scope: continuous Cauchy--Crofton integral formulas for mean width ($W(K) = P/\pi$), real-analytic support integrals, and Strassen asymptotic-spectrum homomorphism existence remain outside the mechanized kernel.
+\end{abstract}
+
+\section{Introduction and Explicit Scope Boundaries}\label{sec:intro}
+
+Planar convex-body width functionals~\cite{Schneider2014Convex} satisfy four structural laws—nonnegativity, translation invariance, positive homogeneity, and Minkowski-sum additivity—that mirror preorder and semiring axioms in Strassen's asymptotic spectrum~\cite{Strassen1988Asymptotic}. Version~1~\cite{Eriksson2026MeanWidthV1} audited 2D fixed-point witnesses; Version~2 upgrades the geometric engine to universally quantified theorems over arbitrary ambient dimension $d \in \NN$ and arbitrary finite point-set cardinalities $n+1, m+1 \ge 1$ in standalone zero-import Lean~4.36.0 (\code{lean/EuclideanMeanWidthCore.lean}), cross-checked in exact $\ZZ/\QQ$ arithmetic by \code{src/verify_euclidean_width_v2.py}.
+
+\paragraph{Explicit Non-Claims.}
+We do \emph{not} formalize real-analytic angular integration over $S^1$, the Cauchy--Crofton perimeter-to-mean-width integral $W(K) = P/\pi$, or Strassen's full Positivstellensatz / asymptotic spectrum embedding. Every theorem below matches \code{lean/EuclideanMeanWidthCore.lean} 1:1.
+
+\section{Arbitrary-Dimension Euclidean Cauchy--Schwarz and Triangle Laws}\label{sec:euclid}
+
+For any $d \in \NN$ and $u, v : \mathrm{Fin}\,d \to \ZZ$, define \code{dotD} $u \cdot v = \sum_{i < d} u_i v_i$ and \code{normSqD} $\|u\|^2 = u \cdot u$.
+
+\begin{theorem}[Universal $d$-dimensional Euclidean laws and radical-free triangle inequality; Lean~4.36.0]\label{thm:euclid}
+For every $d \in \NN$, all $u, v, t : \mathrm{Fin}\,d \to \ZZ$, and every $c \in \ZZ$ (\code{euclidean_cs_and_triangle_any_d}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item $\|c u\|^2 = c^2 \|u\|^2$ and $\|(u+t) - (v+t)\|^2 = \|u - v\|^2$.
+  \item $(u \cdot v)^2 \le \|u\|^2 \|v\|^2$.
+  \item For all $r_u, r_v \ge 0$ with $\|u\|^2 \le r_u^2$ and $\|v\|^2 \le r_v^2$, $\|u + v\|^2 \le (r_u + r_v)^2$.
+\end{enumerate}
+\end{theorem}
+
+\section{2D Pythagorean Parametrization and Collinear Subdivision}\label{sec:pyth}
+
+\begin{theorem}[Pythagorean parametrization and exact collinear subdivision; Lean~4.36.0]\label{thm:pyth}
+For all integers $m, n, a_x, a_y, b_x, b_y, p, q \in \ZZ$ (\code{pythagorean_and_collinear_subdivision_2d}), $(m^2 - n^2)^2 + (2mn)^2 = (m^2 + n^2)^2$; moreover, setting $Q = (q - p)A + p B$ satisfies $\|Q - qA\|^2 = p^2\|B - A\|^2$, $\|qB - Q\|^2 = (q-p)^2\|B - A\|^2$, and $p + (q - p) = q$.
+\end{theorem}
+
+\section{Directional Width Minkowski Additivity and Perimeter Contraction}\label{sec:width}
+
+For any nonempty planar point set $S : \mathrm{Fin}(n+1) \to \ZZ^2$ and direction $u \in \ZZ^2$, define the exact directional width \code{dirWidth2D} by $w_u(S) = \max_{i} \langle S_i, u\rangle - \min_{i} \langle S_i, u\rangle$ via \code{maxFin} and \code{minFin}.
+
+\begin{theorem}[Universal finite-set directional width and Minkowski-sum additivity; Lean~4.36.0]\label{thm:width}
+For all $n, m \in \NN$, all planar sets $S : \mathrm{Fin}(n+1) \to \ZZ^2$ and $T : \mathrm{Fin}(m+1) \to \ZZ^2$, all $u, t \in \ZZ^2$, and every $c \ge 0$ (\code{directional_width_laws_any_n}):
+\begin{align*}
+  w_u(S) &\ge 0, & w_u(S + t) &= w_u(S), & w_u(c S) &= c\,w_u(S), \\
+  \max_{i,j}\langle S_i + T_j, u\rangle - \min_{i,j}\langle S_i + T_j, u\rangle &= w_u(S) + w_u(T).
+\end{align*}
+\end{theorem}
+
+\begin{theorem}[Arbitrary-$n$ edge-length sum monotonicity and scaling linearity; Lean~4.36.0]\label{thm:perim}
+For every $n \in \NN$, all integer sequences $\ell, \ell' : \mathrm{Fin}\,n \to \ZZ$ satisfying $\ell'_i \le \ell_i$ for all $i \in \mathrm{Fin}\,n$, and every $c \in \ZZ$ (\code{polygon_perimeter_contraction_and_scaling_any_n}), $\sum_i \ell'_i \le \sum_i \ell_i$ and $\sum_i (c\,\ell_i) = c \sum_i \ell_i$ (which directly yields perimeter monotonicity whenever a map contracts each polygon edge length).
+\end{theorem}
+
+\section{Independent Exact-$\ZZ/\QQ$ Cross-Check and Reproducibility}\label{sec:repro}
+
+Table~\ref{tab:summary} maps all 4 core Lean~4.36.0 theorems (19/19 total public theorems including 15 \code{sumInt}/\code{maxFin}/\code{minFin} lemmas audited in \code{data/lean_axioms_audit.txt}, zero \code{sorryAx}, zero custom axioms) to our stdlib-only exact-$\ZZ/\QQ$ Python verifier (\code{src/verify_euclidean_width_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Lean~4.36.0 Theorem (\code{EuclideanMeanWidthCore}) & Python Exact-$\ZZ/\QQ$ Cross-Check \\
+\midrule
+$d$-D CS \& triangle & \code{euclidean_cs_and_triangle_any_d} ($\forall d$) & Exact integer bounds for $d = 2..8$ \\
+Pyth.\ \& collinear & \code{pythagorean_and_collinear_subdivision_2d} & 36 triples + 52 rational subdivisions \\
+Width \& Minkowski & \code{directional_width_laws_any_n} ($\forall n,m$) & 6 directions on rect $\oplus$ right triangle \\
+Perimeter contract. & \code{polygon_perimeter_contraction_and_scaling_any_n} & $3/5$-contraction of $3\times 4$ rectangle \\
+\bottomrule
+\end{tabular}
+\caption{1:1 traceability between all 4 core Lean~4.36.0 theorems (19/19 audited) and exact-$\ZZ/\QQ$ Python certificates in \code{data/verification_report.json}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Reproducibility Commands.}
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item \code{lean -DwarningAsError=true lean/EuclideanMeanWidthCore.lean} (exits 0; 19/19 public theorems audited in \code{data/lean_axioms_audit.txt}).
+  \item \code{python src/verify_euclidean_width_v2.py} (exits 0; AST 0/0/0; writes JSON report in \code{data/}).
+  \item \code{pytest -W error tests/test_euclidean_width_v2.py} (exits 0; 4/4 exact-$\ZZ/\QQ$ tests pass).
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

@@ -1,0 +1,137 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.45cm,top=2.35cm,bottom=2.35cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+
+\begin{document}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    rotate=90,
+    anchor=center,
+    text=black!48,
+    font=\fontsize{15.4}{17}\selectfont\bfseries\sffamily
+  ] at ([xshift=1.25cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-7XP2FNRAAB96S8MP v2 [cs.DS] 2026-12-05};
+\end{tikzpicture}
+
+\begin{center}
+  {\Large\bfseries Universal Arbitrary-Dimension Lazy-Walk Mass Conservation and PSD Squares, Return-Probability Collision Lower Bounds, Discrete Dirichlet Cut Exactness, and Bernoulli Bounds in Lean~4\par}
+  \vspace{10pt}
+  {\large Lluis Eriksson\par}
+  \vspace{3pt}
+  {\small Independent Researcher, {\"O}stersund, Sweden \quad$\cdot$\quad \texttt{editor@airr.science}\par}
+  \vspace{4pt}
+  {\small Version 2 (Major Extended Edition; supersedes v1) \quad$\cdot$\quad December 5, 2026\par}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+We present Version~2 of our formal verification accompanying Nikolas Melissaris's work on expansion testing without connectivity via lazy-walk return probabilities~\cite{Melissaris2026Expansion,GoldreichRon2000,Chung1997Spectral}. Whereas Version~1~\cite{Eriksson2026ExpV1} checked fixed finite graph instances, Version~2 delivers a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/ExpansionLazyWalkCore.lean}, 26/26~audited public theorems: 4~core theorems + 22~\code{RatQ}/\code{sumFin} infrastructure lemmas, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) paired with an AST-clean (0/0/0) stdlib-only exact-$\ZZ/\QQ$ Python verifier (\code{src/verify_expansion_walk_v2.py}, 4/4~\code{pytest -W error}). Over our exact-rational ordered commutative ring of fractions \code{RatQ} and arbitrary vertex count $n \in \NN$, we prove universally: (1)~for every symmetric nonnegative row-stochastic transition matrix $P \in \QQ^{n\times n}$, the lazy walk $W = \frac{1}{2}(I+P)$ is symmetric, nonnegative, doubly stochastic, preserves total probability mass $\sum_i (Wv)_i \approx \sum_j v_j$, and satisfies the exact PSD quadratic identity $\langle v, W^2 v\rangle \approx \|Wv\|_2^2 \ge_q 0$; (2)~the universal return-probability / collision lower bound $1 \le_q n \sum_{i<n} p_i^2$ for every probability vector $p$ ($\sum_i p_i \approx 1$); (3)~the exact discrete Dirichlet--Laplacian identity $\sum_{i,j} A_{ij}(f_i - f_j)^2 \approx 2 \sum_i f_i \sum_j A_{ij}(f_i - f_j) \ge_q 0$ for every symmetric nonnegative weight matrix $A$, together with exact cut evaluation $\langle \mathbf{1}_S, L \mathbf{1}_S\rangle \approx \sum_{i\in S, j\notin S} A_{ij}$ for arbitrary subsets $S \subseteq \mathrm{Fin}\,n$; and (4)~the exact integer Bernoulli inequality $1 + k x \le (1 + x)^k$ for all $k, x \in \NN$. We explicitly delimit scope: randomized query-complexity bounds, induced-expander trimming algorithms, and Cheeger's spectral inequality remain outside the mechanized kernel.
+\end{abstract}
+
+\section{Introduction and Explicit Scope Boundaries}\label{sec:intro}
+
+Testing graph expansion via lazy random-walk return probabilities~\cite{GoldreichRon2000,Melissaris2026Expansion} relies on four spectral-combinatorial identities~\cite{Chung1997Spectral}: stochasticity and positive semidefiniteness of $W^2$, Cauchy--Schwarz collision minimality of the uniform distribution, exact Dirichlet-energy cut representation, and Bernoulli growth estimates. Version~1~\cite{Eriksson2026ExpV1} audited 16 fixed finite witnesses; Version~2 upgrades these four pillars to universally quantified theorems over arbitrary $n \in \NN$ in standalone zero-import Lean~4.36.0 (\code{lean/ExpansionLazyWalkCore.lean}), cross-checked in exact rational arithmetic by \code{src/verify_expansion_walk_v2.py}.
+
+\paragraph{Explicit Non-Claims.}
+We do \emph{not} formalize Melissaris's randomized property-testing query complexity, induced-expander trimming algorithms (Lemma~5.3), balanced-cut farness reductions (Lemma~7.3), spectral eigenvalue decompositions over $\mathbb{R}$, or Cheeger's inequality. Every theorem below matches \code{lean/ExpansionLazyWalkCore.lean} 1:1.
+
+\section{Universal Lazy-Walk Properties and PSD Squares on $\mathrm{Fin}\,n$}\label{sec:walk}
+
+Over our standalone exact-rational ordered commutative ring of fractions \code{RatQ} (with equivalence $\approx$ and order $\le_q$), define \code{lazyWalk} $W_{ij} = \frac{1}{2}(\delta_{ij} + P_{ij})$ and matrix-vector action \code{matVecQ}.
+
+\begin{theorem}[Universal lazy-walk symmetry, stochasticity, mass conservation, and PSD $W^2$; Lean~4.36.0]\label{thm:walk}
+For every $n \in \NN$ and every matrix $P : \mathrm{Fin}\,n \to \mathrm{Fin}\,n \to \QQ$ satisfying $P_{ij} \approx P_{ji}$, $0 \le_q P_{ij}$, and $\sum_j P_{ij} \approx 1$, the lazy walk $W = \frac{1}{2}(I + P)$ satisfies (\code{lazy_walk_properties_and_psd_any_n}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item $W_{ij} \approx W_{ji}$, $0 \le_q W_{ij}$, and $\sum_j W_{ij} \approx 1$ for all $i, j \in \mathrm{Fin}\,n$.
+  \item For every $v : \mathrm{Fin}\,n \to \QQ$, $\sum_i (Wv)_i \approx \sum_j v_j$.
+  \item For every $v : \mathrm{Fin}\,n \to \QQ$, $\sum_i v_i (W^2 v)_i \approx \sum_k (Wv)_k^2 \ge_q 0$.
+\end{enumerate}
+\end{theorem}
+
+\section{Universal Return-Probability Collision Lower Bound}\label{sec:retprob}
+
+\begin{theorem}[Universal return-probability Cauchy--Schwarz lower bound; Lean~4.36.0]\label{thm:retprob}
+For every $n \in \NN$ and every probability vector $p : \mathrm{Fin}\,n \to \QQ$ with $\sum_{i \in \mathrm{Fin}\,n} p_i \approx 1$ (\code{return_prob_cauchy_schwarz_any_n}),
+\[
+  1 \;\le_q\; n \sum_{i \in \mathrm{Fin}\,n} p_i^2.
+\]
+\end{theorem}
+
+\begin{proof}
+Expanding $0 \le_q \sum_{i,j} (p_i - p_j)^2 \approx 2 n \sum_i p_i^2 - 2(\sum_i p_i)^2 \approx 2(n \sum_i p_i^2 - 1)$ and cancelling the positive factor $2$ yields $1 \le_q n \sum_i p_i^2$.
+\end{proof}
+
+\section{Discrete Dirichlet Energy, Indicator Cut Exactness, and Bernoulli Bound}\label{sec:dirichlet}
+
+\begin{theorem}[Universal Dirichlet--Laplacian identity and indicator cut exactness; Lean~4.36.0]\label{thm:dirichlet}
+For every $n \in \NN$ and every symmetric nonnegative weight matrix $A : \mathrm{Fin}\,n \to \mathrm{Fin}\,n \to \QQ$ ($A_{ij} \approx A_{ji}$, $0 \le_q A_{ij}$) (\code{dirichlet_energy_and_cut_exact_any_n}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item For every $f : \mathrm{Fin}\,n \to \QQ$, $\sum_{i,j} A_{ij}(f_i - f_j)^2 \approx 2\sum_i f_i \sum_j A_{ij}(f_i - f_j) \ge_q 0$.
+  \item For every subset $S : \mathrm{Fin}\,n \to \mathrm{Bool}$ with indicator $f_S(i) = \mathbf{1}_{S(i)}$,
+  \[
+    \sum_{i \in \mathrm{Fin}\,n} f_S(i) \sum_{j \in \mathrm{Fin}\,n} A_{ij}\bigl(f_S(i) - f_S(j)\bigr) \;\approx\; \sum_{i,j \in \mathrm{Fin}\,n} \mathbf{1}_{S(i) \land \neg S(j)}\,A_{ij}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Universal integer Bernoulli inequality; Lean~4.36.0]\label{thm:bernoulli}
+For all $k, x \in \NN$, $1 + k x \le (1 + x)^k$ (\code{bernoulli_nat_exact}).
+\end{theorem}
+
+\section{Independent Exact-$\ZZ/\QQ$ Cross-Check and Reproducibility}\label{sec:repro}
+
+Table~\ref{tab:summary} maps all 4 core Lean~4.36.0 theorems (26/26 total public theorems including 22 \code{RatQ}/\code{sumFin} lemmas audited in \code{data/lean_axioms_audit.txt}, zero \code{sorryAx}, zero custom axioms) to our stdlib-only exact-$\ZZ/\QQ$ Python verifier (\code{src/verify_expansion_walk_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Lean~4.36.0 Theorem (\code{ExpansionLazyWalkCore}) & Python Exact-$\ZZ/\QQ$ Cross-Check \\
+\midrule
+Lazy walk \& PSD & \code{lazy_walk_properties_and_psd_any_n} ($\forall n$) & $C_6, C_{10}, K_5, K_8$ ($t=1..6$, exact PSD) \\
+Return prob.\ lb & \code{return_prob_cauchy_schwarz_any_n} ($\forall n$) & Exact $n\|p^{(t)}\|_2^2 \ge 1$ on all 4 graphs \\
+Dirichlet \& cuts & \code{dirichlet_energy_and_cut_exact_any_n} ($\forall n$) & Petersen energy \& 5-cycle cut $= 5$ \\
+Bernoulli bound & \code{bernoulli_nat_exact} ($\forall k,x \in \NN$) & Exact check on $11\times 13 = 143$ pairs \\
+\bottomrule
+\end{tabular}
+\caption{1:1 traceability between all 4 core Lean~4.36.0 theorems (26/26 audited) and exact-$\ZZ/\QQ$ Python certificates in \code{data/verification_report.json}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Reproducibility Commands.}
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item \code{lean -DwarningAsError=true lean/ExpansionLazyWalkCore.lean} (exits 0; 26/26 public theorems audited in \code{data/lean_axioms_audit.txt}).
+  \item \code{python src/verify_expansion_walk_v2.py} (exits 0; AST 0/0/0; writes JSON report in \code{data/}).
+  \item \code{pytest -W error tests/test_expansion_walk_v2.py} (exits 0; 4/4 exact-$\ZZ/\QQ$ tests pass).
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

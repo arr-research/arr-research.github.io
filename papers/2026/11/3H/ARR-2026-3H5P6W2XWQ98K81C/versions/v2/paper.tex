@@ -1,0 +1,130 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.45cm,top=2.35cm,bottom=2.35cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+
+\begin{document}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    rotate=90,
+    anchor=center,
+    text=black!48,
+    font=\fontsize{15.4}{17}\selectfont\bfseries\sffamily
+  ] at ([xshift=1.25cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-3H5P6W2XWQ98K81C v2 [cs.GT] 2026-12-05};
+\end{tikzpicture}
+
+\begin{center}
+  {\Large\bfseries Universal Prophet Surplus Decomposition, Exact $1/2$ Delegation Equilibrium Bounds, Parametric Knapsack Separation Ratios, and Randomized Menu Domination in Lean~4\par}
+  \vspace{10pt}
+  {\large Lluis Eriksson\par}
+  \vspace{3pt}
+  {\small Independent Researcher, {\"O}stersund, Sweden \quad$\cdot$\quad \texttt{editor@airr.science}\par}
+  \vspace{4pt}
+  {\small Version 2 (Major Extended Edition; supersedes v1) \quad$\cdot$\quad December 5, 2026\par}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+We present Version~2 of our formal verification accompanying Abdi, Banihashem, Hajiaghayi, and Mittal's work on improved downward-closed delegation bounds~\cite{Abdi2026Delegation,KleinbergKleinberg2018,KleinbergWeinberg2012}. Whereas Version~1~\cite{Eriksson2026DelegV1} checked fixed finite knapsack rational values, Version~2 delivers a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/DelegationBoundsCore.lean}, 18/18~audited public theorems: 4~core theorems + 14~\code{RatQ}/\code{sumFin} infrastructure lemmas, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) paired with an AST-clean (0/0/0) stdlib-only exact-$\QQ$ Python verifier (\code{src/verify_delegation_v2.py}, 4/4~\code{pytest -W error}). Over our exact-rational ordered commutative ring of fractions \code{RatQ} and arbitrary option count $n \in \NN$, we prove universally: (1)~the exact prophet/delegation surplus decomposition $\sum_{i<n} q_i v_i \le_q \tau + \sum_{i<n} q_i (v_i - \tau)_+$ for all sub-probability weights ($q_i \ge_q 0, \sum_i q_i \le_q 1$) and thresholds $\tau \ge_q 0$; (2)~the universal $1/2$-approximation equilibrium guarantee for balanced prophet/matroid delegation whenever $V \le_q \tau + S$ and either $\frac{1}{2}(\tau + S) \le_q M$ or ($\tau \approx S$ and $p\tau + (1-p)S \le_q M$ for arbitrary $p$); (3)~for every scale $M \ge 1$, the parametric knapsack separation bound $0 <_q \frac{30M}{61M+1} <_q \frac{30}{61} <_q \frac{1}{2}$ alongside the strict benchmark chain $\frac{3}{10} < \frac{29}{70} < \frac{9621}{20000} < \frac{30}{61} < \frac{500}{1011} < \frac{5011}{10110} < \frac{1}{2}$; and (4)~universal randomized-menu domination $\sum_{i<n} w_i u_i \le_q U$ over arbitrary finite menus. We explicitly delimit scope: Abdi et al.'s full downward-closed $> 29/70$ algorithmic proof, stochastic equilibrium search over arbitrary downward-closed set systems, and computer-assisted LP dual generation remain outside the mechanized kernel.
+\end{abstract}
+
+\section{Introduction and Explicit Scope Boundaries}\label{sec:intro}
+
+Delegated search~\cite{KleinbergKleinberg2018} connects principal--agent mechanism design to prophet inequalities~\cite{KleinbergWeinberg2012}, where matroid feasibility admits an optimal $1/2$ guarantee while general downward-closed feasibility exhibits strict separation below $1/2$ and improved lower bounds above $29/70$~\cite{Abdi2026Delegation}. Version~1~\cite{Eriksson2026DelegV1} audited fixed finite instances; Version~2 upgrades the algebraic core to universally quantified theorems over arbitrary $n \in \NN$ and arbitrary exact rationals in standalone zero-import Lean~4.36.0 (\code{lean/DelegationBoundsCore.lean}), cross-checked by \code{src/verify_delegation_v2.py}.
+
+\paragraph{Explicit Non-Claims.}
+We do \emph{not} formalize Abdi et al.'s full algorithmic $> 29/70$ downward-closed mechanism, equilibrium existence on arbitrary downward-closed set systems, or the full 5-item knapsack stochastic game tree inside Lean. Every theorem below matches \code{lean/DelegationBoundsCore.lean} 1:1.
+
+\section{Universal Prophet Surplus Decomposition and $1/2$ Equilibrium Bound}\label{sec:prophet}
+
+Over our standalone exact-rational ordered commutative ring of fractions \code{RatQ} (with equivalence $\approx$, order $\le_q$, strict order $<_q$, and positive part $(x)_+ = \max(x, 0)$ via \code{rposPart}), define finite sums \code{sumFin} over $\mathrm{Fin}\,n$.
+
+\begin{theorem}[Universal arbitrary-$n$ prophet/delegation surplus decomposition; Lean~4.36.0]\label{thm:surplus}
+For every $n \in \NN$, all weights $q : \mathrm{Fin}\,n \to \QQ$ with $q_i \ge_q 0$ and $\sum_i q_i \le_q 1$, all values $v : \mathrm{Fin}\,n \to \QQ$, and every threshold $\tau \ge_q 0$ (\code{prophet_surplus_decomposition_any_n}),
+\[
+  \sum_{i \in \mathrm{Fin}\,n} q_i v_i \;\le_q\; \tau + \sum_{i \in \mathrm{Fin}\,n} q_i (v_i - \tau)_+.
+\]
+\end{theorem}
+
+\begin{theorem}[Universal $1/2$ equilibrium guarantee; Lean~4.36.0]\label{thm:half}
+For all $V, M, \tau, S, p \in \QQ$ with $V \le_q \tau + S$ (\code{prophet_half_delegation_bound}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item If $\frac{1}{2}\tau + \frac{1}{2} S \le_q M$, then $\frac{1}{2} V \le_q M$.
+  \item If $\tau \approx S$ and $p\tau + (1 - p)S \le_q M$ for any $p \in \QQ$, then $\frac{1}{2} V \le_q M$.
+\end{enumerate}
+\end{theorem}
+
+\section{Parametric Knapsack Separation Ratios and Randomized Menu Domination}\label{sec:knapsack}
+
+\begin{theorem}[Parametric knapsack separation family and exact benchmark chain; Lean~4.36.0]\label{thm:knapsack}
+For every integer scale $M \ge 1$ (\code{knapsack_separation_family_and_ratio_chain}),
+\[
+  0 <_q \frac{30M}{61M + 1} <_q \frac{30}{61} <_q \frac{1}{2},
+\]
+and the exact strict benchmark hierarchy holds:
+\[
+  \frac{3}{10} <_q \frac{29}{70} <_q \frac{9621}{20000} <_q \frac{30}{61} <_q \frac{500}{1011} <_q \frac{5011}{10110} <_q \frac{1}{2}.
+\]
+\end{theorem}
+
+\begin{theorem}[Universal randomized menu domination on $\mathrm{Fin}\,n$; Lean~4.36.0]\label{thm:menu}
+For every $n \in \NN$, all mixture weights $w : \mathrm{Fin}\,n \to \QQ$ with $w_i \ge_q 0$ and $\sum_i w_i \le_q 1$, and all payoffs $u_i \le_q U$ with $U \ge_q 0$, we have $\sum_i w_i u_i \le_q U$ (\code{randomized_menu_upper_bound_any_n}).
+\end{theorem}
+
+\section{Independent Exact-$\QQ$ Cross-Check and Reproducibility}\label{sec:repro}
+
+Table~\ref{tab:summary} maps all 4 core Lean~4.36.0 theorems (18/18 total public theorems including 14 \code{RatQ}/\code{sumFin} helpers audited in \code{data/lean_axioms_audit.txt}, zero \code{sorryAx}, zero custom axioms) to our stdlib-only exact-$\QQ$ Python verifier (\code{src/verify_delegation_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Lean~4.36.0 Theorem (\code{DelegationBoundsCore}) & Python Exact-$\QQ$ Cross-Check \\
+\midrule
+Surplus decomp. & \code{prophet_surplus_decomposition_any_n} ($\forall n$) & 3 exact-$\QQ$ sub-probability instances \\
+$1/2$ equilibrium & \code{prophet_half_delegation_bound} ($\forall V,M,\tau,S,p$) & Balanced $p = 1/2$ guarantees verified \\
+Knapsack chain & \code{knapsack_separation_family_and_ratio_chain} & 7-step strict chain + $M \in \{1..1000\}$ \\
+Menu domination & \code{randomized_menu_upper_bound_any_n} ($\forall n$) & Exact mixture vs.\ $500/1011$ optimum \\
+\bottomrule
+\end{tabular}
+\caption{1:1 traceability between all 4 core Lean~4.36.0 theorems (18/18 audited) and exact-$\QQ$ Python certificates in \code{data/verification_report.json}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Reproducibility Commands.}
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item \code{lean -DwarningAsError=true lean/DelegationBoundsCore.lean} (exits 0; 18/18 public theorems audited in \code{data/lean_axioms_audit.txt}).
+  \item \code{python src/verify_delegation_v2.py} (exits 0; AST 0/0/0; writes JSON report in \code{data/}).
+  \item \code{pytest -W error tests/test_delegation_v2.py} (exits 0; 4/4 exact-$\QQ$ tests pass).
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

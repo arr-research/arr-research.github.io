@@ -1,0 +1,146 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.45cm,top=2.35cm,bottom=2.35cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+
+\begin{document}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    rotate=90,
+    anchor=center,
+    text=black!48,
+    font=\fontsize{15.4}{17}\selectfont\bfseries\sffamily
+  ] at ([xshift=1.25cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-2PYB1D74ZA82NV1H v2 [quant-ph] 2026-12-04};
+\end{tikzpicture}
+
+\begin{center}
+  {\Large\bfseries Universal Arbitrary-$n$ Boolean Fourier Inversion, Parseval Identity, Parity Top-Degree Concentration, Low-Degree Orthogonality, and $n$-Qubit Pauli Symplectic Weight Laws in Lean~4\par}
+  \vspace{10pt}
+  {\large Lluis Eriksson\par}
+  \vspace{3pt}
+  {\small Independent Researcher, {\"O}stersund, Sweden \quad$\cdot$\quad \texttt{editor@airr.science}\par}
+  \vspace{4pt}
+  {\small Version 2 (Major Extended Edition; supersedes v1) \quad$\cdot$\quad December 4, 2026\par}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+We present Version~2 of our formal verification accompanying Xiaoming Sun and Jingheng Wang's separation of $\mathrm{AC}^0$ from $\mathrm{BQAC}^0/\mathrm{qpoly}$ via sublinear-degree Pauli approximation~\cite{SunWang2026Pauli}. Whereas Version~1~\cite{Eriksson2026PauliV1} certified fixed finite-qubit parameter instances, Version~2 delivers a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/PauliFourierCore.lean}, 12/12~audited public theorems: 5~core theorems + 7~integer-sum/linearity lemmas, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) paired with an AST-clean (0/0/0) stdlib-only exact-$\QQ$ Python verifier (\code{src/verify_pauli_fourier_v2.py}, 4/4~\code{pytest -W error}). Writing $\widehat{f} = \mathcal{F}_n f$ for the unnormalized $2^n$-point Walsh--Hadamard/Boolean Fourier transform, we prove universally for arbitrary qubit/variable count $n \in \NN$: (1)~exact inversion $\mathcal{F}_n(\mathcal{F}_n f) = 2^n f$ and Parseval energy conservation $\sum_s \widehat{f}(s)^2 = 2^n \sum_x f(x)^2$; (2)~exact all-top-degree concentration of the recursively defined $n$-bit parity function $\chi_{[n]}$, proving $\widehat{\chi}_{[n]}(s) = 2^n \mathbf{1}_{s = 2^n - 1}$ for every $n \in \NN$ and $s \in \mathrm{Fin}\,2^n$; (3)~exact predicate-cutoff energy splitting $\sum_s \widehat{f}(s)^2 = W_{\mathrm{low}}(f) + W_{\mathrm{high}}(f)$ and exact zero Fourier-domain inner product between any function supported off the top index $2^n - 1$ and $\chi_{[n]}$; and (4)~universal $n$-qubit Pauli symplectic commutation laws (self-commutation, symmetry, and mod-2 bilinearity) together with the Pauli weight triangle inequality $\mathrm{wt}(P \cdot Q) \le \mathrm{wt}(P) + \mathrm{wt}(Q)$. We explicitly delimit scope: quantum circuit-depth switching lemmas, non-commutative operator-norm Pauli truncation for $\mathrm{BQAC}^0$ circuits, quantum-advice lower bounds, and separate equivalence proofs linking the recursive definitions of \code{boolFourier}/\code{parityFn} to bit-popcount character sums remain outside the mechanized kernel.
+\end{abstract}
+
+\section{Introduction and Explicit Scope Boundaries}\label{sec:intro}
+
+Fourier concentration of bounded-depth Boolean circuits~\cite{LinialMansourNisan1993,ODonnell2014} and low-weight Pauli decompositions of quantum operators~\cite{NielsenChuang2010} form the algebraic backbone of recent separations between $\mathrm{AC}^0$ and $\mathrm{BQAC}^0/\mathrm{qpoly}$~\cite{SunWang2026Pauli}. Version~1~\cite{Eriksson2026PauliV1} checked finite concrete instances; Version~2 replaces all fixed-dimension checks with universally quantified inductive theorems over arbitrary $n \in \NN$ in standalone zero-import Lean~4.36.0 (\code{lean/PauliFourierCore.lean}), cross-checked by an exact-$\QQ$ Python verifier (\code{src/verify_pauli_fourier_v2.py}).
+
+\paragraph{Explicit Non-Claims and Representation Scope.}
+We do \emph{not} formalize H{\aa}stad's switching lemma, non-commutative $\mathrm{BQAC}^0$ circuit-to-Pauli approximation theorems, trace-norm quantum advice bounds, or the full complexity separation $\mathrm{AC}^0 \not\subseteq \mathrm{BQAC}^0/\mathrm{qpoly}$. Inside \code{lean/PauliFourierCore.lean}, both \code{boolFourier} ($\mathcal{F}_n$) and \code{parityFn} ($\chi_{[n]}$) are defined via their standard recursive Walsh--Hadamard recurrences rather than via explicit bit-popcount character sums $\sum_x f(x)(-1)^{\langle s, x\rangle}$ or $(-1)^{|x|}$, and Theorem~\ref{thm:ortho} mechanizes Fourier-domain orthogonality for an arbitrary cutoff predicate \code{isLow} satisfying $\mathrm{isLow}(2^n-1)=\mathrm{false}$ (without a separate popcount instantiation or time-domain Plancherel corollary in Lean). Every theorem below matches \code{lean/PauliFourierCore.lean} 1:1.
+
+\section{Universal Arbitrary-$n$ Boolean Fourier Inversion and Parseval Identity}\label{sec:fourier}
+
+Given $f : \mathrm{Fin}\,2^{n+1} \to \ZZ$, write $f_0, f_1 : \mathrm{Fin}\,2^n \to \ZZ$ for its lower and upper halves, $f_0(x) = f(x)$ and $f_1(x) = f(x + 2^n)$. Define the recursive unnormalized Boolean Fourier transform $\mathcal{F}_n : (\mathrm{Fin}\,2^n \to \ZZ) \to (\mathrm{Fin}\,2^n \to \ZZ)$ (\code{boolFourier}) by $\mathcal{F}_0 f = f$ and $(\mathcal{F}_{n+1} f)(s) = (\mathcal{F}_n f_0)(s) + (\mathcal{F}_n f_1)(s)$ for $s < 2^n$, $(\mathcal{F}_n f_0)(s - 2^n) - (\mathcal{F}_n f_1)(s - 2^n)$ for $2^n \le s < 2^{n+1}$.
+
+\begin{theorem}[Universal $2^n$ Boolean Fourier inversion and Parseval identity; Lean~4.36.0]\label{thm:parseval}
+For every $n \in \NN$, every $f : \mathrm{Fin}\,2^n \to \ZZ$, and every $x \in \mathrm{Fin}\,2^n$ (\code{boolFourier_inversion_any_n}, \code{boolFourier_parseval_any_n}):
+\[
+  \mathcal{F}_n(\mathcal{F}_n f)(x) \;=\; 2^n f(x) \qquad\text{and}\qquad \sum_{s \in \mathrm{Fin}\,2^n} \bigl(\mathcal{F}_n f(s)\bigr)^2 \;=\; 2^n \sum_{x \in \mathrm{Fin}\,2^n} f(x)^2.
+\]
+\end{theorem}
+
+\section{Parity Top-Degree Concentration and Low-Degree Orthogonality}\label{sec:parity}
+
+Define $n$-bit parity $\chi_{[n]} : \mathrm{Fin}\,2^n \to \ZZ$ (\code{parityFn}) recursively by $\chi_{[0]}(0) = 1$, $\chi_{[n+1]}(x) = \chi_{[n]}(x)$ for $x < 2^n$, and $\chi_{[n+1]}(x) = -\chi_{[n]}(x - 2^n)$ for $x \ge 2^n$.
+
+\begin{theorem}[Exact maximal-degree Fourier spectrum of $n$-bit parity; Lean~4.36.0]\label{thm:parity}
+For every $n \in \NN$ and every character index $s \in \mathrm{Fin}\,2^n$ (\code{parity_fourier_all_top_degree}):
+\[
+  \mathcal{F}_n(\chi_{[n]})(s) \;=\; \begin{cases} 2^n, & s = 2^n - 1, \\ 0, & s \neq 2^n - 1. \end{cases}
+\]
+\end{theorem}
+
+\begin{proof}
+By induction on $n$: the lower and upper halves of $\chi_{[n+1]}$ are $\chi_{[n]}$ and $-\chi_{[n]}$, so their sum vanishes identically on all $s < 2^n$ while their difference equals $2\,\mathcal{F}_n(\chi_{[n]})(s - 2^n)$, which vanishes except at $s - 2^n = 2^n - 1$ (i.e.\ $s = 2^{n+1}-1$), where it equals $2 \cdot 2^n = 2^{n+1}$.
+\end{proof}
+
+\begin{theorem}[Cutoff energy split and parity orthogonality; Lean~4.36.0]\label{thm:ortho}
+For every $n \in \NN$, every cutoff predicate $\mathrm{isLow} : \mathrm{Fin}\,2^n \to \mathrm{Bool}$ with $\mathrm{isLow}(2^n - 1) = \mathrm{false}$, every $f : \mathrm{Fin}\,2^n \to \ZZ$, and every $g : \mathrm{Fin}\,2^n \to \ZZ$ supported on $\mathrm{isLow}$ ($\mathrm{isLow}(s) = \mathrm{false} \implies \mathcal{F}_n g(s) = 0$), let
+\[
+  W_{\mathrm{low}}(f) := \sum_{s : \mathrm{isLow}(s)=\mathrm{true}} \bigl(\mathcal{F}_n f(s)\bigr)^2, \qquad W_{\mathrm{high}}(f) := \sum_{s : \mathrm{isLow}(s)=\mathrm{false}} \bigl(\mathcal{F}_n f(s)\bigr)^2
+\]
+denote the unnormalized integer cutoff energies. Then (\code{fourier_degree_split_and_parity_orthogonality}):
+\[
+  \sum_{s \in \mathrm{Fin}\,2^n} \bigl(\mathcal{F}_n f(s)\bigr)^2 = W_{\mathrm{low}}(f) + W_{\mathrm{high}}(f) \qquad\text{and}\qquad \sum_{s \in \mathrm{Fin}\,2^n} \mathcal{F}_n g(s)\,\mathcal{F}_n(\chi_{[n]})(s) = 0.
+\]
+\end{theorem}
+
+\section{Universal $n$-Qubit Pauli Symplectic Algebra and Weight Triangle Inequality}\label{sec:pauli}
+
+Represent $n$-qubit Pauli strings (up to phase) by their binary $X$- and $Z$-masks $P = (x, z)$ and $Q = (x', z') \in \mathrm{Fin}\,n \to \mathrm{Bool}^2$ (\code{PauliStr n}), with componentwise XOR multiplication $P \cdot Q = (x \oplus x', z \oplus z')$ (\code{pauliMul}), mod-2 symplectic parity $\omega_n(P, Q) = \bigoplus_{i<n} ((x_i \land z'_i) \oplus (z_i \land x'_i))$ (\code{sympParity}), and Pauli weight $\mathrm{wt}_n(P) = |\{i : x_i \lor z_i\}|$ (\code{pauliWeight}).
+
+\begin{theorem}[Universal $n$-qubit Pauli symplectic laws and weight subadditivity; Lean~4.36.0]\label{thm:pauli}
+For every $n \in \NN$ and all $n$-qubit Pauli strings $P, Q, R \in \mathrm{PauliStr}\,n$ (\code{pauli_symplectic_and_weight_laws}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Self-commutation.)} $\omega_n(P, P) = \mathrm{false}$.
+  \item \emph{(Symmetry.)} $\omega_n(P, Q) = \omega_n(Q, P)$.
+  \item \emph{(Bilinearity.)} $\omega_n(P \cdot Q, R) = \omega_n(P, R) \oplus \omega_n(Q, R)$.
+  \item \emph{(Weight triangle inequality.)} $\mathrm{wt}_n(P \cdot Q) \le \mathrm{wt}_n(P) + \mathrm{wt}_n(Q)$.
+\end{enumerate}
+\end{theorem}
+
+\section{Independent Exact-$\QQ$ Cross-Check and Reproducibility}\label{sec:repro}
+
+Table~\ref{tab:summary} links all 5 core Lean~4.36.0 theorems (12/12 total public theorems including 7 sum/linearity helpers audited in \code{data/lean_axioms_audit.txt}, zero \code{sorryAx}, zero custom axioms) to our stdlib-only exact-$\QQ$ Python verifier (\code{src/verify_pauli_fourier_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}). Note that for $\pm 1$-valued functions $f$, dividing the unnormalized energies of Theorem~\ref{thm:ortho} by $2^{2n}$ yields the normalized Parseval weights $\widetilde{W}_{\mathrm{low}}(f) + \widetilde{W}_{\mathrm{high}}(f) = 1$ reported in \code{data/verification_report.json}.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Lean~4.36.0 Theorem (\code{PauliFourierCore}) & Python Exact-$\QQ$ Cross-Check \\
+\midrule
+Fourier inversion & \code{boolFourier_inversion_any_n} & Exact $2^n$ inversion ($n = 1..8$) \\
+Parseval identity & \code{boolFourier_parseval_any_n} & Energy conservation on $\chi_{[n]}, \mathrm{AND}_n$ \\
+Parity spectrum & \code{parity_fourier_all_top_degree} & Unnorm.\ $\widehat{\chi}_{[n]}(2^n-1) = 2^n$ ($n \le 8$) \\
+Tail split/ortho. & \code{fourier_degree_split_and_parity_orthogonality} & Norm.\ $\widetilde{W}_{\mathrm{low}}+\widetilde{W}_{\mathrm{high}}=1$, zero inner prod. \\
+Pauli symp./wt & \code{pauli_symplectic_and_weight_laws} & $n=2$ (4{,}096 triples, 120 anticomm.), $n=8$ \\
+\bottomrule
+\end{tabular}
+\caption{1:1 traceability between Lean~4.36.0 theorems and exact-$\QQ$ certificates in \code{data/verification_report.json}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Reproducibility Commands.}
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item \code{lean -DwarningAsError=true lean/PauliFourierCore.lean} (exits 0; 12/12 public theorems audited in \code{data/lean_axioms_audit.txt}).
+  \item \code{python src/verify_pauli_fourier_v2.py} (exits 0; AST 0/0/0; writes JSON report in \code{data/}).
+  \item \code{pytest -W error tests/test_pauli_fourier_v2.py} (exits 0; 4/4 exact-$\QQ$ tests pass).
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

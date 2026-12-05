@@ -1,0 +1,178 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.45cm,top=2.35cm,bottom=2.35cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+
+\begin{document}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    rotate=90,
+    anchor=center,
+    text=black!48,
+    font=\fontsize{15.4}{17}\selectfont\bfseries\sffamily
+  ] at ([xshift=1.25cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-3NGWG4AB1Y9WNB4P v2 [math.CO] 2026-12-04};
+\end{tikzpicture}
+
+\begin{center}
+  {\Large\bfseries Universal Kantorovich Weak Duality, Exact Lin--Lu--Yau Curvature of Extremal Joins $K_{t-1}\vee\overline{K}_m$, Bonnet--Myers Bounds, and Girth-5 Obstructions in Lean~4\par}
+  \vspace{10pt}
+  {\large Lluis Eriksson\par}
+  \vspace{3pt}
+  {\small Independent Researcher, {\"O}stersund, Sweden \quad$\cdot$\quad \texttt{editor@airr.science}\par}
+  \vspace{4pt}
+  {\small Version 2 (Major Extended Edition; supersedes v1) \quad$\cdot$\quad December 4, 2026\par}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+We present Version~2 of our formal verification accompanying Linyuan Lu's work on topological clique exclusion in positively curved graphs~\cite{Lu2026Clique}. Whereas Version~1~\cite{Eriksson2026CurvV1} checked fixed finite graph instances, Version~2 delivers a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/LinLuYauCurvature.lean}, 27/27~audited public theorems: 7~core theorems + 20~\code{RatQ}/\code{sumFin} infrastructure lemmas, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) paired with a stdlib-only exact-$\QQ$ Python primal-dual certifier (\code{src/verify_lly_curvature_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}). We prove universally: (1)~Kantorovich weak duality $\sum_x f(x)(\mu(x)-\nu(x)) \le \sum_{x,y} d(x,y)\pi(x,y)$ on arbitrary finite metric spaces $(\mathrm{Fin}\,n, d)$ over $\QQ$; (2)~the exact Lin--Lu--Yau Ricci curvature $\kappa_{\mathrm{LLY}}(K_n) = \frac{n}{n-1}$ for all $n \ge 2$; (3)~the exact Lin--Lu--Yau curvature of Lu's sharp extremal join family $K_{t-1} \vee \overline{K}_m$ for all $t \ge 3$ and $m \ge 1$, establishing $\kappa_{\mathrm{LLY}}(u,w) = \frac{t}{t-2+m} > 0$ on every clique-to-independent edge (certified simultaneously by a universal lower bound over all 1-Lipschitz potentials and an attaining witness) and $\kappa_{\mathrm{LLY}}(u,u') = \frac{t-1+m}{t-2+m} > 1$ on every clique edge; (4)~the exact hypercube curvature $\kappa_{\mathrm{LLY}}(Q_d) = \frac{2}{d}$ for all $d \ge 1$; (5)~the discrete Bonnet--Myers diameter bound $L \kappa \le 2$; (6)~the exact local obstruction without cross-edges $\kappa_{\mathrm{LLY}}(u,v) \le \frac{c+2}{d_u} + \frac{c+1}{d_v} - 1$, proving that no graph of girth $\ge 5$ and minimum degree $\ge 3$ admits positive Lin--Lu--Yau curvature; and (7)~bipartite Hall double-counting degree and expansion bounds. Independently, our Python verifier constructs explicit zero-gap primal-dual Kantorovich couplings on 72 join instances ($3 \le t \le 8$, $1 \le m \le 12$), verifies Bonnet--Myers tightness on $Q_1$--$Q_7$, and certifies the Petersen girth-5 witness.
+\end{abstract}
+
+\section{Introduction and Explicit Scope Boundaries}\label{sec:intro}
+
+The Lin--Lu--Yau (LLY) Ricci curvature~\cite{LinLuYau2011} modifies Ollivier's coarse Ricci curvature~\cite{Ollivier2009} by taking the lazy-walk limit $\kappa_{\mathrm{LLY}}(u,v) = \lim_{\alpha \to 1} \frac{1 - W_1(\mu_u^\alpha, \mu_v^\alpha)}{1 - \alpha}$, which M{\"u}nch and Wojciechowski~\cite{MunchWojciechowski2019} characterized via the limit-free variational identity
+\begin{equation}\label{eq:lly-var}
+  \kappa_{\mathrm{LLY}}(u, v) \;=\; \inf_{\substack{f \in \mathrm{Lip}_1(G) \\ f(v) - f(u) = 1}} \bigl(\Delta f(u) - \Delta f(v)\bigr), \qquad \Delta f(x) = \frac{1}{d_x}\sum_{y \sim x}\bigl(f(y) - f(x)\bigr).
+\end{equation}
+In~\cite{Lu2026Clique}, Lu proves polynomial and quasi-exponential maximum-degree bounds for locally finite graphs with $\kappa_{\mathrm{LLY}} > 0$ excluding topological cliques $TK_t$ or minors $K_t$ under minimum-degree thresholds, exhibiting the join graphs $K_{t-1} \vee \overline{K}_m$ (having $\delta = t-1$, treewidth $\le t-1$, hence no $K_{t+1}$ minor, yet unbounded $\Delta = t-2+m$) as sharp extremal barriers.
+
+\paragraph{Explicit Non-Claims and Formal-vs-Prose Boundary.}
+We do \emph{not} formalize Lu's full asymptotic degree bounds ($\Delta(G) \le C t^7$, $\Delta(G) \le C t^3 (\log t)^{3/2}$), Robertson--Seymour / Koml{\'o}s--Szemer{\'e}di topological-minor machinery, or infinite locally finite graph limits. Furthermore, within our Lean~4.36.0 file \code{lean/LinLuYauCurvature.lean}, Theorem~\ref{thm:kant} (\code{kantorovich_weak_duality_any_n}) is mechanized directly on arbitrary finite metric spaces $(\mathrm{Fin}\,n, d)$, whereas Theorems~\ref{thm:kn}--\ref{thm:hall} mechanize the \emph{reduced rational/algebraic curvature inequalities and Laplacian gradient formulas} (\code{llyGrad} and telescoping/double-counting inequalities) after applying~\eqref{eq:lly-var}, rather than formalizing finite graph adjacency structures or linking \code{kantorovich_weak_duality_any_n} to \code{llyGrad} inside Lean; the explicit finite-graph 1-Lipschitz checks and exact zero-gap primal-dual couplings are verified independently in \code{src/verify_lly_curvature_v2.py}.
+
+\section{Universal Kantorovich Weak Duality on Arbitrary Finite Spaces}\label{sec:kant}
+
+Let \code{RatQ} denote our standalone exact-rational ordered commutative ring of fractions (with setoid equivalence $\approx$, order $\le_q$, and constructors \code{ofFrac}/\code{ofInt}/\code{ofNat}). On $(\mathrm{Fin}\,n, d)$, a potential $f : \mathrm{Fin}\,n \to \QQ$ is \emph{1-Lipschitz} (\code{IsOneLip}) if $f(x) - f(y) \le_q d(x,y)$ for all $x, y$, and $\pi : \mathrm{Fin}\,n \times \mathrm{Fin}\,n \to \QQ$ is a \emph{coupling} (\code{IsCoupling}) between $\mu$ and $\nu$ if $\pi \ge_q 0$, $\sum_y \pi(x,y) \approx \mu(x)$, and $\sum_x \pi(x,y) \approx \nu(y)$.
+
+\begin{theorem}[Universal Kantorovich weak duality on $\mathrm{Fin}\,n$; Lean~4.36.0]\label{thm:kant}
+For every $n \in \NN$, every cost matrix $d$, every pair of distributions $\mu, \nu$, every 1-Lipschitz potential $f$, and every valid coupling $\pi$ (\code{kantorovich_weak_duality_any_n}),
+\[
+  \sum_{x \in \mathrm{Fin}\,n} f(x)\bigl(\mu(x) - \nu(x)\bigr) \;\le_q\; \sum_{x \in \mathrm{Fin}\,n}\sum_{y \in \mathrm{Fin}\,n} d(x,y)\,\pi(x,y).
+\]
+\end{theorem}
+
+\begin{proof}
+Expanding $\mu(x) \approx \sum_y \pi(x,y)$ and $\nu(y) \approx \sum_x \pi(x,y)$, swapping double sums (\code{sumFin_swap}), and combining terms yields $\sum_x f(x)(\mu(x)-\nu(x)) \approx \sum_{x,y} (f(x)-f(y))\pi(x,y)$. Applying $f(x)-f(y) \le_q d(x,y)$ and $\pi(x,y) \ge_q 0$ termwise concludes the proof.
+\end{proof}
+
+\section{Exact Lin--Lu--Yau Curvature of $K_n$, Lu's Join $K_{t-1}\vee\overline{K}_m$, and $Q_d$}\label{sec:exact}
+
+For an edge $u \sim v$ with degrees $d_u, d_v > 0$, $c$ common neighbors $C = N(u)\cap N(v)$, $f(u)=0$, and $f(v)=1$, define \code{llyGrad} by
+\[
+  \mathcal{L}_{d_u, d_v}(c, s_U, s_V, s_C) \;=\; \frac{1 + s_C + s_U}{d_u} - \frac{-1 + (s_C - c) + s_V}{d_v},
+\]
+where $s_C = \sum_{z \in C} f(z)$, $s_U = \sum_{y \in N(u)\setminus(C\cup\{v\})} f(y)$, and $s_V = \sum_{w \in N(v)\setminus(C\cup\{u\})} (f(w) - 1)$. By~\eqref{eq:lly-var}, $\kappa_{\mathrm{LLY}}(u,v)$ equals the infimum of $\mathcal{L}_{d_u,d_v}$ over all 1-Lipschitz potentials normalized to $f(u)=0, f(v)=1$.
+
+\begin{theorem}[Exact LLY curvature of complete graphs $K_n$; Lean~4.36.0]\label{thm:kn}
+For every $n \ge 2$ and every common-neighbor sum $s_C \in \QQ$ (\code{lly_complete_graph_exact}),
+\[
+  \mathcal{L}_{n-1,\,n-1}(n-2,\, 0,\, 0,\, s_C) \;\approx\; \frac{n}{n-1}.
+\]
+\end{theorem}
+
+\begin{theorem}[Exact LLY curvature of Lu's sharp extremal joins $K_{t-1}\vee\overline{K}_m$; Lean~4.36.0]\label{thm:join}
+Let $t \ge 3$, $m \ge 1$, $d_u = t - 2 + m$, and $d_w = t - 1$. In $K_{t-1} \vee \overline{K}_m$, every vertex $z \in C$ ($|C| = t-2$) is adjacent to every $y \in I'$ ($|I'| = m-1$), so for any 1-Lipschitz potential with $f(u)=0, f(w)=1$, letting $M = \max_{z \in C} f(z) \ge 0$ forces $s_C \le_q (t-2)M$ and $f(y) \ge M - 1$, hence $s_I \ge_q (m-1)(M-1)$. Under these hypotheses (\code{lly_lu_extremal_join_exact}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Universal lower bound.)} $\dfrac{t}{t-2+m} \le_q \mathcal{L}_{d_u, d_w}(t-2, s_I, 0, s_C)$ for every admissible potential.
+  \item \emph{(Strict positivity.)} $0 <_q \dfrac{t}{t-2+m}$ for all $t \ge 3, m \ge 1$.
+  \item \emph{(Sharp attainment.)} The 1-Lipschitz witness $f|_C = 0$, $f|_{I'} = -1$ ($s_C = 0$, $s_I = -(m-1)$) attains $\mathcal{L}_{d_u, d_w}(t-2, -(m-1), 0, 0) \approx \dfrac{t}{t-2+m}$.
+  \item \emph{(Clique--clique edges.)} For every clique edge $(u, u')$ and every $s_{\mathrm{all}} \in \QQ$, $\mathcal{L}_{d_u, d_u}(t-3+m, 0, 0, s_{\mathrm{all}}) \approx \dfrac{t-1+m}{t-2+m} > 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Subtracting $\frac{t}{d_u}$ from $\mathcal{L}_{d_u, d_w}(t-2, s_I, 0, s_C)$ produces the exact algebraic decomposition
+\[
+  \mathcal{L}_{d_u, d_w}(t-2, s_I, 0, s_C) - \frac{t}{d_u} \;=\; \frac{m-1}{d_u d_w}\bigl((t-2)M - s_C\bigr) + \frac{1}{d_u}\bigl(s_I - (m-1)(M-1)\bigr) + \frac{m-1}{d_u d_w} M \;\ge_q\; 0,
+\]
+whose cleared-denominator integer polynomial identity is verified directly in Lean~4.36.0. Parts~(ii)--(iv) follow by direct rational evaluation.
+\end{proof}
+
+\begin{theorem}[Exact LLY curvature of hypercubes $Q_d$; Lean~4.36.0]\label{thm:qd}
+For every $d \ge 1$ and any 1-Lipschitz potential on an edge $(u,v)$ of $Q_d$ (whose $d-1$ private neighbors are linked by a perfect matching, forcing $-(d-1) \le_q s_U - (s_V + d - 1)$), we have (\code{lly_hypercube_exact})
+\[
+  \frac{2}{d} \;\le_q\; \mathcal{L}_{d, d}(0, s_U, s_V, 0) \qquad\text{and}\qquad \mathcal{L}_{d, d}(0, 0, 0, 0) \;\approx\; \frac{2}{d}.
+\]
+\end{theorem}
+
+\section{Bonnet--Myers Diameter Bound, Girth-5 Obstruction, and Hall Counting}\label{sec:bm}
+
+\begin{theorem}[Discrete Bonnet--Myers telescoping diameter bound; Lean~4.36.0]\label{thm:bm}
+For any path length $L \in \NN$, curvature lower bound $\kappa \in \QQ$, and Laplacian sequence $\mathrm{lap} : \NN \to \QQ$ satisfying $\kappa \le_q \mathrm{lap}(k) - \mathrm{lap}(k+1)$ for all $0 \le k < L$, $\mathrm{lap}(0) \le_q 1$, and $-1 \le_q \mathrm{lap}(L)$, we have (\code{bonnet_myers_diameter_bound})
+\[
+  L \cdot \kappa \;\le_q\; 2.
+\]
+\end{theorem}
+
+\begin{theorem}[Zero-cross-edge positive-curvature obstruction and girth $\ge 5$ impossibility; Lean~4.36.0]\label{thm:girth5}
+Let $(u,v)$ be an edge with degrees $d_u, d_v \ge c+1$ and $c$ common neighbors, with no edges between $N(u)\setminus(C\cup\{v\})$ and $N(v)\setminus(C\cup\{u\})$. Setting $f(u)=0, f(v)=1, f|_C=0, f|_{N_u'}=-1, f|_{N_v'}=1$, and $f(x)=0$ on all remaining vertices outside $B_1(u)\cup B_1(v)$ gives a global 1-Lipschitz potential with $s_U = -(d_u - 1 - c)$ and $s_V = 0$\newline(\code{positive_curvature_no_cross_edge_obstruction}), satisfying:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item $\mathcal{L}_{d_u, d_v}(c, -(d_u-1-c), 0, 0) \approx \dfrac{c+2}{d_u} + \dfrac{c+1}{d_v} - 1$.
+  \item If this upper bound is strictly positive, then $d_u d_v < (c+2) d_v + (c+1) d_u$.
+  \item If $c = 0$ (girth $\ge 5$ around $uv$) and $d_u \ge 3, d_v \ge 3$, then $\dfrac{2}{d_u} + \dfrac{1}{d_v} - 1 \le_q 0$; hence no graph of girth $\ge 5$ and minimum degree $\ge 3$ admits positive LLY curvature.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Bipartite Hall double-counting degree and expansion bound; Lean~4.36.0]\label{thm:hall}
+For any natural numbers $|A|, |B|, d_A, d_B, E$ with $|A| d_A \le E \le |B| d_B$ (\code{hall_double_counting_bound}): $|A| d_A \le |B| d_B$; if $0 < d_A$ and $d_B \le d_A$ then $|A| \le |B|$; and if $0 < d_B \le d_A$ and $k d_B < |A|$ then $k d_A < |B|$.
+\end{theorem}
+
+\section{Primal-Dual Exact-$\QQ$ Cross-Check and Reproducibility}\label{sec:repro}
+
+Table~\ref{tab:summary} maps all 7 core Lean~4.36.0 theorems (27/27 total public theorems including 20 \code{RatQ}/\code{sumFin} helpers audited in \code{data/lean_axioms_audit.txt}, zero \code{sorryAx}, zero custom axioms) to our independent exact-$\QQ$ Python verifier (\code{src/verify_lly_curvature_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}). Notably, for all 72 join graphs $K_{t-1}\vee\overline{K}_m$ ($3 \le t \le 8$, $1 \le m \le 12$), the Python verifier constructs an explicit $\alpha = \frac{1}{2}$ optimal coupling $\pi$ achieving \emph{exact zero primal-dual gap} against Theorem~\ref{thm:join}'s dual potential $f^*$, confirming $\kappa_{\mathrm{LLY}}(u,w) = \frac{t}{t-2+m}$ via strong duality.
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Lean~4.36.0 Theorem (\code{LinLuYauCurvature}) & Python Exact-$\QQ$ Graph Cross-Check \\
+\midrule
+Kantorovich duality & \code{kantorovich_weak_duality_any_n} ($\forall n$, full) & 72 zero-gap primal-dual couplings \\
+$K_n$ (\code{llyGrad} alg.) & \code{lly_complete_graph_exact} ($\forall n \ge 2$) & Join $m=1$ ($K_3$--$K_8$) exact $\frac{n}{n-1}$ \\
+Lu joins (\code{llyGrad} alg.) & \code{lly_lu_extremal_join_exact} ($\forall t \ge 3, m \ge 1$) & 72 joins + clique witnesses, gap $= 0$ \\
+$Q_d$ (\code{llyGrad} alg.) & \code{lly_hypercube_exact} ($\forall d \ge 1$) & $Q_1$--$Q_7$: BFS $\mathrm{diam}=d$, $\kappa=2/d$ \\
+Bonnet--Myers (alg.) & \code{bonnet_myers_diameter_bound} ($\forall L$) & Sharpness $\mathrm{diam}(Q_d)\kappa(Q_d) = 2$ \\
+Girth-5 (\code{llyGrad} alg.) & \code{positive_curvature_no_cross_edge_obstruction} & $C_5$ ($\frac{1}{2}$), Petersen ($0$), $38^2$ pairs \\
+Hall counting (alg.) & \code{hall_double_counting_bound} ($\forall |A|,|B|,k$) & Verified unconditionally in Lean \\
+\bottomrule
+\end{tabular}
+\caption{1:1 traceability between Lean~4.36.0 theorems (\code{kantorovich_weak_duality_any_n} on arbitrary $(\mathrm{Fin}\,n, d)$; Theorems~\ref{thm:kn}--\ref{thm:hall} on the reduced algebraic \code{llyGrad}/telescoping/Hall inequalities) and explicit finite-graph exact-$\QQ$ Python certificates in \code{data/verification_report.json}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Reproducibility Commands.}
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item \code{lean -DwarningAsError=true lean/LinLuYauCurvature.lean} (exits 0; 27/27 public theorems audited in \code{data/lean_axioms_audit.txt}).
+  \item \code{python src/verify_lly_curvature_v2.py} (exits 0; generates \code{data/verification_report.json}; AST 0/0/0).
+  \item \code{pytest -W error tests/test_lly_curvature_v2.py} (exits 0; 4/4 exact-$\QQ$ tests pass).
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
