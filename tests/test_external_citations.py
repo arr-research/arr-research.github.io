@@ -134,6 +134,22 @@ class ExternalCitationTests(unittest.TestCase):
         self.assertIn("Cornell University", home)
         self.assertIn("University of Bologna", home)
 
+    def test_external_repositories_home_shows_top_three_and_citations_page_counts_all(self):
+        repos = build_site.load_external_repositories()
+        self.assertGreaterEqual(len(repos), 3)
+        with patch.object(build_site, "EXTERNAL_CITATIONS", self.registry["citations"]), \
+             patch.object(build_site, "EXTERNAL_REPOSITORIES", repos), \
+             patch.object(build_site, "EXTERNAL_CITED", {}):
+            home_repos = build_site.external_repositories_home("")
+            page = build_site.build_citations("", "")
+        self.assertEqual(home_repos.count('class="paper-card citing-card"'), 3)
+        self.assertIn("google-deepmind/formal-conjectures", home_repos)
+        self.assertIn("lefttosolve2/open-math-agents", home_repos)
+        self.assertIn("the-omega-institute/trureturing", home_repos)
+        self.assertIn(f"All repositories ({len(repos)})", home_repos)
+        self.assertIn('id="external-repositories"', page)
+        self.assertIn(f"<strong>{len(self.registry['citations']) + len(repos)}</strong>", page)
+
     def test_nothing_is_shown_without_citations(self):
         with patch.object(build_site, "EXTERNAL_CITATIONS", []):
             self.assertEqual(build_site.external_citations_home(""), "")
