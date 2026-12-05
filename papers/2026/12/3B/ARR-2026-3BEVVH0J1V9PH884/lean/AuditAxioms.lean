@@ -1,0 +1,20 @@
+import PermanentDeterminantTensorRank
+
+#print axioms PermDetTensorRank.hall_quadratic_barrier
+#print axioms PermDetTensorRank.hall_quadratic_strict_nonmixed
+#print axioms PermDetTensorRank.frobenius_konig_extremal_equality
+#print axioms PermDetTensorRank.perm3_rigidity_case2_elimination
+#print axioms PermDetTensorRank.perm3_rigidity_case1_parity_product
+#print axioms PermDetTensorRank.weighted_s3_parity_discriminant_obstruction
+#print axioms PermDetTensorRank.s3_analytic_rank_polynomial_identities
+#print axioms PermDetTensorRank.s3_det_strictly_exceeds_perm_for_q_ge_3
+#print axioms PermDetTensorRank.det4_symplectic_pfaffian_partition_rank_3
+#print axioms PermDetTensorRank.fiber_matrix_quotient_det
+#print axioms PermDetTensorRank.fiber_matrix_exact_det_formula
+#print axioms PermDetTensorRank.odd_does_not_divide_pow2
+#print axioms PermDetTensorRank.borel_laplace_monomial_ibp
+#print axioms PermDetTensorRank.borel_laplace_descending_step
+#print axioms PermDetTensorRank.cyclic_mixed_assignment_has_true_false_step
+#print axioms PermDetTensorRank.cyclic_mixed_terms_positive
+#print axioms PermDetTensorRank.det_subrank_sandwich
+#print axioms PermDetTensorRank.perm_full_rank_sandwich
