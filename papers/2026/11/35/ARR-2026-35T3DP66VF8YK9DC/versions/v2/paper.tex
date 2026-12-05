@@ -1,0 +1,91 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+\sloppy
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Universal Forward-Difference Operator Linearity and Monomial Vanishing, Constructive Two-Modulus Chinese Remainder Theory, and Optimal Symmetric Torus Rounding Bounds in Lean 4}
+\author{Lluis Eriksson\\
+Independent Researcher, \"{O}stersund, Sweden\\
+\code{editor@airr.science}}
+\date{2026-12-05}
+
+\begin{document}
+\maketitle
+\begin{tikzpicture}[remember picture,overlay]
+  \node[anchor=center,rotate=90,xshift=1.25cm,font=\fontsize{15.4}{18}\selectfont\bfseries,text=black!45]
+    at (current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-35T3DP66VF8YK9DC v2 [Mathematics] 2026-12-05};
+\end{tikzpicture}
+
+\begin{abstract}
+Version~2 upgrades \code{ARR-2026-35T3DP66VF8YK9DC} v1 to a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/TorusFiniteDiffCore.lean}, 10/10 audited public theorems: 4 core theorems + 6 operator/sum infrastructure lemmas, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) paired with an AST-clean (0/0/0) stdlib-only exact-$\mathbb{Z}/\mathbb{Q}$ Python verifier (\code{src/verify_torus_v2.py}, 4/4~\code{pytest -W error}). Accompanying Osaki and Mori \cite{OsakiMori2026} on torus-polynomial approximations and periodic Fourier representations, we prove universally in Lean~4: (1)~forward-difference operator linearity $\Delta^k(f+g)=\Delta^k f+\Delta^k g$ and $\Delta^k(cf)=c\Delta^k f$ for all $k\in\mathbb{N}$; (2)~exact degree-$<k$ monomial annihilation $\Delta^k(t \mapsto t^d)(x) = 0$ for every $d < k$ and $x \in \mathbb{Z}$; (3)~constructive two-modulus Chinese Remainder existence and modulo-$mn$ uniqueness given any B\'{e}zout witness $um+vn=1$; and (4)~optimal symmetric torus rounding congruence and strict half-modulus distance bound $-m < 2\,\mathrm{symMod}(a,m) \le m$ (matching $(-1/2, 1/2]$) for every $a \in \mathbb{Z}$ and $m \ge 1$.
+\end{abstract}
+
+\section{Introduction and Formal-vs-Computational Scope}
+Polynomial and torus-polynomial approximations of Boolean functions rely on three exact algebraic primitives \cite{Beigel1993,GrahamKnuthPatashnik1994,OsakiMori2026}: finite-difference degree reduction on integer lattices, Chinese Remainder recombination across coprime prime-power moduli, and symmetric modular rounding to the fundamental torus interval $(-1/2, 1/2]$.
+
+\begin{remark}[Scope Calibration]
+Every universally quantified algebraic theorem in Section~\ref{sec:lean} is machine-checked directly in standalone Lean~4.36.0 (\code{lean/TorusFiniteDiffCore.lean}, 10/10 audited public theorems). The asymptotic circuit-complexity torus-degree bounds for $\mathrm{AND}_n$ and $\mathrm{AC}^0[m]$ are cited from Osaki and Mori \cite{OsakiMori2026} as motivating context and are not formalized here. Concrete finite checks (189 forward-difference evaluations including factorial diagonals $\Delta^k(t^k)=k!$, 110 coprime prime-power CRT reconstructions, 1020 symmetric torus rounding checks, and exact $\mathrm{AND}_n$ truth-table/Fourier weight checks) are verified in \code{src/verify_torus_v2.py}.
+\end{remark}
+
+\section{Universally Quantified Lean 4 Theorems}\label{sec:lean}
+Inside namespace \code{TorusFiniteDiffCore}, we define the $k$-th forward difference recursively by $\Delta^0 f(x) = f(x)$ and $\Delta^{k+1} f(x) = \Delta^k f(x+1) - \Delta^k f(x)$, together with integer power \code{ipow}, prefix sums \code{sumUpTo}, and centered residue $\mathrm{symMod}(a,m)$.
+
+\begin{theorem}[Universal Forward-Difference Linearity]\label{thm:lin}
+Formalized as \code{fwdDiff_linear}: for all $k \in \mathbb{N}$, $f, g : \mathbb{Z} \to \mathbb{Z}$, and $c, x \in \mathbb{Z}$,
+\[
+  \Delta^k(f + g)(x) = \Delta^k f(x) + \Delta^k g(x), \qquad \Delta^k(c \cdot f)(x) = c \cdot \Delta^k f(x).
+\]
+\end{theorem}
+
+\begin{theorem}[Universal Monomial Annihilation for Degree $< k$]\label{thm:vanish}
+Formalized as \code{fwdDiff_ipow_vanish} (supported by \code{ipow_shift_sub}, \code{fwdDiff_succ_inner}, \code{fwdDiff_sumUpTo}, and \code{sumUpTo_zero}): for all $k, d \in \mathbb{N}$ with $d < k$ and all $x \in \mathbb{Z}$,
+\[
+  \Delta^k(t \mapsto t^d)(x) = 0.
+\]
+\end{theorem}
+
+\begin{theorem}[Universal Constructive Two-Modulus CRT]\label{thm:crt}
+Formalized as \code{crt_constructive_and_unique}: for all $m, n, u, v, a, b \in \mathbb{Z}$ with $um + vn = 1$, the witness $x := avn + bum$ satisfies $m \mid (x - a)$ and $n \mid (x - b)$, and every $y \in \mathbb{Z}$ satisfying $m \mid (y - a)$ and $n \mid (y - b)$ obeys $(mn) \mid (y - x)$.
+\end{theorem}
+
+\begin{theorem}[Universal Symmetric Torus Rounding Bound]\label{thm:symmod}
+Formalized as \code{symMod_congruent_and_bounded}: for all $a, m \in \mathbb{Z}$ with $m \ge 1$, we have $m \mid (a - \mathrm{symMod}(a, m))$ and $-m < 2\,\mathrm{symMod}(a, m) \le m$.
+\end{theorem}
+
+\section{Exact-$\mathbb{Z}/\mathbb{Q}$ Verification and Reproducibility}
+All 10 public Lean theorems compile under \code{lean -DwarningAsError=true} on \code{lean/TorusFiniteDiffCore.lean} with zero warnings and zero custom axioms (audited in \code{data/lean_axioms_audit.txt}). Table~\ref{tab:checks} summarizes the companion stdlib-only exact-$\mathbb{Z}/\mathbb{Q}$ suite (\code{src/verify_torus_v2.py}, \code{tests/test_torus_v2.py}, AST 0/0/0, 4/4~\code{pytest -W error}).
+
+\begin{table}[h]
+\centering
+\small
+\caption{Summary of exact-$\mathbb{Z}/\mathbb{Q}$ verification checks for ARR-2026-35T3DP66VF8YK9DC v2.}
+\label{tab:checks}
+\begin{tabular}{@{}p{3.8cm}p{7.2cm}p{3.4cm}@{}}
+\toprule
+Verification Component & Exact Result & Artifact \\
+\midrule
+Forward differences & 189 checks ($k \in [1,6], d \le k$): 0 for $d<k$, $k!$ for $d=k$ & Thms.~\ref{thm:lin}--\ref{thm:vanish} + Python \\
+Coprime prime-power CRT & 110 exact reconstructions on $(3,5),(4,9),(8,25),(7,11),(16,27)$ & Thm.~\ref{thm:crt} + Python \\
+Symmetric torus rounding & 1020 checks ($m \in [1,20], a \in [-25,25]$): $-m < 2r \le m$ & Thm.~\ref{thm:symmod} + Python \\
+$\mathrm{AND}_n$ \& Walsh--Fourier & 62 truth-table checks ($n \le 5$) + derived $\widehat{\mathrm{AND}}_2$, $\|\mathrm{AND}_2\|_2^2 = 1/4$ & \code{verify_torus_v2.py} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}

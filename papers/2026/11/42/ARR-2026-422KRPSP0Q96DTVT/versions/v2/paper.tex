@@ -1,0 +1,87 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+\sloppy
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Universal Strict-Potential Acyclicity of Chamber Digraphs, Flag Mask Counting Recurrence and Sign-Flip Injectivity, Half-Space Convexity, and Positive Orthant Sign-Flip Ascent in Lean 4}
+\author{Lluis Eriksson\\
+Independent Researcher, \"{O}stersund, Sweden\\
+\code{editor@airr.science}}
+\date{2026-12-05}
+
+\begin{document}
+\maketitle
+\begin{tikzpicture}[remember picture,overlay]
+  \node[anchor=center,rotate=90,xshift=1.25cm,font=\fontsize{15.4}{18}\selectfont\bfseries,text=black!45]
+    at (current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-422KRPSP0Q96DTVT v2 [Computer and information sciences] 2026-12-05};
+\end{tikzpicture}
+
+\begin{abstract}
+Version~2 upgrades \code{ARR-2026-422KRPSP0Q96DTVT} v1 to a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/ChamberDagSignCore.lean}, 7/7 audited public theorems: 4 core theorems + 3 walk/inner-product/counting lemmas, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) paired with an AST-clean (0/0/0) stdlib-only exact-$\mathbb{Z}$ Python verifier (\code{src/verify_chamber_v2.py}, 4/4~\code{pytest -W error}). Motivated by Dury \cite{Dury2026} on traversing affine hyperplane arrangements with an affine objective \cite{BjornerLasVergnas1999,Ziegler1995}, we prove universally in Lean~4: (1)~arbitrary-length directed-cycle impossibility under any strict integer potential $\Phi : V \to \mathbb{Z}$; (2)~the recursive mask-counting identity $\mathrm{maskCount}(r) - 1 = 2^r - 1$ together with universal sign-flip involution, non-triviality on non-empty masks, and mask injectivity over arbitrary dimension $m$; (3)~arbitrary-dimension affine half-space convexity under nonnegative integer combinations; and (4)~universal strict linear objective ascent under every non-empty sign flip in the negatively aligned orthant special case ($w_i > 0$, $s_i < 0$).
+\end{abstract}
+
+\section{Introduction and Formal-vs-Computational Scope}
+In oriented-matroid and hyperplane-arrangement geometry \cite{BjornerLasVergnas1999,Ziegler1995}, chambers are indexed by nonzero sign vectors relative to defining hyperplanes. Dury \cite{Dury2026} constructs objective-driven acyclic digraphs on chambers by flipping non-empty subsets of $r$ active signs at an optimal codimension-$r$ flag, yielding $2^r - 1$ outgoing targets along which the affine objective optimal value increases weakly (with acyclicity established via the flag/face order).
+
+\begin{remark}[Scope Calibration]
+All universal algebraic and combinatorial laws in Section~\ref{sec:lean} are proved in standalone Lean~4.36.0 (\code{lean/ChamberDagSignCore.lean}, 7/7 audited public theorems). Specifically, Theorems~\ref{thm:acyclic} and~\ref{thm:ascent} formalize the strictly-increasing integer-potential and negatively-aligned orthant special case rather than Dury's general weakly-increasing chamber digraph, and Theorem~\ref{thm:flip} formalizes the recurrence $\mathrm{maskCount}(r)-1 = 2^r-1$ alongside sign-flip involution and mask injectivity (rather than constructing an explicit type-level bijection $\mathrm{Fin}(2^r-1) \simeq \{M : \mathrm{Fin}\,r \to \mathrm{Bool} \mid \exists i,\, M\,i = \mathrm{true}\}$). Geometric constructions for locally finite infinite arrangements, quasipolyhedral non-attainment, and frame slices are cited from Dury \cite{Dury2026} and are not formalized here. Concrete finite witnesses (exact $2^r - 1$ target enumeration for $r \in [1,6]$, full 8-orthant 19-edge chamber DAG topological acyclicity in $\mathbb{R}^3$, and 36 half-space convex combinations) are verified in \code{src/verify_chamber_v2.py}.
+\end{remark}
+
+\section{Universally Quantified Lean 4 Theorems}\label{sec:lean}
+Inside namespace \code{ChamberDagSignCore}, we define inductive directed walks \code{DirWalk E k u v}, mask count \code{maskCount}, sign-vector flipping \code{flipSigns}, and arbitrary-dimension inner product \code{dotFin}.
+
+\begin{theorem}[Universal Strict-Potential DAG Acyclicity]\label{thm:acyclic}
+Formalized as \code{strict_potential_acyclic} (via \code{walk_potential_gain}): for any vertex type $V$, edge relation $E$, and potential $\Phi : V \to \mathbb{Z}$ satisfying $E(u,v) \implies \Phi(u) < \Phi(v)$, no directed walk of any positive length $k \ge 1$ returns to its starting vertex $u$.
+\end{theorem}
+
+\begin{theorem}[Flag Mask Counting Recurrence and Universal Sign-Flip Injectivity]\label{thm:flip}
+Formalized as \code{nonempty_flag_targets_count} and \code{sign_flip_involution_and_injective}: for every $r \in \mathbb{N}$, $\mathrm{maskCount}(r) = 2^r$ and $\mathrm{maskCount}(r) - 1 = 2^r - 1$; furthermore, for any dimension $m \in \mathbb{N}$ and any nonzero sign vector $s : \mathrm{Fin}\,m \to \mathbb{Z}$ ($s_i \neq 0$), sign flipping is an involution, maps every non-empty mask $M$ to a strictly distinct vector $\mathrm{flipSigns}(s,M) \neq s$, and is injective on masks $M_1, M_2$.
+\end{theorem}
+
+\begin{theorem}[Universal Affine Half-Space Convexity]\label{thm:convex}
+Formalized as \code{halfspace_convex} (via \code{dotFin_linear}): for any dimension $d \in \mathbb{N}$, vectors $a, x, y : \mathrm{Fin}\,d \to \mathbb{Z}$, threshold $b \in \mathbb{Z}$, and nonnegative weights $\lambda_1, \lambda_2 \ge 0$, if $a \cdot x \ge b$ and $a \cdot y \ge b$, then $a \cdot (\lambda_1 x + \lambda_2 y) \ge (\lambda_1 + \lambda_2)b$.
+\end{theorem}
+
+\begin{theorem}[Universal Strict Objective Ascent Under Sign Flips]\label{thm:ascent}
+Formalized as \code{sign_flip_strict_ascent}: for any $d \in \mathbb{N}$, positive weights $w_i > 0$, negatively aligned chamber sign vector $s_i < 0$, and non-empty mask $M$,
+\[
+  w \cdot s < w \cdot \mathrm{flipSigns}(s, M).
+\]
+\end{theorem}
+
+\section{Exact-$\mathbb{Z}$ Verification and Reproducibility}
+All 7 public Lean theorems compile under \code{lean -DwarningAsError=true} on \code{lean/ChamberDagSignCore.lean} with zero warnings and zero custom axioms (audited in \code{data/lean_axioms_audit.txt}). Table~\ref{tab:checks} summarizes the companion stdlib-only exact-$\mathbb{Z}$ suite (\code{src/verify_chamber_v2.py}, \code{tests/test_chamber_v2.py}, AST 0/0/0, 4/4~\code{pytest -W error}).
+
+\begin{table}[h]
+\centering
+\small
+\caption{Summary of exact-$\mathbb{Z}$ verification checks for ARR-2026-422KRPSP0Q96DTVT v2.}
+\label{tab:checks}
+\begin{tabular}{@{}p{3.8cm}p{7.2cm}p{3.4cm}@{}}
+\toprule
+Verification Component & Exact Result & Artifact \\
+\midrule
+Flag target enumeration & $2^r - 1 \in \{1, 3, 7, 15, 31, 63\}$ for $r \in [1,6]$, all involutive & Thm.~\ref{thm:flip} + Python \\
+$\mathbb{R}^3$ chamber DAG & 8 orthant chambers, 19 monotone edges, verified acyclic & Thms.~\ref{thm:acyclic}, \ref{thm:ascent} + Python \\
+Half-space convexity & 36 integer combinations $(\lambda_1,\lambda_2)\in[0,5]^2$ preserve $a\cdot z \ge (\lambda_1+\lambda_2)b$ & Thm.~\ref{thm:convex} + Python \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
