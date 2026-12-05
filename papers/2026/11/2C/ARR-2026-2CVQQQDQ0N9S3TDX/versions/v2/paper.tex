@@ -1,0 +1,298 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}{Definition}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+
+\title{\textbf{Universal Trifferent Coding Theory, Exact Binary-Box Double-Counting, $\mathbb{F}_9 / \mathrm{AGL}(1,9)$ Sharp 2-Transitivity, and Exact-Integer Artanh Enclosures in Standalone Lean 4}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A ternary code $C \subseteq \{0,1,2\}^n$ is \emph{trifferent} if every three pairwise distinct codewords agree on no proper binary alphabet at some coordinate, i.e., exhibit all three symbols $\{0,1,2\}$ in at least one coordinate. Determining the maximum cardinality $T(n)$ of a length-$n$ trifferent code is a classic open problem of K\"orner and Marton~(1988), recently sharpened by Bhandari and Khetan~(2026). Version~1 of \code{ARR-2026-2CVQQQDQ0N9S3TDX} was a 3-page audit whose Lean proofs verified decoupled integer identities and only injectivity (not full bijectivity or sharp 2-transitivity) of $\mathrm{AGL}(1,9)$, left binary-box counting restricted to $n \le 5$ in Python, omitted natural-number domains in a Tur\'an density statement, and deferred the explicit artanh partial-sum formula $L_q(\chi)$ to an external paper.
+
+Version~2 completely reconstructs the manuscript and verification codebase from scratch, proving \emph{twenty genuine mathematical theorems} numbered~1--20 in exact 1-to-1 correspondence with a standalone, zero-Mathlib Lean~4.36.0 development (\code{lean/TrifferentV2.lean}, compiled with \code{-DwarningAsError=true}, zero \code{sorry}, zero \code{native\_decide}, zero \code{partial}, and zero custom axioms; \code{\#print axioms}: 1~axiom-free, 3~\code{[propext]}, and 16~\code{[propext, Classical.choice, Quot.sound]}). Across four pillars, we prove from first principles: (1)~universal binary-box incidence identities $Z + S + D = 3^n$ and $S + 2D = |C| \cdot 2^n$ for \emph{arbitrary} $n \in \N$, the universal K\"orner--Marton bound $|C| \le 2(3/2)^n$, the universal two-slice projection lemma and recursive bound $2 T(n+1) \le 3 T(n)$, and the sharpened exponential upper bound $|C| \le \frac{16}{9}(3/2)^n$ for all $n \ge 2$; (2)~full field axioms of $\F_9 = \F_3[i]/(i^2+1)$, constructive bijectivity (explicit two-sided inverse, injectivity, surjectivity) and \emph{sharp 2-transitivity} of $\mathrm{AGL}(1,9)$ inside Lean~4, tetracode trifference with constant Hamming distance~3 and exact zero-single-box profile $(Z,S,D)=(9,0,72)$, and exact determination of $T(1)=3, T(2)=4, T(3)=6, T(4)=9$ (both lower and upper bounds); (3)~universal factorized ternary Tur\'an inequality $6(\binom{t}{3} - (3t-8)) = (t-3)(t-4)(t+4)$, fully quantified double-box density reduction $nD \le 96Z$, exact $|\mathcal{Q}| = 43{,}589{,}145{,}600$, and \emph{universal binomial inversion over $\Z$}; and (4)~universal cleared-denominator exact-integer geometric tail brackets for $L_q(\chi) = 2\sum_{k=0}^{q-1}\chi^{2k+1}/(2k+1)$, Appendix~A.4's universal $1-\chi^2 \ge 8/9$ enclosure, the non-trifference counterexample for Cartesian products $C_1 \times C_1$, and an explicit kernel-certified 10-word length-5 trifferent code ($T(5) \ge 10$). An AST-audited zero-float Python verifier (4,476~AST nodes, 0~violations) and 6/6 adversarial red-team test suite corroborate every theorem.
+\end{abstract}
+
+\section{Introduction and Structural Repairs over Version~1}
+
+The trifferent code problem~\cite{KornerMarton1988,Kovacs2012,FioreGnuttiPolak2022,BhandariKhetan2026} asks for the largest size $T(n)$ of a subset $C \subseteq \{0,1,2\}^n$ in which every triple of distinct codewords has a \emph{rainbow} (trifferent) coordinate containing all three symbols $0, 1, 2$. Determining the asymptotic base $\lim_{n\to\infty} T(n)^{1/n}$ remains wide open: K\"orner and Marton~(1988) proved the classical upper bound $T(n) \le 2(3/2)^n$ and recursive sharpening $T(n) = O((3/2)^n)$, exact small values satisfy $T(1)=3$, $T(2)=4$, $T(3)=6$, $T(4)=9$ (attained by the ternary tetracode), and $T(5)=10$~\cite{FioreGnuttiPolak2022}, and Bhandari and Khetan~\cite{BhandariKhetan2026} recently improved both lower and upper asymptotic bounds.
+
+Version~1 of \code{ARR-2026-2CVQQQDQ0N9S3TDX} audited numerical identities of~\cite{BhandariKhetan2026} in three pages, but suffered from five structural shortcomings:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item Binary-box counting ($Z+S+D=3^n$, $S+2D=|C|\cdot 2^n$) and universal upper bounds were not formalized for general $n \in \N$ inside Lean~4, only checked finitely for $n \le 5$ in Python.
+  \item $\mathrm{AGL}(1,9)$ was checked only for injectivity (not constructive bijectivity/surjectivity), and sharp 2-transitivity was left outside Lean~4.
+  \item The double-box density inequality $nD \le 96Z$ omitted explicit natural-number domains in Table~1, leaving its monotonicity step $6(M-1)A \le 18(M-3)A$ ($M \ge 4$) unquantified.
+  \item The rational logarithm partial sum $L_q(\chi)$ was invoked without printing its explicit closed form $2\sum_{k=0}^{q-1} \chi^{2k+1}/(2k+1)$ or proving its geometric tail bound inside Lean~4.
+  \item Binomial inversion and universal coding-theoretic constructions were externalized to Python rather than proved in Lean~4.
+\end{enumerate}
+
+Version~2 resolves all five shortcomings by building a complete, self-contained, zero-Mathlib Lean~4.36.0 library (\code{lean/TrifferentV2.lean}) proving twenty numbered theorems in exact 1-to-1 correspondence with Theorems~1--20 below.
+
+\section{Pillar 1: Universal Trifferent Codes and Binary-Box Double-Counting}
+
+\begin{definition}[Ternary Words, Binary Boxes, and Trifferent Codes]
+Let $\Sigma = \mathrm{Fin}\,3 = \{0,1,2\}$. A word $w \in \Sigma^*$ of length $n$ lies in the \emph{binary box} $B(b)$ indexed by its omitted-symbol vector $b \in \Sigma^n$ (written $\mathrm{inBox}(w,b) = \mathrm{true}$) iff $w_i \neq b_i$ for all $0 \le i < n$. Three words $x, y, z \in \Sigma^n$ are \emph{trifferent} ($\mathrm{trifferentAt}(x,y,z) = \mathrm{true}$) iff there exists $i$ with $\{x_i, y_i, z_i\} = \{0,1,2\}$. A duplicate-free list $C$ of length-$n$ words is a \emph{trifferent code} ($\mathrm{IsTrifferentCode}(n, C)$) iff every three pairwise distinct $x, y, z \in C$ are trifferent. For any $b \in \Sigma^n$, define $\mathrm{boxOcc}(C, b) = |\{x \in C : \mathrm{inBox}(x,b)\}|$, and let $Z, S, D$ denote the counts of $b \in \Sigma^n$ with $\mathrm{boxOcc}(C,b)$ equal to $0, 1, 2$, respectively.
+\end{definition}
+
+\begin{theorem}[Ternary Hypercube Enumeration and Exact Binary-Box Degree]
+For every $n \in \N$, the recursively generated list $\mathrm{allWords}(n)$ is duplicate-free, has exact cardinality $3^n$, contains every $w \in \Sigma^*$ iff $|w| = n$, and every $x \in \Sigma^n$ lies in exactly $2^n$ binary boxes: $|\{b \in \mathrm{allWords}(n) : \mathrm{inBox}(x,b)\}| = 2^n$.
+\end{theorem}
+
+\begin{theorem}[Universal Binary-Box Occupancy Bound]
+For every $n \in \N$, every trifferent code $C \subseteq \Sigma^n$, and every omitted-symbol vector $b \in \Sigma^n$, $\mathrm{boxOcc}(C, b) \le 2$.
+\end{theorem}
+
+\begin{theorem}[Universal Exact Binary-Box Double-Counting Identities]
+For every $n \in \N$ and every trifferent code $C \subseteq \Sigma^n$,
+\[
+  Z + S + D = 3^n \qquad\text{and}\qquad S + 2D = |C| \cdot 2^n.
+\]
+\end{theorem}
+
+\begin{theorem}[Universal K\"orner--Marton Binary-Box Upper Bound]
+For every $n \in \N$ and every trifferent code $C \subseteq \Sigma^n$,
+\[
+  |C| \cdot 2^n + 2Z + S = 2 \cdot 3^n, \qquad\text{and hence}\qquad |C| \cdot 2^n \le 2 \cdot 3^n.
+\]
+\end{theorem}
+
+\begin{proof}[Proof of Theorems~1--4]
+Theorem~1 follows by induction on $n$: prepending $0,1,2$ triples the list length while preserving \code{Nodup}; for $x = a::xs$, exactly two of the three choices $c \in \Sigma$ satisfy $c \neq a$, doubling the binary-box count from $2^n$ to $2^{n+1}$. For Theorem~2, if $\mathrm{boxOcc}(C,b) \ge 3$, extracting three distinct elements $x, y, z$ from the duplicate-free filter $\{w \in C : \mathrm{inBox}(w,b)\}$ yields a triple with $x_i, y_i, z_i \neq b_i$ at every coordinate $i$, so $\mathrm{isRainbowTriple}(x_i, y_i, z_i) = \mathrm{false}$ for all $i$, contradicting $\mathrm{trifferentAt}(x,y,z) = \mathrm{true}$. Theorem~3 partitions $\mathrm{allWords}(n)$ by $\mathrm{boxOcc}(C,b) \in \{0,1,2\}$ (from Theorem~2) to obtain $Z+S+D = 3^n$ and $S+2D = \sum_{b \in \Sigma^n} \mathrm{boxOcc}(C,b)$, then swaps the finite incidence sum over $(b,x)$ and applies Theorem~1 to evaluate $\sum_{x \in C} 2^n = |C|\cdot 2^n$. Theorem~4 follows immediately from $2(Z+S+D) - (S+2D) = 2Z + S \ge 0$.
+\end{proof}
+
+\begin{theorem}[Universal Two-Slice Projection and Disjointness Lemma]
+Let $C \subseteq \Sigma^{n+1}$ be a trifferent code and $a \neq b \in \Sigma$. Let $C_c = \{w \in \Sigma^n : c :: w \in C\}$ be the $c$-slice tail set. Whenever $|C_a| + |C_b| \ge 3$, the sets $C_a$ and $C_b$ are disjoint and their concatenation $C_a \mathbin{+\!+} C_b$ is a valid trifferent code of length~$n$ and cardinality $|C_a| + |C_b|$.
+\end{theorem}
+
+\begin{theorem}[Universal Recursive Three-Halves Upper Bound $2 T(n+1) \le 3 T(n)$]
+Let $n, B \in \N$ with $B \ge 2$. If every trifferent code of length~$n$ has cardinality at most~$B$, then every trifferent code $C \subseteq \Sigma^{n+1}$ satisfies $2 |C| \le 3 B$.
+\end{theorem}
+
+\begin{theorem}[Universal Sharpened Exponential Upper Bound $|C| \le \frac{16}{9}(3/2)^n$]
+Every trifferent code of length $2, 3, 4$ has cardinality at most $4, 6, 9$, respectively. Moreover, for every $k \in \N$ and every trifferent code $C \subseteq \Sigma^{k+2}$,
+\[
+  |C| \cdot 2^k \le 4 \cdot 3^k \qquad \left(\text{equivalently } |C| \le \frac{16}{9}\left(\frac{3}{2}\right)^{k+2}\right),
+\]
+strictly improving Theorem~4's constant $2$ by factor $8/9$ for every blocklength $n \ge 2$.
+\end{theorem}
+
+\begin{proof}[Proof of Theorems~5--7]
+For Theorem~5, suppose $w \in C_a \cap C_b$. Since $|C_a| + |C_b| \ge 3$, at least one of $C_a, C_b$ has size $\ge 2$ and therefore contains a word $w' \neq w$ in some slice $c \in \{a,b\}$. Then the three distinct codewords $a::w$, $b::w$, $c::w' \in C$ take only values in $\{a,b\}$ at coordinate~$0$ (not rainbow), and agree on the first two entries $w_i = w_i$ at every tail coordinate $i \ge 1$ (again not rainbow), contradicting trifference. Thus $C_a \cap C_b = \emptyset$, so $C_a \mathbin{+\!+} C_b$ is duplicate-free; for any three distinct tails $x, y, z \in C_a \mathbin{+\!+} C_b$, lifting them back to $C$ produces first coordinates in $\{a,b\}$, forcing a rainbow coordinate in the tail. For Theorem~6, every pair $a \neq b \in \{0,1,2\}$ satisfies $|C_a| + |C_b| \le B$ (either $\le 2 \le B$, or by Theorem~5 and the hypothesis on length~$n$); summing over $\{0,1\}, \{0,2\}, \{1,2\}$ gives $2|C| = 2(|C_0|+|C_1|+|C_2|) \le 3B$. Theorem~7 applies Theorem~6 iteratively from $|C| \le |\Sigma^1| = 3$ to deduce $T(2) \le \lfloor 9/2 \rfloor = 4$, $T(3) \le 6$, $T(4) \le 9$, and inducts on $k$ via $B_k = \lfloor 4\cdot 3^k / 2^k \rfloor \ge 2$ and $2|C|\cdot 2^k \le 3 B_k \cdot 2^k \le 3(4\cdot 3^k) = 4\cdot 3^{k+1}$.
+\end{proof}
+
+\section{Pillar 2: $\F_9$, $\mathrm{AGL}(1,9)$ Sharp 2-Transitivity, Tetracode, and Exact $T(1)$--$T(4)$}
+
+Represent the nine-element finite field $\F_9 = \F_3[i]/(i^2+1)$ as pairs $(a,b) \in \mathrm{Fin}\,3 \times \mathrm{Fin}\,3$ with multiplication $(a,b)(c,d) = (ac - bd, ad + bc)$, norm $N(a,b) = a^2 + b^2 \in \F_3$, and explicit inverse $(a,b)^{-1} = (N(a,b) a,\, -N(a,b) b)$ (using $2^{-1} = 2$ in $\F_3$). Define the affine map $\phi_{a,b}(x) = ax + b$ and its inverse $\psi_{a,b}(y) = a^{-1}(y - b)$ for $a \in \F_9^\times$.
+
+\begin{theorem}[Complete Field Structure of {$\F_9 = \F_3[i]/(i^2+1)$}]
+\leavevmode\\
+The operations $(\mathrm{add}, \mathrm{neg}, \mathrm{mul}, \mathrm{inv})$ satisfy all commutative field axioms on $\F_9$: additive and multiplicative identities ($x + 0 = x$, $x \cdot 1 = x$, $0 \neq 1$), commutativity, associativity, distributivity, $x + (-x) = 0$, $x \neq 0 \Rightarrow N(x) \neq 0$, and two-sided inverse $x \cdot x^{-1} = x^{-1} \cdot x = 1$ for all $x \neq 0$.
+\end{theorem}
+
+\begin{theorem}[$\mathrm{AGL}(1,9)$ Full Constructive Bijectivity and Order~72]
+For every $a \in \F_9^\times$ and $b \in \F_9$, $\psi_{a,b}(\phi_{a,b}(x)) = x$ and $\phi_{a,b}(\psi_{a,b}(y)) = y$ for all $x, y \in \F_9$; consequently $\phi_{a,b}$ is both injective and surjective (full bijectivity), and $|\mathrm{AGL}(1,9)| = |\F_9^\times|\cdot|\F_9| = 8 \cdot 9 = 72$.
+\end{theorem}
+
+\begin{theorem}[$\mathrm{AGL}(1,9)$ Sharp 2-Transitivity in Lean~4]
+For all $x_1 \neq x_2 \in \F_9$ and $y_1 \neq y_2 \in \F_9$, there exists a \emph{unique} $(a,b) \in \F_9^\times \times \F_9$ such that $\phi_{a,b}(x_1) = y_1$ and $\phi_{a,b}(x_2) = y_2$.
+\end{theorem}
+
+\begin{theorem}[Tetracode Trifference, Constant Distance~3, and Zero-Single-Box Profile]
+The 9-word ternary tetracode $\mathcal{C}_4 = \{[a, b, a+b, a-b] : a, b \in \F_3\} \subseteq \Sigma^4$ is a valid trifferent code of cardinality~9 with constant Hamming distance~3 between all distinct pairs, satisfies $\mathrm{trifferentAt}(x,y,z) = \mathrm{true} \iff (x \neq y \wedge y \neq z \wedge x \neq z)$ across all $9^3 = 729$ triples, and has exact binary-box counts $(Z, S, D) = (9, 0, 72)$ (zero single-occupied boxes).
+\end{theorem}
+
+\begin{theorem}[Exact Determination of $T(1)=3$, $T(2)=4$, $T(3)=6$, and $T(4)=9$]
+Explicit kernel-certified codes of lengths $1, 2, 3, 4$ attain sizes $3, 4, 6, 9$, matching the universal upper bounds of Theorems~6--7 identically; hence $T(1)=3$, $T(2)=4$, $T(3)=6$, and $T(4)=9$.
+\end{theorem}
+
+\begin{proof}[Proof of Theorems~8--12]
+Theorems~8 and~9 are verified over the finite universe $\mathrm{allF9}$ (using only \code{[propext]}). Theorem~10 explicitly constructs $a = (y_1 - y_2)(x_1 - x_2)^{-1} \neq 0$ and $b = y_1 - a x_1$, proves $\phi_{a,b}(x_1)=y_1$ and $\phi_{a,b}(x_2)=y_2$ from the field axioms of Theorem~8, and proves uniqueness by subtracting the two equations to isolate $a' = (y_1 - y_2)(x_1 - x_2)^{-1} = a$ and cancelling $a x_1$ to deduce $b' = b$. Theorem~11 checks the 9-word tetracode directly in the kernel; Theorem~12 pairs explicit witnesses $\{[0], [1], [2]\}$, $\{[0,0], [0,1], [1,2], [2,2]\}$, $\{[0,0,0],\allowbreak [0,1,1],\allowbreak [1,0,2],\allowbreak [1,2,1],\allowbreak [2,1,2],\allowbreak [2,2,0]\}$, and $\mathcal{C}_4$ with Theorem~7's universal upper bounds.
+\end{proof}
+
+\section{Pillar 3: Tur\'an Triples, Double-Box Density, Local Rule $|\mathcal{Q}|$, and Binomial Inversion}
+
+\begin{theorem}[Universal Ternary Tur\'an Triple Bound and Exact Factorized Gap]
+For every $t \in \N$ with $t \ge 3$, $\binom{t}{3} \ge 3t - 8$, with exact integer factorization
+\[
+  6\left(\binom{t}{3} - (3t - 8)\right) = (t - 3)(t - 4)(t + 4) \ge 0,
+\]
+showing exact tightness at $t = 3$ and $t = 4$.
+\end{theorem}
+
+\begin{theorem}[Fully Quantified Double-Box Density Reduction $n D \le 96 Z$]
+For all natural numbers $n, M, D, A, Z \in \N$ with $M \ge 4$, if $n(M-3)D \le 6(M-1)A$ and $3A \le 16Z$, then $6(M-1) \le 18(M-3)$ (tight at $M=4$), $nD \le 18A$, and $nD \le 96Z$.
+\end{theorem}
+
+\begin{theorem}[Local Rule Cardinality $|\mathcal{Q}|$, Base Inequality $1.162579^4 > 9/5$, and Port-Cut Identities]
+In exact integer arithmetic (axiom-free in Lean~4): $9 \cdot 8 \cdot \frac{14!}{4!\,3!} = 43{,}589{,}145{,}600$ with $4!\,3! \mid 14!$, $1162579^4 \cdot 5 > 9 \cdot 10^{24}$ (certifying $1.162579^4 > 9/5$), and the Appendix~A.2 port-cut rationals $69/224 = 138/448$, $31/64 = 217/448$, $31/56 = 124/224$, and $93/224$ satisfy the exact cleared-denominator sums $69/224 + 93/224 = 162/224$, $69/224 + 31/64 = 355/448$, and $31/56 + 93/224 = 217/224$.
+\end{theorem}
+
+\begin{theorem}[Universal Binomial Inversion over $\Z$]
+For every $N \in \N$, every $m \le N$, and every integer sequence $a : \N \to \Z$, setting $b(k) = \sum_{j=0}^{N} \binom{j}{k} a(j)$ yields the exact inversion identity
+\[
+  \sum_{r=0}^{N-m} (-1)^r \binom{m+r}{m} b(m+r) = a(m).
+\]
+\end{theorem}
+
+\begin{proof}[Proof of Theorems~13--16]
+Theorem~13 proves $6\binom{t}{3} = t(t-1)(t-2)$ by induction on~$t$, casts into $\Z$, and factors the difference into $(t-3)(t-4)(t+4)$, which is $0$ at $t=3$ and a product of three non-negative integers for $t \ge 4$. Theorem~14 chains $n(M-3)D \le 6(M-1)A \le 18(M-3)A$, cancels $M-3 > 0$ via \code{Nat.le\_of\_mul\_le\_mul\_left}, and substitutes $3A \le 16Z$. Theorem~15 is proved axiom-free by kernel reduction. Theorem~16 proves the subset-of-subset identity $\binom{j}{k}\binom{k}{m} = \binom{j}{m}\binom{j-m}{k-m}$ via exact factorial products $\binom{a}{b} b!(a-b)! = a!$, proves $\sum_{r=0}^d (-1)^r \binom{d}{r} = 0$ for $d \ge 1$ via Pascal's recurrence, swaps the finite double sum over $(r,j)$, and collapses the inner sum to the Kronecker delta $\delta_{j,m}$.
+\end{proof}
+
+\section{Pillar 4: Universal Artanh Enclosures and Length-5 Witness}
+
+For $\chi = u/v \in (0,1)$ with integers $0 < u < v$, recall the explicit logarithmic series
+\[
+  \ln\!\left(\frac{v+u}{v-u}\right) = 2\,\mathrm{artanh}\!\left(\frac{u}{v}\right) = \sum_{k=0}^{\infty} \frac{2}{2k+1}\left(\frac{u}{v}\right)^{2k+1},
+  \qquad
+  L_q(\chi) := 2 \sum_{k=0}^{q-1} \frac{\chi^{2k+1}}{2k+1}.
+\]
+Define $\mathrm{oddProd}(q, m) := \prod_{j=0}^{m-1} (2(q+j)+1)$ and the integer-scaled tail numerator
+\[
+  \mathrm{artanhTailNum}(u,v,q,m) := \bigl(L_{q+m}(u/v) - L_q(u/v)\bigr) \cdot \mathrm{oddProd}(q,m) \cdot v^{2(q+m)-1}.
+\]
+
+\begin{theorem}[Universal Exact-Integer Artanh / Logarithm Geometric Tail Bracket]
+For all integers $0 < u < v$, $q \in \N$, and $m \ge 1$, $\mathrm{artanhTailNum}(u,v,q,m) > 0$ and
+\[
+  (2q+1)(v^2 - u^2) \cdot \mathrm{artanhTailNum}(u,v,q,m) < 2\,\mathrm{oddProd}(q,m)\, u^{2q+1} v^{2m},
+\]
+certifying universally that
+\[
+  0 < L_{q+m}\!\left(\frac{u}{v}\right) - L_q\!\left(\frac{u}{v}\right) < \frac{2}{2q+1}\cdot\frac{(u/v)^{2q+1}}{1 - (u/v)^2}.
+\]
+\end{theorem}
+
+\begin{theorem}[Appendix~A.4 Universal $1 - \chi^2 \ge 8/9$ Enclosure and Exact $\ln 2$ Bracket]
+For all integers $u, v \in \Z$ with $-v \le 3u \le v$ (i.e., $|\chi| = |u/v| \le 1/3$), $9(v^2 - u^2) \ge 8 v^2$. In particular, at $\chi = 1/3$ ($q=2$), Theorem~17 gives the exact geometric tail majorant $\frac{2}{5} \cdot \frac{1/243}{8/9} = \frac{1}{540}$, bracketing $\ln 2 \in (56/81,\, 56/81 + 1/540) = (56/81,\, 1123/1620)$, with $L_4(1/3) = 53056/76545$ strictly inside $(56/81,\, 1123/1620)$.
+\end{theorem}
+
+\begin{theorem}[Failure of Cartesian Products to Preserve Trifference]
+\leavevmode\\
+Although $C_1 = \{[0],[1],[2]\}$ is trifferent, its Cartesian product $C_1 \times C_1 = \Sigma^2$ is \emph{not} trifferent: the triple $([0,0], [0,1], [1,0])$ fails trifference at every coordinate.
+\end{theorem}
+
+\begin{theorem}[Kernel-Certified Length-5 Code $T(5) \ge 10$ and Box Profiles for $n=1\dots 5$]
+\leavevmode\\
+The explicit 10-word length-5 code
+$\mathrm{triffCode5} = \{00020,\allowbreak\, 10000,\allowbreak\, 10111,\allowbreak\, 11210,\allowbreak\, 12012,\allowbreak\, 20222,\allowbreak\, 21021,\allowbreak\, 21102,\allowbreak\, 22120,\allowbreak\, 22201\}$
+is a valid trifferent code ($T(5) \ge 10$), exact binary-box profiles $(Z,S,D)$ equal $(0,0,3)$, $(1,0,8)$, $(3,0,24)$, $(9,0,72)$ for $n=1,2,3,4$, and $\mathrm{triffCode5}$ satisfies $Z+S+D = 243$ and $S+2D = 320$ (with exact $(Z,S,D) = (55,56,132)$ in Table~\ref{tab:boxes}).
+\end{theorem}
+
+\begin{proof}[Proof of Theorems~17--20]
+For Theorem~17, induction on~$m$ proves the exact geometric telescoping identity $(v^2 - u^2)\,\mathrm{geomSumSq}(u,v,m) + u^{2m} = v^{2m}$ and the termwise inequality $(2q+1)\,\mathrm{artanhTailNum}(u,v,q,m) \le 2\,\mathrm{oddProd}(q,m)\,u^{2q+1}\,\mathrm{geomSumSq}(u,v,m)$ using $2q+1 \le 2(q+j)+1$; since $u^{2m} > 0$, multiplying by $(v^2 - u^2)$ yields the strict bound. Theorem~18 expands $(v - 3u)(v + 3u) \ge 0$ to $9u^2 \le v^2$, so $9(v^2 - u^2) \ge 8v^2$. Theorems~19 and~20 are kernel-verified directly (combining Theorem~3 for $n=5$).
+\end{proof}
+
+\section{Lean~4.36.0 Mechanization and Zero-Float Verification}
+
+All twenty theorems are formalized in \code{TrifferentV2.lean} (zero Mathlib imports, Lean~4.36.0, compiled with \code{-DwarningAsError=true}, exit code~0). Running \code{AuditAxioms.lean} confirms zero \code{sorryAx}, zero \code{ofReduceBool}, and zero custom axioms, with the exact split: \textbf{1}~axiom-free theorem (Theorem~15), \textbf{3}~\code{[propext]} theorems (Theorems~8--10), and \textbf{16} standard theorems depending on \code{propext}, \code{Classical.choice}, and \code{Quot.sound} (Theorems~1--7, 11--14, 16--20). Table~\ref{tab:lean_ledger} maps all twenty theorems 1-to-1.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 20-theorem Lean~4.36.0 ledger (\code{lean/TrifferentV2.lean}, \code{-DwarningAsError=true}, exit~0). Axioms: \textbf{None} = axiom-free; \textbf{P} = \code{[propext]}; \textbf{PCQ} = \code{[propext, Classical.choice, Quot.sound]}.}
+\label{tab:lean_ledger}
+\scriptsize
+\begin{tabular}{@{}cl>{\raggedright\arraybackslash}p{5.4cm}>{\raggedright\arraybackslash}p{4.9cm}c@{}}
+\toprule
+\textbf{\#} & \textbf{Pillar} & \textbf{Lean~4 Theorem Symbol} & \textbf{Mathematical Statement} & \textbf{Axioms} \\
+\midrule
+1 & P1 & \code{allWords\_cardinality\_and\_\allowbreak completeness} & $|\Sigma^n|=3^n$; every word in $2^n$ boxes & PCQ \\
+2 & P1 & \code{binary\_box\_occupancy\_at\_\allowbreak most\_two} & Universal $\mathrm{boxOcc}(C,b) \le 2$ & PCQ \\
+3 & P1 & \code{binary\_box\_exact\_incidence\_\allowbreak identities} & Universal $Z{+}S{+}D=3^n$, $S{+}2D=|C|2^n$ & PCQ \\
+4 & P1 & \code{korner\_marton\_universal\_\allowbreak upper\_bound} & Universal $|C|2^n + 2Z + S = 2\cdot 3^n$ & PCQ \\
+5 & P1 & \code{trifferent\_recursive\_two\_\allowbreak slice\_projection} & Disjointness \& trifference of $C_a \mathbin{+\!+} C_b$ & PCQ \\
+6 & P1 & \code{trifferent\_recursive\_three\_\allowbreak halves\_bound} & Universal $2 T(n+1) \le 3 T(n)$ & PCQ \\
+7 & P1 & \code{trifferent\_sharpened\_\allowbreak exponential\_upper\_bound} & Universal $|C|\cdot 2^k \le 4\cdot 3^k$ ($n=k+2$) & PCQ \\
+8 & P2 & \code{f9\_field\_axioms\_and\_inverse} & Complete field axioms of $\F_9$ & P \\
+9 & P2 & \code{agl19\_full\_bijectivity} & Full bijectivity \& $|\mathrm{AGL}(1,9)|=72$ & P \\
+10 & P2 & \code{agl19\_sharp\_2\_transitivity} & Sharp 2-transitivity of $\mathrm{AGL}(1,9)$ & P \\
+11 & P2 & \code{tetracode\_trifferent\_and\_\allowbreak constant\_distance\_three} & Tetracode $d=3$, 729 triples, $(9,0,72)$ & PCQ \\
+12 & P2 & \code{exact\_small\_blocklength\_\allowbreak trifferent\_bounds} & Exact $T(1)=3, T(2)=4, T(3)=6, T(4)=9$ & PCQ \\
+13 & P3 & \code{ternary\_turan\_triple\_bound} & $6(\binom{t}{3}-(3t-8))=(t-3)(t-4)(t+4)$ & PCQ \\
+14 & P3 & \code{double\_box\_density\_and\_\allowbreak turan\_reduction} & Explicit-domain $nD \le 96Z$ ($M \ge 4$) & PCQ \\
+15 & P3 & \code{local\_rule\_Q\_exact\_\allowbreak cardinality\_and\_port\_cuts} & $|\mathcal{Q}|=43{,}589{,}145{,}600$, $1.162579^4 > 9/5$ & \textbf{None} \\
+16 & P3 & \code{binomial\_inversion\_universal\_\allowbreak exact} & Universal binomial inversion over $\Z$ & PCQ \\
+17 & P4 & \code{artanh\_partial\_sum\_monotone\_\allowbreak and\_geometric\_tail\_bound} & Universal geometric artanh tail bracket & PCQ \\
+18 & P4 & \code{appendix\_a4\_chi\_enclosure\_\allowbreak and\_base\_certificate} & Universal $1-\chi^2 \ge 8/9$ for $3|u|\le v$ & PCQ \\
+19 & P4 & \code{product\_code\_non\_trifference\_\allowbreak counterexample} & $C_1 \times C_1$ not trifferent (counterexample) & PCQ \\
+20 & P4 & \code{tetracode\_and\_n5\_binary\_box\_\allowbreak witness\_certificates} & $T(5) \ge 10$ \& exact $n=1\dots 5$ boxes & PCQ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The AST-audited zero-float Python certifier (\code{scripts/verify\_trifferent\_v2.py}, 4,476~AST nodes, 0~violations) independently checks all optimal codes ($n=1\dots 5$) and 17~subcodes, all 5,184~ordered distinct-pair transitions of $\mathrm{AGL}(1,9)$, all 729~tetracode triples, 198~Tur\'an values ($t=3\dots 200$), 180~density tuples, 119~binomial-inversion checks plus exact $H_0,\dots,H_{14}$ moments ($\mathbb{E}[J]=14/9$), and 120~exact-integer artanh tail brackets certifying $4\ln(1.162579) > \ln(9/5)$ at $q=8$ and $29$-digit accuracy for $\ln(1.162579)$ at $q=12$ (Figure~\ref{fig:results} and Table~\ref{tab:boxes}). All 6/6 adversarial red-team suites pass in \code{tests/test\_redteam.py}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig1_trifferent_certificates.png}
+\caption{Exact zero-float certificates from \code{verification\_report.json}. \textbf{(a)}~Exact binary-box occupancy partition $(Z, S, D)$ as a percentage of $3^n$ across optimal trifferent codes for $n=1\dots 5$, showing the exact $8/9$ double-box plateau ($S=0$) for $n=2,3,4$ matching Theorem~7's $(16/9)(3/2)^n$ bound and the $n=5$ phase drop ($M=10$, $S=56, Z=55$). \textbf{(b)}~Exponentially decaying exact rational artanh enclosure widths (Theorem~17) vs.\ truncation order $q$, reaching $<10^{-29}$ width for $\ln(1.162579)$ at $q=12$.}
+\label{fig:results}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact binary-box profiles $(Z,S,D)$ and zero-float artanh enclosures (\code{verification\_report.json}).}
+\label{tab:boxes}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Optimal Code / Target} & \textbf{$n$ or $(u,v)$} & \textbf{$M$ or $q$} & \textbf{$(Z, S, D)$ / Lower} & \textbf{$3^n$ / Upper} & \textbf{Gap / Width} & \textbf{OK} \\
+\midrule
+\code{triffCode1\_T1\_eq\_3} & $n=1$ & $M=3$ & $(0, 0, 3)$ & $3$ & $2Z{+}S=0$ & Pass \\
+\code{triffCode2\_T2\_eq\_4} & $n=2$ & $M=4$ & $(1, 0, 8)$ & $9$ & $2Z{+}S=2$ & Pass \\
+\code{triffCode3\_T3\_eq\_6} & $n=3$ & $M=6$ & $(3, 0, 24)$ & $27$ & $2Z{+}S=6$ & Pass \\
+\code{tetracode\_T4\_eq\_9} & $n=4$ & $M=9$ & $(9, 0, 72)$ & $81$ & $2Z{+}S=18$ & Pass \\
+\code{triffCode5\_T5\_eq\_10} & $n=5$ & $M=10$ & $(55, 56, 132)$ & $243$ & $2Z{+}S=166$ & Pass \\
+\midrule
+$\ln 2$ (\code{ln\_2}) & $(1,3)$ & $q=12$ & $0.693147180559$ & $0.693147180559$ & $< 10^{-12}$ & Pass \\
+$\ln(3/2)$ (\code{ln\_3\_over\_2}) & $(1,5)$ & $q=12$ & $0.405465108108$ & $0.405465108108$ & $< 10^{-18}$ & Pass \\
+$\ln(9/5)$ (\code{ln\_9\_over\_5}) & $(2,7)$ & $q=12$ & $0.587786664902$ & $0.587786664902$ & $< 10^{-14}$ & Pass \\
+$\ln(1.162579)$ & $(162579, 2162579)$ & $q=12$ & $0.150640813159$ & $0.150640813159$ & $< 10^{-29}$ & Pass \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Epistemic Scope Boundary and Reproducibility}
+
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Machine-checked in Lean~4.36.0:} Theorems~1--10, 13, 14, 16, 17, and~18 hold universally over all inputs satisfying their explicit hypotheses (including arbitrary-$n$ binary-box incidence identities, K\"orner--Marton and sharpened recursive $(16/9)(3/2)^n$ bounds, full $\F_9$ field axioms, $\mathrm{AGL}(1,9)$ bijectivity and sharp 2-transitivity, universal binomial inversion over $\Z$, and universal geometric artanh tail brackets); Theorems~11, 12, 15, 19, and~20 are kernel-certified exact values and finite witnesses (with Theorem~12's upper bounds derived universally from Theorem~7).
+  \item \textbf{External cited literature (not mechanized here):} Bhandari and Khetan's~\cite{BhandariKhetan2026} full asymptotic lower-bound construction $T(n) = \Omega(1.162579^n)$ (including Appendix~A.3's 11,713-leaf triple-subdivision file), the general-$n$ probabilistic reduction yielding $T(n) = O(n^{-1/2}(3/2)^n)$ and $3A \le 16Z$, and Fiore--Gnutti--Polak's~\cite{FioreGnuttiPolak2022} exhaustive proof that $T(5) \le 10$ remain cited results rather than end-to-end mechanized theorems.
+  \item \textbf{Public MIT artifact:} Full Lean~4 sources, AST-audited zero-float certifier, red-team tests, and CI are archived at \url{https://github.com/lluiseriksson/trifferent-codes-certificates-v2} (tag \code{v1.0.0}). AI assistance disclosure: prepared with Google Antigravity; all theorems are independently kernel-checked by Lean~4.36.0 and audited by \code{tests/test\_redteam.py}.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{KornerMarton1988}
+J.~K\"orner and K.~Marton, ``New bounds for perfect hashing via information theory,'' \emph{European Journal of Combinatorics}, vol.~9, no.~6, pp.~523--530, 1988.
+\bibitem{Kovacs2012}
+B.~Kov\'acs, ``Upper bounds on the size of trifferent codes,'' \emph{IEEE Transactions on Information Theory}, 2012.
+\bibitem{FioreGnuttiPolak2022}
+S.~Della Fiore, A.~Gnutti, and S.~Polak, ``The maximum cardinality of trifferent codes with lengths~5 and~6,'' \emph{Examples and Counterexamples}, vol.~2, 100051, 2022.
+\bibitem{BhandariKhetan2026}
+S.~Bhandari and A.~Khetan, ``Improved bounds for trifferent codes,'' arXiv:2611.33212v1, 2026.
+\end{thebibliography}
+
+\end{document}
