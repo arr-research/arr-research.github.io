@@ -1,0 +1,22 @@
+import VinogradovExtV2
+
+#print axioms VinogradovExtV2.prime_euclid_lemma
+#print axioms VinogradovExtV2.vinogradov_k2_universal_rigidity
+#print axioms VinogradovExtV2.vinogradov_J22_exact_closed_form
+#print axioms VinogradovExtV2.vinogradov_k3_cubic_vieta_rigidity
+#print axioms VinogradovExtV2.vinogradov_J33_exact_closed_form
+#print axioms VinogradovExtV2.vinogradov_cauchy_schwarz_density_lower_bound
+#print axioms VinogradovExtV2.legChar_multiplicative
+#print axioms VinogradovExtV2.legChar_sum_zero
+#print axioms VinogradovExtV2.legChar_shift_orthogonality
+#print axioms VinogradovExtV2.paley_two_source_extractor_discrepancy_bound
+#print axioms VinogradovExtV2.paley_extractor_min_entropy_bias_bound
+#print axioms VinogradovExtV2.triangular_critical_moment_order
+#print axioms VinogradovExtV2.repaired_prop9_flattening_budget_and_v1_counterexample
+#print axioms VinogradovExtV2.universal_eta_one_eighth_saving
+#print axioms VinogradovExtV2.wan_zhang_betti_inequality
+#print axioms VinogradovExtV2.moment_curve_floor_obstruction_and_char2_frobenius
+#print axioms VinogradovExtV2.char2_k2_rigidity_failure_witness
+#print axioms VinogradovExtV2.char3_k3_rigidity_failure_witness
+#print axioms VinogradovExtV2.kernel_certified_vinogradov_F5_F7
+#print axioms VinogradovExtV2.kernel_certified_paley_extractor_F7_F11
