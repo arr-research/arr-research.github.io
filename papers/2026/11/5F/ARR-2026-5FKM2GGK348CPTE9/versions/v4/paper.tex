@@ -1,0 +1,460 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{xurl}
+\usepackage[htt]{hyphenat}
+
+\definecolor{linkblue}{rgb}{0.10,0.22,0.52}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=linkblue,
+  citecolor=linkblue,
+  urlcolor=linkblue
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{conjecture}[theorem]{Conjecture}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+
+\title{\textbf{Circular-Convolution Kernel Representations, Sharp Total-Positivity Phase Transitions ($\beta_M^* = 3/2$, $\beta_K^* = 6$), and Complete Wronskian Monotonicity Theory for Antisymmetrized Modified-Bessel Sine Sums}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We substantially expand version~v3 of AIRR record \texttt{ARR-2026-5FKM2GGK348CPTE9} from a denominator-positivity and counterexample note into a complete spatial circular-convolution and total-positivity ($\mathrm{STP}_2$) theory for the antisymmetrized sine-series Wronskian $W(t) = 2[F_A'(t)F_B(t) - F_A(t)F_B'(t)]$ of the modified-Bessel arrays $(A_k, B_k)$.
+First, we retain and standalone-formalize (for arbitrary truncation $K$, without Mathlib) the general Wronskian identity collapsing the antisymmetrized sine double sum to $2[F_a' F_b - F_a F_b']$, with Fubini justification under $\sum_{m\ge 1} m(|a_m| + |b_m|) < \infty$.
+Second, resolving the central analytic question left open in Remark~10 of v3, we discover an \emph{exact spatial circular-convolution kernel representation for both $F_B$ and $F_A$}: setting $f(t) = e^{\beta\cos t}$, $h_\beta(x) = (f*f)(x) = I_0(2\beta\cos\frac{x}{2})$, and $K_\beta(t,s) = h_\beta(t-s) - h_\beta(t+s) > 0$ on $(0,\pi)^2$, we prove unconditionally for every $\beta > 0$ and $t \in (0,\pi)$ that
+$2I_1(\beta)^4 F_B(t) = \frac{1}{2\pi}\int_0^\pi K_\beta(t,s)(-h_\beta'(s))\,ds > 0$ and
+$2I_1(\beta)^4 F_A(t) = \frac{1}{2\pi}\int_0^\pi K_\beta(t,s)(2\cos s)(-h_\beta'(s))\,ds$,
+realizing $F_A(t)/F_B(t) = \mathbb{E}_{p_t}[2\cos s]$ as a conditional expectation and expressing $W(t)$ via an exact antisymmetrized double-integral kernel identity and a First-Order Stochastic Dominance (FSD) integral formula.
+Third, we establish two sharp $\mathrm{STP}_2$ phase transitions: (i) the one-step killed von~Mises kernel $M_\beta(t,s) = f(t-s) - f(t+s)$ is strictly $\mathrm{STP}_2$ on $(0,\pi)^2$ \emph{if and only if} $0 < \beta \le \beta_M^* = \frac{3}{2}$, which via differentiated Cauchy--Binet composition $K_\beta = M_\beta \circ M_\beta$ yields a completely elementary, computer-free analytic proof of the strong global Bessel Wronskian conjecture ($W(t) < 0$ for all $t \in (0,\pi)$) across the entire continuum $\beta \in (0, 3/2]$; and (ii) for the two-step kernel $K_\beta$, the exact corner asymptotic $\partial_t\partial_s \log K_\beta(\varepsilon, \pi-\delta) = \frac{\beta^2(36-\beta^2)}{144}\varepsilon\delta + O((\varepsilon^2+\delta^2)\varepsilon\delta)$ proves rigorously that $K_\beta$ ceases to be $\mathrm{TP}_2$ for every $\beta > \beta_K^* = 6$, pinpointing a sharp structural obstruction to pointwise kernel total positivity at large $\beta$.
+Fourth, we sharpen the monotonicity hierarchy and machine-check all algebraic, finite-Wronskian, Cauchy--Binet, phase-transition, and counterexample cores (15 declarations: 12 universal theorems and 3 zero-axiom certificates) in standalone Mathlib-free Lean~4.36.0 (\texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero custom axioms), paired with an AST-audited zero-float directed-rounding verifier (\texttt{ZERO\_FLOAT\_AST\_CLEAN}, convolution-series agreement $\le 10^{-16}$, 24/24 red-team rejections, 4/4 automated tests).
+\end{abstract}
+
+\noindent\textbf{Keywords:} Wronskian identity, circular convolution, strict total positivity ($\mathrm{STP}_2$), modified Bessel functions, Cauchy--Binet composition, Biernacki--Krzy\.z counterexample, Lean~4 formal verification.
+
+\noindent\textbf{MSC 2020:} 33C10, 42A16, 26D15, 15B48, 68V20.
+
+\section{Introduction and Summary of Main Results}
+
+This manuscript supersedes version~v3 of AIRR record \texttt{ARR-2026-5FKM2GGK348CPTE9}. In v3, we proved the general antisymmetrized sine-sum Wronskian identity, established unconditional positivity of the denominator $F_B(t) = -(f^{*4})'(t)/(2I_1(\beta)^4) > 0$ via fourfold circular convolution of $f(t) = e^{\beta\cos t}$, and refuted naive sine-series monotonicity principles via three exact finite counterexamples, while Remark~10 identified obtaining a corresponding spatial kernel representation for $F_A$ and $-W$ as the central open analytic route to the global Bessel Wronskian negativity conjecture.
+
+In this v4 release, we resolve that spatial representation problem completely and uncover an unexpected pair of sharp total-positivity ($\mathrm{STP}_2$) phase transitions at $\beta_M^* = 3/2$ and $\beta_K^* = 6$. Recall the modified-Bessel arrays from~\cite{PhiLemma} (\texttt{ARR-2026-\allowbreak 72G1SSCNNG8YDVC2}): for $\beta > 0$, set $r_k := I_{k+1}(\beta)/I_1(\beta)$ ($k \ge 0$), and for every integer $k \ge 1$,
+\begin{equation}\label{eq:AB-def}
+  A_k := r_{k-1}^2 \sum_{j \in \{k-2, k\},\, j \ge 0} (j+1) r_j^2,
+  \qquad
+  B_k := k\, r_{k-1}^4 = k\,\frac{I_k(\beta)^4}{I_1(\beta)^4},
+\end{equation}
+with $F_A(t) := \sum_{k=1}^\infty A_k\sin(kt)$, $F_B(t) := \sum_{k=1}^\infty B_k\sin(kt)$, and scaled Wronskian $W(t) := 2[F_A'(t)F_B(t) - F_A(t)F_B'(t)]$. Crucially, because the coefficient $(k-1)$ vanishes at $k = 1$, the shifted formula
+\begin{equation}\label{eq:Ak-uniform}
+  I_1(\beta)^4 A_k = I_k(\beta)^2\bigl[(k-1)I_{k-1}(\beta)^2 + (k+1)I_{k+1}(\beta)^2\bigr]
+\end{equation}
+holds uniformly for \emph{all} $k \ge 1$ without boundary exception. This exact Fourier-shift identity is the key that unlocks the spatial circular-convolution representation of $F_A$ alongside $F_B$.
+
+Throughout, a positive $C^2$ kernel $L : (0,\pi)^2 \to (0,\infty)$ is called \emph{strictly totally positive of order~2} ($\mathrm{STP}_2$) if $\det\binom{L(t_1,s_1)\;L(t_1,s_2)}{L(t_2,s_1)\;L(t_2,s_2)} > 0$ for all $0 < t_1 < t_2 < \pi$ and $0 < s_1 < s_2 < \pi$; it is $\mathrm{TP}_2$ if all such $2\times 2$ determinants are $\ge 0$~\cite{Karlin1968}. By standard calculus, $\partial_t\partial_s \log L(t,s) > 0$ everywhere on $(0,\pi)^2$ is sufficient for $\mathrm{STP}_2$, while $\partial_t\partial_s \log L(t,s) \ge 0$ everywhere is necessary for $\mathrm{TP}_2$.
+
+\begin{theorem}[Antisymmetrized Sine-Sum Wronskian Identity]\label{thm:wronskian}
+Let $(a_m)_{m\ge 1}$ and $(b_m)_{m\ge 1}$ be real sequences with $\sum_{m=1}^\infty m(|a_m| + |b_m|) < \infty$ (in particular, any finitely supported sequences). Set $F_a(t) = \sum_{m\ge 1} a_m\sin(mt)$ and $F_b(t) = \sum_{m\ge 1} b_m\sin(mt)$. Then $F_a, F_b \in C^1(\R)$ with termwise derivatives, the double series below converges absolutely and uniformly on $\R$, and for every $t \in \R$,
+\begin{equation}\label{eq:wronskian}
+  \sum_{1 \le m < n} (a_m b_n - a_n b_m)
+  \bigl[(m-n)\sin((m+n)t) + (m+n)\sin((n-m)t)\bigr]
+  = 2\bigl[F_a'(t)F_b(t) - F_a(t)F_b'(t)\bigr].
+\end{equation}
+\end{theorem}
+
+\begin{theorem}[Exact Circular-Convolution Kernel Representation of $F_B$, $F_A$, and $W$]\label{thm:conv}
+For every $\beta > 0$, let $f(t) := e^{\beta\cos t}$, let $h_\beta(x) := (f*f)(x) = \frac{1}{2\pi}\int_{-\pi}^\pi f(s)f(x-s)\,ds$, and define the killed reflection kernels on $(0,\pi)^2$ by
+\begin{align}\label{eq:MK-def}
+  M_\beta(t,s) &:= f(t-s) - f(t+s) = 2\,e^{\beta\cos t\cos s}\sinh(\beta\sin t\sin s) > 0, \\
+  K_\beta(t,s) &:= h_\beta(t-s) - h_\beta(t+s) > 0. \notag
+\end{align}
+Then for every $\beta > 0$ and every $t \in (0,\pi)$:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Closed-form Bessel convolution and composition.} $h_\beta(x) = I_0\bigl(2\beta\cos\frac{x}{2}\bigr)$ is smooth, even, $2\pi$-periodic, and strictly decreasing on $[0,\pi]$ with $-h_\beta'(s) = \beta\sin\frac{s}{2}\,I_1\bigl(2\beta\cos\frac{s}{2}\bigr) > 0$ on $(0,\pi)$, and $K_\beta = M_\beta \circ M_\beta$ in the exact sense
+  \begin{equation}\label{eq:K-comp}
+    K_\beta(t,s) = \frac{1}{2\pi}\int_0^\pi M_\beta(t,u)\,M_\beta(u,s)\,du > 0.
+  \end{equation}
+  \item \textbf{Joint spatial representation of $F_B$ and $F_A$.} Both entire functions admit exact spatial kernel integrals:
+  \begin{align}
+    2 I_1(\beta)^4 F_B(t) &= -(h_\beta * h_\beta)'(t) = \frac{1}{2\pi}\int_0^\pi K_\beta(t,s)\,(-h_\beta'(s))\,ds > 0, \label{eq:FB-int}\\
+    2 I_1(\beta)^4 F_A(t) &= \frac{1}{2\pi}\int_0^\pi K_\beta(t,s)\,(2\cos s)\,(-h_\beta'(s))\,ds. \label{eq:FA-int}
+  \end{align}
+  Hence $F_A(t)/F_B(t) = \mathbb{E}_{p_t}[2\cos s]$ for the probability density $p_t(s) := K_\beta(t,s)(-h_\beta'(s))/Z_\beta(t)$ on $(0,\pi)$, where $Z_\beta(t) := 4\pi I_1(\beta)^4 F_B(t) > 0$.
+  \item \textbf{Exact double-integral Wronskian and FSD identities.} Letting $P_t(x) := \int_0^x p_t(s)\,ds$ be the cumulative distribution function of $p_t$, we have identically
+  \begin{align}
+    W(t) &= -\frac{1}{8\pi^2 I_1(\beta)^8} \iint_{0 < s_1 < s_2 < \pi} (2\cos s_1 - 2\cos s_2)\,
+    (-h_\beta'(s_1))(-h_\beta'(s_2)) \notag\\
+    &\qquad\qquad\qquad \times
+    \det\!\begin{pmatrix} K_\beta(t,s_1) & K_\beta(t,s_2) \\ \partial_t K_\beta(t,s_1) & \partial_t K_\beta(t,s_2) \end{pmatrix}
+    ds_1\,ds_2, \label{eq:W-dbl}\\
+    \frac{W(t)}{2 F_B(t)^2} &= \frac{d}{dt}\!\left(\frac{F_A(t)}{F_B(t)}\right) = \int_0^\pi 2\sin x\,\frac{\partial P_t(x)}{\partial t}\,dx. \label{eq:W-fsd}
+  \end{align}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Sharp $\mathrm{STP}_2$ Phase Transitions at $\beta_M^* = 3/2$ and $\beta_K^* = 6$]\label{thm:stp2}
+For the reflection kernels $M_\beta$ and $K_\beta = M_\beta \circ M_\beta$ on $(0,\pi)^2$:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Exact $\mathrm{STP}_2$ classification of $M_\beta$ ($\beta_M^* = 3/2$).} For every $\beta > 0$ and $(t,s) \in (0,\pi)^2$, setting $u := \beta\sin t\sin s > 0$,
+  \begin{equation}\label{eq:d2logM}
+    \frac{\partial^2}{\partial t\,\partial s}\log M_\beta(t,s)
+    = u\bigl(1 + \beta\cos t\cos s \cdot g(u)\bigr),
+    \qquad
+    g(u) := \frac{\sinh u\cosh u - u}{u\sinh^2 u},
+  \end{equation}
+  where $0 < g(u) < \frac{2}{3}$ for all $u > 0$ and $\lim_{u\to 0^+} g(u) = \frac{2}{3}$. Consequently, $M_\beta$ is $\mathrm{STP}_2$ (and equivalently $\mathrm{TP}_2$) on $(0,\pi)^2$ \emph{if and only if} $0 < \beta \le \beta_M^* := \frac{3}{2}$.
+  \item \textbf{Elementary analytic proof of strong global negativity on $(0, 3/2]$.} For every $\beta \in (0, \frac{3}{2}]$, differentiated Cauchy--Binet composition transfers $\partial_t\partial_u\log M_\beta > 0$ to strict positivity $\det\binom{K_\beta(t,s_1)\;K_\beta(t,s_2)}{\partial_t K_\beta(t,s_1)\;\partial_t K_\beta(t,s_2)} > 0$ for all $t \in (0,\pi)$ and $0 < s_1 < s_2 < \pi$. By~\eqref{eq:W-dbl}, $W(t) < 0$ strictly for every $\beta \in (0, \frac{3}{2}]$ and every $t \in (0,\pi)$ (establishing the strong global Bessel Wronskian conjecture on $(0, 3/2]$ completely without computer assistance).
+  \item \textbf{Exact corner phase transition of $K_\beta$ ($\beta_K^* = 6$) and large-$\beta$ obstruction.} As $(t,s) = (\varepsilon, \pi-\delta) \to (0^+,\pi^-)$ with $\varepsilon,\delta > 0$,
+  \begin{equation}\label{eq:corner-K}
+    \frac{\partial^2}{\partial t\,\partial s}\log K_\beta(\varepsilon, \pi-\delta)
+    = \frac{\beta^2(36 - \beta^2)}{144}\,\varepsilon\delta + O_\beta\bigl((\varepsilon^2 + \delta^2)\varepsilon\delta\bigr).
+  \end{equation}
+  In particular, $K_\beta$ ceases to be $\mathrm{TP}_2$ on $(0,\pi)^2$ for \emph{every} $\beta > \beta_K^* := 6$. Thus convolution smoothing quadruples the corner $\mathrm{STP}_2$ threshold from $\beta_M^* = 3/2$ to $\beta_K^* = 6$, while any resolution of the global conjecture for $\beta > 6$ via~\eqref{eq:FA-int}--\eqref{eq:W-fsd} must invoke first-order stochastic dominance ($\partial_t P_t(x) < 0$) or deeper global cancellation rather than pointwise $\mathrm{TP}_2$ of $K_\beta$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Sharp Monotonicity Hierarchy and Exact Finite Counterexamples]\label{thm:counter}
+Consider the three candidate sign properties on $(0,\pi)$:
+\textup{(b)} pointwise global negativity $W(t) < 0$ on $(0,\pi)$;
+\textup{(a)} weak global negativity $W(t) \le 0$ and $W \not\equiv 0$ (equivalently, strict decrease of $F_a/F_b$ for real-analytic $F_a, F_b$ with $F_b > 0$);
+\textup{(c)} near-$\pi$ local negativity $W(t) < 0$ on $(\pi-\delta,\pi)$ for some $\delta > 0$.
+In the real-analytic Bessel family, $\textup{(b)} \implies \textup{(a)} \implies \textup{(c)}$ unconditionally. Under generic finite-support hypotheses, no reverse implication and no sine-series Biernacki--Krzy\.z principle holds---item~\textup{(i)} uses nonnegative finite coefficients with $F_b > 0$ on $(0,\pi)$, while items~\textup{(ii)}--\textup{(iii)} additionally satisfy $b_m > 0$ strictly decreasing and $a_m/b_m$ strictly increasing on the full support $\{1,2,3\}$:
+\begin{enumerate}[label=\textup{(\roman*)},leftmargin=2em]
+  \item \textbf{$\textup{(a)} \not\Rightarrow \textup{(b)}$:} $F_b(t) = \sin t > 0$ and $F_a(t) = \frac{1}{4}\sin(2t) + \frac{1}{8}\sin(4t)$ give $F_a/F_b = \cos^3 t$ (strictly decreasing on $(0,\pi)$) yet $W(t) = -6\sin^3 t\cos^2 t$ vanishes at $t = \pi/2$.
+  \item \textbf{Failure of sine-series Biernacki--Krzy\.z~\cite{BK}:} Taking $a = (3,4,3)$ and $b = (3,2,1)$ gives $F_b(t)/\sin t = 2(2\cos^2 t + 2\cos t + 1) > 0$, yet $W(\pi/2) = -32 < 0$ and $W(2\pi/3) = 3\sqrt{3} > 0$ (non-monotone).
+  \item \textbf{$\textup{(c)} \not\Rightarrow \textup{(a)}$:} $a = (6,10,24)$, $b = (6,5,2)$ satisfy $F_b(t)/\sin t = 8\cos^2 t + 10\cos t + 4 > 0$ and $W(\pi-\varepsilon) = -8\varepsilon^3 + O(\varepsilon^5) < 0$ near $\pi$, yet $W(2\pi/3) = 51\sqrt{3} > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Complementary Relation to~\cite{PhiLemma}]
+The companion study~\cite{PhiLemma} attacks the same Bessel Wronskian on the \emph{Fourier side} via weighted Tur\'an monotonicity and positive tent--Chebyshev expansions (certifying global negativity on $(0, 11/5]$ and unconditional $\pi$-local negativity for all $\beta > 0$). The present paper develops the dual \emph{spatial circle-convolution side}, uncovering the exact joint kernel $K_\beta$, the elementary proof on $(0, 3/2]$, and the sharp $\mathrm{STP}_2$ phase transitions at $\beta_M^* = 3/2$ and $\beta_K^* = 6$. The global Bessel conjecture for general $\beta > 0$ (specifically large $\beta > 6$) remains open, while zero-float verification confirms $W(t) < 0$ persists smoothly well past $\beta = 6$ (Table~\ref{tab:beyond6}).
+\end{remark}
+
+\section{Proofs of \texorpdfstring{Theorems~\ref{thm:wronskian} and~\ref{thm:conv}}{Theorems 1 and 2}}
+
+\begin{lemma}[Non-Asymptotic Super-Exponential Bessel Decay]\label{lem:decay}
+For every $\beta > 0$ and every integer $k \ge 0$, $0 < I_k(\beta) \le \frac{(\beta/2)^k}{k!} I_0(\beta)$. Consequently, for every $k \ge 1$, $0 < r_{k-1} \le \frac{I_0(\beta)}{I_1(\beta)}\frac{(\beta/2)^k}{k!}$, $A_k = O_\beta\bigl(k^3 [(\beta/2)^k/k!]^4\bigr)$, and $B_k = O_\beta\bigl(k [(\beta/2)^k/k!]^4\bigr)$, so $\sum_{k\ge 1} k^r(A_k + B_k) < \infty$ for all $r \ge 0$ and $F_A, F_B, W$ extend to entire $2\pi$-periodic functions.
+\end{lemma}
+\begin{proof}
+Since $k!\,j! \le (k+j)!$ for all $k,j \ge 0$ (Theorem~2.1, Table~\ref{tab:lean}), comparing termwise in $I_k(\beta) = \sum_{j=0}^\infty \frac{(\beta/2)^{k+2j}}{j!(k+j)!}$ immediately gives $0 < I_k(\beta) \le \frac{(\beta/2)^k}{k!} I_0(\beta)$. For $k \ge 2$, $(\beta/2)^{k-1}/(k-1)! = (2k/\beta)(\beta/2)^k/k!$ yields $A_k = O_\beta(k^3[(\beta/2)^k/k!]^4)$, while $B_k = k r_{k-1}^4 = O_\beta(k[(\beta/2)^k/k!]^4)$. Since $|\sin(kz)| \le e^{k|\operatorname{Im} z|}$ and $[(\beta/2)^k/k!]^4$ beats $e^{-Rk}$ for every $R > 0$, both series converge locally uniformly on $\mathbb{C}$ to entire $2\pi$-periodic odd functions.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:wronskian}]
+By the Weierstrass $M$-test, $|a_m\sin(mt)| \le m|a_m|$ and $|m a_m\cos(mt)| \le m|a_m|$ justify uniform convergence and termwise differentiation of $F_a, F_b$. Product-to-sum identities yield
+\begin{align*}
+  (m-n)\sin((m+n)t) &+ (m+n)\sin((n-m)t) \\
+  &= 2\bigl[m\cos(mt)\sin(nt) - n\sin(mt)\cos(nt)\bigr] =: 2 G(m,n),
+\end{align*}
+where $|G(m,n)| \le m+n$, $G(n,m) = -G(m,n)$, and $G(m,m) = 0$ (Theorem~1.1, Table~\ref{tab:lean}). Since
+\[
+  \sum_{m,n\ge 1} |a_m b_n|(m+n)
+  = \Bigl(\sum_{m\ge 1} m|a_m|\Bigr)\Bigl(\sum_{n\ge 1}|b_n|\Bigr)
+  + \Bigl(\sum_{m\ge 1}|a_m|\Bigr)\Bigl(\sum_{n\ge 1} n|b_n|\Bigr) < \infty,
+\]
+Fubini's theorem validates free rearrangement: joint antisymmetry of $(a_m b_n - a_n b_m)$ and $G(m,n)$ gives
+\begin{align*}
+  \sum_{1\le m < n}(a_m b_n - a_n b_m)\,2G(m,n)
+  &= \sum_{m,n\ge 1}(a_m b_n - a_n b_m)G(m,n) \\
+  &= 2\sum_{m,n\ge 1} a_m b_n G(m,n)
+  = 2\bigl[F_a'(t)F_b(t) - F_a(t)F_b'(t)\bigr].
+\end{align*}
+For every finite truncation $K \in \N$, this identity is machine-checked without Mathlib in Lean~4 (Theorem~1.2, Table~\ref{tab:lean}).
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:conv}]
+\textbf{Part (a).} Using $\cos s + \cos(x-s) = 2\cos\frac{x}{2}\cos(s - \frac{x}{2})$ and $2\pi$-periodicity of cosine,
+\[
+  h_\beta(x) = \frac{1}{2\pi}\int_{-\pi}^\pi e^{\beta(\cos s + \cos(x-s))}\,ds
+  = \frac{1}{2\pi}\int_{-\pi}^\pi e^{2\beta\cos(x/2)\cos u}\,du
+  = I_0\!\left(2\beta\cos\frac{x}{2}\right),
+\]
+by~\cite[10.32.3]{DLMF}. Differentiating via $I_0' = I_1$ yields $-h_\beta'(s) = \beta\sin\frac{s}{2}\,I_1\bigl(2\beta\cos\frac{s}{2}\bigr) > 0$ on $(0,\pi)$. Splitting the circle integral for $h_\beta(t-s) - h_\beta(t+s)$ into $[0,\pi]$ and $[-\pi,0]$ and substituting $u \mapsto -u$ on $[-\pi,0]$ (using evenness of $f$) gives
+\begin{align*}
+  K_\beta(t,s) &= \frac{1}{2\pi}\int_{-\pi}^\pi f(t-u)\bigl[f(u-s) - f(u+s)\bigr]\,du \\
+  &= \frac{1}{2\pi}\int_0^\pi \bigl[f(t-u) - f(t+u)\bigr]\bigl[f(u-s) - f(u+s)\bigr]\,du
+  = \frac{1}{2\pi}\int_0^\pi M_\beta(t,u)\,M_\beta(u,s)\,du.
+\end{align*}
+Since $\cos(t-u) - \cos(t+u) = 2\sin t\sin u > 0$ on $(0,\pi)^2$, both $M_\beta(t,u) > 0$ and $K_\beta(t,s) > 0$ hold on $(0,\pi)^2$.
+
+\textbf{Part (b).} By the Jacobi--Anger expansion~\cite[10.35.2]{DLMF}, $f(t) = \sum_{k\in\Z} I_k(\beta) e^{ikt}$ with $I_{-k} = I_k$. Under normalized circular convolution, Fourier coefficients multiply, so $h_\beta(t) = (f*f)(t) = \sum_{k\in\Z} I_k(\beta)^2 e^{ikt}$ and $h_\beta * h_\beta = f^{*4}$ has $k$-th coefficient $I_k(\beta)^4$. By Lemma~\ref{lem:decay}, termwise differentiation is justified uniformly on $\R$:
+\[
+  -h_\beta'(s) = -i\sum_{k\in\Z} k I_k(\beta)^2 e^{iks} = 2\sum_{k=1}^\infty k I_k(\beta)^2\sin(ks),
+\]
+so its $k$-th exponential Fourier coefficient is $\widehat{(-h_\beta')}(k) = -i k I_k(\beta)^2$. Multiplying by $2\cos s = e^{is} + e^{-is}$ shifts Fourier indices by $\pm 1$:
+\[
+  \widehat{\bigl(2\cos(\cdot)\,(-h_\beta')\bigr)}(k) = -i\bigl[(k-1)I_{k-1}(\beta)^2 + (k+1)I_{k+1}(\beta)^2\bigr] \qquad (k \in \Z).
+\]
+Convolving with $h_\beta$ multiplies each $k$-th Fourier coefficient by $\widehat{h_\beta}(k) = I_k(\beta)^2$. By~\eqref{eq:Ak-uniform} (Theorem~2.2, Table~\ref{tab:lean}) and oddness of both convolutions,
+\begin{align*}
+  (h_\beta * (-h_\beta'))(t)
+  &= 2\sum_{k=1}^\infty k I_k(\beta)^4\sin(kt) = 2 I_1(\beta)^4 F_B(t), \\
+  \bigl(h_\beta * (2\cos(\cdot)\,(-h_\beta'))\bigr)(t)
+  &= 2\sum_{k=1}^\infty I_k(\beta)^2\bigl[(k-1)I_{k-1}(\beta)^2 + (k+1)I_{k+1}(\beta)^2\bigr]\sin(kt) \\
+  &= 2 I_1(\beta)^4 F_A(t).
+\end{align*}
+Folding each convolution integral from $[-\pi,\pi]$ to $[0,\pi]$ via $s \mapsto -s$ (since $-h_\beta'(-s) = h_\beta'(s)$ is odd and $\cos(-s) = \cos s$ is even) yields~\eqref{eq:FB-int} and~\eqref{eq:FA-int} directly; positivity of $K_\beta(t,s)$ and $-h_\beta'(s)$ gives $F_B(t) > 0$ on $(0,\pi)$.
+
+\textbf{Part (c).} Differentiating~\eqref{eq:FB-int}--\eqref{eq:FA-int} under the integral sign (justified by smoothness of $K_\beta$ and compactness of $[0,\pi]$), writing $w(s) := -h_\beta'(s)$, and symmetrizing over $(s_1, s_2) \in (0,\pi)^2$:
+\begin{align*}
+  8\pi^2 I_1(\beta)^8\,W(t)
+  &= \iint_{(0,\pi)^2} 2\cos s_1\,w(s_1)w(s_2) \\
+  &\qquad\quad \times \bigl[\partial_t K_\beta(t,s_1)K_\beta(t,s_2) - K_\beta(t,s_1)\partial_t K_\beta(t,s_2)\bigr]\,ds_1\,ds_2 \\
+  &= \iint_{0 < s_1 < s_2 < \pi} (2\cos s_1 - 2\cos s_2)\,w(s_1)w(s_2) \\
+  &\qquad\quad \times \bigl[\partial_t K_\beta(t,s_1)K_\beta(t,s_2) - K_\beta(t,s_1)\partial_t K_\beta(t,s_2)\bigr]\,ds_1\,ds_2,
+\end{align*}
+which is~\eqref{eq:W-dbl} (discrete version in Theorem~2.4, Table~\ref{tab:lean}). For~\eqref{eq:W-fsd}, integrating $\mathbb{E}_{p_t}[2\cos s] = \int_0^\pi 2\cos s\,dP_t(s)$ by parts gives $\mathbb{E}_{p_t}[2\cos s] = -2 + \int_0^\pi 2\sin x\,P_t(x)\,dx$ (since $P_t(0)=0, P_t(\pi)=1$); differentiating in $t$ yields~\eqref{eq:W-fsd}.
+\end{proof}
+
+\section{Proofs of \texorpdfstring{Theorems~\ref{thm:stp2} and~\ref{thm:counter}}{Theorems 3 and 4}}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig1_stp2_phase_transitions.pdf}
+  \caption{(a) Exact corner $\mathrm{STP}_2$ indicators for the one-step killed von~Mises kernel $M_\beta$ (vanishing at $\beta_M^* = 3/2$) and the two-step Bessel convolution kernel $K_\beta = M_\beta \circ M_\beta$ (vanishing at $\beta_K^* = 6$, normalized by its peak value $9/4$ at $\beta = 3\sqrt{2}$). (b) Conditional probability densities $p_t(s) \propto K_\beta(t,s)(-h_\beta'(s))$ at $\beta = 3/2$ shifting monotonically rightward as $t$ increases against the strictly decreasing observable $2\cos s$.}
+  \label{fig:stp2}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:stp2}]
+\textbf{Part (a).} Writing $\log M_\beta(t,s) = \log 2 + \beta\cos t\cos s + \log\sinh u$ with $u = \beta\sin t\sin s > 0$, we differentiate:
+\[
+  \frac{\partial}{\partial t}\log M_\beta(t,s) = -\beta\sin t\cos s + \beta\cos t\sin s\,\coth u,
+\]
+and differentiating with respect to $s$ using $(\coth u)' = -\sinh^{-2} u$ yields
+\[
+  \frac{\partial^2}{\partial t\,\partial s}\log M_\beta(t,s)
+  = \beta\sin t\sin s + \beta\cos t\cos s\left(\coth u - \frac{u}{\sinh^2 u}\right)
+  = u\bigl(1 + \beta\cos t\cos s \cdot g(u)\bigr),
+\]
+where $g(u) = (\sinh u\cosh u - u)/(u\sinh^2 u)$. Expanding in convergent positive power series for $u > 0$:
+\begin{align*}
+  \sinh u\cosh u - u &= \frac{1}{2}\bigl(\sinh(2u) - 2u\bigr) = \sum_{n=1}^\infty \frac{(2u)^{2n+1}}{2(2n+1)!}, \\
+  u\sinh^2 u &= \frac{u}{2}\bigl(\cosh(2u) - 1\bigr) = \sum_{n=1}^\infty \frac{(2u)^{2n+1}}{4(2n)!}.
+\end{align*}
+Both series have strictly positive terms, so $g(u) > 0$. Comparing the $n$-th coefficients gives
+\[
+  \frac{1}{2(2n+1)!} \le \frac{2}{3}\cdot\frac{1}{4(2n)!}
+  \iff 3\,(2n)! \le (2n+1)! \qquad (\forall n \ge 1),
+\]
+with equality at $n=1$ and strict inequality for every $n \ge 2$ (Theorem~3.1, Table~\ref{tab:lean}). Summing over $n \ge 1$ proves $0 < g(u) < \frac{2}{3}$ for every $u > 0$, while taking the $n=1$ ratio yields $\lim_{u\to 0^+} g(u) = \frac{2}{3}$.
+
+If $0 < \beta \le \frac{3}{2}$, then on $(0,\pi)^2$ we have $|\cos t\cos s| < 1$ and $0 < g(u) < \frac{2}{3}$, so $1 + \beta\cos t\cos s\cdot g(u) > 1 - \frac{2}{3}\beta \ge 0$ (Theorem~3.2, Table~\ref{tab:lean}), giving $\partial_t\partial_s\log M_\beta(t,s) > 0$ everywhere on $(0,\pi)^2$ and hence $M_\beta \in \mathrm{STP}_2$. Conversely, if $\beta > \frac{3}{2}$, taking $(t,s) = (\varepsilon, \pi-\varepsilon)$ with $\varepsilon \to 0^+$ gives $\cos t\cos s = -\cos^2\varepsilon \to -1$ and $u = \beta\sin^2\varepsilon \to 0^+$, so
+\[
+  \lim_{\varepsilon\to 0^+} \frac{\partial_t\partial_s\log M_\beta(\varepsilon, \pi-\varepsilon)}{\beta\varepsilon^2} = 1 - \frac{2}{3}\beta < 0,
+\]
+forcing $\partial_t\partial_s\log M_\beta < 0$ near $(0,\pi)$ and refuting $\mathrm{TP}_2$ of $M_\beta$ (Figure~\ref{fig:stp2}(a)).
+
+\textbf{Part (b).} Assume $0 < \beta \le \frac{3}{2}$. Since $\partial_t\partial_u\log M_\beta(t,u) > 0$ everywhere on $(0,\pi)^2$, for every $t \in (0,\pi)$ and $0 < u_1 < u_2 < \pi$:
+\[
+  \frac{\partial_t M_\beta(t,u_2)}{M_\beta(t,u_2)} - \frac{\partial_t M_\beta(t,u_1)}{M_\beta(t,u_1)}
+  = \int_{u_1}^{u_2} \partial_t\partial_u\log M_\beta(t,u)\,du > 0,
+\]
+so $\det\binom{M_\beta(t,u_1)\;M_\beta(t,u_2)}{\partial_t M_\beta(t,u_1)\;\partial_t M_\beta(t,u_2)} > 0$ strictly. Likewise, for every $0 < s_1 < s_2 < \pi$ and $0 < u_1 < u_2 < \pi$,
+\[
+  \log\frac{M_\beta(u_1,s_1)M_\beta(u_2,s_2)}{M_\beta(u_1,s_2)M_\beta(u_2,s_1)}
+  = \int_{u_1}^{u_2}\!\int_{s_1}^{s_2} \partial_u\partial_s\log M_\beta(u,s)\,ds\,du > 0,
+\]
+so $\det M_\beta\binom{u_1,u_2}{s_1,s_2} > 0$ strictly. Substituting~\eqref{eq:K-comp} into the $2\times 2$ derivative determinant for $K_\beta$ and applying the continuous Cauchy--Binet identity (discrete version in Theorem~2.3, Table~\ref{tab:lean}) yields
+\begin{align*}
+  \det\!\begin{pmatrix} K_\beta(t,s_1) & K_\beta(t,s_2) \\ \partial_t K_\beta(t,s_1) & \partial_t K_\beta(t,s_2) \end{pmatrix}
+  &= \frac{1}{4\pi^2}\iint_{0 < u_1 < u_2 < \pi}
+  \det\!\begin{pmatrix} M_\beta(t,u_1) & M_\beta(t,u_2) \\ \partial_t M_\beta(t,u_1) & \partial_t M_\beta(t,u_2) \end{pmatrix} \\
+  &\qquad\qquad\qquad \times \det M_\beta\!\begin{pmatrix} u_1, u_2 \\ s_1, s_2 \end{pmatrix} du_1\,du_2 > 0
+\end{align*}
+for all $t \in (0,\pi)$ and $0 < s_1 < s_2 < \pi$. Because $2\cos s_1 > 2\cos s_2$ and $-h_\beta'(s_1), -h_\beta'(s_2) > 0$ for all $0 < s_1 < s_2 < \pi$, identity~\eqref{eq:W-dbl} proves $W(t) < 0$ strictly for every $\beta \in (0,3/2]$ and $t \in (0,\pi)$ (Figure~\ref{fig:stp2}(b)).
+
+\textbf{Part (c).} Set $t = \varepsilon$, $s = \pi - \delta$ with small $\varepsilon, \delta > 0$, and $a = \varepsilon/2$, $b = \delta/2$. Then $\cos\frac{t-s}{2} = \sin(a+b)$ and $\cos\frac{t+s}{2} = -\sin(a-b)$. Because $I_0(z) = \sum_{n=0}^\infty \frac{(z/2)^{2n}}{(n!)^2}$ is even,
+\[
+  K_\beta(\varepsilon, \pi-\delta)
+  = I_0\bigl(2\beta\sin(a+b)\bigr) - I_0\bigl(2\beta\sin(a-b)\bigr)
+  = \sum_{n=1}^\infty \frac{\beta^{2n}}{(n!)^2}\bigl[\sin^{2n}(a+b) - \sin^{2n}(a-b)\bigr].
+\]
+Factoring out the $n=1$ term $\sin^2(a+b) - \sin^2(a-b) = \sin(2a)\sin(2b) = \sin\varepsilon\sin\delta$ gives
+\[
+  \frac{K_\beta(\varepsilon, \pi-\delta)}{\beta^2\sin\varepsilon\sin\delta}
+  = 1 + \frac{\beta^2}{4} S_2(\varepsilon,\delta) + \frac{\beta^4}{36} S_4(\varepsilon,\delta) + O_\beta\bigl((\varepsilon+\delta)^6\bigr),
+\]
+where $S_2(\varepsilon,\delta) := \sin^2(a+b) + \sin^2(a-b) = 1 - \cos\varepsilon\cos\delta$ and $S_4(\varepsilon,\delta) := \sin^4(a+b) + \sin^2(a+b)\sin^2(a-b) + \sin^4(a-b)$. Expanding to degree~$4$ in $(\varepsilon,\delta)$:
+\begin{align*}
+  S_2(\varepsilon,\delta) &= \frac{\varepsilon^2+\delta^2}{2} - \frac{\varepsilon^4 + 6\varepsilon^2\delta^2 + \delta^4}{24} + O_6, \\
+  S_4(\varepsilon,\delta) &= (a+b)^4 + (a^2-b^2)^2 + (a-b)^4 + O_6 = \frac{3\varepsilon^4 + 10\varepsilon^2\delta^2 + 3\delta^4}{16} + O_6.
+\end{align*}
+Applying $\log(1 + X) = X - \frac{1}{2}X^2 + O_6$ with $X = \frac{\beta^2}{8}(\varepsilon^2+\delta^2) + O_4$, the coefficient of $\varepsilon^2\delta^2$ in $\log\bigl(K_\beta(\varepsilon,\pi-\delta)/(\beta^2\sin\varepsilon\sin\delta)\bigr)$ equals
+\[
+  \frac{\beta^2}{4}\!\left(-\frac{6}{24}\right)
+  + \frac{\beta^4}{36}\cdot\frac{10}{16}
+  - \frac{1}{2}\cdot 2\left(\frac{\beta^2}{8}\right)^2
+  = -\frac{\beta^2}{16} + \frac{5\beta^4}{288} - \frac{\beta^4}{64}
+  = -\frac{\beta^2(36 - \beta^2)}{576}
+\]
+(Theorem~3.3, Table~\ref{tab:lean}). Because $\log(\beta^2\sin\varepsilon\sin\delta)$ is additive in $\varepsilon$ and $\delta$, its mixed derivative vanishes identically. Using $\partial_s = -\partial_\delta$ and $\partial_\varepsilon\partial_\delta(\varepsilon^2\delta^2) = 4\varepsilon\delta$ gives~\eqref{eq:corner-K}. For every $\beta > 6$, the leading coefficient $\frac{\beta^2(36-\beta^2)}{144} < 0$, so $\partial_t\partial_s\log K_\beta(\varepsilon,\pi-\delta) < 0$ for small $\varepsilon,\delta > 0$, proving $K_\beta \notin \mathrm{TP}_2$ (Figure~\ref{fig:stp2}(a)).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig2_global_wronskian_and_counterexamples.pdf}
+  \caption{(a) Global Bessel Wronskian negativity $-W(t) > 0$ persisting across all three regimes: $\beta \le 3/2$ ($M_\beta \in \mathrm{STP}_2$), $3/2 < \beta \le 6$ (positive corner/interior grid for $K_\beta$), and $\beta = 8 > \beta_K^* = 6$ (beyond $\mathrm{TP}_2$ of $K_\beta$). (b) Exact finite counterexamples (Theorem~\ref{thm:counter}) refuting generic reverse implications and unrestricted sine-series Biernacki--Krzy\.z monotonicity.}
+  \label{fig:global-ce}
+\end{figure}
+
+\begin{proof}[Proof of Theorem~\ref{thm:counter}]
+In the Bessel family, $F_A, F_B, W$ are entire by Lemma~\ref{lem:decay} and $F_B > 0$ on $(0,\pi)$ by~\eqref{eq:FB-int}. Clearly $\textup{(b)} \implies \textup{(a)}$; if $\textup{(a)}$ holds, real-analyticity of $W$ across $t = \pi$ forces its real zeros near $\pi$ to be isolated, so $W(t) < 0$ on $(\pi-\delta,\pi)$, giving $\textup{(a)} \implies \textup{(c)}$.
+
+\textbf{(i)} Since $\sin(2t) = 2\sin t\cos t$ and $\sin(4t) = 4\sin t\cos t(2\cos^2 t - 1)$, we get $F_a(t)/\sin t = \cos^3 t$, which is strictly decreasing on $(0,\pi)$, while $W(t) = -6\sin^3 t\cos^2 t$ vanishes at $t = \pi/2$ (Theorem~4.1, Table~\ref{tab:lean}).
+
+\textbf{(ii)} For $a=(3,4,3)$, $b=(3,2,1)$, $b_m$ decreases strictly, $a_m/b_m = (1,2,3)$ increases strictly, and $F_b(t)/\sin t = 2(2y^2 + 2y + 1) = (2y+1)^2 + 1 > 0$ ($y = \cos t$). Direct evaluation gives $W(\pi/2) = 2[(-8)\cdot 2 - 0\cdot(-4)] = -32 < 0$ and $W(2\pi/3) = 2[\frac{7}{2}\cdot\frac{\sqrt{3}}{2} - (-\frac{\sqrt{3}}{2})(-\frac{1}{2})] = 3\sqrt{3} > 0$, proving non-monotonicity (Theorem~4.2, Table~\ref{tab:lean}).
+
+\textbf{(iii)} For $a=(6,10,24)$, $b=(6,5,2)$, $b_m$ decreases strictly, $a_m/b_m = (1,2,12)$ increases strictly, and $F_b(t)/\sin t = 8y^2 + 10y + 4 = \frac{1}{8}[(8y+5)^2 + 7] > 0$. Setting $q(y) = F_a/F_b = (96y^2+20y-18)/(8y^2+10y+4)$ gives $q'(y) = 4(200y^2+264y+65)/(8y^2+10y+4)^2$. Since $W(t) = -2F_b(t)^2\sin t\,q'(\cos t)$, the sign of $W$ is opposite to $p(y) := 200y^2+264y+65$. At $y = -1$ ($t = \pi$), $p(-1) = 1 > 0$ yields $W(\pi-\varepsilon) = -8\varepsilon^3 + O(\varepsilon^5) < 0$, whereas at $t = 2\pi/3$ ($y = -1/2$), $p(-1/2) = -17 < 0$ gives $W(2\pi/3) = 51\sqrt{3} > 0$ (Theorem~4.3, Table~\ref{tab:lean}; Figure~\ref{fig:global-ce}(b)).
+\end{proof}
+
+\section{Lean~4.36.0 Formalization and Zero-Float Exact Certification}
+
+\subsection{Standalone Lean~4.36.0 Proof Inventory (15 Declarations, Zero Custom Axioms)}
+
+All algebraic, arbitrary-$K$ Wronskian, factorial-decay, Fourier-shift, discrete Cauchy--Binet, phase-transition ($\beta_M^* = 3/2$, $\beta_K^* = 6$), and counterexample cores of Theorems~\ref{thm:wronskian}--\ref{thm:counter} are machine-checked in standalone Mathlib-free Lean~4.36.0 (\texttt{Wronskian\allowbreak Convolution\allowbreak STP2V4.lean}), compiled with \texttt{-Dwarning\allowbreak AsError=true} and audited via \texttt{\#print axioms} in \texttt{AuditAxioms.lean} with zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms (Table~\ref{tab:lean}); real-analytic steps (Fubini rearrangement, Jacobi--Anger convergence, continuous Cauchy--Binet, and corner Taylor remainders) are proved analytically in Sections~2--3.
+
+\begin{table}[h]
+\centering
+\caption{Standalone Mathlib-free Lean~4.36.0 inventory. Axiom abbreviations: $\mathsf{PCQ}$ stands for $[\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}]$, and $\mathsf{PQ}$ for $[\texttt{propext}, \texttt{Quot.sound}]$.}
+\label{tab:lean}
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}clll@{}}
+\toprule
+Ref & Lean Declaration & Scope & Axioms \\
+\midrule
+1.1 & \texttt{wronskian\_kernel\_antisym} & Antisymmetry \& diagonal vanishing of $G(m,n)$ & $\mathsf{PCQ}$ \\
+1.2 & \texttt{wronskian\_finite\_double\_sum\_identity} & Exact finite Wronskian identity for arbitrary $K \in \N$ & $\mathsf{PCQ}$ \\
+2.1 & \texttt{bessel\_factorial\_product\_le} & $k!\,j! \le (k+j)!$ certifying Lemma~\ref{lem:decay} & $\mathsf{PQ}$ \\
+2.2 & \texttt{fourier\_shift\_A\_coeff\_uniform} & Uniform Fourier-shift match~\eqref{eq:Ak-uniform} for all $k \ge 1$ & $\mathsf{PCQ}$ \\
+2.3 & \texttt{cauchy\_binet\_2x2\_positive\_minor} & Discrete $2\times 2$ Cauchy--Binet positivity & $\mathsf{PCQ}$ \\
+2.4 & \texttt{stp2\_expectation\_derivative\_negative} & Antisymmetrized $\mathrm{STP}_2$ Wronskian negativity & $\mathsf{PCQ}$ \\
+3.1 & \texttt{hyperbolic\_g\_series\_termwise\_bound} & $3(2n)! \le (2n+1)!$ (strict $n \ge 2$) for $0 < g < 2/3$ & $\mathsf{PQ}$ \\
+3.2 & \texttt{von\_mises\_stp2\_sharp\_threshold\_3\_2} & Exact sharp $\mathrm{STP}_2$ threshold $\beta_M^* = 3/2$ & $\mathsf{PCQ}$ \\
+3.3 & \texttt{two\_step\_kernel\_corner\_beta\_6\_transition} & Exact $\varepsilon^2\delta^2$ identity \& sign flip at $\beta_K^* = 6$ & $\mathsf{PCQ}$ \\
+4.1 & \texttt{counterexample\_cos\_cubed\_wronskian} & CE1: $F_a/F_b = \cos^3 t$, $W = -6s^3 c^2$, $W(\pi/2)=0$ & $\mathsf{PCQ}$ \\
+4.2 & \texttt{counterexample\_biernacki\_krzyz\_nonmonotone} & CE2: $F_b > 0$, $W(\pi/2) = -32$, $W(2\pi/3) = 3\sqrt{3}$ & $\mathsf{PCQ}$ \\
+4.3 & \texttt{counterexample\_local\_to\_global\_failure} & CE3: $F_b > 0$, $p(-1)=1$, $p(-1/2)=-17$ ($51\sqrt{3}$) & $\mathsf{PCQ}$ \\
+C1  & \texttt{cert\_finite\_wronskian\_concrete} & Concrete finite Wronskian check (\texttt{decide}) & None ($0$) \\
+C2  & \texttt{cert\_stp2\_phase\_transition\_benchmarks} & Concrete $\beta_M^*=3/2$ and $\beta_K^*=6$ signs (\texttt{decide}) & None ($0$) \\
+C3  & \texttt{cert\_cauchy\_binet\_and\_counterexamples} & Concrete Cauchy--Binet \& CE witnesses (\texttt{decide}) & None ($0$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Zero-Float Directed-Rounding Certification and 24/24 Red-Team Audit}
+
+All numerical enclosures run in standard-library Python~3 (\texttt{verify\_\allowbreak wronskian\_\allowbreak convolution\_\allowbreak v4.py}) using \emph{exclusively} exact \texttt{fractions.\allowbreak Fraction} arithmetic, integer \texttt{math.\allowbreak isqrt}, and directed outward decimal formatting (floor for lower bounds, ceiling for upper bounds, runtime self-asserted on every value). Self-AST auditing certifies zero float usage (\texttt{ZERO\_\allowbreak FLOAT\_\allowbreak AST\_\allowbreak CLEAN}, 0 violations):
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Suite A (Theorems~\ref{thm:wronskian} \&~\ref{thm:counter}):} 20 exact rational Wronskian checks across Pythagorean unit-circle points and all three exact counterexamples verified with zero rational error.
+  \item \textbf{Suite B (Theorem~\ref{thm:conv} Convolution Identity \& Global $W < 0$):} Across all 15 pairs $\beta \in \{1/2, 1, 3/2, 2, 3\}$ and $t \in \{\pi/4, \pi/2, 3\pi/4\}$, the exact Fourier series and periodic midpoint circular-convolution integrals~\eqref{eq:FB-int}--\eqref{eq:FA-int} agree to $\le 10^{-16}$ for \emph{both} $F_B$ and $F_A$ (Table~\ref{tab:conv}); the 2D double-integral Wronskian~\eqref{eq:W-dbl} with exact prefactor $-\frac{1}{8\pi^2 I_1(\beta)^8}$ likewise agrees with the Fourier Wronskian to $\le 10^{-16}$ across $\beta \in \{1/2, 1, 3/2\}$ at $t = \pi/2$; and all 42 interior points across $\beta \in \{1/2, 1, 3/2, 2, 4, 5\}$ certify $F_B > 0$ and $W < 0$.
+  \item \textbf{Suite C (Theorem~\ref{thm:stp2} Sharp Phase Transitions):} Certifies $0 < g(u) < 2/3$ across $u \in \{1/10,\allowbreak 1/4,\allowbreak 1/2,\allowbreak 1,\allowbreak 2,\allowbreak 4,\allowbreak 8\}$, 75 interior $\partial_t\partial_s\log M_\beta > 0$ points ($\beta \le 3/2$) plus corner sign reversal between $\beta = 3/2$ and $\beta = 8/5$, and 175 interior $\partial_t\partial_s\log K_\beta > 0$ points ($\beta \le 6$) plus exact corner sign reversal between $\beta = 5.9$ and $\beta = 6.1$ matching~\eqref{eq:corner-K} (Table~\ref{tab:phase}).
+  \item \textbf{Suite D (Persistence Beyond $\beta_K^* = 6$):} Even at $\beta \in \{7, 8\}$ where $K_\beta \notin \mathrm{TP}_2$, all 6 certified points at $t \in \{\pi/4, \pi/2, 3\pi/4\}$ obey $F_B(t) > 0$ and $W(t) < 0$ strictly (Table~\ref{tab:beyond6}).
+  \item \textbf{Suite E (Adversarial Red Team):} 24/24 live mathematical mutations deterministically rejected.
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\caption{Zero-float certification of joint circular-convolution representations~\eqref{eq:FB-int}--\eqref{eq:FA-int} and $W(\pi/2) < 0$ (directed outward rounding; convolution-vs.-series discrepancy $\le 10^{-16}$ in every row).}
+\label{tab:conv}
+\scriptsize
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$\beta$ & $F_B(\pi/2)$ enclosure & $F_A(\pi/2)$ enclosure & $W(\pi/2)$ enclosure & Conv.\ err (hi) \\
+\midrule
+$1/2$ & $[0.9999999668, 0.9999999669]$ & $[0.0306090310, 0.0306090311]$ & $[-0.0611864540, -0.0611864539]$ & $\le 10^{-16}$ \\
+$1$   & $[0.9999928980, 0.9999928981]$ & $[0.1152083716, 0.1152083717]$ & $[-0.2287670383, -0.2287670382]$ & $\le 10^{-16}$ \\
+$3/2$ & $[0.9998624837, 0.9998624838]$ & $[0.2352603812, 0.2352603813]$ & $[-0.4568601836, -0.4568601835]$ & $\le 10^{-16}$ \\
+$2$   & $[0.9990400909, 0.9990400910]$ & $[0.3684146500, 0.3684146501]$ & $[-0.6857552469, -0.6857552468]$ & $\le 10^{-16}$ \\
+$3$   & $[0.9895808731, 0.9895808732]$ & $[0.6054704916, 0.6054704917]$ & $[-0.9897924119, -0.9897924118]$ & $\le 10^{-16}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Zero-float certification of the exact corner $\mathrm{STP}_2$ phase transitions of $M_\beta$ at $\beta_M^* = 3/2$ (evaluated at $\varepsilon = 1/50$) and $K_\beta$ at $\beta_K^* = 6$ (evaluated at $\varepsilon = \delta = 1/100$; directed outward rounding).}
+\label{tab:phase}
+\scriptsize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}ccc|cccc@{}}
+\toprule
+\multicolumn{3}{c|}{One-step $M_\beta$ ($\varepsilon = 1/50$, $\beta_M^* = 3/2$)} & \multicolumn{4}{c}{Two-step $K_\beta$ ($\varepsilon = \delta = 1/100$, $\beta_K^* = 6$)} \\
+$\beta$ & $\partial_t\partial_s\log M_\beta$ enclosure & Sgn & $\beta$ & $\partial_t\partial_s\log K_\beta$ enclosure & Leading~\eqref{eq:corner-K} & Sgn \\
+\midrule
+$1$   & $[+0.000133422200, +0.000133422201]$ & $+$ & $5$     & $[+0.000191150203, +0.000191150204]$ & $+0.000190972222$ & $+$ \\
+$3/2$ & $[+0.000000239964, +0.000000239965]$ & $+$ & $59/10$ & $[+0.000029329220, +0.000029329221]$ & $+0.000028766597$ & $+$ \\
+$8/5$ & $[-0.000042387947, -0.000042387946]$ & $-$ & $61/10$ & $[-0.000030564096, -0.000030564095]$ & $-0.000031266736$ & $-$ \\
+$2$   & $[-0.000266204470, -0.000266204469]$ & $-$ & $7$     & $[-0.000440638947, -0.000440638946]$ & $-0.000442361111$ & $-$ \\
+$3$   & $[-0.001198879805, -0.001198879804]$ & $-$ & $10$    & $[-0.004428351342, -0.004428351341]$ & $-0.004444444444$ & $-$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Zero-float certification that $F_B(t) > 0$ and $W(t) < 0$ persist strictly beyond the $\mathrm{STP}_2$ obstruction $\beta_K^* = 6$ (Suite~D, directed outward rounding).}
+\label{tab:beyond6}
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$(\beta, t)$ & $F_B(t)$ (lo) & $W(t)$ enclosure & $(\beta, t)$ & $F_B(t)$ (lo) & $W(t)$ enclosure \\
+\midrule
+$(7, \pi/4)$  & $1.6899517590$ & $[-1.9898486026, -1.9898486025]$ & $(8, \pi/4)$  & $1.8574634135$ & $[-2.4328566967, -2.4328566966]$ \\
+$(7, \pi/2)$  & $0.7380514403$ & $[-0.6950374395, -0.6950374394]$ & $(8, \pi/2)$  & $0.6459768702$ & $[-0.5395253390, -0.5395253389]$ \\
+$(7, 3\pi/4)$ & $0.0946868088$ & $[-0.0144530338, -0.0144524777]$ & $(8, 3\pi/4)$ & $0.0572877540$ & $[-0.0054301842, -0.0054192677]$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducibility, Provenance, and Governance}
+
+All standalone Lean~4.36.0 proofs, the zero-float directed-rounding verifier, automated \texttt{pytest} suite (4/4 passing), and figure scripts are publicly archived under the MIT License at \url{https://github.com/lluiseriksson/wronskian-convolution-stp2-v4} (release \texttt{v1.0.0}). The canonical verification JSON artifact in \texttt{results/} carries deterministic fingerprint
+\[
+  \texttt{master\_sha256} = \text{\footnotesize\texttt{d561939516c804c62aa99b4b0ef0016cf10d8aff826640a13d34a263343c720b}}.
+\]
+The manuscript is licensed under CC-BY-4.0, metadata under CC0-1.0, and software and formalization under MIT. Automated verification and typesetting assistance were performed with Google Antigravity under \texttt{AIRR-FOUNDER-1.0} provenance rules; no claim is made regarding four-dimensional gauge theory or a Yang--Mills mass gap.
+
+\begin{thebibliography}{9}
+\bibitem{BK}
+M.~Biernacki and J.~Krzy\.z,
+\emph{On the monotonity of certain functionals in the theory of analytic functions},
+Ann.\ Univ.\ Mariae Curie-Sk\l odowska Sect.~A \textbf{9} (1955), 135--147.
+
+\bibitem{Karlin1968}
+S.~Karlin,
+\emph{Total Positivity, Vol.~I},
+Stanford University Press, Stanford, 1968.
+
+\bibitem{DLMF}
+F.~W.~J. Olver et al.,
+\emph{NIST Digital Library of Mathematical Functions},
+\url{https://dlmf.nist.gov/10.32}, \url{https://dlmf.nist.gov/10.35}, Release 1.2.0 (2024).
+
+\bibitem{PhiLemma}
+L.~Eriksson,
+\emph{Weighted Tur\'an Unit-Step Monotonicity, Exact Wronskian--Chebyshev Factorization, Positive Bessel Integral Identities, and Partial Global / Unconditional $\pi$-Local Resolution of the Alternating-Parity Positivity Problem},
+AIRR \texttt{ARR-2026-72G1SSCNNG8YDVC2} v3 (2026).
+\end{thebibliography}
+
+\end{document}
