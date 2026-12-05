@@ -1,0 +1,405 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{eso-pic}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{placeins}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage[hidelinks,pdfauthor={Lluis Eriksson},pdftitle={Formally Verified Non-Asymptotic Elementary Number Theory Bounds in Lean 4.36.0 and Exact Rational Arithmetic}]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Area}{\operatorname{Area}}
+\newcommand{\code}[1]{\texttt{\small #1}}
+\newcommand{\us}{\_\allowbreak{}}
+
+\title{\textbf{Formally Verified Non-Asymptotic Elementary Number Theory Bounds in Lean~4.36.0 and Exact Rational Arithmetic}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{December 5, 2026}
+
+\begin{document}
+\maketitle
+
+\AddToShipoutPictureBG*{%
+  \put(\LenToUnit{24pt},\LenToUnit{421pt}){%
+    \makebox(0,0){%
+      \rotatebox{90}{%
+        \textcolor[HTML]{1A365D}{%
+          \fontsize{14.5}{16}\selectfont\bfseries\sffamily
+          AIRR.SCIENCE \textperiodcentered\ ARR-2026-4TDCQEMJQ19GB8VE v2 [Number Theory] \textperiodcentered\ 2026-12-05%
+        }%
+      }%
+    }%
+  }%
+}
+
+\begin{abstract}
+We present a self-contained, formally verified treatment of four classical non-asymptotic theorem families in elementary number theory, pairing a standalone zero-import Lean~4.36.0 formalization (\code{lean/\allowbreak ElementaryNumberTheoryCore.lean}, $119$ universally quantified public theorems, zero \code{sorry}, zero warnings under \code{-DwarningAsError=true}, and zero custom axioms) with an archived pure-stdlib exact-$\Z/\Q$ Python verification suite (\code{src/verify\us ent\us v2.py}, zero floating-point operations).
+First, we formalize Legendre's exact $p$-adic factorial valuation $\nu_p(n!) = \sum_{k \ge 1}\lfloor n/p^k \rfloor$ and base-$p$ digit identity $(p-1)\nu_p(n!) + s_p(n) = n$, central-binomial prime-power ceilings $p^{\nu_p(\binom{2n}{n})} \le 2n$, Erd\H{o}s's 1932 primorial bound $n\# < 4^n$ for all $n \ge 1$, and Chebyshev's integer lower inequality $4^m \le (2m+1)(2m)^{\pi(2m)}$, yielding the real-line Chebyshev envelope $\frac{(x-2)\ln 2}{2\ln x} < \pi(x) < \frac{4\ln 2}{\ln x}x + \sqrt{x}$ for all $x \ge 2$.
+Second, proving elementary rational brackets for $\ln 2$ and $\ln 3$ from first principles, we establish the non-asymptotic Mertens first sandwich $\ln n - 2.3 < \sum_{p \le n}\frac{\ln p}{p} < \ln n + \ln 4$ for every integer $n \ge 1$ without unproved numerical approximations.
+Third, we formalize M\"obius divisor cancellation, the exact squarefree counting identity $Q(N) = \sum_{d \le \sqrt{N}}\mu(d)\lfloor N/d^2\rfloor$, a telescoping half-integer tail bound $\sum_{d > D} d^{-2} < (D + \frac{1}{2})^{-1}$, and an algebraic quadratic-endpoint inequality; invoking Euler's Basel identity $\zeta(2) = \pi^2/6$ externally yields $|Q(x) - \frac{6}{\pi^2}x| < 2\sqrt{x}$ and $|\Phi(x) - \frac{3}{\pi^2}x^2| < \frac{1}{2}x\ln x + \frac{31}{24}x$ for all $x \ge 1$.
+Fourth, we formalize Dirichlet's exact hyperbola identity $D(n) = 2\sum_{k=1}^{\lfloor \sqrt{n}\rfloor}\lfloor n/k\rfloor - \lfloor\sqrt{n}\rfloor^2$ and scaled-integer Cauchy--Schwarz unit-tile inclusions for the Gauss circle problem, proving $|D(x) - x(\ln x + 2\gamma - 1)| < 2\sqrt{x} + 4$ (with existence of $\gamma \in (0,1)$ established via a positive telescoping series) and $|N_2(x) - \pi x| \le \pi\sqrt{2}\,\sqrt{x} + \frac{\pi}{2}$ for all $x \ge 1$.
+Tighter specialized constants exist in the analytic and computational literature (notably Rosser--Schoenfeld for prime sums and Moser--MacLeod for squarefree counts); our contribution is a compact, exception-free, machine-checked elementary core and zero-float audit bundle.
+\end{abstract}
+
+\section{Introduction, Version~2 Upgrade, and Prior Work}
+
+Explicit non-asymptotic inequalities in elementary number theory---valid with fully proved constants across the entire half-line $x \ge 1$ (or $x \ge 2$) rather than merely for sufficiently large $x$---anchor both analytic number theory~\cite{Apostol1976,HardyWright2008} and certified algorithmic analysis. Four classical pillars form the core of this subject: Chebyshev's prime-counting bounds via Erd\H{o}s's binomial induction~\cite{Erdos1932}, Mertens's first theorem~\cite{Mertens1874}, M\"obius-inversion summatory estimates for $\mu^2(n)$ and $\varphi(n)$~\cite{Apostol1976}, and the Dirichlet divisor hyperbola identity paired with Gauss's lattice circle problem~\cite{HardyWright2008}.
+
+Sharper explicit constants are well known in the specialized literature: Rosser and Schoenfeld~\cite{RosserSchoenfeld1962} obtain substantially tighter bounds for $\pi(x)$, $\vartheta(x)$, and $\sum_{p \le x}(\ln p)/p$ via zero-free regions of $\zeta(s)$ and finite prime computations, while Moser and MacLeod~\cite{MoserMacLeod1966} and Cohen and Dress~\cite{CohenDress1988} sharpen the squarefree error term $|Q(x) - \frac{6}{\pi^2}x|$ using finite numerical tables and analytic refinements. Our objective is complementary: a short, exception-free, table-free elementary presentation backed by a standalone formalization in Lean~4.36.0 and an archived zero-float verification bundle.
+
+\paragraph{Summary of Version~2 upgrades.}
+Version~1 of this record contained no Lean~4 formalization and archived no executable verification code inside the record bundle; it also relied on several unproved decimal inequalities (for $\ln 2$, $\ln 3$, and $\gamma$) and a few compressed proof steps. Version~2 resolves every one of these gaps:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \emph{Standalone zero-import Lean~4.36.0 core.} We archive the standalone file \code{lean/\allowbreak Elementary\allowbreak Number\allowbreak Theory\allowbreak Core.lean} ($119$ public theorems, $0$ \code{sorry}, $0$ warnings with strict compiler option \code{-DwarningAsError=true}), audited in \code{data/\allowbreak lean\us axioms\us audit.txt} to use only the standard kernel axioms \code{[propext, Classical.\allowbreak choice, Quot.\allowbreak sound]}. It proves universally over $\N$, $\Z$, and exact rationals $\Q$ (\code{RatQ}) the combinatorial, arithmetic, telescoping, and lattice-tiling cores of all four theorem families.
+\item \emph{Archived zero-float exact-$\Z/\Q$ Python verifier and test suite.} We archive \code{src/\allowbreak verify\us ent\us v2.py} (AST-verified zero float literals, zero \code{float()} calls, and zero \code{math}/\code{numpy} imports; all real constants are enclosed in certified \code{Fraction} intervals) and \code{tests/\allowbreak test\us ent\us v2.py} ($6/6$ passing under \code{pytest -W error}), reporting exact computed margins across all four theorems (including exact lower and upper grid margins for Mertens's sandwich).
+\item \emph{Proof-level precision fixes.} We explicitly require leading digit $d_r \ge 1$ in Theorem~\ref{thm:chebyshev}(a), prove $2\binom{2m+1}{m} < 2^{2m+1}$ explicitly in Theorem~\ref{thm:chebyshev}(b), give the explicit derivative $(t-2)/t^2 \ge 0$ on $[2,6]$ and the table-free step $\frac{\ln 4}{\ln 6} < 1$ in Theorem~\ref{thm:chebyshev}(c), prove rational brackets for $\ln 2$ and $\ln 3$ in Lemma~\ref{lem:rat-logs}, replace the convex-quadratic appeal in Theorem~\ref{thm:mobius}(b) by an exact algebraic factorization, establish existence of $\gamma \in (0,1)$ via a positive telescoping series \emph{before} defining $r_m$ in Theorem~\ref{thm:divisor-gauss}(a), and state explicitly the measure-zero boundary overlap of unit squares in Theorem~\ref{thm:divisor-gauss}(b).
+\end{enumerate}
+
+\section{Legendre Valuation, Erd\H{o}s Primorial, and Chebyshev Bounds}
+
+Let $\pi(x) := \#\{p \le x : p \text{ prime}\}$, $n\# := \prod_{p \le n} p$ (the primorial, with $1\# := 1$), and $\vartheta(x) := \sum_{p \le x} \ln p = \ln(\lfloor x \rfloor\#)$ (empty sums equal $0$). For any prime $p$ and integer $n \ge 1$, let $\nu_p(n!)$ be the exponent of $p$ in $n!$ and let $s_p(n)$ be the sum of the base-$p$ digits of $n$.
+
+\begin{theorem}[Legendre Valuation, Erd\H{o}s Primorial, and Chebyshev Bounds]\label{thm:chebyshev}\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Exact Legendre Identity and Central-Binomial Prime-Power Bound.)} For every integer $n \ge 1$ and prime $p$,
+\begin{equation}\label{eq:legendre}
+\nu_p(n!) = \sum_{k=1}^{\lfloor \log_p n \rfloor} \left\lfloor \frac{n}{p^k} \right\rfloor = \frac{n - s_p(n)}{p - 1},
+\end{equation}
+and for the central binomial coefficient $\binom{2n}{n}$,
+\begin{equation}\label{eq:central-binom}
+\nu_p\!\left(\binom{2n}{n}\right) = \sum_{k=1}^{\lfloor \log_p(2n) \rfloor}\left(\left\lfloor \frac{2n}{p^k} \right\rfloor - 2\left\lfloor \frac{n}{p^k} \right\rfloor\right) \in \bigl\{0, 1, \dots, \lfloor \log_p(2n) \rfloor\bigr\}, \qquad p^{\nu_p(\binom{2n}{n})} \le 2n.
+\end{equation}
+\item \textup{(Erd\H{o}s Primorial Bound and $\vartheta$-Ceiling.)} For every integer $n \ge 1$, $n\# < 4^n$; equivalently, for every real $x \ge 1$,
+\begin{equation}\label{eq:erdos-theta}
+\vartheta(x) < x\ln 4.
+\end{equation}
+\item \textup{(Non-Asymptotic Two-Sided Chebyshev Prime Envelope.)} For every integer $m \ge 1$, $4^m \le (2m + 1)(2m)^{\pi(2m)}$, whence $\pi(2m) \ge \frac{m\ln 4 - \ln(2m + 1)}{\ln(2m)}$. Moreover, for every real $x \ge 2$,
+\begin{equation}\label{eq:chebyshev-pi}
+\frac{(x - 2)\ln 2}{2\ln x} < \pi(x) < \frac{4\ln 2}{\ln x}\,x + \sqrt{x}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Among $\{1, \dots, n\}$, exactly $\lfloor n / p^k \rfloor$ integers are divisible by $p^k$, so summing over $k \ge 1$ counts each factor $p$ in $n!$ once (equivalently, $\nu_p((n+1)!) - \nu_p(n!) = \nu_p(n+1)$ matches the increment of $\sum_{k \ge 1} \lfloor n/p^k \rfloor$, formalized in Lean as \code{legendre\us valuation}). Writing $n = \sum_{j=0}^r d_j p^j$ with $0 \le d_j \le p - 1$ and leading digit $d_r \ge 1$ (so $r = \lfloor \log_p n \rfloor$), we have $\lfloor n / p^k \rfloor = \sum_{j=k}^r d_j p^{j-k}$, whence
+\[
+\sum_{k=1}^r \left\lfloor \frac{n}{p^k} \right\rfloor = \sum_{j=1}^r d_j \sum_{k=1}^j p^{j-k} = \sum_{j=1}^r d_j \frac{p^j - 1}{p - 1} = \frac{n - s_p(n)}{p - 1},
+\]
+formalized multiplicatively without division as $(p - 1)\nu_p(n!) + s_p(n) = n$ in \code{legendre\us digit\us sum}. Since $\binom{2n}{n}(n!)^2 = (2n)!$,~\eqref{eq:legendre} gives the valuation sum in~\eqref{eq:central-binom}. Because $\lfloor 2u \rfloor - 2\lfloor u \rfloor \in \{0, 1\}$ for every real $u$, each of the $\lfloor \log_p(2n) \rfloor$ nonzero summands is at most $1$, giving $\nu_p(\binom{2n}{n}) \le \lfloor \log_p(2n) \rfloor$ and $p^{\nu_p(\binom{2n}{n})} \le 2n$ (\code{central\us binom\us padicVal\us bound}).
+
+\emph{Part (b).} We prove $n\# < 4^n$ for every integer $n \ge 1$ by strong induction~\cite{Erdos1932} (formalized in \code{erdos\us primorial\us lt\us pow4}). Base cases: $1\# = 1 < 4$ and $2\# = 2 < 16$. Fix $n \ge 3$ and assume $k\# < 4^k$ for all $1 \le k < n$. If $n = 2m \ge 4$ is even, then $n$ is composite so $(2m)\# = (2m - 1)\# < 4^{2m-1} < 4^{2m}$. If $n = 2m + 1$ ($m \ge 1$) is odd, every prime $p$ with $m + 1 < p \le 2m + 1$ divides $(2m + 1)!$ but divides neither $m!$ nor $(m + 1)!$, so by Euclid's lemma $p$ divides $\binom{2m+1}{m}$ (\code{binom\us middle\us div\us by\us prime}), and since distinct primes are pairwise coprime, $\prod_{m+1 < p \le 2m+1} p \mid \binom{2m+1}{m}$ (\code{prod\us primes\us range\us dvd\us binom\us odd}). For every $m \ge 1$, the indices $0 < m < m + 1 \le 2m + 1$ are distinct in $\sum_{k=0}^{2m+1}\binom{2m+1}{k} = 2^{2m+1}$ with $\binom{2m+1}{0} = 1$ and $\binom{2m+1}{m+1} = \binom{2m+1}{m}$, hence
+\[
+1 + 2\binom{2m+1}{m} \le 2^{2m+1} \implies 2\binom{2m+1}{m} < 2^{2m+1} \implies \binom{2m+1}{m} < 4^m
+\]
+(\code{central\us binom\us bounds}). Applying the inductive hypothesis to $m + 1 < 2m + 1$ yields
+\[
+(2m + 1)\# = (m + 1)\#\prod_{m+1 < p \le 2m+1} p < 4^{m+1} \cdot 4^m = 4^{2m+1}.
+\]
+Taking natural logarithms gives $\vartheta(x) = \ln(\lfloor x \rfloor\#) < \lfloor x \rfloor\ln 4 \le x\ln 4$ for all real $x \ge 1$.
+
+\emph{Part (c).} For the upper bound in~\eqref{eq:chebyshev-pi}, fix real $x \ge 2$. Every prime $p \in (\sqrt{x}, x]$ obeys $\ln p > \frac{1}{2}\ln x$ (and if no prime lies in $(\sqrt{x}, x]$, then $\pi(x) - \pi(\sqrt{x}) = 0$ so the first inequality holds trivially), whence~\eqref{eq:erdos-theta} yields
+\[
+\frac{1}{2}(\ln x)\bigl(\pi(x) - \pi(\sqrt{x})\bigr) \le \vartheta(x) < x\ln 4 = (2\ln 2)x \implies \pi(x) < \frac{4\ln 2}{\ln x}\,x + \pi(\sqrt{x}) \le \frac{4\ln 2}{\ln x}\,x + \sqrt{x}.
+\]
+For the lower bound, let $m \ge 1$. Because $\binom{2m}{m}$ is the largest of the $2m + 1$ terms summing to $4^m$ (\code{binom\us le\us central}), we have $4^m \le (2m + 1)\binom{2m}{m}$. By~\eqref{eq:central-binom} and unique factorization over primes $p \le 2m$, $\binom{2m}{m} = \prod_{p \le 2m} p^{\nu_p(\binom{2m}{m})} \le (2m)^{\pi(2m)}$, yielding $4^m \le (2m + 1)(2m)^{\pi(2m)}$ (\code{chebyshev\us prime\us count\us lower\us exp}), and taking logarithms gives $\pi(2m) \ge \frac{m\ln 4 - \ln(2m + 1)}{\ln(2m)}$.
+
+Now let $x \ge 2$. If $x \in [2, 6)$, set $g(t) := \ln t + 2/t$ on $[2, 6]$; its derivative is $g'(t) = (t - 2)/t^2 \ge 0$, so $g(t) \ge g(2) = \ln 2 + 1 > 1$. Hence $t \mapsto \frac{t - 2}{\ln t}$ has strictly positive derivative $\frac{\ln t - 1 + 2/t}{(\ln t)^2} > 0$ on $[2, 6]$, giving
+\[
+\frac{(x - 2)\ln 2}{2\ln x} < \frac{(6 - 2)\ln 2}{2\ln 6} = \frac{\ln 4}{\ln 6} < 1 \le \pi(x)
+\]
+because $4 < 6$. If $x \ge 6$, set $m := \lfloor x/2 \rfloor \ge 3$. By induction $2m + 1 < 2^m$ for all $m \ge 3$, so $\binom{2m}{m} \ge \frac{4^m}{2m + 1} > 2^m$ (\code{chebyshev\us binom\us lower\us pow2}). Using $m > \frac{x - 2}{2}$ and $2m \le x$ yields
+\[
+\pi(x) \ge \pi(2m) > \frac{m\ln 2}{\ln(2m)} > \frac{(x - 2)\ln 2}{2\ln x}. \qedhere
+\]
+\end{proof}
+
+\section{Elementary Rational Logarithm Brackets and Mertens's First Sandwich}
+
+To avoid any unproved numerical approximations in the elementary bounds of Sections~3 and~5, we first establish sharp rational brackets for $\ln 2$ and $\ln 3$ directly from polynomial integrals.
+
+\begin{lemma}[Elementary Rational Brackets for $\ln 2$ and $\ln 3$]\label{lem:rat-logs}
+The natural logarithms of $2$ and $3$ satisfy the exact rational inequalities
+\begin{equation}\label{eq:rat-logs}
+\frac{11}{16} < \frac{56}{81} < \ln 2 < \frac{1123}{1620} < \frac{7}{10}, \qquad 1 < \frac{263}{240} < \ln 3 < \frac{923}{840} < \frac{11}{10}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For any $u \in (0, 1)$, substitution gives $\ln\!\bigl(\frac{1+u}{1-u}\bigr) = \int_{-u}^{u} \frac{dt}{1-t} = 2\int_0^u \frac{dt}{1-t^2}$. For $u = 1/3$, $\frac{1+u}{1-u} = 2$, and for every $t \in (0, 1/3]$ we have $\frac{1}{1-t^2} \le \frac{9}{8}$, so
+\[
+1 + t^2 < \frac{1}{1 - t^2} = 1 + t^2 + \frac{t^4}{1 - t^2} \le 1 + t^2 + \frac{9}{8}\,t^4.
+\]
+Integrating $2\int_0^{1/3} (\cdot)\,dt$ yields
+\[
+\frac{56}{81} = 2\!\left(\frac{1}{3} + \frac{1}{81}\right) < \ln 2 < 2\!\left(\frac{1}{3} + \frac{1}{81} + \frac{9}{8}\cdot\frac{1}{5\cdot 243}\right) = \frac{56}{81} + \frac{1}{540} = \frac{1123}{1620}.
+\]
+Similarly, for $u = 1/2$, $\frac{1+u}{1-u} = 3$, and for every $t \in (0, 1/2]$ we have $\frac{1}{1-t^2} \le \frac{4}{3}$, so $1 + t^2 + t^4 < \frac{1}{1-t^2} \le 1 + t^2 + t^4 + \frac{4}{3}t^6$. Integrating $2\int_0^{1/2}(\cdot)\,dt$ yields
+\[
+\frac{263}{240} = 2\!\left(\frac{1}{2} + \frac{1}{24} + \frac{1}{160}\right) < \ln 3 < \frac{263}{240} + 2\cdot\frac{4}{3}\cdot\frac{1}{7\cdot 128} = \frac{263}{240} + \frac{1}{336} = \frac{923}{840}.
+\]
+The outer rational comparisons $\frac{11}{16} < \frac{56}{81}$, $\frac{1123}{1620} < \frac{7}{10}$, $1 < \frac{263}{240}$, and $\frac{923}{840} < \frac{11}{10}$ hold by cross-multiplication (verified in Lean~4.36.0 in \code{rational\us log\us mertens\us dirichlet\us bounds}).
+\end{proof}
+
+\begin{theorem}[Explicit Non-Asymptotic Mertens First Theorem]\label{thm:mertens}
+For every integer $n \ge 1$, define $M_1(n) := \sum_{p \le n} \frac{\ln p}{p}$ and $C_{\mathrm{pp}} := \sum_{p \ge 2} \frac{\ln p}{p(p - 1)}$. Then
+\begin{equation}\label{eq:cpp-bound}
+C_{\mathrm{pp}} < \frac{\ln 2}{2} + \frac{\ln 3}{6} + \frac{5(1 + \ln 4)}{16} < \frac{77}{60} < \frac{13}{10},
+\end{equation}
+and for every integer $n \ge 1$,
+\begin{equation}\label{eq:mertens-sandwich}
+\ln n - (1 + C_{\mathrm{pp}}) < M_1(n) < \ln n + \ln 4, \qquad \text{in particular } \ln n - \frac{23}{10} < M_1(n) < \ln n + \ln 4.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Splitting Legendre's exact identity~\eqref{eq:legendre} into $k = 1$ and $k \ge 2$ gives
+\begin{equation}\label{eq:legendre-split}
+\ln(n!) = \sum_{p \le n} \left\lfloor \frac{n}{p} \right\rfloor \ln p + R(n), \qquad R(n) := \sum_{p \le n} \sum_{k \ge 2} \left\lfloor \frac{n}{p^k} \right\rfloor \ln p \ge 0.
+\end{equation}
+By integral comparison of the increasing function $\ln t$ (using $\int_1^n \ln t\,dt = n\ln n - n + 1$),
+\begin{equation}\label{eq:stirling-elem}
+n\ln n - n < \int_1^n \ln t\,dt \le \sum_{k=1}^n \ln k = \ln(n!) \le \int_1^n \ln t\,dt + \ln n = n\ln n - n + 1 + \ln n.
+\end{equation}
+For the upper bound on $M_1(n)$, using $\lfloor n/p \rfloor > n/p - 1$ for every prime $p \le n$ (and empty-sum equality at $n = 1$) alongside $R(n) \ge 0$,~\eqref{eq:erdos-theta}, and~\eqref{eq:stirling-elem} gives
+\[
+n M_1(n) - n\ln 4 < n M_1(n) - \vartheta(n) \le \sum_{p \le n}\left\lfloor \frac{n}{p}\right\rfloor \ln p \le \ln(n!) \le n\ln n - n + 1 + \ln n,
+\]
+where the first inequality is strict for every $n \ge 1$ by~\eqref{eq:erdos-theta}. Dividing by $n$ and noting $\frac{1 + \ln n}{n} \le 1$ (since $\ln n \le n - 1$ for all $n \ge 1$) yields $M_1(n) < \ln n + \ln 4$.
+
+For the lower bound, $\lfloor n/p \rfloor \le n/p$ and $\lfloor n/p^k \rfloor \le n/p^k$ give $R(n) \le n\sum_{p \ge 2}\sum_{k \ge 2} \frac{\ln p}{p^k} = n C_{\mathrm{pp}}$, so~\eqref{eq:legendre-split} and~\eqref{eq:stirling-elem} yield $n\ln n - n < \ln(n!) \le n M_1(n) + n C_{\mathrm{pp}}$, hence $M_1(n) > \ln n - (1 + C_{\mathrm{pp}})$~\cite{Mertens1874}. Because $t \mapsto \frac{\ln t}{t^2}$ is strictly decreasing on $[4, \infty)$ (derivative $(1 - 2\ln t)/t^3 < 0$ since $\ln 4 = 2\ln 2 > 11/8 > 1/2$) and $\frac{1}{m(m-1)} \le \frac{5}{4m^2}$ for all $m \ge 5$,
+\[
+C_{\mathrm{pp}} \le \frac{\ln 2}{2} + \frac{\ln 3}{6} + \frac{5}{4}\sum_{m=5}^\infty \frac{\ln m}{m^2} < \frac{\ln 2}{2} + \frac{\ln 3}{6} + \frac{5}{4}\int_4^\infty \frac{\ln t}{t^2}\,dt = \frac{\ln 2}{2} + \frac{\ln 3}{6} + \frac{5(1 + \ln 4)}{16}.
+\]
+Substituting $\ln 2 < 7/10$ and $\ln 3 < 11/10$ from Lemma~\ref{lem:rat-logs} yields
+\[
+C_{\mathrm{pp}} < \frac{7}{20} + \frac{11}{60} + \frac{5(1 + 7/5)}{16} = \frac{32}{60} + \frac{3}{4} = \frac{77}{60} < \frac{13}{10}
+\]
+(\code{rational\us log\us mertens\us dirichlet\us bounds}), so $1 + C_{\mathrm{pp}} < \frac{23}{10} = 2.3$, proving~\eqref{eq:mertens-sandwich}.
+\end{proof}
+
+\section{M\"obius Inversion, Squarefree, and Totient Bounds}
+
+Recall the M\"obius function $\mu(n)$ ($\mu(1) = 1$, $\mu(n) = (-1)^r$ if $n$ is a product of $r$ distinct primes, $\mu(n) = 0$ if $p^2 \mid n$) and Euler's totient $\varphi(n) := \#\{1 \le k \le n : \gcd(k, n) = 1\}$. Define $Q(x) := \sum_{n \le x} \mu^2(n)$ and $\Phi(x) := \sum_{n \le x} \varphi(n)$. In the analytic corollaries of Parts~(b) and~(c) below, we cite externally Euler's Basel identity $\zeta(2) = \sum_{n=1}^\infty n^{-2} = \pi^2/6$ and its Euler product $\sum_{d=1}^\infty \mu(d)/d^2 = \prod_p(1 - p^{-2}) = \zeta(2)^{-1} = 6/\pi^2$~\cite{Apostol1976}; the M\"obius divisor-cancellation and squarefree counting identities, the half-integer tail estimate, and the algebraic endpoint inequality are proved from first principles and formally verified in Lean~4.36.0, while the finite totient identities in Parts~(a) and~(c) are checked exhaustively in exact integer arithmetic in \code{src/\allowbreak verify\us ent\us v2.py}.
+
+\begin{theorem}[Non-Asymptotic Squarefree and Totient Error Bounds]\label{thm:mobius}\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(M\"obius Identities and Half-Integer Tail.)} For every integer $n \ge 1$, $\sum_{d \mid n} \mu(d) = \mathbf{1}_{\{n=1\}}$, $\mu^2(n) = \sum_{d^2 \mid n} \mu(d)$, and $\varphi(n) = \sum_{d \mid n} \mu(d)(n/d)$. Moreover, for every integer $D \ge 1$,
+\begin{equation}\label{eq:tail-half}
+\sum_{d = D + 1}^\infty \frac{1}{d^2} < \frac{1}{D + 1/2}.
+\end{equation}
+\item \textup{(Universal Squarefree Error Bound via Algebraic Endpoint Factorization.)} For every real $x \ge 1$,
+\begin{equation}\label{eq:squarefree-bound}
+Q(x) = \sum_{d \le \sqrt{x}} \mu(d)\left\lfloor \frac{x}{d^2} \right\rfloor, \qquad \left|Q(x) - \frac{6}{\pi^2}\,x\right| < 2\sqrt{x}.
+\end{equation}
+\item \textup{(Universal Euler Totient Summatory Error Bound.)} For every real $x \ge 1$,
+\begin{equation}\label{eq:totient-bound}
+\Phi(x) = \sum_{d \le x} \mu(d)\,\frac{\lfloor x/d \rfloor(\lfloor x/d \rfloor + 1)}{2}, \qquad \left|\Phi(x) - \frac{3}{\pi^2}\,x^2\right| < \frac{1}{2}\,x\ln x + \frac{31}{24}\,x.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} If $n > 1$, choose a prime $p \mid n$ and write $n = p^e m$ with $e \ge 1$ and $p \nmid m$; squarefree divisors of $n$ pair bijectively as $\{d, pd\}$ for $d \mid m$ with $\mu(pd) = -\mu(d)$, giving $\sum_{d \mid n}\mu(d) = 0$ (\code{sum\us divisors\us mobius}). Letting $s = \mathrm{sqPart}(n)$ be the largest integer with $s^2 \mid n$ (so $d^2 \mid n \iff d \mid s$ and $s = 1 \iff n$ is squarefree) gives $\sum_{d^2 \mid n}\mu(d) = \sum_{d \mid s}\mu(d) = \mathbf{1}_{\{s=1\}} = \mu^2(n)$ (\code{mobius\us sq\us indicator}). Partitioning $\{1, \dots, n\}$ by $g = \gcd(k, n)$ gives $\sum_{d \mid n}\varphi(d) = n$, and M\"obius inversion gives $\varphi(n) = \sum_{d \mid n}\mu(d)(n/d)$. For~\eqref{eq:tail-half}, every integer $d \ge 1$ obeys $\frac{1}{d^2} < \frac{1}{d^2 - 1/4} = \frac{1}{d - 1/2} - \frac{1}{d + 1/2}$; summing from $d = D + 1$ to $D + M$ telescopes to $\frac{1}{D + 1/2} - \frac{1}{D + M + 1/2} < \frac{1}{D + 1/2}$ (\code{half\us int\us inv\us sq\us telescope}), and taking $M \to \infty$ gives~\eqref{eq:tail-half} (strict because the first term is strictly less than its telescoping bound).
+
+\emph{Part (b).} Setting $D := \lfloor \sqrt{x} \rfloor \ge 1$ and $u := \sqrt{x} \in [D, D + 1)$, interchanging summation in $Q(x) = \sum_{n \le x}\sum_{d^2 \mid n}\mu(d)$ gives the exact identity in~\eqref{eq:squarefree-bound} (\code{squarefree\us count\us mobius\us exact}). Writing $\lfloor x/d^2 \rfloor = x/d^2 - \{x/d^2\}$ and substituting $\sum_{d=1}^\infty \mu(d)/d^2 = 6/\pi^2$~\cite{Apostol1976} gives
+\[
+Q(x) - \frac{6}{\pi^2}\,x = -x\sum_{d = D + 1}^\infty \frac{\mu(d)}{d^2} - \sum_{d=1}^D \mu(d)\left\{\frac{x}{d^2}\right\}.
+\]
+Applying the triangle inequality, $|\mu(d)| \le 1$, $\{x/d^2\} \in [0, 1)$, and~\eqref{eq:tail-half} yields
+\[
+\left|Q(x) - \frac{6}{\pi^2}\,x\right| < \frac{u^2}{D + 1/2} + D.
+\]
+Instead of invoking convexity, observe the exact algebraic identity
+\[
+2u(2D + 1) - \bigl(2u^2 + D(2D + 1)\bigr) = 2(u - D)(D + 1 - u) + D.
+\]
+For $D \ge 1$ and $u \in [D, D + 1]$, both $(u - D) \ge 0$ and $(D + 1 - u) \ge 0$, so the right-hand side is at least $D \ge 1 > 0$ (formalized universally over $\Q$ in \code{convex\us quadratic\us endpoint\us bound}). Dividing by $2D + 1$ yields $\frac{u^2}{D + 1/2} + D < 2u = 2\sqrt{x}$, proving~\eqref{eq:squarefree-bound}.
+
+\emph{Part (c).} Setting $N := \lfloor x \rfloor \ge 1$ and $m_d := \lfloor x/d \rfloor = x/d - \theta_d$ ($\theta_d \in [0, 1)$), substituting $\varphi(n) = \sum_{d \mid n}\mu(d)(n/d)$ and summing $k = n/d \in \{1, \dots, m_d\}$ yields the exact identity in~\eqref{eq:totient-bound}. Expanding $\frac{1}{2}m_d(m_d + 1) = \frac{x^2}{2d^2} + \frac{x(1 - 2\theta_d)}{2d} + \frac{\theta_d(\theta_d - 1)}{2}$ and noting $|1 - 2\theta_d| \le 1$ and $|\theta_d(\theta_d - 1)| \le 1/4$ gives
+\[
+\left|\Phi(x) - \frac{3}{\pi^2}\,x^2\right| \le \frac{x^2}{2}\sum_{d = N + 1}^\infty \frac{1}{d^2} + \frac{x}{2}\sum_{d=1}^N \frac{1}{d} + \frac{N}{8}.
+\]
+By~\eqref{eq:tail-half}, $\frac{x^2}{2}\sum_{d > N} d^{-2} < \frac{x^2}{2(N + 1/2)} < \frac{2}{3}x$ (since $x < N + 1$ implies $\frac{x}{N + 1/2} < \frac{N + 1}{N + 1/2} \le \frac{4}{3}$ at $N = 1$). Using $\sum_{d=1}^N d^{-1} \le 1 + \ln N \le 1 + \ln x$ and $N \le x$ yields
+\[
+\left|\Phi(x) - \frac{3}{\pi^2}\,x^2\right| < \frac{2}{3}x + \frac{1}{2}x(\ln x + 1) + \frac{1}{8}x = \frac{1}{2}\,x\ln x + \frac{31}{24}\,x. \qedhere
+\]
+\end{proof}
+
+\section{Dirichlet Hyperbola Divisor Bound and Gauss Circle Enclosure}
+
+Let $d(n) := \sum_{k \mid n} 1$, $D(x) := \sum_{n \le x} d(n)$, $H_m := \sum_{k=1}^m k^{-1}$, and $N_2(x) := \#\{(a, b) \in \Z^2 : a^2 + b^2 \le x\}$. We first establish the existence and elementary rational bounds of the Euler--Mascheroni constant $\gamma$ directly from a positive telescoping series, avoiding any circular definition.
+
+\begin{lemma}[Existence and Elementary Telescoping Bounds for $\gamma$]\label{lem:gamma}
+For each integer $k \ge 1$, define $a_k := \frac{1}{k} - \ln\!\bigl(1 + \frac{1}{k}\bigr)$. Then $0 < a_k < \frac{1}{k} - \frac{1}{k + 1}$, so $\gamma := \sum_{k=1}^\infty a_k$ converges in $(0, 1)$ and equals $\lim_{m \to \infty}(H_m - \ln m)$. Moreover, for every integer $m \ge 1$, the remainder $r_m := H_m - \ln m - \gamma$ satisfies
+\begin{equation}\label{eq:gamma-rem}
+0 < \frac{1}{2m + 1} < r_m < \frac{1}{2m} < \frac{1}{m}, \qquad \text{and in particular } \frac{3}{10} < \gamma < \frac{13}{16}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Since $t \mapsto 1/t$ is strictly decreasing on $[k, k + 1]$, $\frac{1}{k+1} < \ln(1 + \frac{1}{k}) = \int_k^{k+1}\frac{dt}{t} < \frac{1}{k}$, whence $0 < a_k < \frac{1}{k} - \frac{1}{k+1}$. Hence the partial sums $\sum_{k=1}^{m-1} a_k = H_{m-1} - \ln m$ are strictly increasing and bounded above by the telescoping sum $\sum_{k=1}^{m-1}(\frac{1}{k} - \frac{1}{k+1}) = 1 - \frac{1}{m} < 1$ (\code{euler\us mascheroni\us telescoping\us bound}), proving convergence of $\gamma := \sum_{k=1}^\infty a_k \in (0, 1)$ and $\lim_{m\to\infty}(H_m - \ln m) = \gamma$. For every $m \ge 1$,
+\[
+r_m = H_m - \ln m - \gamma = \frac{1}{m} - \sum_{k=m}^\infty a_k = \sum_{k=m}^\infty \left(\ln\!\left(1 + \frac{1}{k}\right) - \frac{1}{k + 1}\right).
+\]
+By strict convexity of $t \mapsto 1/t$ on $[k, k + 1]$, the midpoint and trapezoid inequalities give $\frac{1}{k + 1/2} < \ln(1 + \frac{1}{k}) < \frac{1}{2}\bigl(\frac{1}{k} + \frac{1}{k + 1}\bigr)$. Subtracting $\frac{1}{k + 1}$ yields
+\[
+\frac{1}{2}\!\left(\frac{1}{k + 1/2} - \frac{1}{k + 3/2}\right) < \frac{1}{2(k + 1)(k + 1/2)} < \ln\!\left(1 + \frac{1}{k}\right) - \frac{1}{k + 1} < \frac{1}{2}\!\left(\frac{1}{k} - \frac{1}{k + 1}\right).
+\]
+Summing $k = m, \dots, \infty$ telescopes directly to $\frac{1}{2m + 1} < r_m < \frac{1}{2m} < \frac{1}{m}$. Evaluating $0 < r_2 = \frac{3}{2} - \ln 2 - \gamma < \frac{1}{2}$ gives $1 - \ln 2 < \gamma < \frac{3}{2} - \ln 2$, and Lemma~\ref{lem:rat-logs} ($\frac{11}{16} < \ln 2 < \frac{7}{10}$) yields $\frac{3}{10} < \gamma < \frac{13}{16}$.
+\end{proof}
+
+\begin{theorem}[Dirichlet Hyperbola and Gauss Circle Lattice Bounds]\label{thm:divisor-gauss}\leavevmode
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em,itemsep=3pt]
+\item \textup{(Dirichlet Hyperbola and Explicit $2\sqrt{x} + 4$ Bound.)} For every real $x \ge 1$ with $u := \lfloor \sqrt{x} \rfloor$,
+\begin{equation}\label{eq:dirichlet-hyp}
+D(x) = 2\sum_{k=1}^u \left\lfloor \frac{x}{k} \right\rfloor - u^2, \qquad \bigl|D(x) - x(\ln x + 2\gamma - 1)\bigr| < 2\sqrt{x} + 4.
+\end{equation}
+\item \textup{(Gauss Circle Unit-Tile Enclosure.)} For every real $x \ge 1$,
+\begin{equation}\label{eq:gauss-circle}
+\pi\!\left(\sqrt{x} - \frac{1}{\sqrt{2}}\right)^2 \le N_2(x) \le \pi\!\left(\sqrt{x} + \frac{1}{\sqrt{2}}\right)^2, \qquad \bigl|N_2(x) - \pi x\bigr| \le \pi\sqrt{2}\,\sqrt{x} + \frac{\pi}{2}.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (a).} Since $D(x) = D(\lfloor x \rfloor)$ and $\lfloor x/k \rfloor = \lfloor \lfloor x \rfloor / k \rfloor$, the hyperbola identity in~\eqref{eq:dirichlet-hyp} reduces to integers $n = \lfloor x \rfloor$, where counting lattice pairs $(a, b) \in \N_{\ge 1}^2$ with $ab \le n$ by splitting at $a \le u$ vs.\ $a > u$ (whence $b \le u$) proves $D(n) + u^2 = 2\sum_{k=1}^u \lfloor n/k \rfloor$~\cite{HardyWright2008} (formalized universally in Lean~4.36.0 as \code{dirichlet\us hyperbola\us additive} and \code{dirichlet\us hyperbola\us exact}). Writing $\lfloor x/k \rfloor = x/k - \{x/k\}$ and $H_u = \ln u + \gamma + r_u$ gives
+\[
+D(x) = x(\ln x + 2\gamma - 1) + \bigl(2x\ln(u/\sqrt{x}) + x - u^2\bigr) + 2x r_u - 2\sum_{k=1}^u \left\{\frac{x}{k}\right\}.
+\]
+Let $\delta := \sqrt{x} - u \in [0, 1)$ and $t := \delta/\sqrt{x} \in [0, 1)$, so $u/\sqrt{x} = 1 - t$ and $2x\ln(u/\sqrt{x}) + x - u^2 = x(2\ln(1 - t) + 2t - t^2)$. Since $\ln(1 - t) \le -t - t^2/2$ on $[0, 1)$, this term is at most $0$. For $x \ge 4$, we have $u \ge 2$ and $t < 1/\sqrt{x} \le 1/2$; on $[0, 1/2]$, $h(t) := \ln(1 - t) + t + t^2$ satisfies $h(0) = 0$ and $h'(t) = t(1 - 2t)/(1 - t) \ge 0$, so $\ln(1 - t) \ge -t - t^2$ and hence $-3\delta^2 \le x(2\ln(1 - t) + 2t - t^2) \le 0$ (magnitude $< 3$). By Lemma~\ref{lem:gamma}, $0 < 2x r_u < \frac{2x}{u} = 2(\sqrt{x} + \delta + \delta^2/u) < 2\sqrt{x} + 4$, while $-2\sum_{k=1}^u \{x/k\} \in (-2\sqrt{x}, 0]$. Combining upper ($< 2\sqrt{x} + 4$) and lower ($> -3 - 2\sqrt{x} > -(2\sqrt{x} + 4)$) bounds proves~\eqref{eq:dirichlet-hyp} for all $x \ge 4$.
+
+For $x \in [1, 4)$, let $f(x) := x(\ln x + 2\gamma - 1)$. Since $f'(x) = \ln x + 2\gamma > 0$ on $[1, 4]$ by Lemma~\ref{lem:gamma}, $f$ is strictly increasing on $[1, 4]$. By Lemmas~\ref{lem:rat-logs} and~\ref{lem:gamma}, $-\frac{2}{5} < 2\gamma - 1 < \frac{5}{8}$, $\frac{11}{16} < \ln 2 < \frac{7}{10}$, and $1 < \ln 3 < \frac{11}{10}$. Checking the three subintervals where $D(x) \in \{1, 3, 5\}$ is constant while $2\sqrt{x} + 4 \ge 6$:
+\begin{itemize}[leftmargin=2em,itemsep=1pt]
+\item On $[1, 2)$ ($D(x) = 1$): $f(1) > -\frac{2}{5}$ and $f(2) < 2(\frac{7}{10} + \frac{5}{8}) = \frac{53}{20}$, so $|1 - f(x)| < \frac{33}{20} < 6$.
+\item On $[2, 3)$ ($D(x) = 3$): $f(2) > 2(\frac{11}{16} - \frac{2}{5}) = \frac{23}{40} > 0$ and $f(3) < 3(\frac{11}{10} + \frac{5}{8}) = \frac{207}{40}$, so $|3 - f(x)| < 3 < 6$.
+\item On $[3, 4)$ ($D(x) = 5$): $f(3) > 3(1 - \frac{2}{5}) = \frac{9}{5}$ and $f(4) < 4(\frac{7}{5} + \frac{5}{8}) = \frac{81}{10}$, so $|5 - f(x)| < \frac{16}{5} < 6$.
+\end{itemize}
+Every rational comparison is verified in Lean~4.36.0 (\code{rational\us log\us mertens\us dirichlet\us bounds}), completing the proof of~\eqref{eq:dirichlet-hyp} for all $x \ge 1$.
+
+\emph{Part (b).} Let $\overline{B}(0, R) := \{z \in \R^2 : \|z\|_2 \le R\}$ denote the closed Euclidean disk of radius $R > 0$. Associate to each $(a, b) \in \Z^2$ the closed unit square $S_{a,b} := [a - \frac{1}{2}, a + \frac{1}{2}] \times [b - \frac{1}{2}, b + \frac{1}{2}]$, whose half-diagonal has length $1/\sqrt{2}$, and let $\mathcal{U}(x) := \bigcup_{a^2 + b^2 \le x} S_{a,b}$. Distinct closed squares $S_{a,b}$ have pairwise disjoint interiors and intersect at most along shared boundary segments or vertices, which have two-dimensional Lebesgue measure zero; hence $\Area(\mathcal{U}(x)) = \sum_{a^2 + b^2 \le x} \Area(S_{a,b}) = N_2(x)$. Every $z \in S_{a,b}$ with $\|(a, b)\|_2 \le \sqrt{x}$ obeys $\|z\|_2 \le \|(a, b)\|_2 + \|z - (a, b)\|_2 \le \sqrt{x} + 1/\sqrt{2}$ (formalized in exact scaled-integer Cauchy--Schwarz form in \code{lattice\us tile\us outer\us sq}), giving $\mathcal{U}(x) \subseteq \overline{B}(0, \sqrt{x} + 1/\sqrt{2})$ and the upper bound in~\eqref{eq:gauss-circle}. Conversely, since $x \ge 1$ ensures $\sqrt{x} - 1/\sqrt{2} > 0$, every $z \in \overline{B}(0, \sqrt{x} - 1/\sqrt{2})$ lies in a unit square $S_{a,b}$ whose center satisfies $\|(a, b)\|_2 \le \|z\|_2 + 1/\sqrt{2} \le \sqrt{x}$ (\code{lattice\us tile\us inner\us sq}), so $\overline{B}(0, \sqrt{x} - 1/\sqrt{2}) \subseteq \mathcal{U}(x)$, proving the lower bound. Expanding both squares yields $|N_2(x) - \pi x| \le \pi\sqrt{2}\,\sqrt{x} + \frac{\pi}{2}$.
+\end{proof}
+
+\section{Formal Verification in Lean~4.36.0 and Exact-\texorpdfstring{$\Z/\Q$}{Z/Q} Audit}
+
+To ensure end-to-end reproducibility inside the archived bundle, we pair a standalone Lean~4.36.0 formalization with a zero-float Python verification script and test suite.
+
+\subsection{Standalone Zero-Import Lean~4.36.0 Core}
+
+The Lean module \code{lean/\allowbreak Elementary\allowbreak Number\allowbreak Theory\allowbreak Core.lean} compiles cleanly under toolchain \code{leanprover/\allowbreak lean4:v4.36.0} with \code{lean -Dwarning\allowbreak AsError=true} ($0$ imports beyond core \code{Init}, $0$ errors, $0$ warnings, $0$ \code{sorry}). Every one of its $119$ public theorems is audited via \code{\#print axioms} in \code{data/\allowbreak lean\us axioms\us audit.txt} and depends exclusively on the standard Lean kernel axioms \code{[propext, Classical.\allowbreak choice, Quot.\allowbreak sound]} (zero custom axioms, zero \code{native\us decide} or \code{Lean.\allowbreak ofReduceBool}). Table~\ref{tab:lean-map} summarizes the exact 1:1 correspondence between the Lean~4.36.0 theorems and the manuscript, explicitly delimiting the formally proved algebraic/combinatorial core from the classical real-analytic corollaries (logarithms, integrals, $\zeta(2) = \pi^2/6$, and Lebesgue area).
+
+\begin{table}[htbp]
+\centering
+\caption{1:1 coverage map for \code{lean/\allowbreak ElementaryNumberTheoryCore.lean} (Lean~4.36.0, $119$ audited public theorems, $0$ \code{sorry}, $0$ warnings, standard axioms only).}
+\label{tab:lean-map}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}p{2.2cm}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Manuscript Pillar & Primary Lean~4.36.0 Identifiers & Universally Quantified Formal Statement ($\N/\Z/\Q$) \\
+\midrule
+Thm.~\ref{thm:chebyshev} (Binomial, Erd\H{o}s, Chebyshev) &
+\texttt{central\us binom\us bounds}, \texttt{binom\us middle\us div\us by\us prime}, \texttt{erdos\us primorial\us lt\us pow4}, \texttt{chebyshev\us prime\us count\us lower\us exp} &
+$\forall m \ge 1$, $4^m \le (2m+1)\binom{2m}{m}$ and $2\binom{2m+1}{m} < 2^{2m+1}$; prime divisibility for $m+1 < p \le 2m+1$; $\forall n \ge 1$, $n\# < 4^n$; $\forall m \ge 1$, $4^m \le (2m+1)(2m)^{\pi(2m)}$ (and $2^m < \binom{2m}{m}$ for $m \ge 3$). \\
+\addlinespace[2pt]
+Thm.~\ref{thm:chebyshev}(a) (Legendre Valuation) &
+\texttt{legendre\us valuation}, \texttt{legendre\us digit\us sum}, \texttt{central\us binom\us padicVal\us bound} &
+$\forall p$ prime, $\forall n \in \N$, $\nu_p(n!) = \sum_{k=1}^n \lfloor n/p^k\rfloor$, $(p-1)\nu_p(n!) + s_p(n) = n$, and $p^{\nu_p(\binom{2n}{n})} \le 2n$ ($n \ge 1$). \\
+\addlinespace[2pt]
+Thm.~\ref{thm:divisor-gauss}(a) (Dirichlet Hyperbola) &
+\texttt{divisorSummatory\us eq\us sum\us floor}, \texttt{dirichlet\us hyperbola\us additive}, \texttt{dirichlet\us hyperbola\us exact} &
+$\forall n \in \N$, $D(n) = \sum_{k=1}^n \lfloor n/k \rfloor$ and $D(n) = 2\sum_{k=1}^{\lfloor\sqrt{n}\rfloor}\lfloor n/k\rfloor - \lfloor\sqrt{n}\rfloor^2$ (both additive and subtraction forms). \\
+\addlinespace[2pt]
+Lem.~\ref{lem:rat-logs}--\ref{lem:gamma}, Thm.~\ref{thm:mertens}--\ref{thm:divisor-gauss} (M\"obius, Rationals, Gauss) &
+\texttt{sum\us divisors\us mobius}, \texttt{mobius\us sq\us indicator}, \texttt{squarefree\us count\us mobius\us exact}, \texttt{half\us int\us inv\us sq\us telescope}, \texttt{convex\us quadratic\us endpoint\us bound}, \texttt{euler\us mascheroni\us telescoping\us bound}, \texttt{rational\us log\us mertens\us dirichlet\us bounds}, \texttt{lattice\us tile\us outer\us sq}, \texttt{lattice\us tile\us inner\us sq} &
+$\forall n \ge 1$, $\sum_{d\mid n}\mu(d) = \mathbf{1}_{\{n=1\}}$ and $\sum_{d^2\mid n}\mu(d) = \mu^2(n)$; $\forall N$, $Q(N) = \sum_{d \le \sqrt{N}}\mu(d)\lfloor N/d^2\rfloor$; $\forall D \ge 1, M$, $\sum_{k=0}^{M-1}(D+1+k)^{-2} < \frac{2}{2D+1}$; $\forall u \in [D, D+1]_\Q$, $2u^2 + D(2D+1) < 2u(2D+1)$; telescoping bound $< 1/m$; exact rational log/Mertens/Dirichlet checks; exact scaled-integer Cauchy--Schwarz outer/inner unit-tile inclusions. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Archived Zero-Float Exact-\texorpdfstring{$\Z/\Q$}{Z/Q} Python Verification}
+
+The archived script \code{src/\allowbreak verify\us ent\us v2.py} uses only the Python standard library (\code{fractions}, \code{json}, \code{pathlib}, \code{argparse}) and contains zero floating-point literals, zero \code{float()} calls, and zero \code{math}/\code{numpy} imports (AST-enforced in \code{tests/\allowbreak test\us ent\us v2.py}). Every analytic constant is enclosed in a certified rational interval derived from elementary series and Lemma~\ref{lem:gamma}:
+\begin{align*}
+\ln 2 &\in [0.693147180560,\, 0.693147180560], &
+\ln 3 &\in [1.098612288668,\, 1.098612288668], \\
+\pi &\in [3.141592653590,\, 3.141592653590], &
+\gamma &\in [0.577215652,\, 0.577215692],
+\end{align*}
+where $\pi$ is enclosed via Machin's alternating series and $\gamma$ via~\eqref{eq:gamma-rem} at $m = 2{,}500$ (rounded endpoints displayed to $12$ and $9$ decimals; exact unrounded \code{Fraction} bounds are used internally).
+
+Using a pure-integer deterministic threshold grid of $60$ distinct integers in $[2, 20{,}000]$ (defined recurrently by $x_{k+1} = \max(x_k + 1, \lfloor 117 x_k / 100 \rfloor)$ capped at $20{,}000$), the verifier executes $240$ certified rational-interval grid checks, $5$ boundary checks at $x = 1$ (Mertens $n = 1$ plus $Q$, $\Phi$, $D$, and $N_2$, with the $4$ error ratios reported in Table~\ref{tab:benchmarks}), and $6{,}829$ exhaustive exact-integer identity checks ($2{,}037$ Legendre valuations for $n \le 120$, $3{,}472$ central-binomial prime-power ceilings, $500$ exact integer primorial checks $n\# < 4^n$, $120$ exact factorial split checks $n! = \prod_{p \le n} p^{\lfloor n/p\rfloor}\prod_{p \le n, k \ge 2} p^{\lfloor n/p^k\rfloor}$, $200$ M\"obius convolution checks, and $500$ Dirichlet hyperbola checks). All $6/6$ unit tests in \code{tests/\allowbreak test\us ent\us v2.py} pass under \code{pytest -W error} in $0.85\,\mathrm{s}$; full outputs are archived in \code{data/\allowbreak verification\us report.json} and summarized in Table~\ref{tab:benchmarks} and Figures~\ref{fig:cheb-mert}--\ref{fig:sq-div-gauss}.
+
+\begin{table}[htbp]
+\centering
+\caption{Zero-float exact-$\Z/\Q$ verification summary from \code{data/\allowbreak verification\us report.json} ($60$-point deterministic integer grid in $[2, 20{,}000]$, $240$ grid checks $+$ $5$ checks at $x=1$ $+$ $6{,}829$ exhaustive exact-integer identity checks; \code{pytest -W error}: $6/6$ passed in $0.85\,\mathrm{s}$).}
+\label{tab:benchmarks}
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}p{2.9cm}c>{\raggedright\arraybackslash}p{3.0cm}>{\raggedright\arraybackslash}X@{}}
+\toprule
+Theorem & Grid Checks & Max Identity Error & Tightest Certified Grid Ratio / Margin ($x \in [2, 20{,}000]$) \\
+\midrule
+Thm.~\ref{thm:chebyshev} (Legendre \& Chebyshev) & $60$ & $0$ (exact $\Z$: $\nu_p$, $n\#$) & $\max(\vartheta(x)/(x\ln 4)) = 0.7169$ ($x=18{,}448$); $0$ $\pi(x)$ violations \\
+\addlinespace[2pt]
+Thm.~\ref{thm:mertens} (Mertens First) & $60$ & $0$ (exact $\Z$ factorial split) & $\min(M_1(n) - (\ln n - 2.3)) = 0.9740$ ($n=20{,}000$); $\min((\ln n + \ln 4) - M_1(n)) = 1.7329$ ($n=2$) \\
+\addlinespace[2pt]
+Thm.~\ref{thm:mobius} (Squarefree \& Totient) & $60$ & $0$ (exact $\Z$ M\"obius sums) & $\max(|Q{-}\frac{6}{\pi^2}x| / 2\sqrt{x}) = 0.3395$ ($x=3$; $0.1960$ at $x=1$); $\max(|\Phi{-}\frac{3}{\pi^2}x^2| / \text{bnd}) = 0.2393$ ($x=2$; $0.5389$ at $x=1$) \\
+\addlinespace[2pt]
+Thm.~\ref{thm:divisor-gauss} (Dirichlet \& Gauss) & $60$ & $0$ (exact $\Z$ hyperbola $D$) & $\max(\text{Dir.\ err}/(2\sqrt{x}{+}4)) = 0.3045$ ($x=12$; $0.1409$ at $x=1$); $\max(\text{Gauss}/\text{bnd}) = 0.4600$ ($x=5$; $0.3090$ at $x=1$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_chebyshev_mertens.pdf}
+\caption{\textbf{(a)} Normalized prime count $\pi(x)\ln x / x$ across $x \in [10, 20{,}000]$ strictly bracketed by the explicit Chebyshev envelope~\eqref{eq:chebyshev-pi}. \textbf{(b)} Mertens sum $M_1(n) = \sum_{p \le n} \frac{\ln p}{p}$ across $n \in [2, 20{,}000]$ strictly bracketed by the non-asymptotic sandwich $\ln n - 2.3 < M_1(n) < \ln n + \ln 4$~\eqref{eq:mertens-sandwich}.}
+\label{fig:cheb-mert}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_squarefree_divisor_gauss.pdf}
+\caption{\textbf{(a)} Squarefree remainder $|Q(x) - \frac{6}{\pi^2}x|$ across $x \in [2, 20{,}000]$ lying cleanly below $2\sqrt{x}$~\eqref{eq:squarefree-bound}. \textbf{(b)} Dirichlet divisor remainder $|D(x) - x(\ln x + 2\gamma - 1)|$ and Gauss circle remainder $|N_2(x) - \pi x|$ across $x \in [2, 20{,}000]$ below their explicit ceilings $2\sqrt{x} + 4$ and $\pi\sqrt{2}\,\sqrt{x} + \frac{\pi}{2}$~\eqref{eq:dirichlet-hyp}--\eqref{eq:gauss-circle}.}
+\label{fig:sq-div-gauss}
+\end{figure}
+
+\FloatBarrier
+\section{Scope and Limitations}
+
+Four explicit boundaries clarify the scope of this work:
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \emph{Elementary constants vs.\ specialized explicit literature.} Theorems~\ref{thm:chebyshev}--\ref{thm:mobius} prioritize short, table-free proofs valid for all $x \ge 1$ (or $x \ge 2$). Substantially tighter explicit constants exist in the specialized analytic and computational literature---including Rosser--Schoenfeld~\cite{RosserSchoenfeld1962} for $\pi(x)$, $\vartheta(x)$, and Mertens sums, and Moser--MacLeod~\cite{MoserMacLeod1966} and Cohen--Dress~\cite{CohenDress1988} for $Q(x)$---by invoking zero-free regions of $\zeta(s)$ and extensive finite numerical tables.
+\item \emph{Power-saving exponents in divisor and lattice problems.} Theorem~\ref{thm:divisor-gauss} gives explicit $O(x^{1/2})$ remainders via elementary hyperbola and unit-tile geometry, whereas exponential-sum methods reduce the asymptotic error exponent below $1/3$ (with optimal exponent conjectured to be $1/4 + \varepsilon$).
+\item \emph{External invocation of Basel's identity.} The analytic error corollaries in Theorem~\ref{thm:mobius}(b)--(c) cite the classical evaluation $\zeta(2) = \pi^2/6$ and its Euler product $\sum_{d=1}^\infty \mu(d)/d^2 = 6/\pi^2$~\cite{Apostol1976} externally; the M\"obius divisor-cancellation and squarefree counting identities, the half-integer tail bound, and the algebraic endpoint inequality are proved from first principles and formalized in Lean~4.36.0 (with Euler's totient finite identities checked in exact integer arithmetic in \code{src/\allowbreak verify\us ent\us v2.py}).
+\item \emph{Boundary between Lean~4.36.0 core and real-analytic corollaries.} Because \code{lean/\allowbreak Elementary\allowbreak Number\allowbreak Theory\allowbreak Core.lean} is intentionally standalone with zero external imports (no Mathlib dependency), it formalizes universally all discrete ($\N/\Z$) and exact rational ($\Q$) theorems in Table~\ref{tab:lean-map}, while the real-analytic steps involving $\ln$, Riemann integrals, limits, and planar Lebesgue measure are presented rigorously in Sections~2--5 and numerically checked with certified rational intervals in \code{src/\allowbreak verify\us ent\us v2.py}.
+\end{enumerate}
+
+{\small
+\bibliographystyle{plain}
+\bibliography{refs}
+}
+
+\end{document}
