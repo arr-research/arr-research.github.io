@@ -1,0 +1,337 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Switch-Indexed Multigraph Matroid Intersection, Edmonds Duality, and Machine-Checked Certificates for Minimum-Weight Global-Con Switching},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\comp}{\operatorname{comp}}
+\newcommand{\prank}{\operatorname{partitionRank}}
+\newcommand{\wmin}{w_{\min}}
+\newcommand{\code}[1]{\texttt{\footnotesize #1}}
+\emergencystretch=2em
+
+\title{\textbf{Switch-Indexed Multigraph Matroid Intersection, Edmonds Duality, and Machine-Checked Certificates for Minimum-Weight Global-Con Switching}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In minimum-weight \textsc{Global-Con Switching}, a finite vertex set $V = \{0,\dots,n-1\}$ is equipped with $k$ switches $S_0,\dots,S_{k-1}$, each offering a finite set of weighted candidate edges; one must select exactly one edge per switch so that the resulting graph is connected and has total weight at most a budget $\lambda \in \mathbb{N}$. This Version~2 manuscript performs a complete mathematical and formal reconstruction of \texttt{ARR-2026-18H8TNNF498HXTTD}, repairing four structural defects identified in Version~1: (i)~the ill-defined shifted weight $w'(e) = w(e) - \wmin(s)$ on simple graphs whenever distinct switches share parallel endpoints $(u,v)$, repaired via an explicit switch-indexed multigraph ground set; (ii)~the omitted budget hypothesis $w(c) \le \lambda$ in Version~1's Eq.~(2), repaired and demonstrated invalid without the budget condition via an explicit counterexample; (iii)~duplicate theorem numbering and omitted proofs; and (iv)~the lack of formal matroid-intersection duality and machine-checked verification.
+
+We establish twenty sequential theorems across four pillars, fully mechanized in standalone Lean~4.36.0 (\code{ConnSwitchV2.lean}, 1,287~lines, zero external dependencies, compiled with warnings treated as errors via \code{-DwarningAsError=true}, zero \code{sorry}, zero \code{native\_decide}, and an explicit 20-theorem \code{\#print axioms} audit yielding 1~axiom-free theorem, 3~constructive \code{[propext, Quot.sound]} theorems, and 16~standard \code{[propext, Classical.choice, Quot.sound]} theorems). In particular, we prove from first principles the partition matroid $\mathcal{M}_2$ axioms, the exact forest Euler identity $\comp(F) + |F| = n$, the graphic matroid $\mathcal{M}_1$ rank bound, Edmonds' (1970) matroid intersection weak duality $|I| \le (n - \comp(S)) + \prank(T)$, the exact bi-directional equivalence between budget-$\lambda$ \textsc{Global-Con Switching} and minimum shifted-weight spanning trees in $\mathcal{M}_1 \cap \mathcal{M}_2$, an Edmonds dual infeasibility certificate, and the transitive non-adjacency characterization of complete multipartite graphs. An accompanying AST-audited zero-float Python verifier (5,453~AST nodes, zero violations) implements exact integer Edmonds weighted matroid intersection with tight dual extraction and cross-checks 9~named benchmarks and 20~deterministic stress trials against exhaustive enumeration across 13,628~valid switch configurations, backed by a 6/6 adversarial red-team test suite.
+\end{abstract}
+
+\section{Introduction and Structural Repairs over Version~1}
+
+Network reconfiguration and switch-controlled connectivity problems ask whether a collection of discrete switches, each selecting one active link from a prescribed candidate set, can be jointly configured to maintain global graph connectivity within a cost budget. Under the classical reduction to matroid intersection \cite{Edmonds1970,Schrijver2003}, an edge-selection instance with $k$ switches induces two matroids on the candidate edge set $E$: the \emph{graphic matroid} $\mathcal{M}_1 = (E, \mathcal{I}_1)$ of acyclic edge subsets (forests), and the \emph{partition matroid} $\mathcal{M}_2 = (E, \mathcal{I}_2)$ restricting each switch to contribute at most one edge.
+
+Version~1 of \texttt{ARR-2026-18H8TNNF498HXTTD} sketched this reduction and its connection to the complete-multipartite dichotomy for bounded switch-graph families, but suffered from four concrete mathematical and presentation defects that prevented acceptance:
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Ambiguous shifted weight on parallel cross-switch edges.} Defining $w'(e) = w(e) - \wmin(s)$ over an unindexed simple edge set $E \subseteq \binom{V}{2}$ is ill-defined whenever two distinct switches $s_1 \ne s_2$ contain parallel edges incident to the same vertex pair $\{u,v\}$ with differing switch minima $\wmin(s_1) \ne \wmin(s_2)$.
+  \item \textbf{Omitted budget hypothesis in Eq.~(2).} Version~1 asserted an upper bound $\sum_{e \in T} w'(e) \le \lambda - \sum_s \wmin(s)$ for an arbitrary connected configuration $c$ without hypothesizing $w(c) \le \lambda$; as proved in Theorem~18 below, this unconditioned inequality is false even on a 3-vertex, 2-switch path.
+  \item \textbf{Missing proofs and duplicate numbering.} Version~1 contained duplicate ``Theorem~1'' labels and omitted rigorous proofs of the graphic rank identity, matroid intersection duality, spanning-tree completion optimality, and the equivalence-relation structure of complete multipartite graphs.
+  \item \textbf{Absence of formal and computational certificates.} Version~1 provided neither machine-checked proofs nor reproducible zero-float verification artifacts.
+\end{enumerate}
+
+Table~\ref{tab:v1_repairs} summarizes every defect in Version~1 and the exact theorem and computational artifact in Version~2 that resolves it.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact structural repairs from Version~1 to Version~2 of \texttt{ARR-2026-18H8TNNF498HXTTD}.}
+\label{tab:v1_repairs}
+\scriptsize
+\begin{tabular}{@{}p{3.4cm}>{\raggedright\arraybackslash}p{5.3cm}>{\raggedright\arraybackslash}p{5.1cm}@{}}
+\toprule
+\textbf{Version~1 Defect} & \textbf{Version~2 Mathematical Repair} & \textbf{Lean~4 / Python Verification} \\
+\midrule
+Ill-defined $w'(e)$ when two switches share $(u,v)$ & Explicit switch-indexed multigraph records \code{SwitchEdge n k} carrying \code{(eid, u, v, sw, w)} & Thm~4 (\code{parallel\_edges\_distinct\_\allowbreak switches\_well\_defined}) + Thm~19 \\
+Unconditioned Eq.~(2) missing $w(c) \le \lambda$ & Explicit budget hypothesis in shifted-weight equivalence + explicit counterexample ($w(c)=10 > \lambda=5$) & Thm~12, Thm~14, Thm~18 (\code{repaired\_eq2\_\allowbreak omitted\_budget\_counterexample}) \\
+Missing matroid-duality \& Euler-rank proofs & First-principles proofs of $\mathcal{M}_2$ axioms, $\comp(F)+|F|=n$, Edmonds weak duality, and dual infeasibility & Thms~1--3, 6--10, 15, 20; 100\% tight duals in Python Edmonds solver \\
+Duplicate Theorem~1 \& missing multipartite proof & Unified sequential Theorems~1--20; equivalence-relation characterization + $C_4,K_{1,3}$ vs.\ $P_4,2K_2$ & Thm~16 (axiom-free), Thm~17; 10-graph dichotomy check + 6/6 red-team tests \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Formal Model: Switch-Indexed Multigraphs and Matroid Foundations}
+
+Let $n, k \in \mathbb{N}$ denote the numbers of vertices and switches, indexed by $\mathrm{Fin}\,n = \{0,\dots,n-1\}$ and $\mathrm{Fin}\,k = \{0,\dots,k-1\}$.
+
+\begin{definition}[Switch-Indexed Multigraph and Configurations]
+A \emph{switch-indexed multigraph edge} is a 5-tuple $e = (\mathrm{eid}, u, v, \mathrm{sw}, w) \in \mathbb{N} \times \mathrm{Fin}\,n \times \mathrm{Fin}\,n \times \mathrm{Fin}\,k \times \mathbb{N}$, where $\mathrm{eid}$ is a unique identifier, $u,v$ are undirected endpoints, $\mathrm{sw}$ is the owning switch, and $w \in \mathbb{N}$ is an exact integer weight. Given a finite multigraph edge list $E$ and a switch-minimum function $\wmin : \mathrm{Fin}\,k \to \mathbb{N}$, the \emph{shifted weight} of $e$ is
+\[
+  w'(e) := e.w - \wmin(e.\mathrm{sw}) \in \mathbb{N},
+\]
+well-defined under natural-number subtraction whenever $\wmin(e.\mathrm{sw}) \le e.w$. A \emph{valid switch configuration} is a map $c : \mathrm{Fin}\,k \to \mathrm{SwitchEdge}\,n\,k$ such that $c(s) \in E$ and $c(s).\mathrm{sw} = s$ for every $s \in \mathrm{Fin}\,k$. Its active edge list is $\mathrm{configEdges}(c) := [c(0), \dots, c(k-1)]$.
+\end{definition}
+
+Because every edge explicitly carries its owning switch $e.\mathrm{sw}$ and identifier $e.\mathrm{eid}$, two parallel edges $e_1, e_2 \in E$ with $\{e_1.u, e_1.v\} = \{e_2.u, e_2.v\}$ and $e_1.\mathrm{sw} \ne e_2.\mathrm{sw}$ remain distinct elements of the ground set $E$ and retain independent shifted weights $w'(e_1)$ and $w'(e_2)$.
+
+\subsection{Pillar~1: Partition Matroid $\mathcal{M}_2$ Axioms and Parallel Disambiguation}
+
+For any edge list $I$, define $\mathrm{IsPartitionIndep}(I)$ to hold iff the switch indices $[e.\mathrm{sw} \mid e \in I]$ are pairwise distinct ($\mathrm{List.Nodup}$). Define the partition rank $\prank(I)$ as the number of switches $s \in \mathrm{Fin}\,k$ such that some $e \in I$ satisfies $e.\mathrm{sw} = s$.
+
+\begin{theorem}[Theorems~1--5: Partition Matroid $\mathcal{M}_2$, Parallel Disambiguation, and Configuration Validity]
+Let $n,k \in \mathbb{N}$ and let $E$ be a finite list of switch-indexed edges.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \emph{(Theorem~1: Empty \& Hereditary.)} The empty list satisfies $\mathrm{IsPartitionIndep}([\,])$, and whenever $\mathrm{IsPartitionIndep}(B)$ holds and every element of $A$ occurs in $B$ with $\mathrm{Nodup}(A)$ (or $A$ is a sublist of $B$), $\mathrm{IsPartitionIndep}(A)$ holds.
+  \item \emph{(Theorem~2: Augmentation / Exchange Axiom.)} If $I, J \in \mathcal{I}_2$ satisfy $|I| < |J|$, then there exists $e \in J$ such that $e \notin I$ and $e :: I \in \mathcal{I}_2$.
+  \item \emph{(Theorem~3: Partition Rank Bound.)} For every $I \in \mathcal{I}_2$ whose edges all lie in $T \subseteq E$, $|I| \le \prank(T)$.
+  \item \emph{(Theorem~4: Parallel Cross-Switch Well-Definedness.)} If $e_1, e_2$ share endpoints $e_1.u = e_2.u$, $e_1.v = e_2.v$ with $e_1.\mathrm{sw} \ne e_2.\mathrm{sw}$ and $e_1.w - \wmin(e_1.\mathrm{sw}) \ne e_2.w - \wmin(e_2.\mathrm{sw})$, then $e_1 \ne e_2$ and $w'(e_1) \ne w'(e_2)$.
+  \item \emph{(Theorem~5: Configuration Validity.)} Every valid configuration $c$ yields $\mathrm{configEdges}(c) \in \mathcal{I}_2$ of length exactly $k$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(1)} The empty list has no duplicates, and preserving distinct switch tags under sublist restriction is immediate by list induction.
+\emph{(2)} Suppose for contradiction that every $e \in J$ has $e.\mathrm{sw} \in \mathrm{map}\,(\cdot.\mathrm{sw})\,I$. Since $\mathrm{map}\,(\cdot.\mathrm{sw})\,J$ is duplicate-free and contained in $\mathrm{map}\,(\cdot.\mathrm{sw})\,I$, the pigeonhole length bound for duplicate-free lists yields $|J| = |\mathrm{map}\,(\cdot.\mathrm{sw})\,J| \le |\mathrm{map}\,(\cdot.\mathrm{sw})\,I| = |I|$, contradicting $|I| < |J|$. Hence some $e \in J$ has $e.\mathrm{sw} \notin \mathrm{map}\,(\cdot.\mathrm{sw})\,I$, which simultaneously implies $e \notin I$ and $\mathrm{IsPartitionIndep}(e :: I)$.
+\emph{(3)} Every switch tag in the duplicate-free list $\mathrm{map}\,(\cdot.\mathrm{sw})\,I$ lies in the filtered list of switches appearing in $T$, so $|I| = |\mathrm{map}\,(\cdot.\mathrm{sw})\,I| \le \prank(T)$.
+\emph{(4)} Unequal switch fields imply $e_1 \ne e_2$ by congruence on the $\mathrm{sw}$ projection, and the shifted-weight inequality holds verbatim.
+\emph{(5)} Since $\mathrm{finRange}\,k$ is duplicate-free of length $k$ and $c(s).\mathrm{sw} = s$, mapping $(\cdot.\mathrm{sw})$ over $\mathrm{configEdges}(c)$ yields $\mathrm{finRange}\,k$ identically.
+\end{proof}
+
+\subsection{Pillar~2: Graphic Matroid $\mathcal{M}_1$, Exact Euler Identity, and Edmonds Weak Duality}
+
+For any edge list $E$, let $\mathrm{Reach}(E, u, v)$ be the reflexive-symmetric-transitive closure of undirected adjacency in $E$. A vertex $u \in \mathrm{Fin}\,n$ is the \emph{canonical minimum-index representative} of its connected component, written $\mathrm{isCompRep}(E, u) = \mathrm{true}$, iff no strictly smaller vertex $w < u$ satisfies $\mathrm{Reach}(E, w, u)$. We define the exact connected-component count as
+\[
+  \comp(E) := \bigl|\{ u \in \mathrm{Fin}\,n : \mathrm{isCompRep}(E, u) = \mathrm{true} \}\bigr|.
+\]
+An edge list $F$ is a \emph{forest} ($\mathrm{IsForest}(F)$) iff, defined inductively, $[\,]$ is a forest and $e :: F$ is a forest iff $\mathrm{IsForest}(F)$ and $\neg \mathrm{Reach}(F, e.u, e.v)$ (in particular, self-loops and parallel copies inside $F$ are automatically excluded).
+
+\begin{theorem}[Theorems~6--10: Exact Component Dynamics, Euler Forest Identity, Graphic Rank Bound, and Edmonds Weak Duality]
+Let $n, k \in \mathbb{N}$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \emph{(Theorem~6: Empty Component Count.)} $\comp([\,]) = n$.
+  \item \emph{(Theorem~7: Bridge-Merge vs.\ Cycle-Invariance.)} For every edge list $E$ and edge $e$:
+  \[
+    \comp(e :: E) = \begin{cases} \comp(E), & \text{if } \mathrm{Reach}(E, e.u, e.v), \\ \comp(E) - 1, & \text{if } \neg \mathrm{Reach}(E, e.u, e.v). \end{cases}
+  \]
+  \item \emph{(Theorem~8: Exact Forest Euler Identity.)} For every forest $F$, $\comp(F) + |F| = n$. In particular, when $n \ge 1$, $|F| \le n - 1$, and $\comp(F) = 1 \iff |F| = n - 1$.
+  \item \emph{(Theorem~9: Graphic Matroid Rank Bound.)} For every forest $I$ whose edges all lie in $S \subseteq E$, $|I| \le n - \comp(S)$.
+  \item \emph{(Theorem~10: Edmonds' Matroid Intersection Weak Duality.)} Let $I \in \mathcal{I}_1 \cap \mathcal{I}_2$ be a common independent set (a forest with at most one edge per switch), and let $S, T$ cover $I$ (every $e \in I$ lies in $S \cup T$). Then
+  \[
+    |I| \le \bigl(n - \comp(S)\bigr) + \prank(T).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(Theorem~6)} In the empty graph, $\mathrm{Reach}([\,], w, u) \iff w = u$, so no $w < u$ reaches $u$; every vertex in $\mathrm{Fin}\,n$ is a canonical representative, giving $\comp([\,]) = n$.
+
+\emph{(Theorem~7)} Every vertex $x$ has a unique canonical representative $r_E(x) \in \mathrm{Fin}\,n$ reachable from $x$ in $E$ (proved by strong induction on $x.\mathrm{val}$). Adding edge $e = (u,v)$ leaves reachability unchanged when $\mathrm{Reach}(E, u, v)$, hence $\mathrm{isCompRep}(e :: E, x) = \mathrm{isCompRep}(E, x)$ for all $x$ and $\comp(e :: E) = \comp(E)$. When $\neg \mathrm{Reach}(E, u, v)$, let $r_u = r_E(u)$ and $r_v = r_E(v)$; they are distinct canonical representatives in $E$, and without loss of generality $r_u < r_v$. Adding $e$ merges their components so that $r_u$ now reaches $r_v$, turning $\mathrm{isCompRep}(e :: E, r_v)$ from $\mathrm{true}$ to $\mathrm{false}$, while leaving $\mathrm{isCompRep}(\cdot, x)$ strictly unchanged for every $x \ne r_v$. Removing exactly one $\mathrm{true}$ entry from the indicator over $\mathrm{Fin}\,n$ yields $\comp(e :: E) + 1 = \comp(E)$.
+
+\emph{(Theorem~8)} Induction on $F$. The base case $F = [\,]$ gives $\comp([\,]) + 0 = n$ by Theorem~6. For $e :: F$ with $\mathrm{IsForest}(F)$ and $\neg \mathrm{Reach}(F, e.u, e.v)$, Theorem~7 gives $\comp(e :: F) + 1 = \comp(F)$, so $\comp(e :: F) + (|F| + 1) = \comp(F) + |F| = n$. Since $n \ge 1$ guarantees at least one canonical representative (namely vertex $0$), $\comp(F) \ge 1$, whence $|F| \le n - 1$ and $\comp(F) = 1 \iff |F| = n - 1$.
+
+\emph{(Theorem~9)} Because every edge of $I$ belongs to $S$, $\mathrm{Reach}(I, w, u)$ implies $\mathrm{Reach}(S, w, u)$. Contrapositively, every canonical representative in $S$ remains a canonical representative in $I$, so $\comp(S) \le \comp(I)$. Combining this with Theorem~8 ($\comp(I) + |I| = n$) yields $|I| = n - \comp(I) \le n - \comp(S)$.
+
+\emph{(Theorem~10)} Partition the list $I$ into $I_S := [e \in I : e \in S]$ and $I_T := [e \in I : e \notin S]$. Clearly $|I| = |I_S| + |I_T|$. Because $I$ is a forest, its sublist $I_S$ is also a forest contained in $S$, so Theorem~9 yields $|I_S| \le n - \comp(S)$. Because $I \in \mathcal{I}_2$ and every $e \in I_T$ satisfies $e \notin S$ and $e \in S \cup T$, every $e \in I_T$ lies in $T$ and $I_T \in \mathcal{I}_2$, so Theorem~3 yields $|I_T| \le \prank(T)$. Adding the two bounds gives $|I| \le (n - \comp(S)) + \prank(T)$.
+\end{proof}
+
+\section{Exact Shifted-Weight Global-Con Switching Equivalence}
+
+We now repair Version~1's Eq.~(2) and establish the exact bi-directional equivalence between minimum-weight \textsc{Global-Con Switching} and minimum shifted-weight spanning trees in $\mathcal{M}_1 \cap \mathcal{M}_2$.
+
+Given an edge list $E$ where every switch $s \in \mathrm{Fin}\,k$ attains its minimum weight $\wmin(s)$ at some witness edge $\mathrm{minEdge}(s) \in E$ (so $\mathrm{minEdge}(s).\mathrm{sw} = s$, $\mathrm{minEdge}(s).w = \wmin(s)$, and $\wmin(e.\mathrm{sw}) \le e.w$ for all $e \in E$), define:
+\begin{align*}
+  \mathrm{sumWeights}(L) &:= \sum_{e \in L} e.w, \qquad
+  \mathrm{sumShifted}(L) := \sum_{e \in L} \bigl(e.w - \wmin(e.\mathrm{sw})\bigr), \\
+  \mathrm{sumMinWeights} &:= \sum_{s=0}^{k-1} \wmin(s).
+\end{align*}
+Given any partition-independent list $T \in \mathcal{I}_2$, define its \emph{canonical completion} $c_T : \mathrm{Fin}\,k \to \mathrm{SwitchEdge}\,n\,k$ (written \code{completeConfig} in Lean) by selecting the unique $e \in T$ with $e.\mathrm{sw} = s$ when switch $s$ appears in $T$, and selecting $\mathrm{minEdge}(s)$ otherwise.
+
+\begin{theorem}[Theorems~11--15: Shifted-Weight Equivalence, Completion Optimality, and Dual Infeasibility]
+Assume $n \ge 1$ and $\wmin(e.\mathrm{sw}) \le e.w$ for all $e \in E$, with minimum-edge witnesses $\mathrm{minEdge}(s) \in E$.
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \emph{(Theorem~11: Shifted-Weight Subset Lower Bound.)} For every valid configuration $c$ and every subset $T \subseteq \mathrm{configEdges}(c)$ with $T \in \mathcal{I}_2$,
+  \[
+    \mathrm{sumShifted}(T) + \mathrm{sumMinWeights} \le \mathrm{sumWeights}(\mathrm{configEdges}(c)).
+  \]
+  \item \emph{(Theorem~12: Repaired Eq.~(2) Budget Bound.)} If $c$ is a valid connected configuration satisfying the explicit budget hypothesis $\mathrm{sumWeights}(\mathrm{configEdges}(c)) \le \lambda$, then there exists a spanning tree $T \subseteq \mathrm{configEdges}(c)$ with $T \in \mathcal{I}_1 \cap \mathcal{I}_2$, $|T| = n - 1$, $\comp(T) = 1$, and
+  \[
+    \mathrm{sumShifted}(T) + \mathrm{sumMinWeights} \le \lambda.
+  \]
+  \item \emph{(Theorem~13: Optimal Spanning-Tree Completion.)} For any spanning tree $T \subseteq E$ with $T \in \mathcal{I}_1 \cap \mathcal{I}_2$ and $\comp(T) = 1$, the completed configuration $c^* := \mathrm{completeConfig}(T, \mathrm{minEdge})$ is valid, connected ($\comp(\mathrm{configEdges}(c^*)) = 1$), and achieves the exact weight identity
+  \[
+    \mathrm{sumWeights}(\mathrm{configEdges}(c^*)) = \mathrm{sumShifted}(T) + \mathrm{sumMinWeights}.
+  \]
+  \item \emph{(Theorem~14: Exact Global-Con Switching Equivalence.)} For every integer budget $\lambda \in \mathbb{N}$, there exists a valid connected configuration $c$ with $\mathrm{sumWeights}(\mathrm{configEdges}(c)) \le \lambda$ if and only if there exists a spanning tree $T \subseteq E$ with $T \in \mathcal{I}_1 \cap \mathcal{I}_2$, $|T| = n - 1$, $\comp(T) = 1$, and $\mathrm{sumShifted}(T) + \mathrm{sumMinWeights} \le \lambda$.
+  \item \emph{(Theorem~15: Edmonds Dual Infeasibility Certificate.)} If $S, T$ cover $E$ and satisfy
+  \[
+    \bigl(n - \comp(S)\bigr) + \prank(T) < n - 1,
+  \]
+  then NO valid connected switch configuration exists in $E$ at any weight budget.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{(Theorem~11)} Every switch $s \in \mathrm{Fin}\,k$ contributes $c(s).w \ge \wmin(s)$ to the total weight $\mathrm{sumWeights}(\mathrm{configEdges}(c))$. If $s$ appears in $T$ via its unique edge $e_s \in T$, then $e_s \in \mathrm{configEdges}(c)$ forces $e_s = c(s)$ (since $c$ has one edge per switch), contributing $e_s.w = (e_s.w - \wmin(s)) + \wmin(s)$. If $s$ does not appear in $T$, it contributes $c(s).w \ge \wmin(s)$. Summing over all $s \in \mathrm{Fin}\,k$ yields the stated bound $\mathrm{sumShifted}(T) + \mathrm{sumMinWeights} \le \mathrm{sumWeights}(\mathrm{configEdges}(c))$.
+
+\emph{(Theorem~12)} Given a valid connected configuration $c$ with $\mathrm{sumWeights}(\mathrm{configEdges}(c)) \le \lambda$, greedily extract a spanning forest $T := \mathrm{extractForest}(\mathrm{configEdges}(c))$ by scanning $\mathrm{configEdges}(c)$ and retaining an edge $e$ iff its endpoints are not already connected by the retained forest. By induction on the scan, $T$ is a forest, $T \subseteq \mathrm{configEdges}(c)$ (hence $T \in \mathcal{I}_2$ by Theorem~1), and $T$ preserves exact vertex reachability of $\mathrm{configEdges}(c)$, so $\comp(T) = \comp(\mathrm{configEdges}(c)) = 1$. By Theorem~8, $|T| = n - 1$. Applying Theorem~11 gives $\mathrm{sumShifted}(T) + \mathrm{sumMinWeights} \le \mathrm{sumWeights}(\mathrm{configEdges}(c)) \le \lambda$.
+
+\emph{(Theorem~13)} By construction, $c^*(s) \in E$ and $c^*(s).\mathrm{sw} = s$ for every $s$, and every edge $e \in T$ satisfies $c^*(e.\mathrm{sw}) = e$ (because $T \in \mathcal{I}_2$ has at most one edge per switch). Thus $T \subseteq \mathrm{configEdges}(c^*)$, which preserves connectivity: $\comp(\mathrm{configEdges}(c^*)) \le \comp(T) = 1$, forcing $\comp(\mathrm{configEdges}(c^*)) = 1$. For the weight identity, each switch $s$ appearing in $T$ contributes $e_s.w = (e_s.w - \wmin(s)) + \wmin(s)$, while each switch $s$ outside $T$ contributes $\mathrm{minEdge}(s).w = \wmin(s)$ with zero shifted excess; summing over $s \in \mathrm{Fin}\,k$ yields exact equality.
+
+\emph{(Theorem~14)} The forward direction is Theorem~12; the backward direction is immediate from Theorem~13.
+
+\emph{(Theorem~15)} Suppose for contradiction that a valid connected configuration $c$ existed. Extracting its spanning forest $F := \mathrm{extractForest}(\mathrm{configEdges}(c))$ produces $F \in \mathcal{I}_1 \cap \mathcal{I}_2$ with $\comp(F) = 1$, hence $|F| = n - 1$ by Theorem~8. Because $F \subseteq E \subseteq S \cup T$, Theorem~10 forces $n - 1 = |F| \le (n - \comp(S)) + \prank(T) < n - 1$, a contradiction.
+\end{proof}
+
+\section{Complete-Multipartite Dichotomy and Kernel-Certified Witnesses}
+
+In the complexity literature on connectivity switching under restricted switch-graph structures (such as $\{1^*\}$-bounded connectivity switching), complete multipartite graphs form the structural boundary separating tractable cases from NP-hard instances induced by the co-path $\overline{P}_3 = K_2 \sqcup K_1$. Pillar~4 formalizes the exact algebraic characterization of complete multipartite graphs together with three concrete kernel-certified witnesses.
+
+\begin{definition}[Complete Multipartite Graph]
+A finite simple graph $(V, \mathrm{adj})$ with $\mathrm{adj} : \mathrm{Fin}\,n \to \mathrm{Fin}\,n \to \mathrm{Bool}$ is \emph{complete multipartite} ($\mathrm{IsCompleteMultipartite}(\mathrm{adj})$) iff it is loopless ($\forall u,\; \mathrm{adj}(u,u)=\mathrm{false}$), symmetric ($\forall u,v,\; \mathrm{adj}(u,v)=\mathrm{adj}(v,u)$), and has transitive non-adjacency:
+\[
+  \forall u,v,w \in \mathrm{Fin}\,n,\quad \mathrm{adj}(u,v)=\mathrm{false} \;\land\; \mathrm{adj}(v,w)=\mathrm{false} \implies \mathrm{adj}(u,w)=\mathrm{false}.
+\]
+\end{definition}
+
+\begin{theorem}[Theorems~16--20: Multipartite Dichotomy and Kernel Witnesses]
+\leavevmode
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item \emph{(Theorem~16: Equivalence-Relation Characterization.)} A graph satisfies the predicate $\mathrm{IsCompleteMultipartite}(\mathrm{adj})$ iff non-adjacency, $(u,v) \mapsto (\mathrm{adj}(u,v)=\mathrm{false})$, is an equivalence relation on $\mathrm{Fin}\,n$ (whose equivalence classes are precisely the independent color parts).
+  \item \emph{(Theorem~17: Dichotomy Witnesses.)} $C_4 = K_{2,2}$ and $K_{1,3}$ satisfy $\mathrm{IsCompleteMultipartite}$, whereas $P_4$ (via non-adjacent pairs $(0,3),(3,1)$ with edge $0\text{--}1$) and $2K_2$ (via $(0,2),(2,1)$ with edge $0\text{--}1$) violate $\mathrm{IsCompleteMultipartite}$.
+  \item \emph{(Theorem~18: Counterexample to Version~1's Unconditioned Eq.~(2).)} On the 3-vertex, 2-switch path $T = [e_0, e_1]$ with $e_0 = (0\text{--}1, \mathrm{sw}=0, w=6)$, $e_1 = (1\text{--}2, \mathrm{sw}=1, w=4)$, and $\wmin = (2,1)$, we have $T \in \mathcal{I}_1 \cap \mathcal{I}_2$, $\comp(T)=1$, and $\mathrm{sumShifted}(T) + \mathrm{sumMinWeights} = (4+3) + (2+1) = 10 \not\le 5 = \lambda$. Thus omitting $w(c) \le \lambda$ renders Version~1's Eq.~(2) false.
+  \item \emph{(Theorem~19: Kernel-Certified Parallel-Edge Optimal Instance.)} On the 4-vertex, 4-switch multigraph \code{exFeasE} containing parallel edges on $(0,1)$ across switches~0 ($w=3,\wmin=3$) and~1 ($w=4,\wmin=2$), the spanning tree \code{exFeasTree} $= [e_0, e_2, e_6] \in \mathcal{I}_1 \cap \mathcal{I}_2$ has $\mathrm{sumShifted} = 0$, and its Theorem~13 completion achieves the exact global minimum weight $8 = \mathrm{sumMinWeights}$.
+  \item \emph{(Theorem~20: Kernel-Certified Edmonds Infeasibility Witness.)} On the 4-vertex, 3-switch multigraph \code{exInfeasE} $= S \cup T$ where $S = [(0,1,\mathrm{sw}=0), (0,1,\mathrm{sw}=1)]$ and $T = [(1,2,\mathrm{sw}=2), (2,3,\mathrm{sw}=2)]$, we have $(4 - \comp(S)) + \prank(T) = (4 - 3) + 1 = 2 < 3 = n - 1$, certifying via Theorem~15 that no connected valid configuration exists at any budget.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Theorem~16 follows by case analysis on the two Booleans $\mathrm{adj}(u,v)$ and $\mathrm{adj}(v,u)$ without invoking any classical axioms (its Lean~4 proof depends on \emph{no axioms whatsoever}). Theorem~17 verifies looplessness, symmetry, and transitivity exhaustively on $\mathrm{Fin}\,4$ for $C_4$ and $K_{1,3}$, and exhibits the explicit forbidden triples $(0,3,1)$ in $P_4$ and $(0,2,1)$ in $2K_2$. Theorems~18--20 are verified directly by exact finite kernel evaluation combined with Theorem~15.
+\end{proof}
+
+\section{Lean~4.36.0 Mechanization and Zero-Float Algorithmic Verification}
+
+All twenty theorems are formalized in a single standalone file \code{lean/ConnSwitchV2.lean} (1,287~lines) with zero external imports (no Mathlib) and checked under Lean~4.36.0 with warnings treated as errors (\code{-DwarningAsError=true}, exit code~0). Every theorem is audited via \code{lean/AuditAxioms.lean} (\code{\#print axioms}), confirming zero \code{sorryAx}, zero \code{Lean.ofReduceBool}, and zero custom axioms, with the exact split: \textbf{1}~axiom-free theorem (Theorem~16), \textbf{3}~constructive \code{[propext, Quot.sound]} theorems (Theorems~1, 4, 5), and \textbf{16}~standard \code{[propext, Classical.choice, Quot.sound]} theorems. Table~\ref{tab:lean_ledger} provides the complete 1-to-1 symbol ledger.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 20-theorem Lean~4.36.0 ledger (\code{lean/ConnSwitchV2.lean}, \code{-DwarningAsError=true}, exit~0). Axiom profiles: \textbf{None} = axiom-free; \textbf{PQ} = \code{[propext, Quot.sound]}; \textbf{PCQ} = \code{[propext, Classical.choice, Quot.sound]}.}
+\label{tab:lean_ledger}
+\scriptsize
+\begin{tabular}{@{}cl>{\raggedright\arraybackslash}p{5.0cm}>{\raggedright\arraybackslash}p{5.3cm}c@{}}
+\toprule
+\textbf{\#} & \textbf{Pillar} & \textbf{Lean~4 Theorem Symbol} & \textbf{Mathematical Statement} & \textbf{Axioms} \\
+\midrule
+1 & P1 & \code{partitionMatroid\_empty\_and\_\allowbreak hereditary} & $\mathcal{M}_2$ empty set \& hereditary closure & PQ \\
+2 & P1 & \code{partitionMatroid\_exchange\_\allowbreak axiom} & $\mathcal{M}_2$ matroid augmentation axiom & PCQ \\
+3 & P1 & \code{partitionMatroid\_rank\_bound} & $|I| \le \prank(T)$ for $I \in \mathcal{I}_2, I \subseteq T$ & PCQ \\
+4 & P1 & \code{parallel\_edges\_distinct\_\allowbreak switches\_well\_defined} & Distinct switches disambiguate parallel $(u,v)$ & PQ \\
+5 & P1 & \code{validConfig\_isPartitionIndep} & Valid configs are in $\mathcal{I}_2$ of length $k$ & PQ \\
+6 & P2 & \code{empty\_compCount\_eq\_n} & Empty graph has $\comp([\,]) = n$ & PCQ \\
+7 & P2 & \code{add\_edge\_compCount\_change} & Bridge drops $\comp$ by $1$; cycle preserves $\comp$ & PCQ \\
+8 & P2 & \code{forest\_euler\_component\_\allowbreak identity} & Exact Euler identity $\comp(F)+|F|=n$ & PCQ \\
+9 & P2 & \code{graphicMatroid\_rank\_bound} & $|I| \le n - \comp(S)$ for forest $I \subseteq S$ & PCQ \\
+10 & P2 & \code{edmonds\_matroid\_intersection\_\allowbreak weak\_duality} & $|I| \le (n-\comp(S)) + \prank(T)$ & PCQ \\
+11 & P3 & \code{shifted\_weight\_subset\_\allowbreak lower\_bound} & $\mathrm{sumShifted}(T)+\mathrm{sumMinWeights} \le w(c)$ & PCQ \\
+12 & P3 & \code{repaired\_eq2\_budget\_bound} & Repaired Eq.~(2) under explicit $w(c) \le \lambda$ & PCQ \\
+13 & P3 & \code{optimal\_spanning\_tree\_\allowbreak completion} & Spanning tree completes to exact-weight config & PCQ \\
+14 & P3 & \code{global\_con\_switching\_exact\_\allowbreak min\_equivalence} & Budget-$\lambda$ Global-Con $\iff$ shifted min tree & PCQ \\
+15 & P3 & \code{connectivity\_switching\_\allowbreak infeasibility\_certificate} & $(n-\comp(S))+\prank(T)<n-1 \implies$ infeas. & PCQ \\
+16 & P4 & \code{completeMultipartite\_iff\_\allowbreak nonadj\_equiv} & Complete multipartite $\iff$ non-adj.\ equiv.\ rel. & \textbf{None} \\
+17 & P4 & \code{complete\_multipartite\_\allowbreak dichotomy\_witnesses} & $C_4,K_{1,3}$ pass; $P_4,2K_2$ fail transitivity & PCQ \\
+18 & P4 & \code{repaired\_eq2\_omitted\_\allowbreak budget\_counterexample} & Unconditioned Eq.~(2) fails ($10 \not\le 5$) & PCQ \\
+19 & P4 & \code{kernel\_certified\_matroid\_\allowbreak intersection\_feasible\_instance} & Parallel-edge feasible instance (\code{opt} $= 8$) & PCQ \\
+20 & P4 & \code{kernel\_certified\_edmonds\_\allowbreak infeasibility\_witness} & Edmonds dual $(4-3)+1=2<3$ witness & PCQ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To validate algorithmic exactness beyond the kernel-certified small instances, we implement an AST-audited zero-float Python verifier (\code{scripts/verify\_connswitch\_v2.py}, 5,453~AST nodes, 0~float/division/banned-import violations) executing exact integer Edmonds (1970) weighted matroid intersection via shortest augmenting paths (lexicographic integer Bellman--Ford in the exchange digraph $D(I)$) together with an exact tight Edmonds dual extractor $(S,T) = (E \setminus R, R)$ whenever $|I^*| < n - 1$, where $R$ is the set of vertices reachable from the $\mathcal{M}_1$-augmentable set $X_1$ in $D(I^*)$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig1_matroid_switching.png}
+\caption{Exact integer verification results from \code{verification\_report.json}. \textbf{(a)}~Shifted-weight decomposition $\mathrm{opt} = \sum_s \wmin(s) + \sum_{e \in T} w'(e)$ across all six feasible named benchmarks, matching exhaustive brute-force enumeration verbatim on every brute-forced instance. \textbf{(b)}~Tight Edmonds dual infeasibility certificates $r_1(S) + r_2(T) < n - 1$ extracted automatically by the exchange-digraph solver across all three infeasible named benchmarks.}
+\label{fig:results}
+\end{figure}
+
+Table~\ref{tab:benchmarks} reports the exact verification outcomes across all 9~named benchmarks and 20~deterministic linear-congruential stress trials ($n \in \{4,5\}$, $k \in \{n-1,n,n+1\}$, all 20 containing parallel cross-switch edges). Across all 13,628~valid switch configurations exhaustively enumerated, Edmonds weighted matroid intersection matches brute force 100\% on both feasibility and exact minimum integer weight, and achieves exact tight duality $r_1(S)+r_2(T)=|I^*|$ on 100\% of instances. In addition, the complete-multipartite checker verifies 10/10 canonical graphs ($K_4, C_4, K_{1,3}, K_{2,3}, K_{2,2,2}, K_{1,2,2}$ passing; $P_4, 2K_2, C_5, P_5$ failing with explicit non-transitivity triples), and \code{tests/test\_redteam.py} passes 6/6 adversarial red-team checks (AST tamper injection, cycle/self-loop/duplicate-switch rejection, Eq.~(2) counterexample and parallel cross-switch disambiguation, Edmonds infeasibility and non-multipartite barriers, live Lean~4.36.0 compilation with 20-theorem axiom audit, and bit-for-bit reproducibility of \code{verification\_report.json}).
+
+\begin{table}[htbp]
+\centering
+\caption{Exact zero-float benchmark ledger (\code{verification\_report.json}). ``Par.'' indicates parallel edges across distinct switches; ``BF'' indicates exhaustive brute-force cross-check over all valid configurations.}
+\label{tab:benchmarks}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+\textbf{Benchmark} & $n$ & $k$ & $m$ & \textbf{Par.} & $\sum \wmin$ & $\min w'(T)$ & \textbf{Opt} & $(r_1, r_2)$ & \textbf{BF Configs} & \textbf{Check} \\
+\midrule
+\code{lean\_thm19\_exFeasE} & 4 & 4 & 7 & Yes & 8 & 0 & 8 & $(3,0)$ & 8 (8 feas) & Exact \\
+\code{lean\_thm20\_exInfeasE} & 4 & 3 & 4 & Yes & 4 & -- & Infeas & $(1,1)<3$ & 2 (0 feas) & Exact \\
+\code{eq2\_budget\_cex\_3v\_2s} & 3 & 2 & 4 & No & 3 & 7 & 10 & $(2,0)$ & 4 (1 feas) & Exact \\
+\code{parallel\_shift\_5v\_5s} & 5 & 5 & 10 & Yes & 9 & 7 & 16 & $(4,0)$ & 32 (18 feas) & Exact \\
+\code{dense\_cycle\_6v\_7s} & 6 & 7 & 21 & Yes & 14 & 1 & 15 & $(5,0)$ & 2,187 (1,564) & Exact \\
+\code{bottleneck\_infeas\_6v\_6s} & 6 & 6 & 12 & Yes & 9 & -- & Infeas & $(2,2)<5$ & 64 (0 feas) & Exact \\
+\code{tree\_redundant\_7v\_8s} & 7 & 8 & 24 & Yes & 14 & 0 & 14 & $(6,0)$ & 6,561 (5,623) & Exact \\
+\code{star\_switches\_8v\_10s} & 8 & 10 & 30 & Yes & 16 & 2 & 18 & $(7,0)$ & $3^{10}$ (Edmonds) & Tight \\
+\code{cut\_bottleneck\_8v\_7s} & 8 & 7 & 16 & Yes & 9 & -- & Infeas & $(3,2)<7$ & 288 (0 feas) & Exact \\
+\midrule
+\code{stress\_suite\_20} (15f/5i) & 4--5 & 3--6 & -- & 20/20 & -- & -- & 100\% & 20/20 tight & 4,482 & 20/20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Epistemic Scope Boundary and Reproducibility}
+
+To maintain strict epistemic transparency, we delineate the exact boundary between what is machine-checked in the Lean~4 kernel and what is verified computationally or cited as context:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Machine-checked in Lean~4.36.0 (universal theorems):} All twenty theorems in Table~\ref{tab:lean_ledger} hold universally for arbitrary finite $n, k \in \mathbb{N}$ (Theorems~1--16) or as exact finite kernel certificates (Theorems~17--20), including the $\mathcal{M}_2$ axioms, the exact forest Euler identity, Edmonds weak duality, the exact shifted-weight \textsc{Global-Con Switching} equivalence, the Edmonds dual infeasibility certificate, and the axiom-free complete-multipartite characterization.
+  \item \textbf{Verified computationally in zero-float Python:} Edmonds' \emph{strong} duality (the existence of an augmenting path whenever $|I| < \min_{S \cup T = E}(r_1(S) + r_2(T))$) and the polynomial-time augmenting-path algorithm are implemented and cross-checked in \code{scripts/\allowbreak verify\_connswitch\_v2.py} across 9~named benchmarks and 20~stress trials (13,628~exhaustively checked configurations, 100\% tight duals), rather than formally proved in Lean~4.
+  \item \textbf{External context (not proved here):} NP-hardness reductions for $\{1^*\}$-bounded connectivity switching on non-complete-multipartite base graphs are referenced from the surrounding complexity literature to motivate Pillar~4; no Lean~4 NP-hardness reduction is claimed in this paper.
+\end{itemize}
+
+\paragraph{Artifact Availability and AI Disclosure.}
+All Lean~4 proofs, the zero-float Python certifier, the 6/6 red-team test suite, the figure generator, and \code{verification\_report.json} are publicly archived under the MIT License at \url{https://github.com/lluiseriksson/connectivity-switching-matroid-certificates-v2} (release \code{v1.0.0}, with automated GitHub Actions CI verifying Lean~4.36.0 \code{-DwarningAsError=true} and all Python tests). This manuscript is released under CC-BY-4.0. Portions of the Lean~4 proof engineering, verification harness, and manuscript drafting were assisted by Google Antigravity; all mathematical claims are independently machine-checked by the Lean~4.36.0 kernel and deterministic zero-float software.
+
+\begin{thebibliography}{9}
+\bibitem{Edmonds1970}
+J.~Edmonds.
+Submodular functions, matroids, and certain polyhedra.
+In \emph{Combinatorial Structures and Their Applications}, pages 69--87. Gordon and Breach, New York, 1970.
+
+\bibitem{Lawler1975}
+E.~L. Lawler.
+Matroid intersection algorithms.
+\emph{Mathematical Programming}, 9(1):31--56, 1975.
+
+\bibitem{Oxley2011}
+J.~Oxley.
+\emph{Matroid Theory}, 2nd edition.
+Oxford University Press, Oxford, 2011.
+
+\bibitem{Schrijver2003}
+A.~Schrijver.
+\emph{Combinatorial Optimization: Polyhedra and Efficiency}, Volume~B: Matroids, Trees, Stable Sets.
+Springer, Berlin, 2003.
+\end{thebibliography}
+
+\end{document}
