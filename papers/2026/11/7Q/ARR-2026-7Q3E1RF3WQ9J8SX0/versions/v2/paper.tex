@@ -1,0 +1,272 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{definition}{Definition}[section]
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\isLegalBoard}{\operatorname{isLegalBoard}}
+\newcommand{\isLegalMove}{\operatorname{isLegalMove}}
+\newcommand{\normalWins}{\operatorname{normalWins}}
+\newcommand{\misereWins}{\operatorname{misereWins}}
+\newcommand{\emptyCount}{\operatorname{emptyCount}}
+
+\sloppy
+
+\title{\textbf{Normal and Misère Graph NoGo in Standalone Lean~4: Liberty Mechanics, Infinite-Family Mirror-Pairing, Repaired Checkerboard Reserve Bounds, Linear Coins-are-Lava Margin, and Exact Small-Graph Certificates}\\[0.4em]
+\large Major Revision (v2) of \texttt{ARR-2026-7Q3E1RF3WQ9J8SX0}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, Östersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a complete, standalone, zero-dependency Lean~4.36.0 formalization (\texttt{GridNoGoV2.lean}, 1,273 lines, zero Mathlib imports, compiled with \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}, zero \texttt{partial}, and zero custom axioms) of Normal-Play and Misère-Play Graph NoGo, together with repaired checkerboard reserve bounds and Coins-are-Lava margin theorems. This major revision (v2) directly resolves every mathematical and structural defect of v1 across four mechanized pillars (20 audited primary theorems: 1 axiom-free definitional theorem and 19 in standard \texttt{\{propext, Classical.choice, Quot.sound\}}): (1) authentic finite simple graphs (\texttt{SimpleGraph n}), board colorings, bounded same-color reachability with full graph-walk cycle removal, liberty-based legality enforcing both no-suicide and no-capture, strict empty-count termination, non-existence of legal full boards, exact Black/White color symmetry, graph-isomorphism equivariance, and exact disjoint-union legality factorization; (2) unified fuel-invariant Normal-Play and Misère-Play game-tree outcome semantics, exact terminal duality, outcome color symmetry, an \emph{infinite-family Tweedledum--Tweedledee Mirror-Pairing Theorem} proving that Second Player wins Normal-Play Graph NoGo on $G \sqcup G$ for every finite graph $G$ of arbitrary order $n$, and exact Normal-vs-Misère separation on $P_2$; (3) the repaired Checkerboard White Reserve waiting-move cap under the explicit \texttt{NoExteriorLiberties} hypothesis paired with a constructive $P_5$ counterexample proving necessity of that hypothesis, the exact \emph{linear} Coins-are-Lava safety margin $N^2 - (2tN+1) = 3N-1 = 6t+8 \ge 8$ ($\Delta_1 = 6, \Delta_2 = 0$, explicitly correcting v1's erroneous ``quadratic margin'' claim), and exact B2CL AND/OR inflow characterizations; and (4) kernel-certified Normal and Misère outcomes realizing all four $(\mathrm{Normal},\mathrm{Mis\grave{e}re})\in\{\mathrm{Black},\mathrm{White}\}^2$ polarities on $P_3, K_3, P_4, C_4$. The formal development is corroborated by a 3,286-node AST-audited pure-integer Python solver covering 15 canonical graphs up to $\mathrm{Grid}(2,4)$ ($L_8$), 4 mirror-pairing unions, and a 6/6 passing adversarial red-team suite.
+\end{abstract}
+
+\noindent\textbf{Subjects:} Computer and information sciences.\\
+\textbf{Companion repository (MIT, tagged \texttt{v1.0.0}):}\\
+\url{https://github.com/lluiseriksson/grid-nogo-combinatorial-certificates-v2}
+
+\section{Introduction, Resolution of v1 Defects, and Epistemic Scope}
+
+NoGo (also known as Anti-Atari Go) is a partizan combinatorial game played on a finite graph $G=(V,E)$ in which Black and White alternate placing stones on empty vertices such that neither the newly placed stone's group nor any opponent group loses its last liberty (simultaneously forbidding suicide and capture). Burke and Hearn~\cite{BurkeHearn2019} initiated the complexity study of Graph NoGo, and Burke, Davies, and Tennenhouse~\cite{BurkeDaviesTennenhouse2026} established PSPACE-completeness of normal and misère grid NoGo via Coins-are-Lava and Bounded Two-Player Constraint Logic (B2CL)~\cite{HearnDemaine2009}.
+
+\subsection{Complete Resolution of v1 Screening Objections}
+
+Version~1 of \texttt{ARR-2026-7Q3E1RF3WQ9J8SX0} failed calibrated dual-model review due to five concrete mathematical and presentation defects. Table~\ref{tab:v1-v2} records every v1 defect alongside its exact v2 fix.
+
+\begin{table}[htbp]
+\centering
+\caption{Resolution ledger for every v1 defect in \texttt{ARR-2026-7Q3E1RF3WQ9J8SX0}.}
+\label{tab:v1-v2}
+\scriptsize
+\begin{tabular}{@{}p{0.25\textwidth}p{0.33\textwidth}p{0.36\textwidth}@{}}
+\toprule
+v1 Defect & Failure Mode Identified in Screening & Exact v2 Resolution (Lean~4 + Verifier) \\
+\midrule
+1. False ``quadratic margin'' claim & Called $N^2-(2tN+1)=3N-1$ a ``quadratic safety margin'' despite strict linearity in $N$ and $t$. & Formally proved $N^2-(2tN+1)=3N-1=6t+8$ with $\Delta_1=6, \Delta_2=0$ (Thms.~\ref{thm:coins-margin}, \ref{thm:coins-lin}), explicitly correcting v1. \\
+2. Missing reserve hypothesis & Claimed $h=x+1-a$ holes yield $x-a$ waiting moves without requiring zero exterior liberties. & Explicit \texttt{NoExteriorLiberties} hypothesis in Thm.~\ref{thm:reserve-cap} + formal $P_5$ necessity counterexample (Thm.~\ref{thm:reserve-cex}). \\
+3. Omitted Misère rules in Mode~4 & Reported misère outcomes in tables/figures while Mode~4 specified only Normal Play. & Unified Normal and Misère semantics in both Lean~4 (\texttt{normalWins}, \texttt{misereWins}, Thm.~\ref{thm:term-dual}) and Python. \\
+4. Overstated PSPACE title/scope & Title implied PSPACE-completeness certificates while only small finite gadgets were checked. & Honest title and explicit Section~\ref{sec:scope} scope boundary separating proved Lean theorems from external PSPACE reductions~\cite{BurkeDaviesTennenhouse2026}. \\
+5. Omitted Lean definitions/proofs & PDF printed only identifier names without definitions, quantifiers, or proof structures. & Complete self-contained manuscript with all formal definitions, theorem statements, proofs, figure, and axiom ledger. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Epistemic Scope Boundary}
+\label{sec:scope}
+
+We draw an unmistakable boundary between what is proved in Lean~4, what is corroborated in pure-integer Python, and what lies outside formal scope:
+\begin{enumerate}
+  \item \textbf{Machine-checked in Lean~4.36.0 (\texttt{GridNoGoV2.lean}, 20 audited primary theorems):} real \texttt{SimpleGraph n} liberty mechanics and NoGo legality, full-board impossibility, move termination, color symmetry, graph-isomorphism equivariance, disjoint-union legality factorization (via cycle-removal reachability convergence at $k=n$), fuel-invariant Normal and Misère outcome semantics, terminal duality, the infinite-family Mirror-Pairing Theorem on $G\sqcup G$ for all finite graphs $G$, the repaired Checkerboard White Reserve cap plus $P_5$ necessity counterexample, strict linearity of the Coins-are-Lava margin $6t+8$, exact B2CL AND/OR activation characterizations, and kernel-certified Normal and Misère outcomes realizing all four $(\mathrm{Normal},\mathrm{Mis\grave{e}re})$ polarities on $P_2, P_3, K_3, P_4, C_4$.
+  \item \textbf{Corroborated by AST-audited pure-integer Python (\texttt{verify\_nogo\_v2.py}, 3,286 AST nodes):} exact memoized Normal and Misère game-tree solves across 15 canonical graphs up to $\mathrm{Grid}(2,4)$ ($L_8$, 8 vertices) and 4 mirror-pairing unions up to $C_4\sqcup C_4$, checkerboard reserves for $h=1,\dots,6$, and Coins-are-Lava linearity for $t=0,\dots,100$. Larger graphs ($n\ge 5$) are verified in pure-integer Python rather than compiled as Lean kernel terms, and no machine-checked Lean-to-Python extractor is claimed.
+  \item \textbf{Outside formal scope:} the full polynomial-time PSPACE-completeness reductions for arbitrary $n\times n$ Grid NoGo, Coins-are-Lava, and Subcubic Bipartite Graph NoGo~\cite{BurkeDaviesTennenhouse2026} (which require full grid-gadget layout and QBF/B2CL hardness machinery beyond our standalone combinatorial game kernel).
+\end{enumerate}
+
+\section{Pillar 1: Graph NoGo Liberty Mechanics, Symmetries, and Disjoint-Union Factorization}
+
+\begin{definition}[Simple Graphs, Same-Color Reachability, Liberties, and NoGo Legality]
+A finite simple graph $G:\texttt{SimpleGraph}\;n$ consists of a symmetric, loopless adjacency predicate $\mathrm{adj}:\mathrm{Fin}\;n\to\mathrm{Fin}\;n\to\mathrm{Bool}$. A board $b:\mathrm{Fin}\;n\to\{\texttt{empty},\texttt{black},\texttt{white}\}$ has empty count $\emptyCount(b)=|\{u:b(u)=\texttt{empty}\}|$. Bounded same-color reachability $\operatorname{sameColorReach}(G,b,c,k,u,v)$ holds iff $v$ is reachable from $u$ in at most $k$ steps through color-$c$ vertices. Vertex $u$ has a liberty ($\operatorname{hasLiberty}(G,b,u)$) iff either $b(u)=\texttt{empty}$ or some $w$ with $\operatorname{sameColorReach}(G,b,b(u),n,u,w)=\mathrm{true}$ is adjacent to an empty vertex $e$. A board is legal ($\isLegalBoard(G,b)$) iff every vertex has a liberty; a move $(c,v)$ is legal ($\isLegalMove(G,b,c,v)$) iff $c\ne\texttt{empty}$, $b(v)=\texttt{empty}$, and $\isLegalBoard(G,\operatorname{place}(b,v,c))=\mathrm{true}$.
+\end{definition}
+
+\begin{theorem}[Foundational Liberty, Termination, Symmetry, and Isomorphism Laws]
+\label{thm:pillar1}
+\emph{Lean~4:} \texttt{\small emptyBoard\_isLegal}, \texttt{\small fullBoard\_never\_legal}, \texttt{\small legalMove\_decreases\_emptyCount}, \texttt{\small legalMove\_color\_symmetry}, \texttt{\small legalMove\_iso\_equivariance}.\\
+For every finite simple graph $G:\texttt{SimpleGraph}\;n$, board $b$, color $c$, vertex $v$, and graph isomorphism $\pi:\texttt{GraphIso}\;G\;H$:
+\begin{enumerate}
+  \item $\isLegalBoard(G,\texttt{emptyBoard}\;n)=\mathrm{true}$;
+  \item if $n\ge 1$ and $\forall u,\; b(u)\ne\texttt{empty}$, then $\isLegalBoard(G,b)=\mathrm{false}$ (every legal board keeps $\ge 1$ empty vertex);
+  \item $\isLegalMove(G,b,c,v)=\mathrm{true} \Rightarrow \emptyCount(\operatorname{place}(b,v,c))+1 = \emptyCount(b)$;
+  \item swapping Black and White (\texttt{flipBoard}, \texttt{flipColor}) preserves $\isLegalBoard$, $\isLegalMove$, and $\emptyCount$;
+  \item transporting $b$ along $\pi$ preserves $\isLegalBoard$ and maps $\isLegalMove(G,b,c,v)$ identically to $\isLegalMove(H,\pi_* b,c,\pi(v))$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Exact Disjoint-Union Legality Factorization]
+\label{thm:disjoint}
+\emph{Lean~4:} \texttt{\small disjointUnion\_legality\_factorization}.\\
+For all $G_1:\texttt{SimpleGraph}\;n_1$, $G_2:\texttt{SimpleGraph}\;n_2$, and $b:\texttt{Board}\;(n_1+n_2)$:
+\[
+  \isLegalBoard(G_1\sqcup G_2, b) \;=\; \isLegalBoard(G_1, b|_{G_1}) \;\wedge\; \isLegalBoard(G_2, b|_{G_2}).
+\]
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Because $G_1\sqcup G_2$ has no edges crossing between $\mathrm{inl}(\mathrm{Fin}\;n_1)$ and $\mathrm{inr}(\mathrm{Fin}\;n_2)$, any same-color walk starting in $G_1$ remains inside $G_1$. To match the horizon $n_1+n_2$ of $G_1\sqcup G_2$ to the horizon $n_1$ of $G_1$, we prove a general cycle-removal lemma (\texttt{walk\_to\_nodup} + pigeonhole \texttt{nodup\_length\_le\_subset}): every same-color walk in a graph on $n_1$ vertices shortens to a duplicate-free walk of length $\le n_1$, so $\operatorname{sameColorReach}(G_1,b|_{G_1},c,n_1+n_2,u,w)=\mathrm{true} \Rightarrow \operatorname{sameColorReach}(G_1,b|_{G_1},c,n_1,u,w)=\mathrm{true}$. The right component is symmetric.
+\end{proof}
+
+\section{Pillar 2: Unified Normal \& Misère Semantics and Infinite-Family Mirror-Pairing}
+
+Define bounded game-tree evaluators $\operatorname{normalWinsAux}(G,f,b,c)$ (where $f=0$ returns $\mathrm{false}$ and $f+1$ checks $\exists v,\;\isLegalMove(G,b,c,v)\wedge\neg\operatorname{normalWinsAux}(G,f,\operatorname{place}(b,v,c),\overline{c})$) and $\operatorname{misereWinsAux}(G,f,b,c)$ (which returns $\mathrm{true}$ immediately whenever $\operatorname{hasAnyLegalMove}(G,b,c)=\mathrm{false}$, and otherwise searches for a move leaving the opponent losing). Set $\normalWins(G,b,c):=\operatorname{normalWinsAux}(G,\emptyCount(b),b,c)$ and $\misereWins(G,b,c):=\operatorname{misereWinsAux}(G,\emptyCount(b),b,c)$.
+
+\begin{theorem}[Fuel-Invariance, Terminal Duality, and Outcome Color Symmetry]
+\label{thm:term-dual}
+\emph{Lean~4:} \texttt{\small outcome\_fuel\_invariance}, \texttt{\small normal\_terminal\_loses\_and\_misere\_terminal\_wins}, \texttt{\small outcome\_color\_symmetry}.\\
+For every $G:\texttt{SimpleGraph}\;n$, board $b$, color $c$, and fuel $f\ge \emptyCount(b)$:
+\begin{enumerate}
+  \item $\operatorname{normalWinsAux}(G,f,b,c)=\normalWins(G,b,c)$ and $\operatorname{misereWinsAux}(G,f,b,c)=\misereWins(G,b,c)$;
+  \item if $\operatorname{hasAnyLegalMove}(G,b,c)=\mathrm{false}$, then $\normalWins(G,b,c)=\mathrm{false}$ and $\misereWins(G,b,c)=\mathrm{true}$;
+  \item $\normalWins(G,\overline{b},\overline{c})=\normalWins(G,b,c)$ and $\misereWins(G,\overline{b},\overline{c})=\misereWins(G,b,c)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Infinite-Family Tweedledum--Tweedledee Mirror-Pairing Theorem]
+\label{thm:mirror}
+\emph{Lean~4:} \texttt{\small mirror\_pairing\_second\_player\_wins\_normal}.\\
+Call $b:\texttt{Board}\;(n+n)$ \emph{mirror-antisymmetric} (\texttt{IsMirrorAntiSymm}) if $\forall u:\mathrm{Fin}\;n,\; b(\mathrm{inr}\;u) = \overline{b(\mathrm{inl}\;u)}$. For EVERY finite simple graph $G:\texttt{SimpleGraph}\;n$ of arbitrary order $n$:
+\begin{enumerate}
+  \item for every mirror-antisymmetric board $b$ and color $c$, $\normalWins(G\sqcup G, b, c) = \mathrm{false}$;
+  \item in particular, from the empty board, Second Player (White) always wins Normal-Play Graph NoGo on $G\sqcup G$: $\normalWins(G\sqcup G,\texttt{emptyBoard}\;(n+n),\texttt{black})=\mathrm{false}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+By induction on fuel $f\ge\emptyCount(b)$. Let $\sigma:\mathrm{Fin}\;(n+n)\to\mathrm{Fin}\;(n+n)$ swap $\mathrm{inl}\;u\leftrightarrow\mathrm{inr}\;u$ ($\sigma(x)\ne x$). Suppose player $c$ makes any legal move $v$ in $G\sqcup G$ from mirror-antisymmetric $b$, reaching $b'=\operatorname{place}(b,v,c)$. By antisymmetry, $b(\sigma(v))=\overline{b(v)}=\texttt{empty}$, and since $\sigma(v)\ne v$, $b'(\sigma(v))=\texttt{empty}$. Let the opponent reply with $\overline{c}$ at $\sigma(v)$, forming $b''=\operatorname{place}(b',\sigma(v),\overline{c})$. This restores exact mirror-antisymmetry (\texttt{mirror\_place\_restores\_antisymm}): one copy of $b''$ equals the legal modified copy of $b'$ while the opposite copy is its exact color-flip. By Theorem~\ref{thm:disjoint} and Theorem~\ref{thm:pillar1}(4), $b''$ is legal, so $\sigma(v)$ is a legal reply reducing $\emptyCount$ by~$2$. By the induction hypothesis, player $c$ loses from $b''$, hence $v$ cannot win.
+\end{proof}
+
+\begin{theorem}[Normal vs.\ Misère Separation on $P_2$ and Mirror Corollary on $P_2\sqcup P_2$]
+\label{thm:p2-sep}
+\emph{Lean~4:} \texttt{\small normal\_vs\_misere\_exact\_separation\_p2}.\\
+$\normalWins(P_2,\texttt{empty},\texttt{black})=\mathrm{true}$, $\misereWins(P_2,\texttt{empty},\texttt{black})=\mathrm{false}$, and $\normalWins(P_2\sqcup P_2,\texttt{empty},\texttt{black})=\mathrm{false}$.
+\end{theorem}
+
+\section{Pillar 3: Repaired Checkerboard Reserve Bounds, Linear Coins-are-Lava Margin, and B2CL Gates}
+
+\begin{definition}[Zero Exterior Liberties]
+Given $G:\texttt{SimpleGraph}\;n$, board $b'$, White stone $r$, and hole list $H\subseteq\mathrm{Fin}\;n$, define $\operatorname{NoExteriorLiberties}(G,b',r,H)$ to mean $b'(r)=\texttt{white}$ and every empty vertex $e$ adjacent to any vertex $w$ in $r$'s White component satisfies $e\in H$.
+\end{definition}
+
+\begin{theorem}[Repaired Checkerboard White Reserve Waiting-Move Cap]
+\label{thm:reserve-cap}
+\emph{Lean~4:} \texttt{\small checkerboard\_reserve\_no\_exterior\_liberty\_cap}.\\
+Whenever $\operatorname{NoExteriorLiberties}(G,b',r,H)$ and $\forall e\in H,\; b'(e)\ne\texttt{empty}$ (\texttt{AllFilled}), we have $\isLegalBoard(G,b')=\mathrm{false}$. Consequently, if $H$ contains $h=x+1-a$ interior holes with no exterior liberties, at most $h-1=x-a$ holes can be legally filled without capturing the White reserve.
+\end{theorem}
+
+\begin{theorem}[Necessity Counterexample for \texttt{NoExteriorLiberties}]
+\label{thm:reserve-cex}
+\emph{Lean~4:} \texttt{\small checkerboard\_reserve\_exterior\_liberty\_counterexample}.\\
+On the 5-vertex path $P_5$ ($0{-}1{-}2{-}3{-}4$) with White reserve at vertex~$2$, single interior hole $H=[1]$ ($h=1$), private Black liberty at~$0$, and exterior White liberty at~$3$, omitting \texttt{NoExteriorLiberties} permits Black to legally fill all $h=1$ holes ($\isLegalMove(P_5,b,\texttt{black},1)=\mathrm{true}$), formally refuting v1's unhypothesized waiting-move count.
+\end{theorem}
+
+\begin{theorem}[Exact Linear Coins-are-Lava Safety Margin]
+\label{thm:coins-margin}
+\emph{Lean~4:} \texttt{\small coins\_lava\_exact\_linear\_margin}.\\
+For grid side $N=2t+3$ ($t\in\mathbb{N}$), the Coins-are-Lava margin $\operatorname{coinsLavaMargin}(t):=N^2-(2tN+1)$ satisfies:
+\[
+  \operatorname{coinsLavaMargin}(t) \;=\; 3N - 1 \;=\; 6t + 8 \;\ge\; 8.
+\]
+\end{theorem}
+
+\begin{theorem}[Strict Linearity: Constant First Difference and Zero Second Difference]
+\label{thm:coins-lin}
+\emph{Lean~4:} \texttt{\small coins\_lava\_strict\_linearity}.\\
+For every $t\in\mathbb{N}$, $\operatorname{coinsLavaMargin}(t+1)-\operatorname{coinsLavaMargin}(t)=6$ and $\operatorname{coinsLavaMargin}(t+2)+\operatorname{coinsLavaMargin}(t)=2\cdot\operatorname{coinsLavaMargin}(t+1)$, proving that the margin is strictly linear in $t$ and $N$ (explicitly correcting v1's ``quadratic safety margin'' mischaracterization).
+\end{theorem}
+
+\begin{theorem}[B2CL AND/OR Gate Inflow Characterization]
+\label{thm:b2cl}
+\emph{Lean~4:} \texttt{\small b2cl\_and\_or\_gate\_characterization}.\\
+For all Boolean input orientations $(\mathrm{inA},\mathrm{inB})$ under minimum legal inflow $\ge 2$ (AND weights $1,1,2$; OR weights $2,2,2$): an outward output edge ($\mathrm{inOut}=\mathrm{false}$) is legal iff $\mathrm{inA}\wedge\mathrm{inB}$ at an AND vertex and iff $\mathrm{inA}\vee\mathrm{inB}$ at an OR vertex; when $\mathrm{inOut}=\mathrm{true}$, every input pair is legal.
+\end{theorem}
+
+\section{Pillar 4: All Four $(\mathrm{Normal},\mathrm{Mis\grave{e}re})$ Polarities, Axiom Ledger, and Zero-Float Benchmarks}
+
+\begin{theorem}[Kernel-Certified Realization of All Four $(\mathrm{Normal},\mathrm{Mis\grave{e}re})$ Outcome Polarities]
+\label{thm:four-pol}
+\emph{Lean~4:} \texttt{\small p3\_normal\_and\_misere\_exact}, \texttt{\small k3\_normal\_and\_misere\_exact}, \texttt{\small p4\_normal\_and\_misere\_exact}, \texttt{\small c4\_normal\_and\_misere\_exact}.\\
+Evaluated inside the Lean~4.36.0 kernel from empty boards:
+\begin{align*}
+  P_3 &: (\mathrm{Black},\;\mathrm{Black}), &
+  K_3 &: (\mathrm{White},\;\mathrm{Black}),\\
+  P_4 &: (\mathrm{White},\;\mathrm{White}), &
+  C_4 = \mathrm{Grid}(2,2) &: (\mathrm{Black},\;\mathrm{White}).
+\end{align*}
+\end{theorem}
+
+\paragraph{Lean~4.36.0 Axiom Audit.}
+\texttt{GridNoGoV2.lean} (1,273 lines) compiles under Lean~4.36.0 (\cite{MouraUllrich2021}) with \texttt{-DwarningAsError=true} with zero errors, zero warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, zero \texttt{partial}, and zero Mathlib imports. Table~\ref{tab:axioms} records the exact output of \texttt{AuditAxioms.lean}: 1 axiom-free theorem and 19 theorems using standard \texttt{\{propext, Classical.choice, Quot.sound\}}, with zero custom axioms.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 20-theorem Lean~4.36.0 axiom audit (\texttt{AuditAxioms.lean}: 1 axiom-free, 19 standard $\{\texttt{propext},\texttt{Classical.choice},\texttt{Quot.sound}\}$, 0 custom axioms).}
+\label{tab:axioms}
+\scriptsize
+\begin{tabular}{@{}cp{0.68\textwidth}cl@{}}
+\toprule
+Pillar & Audited Primary Theorems in \texttt{GridNoGoV2} & Count & Axiom Set \\
+\midrule
+1 & \texttt{emptyBoard\_isLegal}, \texttt{fullBoard\_never\_legal}, \texttt{legalMove\_decreases\_emptyCount}, \texttt{legalMove\_color\_symmetry}, \texttt{legalMove\_iso\_equivariance}, \texttt{disjointUnion\_legality\_factorization} & 6 & Standard (3) \\
+2 & \texttt{outcome\_fuel\_invariance}, \texttt{outcome\_color\_symmetry}, \texttt{normal\_terminal\_loses\_and\_misere\_terminal\_wins}, \texttt{mirror\_pairing\_second\_player\_wins\_normal}, \texttt{normal\_vs\_misere\_exact\_separation\_p2} & 5 & Standard (3) \\
+3 & \texttt{b2cl\_and\_or\_gate\_characterization} & 1 & $\emptyset$ (free) \\
+3 & \texttt{checkerboard\_reserve\_no\_exterior\_liberty\_cap}, \texttt{checkerboard\_reserve\_exterior\_liberty\_counterexample}, \texttt{coins\_lava\_exact\_linear\_margin}, \texttt{coins\_lava\_strict\_linearity} & 4 & Standard (3) \\
+4 & \texttt{p3\_normal\_and\_misere\_exact}, \texttt{k3\_normal\_and\_misere\_exact}, \texttt{p4\_normal\_and\_misere\_exact}, \texttt{c4\_normal\_and\_misere\_exact} & 4 & Standard (3) \\
+\midrule
+Total & All 20 primary theorems audited name-by-name in \texttt{tests/test\_redteam.py} & \textbf{20} & \textbf{1 free / 19 std} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{AST-Audited Pure-Integer Verification and Red-Team Harness.}
+The companion certifier \texttt{scripts/verify\_nogo\_v2.py} passes its strict AST zero-float audit (3,286 AST nodes, 0 violations, SHA-256 \texttt{1f5aec11c415044f...}). Table~\ref{tab:graphs} and Figure~\ref{fig:nogo} report exact Normal-Play and Misère-Play winners and memoized state counts across 15 canonical graphs up to $\mathrm{Grid}(2,4)$ ($L_8$) plus 4 mirror-pairing disjoint unions $G\sqcup G$ (all 4 confirming White wins Normal Play per Theorem~\ref{thm:mirror}). All 6 adversarial red-team suites in \texttt{tests/test\_redteam.py} pass: AST float/division tamper rejection, suicide/capture/full-board rejection, checkerboard reserve cap vs.\ $P_5$ exterior-liberty bypass, Coins-are-Lava zero-second-difference check, all four polarities plus mirror-pairing checks, and live Lean~4.36.0 compilation with exact 20-theorem name-by-name axiom auditing and bit-for-bit equality with \texttt{verification\_report.json}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_nogo_outcomes_and_linear_margin.pdf}
+\caption{(a) Exact Normal-Play vs.\ Misère-Play winners and memoized game-tree state counts across 12 canonical graphs (dark bars: Black wins; light bars: White wins). (b) Exact Coins-are-Lava linear safety margin $N^2-(2tN+1)=3N-1=6t+8$ ($\Delta_1=6, \Delta_2=0$; Theorems~\ref{thm:coins-margin}--\ref{thm:coins-lin}) plotted against its quadratic summands $N^2$ and $2tN+1$.}
+\label{fig:nogo}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified exact Normal-Play and Misère-Play Graph NoGo outcomes (15 canonical graphs + 4 mirror-pairing unions).}
+\label{tab:graphs}
+\scriptsize
+\begin{tabular}{@{}lrrrrrr|lrrrrr@{}}
+\toprule
+Graph & $n$ & $|E|$ & Normal & St. & Misère & St. & Graph & $n$ & $|E|$ & Normal & St. & Misère \\
+\midrule
+$P_2$ (Lean) & 2 & 1 & Black & 3 & White & 3 & $P_6$ & 6 & 5 & Black & 63 & Black \\
+$P_3$ (Lean) & 3 & 2 & Black & 6 & Black & 6 & $C_6$ & 6 & 6 & White & 63 & White \\
+$K_3$ (Lean) & 3 & 3 & White & 7 & Black & 10 & $\mathrm{Grid}(2,3)$ & 6 & 7 & White & 78 & White \\
+$P_4$ (Lean) & 4 & 3 & White & 12 & White & 13 & $K_{3,3}$ & 6 & 9 & Black & 131 & White \\
+$C_4$ (Lean) & 4 & 4 & Black & 25 & White & 12 & $\mathrm{Grid}(2,4)$ & 8 & 10 & White & 310 & Black \\
+$K_{1,3}$ & 4 & 3 & Black & 14 & White & 10 & $P_2\sqcup P_2$ (Thm.~\ref{thm:mirror}) & 4 & 2 & White & 9 & Black \\
+$K_4$ & 4 & 6 & Black & 25 & White & 14 & $P_3\sqcup P_3$ (Thm.~\ref{thm:mirror}) & 6 & 4 & White & 45 & Black \\
+$P_5$ & 5 & 4 & Black & 36 & White & 25 & $K_3\sqcup K_3$ (Thm.~\ref{thm:mirror}) & 6 & 6 & White & 37 & Black \\
+$C_5$ & 5 & 5 & Black & 54 & Black & 57 & $C_4\sqcup C_4$ (Thm.~\ref{thm:mirror}) & 8 & 8 & White & 183 & Black \\
+$K_{1,4}$ & 5 & 4 & Black & 20 & Black & 31 & & & & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{AI Assistance Disclosure.}
+Authored by Lluis Eriksson with AI-assisted Lean~4 proof engineering, pure-integer verification scripting, and manuscript preparation (Google Antigravity). All 20 primary theorems are independently typechecked by the Lean~4.36.0 kernel without Mathlib or custom axioms.
+
+\begin{thebibliography}{4}
+\bibitem{BurkeHearn2019}
+K.~Burke and R.~A.~Hearn, \emph{PSPACE-completeness of NoGo on graphs}, Games of No Chance~5, MSRI Publications \textbf{70} (2019).
+
+\bibitem{BurkeDaviesTennenhouse2026}
+K.~Burke, A.~Davies, and C.~Tennenhouse, \emph{Normal and misère Grid NoGo, Coins-are-Lava, and Subcubic Bipartite Graph NoGo are PSPACE-complete}, arXiv:2611.33127 (2026).
+
+\bibitem{HearnDemaine2009}
+R.~A.~Hearn and E.~D.~Demaine, \emph{Games, Puzzles, and Computation}, A~K~Peters (2009).
+
+\bibitem{MouraUllrich2021}
+L.~de~Moura and S.~Ullrich, \emph{The Lean 4 theorem prover and programming language}, in \emph{CADE-28}, LNCS \textbf{12699}, Springer (2021), 625--635.
+\end{thebibliography}
+
+\end{document}
