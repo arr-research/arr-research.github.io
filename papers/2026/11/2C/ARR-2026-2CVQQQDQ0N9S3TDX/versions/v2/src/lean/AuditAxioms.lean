@@ -1,0 +1,23 @@
+import TrifferentV2
+
+-- Complete 20-theorem axiom audit for ARR-2026-2CVQQQDQ0N9S3TDX v2
+#print axioms TrifferentV2.allWords_cardinality_and_completeness
+#print axioms TrifferentV2.binary_box_occupancy_at_most_two
+#print axioms TrifferentV2.binary_box_exact_incidence_identities
+#print axioms TrifferentV2.korner_marton_universal_upper_bound
+#print axioms TrifferentV2.trifferent_recursive_two_slice_projection
+#print axioms TrifferentV2.trifferent_recursive_three_halves_bound
+#print axioms TrifferentV2.trifferent_sharpened_exponential_upper_bound
+#print axioms TrifferentV2.f9_field_axioms_and_inverse
+#print axioms TrifferentV2.agl19_full_bijectivity
+#print axioms TrifferentV2.agl19_sharp_2_transitivity
+#print axioms TrifferentV2.tetracode_trifferent_and_constant_distance_three
+#print axioms TrifferentV2.exact_small_blocklength_trifferent_bounds
+#print axioms TrifferentV2.ternary_turan_triple_bound
+#print axioms TrifferentV2.double_box_density_and_turan_reduction
+#print axioms TrifferentV2.local_rule_Q_exact_cardinality_and_port_cuts
+#print axioms TrifferentV2.binomial_inversion_universal_exact
+#print axioms TrifferentV2.artanh_partial_sum_monotone_and_geometric_tail_bound
+#print axioms TrifferentV2.appendix_a4_chi_enclosure_and_base_certificate
+#print axioms TrifferentV2.product_code_non_trifference_counterexample
+#print axioms TrifferentV2.tetracode_and_n5_binary_box_witness_certificates
