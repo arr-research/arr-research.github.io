@@ -1,0 +1,84 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+\sloppy
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{remark}[theorem]{Remark}
+
+\title{Universal Bootstrap Percolation Monotonicity, $r$-Closed Barrier Fixed-Point Invariance, Half-Space Entry Uniqueness on $\mathbb{Z}^d$, and Exponential Tower Growth in Lean 4}
+\author{Lluis Eriksson\\
+Independent Researcher, \"{O}stersund, Sweden\\
+\code{editor@airr.science}}
+\date{2026-12-05}
+
+\begin{document}
+\maketitle
+\begin{tikzpicture}[remember picture,overlay]
+  \node[anchor=center,rotate=90,xshift=1.25cm,font=\fontsize{15.4}{18}\selectfont\bfseries,text=black!45]
+    at (current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-6J82K19XZT9GTR9V v2 [Mathematics] 2026-12-05};
+\end{tikzpicture}
+
+\begin{abstract}
+Version~2 upgrades \code{ARR-2026-6J82K19XZT9GTR9V} v1 to a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/BootstrapPercolationCore.lean}, 6/6 audited public theorems: 4 core theorems + 2 finite-sum/power lemmas, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) paired with an AST-clean (0/0/0) stdlib-only exact-$\mathbb{Z}$ Python verifier (\code{src/verify_bootstrap_v2.py}, 4/4~\code{pytest -W error}). Motivated by majority bootstrap percolation on high-dimensional lattices and discrete tori \cite{BaloghBollobasMorris2009,KovalPeres2026}, we prove universally in Lean~4: (1)~extensivity, 1-step monotonicity, and arbitrary $t$-step monotonicity of $r$-neighbour bootstrap percolation on any finite graph; (2)~exact $r$-closed barrier invariance proving no initial seed $A \subseteq S$ inside an $r$-closed barrier $S$ can ever infect any external vertex at any time $t \in \mathbb{N}$; (3)~uniqueness of the half-space entry direction on $\mathbb{Z}^d$ (showing every outside point has at most one nearest neighbour inside $\{z : z_{c_0} \le M\}$); and (4)~strict growth of the base-2 exponential tower $T(k) < T(k+1)$.
+\end{abstract}
+
+\section{Introduction and Formal-vs-Computational Scope}
+In $r$-neighbour bootstrap percolation on a graph $G$, infected sites remain infected forever and an uninfected vertex becomes infected once at least $r$ of its neighbours are infected \cite{BaloghBollobasMorris2009,KovalPeres2026}. Blocking percolation depends critically on monotonicity and $r$-closed barrier sets, while high-dimensional critical probabilities scale as iterated exponential towers \cite{KovalPeres2026}.
+
+\begin{remark}[Scope Calibration]
+Every universal theorem in Section~\ref{sec:lean} is machine-checked directly in standalone Lean~4.36.0 (\code{lean/BootstrapPercolationCore.lean}, 6/6 audited public theorems). Probabilistic phase-transition thresholds on the random discrete torus $\mathbb{Z}_n^d$ are cited from Koval and Peres \cite{KovalPeres2026} as motivating context and are not formalized in Lean. Concrete exact-$\mathbb{Z}$ $4\times 4$ grid barrier invariance, diagonal percolation, half-space entry checks, and tower evaluations $1 < 2 < 4 < 16 < 65536$ are verified in \code{src/verify_bootstrap_v2.py}.
+\end{remark}
+
+\section{Universally Quantified Lean 4 Theorems}\label{sec:lean}
+Inside namespace \code{BootstrapPercolationCore}, we define \code{nbrCount}, \code{bpStep}, $t$-step iterate \code{bpIter}, and \code{IsRClosed}.
+
+\begin{theorem}[Universal Extensivity and $t$-Step Monotonicity]\label{thm:mono}
+Formalized as \code{bp_extensive_and_monotone} (via \code{sumFin_le}): for every finite graph $(\mathrm{Fin}\,n, \mathrm{Adj})$ and threshold $r \in \mathbb{N}$, $A \subseteq \mathcal{B}_r(A)$, and $A \subseteq B \implies \mathcal{B}_r^t(A) \subseteq \mathcal{B}_r^t(B)$ for all $t \in \mathbb{N}$.
+\end{theorem}
+
+\begin{theorem}[Universal $r$-Closed Barrier Invariance]\label{thm:bar}
+Formalized as \code{r_closed_barrier_invariance}: if $S$ is $r$-closed ($\forall v \notin S$, $\mathrm{nbrCount}(S, v) < r$), then $\mathcal{B}_r^t(S) = S$ for all $t \in \mathbb{N}$, and every seed $A \subseteq S$ satisfies $\mathcal{B}_r^t(A) \subseteq S$ for all $t \in \mathbb{N}$.
+\end{theorem}
+
+\begin{theorem}[Universal Half-Space Unique Entry Direction on $\mathbb{Z}^d$]\label{thm:half}
+Formalized as \code{halfspace_unique_entry_direction}: for any $x : \mathrm{Fin}\,d \to \mathbb{Z}$ with $x_{c_0} > M$, any coordinate step $x + \delta e_c$ ($\delta \in \{1,-1\}$) entering $\{z : z_{c_0} \le M\}$ necessarily satisfies $c = c_0$, $\delta = -1$, and $x_{c_0} = M + 1$.
+\end{theorem}
+
+\begin{theorem}[Universal Exponential Tower Strict Growth]\label{thm:tower}
+Formalized as \code{tower2_strict_mono} (via \code{lt_two_pow}): for every $k \in \mathbb{N}$, $\mathrm{tower2}(k) < \mathrm{tower2}(k+1)$.
+\end{theorem}
+
+\section{Exact-$\mathbb{Z}$ Verification and Reproducibility}
+All 6 public Lean theorems compile under \code{lean -DwarningAsError=true} on \code{lean/BootstrapPercolationCore.lean} with zero warnings and zero custom axioms (audited in \code{data/lean_axioms_audit.txt}). Table~\ref{tab:checks} summarizes the companion stdlib-only exact-$\mathbb{Z}$ suite (\code{src/verify_bootstrap_v2.py}, \code{tests/test_bootstrap_v2.py}, AST 0/0/0, 4/4~\code{pytest -W error}).
+
+\begin{table}[h]
+\centering
+\small
+\caption{Summary of exact-$\mathbb{Z}$ verification checks for ARR-2026-6J82K19XZT9GTR9V v2.}
+\label{tab:checks}
+\begin{tabular}{@{}p{3.8cm}p{7.2cm}p{3.4cm}@{}}
+\toprule
+Verification Component & Exact Result & Artifact \\
+\midrule
+$4\times 4$ grid $2$-closed barrier & Half-space $\{x \le 1\}$ invariant across 10 steps; seeds stay inside & Thms.~\ref{thm:mono}--\ref{thm:bar} + Python \\
+Diagonal percolation witness & 4-cell diagonal percolates all 16 vertices in 6 steps & \code{verify_bootstrap_v2.py} \\
+Half-space entry \& tower & Unique entry $(0,-1)$; exact tower $[1,2,4,16,65536]$ & Thms.~\ref{thm:half}--\ref{thm:tower} + Python \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+\end{document}
