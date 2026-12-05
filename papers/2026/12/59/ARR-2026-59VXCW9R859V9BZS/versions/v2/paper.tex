@@ -1,0 +1,491 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!65!black,
+  pdftitle={Incidence-Weight Perturbation Bounds, Squarefree-Modulus CRT Zero-Band Pascal Grid Complexity, Mixed Rotation Phase Transitions, and Low-Order Zarankiewicz Audits},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\hgrid}{h_{\mathrm{grid}}}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+\setlength{\emergencystretch}{1.5em}
+
+\title{\textbf{Incidence-Weight Perturbation Bounds, Squarefree-Modulus CRT Zero-Band Pascal Grid Complexity, Mixed Rotation Phase Transitions, and Low-Order Zarankiewicz Audits}}
+\author{Lluis Eriksson\\
+Independent Researcher, \"{O}stersund, Sweden\\
+\code{editor@airr.science}}
+\date{December 5, 2026}
+
+\begin{document}
+\maketitle
+\begin{tikzpicture}[remember picture,overlay]
+  \node[anchor=center,rotate=90,font=\fontsize{15.4}{18}\selectfont\bfseries,text=black!45]
+    at ([xshift=1.0cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-59VXCW9R859V9BZS v2 [Combinatorics] \textperiodcentered\ 2026-12-05};
+\end{tikzpicture}
+
+\begin{abstract}
+We study the grid complexity $G_\alpha(m,n) := \max_{|S|=m,\,|T|=n} p_\alpha(S\times T)$ of two-dimensional words $\alpha \in \mathcal{A}^{\N^2}$, introduced by Zeng, Zeng, and Xue (\code{arXiv:2611.38084}), establishing four structural refinements. First, separating single-hit from multi-hit translates refines their $d$-defect perturbation bound $p_\beta(E) \le p_\alpha(E) + dN$ to $p_\beta(E) \le p_\alpha(E) + \lfloor (dN + (q-1)Np_\alpha(E))/2 \rfloor$. On the binary constant word this gives $1 + \lfloor (d+1)N/2 \rfloor$, strictly improving $1 + dN$ for every $d \ge 2, N \ge 1$ and attained with equality on $E = \{0,\dots,N-1\}\times\{0\}$ for $d \in \{1,2,3\}$ and all $N \ge 3$ ($d \ge 4$ general-$N$ sharpness remains open). Second, via a three-band \emph{CRT Zero-Band Digit Isolation} mechanism, we extend prime modulo-$p$ Pascal grid complexity to every squarefree composite modulus $M = p_1\cdots p_s \ge 2$ (non-squarefree prime powers lie outside Lucas-based isolation), proving $G_{P_M}(m,n) = M^{mn}$ and $\hgrid(P_M) = \log M$ using horizontal shifts alone, and giving a primitive-root binary compression reducing prime carry-slot width from $p-1$ to $\lfloor \log_2(p-2)\rfloor + 2$ for every prime $p \ge 5$ (no gain at $p=3$). Third, for mixed rational/irrational rotations with irrational horizontal angle $\theta$, vertical step $p/q$, and $\mu = \min(\lambda, 1-\lambda)$, we establish the non-resonant phase transition at $m\mu = 1/q$ between $2mr$ and $(2m-1)r + 1$ ($r = \min(n,q)$), together with resonant saturation $G_\alpha(m,n) = mq$ ($n \ge q$) and resonant sub-saturation at $\lambda = c/q$, $m = 1$, $1 \le n < q$: exact endpoint collapse $G_\alpha(1,n) = \min(n+1,q)$ for $c \in \{1,q-1\}$ and strict interior sub-saturation $G_\alpha(1,3) = 5 < 6$ at $\lambda = 2/7$. Fourth, we mechanize exact integer Daniely--Shalev-Shwartz (DSS) and first-principles $K_{2,2}$-free K\H{o}v\'ari--S\'os--Tur\'an (KST) bounds and present an elementary low-order Zarankiewicz audit comparing $z(q,q;2,2) = 3, 6, 9$ against $F_{\mathrm{DSS}}(2,1;\binom{q}{2},1) = 3, 7, 13$ for $q = 2, 3, 4$. All algebraic, number-theoretic, combinatorial, and finite-certificate core results are verified in a standalone zero-import, zero-\code{Classical.choice} Lean~4.36.0 development ($1{,}914$ lines, $29$ audited theorems, \code{-DwarningAsError=true}, zero \code{sorry}) paired with a deterministic zero-float exact Python verifier (\code{AST 0/0/0}, \code{pytest -W error} $7/7$).
+\end{abstract}
+
+\noindent\textbf{Keywords:} Grid complexity; two-dimensional words; Pascal's triangle modulo $M$; Lucas's theorem; Chinese Remainder Theorem; Sturmian rotations; Zarankiewicz problem; Lean~4 formal verification.
+
+\section{Introduction}\label{sec:intro}
+
+Let $\mathcal{A}$ be a finite alphabet of cardinality $q = |\mathcal{A}| \ge 2$ and let $\alpha : \N^2 \to \mathcal{A}$ ($\N = \{0, 1, 2, \dots\}$) be a two-dimensional infinite word. For any finite shape $E \subset \N^2$ of cardinality $N = |E| \ge 1$, its \emph{shape complexity} counts the distinct translated patterns of $\alpha$ on $E$:
+\begin{equation}\label{eq:shape-def}
+  p_\alpha(E) \;:=\; \bigl|\bigl\{ (e \mapsto \alpha(z + e))_{e \in E} : z \in \N^2 \bigr\}\bigr|.
+\end{equation}
+Zeng, Zeng, and Xue~\cite{zeng2026grid} introduced the \emph{grid complexity} and \emph{grid entropy} of $\alpha$ by maximizing $p_\alpha(E)$ over all $m \times n$ Cartesian grids $E = S \times T \subset \N^2$ ($|S| = m$, $|T| = n$):
+\begin{equation}\label{eq:grid-def}
+  G_\alpha(m, n) \;:=\; \max_{\substack{S, T \subset \N \\ |S| = m,\; |T| = n}} p_\alpha(S \times T),
+  \qquad
+  \hgrid(\alpha) \;:=\; \lim_{m, n \to \infty} \frac{\log G_\alpha(m, n)}{mn}
+\end{equation}
+(whenever the limit exists), connecting multidimensional word combinatorics~\cite{charlier2018grid} to Lucas's theorem~\cite{lucas1878theorie}, circle rotations, multiclass shattering~\cite{daniely2015multiclass}, and Zarankiewicz extremal graph theory~\cite{kovari1954problem,reiman1958uber}.
+
+To keep this manuscript self-contained, we summarize the four baseline results of~\cite{zeng2026grid} that we refine and extend:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \emph{Baseline Perturbation Bound (\cite[Proposition~3]{zeng2026grid}):} If $\alpha, \beta : \N^2 \to \mathcal{A}$ differ at $d$ sites and $E \subset \N^2$ has cardinality $N = |E|$, then at most $dN$ translates $z$ intersect the defect set, giving $p_\beta(E) \le p_\alpha(E) + dN$.
+  \item \emph{Baseline Prime Pascal Grid Complexity (\cite{zeng2026grid}):} For any prime $p$, the modulo-$p$ Pascal word $P_p(x,y) = \binom{x+y}{x} \bmod p$ attains full grid complexity $G_{P_p}(m,n) = p^{mn}$ and $\hgrid(P_p) = \log p$ via Lucas's theorem.
+  \item \emph{Baseline Mixed Rotation Words (\cite{zeng2026grid}):} Mixed two-dimensional rotation words $\alpha(i,j) = \mathbf{1}_{[0,\lambda)}(\{i\theta + j\frac{p}{q}\})$ ($\theta \notin \Q$, $\gcd(p,q)=1$) exhibit linear-in-$m$ grid complexity governed by cut-point partitions on the circle $\T = \R/\Z$.
+  \item \emph{Baseline Forbidden-Pattern Bounds (\cite{zeng2026grid}):} Upper bounds on pattern complexity under forbidden subgrids combine the Daniely--Shalev-Shwartz (DSS) multiclass shattering sum $F_{\mathrm{DSS}}(M, v; b, d_1) = \sum_{j=0}^{\min(M,v)} \binom{M}{j} b^j d_1^{M-j}$ with the K\H{o}v\'ari--S\'os--Tur\'an (KST) bound on $K_{r,r}$-free bipartite graphs. For $2 \times 2$ forbidden monochromatic/bijective structures on a $q$-letter alphabet, this yields the comparison sequence $F_{\mathrm{DSS}}(2, 1; \binom{q}{2}, 1) = q^2 - q + 1$.
+\end{itemize}
+
+In this Version~2 manuscript, we establish four sharp structural refinements backed by a standalone zero-import, zero-\code{Classical.choice} Lean~4.36.0 formalization ($1{,}914$ lines, $29$ audited theorems) and a deterministic zero-float Python verifier:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Incidence-Weight Perturbation Bound (Theorem~\ref{thm:perturbation}):} Counting exact incidence weights $|(z+E)\cap\Delta|$ proves $p_\beta(E) \le p_\alpha(E) + \lfloor (dN + (q-1)Np_\alpha(E))/2 \rfloor$, which simplifies on the binary constant word ($q=2$, $p_\alpha(E)=1$) to $1 + \lfloor (d+1)N/2 \rfloor$. This recovers the baseline $1+N$ at $d=1$, strictly beats $1+dN$ for all $d \ge 2, N \ge 1$, and is attained with equality on $E = \{0,\dots,N-1\}\times\{0\} \subset \N^2$ for $d \in \{1,2,3\}$ and every $N \ge 3$ (universally formalized in Lean~4 for $d=2,3$ across all $N \ge 3$).
+  \item \textbf{Squarefree-Modulus Pascal Grid Complexity via CRT Zero-Band Digit Isolation (Theorem~\ref{thm:pascal}):} Separating base-$p_\nu$ digits into three disjoint bands $[0,D_\nu)$, $[D_\nu,E_\nu)$, and $[E_\nu,\infty)$ proves $G_{P_M}(m,n) = M^{mn}$ and $\hgrid(P_M) = \log M$ for every squarefree integer $M = p_1\cdots p_s \ge 2$ using horizontal translations $(u_B, 0)$ alone. Full Lucas's theorem, unconditional zero-band isolation on \code{binom}, universal carry-slot evaluation, and arbitrary-length pairwise-coprime CRT are all formally proved in Lean~4. We also give a primitive-root binary compression reducing prime carry-slot width from $p-1$ to $\lfloor \log_2(p-2)\rfloor + 2$ for every prime $p \ge 5$.
+  \item \textbf{Mixed Rotation Phase Transition at $m\mu = 1/q$ and Resonant Sub-Saturation (Theorem~\ref{thm:rotation}):} For mixed rotations with $\theta \notin \Q$, $\gcd(p,q)=1$, $\mu = \min(\lambda,1-\lambda)$, and $r = \min(n,q)$, we establish the exact non-resonant phase transition between $G_\alpha(m,n) = 2mr$ ($m\mu > 1/q$ or $r=1$) and $G_\alpha(m,n) = (2m-1)r + 1 < 2mr$ ($m\mu \le 1/q$ and $r \ge 2$). In the resonant regime $\lambda = c/q$, we pair resonant saturation $G_\alpha(m,n) = mq$ ($n \ge q$) with Theorem~\ref{thm:rotation}(iii) (Resonant Sub-Saturation) for $m=1$, $1 \le n < q$: universal endpoint collapse $G_\alpha(1,n) = \min(n+1,q)$ for $c \in \{1,q-1\}$ (formalized for all $q \ge 2$ and $U \subseteq \Z/q\Z$ in Lean~4) and strict interior sub-saturation $G_\alpha(1,3) = 5 < 6 = \min(2\cdot 3, 7)$ at $\lambda = 2/7$ (certified across all $\binom{7}{3} = 35$ subsets with zero axioms in Lean~4).
+  \item \textbf{Integer DSS/KST Mechanization and Elementary Low-Order Zarankiewicz Audit (Theorem~\ref{thm:zarankiewicz}):} We formalize in Lean~4 the exact integer DSS extension inequality, the weighted DSS Pascal recurrence, a first-principles proof of the $K_{2,2}$-free KST theorem via bipartite cherry double-counting and natural-number Cauchy--Schwarz, the falling-product KST bound, and the universal upper bounds $z(3,3;2,2) \le 6$ and $z(4,4;2,2) \le 9$, auditing the classical low-order Zarankiewicz values $z(q,q;2,2) = 3, 6, 9$ against $F_{\mathrm{DSS}}(2,1;\binom{q}{2},1) = 3, 7, 13$ for $q \in \{2,3,4\}$.
+\end{enumerate}
+
+\section{Sharp Perturbation Bounds via Incidence-Weight Counting}\label{sec:perturbation}
+
+Let $\alpha, \beta : \N^2 \to \mathcal{A}$ (or $\Z^D \to \mathcal{A}$, $|\mathcal{A}| = q \ge 2$) differ on a finite defect set $\Delta := \{x : \alpha(x) \neq \beta(x)\}$ of cardinality $|\Delta| = d \ge 1$, and fix a finite shape $E \subset \N^2$ of cardinality $N = |E| \ge 1$. Proposition~3 of~\cite{zeng2026grid} bounded $p_\beta(E) \le p_\alpha(E) + dN$ by counting every translate intersecting $\Delta$ with weight at least $1$. Tracking the exact incidence weight $|(z + E) \cap \Delta|$ improves this bound whenever $d > (q - 1) p_\alpha(E)$, and in particular for every $d \ge 2$ on the binary constant word.
+
+\begin{theorem}[Sharp Incidence-Weight Perturbation Refinement]\label{thm:perturbation}
+Let $\alpha, \beta : \N^2 \to \mathcal{A}$ ($|\mathcal{A}| = q \ge 2$) differ on a finite set $\Delta \subset \N^2$ of size $d \ge 1$, and let $E \subset \N^2$ be a finite shape of size $N = |E| \ge 1$.
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{General $q$-ary Incidence-Weight Bound:} Writing $C := (q - 1) N p_\alpha(E)$ for the maximum number of distinct $1$-entry modifications of patterns of $\alpha$ on $E$,
+  \begin{equation}\label{eq:pert-general}
+    p_\beta(E) \;\le\; p_\alpha(E) + \Bigl\lfloor \frac{dN + (q - 1) N p_\alpha(E)}{2} \Bigr\rfloor.
+  \end{equation}
+  \item \textbf{Binary Constant-Word Bound:} When $q = 2$ and $\alpha \equiv 0$ ($p_\alpha(E) = 1$, $C = N$), every $d$-defect perturbation $\beta$ obeys
+  \begin{equation}\label{eq:pert-bin}
+    p_\beta(E) \;\le\; 1 + \Bigl\lfloor \frac{(d + 1)N}{2} \Bigr\rfloor.
+  \end{equation}
+  At $d = 1$ this recovers the baseline $1 + N$ of~\cite[Proposition~3]{zeng2026grid}; for every $d \ge 2$ and $N \ge 1$, it strictly improves upon $1 + dN$, cutting the linear growth rate in $d$ asymptotically in half.
+  \item \textbf{Universal Sharpness for $d \in \{1, 2, 3\}$:} On the horizontal $1 \times N$ interval shape $E = \{0, 1, \dots, N - 1\} \times \{0\} \subset \N^2$ with $N \ge 3$, the bound~\eqref{eq:pert-bin} is attained with equality ($p_\beta(E) - 1 = \lfloor (d + 1)N / 2 \rfloor$ distinct nonempty binary patterns):
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item $d = 1$: $\Delta_1 = \{(N, 0)\}$ yields $N = \lfloor 2N / 2 \rfloor$ nonempty patterns;
+    \item $d = 2$: $\Delta_2 = \{(N, 0), (N + \lfloor N/2 \rfloor, 0)\}$ yields $\lfloor 3N / 2 \rfloor$ nonempty patterns;
+    \item $d = 3$: $\Delta_3 = \{(N, 0), (N + 1, 0), (2N, 0)\}$ yields $2N = \lfloor 4N / 2 \rfloor$ nonempty patterns.
+  \end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), let $Z_{\mathrm{hit}} := \{z \in \N^2 : (z + E) \cap \Delta \neq \emptyset\}$, which is finite since $|Z_{\mathrm{hit}}| \le dN$. Partition the set of new patterns $P_{\mathrm{new}} := \{ \beta|_{z + E} : z \in Z_{\mathrm{hit}} \} \setminus \{ \alpha|_{z + E} : z \in \N^2 \}$ into two disjoint subsets: let $m_1$ be the number of new patterns occurring at least once at a \emph{single-hit} translate $z \in Z_{\mathrm{hit}}$ with $|(z + E) \cap \Delta| = 1$, and let $r := |P_{\mathrm{new}}| - m_1$ be the number of remaining new patterns, each occurring exclusively at \emph{multi-hit} translates with $|(z + E) \cap \Delta| \ge 2$. Let $n_1$ and $n_{\ge 2}$ be the counts of single-hit and multi-hit translates in $Z_{\mathrm{hit}}$. Then $m_1 \le n_1$ and $r \le n_{\ge 2}$. Bipartite double-counting of pairs $(z, x) \in Z_{\mathrm{hit}} \times \Delta$ with $x \in z + E$ yields
+\begin{equation}\label{eq:pert-dc}
+  n_1 + 2 n_{\ge 2} \;\le\; \sum_{z \in Z_{\mathrm{hit}}} |(z + E) \cap \Delta|
+  \;=\; \sum_{x \in \Delta} |\{z \in Z_{\mathrm{hit}} : x \in z + E\}| \;\le\; dN,
+\end{equation}
+because for each $x \in \Delta$ the condition $x \in z + E$ determines $z = x - e$ for at most $N$ choices of $e \in E$. (The finite-grid incidence double-counting identity, single/multi-hit partition inequality, and resulting bound $2(m_1 + r) \le |\Delta|N + C$ are formalized in Lean~4 as \code{bipartite_incidence_double_count}, \code{single_multi_hit_partition_bound}, and \code{perturbation_finite_grid_bound}.) On the other hand, each of the $m_1$ single-hit patterns differs from some pattern of $\alpha$ on $E$ at exactly one coordinate $e \in E$, where $\beta(z + e) \neq \alpha(z + e)$ has at most $q - 1$ possible letters, so $m_1 \le (q - 1) N p_\alpha(E) = C$. Adding $m_1 \le C$ to $m_1 + 2r \le n_1 + 2 n_{\ge 2} \le dN$ gives $2(m_1 + r) \le dN + C$, proving~\eqref{eq:pert-general}.
+
+For~(ii), setting $q = 2$ and $p_\alpha(E) = 1$ yields $C = N$ and $2(m_1 + r) \le (d + 1)N$ (Lean~4 \code{binary_constant_perturbation_sharp}). For all $d \ge 2$ and $N \ge 1$, $(d + 1)N = dN + N < dN + dN = 2dN$, hence $1 + \lfloor (d + 1)N / 2 \rfloor < 1 + dN$ (Lean~4 \code{binary_perturbation_beats_prop3}).
+
+For~(iii), restrict translates to $z = (t, 0)$ with $t \in \N$ (translates with $z_2 > 0$ miss $\Delta_d \subset \N \times \{0\}$ and yield only the all-zero pattern). Set $k := N - t$:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item For $d = 1$, $t \in \{1, \dots, N\}$ produces all $N$ weight-$1$ patterns with support $\{N - t\}$.
+  \item For $d = 2$, set $h := \lfloor N/2 \rfloor$ and consider $t \in \{1, \dots, N + h\}$ (there are $N + h = \lfloor 3N/2 \rfloor$ such translates):
+  \begin{itemize}[leftmargin=1.4em,itemsep=0pt]
+    \item $t \in \{1, \dots, h\}$ ($k \in \{N - h, \dots, N - 1\}$): hits only $(N, 0)$, giving $h$ weight-$1$ patterns at $\{k\}$;
+    \item $t \in \{h + 1, \dots, N\}$ ($k \in \{0, \dots, N - 1 - h\}$): hits both $(N, 0)$ and $(N + h, 0)$, giving $N - h$ distinct weight-$2$ patterns at $\{k, k + h\}$;
+    \item $t \in \{N + 1, \dots, N + h\}$ ($k \in \{-h, \dots, -1\}$): hits only $(N + h, 0)$, giving $h$ weight-$1$ patterns at $\{h + k\} \subset \{0, \dots, h - 1\}$.
+  \end{itemize}
+  All three sets of supports are pairwise disjoint, giving $h + (N - h) + h = \lfloor 3N/2 \rfloor$ distinct nonempty patterns (universally proved for all $N \ge 3$ in Lean~4 \code{perturbation_d2_sharp_all_N}).
+  \item For $d = 3$ ($N \ge 3$), consider $t \in \{1, \dots, 2N\}$:
+  \begin{itemize}[leftmargin=1.4em,itemsep=0pt]
+    \item $t = 1$: hits only $(N, 0)$ (weight-$1$ support $\{N - 1\}$);
+    \item $t \in \{2, \dots, N\}$: hits $\{(N, 0), (N + 1, 0)\}$ ($N - 1$ weight-$2$ supports $\{N - t, N + 1 - t\}$);
+    \item $t = N + 1$: hits $\{(N + 1, 0), (2N, 0)\}$ (weight-$2$ support $\{0, N - 1\}$);
+    \item $t \in \{N + 2, \dots, 2N\}$: hits only $(2N, 0)$ ($N - 1$ weight-$1$ supports $\{2N - t\} \subset \{0, \dots, N - 2\}$).
+  \end{itemize}
+  All four classes have pairwise distinct supports, totaling $1 + (N - 1) + 1 + (N - 1) = 2N$ distinct nonempty patterns (universally proved for all $N \ge 3$ in Lean~4 \code{perturbation_d3_sharp_all_N}, with concrete kernel witness check in \code{perturbation_d2_d3_sharpness_cert}).
+\end{itemize}
+\end{proof}
+
+\begin{remark}[Scope for $d \ge 4$]
+Theorem~\ref{thm:perturbation}(iii) proves universal sharpness of~\eqref{eq:pert-bin} for all $N \ge 3$ when $d \in \{1, 2, 3\}$. Whether~\eqref{eq:pert-bin} is attained for all sufficiently large $N$ when $d \ge 4$ remains open; exhaustive Python enumeration over all $4$-subsets of $\{0, \dots, 7\}$ confirms attainment of $\lfloor 5N/2 \rfloor$ at $N \in \{3, 4, 5\}$ (values $7, 10, 12$).
+\end{remark}
+
+\section{Full Squarefree-Modulus Pascal Grid Complexity via CRT Zero-Band Digit Isolation}\label{sec:pascal}
+
+For any integer modulus $M \ge 2$, define the \emph{modulo-$M$ Pascal word} $P_M : \N^2 \to \Z/M\Z$ by
+\begin{equation}\label{eq:pascal-def}
+  P_M(x, y) \;:=\; \binom{x + y}{x} \bmod M.
+\end{equation}
+Zeng, Zeng, and Xue~\cite{zeng2026grid} proved $G_{P_p}(m, n) = p^{mn}$ for every prime $p$ via Lucas's theorem~\cite{lucas1878theorie}. Extending this to composite moduli $M$ requires controlling base-$p_\nu$ Lucas expansions simultaneously across distinct primes $p_\nu \mid M$ using a single global grid $S \times T$ and shift $(u_B, 0)$ without cross-prime digit interference. We resolve this for every squarefree integer $M \ge 2$ via a three-band \emph{CRT Zero-Band Digit Isolation} mechanism. (Non-squarefree prime-power moduli $p^e$, $e \ge 2$, do not factor digitwise by Lucas's theorem and instead obey carry-dependent congruences~\cite{granville1997arithmetic}; they remain outside the scope of this mechanism.)
+
+\begin{theorem}[Squarefree-Modulus Pascal Grid Complexity and Primitive-Root Compression]\label{thm:pascal}
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{CRT Zero-Band Digit Isolation:} Let $p \ge 2$ and $D, E, k, a, q_x, y \in \N$ satisfy $D \le E$, $a < p^D$, and $y < p^E$. Then
+  \begin{align}
+    D \le k < E &\implies \bigl\lfloor (a + p^E q_x) / p^k \bigr\rfloor \bmod p \;=\; 0, \label{eq:mid-zero}\\
+    k \ge E &\implies \bigl\lfloor y / p^k \bigr\rfloor \bmod p \;=\; 0. \label{eq:top-zero}
+  \end{align}
+  Moreover, whenever $p$ is prime, the isolation identity
+  \begin{equation}\label{eq:lucas-isolate}
+    \binom{(a + p^E q_x) + y}{a + p^E q_x} \;\equiv\; \binom{a + (y \bmod p^D)}{a} \pmod{p}
+  \end{equation}
+  holds unconditionally for all $D \le E$, $a < p^D$, $q_x \in \N$, and $y < p^E$.
+  \item \textbf{Full Squarefree-Modulus Pascal Grid Complexity:} For every squarefree integer $M = p_1 p_2 \cdots p_s \ge 2$ ($p_1 < \dots < p_s$ distinct primes) and all $m, n \ge 1$, there exists a grid $S \times T \subset \N^2$ ($|S| = m, |T| = n$) realizing every $m \times n$ matrix $B \in (\Z/M\Z)^{m \times n}$ via horizontal translations $(u_B, 0)$ alone. In particular,
+  \begin{equation}\label{eq:pascal-squarefree}
+    G_{P_M}(m, n) \;=\; M^{mn}, \qquad \hgrid(P_M) \;=\; \log M.
+  \end{equation}
+  \item \textbf{Primitive-Root Carry-Slot Compression:} For every odd prime $p$ with primitive root $g \in \F_p^\times$, encoding nonzero residues $b \equiv g^e \pmod{p}$ via the binary digits of $e \in \{0, \dots, p - 2\}$ uses $K_{\mathrm{comp}}(p) := \lfloor \log_2(p - 2)\rfloor + 2$ carry slots per matrix entry, compared with $K_{\mathrm{exp}}(p) := p - 1$ for explicit slots. For $p = 3$ both equal $2$ (no reduction, and $p = 2$ already has $K_{\mathrm{exp}}(2) = 1$), while for every prime $p \ge 5$ the compression is strict ($K_{\mathrm{comp}}(p) < p - 1$: $4 \to 3$ at $p = 5$, $6 \to 4$ at $p = 7$, $10 \to 5$ at $p = 11$, $12 \to 5$ at $p = 13$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), the two digit-vanishing implications~\eqref{eq:mid-zero}--\eqref{eq:top-zero} hold for any integer $p \ge 2$: when $D \le k < E$, $a < p^D \le p^k$ and $p^E = p^k p^{E - k}$ ($E - k \ge 1$) give $\lfloor (a + p^E q_x) / p^k \rfloor = p^{E - k} q_x \equiv 0 \pmod{p}$; when $k \ge E$, $y < p^E \le p^k$ gives $\lfloor y / p^k \rfloor = 0$ (Lean~4 \code{crt_zero_band_digit_isolation}). Now let $p$ be prime, write $y = q_y p^D + y_0$ with $y_0 := y \bmod p^D < p^D$ and $q_y := \lfloor y / p^D \rfloor < p^{E - D}$, and set $x := a + p^E q_x = (q_x p^{E - D}) p^D + a$. We split into two exhaustive cases according to whether $a + y_0$ carries out of digit $D - 1$:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item \emph{No carry ($a + y_0 < p^D$):} By iterated Lucas's theorem modulo $p$ at base $p^D$ (Lean~4 \code{lucas_step} and \code{lucas_pow_split}),
+  \[
+    \binom{x + y}{x} \;\equiv\; \binom{q_x p^{E - D} + q_y}{q_x p^{E - D}} \binom{a + y_0}{a} \pmod{p}.
+  \]
+  Applying iterated Lucas's theorem once more at base $p^{E - D}$ (using $q_y < p^{E - D}$) gives $\binom{q_x p^{E - D} + q_y}{q_x p^{E - D}} \equiv \binom{q_x}{q_x} \binom{q_y}{0} = 1 \pmod{p}$, proving~\eqref{eq:lucas-isolate}.
+  \item \emph{Carry ($a + y_0 \ge p^D$):} Put $r := a + y_0 - p^D$. Since $y_0 < p^D$, we have $0 \le r < a < p^D$. Writing $x + y = (q_x p^{E - D} + q_y + 1) p^D + r$ and $a + y_0 = 1 \cdot p^D + r$, iterated Lucas's theorem at base $p^D$ yields $\binom{r}{a} = 0$ on both sides, so both sides of~\eqref{eq:lucas-isolate} vanish modulo $p$ (matching Kummer's carry characterization~\cite{kummer1852ergaenzungssaetze}).
+\end{itemize}
+This unconditional proof is formalized directly on \code{binom} in Lean~4 as \code{pascal_zero_band_isolation_mod_p}.
+
+For~(ii), first construct an explicit prime carry-slot grid $(S^{(\nu)}, T^{(\nu)}, D_\nu)$ for each prime $p = p_\nu \mid M$. Set $K := p - 1$ and $D := 2mnK$. Index the $mnK$ carry slots by $\sigma(r, c, \ell) := (rn + c)K + (\ell - 1) \in \{0, \dots, mnK - 1\}$ ($0 \le r < m$, $0 \le c < n$, $1 \le \ell \le p - 1$), each occupying two base-$p$ digits: trigger position $2\sigma$ and payload position $2\sigma + 1$. Define
+\[
+  s_i^{(\nu)} \;:=\; \sum_{c=0}^{n-1} \sum_{\ell=1}^{p-1} p^{2\sigma(i, c, \ell)}, \qquad
+  t_j^{(\nu)} \;:=\; \sum_{r=0}^{m-1} \sum_{\ell=1}^{p-1} \ell \, p^{2\sigma(r, j, \ell) + 1},
+\]
+and for any target matrix $B = (b_{rc}) \in (\Z/M\Z)^{m \times n}$, define the horizontal shift residue
+\[
+  u_B^{(\nu)} \;:=\; \sum_{\substack{0 \le r < m,\; 0 \le c < n \\ b_{rc} \not\equiv 1 \pmod{p}}} (p - 1)\, p^{2\sigma(r, c, \ell_{\mathrm{act}}(b_{rc} \bmod p))},
+  \qquad
+  \ell_{\mathrm{act}}(b) := \begin{cases} p - 1 & \text{if } b = 0, \\ b - 1 & \text{if } 2 \le b \le p - 1. \end{cases}
+\]
+In each two-digit block $[2\sigma, 2\sigma+1]$ of $a := u_B^{(\nu)} + s_i^{(\nu)} < p^D$ and $y := t_j^{(\nu)} < p^D$, the contribution to $a$ is $(1 \text{ if } r = i) + ((p - 1) \text{ if triggered})$, which carries $+1$ into position $2\sigma + 1$ if and only if $r = i$ and the slot is triggered; it never overflows into position $2(\sigma + 1)$. Meanwhile, $t_j^{(\nu)}$ places digit $\ell$ at position $2\sigma + 1$ if $c = j$ and $0$ otherwise. By our universal single-slot Lucas identity (Lean~4 \code{carry_slot_lucas_eval}), each slot contributes $(\ell + 1) \bmod p$ when $r = i$, $c = j$, and triggered, and $1$ in all other seven cases. Multiplying over all slots via iterated Lucas's theorem gives $\binom{a + t_j^{(\nu)}}{a} \equiv b_{ij} \pmod{p}$ for every $(i, j)$ (verified directly at $b_{ij} \equiv 1$, $2 \le b_{ij} \le p-1$, and $b_{ij} \equiv 0$).
+
+Now assemble all primes $p_1, \dots, p_s$ simultaneously via the pairwise-coprime Chinese Remainder Theorem (Lean~4 \code{crt_bijection_coprime} and \code{crt_list_exists_unique}). Set $L := \prod_{\nu=1}^s p_\nu^{D_\nu}$, and for each $\nu$ choose $E_\nu \in \N$ with $L < p_\nu^{E_\nu}$ (hence $D_\nu < E_\nu$). Solve the pairwise-coprime congruences
+\begin{align*}
+  T_j &\;\equiv\; t_j^{(\nu)} \pmod{p_\nu^{D_\nu}} \qquad (0 \le T_j < L < p_\nu^{E_\nu}),\\
+  S_i &\;\equiv\; s_i^{(\nu)} \pmod{p_\nu^{E_\nu}}, \qquad u_B \;\equiv\; u_B^{(\nu)} \pmod{p_\nu^{E_\nu}}
+\end{align*}
+simultaneously for all $\nu = 1, \dots, s$. The coordinates $S_0, \dots, S_{m-1}$ are pairwise distinct because their residues modulo $p_\nu^{D_\nu}$ are pairwise distinct (and likewise for $T_0, \dots, T_{n-1}$); sorting $S$ and $T$ merely permutes the rows and columns of $B$. Writing $u_B + S_i = (u_B^{(\nu)} + s_i^{(\nu)}) + p_\nu^{E_\nu} q_{i,\nu}$ with $u_B^{(\nu)} + s_i^{(\nu)} < p_\nu^{D_\nu}$ and $T_j < L < p_\nu^{E_\nu}$, Part~(i) gives
+\[
+  P_M(u_B + S_i, T_j) \;=\; \binom{(u_B + S_i) + T_j}{u_B + S_i} \;\equiv\; \binom{(u_B^{(\nu)} + s_i^{(\nu)}) + t_j^{(\nu)}}{u_B^{(\nu)} + s_i^{(\nu)}} \;\equiv\; b_{ij} \pmod{p_\nu}
+\]
+for every $\nu = 1, \dots, s$. Since $M = p_1 \cdots p_s$ is squarefree, CRT implies $P_M(u_B + S_i, T_j) = b_{ij} \bmod M$ for all $(i, j)$, proving $G_{P_M}(m, n) = M^{mn}$ and $\hgrid(P_M) = \log M$.
+
+For~(iii), let $g$ be a primitive root modulo an odd prime $p$ and set $M_{\mathrm{bits}} := \lfloor \log_2(p - 2)\rfloor + 1$ (so $2^{M_{\mathrm{bits}}} > p - 2$). Replacing the $p - 1$ payload digits $\{1, \dots, p - 1\}$ with the $K_{\mathrm{comp}} = M_{\mathrm{bits}} + 1$ payload digits $y_t := (g^{2^t} \bmod p) - 1$ ($0 \le t < M_{\mathrm{bits}}$) and $y_{M_{\mathrm{bits}}} := p - 1$ encodes every nonzero $b \equiv g^e \pmod{p}$ by triggering the binary bits of $e$ (giving $\prod_{t : e_t = 1} (y_t + 1) \equiv g^e \equiv b \pmod{p}$) and encodes $b = 0$ by triggering slot $M_{\mathrm{bits}}$ (giving $0$). For $p = 3$, $M_{\mathrm{bits}} = 1$ gives $K_{\mathrm{comp}} = 2 = p - 1$; for every prime $p \ge 5$, $\lfloor \log_2(p - 2) \rfloor + 2 < p - 1$. Prime and primitive-root gadgets ($p \in \{2,3,5,7,11,13\}$ and $p \in \{5,7,11\}$) plus the $M = 6$ CRT bijection and zero-band exponent bounds are certified with zero axioms in Lean~4 (\code{pascal_mod_p_gadgets_cert}, \code{pascal_mod_6_crt_zero_band_bijection_cert}), and exhaustive matrix suites for $M \in \{6, 10, 15, 30\}$ plus direct \code{math.comb} audits are certified in Python \code{M2} (Table~\ref{tab:pascal}).
+\end{proof}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.78, >=Stealth]
+  % Left: 3-Band CRT Zero-Band Digit Isolation Architecture
+  \node[font=\scriptsize\bfseries, align=center] at (3.4, 4.05) {CRT Zero-Band Digit Isolation\\(Base $p_\nu$, Theorem~\ref{thm:pascal})};
+
+  \fill[green!14] (0.1, 0.7) rectangle (2.3, 3.15);
+  \fill[blue!10]  (2.3, 0.7) rectangle (4.5, 3.15);
+  \fill[orange!12] (4.5, 0.7) rectangle (6.7, 3.15);
+  \draw[thick] (0.1, 0.7) rectangle (6.7, 3.15);
+  \draw[dashed, thick] (2.3, 0.7) -- (2.3, 3.15);
+  \draw[dashed, thick] (4.5, 0.7) -- (4.5, 3.15);
+
+  \node[left, font=\scriptsize\bfseries] at (0.05, 2.58) {$u_B + S_i$};
+  \node[left, font=\scriptsize\bfseries] at (0.05, 1.88) {$T_j$};
+  \node[left, font=\scriptsize\bfseries] at (0.05, 1.18) {Lucas};
+
+  \node[font=\scriptsize, green!45!black, align=center] at (1.2, 2.58) {$u_B^{(\nu)} + s_i^{(\nu)}$};
+  \node[font=\scriptsize, green!45!black, align=center] at (1.2, 1.88) {$t_j^{(\nu)}$};
+  \node[font=\scriptsize\bfseries, green!45!black] at (1.2, 1.18) {$\equiv b_{ij} \bmod p_\nu$};
+
+  \node[font=\scriptsize\bfseries, blue!60!black] at (3.4, 2.58) {$\mathbf{0, 0, \dots, 0}$};
+  \node[font=\scriptsize, blue!60!black] at (3.4, 1.88) {CRT spill $y_k$};
+  \node[font=\scriptsize\bfseries, blue!60!black] at (3.4, 1.18) {$\binom{y_k}{0} = 1$};
+
+  \node[font=\scriptsize, orange!65!black] at (5.6, 2.58) {CRT spill $x_k$};
+  \node[font=\scriptsize\bfseries, orange!65!black] at (5.6, 1.88) {$\mathbf{0, 0, \dots, 0}$};
+  \node[font=\scriptsize\bfseries, orange!65!black] at (5.6, 1.18) {$\binom{x_k}{x_k} = 1$};
+
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}] (0.18, 0.62) -- (2.22, 0.62)
+    node[midway, below=4pt, font=\tiny, align=center] {$[0, D_\nu)$\\Lucas gadget};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}] (2.38, 0.62) -- (4.42, 0.62)
+    node[midway, below=4pt, font=\tiny, align=center] {$[D_\nu, E_\nu)$\\$x$-zero-band};
+  \draw[decorate, decoration={brace, amplitude=4pt, mirror}] (4.58, 0.62) -- (6.62, 0.62)
+    node[midway, below=4pt, font=\tiny, align=center] {$[E_\nu, \infty)$\\$y$-zero-band};
+
+  % Right: Resonant Sub-Saturation for q = 7 (m = 1, n = 1..7)
+  \begin{scope}[xshift=8.4cm]
+    \node[font=\scriptsize\bfseries, align=center] at (3.0, 4.05) {Resonant Sub-Saturation\\($q = 7, m = 1$, Theorem~\ref{thm:rotation}(iii))};
+    \draw[->, thick] (0.2, 0.6) -- (6.0, 0.6) node[right, font=\scriptsize] {$n$};
+    \draw[->, thick] (0.2, 0.6) -- (0.2, 3.30) node[left, font=\tiny] {$G_\alpha$};
+
+    \foreach \nn in {1,2,3,4,5,6,7} {
+      \node[below, font=\tiny] at (0.2 + \nn*0.76, 0.56) {$\nn$};
+    }
+    \foreach \vv in {2,4,6,7} {
+      \node[left, font=\tiny] at (0.16, 0.6 + \vv*0.34) {$\vv$};
+    }
+
+    \draw[thick, gray!70, dashed] (0.96, 1.28) -- (1.72, 1.96) -- (2.48, 2.64) -- (3.24, 2.98) -- (5.52, 2.98);
+    \foreach \nn/\vv in {1/2,2/4,3/6,4/7,5/7,6/7,7/7} {
+      \fill[gray!70] (0.2 + \nn*0.76, 0.6 + \vv*0.34) circle (1.7pt);
+    }
+
+    \draw[thick, green!55!black] (0.96, 1.28) -- (1.72, 1.62) -- (2.48, 1.96) -- (3.24, 2.30) -- (4.00, 2.64) -- (4.76, 2.98) -- (5.52, 2.98);
+    \foreach \nn/\vv in {1/2,2/3,3/4,4/5,5/6,6/7,7/7} {
+      \fill[green!55!black] (0.2 + \nn*0.76, 0.6 + \vv*0.34) circle (1.9pt);
+    }
+
+    \fill[red!80!black] (2.48, 2.30) circle (3.2pt);
+    \draw[->, red!75!black, thick] (2.48, 2.60) -- (2.48, 2.37);
+    \node[above left, font=\tiny\bfseries, red!75!black] at (2.42, 2.32) {$\lambda=\tfrac{2}{7}$: $5<6$};
+
+    \node[right, font=\tiny, gray!60!black] at (2.75, 1.32) {- - Naive cap $\min(2n, 7)$};
+    \node[right, font=\tiny, green!45!black] at (2.75, 0.96) {--- $\lambda = \tfrac{1}{7}$ ($\min(n+1, 7)$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{Left: Three-band CRT Zero-Band Digit Isolation architecture (Theorem~\ref{thm:pascal}(i)--(ii)), eliminating cross-prime interference in base-$p_\nu$ Lucas evaluations for arbitrary squarefree $M = p_1 \cdots p_s$. Right: Resonant sub-saturation at $q = 7, m = 1$ comparing the naive cap $\min(2n, 7)$ against exact endpoint collapse $\min(n + 1, 7)$ at $\lambda = 1/7$ and strict interior sub-saturation $G_\alpha(1, 3) = 5 < 6$ at $\lambda = 2/7$ (Theorem~\ref{thm:rotation}(iii)).}
+\label{fig:crt-rot}
+\end{figure}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}llllrr@{}}
+\toprule
+Modulus $M$ & Prime Factors & Grid $m \times n$ & Zero-Band Exponents $(D_\nu; E_\nu)$ & Matrices Verified & Exact $M^{mn}$ Match \\
+\midrule
+$p = 2$ & $\{2\}$ & $2 \times 2$ & Prime carry-slot ($D = 8$) & $16 / 16$ & $100\%$ \\
+$p = 3$ & $\{3\}$ & $2 \times 2$ & Prime carry-slot ($D = 16$) & $81 / 81$ & $100\%$ \\
+$p = 5$ & $\{5\}$ & $1 \times 2$ & Prime carry-slot ($D = 16$) & $25 / 25$ & $100\%$ \\
+\midrule
+$\mathbf{M = 6}$ & $\{2, 3\}$ & $2 \times 2$ & $D = (8, 16),\; E = (34, 22)$ & $\mathbf{1{,}296 / 1{,}296}$ & $\mathbf{100\%}$ \\
+$\mathbf{M = 10}$ & $\{2, 5\}$ & $1 \times 2$ & $D = (4, 16),\; E = (42, 18)$ & $\mathbf{100 / 100}$ & $\mathbf{100\%}$ \\
+$\mathbf{M = 15}$ & $\{3, 5\}$ & $1 \times 2$ & $D = (8, 16),\; E = (32, 22)$ & $\mathbf{225 / 225}$ & $\mathbf{100\%}$ \\
+$\mathbf{M = 30}$ & $\{2, 3, 5\}$ & $1 \times 2$ & $D = (4, 8, 16),\; E = (54, 34, 24)$ & $\mathbf{900 / 900}$ & $\mathbf{100\%}$ \\
+\bottomrule
+\end{tabular}}
+\caption{Exhaustive verification of prime and squarefree composite modulo-$M$ Pascal grid complexity via CRT Zero-Band Digit Isolation (Python \code{M2}; $M = 6$ CRT bijection and exponent bounds also certified with zero axioms in Lean~4 \code{pascal_mod_6_crt_zero_band_bijection_cert}). In addition, Python \code{M2} cross-checks \texttt{math.comb(x+y,x) \% p} against Lucas's theorem on $6{,}724$ pairs and directly evaluates \texttt{math.comb(x+y,y) \% M} (no Lucas shortcut) across all $36, 100, 225, 900$ $1\times 2$ pairs on $T = (1, 30)$ for $M = 6, 10, 15, 30$.}
+\label{tab:pascal}
+\end{table}
+
+\section{Mixed Rotation Phase Transitions and Sub-Saturation}\label{sec:rotation}
+
+Consider the two-dimensional mixed rational/irrational rotation word
+\begin{equation}\label{eq:mixed-rot}
+  \alpha(i, j) \;:=\; \mathbf{1}_{[0, \lambda)}\!\left(\Bigl\{i\theta + j\frac{p}{q}\Bigr\}\right)
+  \qquad (\theta \in \R \setminus \Q,\;\; \gcd(p, q) = 1,\;\; q \ge 2,\;\; \lambda \in (0, 1)),
+\end{equation}
+and set $\mu := \min(\lambda, 1 - \lambda) \in (0, 1/2]$. For any $m \times n$ grid $S \times T \subset \N^2$, set $A := \{s\theta \bmod 1 : s \in S\} \subset \T = \R/\Z$ ($|A| = m$, since $\theta \notin \Q$) and $U := \{t\frac{p}{q} \bmod 1 : t \in T\} \subseteq \frac{1}{q}\Z/\Z$, which has cardinality $r_U := |U| \le r := \min(n, q)$. Because $\theta \notin \Q$, the set of phases $\{u\theta + v\frac{p}{q} \bmod 1 : u, v \in \N\}$ is dense in $\T$. Moreover, because the indicator $\mathbf{1}_{[0, \lambda)}$ is right-continuous on $\T$, for every point $x \in \T$ (including any cut-point or cut-point collision when $\lambda \in \Z\theta + \frac{1}{q}\Z$) there exists $\delta > 0$ such that $\mathbf{1}_{[0, \lambda)}(x + \varphi) = \mathbf{1}_{[0, \lambda)}(x + \varepsilon + \varphi)$ for all $\varepsilon \in (0, \delta)$ and all $\varphi \in A + U$. Since $\{u\theta + v\frac{p}{q} \bmod 1\}$ visits every open arc of the partition induced by the cut-points $\{-\varphi, \lambda - \varphi : \varphi \in A + U\}$, the set of translated patterns $\alpha|_{(u,v)+(S\times T)}$ ($u, v \in \N$) coincides identically with the set of binary vectors $v(x) := (\mathbf{1}_{[0, \lambda)}(x + \varphi))_{\varphi \in A + U}$ as $x$ ranges over the open arcs of that partition.
+
+\begin{theorem}[Mixed Rotation Phase Transition at $m\mu = 1/q$ and Resonant Sub-Saturation]\label{thm:rotation}
+Let $\alpha$ be the mixed rotation word~\eqref{eq:mixed-rot} with $\theta \notin \Q$, $\gcd(p, q) = 1$ ($q \ge 2$), $\lambda \in (0, 1)$, $\mu = \min(\lambda, 1 - \lambda)$, and $r := \min(n, q)$.
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Non-Resonant Phase Transition at $m\mu = 1/q$ ($\lambda \notin \frac{1}{q}\Z$):} When $\lambda \notin \frac{1}{q}\Z$, the grid complexity splits into two exact regimes:
+  \begin{equation}\label{eq:rot-phase}
+    G_\alpha(m, n) \;=\; \begin{cases}
+      2mr & \text{if } m\mu > \dfrac{1}{q} \text{ or } r = 1,\\[6pt]
+      (2m - 1)r + 1 \;=\; 2mr - (r - 1) \;<\; 2mr & \text{if } m\mu \le \dfrac{1}{q} \text{ and } r \ge 2.
+    \end{cases}
+  \end{equation}
+  In particular, for $r \ge 2$, the subcritical/critical regime $m\mu \le 1/q$ reduces $G_\alpha(m, n)$ by exactly $r - 1$ patterns relative to $2mr$.
+  \item \textbf{Resonant Saturation ($\lambda = c/q$, $n \ge q$):} When $\lambda = c/q$ ($1 \le c \le q - 1$), for every $a \in A$, the cut-point sets $\{-a - j/q\}$ and $\{c/q - a - j/q\}$ ($0 \le j < q$) coincide as the same coset $-a + \frac{1}{q}\Z/\Z$ of size $q$, giving exact resonant saturation
+  \begin{equation}\label{eq:rot-res-sat}
+    G_\alpha(m, n) \;=\; mq \qquad (\forall\, n \ge q,\; m \ge 1).
+  \end{equation}
+  \item \textbf{Resonant Sub-Saturation ($\lambda = c/q$, $m = 1$, $1 \le n < q$):} In the sub-period resonant regime $m = 1$, $1 \le n < q$, the naive cut-point cap $\min(2n, q)$ fails strictly:
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item \emph{Exact Endpoint Collapse ($c \in \{1, q - 1\}$):} For every $q \ge 2$ and every $1 \le n \le q$,
+    \begin{equation}\label{eq:endpoint-collapse}
+      G_\alpha(1, n) \;=\; \min(n + 1, q) \;<\; \min(2n, q) \qquad (\forall\, 2 \le n \le q - 2),
+    \end{equation}
+    halving the naive cap's slope in $n$ ($n + 1$ versus $2n$) for $2 \le n \le q/2$ (while both equal $q$ at $n = q - 1$).
+    \item \emph{Strict Interior Sub-Saturation ($\lambda = 2/7$, $n = 3$):} Even for interior $c = 2$ ($2 \le c \le q - 2$), maximizing over all $\binom{7}{3} = 35$ subsets $U \subset \Z/7\Z$ of size $3$ yields
+    \begin{equation}\label{eq:q7-c2-n3}
+      G_\alpha(1, 3) \;=\; 5 \;<\; 6 \;=\; \min(2 \cdot 3, 7),
+    \end{equation}
+    attained at $U = \{0, 1, 4\}$.
+  \end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For~(i), fix any $m \times n$ grid $S \times T$ with $r_U := |U| \le r := \min(n, q)$ and $\Phi := A + U$. Since $|\Phi| \le m r_U$, there are at most $2m r_U \le 2mr$ cut-points $\{-\varphi, \lambda - \varphi : \varphi \in \Phi\}$ on $\T$, so $p_\alpha(S \times T) \le 2m r_U \le 2mr$ always. Replacing $\mathbf{1}_{[0, \lambda)}$ by $1 - \mathbf{1}_{[0, \lambda)} = \mathbf{1}_{[\lambda, 1)}$ and translating by $-\lambda$ maps $[0, \lambda)$ to $[0, 1 - \lambda)$ without changing $G_\alpha(m, n)$, so we may assume without loss of generality that $\lambda = \mu \in (0, 1/2]$.
+
+\emph{Case A: $\lambda = \mu = 1/2$.} Since $\lambda \notin \frac{1}{q}\Z$, $q \ge 3$ must be odd, so $m\mu = m/2 > 1/q$ holds strictly for every $m \ge 1$ (always supercritical). Choose $U = \{0, 1/q, \dots, (r-1)/q\}$ ($r_U = r$) and use Kronecker's theorem to choose $S$ so that $A = \{i/(mq) + \varepsilon_i : 0 \le i < m\}$ with tiny generic perturbations $\varepsilon_i$ satisfying $a_i - a_j \notin \frac{1}{q}\Z \cup (\frac{1}{2} + \frac{1}{q}\Z)$ for $i \neq j$. Since $1/2 \notin \frac{1}{q}\Z$ for odd $q$, no two elements of $\Phi = A + U$ are equal or antipodal, so all $2mr$ cut-points are distinct. Suppose $x_1, x_2$ lie in two different open arcs of the partition. They cannot be antipodal with $v(x_1) = v(x_2)$, because $x_2 = x_1 + 1/2$ flips every coordinate of $v$. Otherwise there is a unique open arc $\gamma \subset \T$ between $x_1$ and $x_2$ of length $|\gamma| < 1/2$. Since $x_1$ and $x_2$ lie in different partition arcs, $\gamma$ contains some cut-point $c \in \{-\varphi, 1/2 - \varphi\}$; as $|\gamma| < 1/2$, the antipodal point $c + 1/2$ cannot also lie in $\gamma$, so $v_\varphi(x_1) \neq v_\varphi(x_2)$. Hence all $2mr$ open arcs produce distinct patterns, giving $G_\alpha(m, n) = 2mr$.
+
+\emph{Case B: $\lambda = \mu < 1/2$.} For each $\varphi \in \Phi$, let $J_\varphi := (-\varphi, \mu - \varphi) \subset \T$ be the open arc of length $\mu < 1/2$ where $\mathbf{1}_{[0, \mu)}(x + \varphi) = 1$. For any nonzero pattern $v \in \{0, 1\}^\Phi \setminus \{0^\Phi\}$, let $S_v := \{\varphi \in \Phi : v_\varphi = 1\} \neq \emptyset$. Fix any $\varphi_0 \in S_v$. Because $|J_{\varphi_0}| + |J_\varphi| = 2\mu < 1$, every intersection $J_{\varphi_0} \cap J_\varphi$ is a single open subinterval of $J_{\varphi_0}$, so $I := \bigcap_{\varphi \in S_v} J_\varphi$ is a single open interval of length $|I| \le \mu$. For any $\psi \notin S_v$, the closed arc $\overline{J_\psi}$ has length $\mu \ge |I|$ (so it cannot lie strictly inside $I$) and $\mu < 1 - \mu \le 1 - |I| = |\T \setminus I|$ (so it cannot contain $\T \setminus I$ and cover both ends of $I$); hence $I \setminus \overline{J_\psi}$ remains a single open interval. By induction over $\psi \notin S_v$, the region $R_v := I \setminus \bigcup_{\psi \notin S_v} \overline{J_\psi}$ is a single open interval (possibly empty), so every nonzero pattern occurs on at most one open arc of the partition. Consequently, only the all-zero pattern $0^\Phi$ can repeat across distinct open arcs, and if $\T \setminus \bigcup_{\varphi \in \Phi} J_\varphi$ has $c_0 \ge 0$ connected components (all non-degenerate open arcs in the partition), then $p_\alpha(S \times T) \le 2m r_U - \max(c_0 - 1, 0)$, with equality whenever all $2m r_U$ cut-points are distinct.
+
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item \emph{Supercritical ($m\mu > 1/q$) or single-column ($r = 1$):} When $m\mu > 1/q$, choose $U = \{0, 1/q, \dots, (r-1)/q\}$ and, by Kronecker's theorem, $A = \{i/(mq) + \varepsilon_i : 0 \le i < m\}$ with tiny generic perturbations $\varepsilon_i$ so that all $2mr$ cut-points are distinct and adjacent arcs $J_\varphi$ overlap across each $1/q$ sector and across adjacent sectors of $U$. Then $\bigcup_{\varphi \in \Phi} J_\varphi$ is either all of $\T$ ($c_0 = 0$, when $r = q$) or a single connected arc ($c_0 = 1$, when $r < q$). When $r = 1$ (even if $m\mu \le 1/q$), clustering $A \subset [0, \mu/2)$ with distinct offsets makes all $m$ arcs overlap into a single connected arc ($c_0 = 1$). Thus $\max(c_0 - 1, 0) = 0$ and $G_\alpha(m, n) = 2mr$.
+  \item \emph{Subcritical/Critical ($m\mu \le 1/q$ and $r \ge 2$):} For any grid $S \times T$ with $r_U = |U| \le r$: if $r_U = 1$, then $p_\alpha(S \times T) \le 2m \le (2m - 1) \cdot 2 + 1 \le (2m - 1)r + 1$ since $m \ge 1$ and $r \ge 2$. Assume therefore $r_U \ge 2$. Projecting $A$ modulo $\frac{1}{q}\Z$ produces $m$ open arcs of length $\mu$ on the quotient circle $\T / (\frac{1}{q}\Z)$ of circumference $1/q$. When $m\mu < 1/q$, their union has total measure at most $m\mu < 1/q$, leaving a nonempty open gap $K \subset \T / (\frac{1}{q}\Z)$. When $m\mu = 1/q$ (necessarily $m \ge 2$ since $\lambda \notin \frac{1}{q}\Z$), we have $\mu = 1/(mq) \in \Q$, whereas for any $i \neq j$ the difference $a_i - a_j = (s_i - s_j)\theta \bmod 1$ is irrational; thus no two projected arcs can abut end-to-end without overlap, forcing overlap and again leaving a nonempty open gap $K \subset \T / (\frac{1}{q}\Z)$. Lifting $K$ to $\T$ yields $q$ disjoint open gaps $K_0, \dots, K_{q-1}$ inside $\T \setminus \bigcup_{\varphi \in \Phi} J_\varphi$. Each of the $r_U$ sectors indexed by $U$ contains nonempty arcs of $\bigcup_{\varphi \in \Phi} J_\varphi$ separating its flanking lifted gaps, so the complement has $c_0 \ge r_U$ distinct connected components. By Lean~4 \code{mixed_rotation_subcritical_identity} and \code{mixed_rotation_strict_drop} and monotonicity of $t \mapsto (2m - 1)t + 1$ (as $2m - 1 \ge 1$),
+  \[
+    p_\alpha(S \times T) \;\le\; 2m r_U - (c_0 - 1) \;\le\; (2m - 1) r_U + 1 \;\le\; (2m - 1) r + 1 \;<\; 2mr.
+  \]
+  Equality is attained by taking $U = \{0, 1/q, \dots, (r-1)/q\}$ and clustering $A \subset [0, \mu/2)$ with distinct offsets so that all $2mr$ cut-points are distinct and $c_0 = r$.
+\end{itemize}
+
+For~(ii), when $\lambda = c/q$ ($1 \le c \le q - 1$) and $n \ge q$, translation by $c$ is a bijection on $\Z/q\Z$ (Lean~4 \code{resonant_cutpoint_collapse_mod_q}), so for each $a \in A$ the two cut-point families $\{-a - j/q\}$ and $\{c/q - a - j/q\}$ coincide as $-a + \frac{1}{q}\Z/\Z$ of cardinality $q$. Hence $\T$ is partitioned into at most $mq$ open arcs, giving $G_\alpha(m, n) \le mq$. Taking $U = \frac{1}{q}\Z/\Z$ and clustering $A$ inside $(0, 1/(2q))$ with distinct offsets places $m$ distinct cut-points inside every $\frac{1}{q}$-sector. Because $\{0, \dots, c - 1\}$ is a proper contiguous interval in $\Z/q\Z$ ($1 \le c \le q - 1$), its indicator is invariant under no nonzero shift $k \in \{1, \dots, q - 1\}$ (regardless of $\gcd(c, q)$); hence every sector shift and every sub-sector cut-point produces a distinct pattern, attaining $G_\alpha(m, n) = mq$.
+
+For~(iii), at $m = 1$, $U \subseteq \Z/q\Z$ ($|U| = n$), and $\lambda = c/q$, all cut-points lie in $\frac{1}{q}\Z/\Z$, so $p_\alpha(\{0\} \times T)$ equals the number of distinct binary vectors $v_k := (\mathbf{1}_{\{0, \dots, c-1\}}(k + u \bmod q))_{u \in U}$ as $k$ runs over $\Z/q\Z$. When $c = 1$, each shift $k \in \Z/q\Z$ either equals $-u \bmod q$ for a unique $u \in U$ (yielding the $n$ pairwise distinct weight-$1$ standard basis vectors) or misses $-U \bmod q$ (yielding $0^n$, which occurs iff $n < q$), giving $\min(n + 1, q)$ identically for every $n$-subset $U$. Complementation maps $c = q - 1$ bijectively onto $c = 1$ via a shift by $+1 \bmod q$, yielding the exact same pattern count $\min(n + 1, q) < \min(2n, q)$ for all $2 \le n \le q - 2$ (universally proved for all $q \ge 2$ and all $U \subseteq \Z/q\Z$ in Lean~4 \code{resonant_endpoint_collapse_exact}). Finally, for $q = 7, c = 2, n = 3$, summing Hamming weights over all $7$ shifts gives $\sum_{k=0}^6 \mathrm{wt}(v_k) = 3 \cdot 2 = 6$. Let $z$ be the number of shifts with $v_k = 0^3$; then $7 - z \le 6 \implies z \ge 1$. If $z = 1$, all $6$ nonzero vectors have weight $1$ (at most $\binom{3}{1} = 3$ distinct, total $\le 4$); if $z = 2$, $5$ nonzero vectors sum to weight $6$, so $4$ have weight $1$ (at most $3$ distinct) and $1$ has weight $2$ (total $\le 1 + 3 + 1 = 5$); if $z \ge 3$, at most $7 - z \le 4$ nonzero vectors exist (total $\le 1 + 4 = 5$). Thus $G_\alpha(1, 3) \le 5$, attained at $U = \{0, 1, 4\}$ (certified across all $35$ subsets with zero axioms in Lean~4 \code{resonant_subsaturation_q7_c2_n3_cert}).
+\end{proof}
+
+\section{Integer DSS/KST Mechanization and Elementary Low-Order Zarankiewicz Audit}\label{sec:zarankiewicz}
+
+To bound pattern complexity under forbidden subgrids, Zeng, Zeng, and Xue~\cite{zeng2026grid} combine the Daniely--Shalev-Shwartz (DSS) multiclass shattering recurrence~\cite{daniely2015multiclass} with the K\H{o}v\'ari--S\'os--Tur\'an (KST) Zarankiewicz bound~\cite{kovari1954problem,reiman1958uber}. In this section we provide a self-contained Lean~4 mechanization of the underlying integer inequalities---including a first-principles proof of the $K_{2,2}$-free KST theorem on arbitrary boolean adjacency matrices---and an elementary finite-order audit comparing the classical Zarankiewicz numbers $z(q, q; 2, 2)$~\cite{reiman1958uber} against the DSS comparison sequence $F_{\mathrm{DSS}}(2, 1; \binom{q}{2}, 1) = q^2 - q + 1$ of~\cite{zeng2026grid} for $q \in \{2, 3, 4\}$.
+
+\begin{theorem}[Integer DSS/KST Bounds and Elementary Low-Order Zarankiewicz Audit]\label{thm:zarankiewicz}
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Exact DSS Extension Inequality:} For all integers $d \ge 1$ and $t \ge 0$,
+  \begin{equation}\label{eq:dss-ext}
+    t \;\le\; (d - 1) + \binom{t}{d}.
+  \end{equation}
+  \item \textbf{Exact Weighted DSS Pascal Recurrence:} For all $M, v, b, d_1 \in \N$, the weighted DSS sum $F_{\mathrm{DSS}}(M, v; b, d_1) := \sum_{j=0}^{\min(M, v)} \binom{M}{j} b^j d_1^{M - j}$ satisfies
+  \begin{equation}\label{eq:dss-rec}
+    F_{\mathrm{DSS}}(M + 1, v + 1; b, d_1) \;=\; d_1 F_{\mathrm{DSS}}(M, v + 1; b, d_1) + b F_{\mathrm{DSS}}(M, v; b, d_1).
+  \end{equation}
+  \item \textbf{First-Principles $K_{2,2}$-Free KST Theorem and Falling-Product Bound:} For every $m \times n$ boolean adjacency matrix $A$ with $e$ edges and no $K_{2,2}$ (every pair of distinct columns shares at most $1$ common row),
+  \begin{equation}\label{eq:kst-k22}
+    e(e - m)_+ \;\le\; mn(n - 1).
+  \end{equation}
+  More generally, for all $e, k, r \in \N$ ($r \ge 1$) with truncated subtraction $(x)_+ := \max(x, 0)$, the falling product $\Pi_r(e, k) := \prod_{j=0}^{r-1} (e - jk)_+$ satisfies $(e - (r - 1)k)_+^r \le \Pi_r(e, k)$; hence whenever a $K_{r,r}$-free bipartite graph on $k + k$ vertices satisfies $\Pi_r(e, k) \le (r - 1) k^{2r - 1}$, we obtain
+  \begin{equation}\label{eq:kst-int}
+    \bigl(e - (r - 1)k\bigr)_+^r \;\le\; (r - 1) k^{2r - 1}.
+  \end{equation}
+  \item \textbf{Elementary Low-Order Zarankiewicz Audit ($q \in \{2, 3, 4\}$):} Comparing the classical $K_{2,2}$-free Zarankiewicz numbers $z(q, q; 2, 2)$ against $F_{\mathrm{DSS}}(2, 1; \binom{q}{2}, 1) = q^2 - q + 1$:
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item $q = 2$: $z(2, 2; 2, 2) = 3 = F_{\mathrm{DSS}}(2, 1; 1, 1)$ (exact match);
+    \item $q = 3$: $z(3, 3; 2, 2) = 6 < 7 = F_{\mathrm{DSS}}(2, 1; 3, 1)$ (upper bound $e \le 6$ from~\eqref{eq:kst-k22}, $6$-edge witness rows $\{011, 101, 110\}$, and exhaustive $512$-matrix check);
+    \item $q = 4$: $z(4, 4; 2, 2) = 9 < 13 = F_{\mathrm{DSS}}(2, 1; 6, 1)$ (upper bound $e \le 9$ from~\eqref{eq:kst-k22} since $10(10 - 4) = 60 > 48 = 4\cdot 4\cdot 3$, plus explicit $9$-edge $K_{2,2}$-free witness rows $\{1110, 1001, 0101, 0011\}$).
+  \end{itemize}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(i) follows by induction on $t$: for $t < d$, $t \le d - 1$; at $t = d$, $\binom{d}{d} = 1$; for $t \ge d$, Pascal's identity $\binom{t+1}{d} = \binom{t}{d-1} + \binom{t}{d} \ge 1 + \binom{t}{d}$ advances the step (Lean~4 \code{dss_extension_ineq}). Part~(ii) follows term-by-term from Pascal's identity on $\binom{M+1}{j+1} b^{j+1} d_1^{M-j}$ summed over $0 \le j \le v$ (Lean~4 \code{dss_pascal_recurrence}).
+
+For~(iii), let $d_i$ be the degree of row $i$ ($0 \le i < m$) and let $c(j_1, j_2)$ be the common neighborhood size of columns $j_1 < j_2$. Double-counting cherries gives $\sum_{i=0}^{m-1} \binom{d_i}{2} = \sum_{0 \le j_1 < j_2 < n} c(j_1, j_2)$ (Lean~4 \code{bipartite_cherry_double_count}). Since $A$ is $K_{2,2}$-free, $c(j_1, j_2) \le 1$ for every pair, so $2 \sum_{i=0}^{m-1} \binom{d_i}{2} \le n(n - 1)$. Using $2\binom{d_i}{2} + d_i = d_i^2$ and natural-number Cauchy--Schwarz $e^2 = (\sum d_i)^2 \le m \sum d_i^2 = m(2\sum \binom{d_i}{2} + e) \le mn(n - 1) + me$ gives $e(e - m)_+ \le mn(n - 1)$ (Lean~4 \code{kst_k22_free_edge_bound}). For the general falling product, $(e - (r - 1)k)_+ \le (e - jk)_+$ for all $0 \le j < r$ yields~\eqref{eq:kst-int} (Lean~4 \code{kst_explicit_integer_bound}).
+
+For~(iv), plugging $m = n = 3$ and $m = n = 4$ into~\eqref{eq:kst-k22} gives $e(e - 3)_+ \le 18 \implies e \le 6$ (since $7 \cdot 4 = 28 > 18$) and $e(e - 4)_+ \le 48 \implies e \le 9$ (since $10 \cdot 6 = 60 > 48$), universally formalized without exhaustive search in Lean~4 \code{zarankiewicz_3x3_4x4_upper_bounds}. The explicit witnesses, DSS values $3, 7, 13$, and exhaustive $512$-matrix verification for $K_{3,3}$ are certified with zero axioms in Lean~4 \code{zarankiewicz_3x3_4x4_witness_and_exhaust_cert} and in Python \code{M4}.
+\end{proof}
+
+\section{Machine Verification Ledger and Formalization Boundary}\label{sec:verif}
+
+Every algebraic inequality, number-theoretic core lemma, combinatorial identity, and finite certificate is backed by two MIT/CC0-licensed verification artifacts archived with this manuscript:
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=2pt]
+  \item \textbf{Standalone zero-import, zero-\code{Classical.choice} Lean~4.36.0 development} (\code{lean/GridComplexitySharpExt.lean}, $1{,}914$ lines): Compiles under \code{lean -DwarningAsError=true} with exit code~$0$, zero warnings, zero \code{sorry}, zero \code{Classical.choice}, and $29$ audited public theorems ($24$ depending only on \code{[propext, Quot.sound]} and $5$ zero-axiom kernel certificates; verbatim \texttt{\#print axioms} log in \code{data/lean_axioms_audit.txt} and complete 1:1 ledger in Table~\ref{tab:lean}).
+  \item \textbf{Deterministic zero-float exact Python verifier} (\code{src/verify_grid_complexity_sharp_ext.py} and \code{tests/test_grid_complexity_sharp_ext.py}): Pure stdlib exact $\Z$, $\Q$, and quadratic-field $\Q(\sqrt{2})$ arithmetic, AST-audited to contain zero float literals, zero \code{float()} calls, and zero \code{/} true-division operators (\code{AST 0/0/0}). Passes \code{pytest -W error} $7/7$ and emits the LF-normalized report \code{data/verification_report.json} ($4{,}688$ bytes) with exact SHA-256 digest
+  \[
+    \texttt{8f550b2dd3e805455e7d5a7f23db11d40f584a9766feb6e9bca6f2b65951672c},
+  \]
+  covering:
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item \code{M1}: $36$ sharp perturbation witnesses ($d=1,2,3$, $N=3\dots 14$), $486$ exhaustive subset checks ($d=1\dots 4$), $9$ direct 2D finite-grid double-counting audits, and $2{,}490$ $q$-ary incidence checks;
+    \item \code{M2}: $6{,}724$ Lucas-versus-\code{math.comb} cross-checks, direct \texttt{math.comb(x+y,y) \% M} full $1\times 2$ grids on $T = (1, 30)$ for $M \in \{6, 10, 15, 30\}$ ($36, 100, 225, 900$ pairs), prime and primitive-root compressed suites ($p \in \{3,5,7,11,13\}$), and exhaustive CRT Zero-Band matrix suites for $M = 6$ ($1{,}296$), $M = 10$ ($100$), $M = 15$ ($225$), and $M = 30$ ($900$);
+    \item \code{M3}: $200$ generic rational phase-transition checks, $45$ non-resonant $\lambda = 1/2$ odd-$q$ checks, $33$ exact $\Q(\sqrt{2})$ irrational critical-boundary checks ($m\mu = 1/q$), $18$ exact $\Q(\sqrt{2})$ cut-point collision right-continuity checks, $60$ resonant saturation checks, $66$ resonant endpoint collapse checks ($q = 3\dots 8$), and all $35$ subsets at $q = 7, c = 2, n = 3$;
+    \item \code{M4}: $160$ DSS extension checks, $1{,}024$ weighted DSS Pascal recurrence checks, cherry double-counting on all $512$ $3\times 3$ bipartite graphs, and exact $z(q,q;2,2)$ vs.\ $F_{\mathrm{DSS}}$ checks for $q \in \{2,3,4\}$.
+  \end{itemize}
+\end{enumerate}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}clll@{}}
+\toprule
+\# & Lean~4 Theorem (\code{GridComplexitySharpExt.*}) & Paper Result (1:1 Mapping) & Axioms \\
+\midrule
+1 & \code{bipartite_incidence_double_count} & Thm.~\ref{thm:perturbation}(i) (finite-grid incidence double-counting) & \code{[propext, Quot.sound]} \\
+2 & \code{single_multi_hit_partition_bound} & Thm.~\ref{thm:perturbation}(i) (single-hit vs.\ multi-hit partition) & \code{[propext, Quot.sound]} \\
+3 & \code{perturbation_finite_grid_bound} & Thm.~\ref{thm:perturbation}(i) ($2(m_1+r) \le |\Delta|N + C$) & \code{[propext, Quot.sound]} \\
+4 & \code{binary_constant_perturbation_sharp} & Thm.~\ref{thm:perturbation}(ii) ($2(m_1+r) \le (d+1)N$) & \code{[propext, Quot.sound]} \\
+5 & \code{binary_perturbation_beats_prop3} & Thm.~\ref{thm:perturbation}(ii) ($1 + \lfloor(d+1)N/2\rfloor < 1 + dN$) & \code{[propext, Quot.sound]} \\
+6 & \code{perturbation_d2_sharp_all_N} & Thm.~\ref{thm:perturbation}(iii) ($d=2$ sharpness for all $N \ge 3$) & \code{[propext, Quot.sound]} \\
+7 & \code{perturbation_d3_sharp_all_N} & Thm.~\ref{thm:perturbation}(iii) ($d=3$ sharpness for all $N \ge 3$) & \code{[propext, Quot.sound]} \\
+8 & \code{perturbation_d2_d3_sharpness_cert} & Thm.~\ref{thm:perturbation}(iii) (concrete $d=2,3$ kernel witnesses) & \textbf{0 axioms} \\
+\midrule
+9 & \code{lucas_step} & Thm.~\ref{thm:pascal}(i)--(ii) (Lucas's theorem base-$p$ step on \code{binom}) & \code{[propext, Quot.sound]} \\
+10 & \code{lucas_pow_split} & Thm.~\ref{thm:pascal}(i)--(ii) (iterated base-$p^D$ Lucas split) & \code{[propext, Quot.sound]} \\
+11 & \code{crt_zero_band_digit_isolation} & Thm.~\ref{thm:pascal}(i) (3-band base-$p$ digit vanishing, $p \ge 2$) & \code{[propext, Quot.sound]} \\
+12 & \code{pascal_zero_band_isolation_mod_p} & Thm.~\ref{thm:pascal}(i) (unconditional zero-band identity on \code{binom}) & \code{[propext, Quot.sound]} \\
+13 & \code{carry_slot_lucas_eval} & Thm.~\ref{thm:pascal}(ii) (universal 2-digit carry-slot eval on \code{binom}) & \code{[propext, Quot.sound]} \\
+14 & \code{crt_bijection_coprime} & Thm.~\ref{thm:pascal}(ii) (2-modulus coprime CRT bijection) & \code{[propext, Quot.sound]} \\
+15 & \code{crt_list_exists_unique} & Thm.~\ref{thm:pascal}(ii) (arbitrary-length pairwise-coprime CRT) & \code{[propext, Quot.sound]} \\
+16 & \code{pascal_mod_p_gadgets_cert} & Thm.~\ref{thm:pascal}(iii) (prime \& primitive-root gadget cert) & \textbf{0 axioms} \\
+17 & \code{pascal_mod_6_crt_zero_band_bijection_cert} & Thm.~\ref{thm:pascal}(ii) ($M=6$ CRT bijection \& $E_\nu$ bounds) & \textbf{0 axioms} \\
+\midrule
+18 & \code{mixed_rotation_subcritical_identity} & Thm.~\ref{thm:rotation}(i) ($2mr - (r-1) = (2m-1)r + 1$) & \code{[propext, Quot.sound]} \\
+19 & \code{mixed_rotation_strict_drop} & Thm.~\ref{thm:rotation}(i) (subcritical bound $< 2mr$) & \code{[propext, Quot.sound]} \\
+20 & \code{resonant_cutpoint_collapse_mod_q} & Thm.~\ref{thm:rotation}(ii) (mod-$q$ shift bijection collapsing $2q \to q$) & \code{[propext, Quot.sound]} \\
+21 & \code{resonant_endpoint_collapse_exact} & Thm.~\ref{thm:rotation}(iii) (universal $c \in \{1,q-1\}$ collapse, all $q, U$) & \code{[propext, Quot.sound]} \\
+22 & \code{resonant_subsaturation_q7_c2_n3_cert} & Thm.~\ref{thm:rotation}(iii) ($q=7,c=2,n=3$ all $35$ subsets $\le 5$) & \textbf{0 axioms} \\
+\midrule
+23 & \code{dss_extension_ineq} & Thm.~\ref{thm:zarankiewicz}(i) ($t \le (d-1) + \binom{t}{d}$) & \code{[propext, Quot.sound]} \\
+24 & \code{dss_pascal_recurrence} & Thm.~\ref{thm:zarankiewicz}(ii) (weighted DSS Pascal recurrence) & \code{[propext, Quot.sound]} \\
+25 & \code{bipartite_cherry_double_count} & Thm.~\ref{thm:zarankiewicz}(iii) (bipartite cherry double-counting) & \code{[propext, Quot.sound]} \\
+26 & \code{kst_k22_free_edge_bound} & Thm.~\ref{thm:zarankiewicz}(iii) (first-principles $K_{2,2}$-free KST bound) & \code{[propext, Quot.sound]} \\
+27 & \code{kst_explicit_integer_bound} & Thm.~\ref{thm:zarankiewicz}(iii) (falling-product integer KST bound) & \code{[propext, Quot.sound]} \\
+28 & \code{zarankiewicz_3x3_4x4_upper_bounds} & Thm.~\ref{thm:zarankiewicz}(iv) (universal $z(3,3)\le 6$, $z(4,4)\le 9$) & \code{[propext, Quot.sound]} \\
+29 & \code{zarankiewicz_3x3_4x4_witness_and_exhaust_cert} & Thm.~\ref{thm:zarankiewicz}(iv) ($q=2,3,4$ witnesses, DSS, $512$-matrix check) & \textbf{0 axioms} \\
+\bottomrule
+\end{tabular}}
+\caption{Complete 1:1 audit of all $29$ public theorems in \code{lean/GridComplexitySharpExt.lean} ($1{,}914$ lines, Lean~4.36.0, \code{-DwarningAsError=true}, zero \code{sorry}, zero \code{Classical.choice}: $24$ theorems using only \code{[propext, Quot.sound]} and $5$ zero-axiom kernel certificates), matching \code{data/lean_axioms_audit.txt} verbatim.}
+\label{tab:lean}
+\end{table}
+
+\begin{remark}[Honest Formalization Boundary]\label{rem:boundary}
+To maintain an exact separation between machine-checked Lean~4 theorems, exact Python verification, and prose proofs:
+\begin{itemize}[leftmargin=1.8em,itemsep=1pt]
+  \item \textbf{Machine-checked in Lean~4.36.0 ($29$ theorems):} Finite-grid bipartite incidence double-counting, single/multi-hit partitioning, general $q$-ary and binary perturbation bounds, and universal $d = 2, 3$ sharpness for all $N \ge 3$ (Theorem~\ref{thm:perturbation}); full Lucas's theorem, iterated base-$p^D$ Lucas splitting, three-band digit vanishing, unconditional zero-band isolation on \code{binom}, universal single-slot carry evaluation, general pairwise-coprime CRT, and zero-axiom prime/$M=6$ certificates (Theorem~\ref{thm:pascal}); subcritical rotation identities, mod-$q$ resonant cut-point collapse bijection, universal $c \in \{1, q-1\}$ resonant endpoint collapse for all $q \ge 2$ and $U \subseteq \Z/q\Z$, and the zero-axiom $35$-subset proof for $q=7, c=2, n=3$ (Theorem~\ref{thm:rotation}); and the DSS extension/recurrence identities, bipartite cherry double-counting, first-principles $K_{2,2}$-free KST theorem, falling-product KST bound, universal $z(3,3;2,2) \le 6$ and $z(4,4;2,2) \le 9$ upper bounds, and zero-axiom witness/exhaustive certificate (Theorem~\ref{thm:zarankiewicz}).
+  \item \textbf{Certified in exact $\Z/\Q/\Q(\sqrt{2})$ Python:} Exhaustive CRT Zero-Band matrix suites for $M \in \{6, 10, 15, 30\}$, direct \code{math.comb} audits with no Lucas shortcut, primitive-root compressed gadgets for $p \in \{3, 5, 7, 11, 13\}$, exact rational and $\Q(\sqrt{2})$ irrational mixed-rotation checks (including critical boundary and right-continuity under cut-point collisions), and DSS/KST/Zarankiewicz checks listed above.
+  \item \textbf{Proved in prose (not mechanized in Lean~4):} Infinite-word translation semantics on $\N^2$ in Theorem~\ref{thm:perturbation}(i); full multi-slot assembly of $S_i, T_j, u_B$ over arbitrary grid sizes $(m, n)$ and arbitrary squarefree $M$ in Theorem~\ref{thm:pascal}(ii); Kronecker density, circle-arc connectedness on $\T = \R/\Z$, and quotient-circle gap lifting in Theorem~\ref{thm:rotation}(i)--(ii); and the multiclass shattering theorem of~\cite{daniely2015multiclass} connecting forbidden patterns to $F_{\mathrm{DSS}}$ in Theorem~\ref{thm:zarankiewicz}.
+\end{itemize}
+\end{remark}
+
+{\small
+\bibliographystyle{plain}
+\bibliography{refs}
+}
+
+\end{document}
