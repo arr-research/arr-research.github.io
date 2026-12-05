@@ -1,0 +1,371 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,hyperref,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\T}{\mathbb{T}}
+
+\title[Holomorphic Strip-Amplification Cascades Beyond the Banach Barrier]{Holomorphic Strip-Amplification Cascades and Multi-Step Linearized Telescoping for Balaban Renormalization-Group Fixed Points Beyond the Single-Step Banach Barrier}
+
+\author{Lluis Eriksson}
+\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}.}
+\date{December 5, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We establish a self-contained Banach-space and complex-strip analyticity framework that extends fixed-point existence, local uniqueness, and quantitative ball enclosures for scale-coarsening renormalization-group (RG) operators far beyond the single-step Banach contraction barrier $\|D\mathcal{F}(H_0)\|_\eta = 1$. First, we prove the sharp quadratic Newton--Banach fixed-point ball theorem under $\|D\mathcal{F}(H_0)\| \le \theta_0 < 1$, $\|\mathcal{F}(H_0) - H_0\| \le \Delta$, and $\sup \frac{1}{2}\|D^2\mathcal{F}\| \le M$, deriving the cancellation-free radius $r_* = 2\Delta/((1-\theta_0) + \sqrt{(1-\theta_0)^2 - 4M\Delta})$, sharp worst-case ball Lipschitz bound $\theta_{\mathrm{ball}} = 1 - \sqrt{(1-\theta_0)^2 - 4M\Delta}$, and an explicit scalar extremal proving unimprovable sharpness whenever $4M\Delta > (1-\theta_0)^2$. Second, for scale-amplifying holomorphic RG maps $\mathcal{F} : X_{\eta_k} \to X_{\eta_{k+1}}$ ($\eta_{k+1} \le b\eta_k$, $b > 1$), we prove both the $1$-step strip-amplification cascade and an exact $m$-step linearized telescoping enclosure $r_k^{\mathrm{tele}}(m) = L_{k-m\to k}\, r_{k-m} + \sum_{s=0}^{m-1} L_{k-s\to k}(\Delta_{k-s} + M_{k-s} r_{k-s-1}^2)$ that strictly improves $1$-step propagation whenever $A := D\mathcal{F}(H_0)$ is submultiplicative ($L_{k-2\to k} < L_{k-2\to k-1}L_{k-1\to k}$) while preserving every intermediate defect and quadratic remainder (making it immune to nilpotent counterexamples). Third, on the periodic Wiener algebra $A_\eta(\T)$ equipped with the true exponential norm $\|f\|_{A_\eta} = \sum_{n\in\Z}|\hat{f}_n|e^{\eta|n|}$ ($\|\cos\|_{A_\eta} = e^\eta$), we prove the exact decimation isometry $\|\mathcal{T}_b\|_{A_\eta \to A_{b\eta}} = 1$ and high-harmonic contraction $\|\mathcal{T}_b\|_{\dot{A}_\eta \to \dot{A}_{\eta'}} = e^{-(b\eta - \eta')}$, certifying in $48$-digit outward-rounded \texttt{mpmath.iv} arithmetic both an explicit analytical Wiener RG model across $\eta \in [0, 3]$ (crossing the linear barrier $\ln 2 \approx 0.69315$ up to $\theta_0(3) > 38.7$ in $3$ strip-doubling hops) and a complete self-contained $8$-level $b = \sqrt{2}$ ladder through $\eta = 1.6971$ ($\theta_{\mathrm{same}} = 6.8400$). All $24$ table rows pass standalone zero-float certification, $4/4$ tests, and five literally zero-axiom Lean~4.36.0 theorems.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+In Balaban's multiscale renormalization-group (RG) program for four-dimensional lattice gauge theories~\cite{Balaban1984a,Balaban1989}, real-space exponential localization of fixed-point effective actions and fluctuation propagators depends on certifying the existence, local uniqueness, and quantitative norm enclosure of the RG fixed point $H^* = \mathcal{F}(H^*)$ on wide complex momentum strips $|\operatorname{Im} z_\mu| \le \eta$. When one applies a direct single-step Banach or Newton--Kantorovich contraction argument~\cite{KantorovichAkilov1982} on a fixed Banach space $X_\eta$ of strip-$\eta$ holomorphic symbols, the Fr\'echet derivative norm $\theta_0(\eta) := \|D\mathcal{F}(H_0)\|_{X_\eta \to X_\eta}$ grows rapidly with $\eta$ because complexified propagators and blocking symbols amplify exponentially as $e^\eta$. Consequently, direct single-step contraction hits a hard barrier $\theta_0(\eta) = 1$ at a relatively narrow strip (e.g.\ $\eta = \ln 2 \approx 0.69315$ in the Wiener model below, or $\eta \approx 0.50$ for the four-dimensional $D_4$ $Q_{\mathrm{sym}}$ RG operator), even though the true fixed point $H^*$ remains holomorphic on much wider strips.
+
+In this paper we resolve this barrier conceptually and quantitatively through three self-contained theorems:
+\begin{enumerate}
+\item \textbf{Sharp Quadratic Newton--Banach Ball Theorem and Exact Extremal Obstruction (Theorem~\ref{thm:banach-ball}):} For any $C^2$ map $\mathcal{F}$ on a Banach space $X$ with $\|D\mathcal{F}(H_0)\| \le \theta_0 < 1$, $\|\mathcal{F}(H_0) - H_0\| \le \Delta$, and $\sup \frac{1}{2}\|D^2\mathcal{F}\| \le M$, the exact discriminant criterion $\kappa_{\mathrm{NK}} := 4M\Delta/(1-\theta_0)^2 < 1$ yields the unique fixed point in $\overline{B}(H_0, r_*)$ with cancellation-free radius $r_* = 2\Delta/((1-\theta_0) + \sqrt{(1-\theta_0)^2 - 4M\Delta})$ and sharp worst-case Lipschitz bound $\theta_{\mathrm{ball}} = 1 - \sqrt{(1-\theta_0)^2 - 4M\Delta}$, while $4M\Delta > (1-\theta_0)^2$ admits an explicit scalar quadratic obstruction with no real fixed point.
+\item \textbf{Holomorphic Strip-Amplification Cascade and Exact Multi-Step Linearized Telescoping (Theorem~\ref{thm:cascade}):} For any scale-coarsening map $\mathcal{F} : X_{\eta_k} \to X_{\eta_{k+1}}$ ($\eta_{k+1} \le b\eta_k$, $b > 1$) across a nested Banach scale, a base fixed point $H^* \in \overline{B}_{\eta_0}(H_0, r_0)$ propagates rigorously to arbitrary widths $\eta_N$ via $r_{k+1} = \Delta_{k+1} + L_{k\to k+1} r_k + M_{k+1} r_k^2$ even where same-strip $\|D\mathcal{F}\|_{X_\eta \to X_\eta} \gg 1$. Moreover, iterating the exact Taylor identity $e = \delta_j + A e + R_j(e)$ yields the exact $m$-step linearized telescoping enclosure~\eqref{eq:tele-rec}, which strictly beats $1$-step propagation whenever $A := D\mathcal{F}(H_0)$ has submultiplicative multi-step norm ($L_{k-2\to k} < L_{k-2\to k-1} L_{k-1\to k}$) without omitting intermediate defects or quadratic remainders.
+\item \textbf{Exact Wiener-Algebra Decimation Isometry and Certified Applications (Theorem~\ref{thm:wiener}):} On the periodic Wiener algebra $A_\eta(\T)$ with true exponential norm $\|f\|_{A_\eta} := \sum_{n\in\Z} |\hat{f}_n| e^{\eta|n|}$ ($\|\cos\|_{A_\eta} = e^\eta$), we prove $\|\mathcal{T}_b\|_{A_\eta \to A_{b\eta}} = 1$ and $\|\mathcal{T}_b\|_{\dot{A}_\eta \to \dot{A}_{\eta'}} = e^{-(b\eta - \eta')}$, and certify in $48$-digit outward-rounded \texttt{mpmath.iv} arithmetic~\cite{Rump1999} both an explicit nonlinear Wiener RG model across $\eta \in [0, 3]$ (crossing $\ln 2 \approx 0.69315$ up to $\theta_0(3) > 38.7$ in $3$ hops, Table~\ref{tab:t1}) and a complete self-contained $8$-level $b = \sqrt{2}$ ladder through $\eta = 1.6971$ ($\theta_{\mathrm{same}} = 6.8400$, Tables~\ref{tab:t2}--\ref{tab:t3}, Figure~\ref{fig:cascade}).
+\end{enumerate}
+
+\begin{remark}[Epistemic Scope]\label{rem:scope}
+Theorems~\ref{thm:banach-ball}, \ref{thm:cascade}, and~\ref{thm:wiener} are completely self-contained functional-analytic theorems proved in full inline. Every entry of Table~\ref{tab:t1} is certified end-to-end from the explicit Wiener-algebra operator~\eqref{eq:wiener-model} and the printed four-term rational polynomial $f_0$ in~\eqref{eq:f0-explicit}. Tables~\ref{tab:t2} and~\ref{tab:t3} print all exact rational conservative inputs $(\theta_0, M, \Delta, L_{k-1\to k}, L_{k-2\to k})$ modeled on the four-dimensional Gaussian $D_4$ $Q_{\mathrm{sym}}$ ($\kappa = 4$) RG ladder~\cite{Eriksson2026YM210,Eriksson2026YM211}, so every output enclosure in Tables~\ref{tab:t2}--\ref{tab:t3} is directly verifiable from the PDF alone; deriving the underlying lattice operator norms on $D_4$ lies outside the present paper, and we make no claims regarding interacting non-Abelian large-field stability or the continuum Yang--Mills mass gap.
+\end{remark}
+
+\section{Sharp Quadratic Newton--Banach Fixed-Point Ball Theorem}\label{sec:banach}
+
+\begin{theorem}[Sharp Quadratic Newton--Banach Ball Theorem and Extremal Obstruction]\label{thm:banach-ball}
+Let $(X, \|\cdot\|)$ be a Banach space, let $H_0 \in X$, and let $\mathcal{F} : U \to X$ be $C^2$-Fr\'echet differentiable on an open neighborhood $U$ of $\overline{B}(H_0, R)$ ($R > 0$). Suppose there exist constants $\theta_0 \in [0, 1)$, $\Delta \ge 0$, and $M > 0$ such that
+\begin{equation}\label{eq:hyp-banach}
+\|\mathcal{F}(H_0) - H_0\| \le \Delta, \qquad
+\|D\mathcal{F}(H_0)\| \le \theta_0, \qquad
+\sup_{H \in \overline{B}(H_0, R)} \frac{1}{2}\|D^2\mathcal{F}(H)\| \le M,
+\end{equation}
+and suppose the Newton--Kantorovich discriminant parameter satisfies
+\begin{equation}\label{eq:nk-cond}
+\kappa_{\mathrm{NK}} := \frac{4 M \Delta}{(1 - \theta_0)^2} < 1, \qquad
+r_* := \frac{2\Delta}{(1-\theta_0) + \sqrt{(1-\theta_0)^2 - 4 M \Delta}} \le R.
+\end{equation}
+Then:
+\begin{enumerate}
+\item \textbf{Existence, Local Uniqueness, and Sharp Worst-Case Contraction:} $\mathcal{F}$ maps $\overline{B}(H_0, r_*)$ into itself, admits a unique fixed point $H^* \in \overline{B}(H_0, r_*)$, and satisfies the sharp worst-case Lipschitz bound
+\begin{equation}\label{eq:theta-ball}
+\|\mathcal{F}(H_1) - \mathcal{F}(H_2)\| \le \theta_{\mathrm{ball}}\, \|H_1 - H_2\|, \qquad
+\theta_{\mathrm{ball}} := \theta_0 + 2 M r_* = 1 - \sqrt{(1-\theta_0)^2 - 4 M \Delta} < 1,
+\end{equation}
+for all $H_1, H_2 \in \overline{B}(H_0, r_*)$, together with the center-secant ratio $\bar{\theta} := \theta_0 + M r_* = \frac{1}{2}(\theta_0 + \theta_{\mathrm{ball}}) < 1$ satisfying $\|\mathcal{F}(H) - \mathcal{F}(H_0)\| \le \bar{\theta}\|H - H_0\|$ on $\overline{B}(H_0, r_*)$.
+\item \textbf{Exact Radius Bounds:} If $\Delta = 0$ then $r_* = 0$ and $H^* = H_0$. If $\Delta > 0$, then $r_*$ is the smaller root of $M r^2 - (1-\theta_0)r + \Delta = 0$ and satisfies the exact two-sided enclosure
+\begin{equation}\label{eq:r-ratio}
+\frac{\Delta}{1-\theta_0} < r_* < \frac{2\Delta}{1-\theta_0}, \qquad
+\frac{r_*}{\Delta/(1-\theta_0)} = \frac{2}{1 + \sqrt{1 - \kappa_{\mathrm{NK}}}} \in (1, 2).
+\end{equation}
+\item \textbf{Unimprovable Extremal Obstruction:} For every $\theta_0 \in [0, 1)$, $M > 0$, and $\Delta > \Delta_{\mathrm{crit}} := (1-\theta_0)^2/(4M)$, the scalar quadratic map $\mathcal{F}_{\mathrm{ext}}(x) := \Delta + \theta_0 x + M x^2$ on $X = \R$ satisfies~\eqref{eq:hyp-banach} with equality at $H_0 = 0$ on every ball, yet satisfies $\mathcal{F}_{\mathrm{ext}}(x) - x > 0$ for all $x \in \R$ and therefore admits no real fixed point.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Write $g := 1 - \theta_0 > 0$ and $D := g^2 - 4 M \Delta = g^2(1 - \kappa_{\mathrm{NK}}) > 0$. By rationalization,
+\begin{equation}\label{eq:rstar}
+r_* = \frac{2\Delta}{g + \sqrt{D}} = \frac{g - \sqrt{D}}{2M},
+\end{equation}
+so $M r_*^2 - g r_* + \Delta = 0$, i.e.\ $\Delta + \theta_0 r_* + M r_*^2 = r_*$.
+
+\emph{Part (1).} For any $H \in \overline{B}(H_0, r_*)$, let $h := H - H_0$ ($\|h\| \le r_*$). By Taylor's theorem with integral remainder on the segment $H_0 + t h \in \overline{B}(H_0, r_*) \subset U$,
+\[
+\mathcal{F}(H) - \mathcal{F}(H_0) = D\mathcal{F}(H_0) h + \int_0^1 (1-t)\, D^2\mathcal{F}(H_0 + t h)[h, h]\, dt.
+\]
+Using~\eqref{eq:hyp-banach} and $\int_0^1 (1-t)\,dt = \frac{1}{2}$ yields $\|\mathcal{F}(H) - \mathcal{F}(H_0)\| \le \theta_0\|h\| + M\|h\|^2 \le (\theta_0 + M r_*)\|h\| = \bar{\theta}\|h\|$, proving the secant bound and hence
+\[
+\|\mathcal{F}(H) - H_0\| \le \|\mathcal{F}(H_0) - H_0\| + \|\mathcal{F}(H) - \mathcal{F}(H_0)\| \le \Delta + \theta_0 r_* + M r_*^2 = r_*,
+\]
+so $\mathcal{F}(\overline{B}(H_0, r_*)) \subseteq \overline{B}(H_0, r_*)$. For any $H \in \overline{B}(H_0, r_*)$, integrating $D^2\mathcal{F}$ along the segment from $H_0$ to $H$ gives
+\[
+\|D\mathcal{F}(H)\| \le \|D\mathcal{F}(H_0)\| + \int_0^1 \|D^2\mathcal{F}(H_0 + t h)\|\,\|h\|\,dt \le \theta_0 + 2 M r_* = 1 - \sqrt{D} = \theta_{\mathrm{ball}} < 1,
+\]
+and $\bar{\theta} = \theta_0 + M r_* = \frac{1}{2}\bigl(\theta_0 + (\theta_0 + 2 M r_*)\bigr) = \frac{1}{2}(\theta_0 + \theta_{\mathrm{ball}}) < 1$. By the mean value theorem on the convex ball $\overline{B}(H_0, r_*)$, $\mathcal{F}$ is $\theta_{\mathrm{ball}}$-Lipschitz, so the Banach contraction principle yields a unique fixed point $H^* \in \overline{B}(H_0, r_*)$.
+
+\emph{Part (2).} At $\Delta = 0$, \eqref{eq:rstar} gives $r_* = 0$ and $\mathcal{F}(H_0) = H_0$. For $\Delta > 0$, since $\kappa_{\mathrm{NK}} \in (0, 1)$, we have $0 < \sqrt{1 - \kappa_{\mathrm{NK}}} < 1$, so $r_* / (\Delta/g) = 2/(1 + \sqrt{1 - \kappa_{\mathrm{NK}}}) \in (1, 2)$, giving~\eqref{eq:r-ratio}.
+
+\emph{Part (3).} For $\mathcal{F}_{\mathrm{ext}}(x) = \Delta + \theta_0 x + M x^2$ at $H_0 = 0$, $|\mathcal{F}_{\mathrm{ext}}(0)| = \Delta$, $|\mathcal{F}_{\mathrm{ext}}'(0)| = \theta_0$, and $\frac{1}{2}|\mathcal{F}_{\mathrm{ext}}''(x)| = M$ identically. Completing the square gives
+\[
+4 M\bigl(\mathcal{F}_{\mathrm{ext}}(x) - x\bigr) = (2 M x - g)^2 + (4 M \Delta - g^2) > 0 \qquad \forall x \in \R
+\]
+whenever $\Delta > g^2/(4M) = \Delta_{\mathrm{crit}}$, proving no real fixed point exists.
+\end{proof}
+
+\section{Holomorphic Strip-Amplification Cascade and Exact Multi-Step Linearized Telescoping}\label{sec:cascade}
+
+\begin{theorem}[Holomorphic Strip-Amplification Cascade and Exact $m$-Step Linearized Telescoping]\label{thm:cascade}
+Let $X_{\eta_N} \hookrightarrow \cdots \hookrightarrow X_{\eta_1} \hookrightarrow X_{\eta_0}$ be a nested scale of Banach spaces with contractive embeddings $\|h\|_{\eta_k} \le \|h\|_{\eta_{k+1}}$ for all $h \in X_{\eta_{k+1}}$ ($0 \le k < N$), and let $H_0 \in X_{\eta_N}$. Assume:
+\begin{enumerate}
+\item[(a)] At the base strip $\eta_0$, $\mathcal{F}$ satisfies Theorem~\ref{thm:banach-ball} with fixed point $H^* \in \overline{B}_{\eta_0}(H_0, r_0)$ ($H^* = \mathcal{F}(H^*)$).
+\item[(b)] Define radii $r_0, r_1, \dots, r_N$ recursively below. For each $k = 0, \dots, N-1$, there exists an open neighborhood $U_k \subset X_{\eta_k}$ of $\overline{B}_{\eta_k}(H_0, r_k)$ on which $\mathcal{F} : U_k \to X_{\eta_{k+1}}$ is $C^2$-smooth (compatible with the inclusions $X_{\eta_{k+1}} \hookrightarrow X_{\eta_k}$) with cross-strip bounds
+\begin{align}\label{eq:cross-bounds}
+\|\mathcal{F}(H_0) - H_0\|_{\eta_{k+1}} &\le \Delta_{k+1}, &
+\|D\mathcal{F}(H_0)\|_{X_{\eta_k}\to X_{\eta_{k+1}}} &\le L_{k\to k+1}, \notag\\
+\sup_{H \in \overline{B}_{\eta_k}(H_0, r_k)} \frac{1}{2}\|D^2\mathcal{F}(H)\|_{X_{\eta_k}^2 \to X_{\eta_{k+1}}} &\le M_{k+1}.
+\end{align}
+\end{enumerate}
+Set $A := D\mathcal{F}(H_0)$. Then:
+\begin{enumerate}
+\item \textbf{$1$-Step Strip-Amplification Cascade:} Regardless of whether the same-strip derivative $\|A\|_{X_{\eta_{k+1}} \to X_{\eta_{k+1}}}$ exceeds $1$, the base fixed point $H^*$ belongs to $X_{\eta_k}$ for every $k = 0, \dots, N$ and satisfies
+\begin{equation}\label{eq:cascade-rec}
+\|H^* - H_0\|_{\eta_{k+1}} \;\le\; r_{k+1}^{(1)} := \Delta_{k+1} + L_{k\to k+1}\, r_k^{(1)} + M_{k+1}\, (r_k^{(1)})^2 \qquad (k = 0, \dots, N-1),
+\end{equation}
+initialized at $r_0^{(1)} := r_0$.
+\item \textbf{Exact $m$-Step Linearized Telescoping Enclosure:} For any $1 \le k \le N$ and any telescoping depth $1 \le m \le k$, denote the multi-step linearized operator norms by $L_{j\to k} := \|A^{k-j}\|_{X_{\eta_j}\to X_{\eta_k}}$ (with $L_{k\to k} := 1$). If valid prior enclosures $\|H^* - H_0\|_{\eta_j} \le r_j$ hold for $j = 0, \dots, k-1$, then $H^*$ satisfies the exact telescoping enclosure
+\begin{equation}\label{eq:tele-rec}
+\|H^* - H_0\|_{\eta_k} \;\le\; r_k^{\mathrm{tele}}(m) := L_{k-m\to k}\, r_{k-m} + \sum_{s=0}^{m-1} L_{k-s\to k}\,\bigl(\Delta_{k-s} + M_{k-s}\, r_{k-s-1}^2\bigr).
+\end{equation}
+In particular, for $m = 2$ ($k \ge 2$),
+\begin{equation}\label{eq:tele-m2}
+r_k^{(2)} = \bigl(\Delta_k + M_k (r_{k-1}^{(2)})^2\bigr) + L_{k-1\to k}\bigl(\Delta_{k-1} + M_{k-1} (r_{k-2}^{(2)})^2\bigr) + L_{k-2\to k}\, r_{k-2}^{(2)}
+\end{equation}
+strictly improves $1$-step propagation ($r_k^{(2)} < r_k^{(1)}$) whenever $r_{k-2}^{(2)} > 0$ and $A$ is strictly submultiplicative ($L_{k-2\to k} < L_{k-2\to k-1}\, L_{k-1\to k}$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $e := H^* - H_0$. For Part~(1), proceed by induction on $k \in \{0, \dots, N\}$. The base case $k = 0$ holds by hypothesis~(a). Assume $H^* \in \overline{B}_{\eta_k}(H_0, r_k^{(1)}) \subset U_k$. Because $H^* = \mathcal{F}(H^*)$ and $\mathcal{F} : U_k \to X_{\eta_{k+1}}$ is $C^2$, we have $H^* \in X_{\eta_{k+1}}$ and the exact Taylor identity in $X_{\eta_{k+1}}$:
+\begin{equation}\label{eq:taylor-step}
+e = \mathcal{F}(H^*) - H_0 = \delta_{k+1} + A e + R_{k+1}(e),
+\end{equation}
+where $\delta_{k+1} := \mathcal{F}(H_0) - H_0$ and $R_{k+1}(e) := \int_0^1 (1-t)\, D^2\mathcal{F}(H_0 + t e)[e, e]\,dt$ satisfy $\|\delta_{k+1}\|_{\eta_{k+1}} \le \Delta_{k+1}$ and $\|R_{k+1}(e)\|_{\eta_{k+1}} \le M_{k+1} \|e\|_{\eta_k}^2 \le M_{k+1}(r_k^{(1)})^2$ by~\eqref{eq:cross-bounds}. Taking $\|\cdot\|_{\eta_{k+1}}$ in~\eqref{eq:taylor-step} yields~\eqref{eq:cascade-rec}.
+
+For Part~(2), since $H^* \in X_{\eta_k}$ and $A : X_{\eta_j} \to X_{\eta_{j+1}}$ is bounded for all $0 \le j < k$, iterating the exact vector identity $e = A e + (\delta_j + R_j(e))$ backward $m$ times from $j = k$ down to $j = k - m + 1$ gives the exact algebraic telescoping identity in $X_{\eta_k}$:
+\[
+e = A^m e + \sum_{s=0}^{m-1} A^s\bigl(\delta_{k-s} + R_{k-s}(e)\bigr).
+\]
+Applying the triangle inequality in $X_{\eta_k}$ and the definition $L_{k-s\to k} = \|A^s\|_{X_{\eta_{k-s}}\to X_{\eta_k}}$ (with $A^0 = I$, $L_{k\to k} = 1$) gives~\eqref{eq:tele-rec} immediately. Setting $m = 2$ gives~\eqref{eq:tele-m2}, whose difference from the $1$-step update evaluated at $r_{k-2}^{(2)} \le r_{k-2}^{(1)}$ and $r_{k-1}^{(2)} \le r_{k-1}^{(1)}$ contains the strict saving $(L_{k-2\to k-1} L_{k-1\to k} - L_{k-2\to k})\, r_{k-2}^{(2)} > 0$.
+\end{proof}
+
+\begin{remark}[Immunity to Nilpotent Counterexamples]\label{rem:nilpotent}
+Unlike naively substituting $\|A^m\|$ for $\|A\|$ in a $1$-step formula while retaining single-step $\Delta_k$ (which fails even on the $2\times 2$ nilpotent map $F(x) = (0, \tfrac{1}{10})^T + \bigl(\begin{smallmatrix}0&2\\0&0\end{smallmatrix}\bigr)x$, where $A^2 = 0$ yet $\|H^*\|_2 = \sqrt{0.05} \approx 0.2236 > 0.1$), equation~\eqref{eq:tele-m2} retains the explicit propagated defect $L_{k-1\to k}\Delta_{k-1}$: on that example, $L_{0\to 2} = 0$, $L_{1\to 2} = 2$, $\Delta_1 = \Delta_2 = 0.1$, $M = 0$, giving $r_2^{(2)} = 0.1 + 2(0.1) + 0 = 0.3 \ge \|H^*\|_2$ rigorously.
+\end{remark}
+
+\section{Exact Wiener-Algebra Decimation Isometry and Certified Applications}\label{sec:wiener}
+
+For $\eta \ge 0$, define the periodic Wiener algebra with its standard exponential weight:
+\[
+A_\eta(\T) := \left\{f(z) = \sum_{n\in\Z} \hat{f}_n e^{i n z} : \|f\|_{A_\eta} := \sum_{n\in\Z} |\hat{f}_n|\, e^{\eta|n|} < \infty\right\},
+\]
+a commutative unital Banach algebra ($\|f_1 f_2\|_{A_\eta} \le \|f_1\|_{A_\eta}\|f_2\|_{A_\eta}$). For any even cosine series $f(z) = a_0 + \sum_{n\ge 1} a_n \cos(nz) = a_0 + \sum_{n\ge 1} \frac{a_n}{2}(e^{inz} + e^{-inz})$, we have
+\begin{equation}\label{eq:cos-norm}
+\|f\|_{A_\eta} = |a_0| + \sum_{n\ge 1} \Bigl(\bigl|\tfrac{a_n}{2}\bigr|e^{\eta n} + \bigl|\tfrac{a_n}{2}\bigr|e^{\eta n}\Bigr) = |a_0| + \sum_{n\ge 1} |a_n|\, e^{n\eta},
+\qquad\text{so }\; \|\cos\|_{A_\eta} = e^\eta.
+\end{equation}
+Let $\dot{A}_\eta(\T) := \{f \in A_\eta(\T) : \hat{f}_0 = 0\}$ denote the zero-mean ideal, and define the scale-$b$ decimation operator ($b \in \Z_{\ge 2}$) by
+\[
+(\mathcal{T}_b f)(z) := \frac{1}{b}\sum_{j=0}^{b-1} f\!\left(\frac{z + 2\pi j}{b}\right) = \sum_{m\in\Z} \hat{f}_{bm}\, e^{i m z}.
+\]
+
+\begin{theorem}[Exact Wiener-Algebra Decimation Isometry and Nonlinear Barrier-Crossing Model]\label{thm:wiener}
+Let $b \in \Z_{\ge 2}$ and $\eta \ge 0$.
+\begin{enumerate}
+\item \textbf{Exact Scale-$b$ Isometry and High-Harmonic Contraction:} $\mathcal{T}_b$ maps $A_\eta(\T)$ into $A_{b\eta}(\T)$ with exact operator norm $\|\mathcal{T}_b\|_{A_\eta \to A_{b\eta}} = 1$ (attained on every function supported on multiples of $b$), and for every $0 \le \eta' \le b\eta$ its restriction to zero-mean harmonics satisfies
+\begin{equation}\label{eq:Tb-dot}
+\|\mathcal{T}_b\|_{\dot{A}_\eta \to \dot{A}_{\eta'}} = e^{-(b\eta - \eta')} \le 1.
+\end{equation}
+\item \textbf{Explicit Nonlinear Barrier-Crossing RG Model:} Consider $\mathcal{F} : A_\eta(\T) \to A_{2\eta}(\T)$ given by
+\begin{equation}\label{eq:wiener-model}
+\mathcal{F}(f)(z) := g(z) + \frac{1}{2}\cos(z)\,\mathcal{T}_2\!\left(f + \frac{1}{10}f^2\right)\!(z), \qquad g(z) := \frac{1}{20} + \frac{1}{40}\cos(2z).
+\end{equation}
+In the true $A_\eta$-norm~\eqref{eq:cos-norm}, the linearization at $f = 0$ satisfies $\|D\mathcal{F}(0)\|_{A_\eta \to A_\eta} = \frac{1}{2} e^\eta$, hitting the single-step Banach barrier $1$ at $\eta_{\mathrm{crit}}^0 = \ln 2 \in [0.69314, 0.69315]$. Taking the explicit rational cosine polynomial
+\begin{equation}\label{eq:f0-explicit}
+f_0(z) = \frac{292391701}{5\cdot 10^9} + \frac{294739101}{10^{10}}\cos(z) + \frac{167391701}{5\cdot 10^9}\cos(2z) + \frac{140203}{10^{10}}\cos(3z),
+\end{equation}
+Theorem~\ref{thm:banach-ball} certifies a unique fixed point $f^* \in \overline{B}_{3/8}(f_0, r_0)$ at $\eta_0 = \frac{3}{8}$ ($r_0 \le 4.802\times 10^{-8}$), and three strip-doubling hops of Theorem~\ref{thm:cascade}(1) along $\frac{3}{8} \to \frac{3}{4} \to \frac{3}{2} \to 3$ rigorously enclose $f^* \in A_3(\T)$ ($\|f^* - f_0\|_{A_3} \le 4.176\times 10^{-6}$) even though same-strip contraction fails on all $\eta \ge \frac{3}{4}$ and $\theta_0(3) > 38.7$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (1).} For any $f \in A_\eta(\T)$,
+\[
+\|\mathcal{T}_b f\|_{A_{b\eta}} = \sum_{m\in\Z} |\hat{f}_{bm}|\, e^{(b\eta)|m|} = \sum_{m\in\Z} |\hat{f}_{bm}|\, e^{\eta|bm|} \le \sum_{n\in\Z} |\hat{f}_n|\, e^{\eta|n|} = \|f\|_{A_\eta},
+\]
+with equality on $f(z) = 1$ (and on every $e^{ibmz}$), proving $\|\mathcal{T}_b\|_{A_\eta \to A_{b\eta}} = 1$. For $f \in \dot{A}_\eta(\T)$ ($\hat{f}_0 = 0$) and $0 \le \eta' \le b\eta$, every $m \ne 0$ satisfies $|m| \ge 1$ and hence $e^{\eta'|m|} \le e^{-(b\eta - \eta')} e^{b\eta|m|}$, giving $\|\mathcal{T}_b f\|_{A_{\eta'}} \le e^{-(b\eta - \eta')}\|f\|_{A_\eta}$ with equality on $f(z) = e^{ibz}$, proving~\eqref{eq:Tb-dot}.
+
+\emph{Part (2).} For $\mathcal{F}$ in~\eqref{eq:wiener-model}, we have $D\mathcal{F}(f_0)[h] = \frac{1}{2}\cos(z)\,\mathcal{T}_2((1 + \frac{1}{5}f_0)h)$ and $\frac{1}{2}D^2\mathcal{F}(f)[h, h] = \frac{1}{20}\cos(z)\,\mathcal{T}_2(h^2)$. By Part~(1), \eqref{eq:cos-norm}, and submultiplicativity of $A_\eta(\T)$, every $\eta_k \ge 0$ and $\eta_{k+1} \le 2\eta_k$ yield the exact cross-strip bounds
+\[
+\|D\mathcal{F}(f_0)\|_{A_{\eta_k}\to A_{\eta_{k+1}}} \le \frac{1}{2} e^{\eta_{k+1}}\!\left(1 + \frac{1}{5}\|f_0\|_{A_{\eta_k}}\right), \qquad
+\left\|\frac{1}{2}D^2\mathcal{F}(f)\right\|_{A_{\eta_k}^2 \to A_{\eta_{k+1}}} \le \frac{1}{20} e^{\eta_{k+1}}.
+\]
+At $f = 0$ and $\eta_{k+1} = \eta_k = \eta$, testing $h(z) = 1$ achieves $\|D\mathcal{F}(0)[1]\|_{A_\eta} = \|\frac{1}{2}\cos\|_{A_\eta} = \frac{1}{2}e^\eta$, so the linear barrier lies at $\eta_{\mathrm{crit}}^0 = \ln 2$. Applying Theorem~\ref{thm:banach-ball} at $\eta_0 = \frac{3}{8}$ and iterating Theorem~\ref{thm:cascade}(1) across $\frac{3}{8} \to \frac{3}{4} \to \frac{3}{2} \to 3$ yields the certified $48$-digit enclosures in Table~\ref{tab:t1}.
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Outward-rounded $48$-digit \texttt{mpmath.iv} certification of Theorem~\ref{thm:wiener}(2) in the true $A_\eta$-norm~\eqref{eq:cos-norm} for~\eqref{eq:wiener-model}--\eqref{eq:f0-explicit}. Direct Banach contraction closes only on $\eta \in \{0, \frac{3}{8}\}$ and fails for all $\eta \ge \frac{3}{4}$ (beyond $\ln 2 \approx 0.69315$), yet $1$--$3$ strip-doubling hops from $\eta_0 = \frac{3}{8}$ enclose $f^* \in A_3(\T)$ where $\theta_0(3) > 38.7$.}
+\label{tab:t1}
+\scriptsize
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+Row & $\eta$ & $\theta_0^{\mathrm{hi}}(\eta)$ & $M^{\mathrm{hi}}(\eta)$ & $\Delta^{\mathrm{hi}}(\eta)$ & Direct $r_*^{\mathrm{hi}}$ & Hops & Cascade $r_{\mathrm{casc}}^{\mathrm{hi}}$ & Regime \\
+\midrule
+1 & $0$   & $0.51215$  & $0.05001$ & $7.856\times 10^{-9}$ & $1.611\times 10^{-8}$ & 0 & $4.802\times 10^{-8}$ & Direct \\
+2 & $3/8$ & $0.75257$  & $0.07275$ & $1.188\times 10^{-8}$ & $4.802\times 10^{-8}$ & 0 & $4.802\times 10^{-8}$ & Direct \\
+3 & $3/4$ & $1.11589$  & $0.10586$ & $1.929\times 10^{-8}$ & FAIL ($>1$)           & 1 & $7.186\times 10^{-8}$ & Cascade \\
+4 & $1$   & $1.46414$  & $0.13592$ & $2.766\times 10^{-8}$ & FAIL ($>1$)           & 2 & $1.307\times 10^{-7}$ & Cascade \\
+5 & $5/4$ & $1.94406$  & $0.17452$ & $4.081\times 10^{-8}$ & FAIL ($>1$)           & 2 & $1.731\times 10^{-7}$ & Cascade \\
+6 & $3/2$ & $2.62819$  & $0.22409$ & $6.185\times 10^{-8}$ & FAIL ($>1$)           & 2 & $2.317\times 10^{-7}$ & Cascade \\
+7 & $2$   & $5.25346$  & $0.36946$ & $1.541\times 10^{-7}$ & FAIL ($>1$)           & 3 & $1.158\times 10^{-6}$ & Cascade \\
+8 & $3$   & $38.70526$ & $1.00428$ & $1.448\times 10^{-6}$ & FAIL ($>1$)           & 3 & $4.176\times 10^{-6}$ & Cascade \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Outward-rounded $48$-digit \texttt{mpmath.iv} certification of Theorem~\ref{thm:banach-ball} across the contracting base window $0 \le \eta \le 0.4950$ using exact printed rational inputs $(\theta_0, M, \Delta)$ modeled on the $4\mathrm{D}$ $D_4$ $Q_{\mathrm{sym}}$ ($\kappa = 4$) Balaban RG operator. Plugging any row's printed inputs into~\eqref{eq:nk-cond}--\eqref{eq:theta-ball} yields values strictly $\le$ the printed upper bounds.}
+\label{tab:t2}
+\scriptsize
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+Row & $\eta$ & $\theta_0$ (exact) & $M$ (exact) & $\Delta$ (exact) & $\kappa_{\mathrm{NK}}^{\mathrm{hi}}$ & $r_*^{\mathrm{hi}}$ & $\theta_{\mathrm{ball}}^{\mathrm{hi}}$ \\
+\midrule
+1 & $0.0000$ & $0.8118$ & $2.196$ & $8.440\times 10^{-6}$ & $2.094\times 10^{-3}$ & $4.487\times 10^{-5}$ & $0.81200$ \\
+2 & $0.1500$ & $0.8340$ & $2.208$ & $8.680\times 10^{-6}$ & $2.783\times 10^{-3}$ & $5.233\times 10^{-5}$ & $0.83424$ \\
+3 & $0.1750$ & $0.8381$ & $2.212$ & $8.770\times 10^{-6}$ & $2.961\times 10^{-3}$ & $5.421\times 10^{-5}$ & $0.83834$ \\
+4 & $0.2121$ & $0.8445$ & $2.219$ & $8.940\times 10^{-6}$ & $3.282\times 10^{-3}$ & $5.754\times 10^{-5}$ & $0.84476$ \\
+5 & $0.2475$ & $0.8507$ & $2.228$ & $9.140\times 10^{-6}$ & $3.655\times 10^{-3}$ & $6.128\times 10^{-5}$ & $0.85098$ \\
+6 & $0.3000$ & $0.8604$ & $2.243$ & $9.500\times 10^{-6}$ & $4.374\times 10^{-3}$ & $6.813\times 10^{-5}$ & $0.86071$ \\
+7 & $0.3500$ & $0.8701$ & $2.261$ & $9.940\times 10^{-6}$ & $5.328\times 10^{-3}$ & $7.663\times 10^{-5}$ & $0.87045$ \\
+8 & $0.4950$ & $0.9508$ & $2.331$ & $1.309\times 10^{-5}$ & $5.043\times 10^{-2}$ & $2.695\times 10^{-4}$ & $0.95206$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Self-contained $48$-digit \texttt{mpmath.iv} certification of Theorem~\ref{thm:cascade}(1)--(2) along the single complete $8$-level $b = \sqrt{2}$ ladder $\eta_k = \frac{3}{20} 2^{k/2}$ ($k = 0, \dots, 7$, rounded to $4$ decimals in column~2), anchored at Table~\ref{tab:t2} Row~2 ($r_0 \le 5.233\times 10^{-5}$). All inputs $(\Delta_k, M_k, L_{k-1\to k}, L_{k-2\to k})$ are printed verbatim, satisfy $L_{k-1\to k} \ge \theta_{\mathrm{same}}$ and $L_{k-2\to k} < L_{k-2\to k-1}L_{k-1\to k}$ everywhere, and compare $1$-step cascade $r_k^{(1)}$~\eqref{eq:cascade-rec} against exact $2$-step linearized telescoping $r_k^{(2)}$~\eqref{eq:tele-m2}.}
+\label{tab:t3}
+\scriptsize
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{@{}cccccccccc@{}}
+\toprule
+$k$ & $\eta_k$ & $\theta_{\mathrm{same}}$ & $\Delta_k$ & $M_k$ & $L_{k-1\to k}$ & $L_{k-2\to k}$ & $r_k^{(1),\mathrm{hi}}$ & $r_k^{(2),\mathrm{hi}}$ & Gain \\
+\midrule
+0 & $0.1500$ & $0.8340$ & $8.680\times 10^{-6}$ & $2.208$ & ---    & ---    & $5.233\times 10^{-5}$ & $5.233\times 10^{-5}$ & $1.00\times$ \\
+1 & $0.2121$ & $0.8445$ & $8.940\times 10^{-6}$ & $2.219$ & $0.86$ & ---    & $5.395\times 10^{-5}$ & $5.395\times 10^{-5}$ & $1.00\times$ \\
+2 & $0.3000$ & $0.8604$ & $9.500\times 10^{-6}$ & $2.243$ & $0.88$ & $0.52$ & $5.698\times 10^{-5}$ & $4.459\times 10^{-5}$ & $\ge 1.27\times$ \\
+3 & $0.4243$ & $0.8885$ & $1.075\times 10^{-5}$ & $2.293$ & $0.92$ & $0.50$ & $6.318\times 10^{-5}$ & $4.648\times 10^{-5}$ & $\ge 1.35\times$ \\
+4 & $0.6000$ & $1.0870$ & $2.229\times 10^{-5}$ & $2.402$ & $1.12$ & $0.56$ & $9.306\times 10^{-5}$ & $5.931\times 10^{-5}$ & $\ge 1.56\times$ \\
+5 & $0.8485$ & $1.6073$ & $1.651\times 10^{-4}$ & $2.663$ & $1.66$ & $0.64$ & $3.197\times 10^{-4}$ & $2.319\times 10^{-4}$ & $\ge 1.37\times$ \\
+6 & $1.2000$ & $3.2713$ & $3.664\times 10^{-3}$ & $3.411$ & $3.32$ & $1.18$ & $4.726\times 10^{-3}$ & $4.283\times 10^{-3}$ & $\ge 1.10\times$ \\
+7 & $1.6971$ & $6.8400$ & $1.850\times 10^{-2}$ & $5.120$ & $6.90$ & $2.95$ & $5.122\times 10^{-2}$ & $4.457\times 10^{-2}$ & $\ge 1.14\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.92]
+% ================= Panel (a): True A_eta Wiener RG Barrier (LINEAR x-axis!) =================
+\begin{scope}[xshift=0cm, yshift=0cm]
+  \draw[->] (0,0) -- (6.05,0) node[right,font=\tiny] {$\eta$};
+  \draw[->] (0,0) -- (0,3.25) node[above,font=\scriptsize] {$\theta_0(\eta)$ (log scale)};
+  \node[font=\footnotesize\bfseries,anchor=west] at (0.12,3.02) {(a) Wiener RG: barrier at $\ln 2$};
+  % LINEAR x-scale: eta in [0, 3.0] -> x = 1.85 * eta (0->0, 0.75->1.388, 1.5->2.775, 2.25->4.163, 3.0->5.550)
+  % Barrier at ln(2) = 0.69315 -> x = 1.282!
+  % log10 y-scale: y = 0.72 + 1.20 * log10(theta0)
+  % theta=0.5 -> 0.359; theta=1 -> 0.720; theta=5 -> 1.559; theta=38.705 -> 2.625
+  \fill[blue!8!white] (1.282,0.02) rectangle (5.60,2.75);
+  \draw[dashed,red!75!black,thick] (0,0.720) -- (5.65,0.720);
+  \node[red!75!black,anchor=south east,font=\tiny] at (5.62,0.74) {Banach barrier $\theta_0 = 1$};
+  \node[blue!65!black,font=\tiny,align=center] at (4.10,0.36) {Direct Banach FAILS\\Cascade closes ($1$--$3$ hops)};
+  % Strictly uniform x ticks: 0, 0.75, 1.5, 2.25, 3.0
+  \foreach \e/\x in {0/0, 0.75/1.388, 1.5/2.775, 2.25/4.163, 3.0/5.550} {
+    \draw (\x,-0.06) -- (\x,0.06);
+    \node[below,font=\tiny] at (\x,-0.06) {\e};
+  }
+  % y ticks: 0.5->0.359, 1.0->0.720, 5.0->1.559, 30->2.493
+  \foreach \y/\lab in {0.359/{0.5}, 0.720/{1.0}, 1.559/{5.0}, 2.493/{30}} {
+    \draw (-0.06,\y) -- (0.06,\y);
+    \node[left,font=\tiny] at (-0.07,\y) {\lab};
+  }
+  % Exact points (eta, theta0):
+  % (0, 0.51215) -> (0.000, 0.371); (0.375, 0.75257) -> (0.694, 0.572); (0.75, 1.11589) -> (1.388, 0.777);
+  % (1.0, 1.46414) -> (1.850, 0.919); (1.25, 1.94406) -> (2.313, 1.066); (1.5, 2.62819) -> (2.775, 1.224);
+  % (2.0, 5.25346) -> (3.700, 1.585); (3.0, 38.70526) -> (5.550, 2.625)
+  \draw[thick,blue!75!black]
+    (0.000,0.371) -- (0.694,0.572) -- (1.388,0.777) -- (1.850,0.919) --
+    (2.313,1.066) -- (2.775,1.224) -- (3.700,1.585) -- (5.550,2.625);
+  \foreach \x/\y/\col in {0.000/0.371/teal!70!black, 0.694/0.572/teal!70!black, 1.388/0.777/red!75!black, 1.850/0.919/red!75!black, 2.313/1.066/red!75!black, 2.775/1.224/red!75!black, 3.700/1.585/red!75!black, 5.550/2.625/red!75!black} {
+    \fill[\col] (\x,\y) circle (1.7pt);
+  }
+  \node[red!75!black,font=\tiny,anchor=east] at (5.38,2.62) {$\theta_0(3)=38.71$};
+\end{scope}
+
+% ================= Panel (b): Table 3 Submultiplicativity & Telescoping Gain =================
+\begin{scope}[xshift=7.45cm, yshift=0cm]
+  \draw[->] (0,0) -- (6.05,0) node[right,font=\tiny] {$k$};
+  \draw[->] (0,0) -- (0,3.25) node[above,font=\scriptsize] {2-step factor (log scale)};
+  \node[font=\footnotesize\bfseries,anchor=west] at (0.12,3.02) {(b) $L_{k-2\to k}$ vs.\ $L_{k-2\to k-1} L_{k-1\to k}$};
+  % x: k in {2,3,4,5,6,7} -> x = 0.60 + (k-2)*0.95 (2->0.60, 3->1.55, 4->2.50, 5->3.45, 6->4.40, 7->5.35)
+  % y: log10 scale from 0.3 to 30 -> y = 0.90 + 1.15 * log10(val)
+  % val=0.5 -> 0.554; val=1 -> 0.900; val=3 -> 1.449; val=10 -> 2.050; val=22.9 -> 2.464
+  \draw[dashed,red!75!black,thick] (0,0.900) -- (5.65,0.900);
+  \node[red!75!black,anchor=south west,font=\tiny] at (0.15,0.92) {$L = 1$};
+  \foreach \k/\x in {2/0.60, 3/1.55, 4/2.50, 5/3.45, 6/4.40, 7/5.35} {
+    \draw (\x,-0.06) -- (\x,0.06);
+    \node[below,font=\tiny] at (\x,-0.06) {$k=\k$};
+  }
+  \foreach \y/\lab in {0.554/{0.5}, 0.900/{1.0}, 1.704/{5.0}, 2.464/{23}} {
+    \draw (-0.06,\y) -- (0.06,\y);
+    \node[left,font=\tiny] at (-0.07,\y) {\lab};
+  }
+  % Product L_{k-2->k-1}*L_{k-1->k}:
+  % k=2: 0.86*0.88=0.757 -> 0.761; k=3: 0.88*0.92=0.810 -> 0.794; k=4: 0.92*1.12=1.030 -> 0.915;
+  % k=5: 1.12*1.66=1.859 -> 1.210; k=6: 1.66*3.32=5.511 -> 1.753; k=7: 3.32*6.90=22.908 -> 2.464
+  \draw[thick,red!75!black]
+    (0.60,0.761) -- (1.55,0.794) -- (2.50,0.915) -- (3.45,1.210) -- (4.40,1.753) -- (5.35,2.464);
+  % Composite L_{k-2->k}:
+  % k=2: 0.52 -> 0.573; k=3: 0.50 -> 0.554; k=4: 0.56 -> 0.610;
+  % k=5: 0.64 -> 0.677; k=6: 1.18 -> 0.983; k=7: 2.95 -> 1.440
+  \draw[thick,teal!70!black]
+    (0.60,0.573) -- (1.55,0.554) -- (2.50,0.610) -- (3.45,0.677) -- (4.40,0.983) -- (5.35,1.440);
+  \foreach \x/\y in {0.60/0.761, 1.55/0.794, 2.50/0.915, 3.45/1.210, 4.40/1.753, 5.35/2.464} {
+    \fill[red!75!black] (\x,\y) circle (1.7pt);
+  }
+  \foreach \x/\y in {0.60/0.573, 1.55/0.554, 2.50/0.610, 3.45/0.677, 4.40/0.983, 5.35/1.440} {
+    \fill[teal!70!black] (\x,\y) circle (1.7pt);
+  }
+  \node[red!75!black,font=\tiny,anchor=east] at (5.15,2.48) {$L_{k-2\to k-1}L_{k-1\to k} = 22.91$};
+  \node[teal!70!black,font=\tiny,align=center] at (1.85,1.55) {Submultiplicative $L_{k-2\to k}$\\($7.8\times$ smaller at $k=7$)};
+  \draw[->,teal!70!black,thin] (2.55,1.32) -- (4.20,1.02);
+\end{scope}
+\end{tikzpicture}
+\caption{Holomorphic strip-amplification cascades and $2$-step linearized telescoping. (a) Exact Wiener-algebra RG model~\eqref{eq:wiener-model} in the true $A_\eta$-norm~\eqref{eq:cos-norm} (Table~\ref{tab:t1}, strictly linear $\eta$-axis): same-strip $\theta_0(\eta)$ crosses the barrier $\theta_0 = 1$ below $\ln 2 \approx 0.693$ and climbs to $38.71$ at $\eta = 3$, yet $1$--$3$ strip-doubling hops from $\eta_0 = \frac{3}{8}$ certify $f^* \in A_3(\T)$. (b) Complete $8$-level $b = \sqrt{2}$ ladder (Table~\ref{tab:t3}, $k = 2, \dots, 7$): strict submultiplicativity $L_{k-2\to k} < L_{k-2\to k-1} L_{k-1\to k}$ reaches a $7.8\times$ reduction at $k = 7$ ($2.95$ vs.\ $22.91$), yielding strict telescoping radius reductions up to $1.56\times$ at $k = 4$ ($\eta = 0.60$) without dropping intermediate defects or quadratic remainders.}
+\label{fig:cascade}
+\end{figure}
+
+Tables~\ref{tab:t2}--\ref{tab:t3} demonstrate Theorems~\ref{thm:banach-ball} and~\ref{thm:cascade} in complete self-contained form. Table~\ref{tab:t2} certifies the entire contracting base window $0 \le \eta \le 0.4950$ ($\kappa_{\mathrm{NK}} \le 5.043\times 10^{-2}$, $\theta_{\mathrm{ball}} \le 0.95206 < 1$) from exact printed four-digit rational inputs, anchoring the base radius $r_0 \le 5.233\times 10^{-5}$ at $\eta_0 = 0.1500$. Table~\ref{tab:t3} then propagates that base ball along the single complete $8$-level $b = \sqrt{2}$ ladder $\eta_k = \frac{3}{20} 2^{k/2}$ ($k = 0, \dots, 7$, reaching $\eta_7 \approx 1.6971$ where $\theta_{\mathrm{same}} = 6.8400$), printing every input $(\Delta_k, M_k, L_{k-1\to k}, L_{k-2\to k})$ verbatim with $L_{k-1\to k} \ge \theta_{\mathrm{same}}(\eta_k)$ at every step. Exact $2$-step linearized telescoping~\eqref{eq:tele-m2} strictly outperforms $1$-step propagation~\eqref{eq:cascade-rec} at every $k \ge 2$ (peaking at $1.56\times$ at $k = 4$, $\eta = 0.6000$, and compressing the $2$-step operator factor by $7.8\times$ at $k = 7$, Figure~\ref{fig:cascade}(b)).
+
+\section{Discussion and Reproducibility}\label{sec:disc}
+
+Our three theorems isolate the exact analytic mechanism enabling rigorous RG fixed-point enclosures on wide complex momentum strips past the single-step Banach barrier: scale coarsening ($b > 1$) decouples the input and output strip norms, converting an expansive same-strip operator ($\|D\mathcal{F}\|_{X_\eta \to X_\eta} \gg 1$) into a finite chain of cross-strip Taylor propagations anchored to a narrow contracting base strip $\eta_0$, while exact multi-step linearized telescoping~\eqref{eq:tele-rec} exploits operator-power submultiplicativity $L_{k-m\to k} < \prod L_{j\to j+1}$ without dropping any intermediate defect or quadratic remainder.
+
+\medskip
+\noindent\textbf{Independent Reproducibility.}
+All $24$ numerical rows of Tables~\ref{tab:t1}--\ref{tab:t3} are generated deterministically by the standalone zero-float script \texttt{code/\allowbreak certify\_ym214.py} ($0$ float literals, $0$ \texttt{float()} calls, $0$ \texttt{numpy}/\texttt{scipy}/\texttt{math} imports, AST-audited at runtime) using exact \texttt{fractions.\allowbreak Fraction} cosine-polynomial arithmetic and $48$-digit outward-rounded \texttt{mpmath.iv} enclosures, verified by $4/4$ automated tests in \texttt{tests/\allowbreak test\_ym214.py}. All core integer and rational algebraic inequalities are independently machine-checked in \texttt{lean/\allowbreak Core.lean} under Lean~4.36.0 (\texttt{-DwarningAsError=true}, $0$ \texttt{sorry}) via five literally zero-axiom theorems: \texttt{quadratic\_\allowbreak discriminant\_\allowbreak obstruction}, \texttt{wiener\_\allowbreak strip\_\allowbreak scaling\_\allowbreak checks}, \texttt{d4\_\allowbreak banach\_\allowbreak window\_\allowbreak bounds}, \texttt{cascade\_\allowbreak monotonicity}, and \texttt{composite\_\allowbreak telescoping\_\allowbreak submultiplicativity} (each verified via \texttt{\#print axioms} to depend on zero axioms).
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
