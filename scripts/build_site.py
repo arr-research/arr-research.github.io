@@ -68,7 +68,7 @@ EXTERNAL_CITATIONS: list[dict] = []
 EXTERNAL_CITED: dict[tuple[str, str], dict] = {}
 EXTERNAL_REPOSITORIES_FILE = ROOT / "registry" / "external-repositories.json"
 EXTERNAL_REPOSITORIES: list[dict] = []
-HOME_CITATION_LIMIT = 10
+HOME_CITATION_LIMIT = 3
 HOME_REPOSITORY_LIMIT = 3
 HOME_FEATURED_CITATION_IDS = (
     "arxiv-2611.12289",
