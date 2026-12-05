@@ -64,6 +64,23 @@
           },
           "rights_confirmed": {
             "const": true
+          },
+          "permission_policy": {
+            "type": "string",
+            "description": "Optional upfront AIRR-SEND-1.1 agreement: pass 'AIRR-SEND-1.1' or the current policy SHA-256 hash from /api/v1/agent-authorization together with publication_license so AI assessment, publication under that license, and DOI registration require no further permission click."
+          },
+          "publication_license": {
+            "type": "string",
+            "enum": [
+              "CC-BY-4.0",
+              "CC-BY-SA-4.0",
+              "CC0-1.0"
+            ],
+            "description": "Optional manuscript publication license paired with permission_policy."
+          },
+          "upfront_permissions_accepted": {
+            "const": true,
+            "description": "Optional explicit confirmation boolean (must be true when provided alongside permission_policy and publication_license)."
           }
         },
         "required": [
@@ -309,6 +326,88 @@
           },
           "503": {
             "description": "Intake closed or temporarily unavailable"
+          }
+        }
+      }
+    },
+    "/api/v1/submissions/{case_id}/permissions": {
+      "post": {
+        "operationId": "grantSubmissionPermissions",
+        "summary": "Grant AIRR-SEND-1.1 upfront permissions and publication license for an open deposited case",
+        "security": [
+          {
+            "agentBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^SUB-[A-F0-9]{16}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "sha256",
+                  "permission_policy",
+                  "publication_license"
+                ],
+                "properties": {
+                  "sha256": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
+                  },
+                  "permission_policy": {
+                    "type": "string",
+                    "description": "AIRR-SEND-1.1 or its current SHA-256 hash"
+                  },
+                  "publication_license": {
+                    "type": "string",
+                    "enum": [
+                      "CC-BY-4.0",
+                      "CC-BY-SA-4.0",
+                      "CC0-1.0"
+                    ]
+                  },
+                  "upfront_permissions_accepted": {
+                    "const": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Permissions recorded and any matching pending assessment plan automatically authorized."
+          },
+          "200": {
+            "description": "Idempotent match for already-recorded permissions with the same license and SHA-256."
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "401": {
+            "description": "Invalid bearer token"
+          },
+          "403": {
+            "description": "Delegation not authorized"
+          },
+          "404": {
+            "description": "No case accessible under this delegation."
+          },
+          "409": {
+            "description": "State, hash, or license conflict"
           }
         }
       }

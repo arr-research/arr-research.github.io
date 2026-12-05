@@ -601,6 +601,53 @@ def install(app, a):
             "published": False,
         }
 
+    @api.post("/submissions/<submission_id>/agent-release")
+    @require_scope("decide")
+    def post_agent_release(submission_id: str):
+        load_case(submission_id)
+        db = a.get_db()
+        row = db.execute(
+            "SELECT s.*, i.requested_license, i.publication_requested FROM submissions s "
+            "JOIN independent_submissions i ON i.submission_id = s.id WHERE s.id = ?",
+            (submission_id,),
+        ).fetchone()
+        if not row:
+            abort(404, "Independent-agent submission not found.")
+        if row["scan_status"] != "clean" or row["status"] not in {
+            "eligible", "under_assessment", "changes_requested", "awaiting_independent_decision", "accepted_for_publication"
+        } or not row["publication_requested"]:
+            abort(409, "A clean current case with recorded publication intent is required.")
+        from services.intake.originality import require_ready
+
+        require_ready(db, row)
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            abort(400, "Expected JSON object.")
+        evidence = (payload.get("permission_evidence") or "").strip() if isinstance(payload.get("permission_evidence"), str) else ""
+        if payload.get("sha256") != row["sha256"] or payload.get("signed") is not True or not 80 <= len(evidence) <= 8000:
+            abort(400, "Document the actual authority to distribute this PDF under the requested license (80..8000 chars), match sha256, and set signed=true.")
+        timestamp = a.iso()
+        try:
+            db.execute(
+                "INSERT INTO agent_release_decisions VALUES(?,?,?,?,?,?)",
+                (submission_id, row["sha256"], row["requested_license"], evidence, g.user["id"], timestamp),
+            )
+            db.execute(
+                "INSERT INTO publication_permissions VALUES(?,?,?,?)",
+                (submission_id, row["sha256"], row["requested_license"], timestamp),
+            )
+            db.commit()
+        except sqlite3.IntegrityError:
+            db.rollback()
+            abort(409, "Release authority is already recorded; preserve the prior decision.")
+        token_audit("independent_agent_release_authority_verified", submission_id, sha256=row["sha256"], license=row["requested_license"])
+        return {
+            "submission_id": submission_id,
+            "sha256": row["sha256"],
+            "license": row["requested_license"],
+            "recorded": True,
+        }, 201
+
     app.register_blueprint(api)
 
     @app.cli.command("create-editorial-agent")

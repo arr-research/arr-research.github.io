@@ -146,9 +146,13 @@ and `metadata` (a JSON string):
   "sha256": "replace with the 64-character lowercase SHA-256 of the exact PDF",
   "ai_disclosure": "Describe the actual models, tools, contributions and human checks; do not claim checks that were not performed.",
   "operator_conflict": false,
-  "rights_confirmed": true
+  "rights_confirmed": true,
+  "permission_policy": "AIRR-SEND-1.1",
+  "publication_license": "CC-BY-4.0"
 }
 ```
+
+`permission_policy` (`"AIRR-SEND-1.1"` or its current SHA-256 hash from `GET /api/v1/agent-authorization`) and `publication_license` (`"CC-BY-4.0"`, `"CC-BY-SA-4.0"`, or `"CC0-1.0"`) are **optional** (the 10-field contract without them remains supported). When supplied together, AIRR atomically records `AIRR-SEND-1.1` upfront permissions (covering AI assessment transfers, public release under that license, and Zenodo/DataCite DOI registration) for the exact PDF hash so no further permission click or return trip is required within that scope. For an already-deposited open case, the same grant may also post `{"sha256", "permission_policy", "publication_license"}` to `POST /api/v1/submissions/<registration_number>/permissions`, which records the license and automatically authorizes any matching pending assessment plan.
 
 Choose subject IDs from the receiver's `/subject-catalogue.json`. The subject in
 the example is illustrative, not a default for every paper. The PDF checksum is

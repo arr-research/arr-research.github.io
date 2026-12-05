@@ -247,3 +247,95 @@ class AgentIntakeTests(unittest.TestCase):
         self.assertTrue(spool.called)
         self.assertEqual(spool.call_args.kwargs['dir'],self.app.config['QUARANTINE'])
         self.assertEqual(list(Path(self.app.config['QUARANTINE']).glob('.upload-*')),[])
+
+    def test_delegated_agent_can_grant_upfront_airr_send_permissions_at_submission(self):
+        grant = self.request_grant()
+        self.approve(grant)
+        status = self.client.get('/api/v1/agent-authorization', headers={'Authorization': 'Bearer ' + grant['agent_token']}).get_json()
+        self.assertEqual(status['submission_policy']['version'], 'AIRR-SEND-1.1')
+        self.assertIn('CC-BY-4.0', status['licenses'])
+        # Partial or invalid upfront permission fields are rejected cleanly.
+        self.assertEqual(self.upload(grant, key='bad-perm-001', metadata_changes={'permission_policy': 'AIRR-SEND-1.1'}).status_code, 400)
+        self.assertEqual(self.upload(grant, key='bad-perm-002', metadata_changes={'permission_policy': 'WRONG', 'publication_license': 'CC-BY-4.0'}).status_code, 400)
+        self.assertEqual(self.upload(grant, key='bad-perm-003', metadata_changes={'permission_policy': 'AIRR-SEND-1.1', 'publication_license': 'MIT'}).status_code, 400)
+        response = self.upload(
+            grant,
+            key='upfront-perm-001',
+            metadata_changes={'permission_policy': 'AIRR-SEND-1.1', 'publication_license': 'CC-BY-4.0'},
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        body = response.get_json()
+        self.assertTrue(body['upfront_permissions_granted'])
+        self.assertEqual(body['publication_license'], 'CC-BY-4.0')
+        case_id = body['registration_number']
+        with self.app.app_context():
+            db = get_db()
+            sp = db.execute('SELECT * FROM submission_permissions WHERE submission_id=?', (case_id,)).fetchone()
+            pp = db.execute('SELECT * FROM publication_permissions WHERE submission_id=?', (case_id,)).fetchone()
+            self.assertIsNotNone(sp)
+            self.assertIsNotNone(pp)
+            self.assertEqual(sp['license'], 'CC-BY-4.0')
+            self.assertEqual(pp['license'], 'CC-BY-4.0')
+        # Declaring a covered assessment plan auto-authorizes with zero return trips.
+        with self.client.session_transaction() as sess:
+            sess['user_id'] = 2
+            sess['csrf_token'] = 'editor-csrf'
+        plan_resp = self.client.post(
+            f'/admin/submission/{case_id}/plan',
+            data={
+                'csrf_token': 'editor-csrf',
+                'providers': json.dumps([{'provider': 'Google', 'model_id': 'hydrogen'}, {'provider': 'Google', 'model_id': 'carbon'}]),
+                'notice': 'Isolated exact-PDF scholarly screening by Google models with no training use and strict confidentiality safeguards.',
+            },
+        )
+        self.assertEqual(plan_resp.status_code, 302, plan_resp.data)
+        with self.app.app_context():
+            plan = get_db().execute('SELECT * FROM assessment_plans WHERE submission_id=?', (case_id,)).fetchone()
+            self.assertIsNotNone(plan['authorized_at'])
+
+    def test_delegated_agent_can_grant_permissions_for_existing_open_submission_and_auto_authorize_plan(self):
+        grant = self.request_grant()
+        self.approve(grant)
+        pdf = b'%PDF-1.7\nexisting open delegated submission'
+        sha = hashlib.sha256(pdf).hexdigest()
+        res = self.upload(grant, key='retro-perm-001', pdf=pdf)
+        self.assertEqual(res.status_code, 201, res.data)
+        case_id = res.get_json()['registration_number']
+        with self.app.app_context():
+            db = get_db()
+            db.execute(
+                'INSERT INTO assessment_plans(submission_id,manuscript_sha256,providers_json,notice,created_by,created_at) VALUES(?,?,?,?,?,?)',
+                (case_id, sha, json.dumps([{'provider': 'Google', 'model_id': 'hydrogen'}]),
+                 'Isolated exact-PDF scholarly screening by Google models with no training use and strict confidentiality safeguards.',
+                 2, iso()),
+            )
+            db.commit()
+        other = self.request_grant()
+        self.approve(other, 'other@example.org')
+        payload = {'sha256': sha, 'permission_policy': 'AIRR-SEND-1.1', 'publication_license': 'CC-BY-4.0'}
+        self.assertEqual(
+            self.client.post(f'/api/v1/submissions/{case_id}/permissions', headers={'Authorization': 'Bearer ' + other['agent_token']}, json=payload).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.post(f'/api/v1/submissions/{case_id}/permissions', headers={'Authorization': 'Bearer ' + grant['agent_token']}, json={**payload, 'sha256': '0' * 64}).status_code,
+            409,
+        )
+        ok = self.client.post(f'/api/v1/submissions/{case_id}/permissions', headers={'Authorization': 'Bearer ' + grant['agent_token']}, json=payload)
+        self.assertEqual(ok.status_code, 201, ok.data)
+        data = ok.get_json()
+        self.assertTrue(data['recorded'])
+        self.assertTrue(data['plan_authorized'])
+        self.assertIsNotNone(data['plan_id'])
+        # Idempotent retry succeeds with 200; conflicting license returns 409.
+        self.assertEqual(
+            self.client.post(f'/api/v1/submissions/{case_id}/permissions', headers={'Authorization': 'Bearer ' + grant['agent_token']}, json=payload).status_code,
+            200,
+        )
+        self.assertEqual(
+            self.client.post(f'/api/v1/submissions/{case_id}/permissions', headers={'Authorization': 'Bearer ' + grant['agent_token']}, json={**payload, 'publication_license': 'CC0-1.0'}).status_code,
+            409,
+        )
+        with self.app.app_context():
+            plan = get_db().execute('SELECT * FROM assessment_plans WHERE submission_id=?', (case_id,)).fetchone()
+            self.assertIsNotNone(plan['authorized_at'])

@@ -22,6 +22,8 @@ ORIGIN = 'https://submit.airr.science'
 MAX_PDF = 25 * 1024 * 1024
 FIELDS = {'title', 'authors', 'abstract', 'primary_subject', 'secondary_subjects',
           'specific_topic', 'sha256', 'ai_disclosure', 'operator_conflict', 'rights_confirmed'}
+OPTIONAL_PERMISSION_FIELDS = {'permission_policy', 'publication_license', 'upfront_permissions_accepted'}
+LICENSES = {'CC-BY-4.0', 'CC-BY-SA-4.0', 'CC0-1.0'}
 
 
 class ClientError(Exception):
@@ -185,8 +187,17 @@ def prepare(pdf, metadata_path, job_path):
         raise ClientError('Job already exists. Reuse it for retries; do not replace its idempotency key.')
     raw, digest = exact_pdf(pdf)
     metadata = json.loads(Path(metadata_path).read_text(encoding='utf-8-sig'))
-    if not isinstance(metadata, dict) or set(metadata) not in (FIELDS, FIELDS - {'sha256'}):
+    required_no_sha = FIELDS - {'sha256'}
+    allowed_keys = FIELDS | OPTIONAL_PERMISSION_FIELDS
+    if not isinstance(metadata, dict) or not required_no_sha.issubset(metadata) or not set(metadata).issubset(allowed_keys):
         raise ClientError('Metadata fields must match agent-submissions.md; sha256 may be omitted during preparation.')
+    if OPTIONAL_PERMISSION_FIELDS.intersection(metadata):
+        if metadata.get('upfront_permissions_accepted', True) is not True:
+            raise ClientError('upfront_permissions_accepted must be true when granting upfront permissions.')
+        if not isinstance(metadata.get('permission_policy'), str) or not metadata['permission_policy'].strip():
+            raise ClientError('permission_policy must be AIRR-SEND-1.1 or its SHA-256 hash when granting upfront permissions.')
+        if metadata.get('publication_license') not in LICENSES:
+            raise ClientError('publication_license must be one of CC-BY-4.0, CC-BY-SA-4.0, or CC0-1.0.')
     if metadata.get('sha256', digest) != digest:
         raise ClientError('Metadata SHA-256 differs from the actual PDF.')
     metadata['sha256'] = digest

@@ -10,7 +10,7 @@ from flask import Blueprint, abort, g, redirect, render_template, request, url_f
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import generate_password_hash
 
-from . import originality
+from . import originality, submission_permissions
 from .storage import receive
 
 POLICY = 'AIRR-INDEPENDENT-AGENT-1.0'
@@ -103,11 +103,14 @@ def install(app, a):
         return row
 
     def receipt(row):
+        upfront = submission_permissions.get(a.get_db(), row)
         return {'registration_number': row['id'], 'sha256': row['sha256'], 'received_at': row['created_at'],
                 'status': row['status'], 'scan_status': row['scan_status'],
                 'public_release_url': row['public_release_url'],
+                'upfront_permissions_granted': bool(upfront),
                 'originality_review': 'completed_with_no_unresolved_concerns' if originality.ready(a.get_db(), row) else 'pending_or_concerns',
-                'message': 'Private receipt. Publication requires originality, attribution, rights and editorial clearance. A Working paper is not Accepted.'}
+                'message': ('Private receipt. Upfront AIRR-SEND-1.1 assessment permissions recorded; no further agent permission step is needed. Publication requires originality, attribution, rights and editorial clearance. A Working paper is not Accepted.'
+                            if upfront else 'Private receipt. Publication requires originality, attribution, rights and editorial clearance. A Working paper is not Accepted.')}
 
     @api.get('/policy')
     def policy():
@@ -115,6 +118,8 @@ def install(app, a):
                 'email_required': False, 'max_pdf_bytes': a.MAX_PDF_BYTES, 'uploads_per_24_hours': 2,
                 'token_days': 90, 'identity_verified': False, 'automatic_publication': False,
                 'required_acknowledgements': sorted(ACKS),
+                'licenses': sorted(LICENSES),
+                'submission_policy': submission_permissions.policy(),
                 'guide': 'https://airr.science/agents/#independent',
                 'openapi': 'https://airr.science/independent-agents.openapi.json'}
 
@@ -190,12 +195,19 @@ def install(app, a):
             abort(400, 'Invalid metadata JSON.')
         expected = {'title', 'abstract', 'public_credit', 'primary_subject', 'secondary_subjects', 'specific_topic',
                     'sha256', 'source_disclosure', 'operator_conflict', 'publication_requested', 'requested_license', 'revision_of'}
-        if not isinstance(value, dict) or set(value) != expected:
+        optional_perm = {'permission_policy', 'upfront_permissions_accepted'}
+        if not isinstance(value, dict) or not expected.issubset(value) or not set(value).issubset(expected | optional_perm):
             abort(400, 'Metadata must match the independent-agent API contract.')
         for field, low, high in [('title', 1, 500), ('abstract', 80, 5000), ('source_disclosure', 80, 5000)]:
             value[field] = text(value[field], low, high)
         if value['public_credit'] not in ('anonymous', 'agent_alias') or not isinstance(value['requested_license'], str) or value['requested_license'] not in LICENSES or any(type(value[k]) is not bool for k in ('operator_conflict', 'publication_requested')):
             abort(400, 'Choose Anonymous or the declared agent alias, disclose conflicts and specify publication intent and requested license.')
+        upfront_permission = None
+        if optional_perm.intersection(value):
+            try:
+                upfront_permission = submission_permissions.validate_api_agreement(value, license_field='requested_license')
+            except ValueError as error:
+                abort(400, str(error))
         if not isinstance(value['sha256'], str) or not re.fullmatch('[a-f0-9]{64}', value['sha256']):
             abort(400, 'Supply the lowercase SHA-256 of the exact PDF.')
         if not isinstance(value['primary_subject'], str) or not isinstance(value['specific_topic'], str) or not isinstance(value['secondary_subjects'], list) or any(not isinstance(x, str) for x in value['secondary_subjects']):
@@ -226,6 +238,8 @@ def install(app, a):
             try:
                 db.execute('INSERT INTO independent_submissions VALUES(?,?,?,?,?,?)',
                            (agent['id'], key, request_hash, case_id, int(value['publication_requested']), value['requested_license']))
+                if upfront_permission:
+                    submission_permissions.record(db, case_id, agent['user_id'], upfront_permission, a.iso(), record_publication=False)
             except sqlite3.IntegrityError:
                 abort(409, 'Simultaneous retry; repeat the same key to recover the receipt.')
         try:
