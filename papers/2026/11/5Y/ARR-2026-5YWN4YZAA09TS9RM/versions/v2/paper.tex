@@ -1,0 +1,170 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.45cm,top=2.35cm,bottom=2.35cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+
+\begin{document}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    rotate=90,
+    anchor=center,
+    text=black!48,
+    font=\fontsize{15.4}{17}\selectfont\bfseries\sffamily
+  ] at ([xshift=1.25cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-5YWN4YZAA09TS9RM v2 [cs.CC] 2026-12-04};
+\end{tikzpicture}
+
+\begin{center}
+  {\Large\bfseries Universal Arbitrary-Ring Matrix Bisection, Trace Cyclicity, Exact Potts/Chromatic State-Sum Contractions for Paths, Cycles, Rooted Trees, and $2\times n$ Ladders in Lean~4\par}
+  \vspace{10pt}
+  {\large Lluis Eriksson\par}
+  \vspace{3pt}
+  {\small Independent Researcher, {\"O}stersund, Sweden \quad$\cdot$\quad \texttt{editor@airr.science}\par}
+  \vspace{4pt}
+  {\small Version 2 (Major Extended Edition; supersedes v1) \quad$\cdot$\quad December 4, 2026\par}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+We present Version~2 of our formal verification of graph state-sum contraction evaluators $Z_{G,q}(x)$ for paths, cycles, arbitrary rooted trees, and square-grid ladders. Whereas Version~1~\cite{Eriksson2026StateSumV1} checked only four fixed $q=2$ small graphs ($P_3$, $P_4$, a 4-vertex tree, and $C_4$) over $\ZZ$, Version~2 delivers a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/GraphStateSumCore.lean}, 28/28~audited public theorems: 12~core theorems + 16~arbitrary-ring sum/algebra lemmas, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) over an abstract commutative ring \code{CommRing R}, paired with an AST-clean (0/0/0) stdlib-only exact-$\QQ$ Python verifier (\code{src/verify_state_sum_v2.py}, 4/4~\code{pytest -W error}). We prove universally for every commutative ring $R$, every state count $q \in \NN$, every edge interaction $x \in R$, and arbitrary sequence/tree sizes: (1)~full $q\times q$ matrix associativity and divide-and-conquer path algebraic branching program (ABP) bisection $P(L_1 \mathbin{++} L_2) = P(L_1) P(L_2)$; (2)~arbitrary-size trace cyclicity $\Tr(AB) = \Tr(BA)$ and cycle matrix-product rotation invariance; (3)~exact matrix-power decomposition $M^n = x^n I + c_n J$ yielding the closed forms $\sum_{a,b} (M^n)_{a,b} = q(q+x)^n$ and $\Tr(M^n) = (q+x)^n + (q-1)x^n$ ($q \ge 1$); (4)~exact closed-form evaluation of the bottom-up dynamic program \code{treeDP} on an inductive arbitrary-branching rooted tree type \code{RTree}, establishing $\mathrm{treeDP}(t)(c) = (q+x)^{|E(t)|}$ for every root color $c$ and $\sum_c \mathrm{treeDP}(t)(c) = q(q+x)^{|E(t)|}$; and (5)~the 7 algebraic identities of the $2\times 2$ rung-class Potts ladder transfer matrix $T_{\mathrm{red}}(q,x)$ over $\ZZ$ (including exact $n=2$ compatibility with $Z_{C_4,q}(x)$) together with the universal arbitrary-$n$ induction \code{ladder_2xn_chromatic_any_n} proving $\mathrm{ladderChromState}(q, k) = (0, q(q-1)(q^2-3q+3)^k)$ for all $k \in \NN$ and $q \in \ZZ$. We explicitly note scope boundaries: Lean mechanizes the transfer-matrix, \code{treeDP}, and reduced-ladder recurrences directly, while the semantic bridge to explicit $q^{|V|}$ configuration sums (and the $q^2$-to-$2$ ladder reduction for $q \in \{2,3,4\}, n \le 5$) is verified computationally in exact-$\QQ$ Python; complexity-class separations ($\mathrm{VP}$ vs.\ $\mathrm{VNP}$) remain outside scope.
+\end{abstract}
+
+\section{Introduction and Explicit Scope Boundaries}\label{sec:intro}
+
+Graph state-sum partition functions $Z_{G,q}(x) = \sum_{\sigma : V(G) \to \mathrm{Fin}\,q} \prod_{(u,v)\in E(G)} (1 + x\,\delta_{\sigma(u),\sigma(v)})$ unify the Potts model~\cite{FortuinKasteleyn1972,Baxter1982}, Birkhoff's chromatic polynomial at $x = -1$~\cite{Birkhoff1912}, and canonical polynomial families studied across Valiant's algebraic complexity hierarchy~\cite{Valiant1979}. Computing $Z_{G,q}(x)$ on paths, trees, and bounded-width grids relies on transfer-matrix associativity (ABP bisection), cyclic trace invariance, bottom-up tree dynamic programming, and symmetry reduction of rung transfer operators.
+
+Version~1~\cite{Eriksson2026StateSumV1} mechanized only four fixed $q=2$ instances ($P_3, P_4$, a 4-vertex tree, and $C_4$) over $\ZZ$. Version~2 replaces all fixed-instance identities with a single universally quantified arbitrary-ring mechanization in standalone zero-import Lean~4.36.0 (\code{lean/GraphStateSumCore.lean}), backed by an independent exact-$\QQ$ Python verifier (\code{src/verify_state_sum_v2.py}).
+
+\paragraph{Explicit Non-Claims.}
+We do \emph{not} prove algebraic complexity lower bounds or separations ($\mathrm{VF} \subsetneq \mathrm{VBP} \subsetneq \mathrm{VP} \subsetneq \mathrm{VNP}$), nor closed-form partition functions for arbitrary $m \times n$ grids with unbounded width $m$. Every theorem below is strictly self-contained and verified 1:1 against \code{lean/GraphStateSumCore.lean}.
+
+\section{Arbitrary-Ring Matrix Bisection and Trace Cyclicity}\label{sec:mat}
+
+Let $K = (R, 0, 1, +, -, \cdot)$ be an arbitrary commutative ring (\code{CommRing R}), and let $\mathrm{Mat}_q(R) = \mathrm{Fin}\,q \to \mathrm{Fin}\,q \to R$ with multiplication $(AB)_{ij} = \sum_{k \in \mathrm{Fin}\,q} A_{ik} B_{kj}$ (\code{matMul}), identity $I_q$ (\code{matId}), trace $\Tr(A) = \sum_{i \in \mathrm{Fin}\,q} A_{ii}$ (\code{matTrace}), and list product $\Pi([]) = I_q$, $\Pi(M :: ms) = M \cdot \Pi(ms)$ (\code{matProdList}).
+
+\begin{theorem}[Universal $q\times q$ matrix associativity and path ABP bisection; Lean~4.36.0]\label{thm:abp}
+For every commutative ring $K$, every state count $q \in \NN$, all $A, B, C \in \mathrm{Mat}_q(R)$, and all matrix lists $L_1, L_2$ (\code{matMul_assoc}, \code{matMul_id_left}, \code{path_state_sum_bisection}):
+\[
+  (AB)C = A(BC), \qquad I_q A = A, \qquad \Pi(L_1 \mathbin{++} L_2) = \Pi(L_1)\cdot \Pi(L_2).
+\]
+\end{theorem}
+
+\begin{proof}
+Matrix associativity follows by distributing ring multiplication into finite sums (\code{crSum_mul_left}, \code{crSum_mul_right}) and exchanging double sums (\code{crSum_swap}). Path bisection then follows by list induction on $L_1$ using $I_q A = A$ (\code{crSum_single}) and associativity.
+\end{proof}
+
+\begin{theorem}[Universal trace cyclicity and cycle rotation invariance; Lean~4.36.0]\label{thm:trace}
+For every commutative ring $K$, every $q \in \NN$, all $A, B, M \in \mathrm{Mat}_q(R)$, and every list $ms$ (\code{cycle_trace_cyclic_invariance}):
+\[
+  \Tr(AB) = \Tr(BA) \qquad\text{and}\qquad \Tr\bigl(\Pi(M :: ms)\bigr) = \Tr\bigl(\Pi(ms \mathbin{++} [M])\bigr).
+\]
+\end{theorem}
+
+\section{Universal $q$-State Potts/Chromatic Formulas for Paths, Cycles, and Trees}\label{sec:potts}
+
+Define the $q\times q$ Potts transfer matrix $M_{a,b}(x) = 1 + x\,\delta_{a,b}$ (\code{pottsMat}) over $K$, and define the off-diagonal recurrence $c_0 = 0$, $c_{n+1} = (q + x) c_n + x^n$ (\code{pottsOffDiag}).
+
+\begin{theorem}[Exact Potts matrix-power decomposition and path/cycle closed forms; Lean~4.36.0]\label{thm:potts}
+For every commutative ring $K$, every $q, n \in \NN$, and every $x \in R$:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Exact matrix power; \code{potts_mat_pow_exact}, \code{potts_offdiag_q_identity}.)}
+  \[
+    (M(x)^n)_{a,b} = c_n + x^n \delta_{a,b} \qquad\text{and}\qquad q\, c_n + x^n = (q + x)^n.
+  \]
+  \item \emph{(Universal path state sum; \code{potts_path_and_cycle_exact}.)}
+  \[
+    Z_{P_{n+1}, q}(x) \;=\; \sum_{a,b \in \mathrm{Fin}\,q} (M(x)^n)_{a,b} \;=\; q(q + x)^n.
+  \]
+  \item \emph{(Universal cycle state sum; \code{potts_path_and_cycle_exact}.)} For all $q \ge 1$,
+  \[
+    Z_{C_n, q}(x) \;=\; \Tr\bigl(M(x)^n\bigr) \;=\; (q + x)^n + (q - 1) x^n.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Universal arbitrary-branching rooted tree bottom-up DP; Lean~4.36.0]\label{thm:tree}
+Let \code{RTree} be the inductive type of finite arbitrary-branching rooted trees (\code{node : List RTree -> RTree}), let $|E(t)|$ (\code{treeEdges}) be its edge count, and let \code{treeDP K q x t : Fin q -> R} be the bottom-up dynamic program contracting child subtrees via $M(x)$. For every commutative ring $K$, every $q \in \NN$, every $x \in R$, and every finite rooted tree $t$ (\code{rooted_tree_dp_potts_exact}, \code{rooted_tree_total_state_sum}):
+\[
+  \forall c \in \mathrm{Fin}\,q,\quad \mathrm{treeDP}(t)(c) = (q + x)^{|E(t)|} \qquad\text{and}\qquad \sum_{c \in \mathrm{Fin}\,q} \mathrm{treeDP}(t)(c) = q(q + x)^{|E(t)|}.
+\]
+\end{theorem}
+
+\begin{proof}
+Mutual structural induction over \code{RTree} and \code{List RTree}: each child contraction pulls $(q+x)^{|E(t_i)|}$ outside the sum, leaving the row sum $\sum_{c'} M_{c,c'}(x) = q + x$ (\code{pottsMat_row_sum}), and multiplying across children adds exponents via \code{crPow_add}.
+\end{proof}
+
+\section{Symmetry-Reduced $2\times n$ Ladder Transfer Matrix and Grids}\label{sec:grid}
+
+Partitioning rung colorings $(a,b) \in (\mathrm{Fin}\,q)^2$ of a $2\times n$ square-grid ladder $L_n$ into same-color ($a=b$) and distinct-color ($a \neq b$) classes yields the $2\times 2$ rung transfer matrix $T_{\mathrm{red}}(q, x)$ with entries
+\begin{align*}
+  T_{00} &= (1+x)\bigl((1+x)^2 + q - 1\bigr), & T_{01} &= (1+x)(q + 2x), \\
+  T_{10} &= (q-1)(q + 2x), & T_{11} &= (1+x)^2 + 1 + 2(q-2)(1+x) + 2(q-2) + (q-2)(q-3).
+\end{align*}
+
+\begin{theorem}[$2\times n$ ladder transfer identities and arbitrary-$n$ chromatic propagation over $\ZZ$; Lean~4.36.0]\label{thm:ladder}
+For all $q, x \in \ZZ$ (\code{ladder_2xn_potts_and_chromatic_exact}) and all step counts $k \in \NN$ (\code{ladder_2xn_chromatic_any_n}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item At $x = 0$, both column sums $T_{00}+T_{10}$ and $T_{01}+T_{11}$ equal $q^2$.
+  \item At $x = -1$, $T_{00} = T_{01} = 0$ and $T_{11} = q^2 - 3q + 3$; iterating the resulting $2\times 2$ chromatic transfer operator $k$ times from $(0, q(q-1))$ yields $\mathrm{ladderChromState}(q, k) = (0,\, q(q-1)(q^2 - 3q + 3)^k)$ universally for every $k \in \NN$ and $q \in \ZZ$.
+  \item At $n = 2$ ($L_2 \cong C_4$), the 2-rung algebraic expression $q(1+x)(T_{00}+T_{10}) + q(q-1)(T_{01}+T_{11})$ equals $(q+x)^4 + (q-1)x^4$ identically for all $q, x \in \ZZ$, matching Theorem~\ref{thm:potts}(iii).
+\end{enumerate}
+\end{theorem}
+
+\section{Independent Exact-$\QQ$ Cross-Check and Reproducibility}\label{sec:repro}
+
+Table~\ref{tab:summary} links our Lean~4.36.0 theorems (28/28 audited public theorems in \code{data/lean_axioms_audit.txt}, zero \code{sorryAx}, zero custom axioms) to our stdlib-only exact-$\QQ$ Python verifier (\code{src/verify_state_sum_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}), which additionally tests non-commuting $3\times 3$ matrix-list bisection and trace cyclicity, cross-checks all 6/6 tree DP instances against exhaustive $q^{|V|}$ configuration sums (up to $3^8 = 6{,}561$), verifies the full $q^2 \times q^2$ ladder transfer operator against $T_{\mathrm{red}}$ for $q \in \{2,3,4\}$, $n \le 5$, and verifies the $3\times 3$ square-grid transfer contraction ($q=2, x=1$) against exhaustive $2^9$-state brute-force summation ($Z_{3\times 3, 2}(1) = 70{,}146$).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Lean~4.36.0 Theorem (\code{GraphStateSumCore}) & Python Exact-$\QQ$ Cross-Check \\
+\midrule
+Matrix ABP bisection & \code{path_state_sum_bisection} & Non-commuting $3\times 3$ $P(L_1 \mathbin{++} L_2)$ + 120 Potts \\
+Cycle trace invariance & \code{cycle_trace_cyclic_invariance} & Non-commuting $\Tr(AB)=\Tr(BA)$ + 4-mat rot. \\
+Potts paths \& cycles & \code{potts_path_and_cycle_exact} & 120 $(q,x,n)$ + brute-force $P_5, C_5$ \\
+Arbitrary rooted trees & \code{rooted_tree_dp_potts_exact} & 6/6 binary/irregular tree DP vs.\ brute force \\
+$2\times n$ ladders \& grids & \code{ladder_2xn_chromatic_any_n} & $q^2$-state vs.\ $T_{\mathrm{red}}$ ($n\le 5$) + $3\times 3$ grid \\
+\bottomrule
+\end{tabular}
+\caption{1:1 traceability between Lean~4.36.0 theorems and exact-$\QQ$ certificates in \code{data/verification_report.json}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Reproducibility Commands.}
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item \code{lean -DwarningAsError=true lean/GraphStateSumCore.lean} (exits 0; 28/28 public theorems audited in \code{data/lean_axioms_audit.txt}).
+  \item \code{python src/verify_state_sum_v2.py} (exits 0; AST 0/0/0; writes JSON report in \code{data/}).
+  \item \code{pytest -W error tests/test_state_sum_v2.py} (exits 0; 4/4 exact-$\QQ$ tests pass).
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

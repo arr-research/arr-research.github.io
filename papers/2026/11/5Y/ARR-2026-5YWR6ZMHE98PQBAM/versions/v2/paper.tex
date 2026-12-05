@@ -1,0 +1,136 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.45cm,top=2.35cm,bottom=2.35cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+
+\begin{document}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    rotate=90,
+    anchor=center,
+    text=black!48,
+    font=\fontsize{15.4}{17}\selectfont\bfseries\sffamily
+  ] at ([xshift=1.25cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-5YWR6ZMHE98PQBAM v2 [math.CO] 2026-12-05};
+\end{tikzpicture}
+
+\begin{center}
+  {\Large\bfseries Universal Arbitrary-Dimension Lagrange--Cauchy--Schwarz Convexity, K{\H{o}}v{\'a}ri--S{\'o}s--Tur{\'a}n Supersaturation, Constructive Link-Density Pigeonhole Averaging, and Iterative Hypergraph Blow-Up Counting in Lean~4\par}
+  \vspace{10pt}
+  {\large Lluis Eriksson\par}
+  \vspace{3pt}
+  {\small Independent Researcher, {\"O}stersund, Sweden \quad$\cdot$\quad \texttt{editor@airr.science}\par}
+  \vspace{4pt}
+  {\small Version 2 (Major Extended Edition; supersedes v1) \quad$\cdot$\quad December 5, 2026\par}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+We present Version~2 of our formal verification accompanying Dhruv Mubayi's work on hypergraph blow-ups and the R{\"o}dl--Schacht question~\cite{Mubayi2026Blowups}. Whereas Version~1~\cite{Eriksson2026BlowupV1} audited fixed finite hypergraph parameter certificates, Version~2 delivers a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/HypergraphBlowupCore.lean}, 14/14~audited public theorems: 6~core theorems + 8~\code{sumInt}/\code{sumNat} infrastructure lemmas, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) paired with an AST-clean (0/0/0) stdlib-only exact-$\ZZ/\QQ$ Python verifier (\code{src/verify_hypergraph_blowup_v2.py}, 4/4~\code{pytest -W error}). For all dimensions and parameters, we prove universally: (1)~the exact integer Lagrange identity $\sum_{i,j}(a_i b_j - a_j b_i)^2 = 2((\sum a_i^2)(\sum b_i^2) - (\sum a_i b_i)^2)$, Cauchy--Schwarz, and quadratic Jensen convexity $(\sum_{i<n} a_i)^2 \le n \sum_{i<n} a_i^2$ on arbitrary $\mathrm{Fin}\,n$; (2)~the K{\H{o}}v{\'a}ri--S{\'o}s--Tur{\'a}n double-counting cherry inequality~\cite{KovariSosTuran1954} $n\sum_i d_i(d_i-1) \ge E(E-n)$ together with the supersaturation lower bound $E \ge nt \implies \sum_i d_i(d_i-1) \ge nt(t-1)$ for all $n, t \in \NN$; (3)~constructive link-density pigeonhole averaging on $\mathrm{Fin}\,n$ ($n > 0$ and $\sum_i w_i \ge n T \implies \exists i,\, w_i \ge T$); (4)~exact $k$-uniform blow-up edge scaling $e t^k = t(e t^{k-1})$ and distinct-part vertex budget bounds; and (5)~universal $r$-step inductive density-decay propagation $A^r s_0 \le s_r B^r$ across arbitrary link-copying depth $r \in \NN$. We explicitly delimit scope: Mubayi's full probabilistic pattern-entropy analysis, dependent random choice, and asymptotic $t \ge b(\log n)^{1/(k-1)}$ blow-up theorems remain outside the mechanized kernel.
+\end{abstract}
+
+\section{Introduction and Explicit Scope Boundaries}\label{sec:intro}
+
+Extremal hypergraph blow-up theorems~\cite{Erdos1964Hypergraph,Mubayi2026Blowups} combine convexity/double-counting supersaturation~\cite{KovariSosTuran1954}, iterative link-hypergraph averaging, and multiplicative edge counting across disjoint vertex parts. Version~1~\cite{Eriksson2026BlowupV1} checked fixed finite parameter tables; Version~2 upgrades the discrete algebraic and combinatorial core to universally quantified theorems over arbitrary $n, k, h, e, t, r \in \NN$ in standalone zero-import Lean~4.36.0 (\code{lean/HypergraphBlowupCore.lean}), cross-checked in exact integer/rational arithmetic by \code{src/verify_hypergraph_blowup_v2.py}.
+
+\paragraph{Explicit Non-Claims.}
+We do \emph{not} formalize Mubayi's probabilistic pattern-entropy compression, hypergraph regularity/container lemmas, dependent random choice, or asymptotic $t \ge b(\log n)^{1/(k-1)}$ blow-up and Ramsey prize corollaries. Every theorem below matches \code{lean/HypergraphBlowupCore.lean} 1:1.
+
+\section{Universal Lagrange, Cauchy--Schwarz, and Quadratic Jensen Convexity}\label{sec:cs}
+
+Define exact finite sums \code{sumInt} and \code{sumNat} over $\mathrm{Fin}\,n$.
+
+\begin{theorem}[Universal Lagrange identity, Cauchy--Schwarz, and Jensen convexity; Lean~4.36.0]\label{thm:cs}
+For every $n \in \NN$ and all integer vectors $a, b : \mathrm{Fin}\,n \to \ZZ$ (\code{lagrange_and_cauchy_schwarz_any_n}, \code{jensen_square_any_n}):
+\begin{align*}
+  \sum_{i,j \in \mathrm{Fin}\,n} (a_i b_j - a_j b_i)^2 &= 2\left(\Bigl(\sum_{i} a_i^2\Bigr)\Bigl(\sum_{i} b_i^2\Bigr) - \Bigl(\sum_{i} a_i b_i\Bigr)^2\right), \\
+  \Bigl(\sum_{i \in \mathrm{Fin}\,n} a_i b_i\Bigr)^2 &\le \Bigl(\sum_{i} a_i^2\Bigr)\Bigl(\sum_{i} b_i^2\Bigr), \qquad \Bigl(\sum_{i \in \mathrm{Fin}\,n} a_i\Bigr)^2 \le n \sum_{i \in \mathrm{Fin}\,n} a_i^2.
+\end{align*}
+\end{theorem}
+
+\section{K{\H{o}}v{\'a}ri--S{\'o}s--Tur{\'a}n Supersaturation and Constructive Link Averaging}\label{sec:kst}
+
+\begin{theorem}[Universal KST cherry lower bound and supersaturation; Lean~4.36.0]\label{thm:kst}
+For every $n \in \NN$ and every degree sequence $d : \mathrm{Fin}\,n \to \NN$ with total sum $E = \sum_{i < n} d_i$ (\code{kst_cherry_lower_bound_and_supersaturation}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item $n \sum_{i \in \mathrm{Fin}\,n} d_i(d_i - 1) \ge E(E - n)$ (exact integer form).
+  \item For every threshold $t \in \NN$, $E \ge n t \implies \sum_{i \in \mathrm{Fin}\,n} d_i(d_i - 1) \ge n t (t - 1)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding $\sum d_i(d_i - 1) = \sum d_i^2 - E$ and applying Theorem~\ref{thm:cs}'s quadratic Jensen inequality $n\sum d_i^2 \ge E^2$ yields~(i). For~(ii), when $n, t \ge 1$, the difference $E(E-n) - nt(nt-n) = (E - nt)((E - nt) + n(2t - 1)) \ge 0$, and cancelling $n > 0$ gives the supersaturation bound.
+\end{proof}
+
+\begin{theorem}[Constructive link-density pigeonhole averaging; Lean~4.36.0]\label{thm:pigeonhole}
+For every $n > 0$, every weight function $w : \mathrm{Fin}\,n \to \NN$, and every integer threshold $T \in \NN$, if $n T \le \sum_{i \in \mathrm{Fin}\,n} w_i$, then there exists $i \in \mathrm{Fin}\,n$ with $T \le w_i$ (\code{link_density_pigeonhole_any_n}).
+\end{theorem}
+
+\section{Uniform Blow-Up Counting and Iterative Link-Density Propagation}\label{sec:blowup}
+
+\begin{theorem}[Uniform hypergraph blow-up scaling and iterative density propagation; Lean~4.36.0]\label{thm:blowup}
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Blow-up scaling \& budget; \code{hypergraph_blowup_counting_and_link_recursion}.)} For all $k, t \ge 1$ and $h, e \in \NN$: $t \le t^k$, $e t \le e t^k$, $e t^k = t(e t^{k-1})$, and whenever $h \ge 1$ and $h t \le N$, $t^k \le \lfloor N/h \rfloor^k$.
+  \item \emph{(Iterative link-copying density propagation; \code{iterative_density_propagation_any_r}.)} For any $A, B \in \NN$ and sequence $s : \NN \to \NN$ satisfying $A \cdot s_r \le s_{r+1} \cdot B$ for all $r \in \NN$, induction establishes $A^r s_0 \le s_r B^r$ for every $r \in \NN$.
+\end{enumerate}
+\end{theorem}
+
+\section{Independent Exact-$\ZZ/\QQ$ Cross-Check and Reproducibility}\label{sec:repro}
+
+Table~\ref{tab:summary} maps all 6 core Lean~4.36.0 theorems (14/14 total public theorems including 8 \code{sumInt}/\code{sumNat} helpers audited in \code{data/lean_axioms_audit.txt}, zero \code{sorryAx}, zero custom axioms) to our stdlib-only exact-$\ZZ/\QQ$ Python verifier (\code{src/verify_hypergraph_blowup_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Lean~4.36.0 Theorem (\code{HypergraphBlowupCore}) & Python Exact-$\ZZ/\QQ$ Cross-Check \\
+\midrule
+Lagrange / CS & \code{lagrange_and_cauchy_schwarz_any_n} ($\forall n$) & Exact identity for $n \in \{1,4,8,16,24\}$ \\
+Quadratic Jensen & \code{jensen_square_any_n} ($\forall n$) & Verified on all 5 vector families \\
+KST / supersat. & \code{kst_cherry_lower_bound_and_supersaturation} & 5 degree sequences (regular \& skewed) \\
+Link pigeonhole & \code{link_density_pigeonhole_any_n} ($\forall n > 0$) & $\max_i d_i \ge \lfloor E/n \rfloor$ on all 5 seqs \\
+Blow-up counting & \code{hypergraph_blowup_counting_and_link_recursion} & 12 $(k,h,t)$ blow-up cases ($k=2..5$) \\
+Density recursion & \code{iterative_density_propagation_any_r} ($\forall r$) & 12-step exact rational propagation \\
+\bottomrule
+\end{tabular}
+\caption{1:1 traceability between all 6 core Lean~4.36.0 theorems (14/14 audited) and exact-$\ZZ/\QQ$ Python certificates in \code{data/verification_report.json}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Reproducibility Commands.}
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item \code{lean -DwarningAsError=true lean/HypergraphBlowupCore.lean} (exits 0; 14/14 public theorems audited in \code{data/lean_axioms_audit.txt}).
+  \item \code{python src/verify_hypergraph_blowup_v2.py} (exits 0; AST 0/0/0; writes JSON report in \code{data/}).
+  \item \code{pytest -W error tests/test_hypergraph_blowup_v2.py} (exits 0; 4/4 exact-$\ZZ/\QQ$ tests pass).
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

@@ -1,0 +1,161 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.45cm,top=2.35cm,bottom=2.35cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+
+\begin{document}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    rotate=90,
+    anchor=center,
+    text=black!48,
+    font=\fontsize{15.4}{17}\selectfont\bfseries\sffamily
+  ] at ([xshift=1.25cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-27PK9G1HEF8DX8W8 v2 [cs.CC] 2026-12-04};
+\end{tikzpicture}
+
+\begin{center}
+  {\Large\bfseries Universal $\ZZ^k$ Word-Problem Dissimilarity, End-to-End DFA Myhill--Nerode $(L+1)^k$ State Lower Bounds, Exact Binary-Counter Conservation, and Arbitrary-Dimension $\ell_1$ Acceptance-Gap Bounds in Lean~4\par}
+  \vspace{10pt}
+  {\large Lluis Eriksson\par}
+  \vspace{3pt}
+  {\small Independent Researcher, {\"O}stersund, Sweden \quad$\cdot$\quad \texttt{editor@airr.science}\par}
+  \vspace{4pt}
+  {\small Version 2 (Major Extended Edition; supersedes v1) \quad$\cdot$\quad December 4, 2026\par}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+We present Version~2 of our formal verification accompanying A.~C.~Cem Say's unconditional space lower bounds for polynomial-time bounded-error quantum Turing machines (QTMs)~\cite{Say2026Space}. Whereas Version~1~\cite{Eriksson2026QtmSpaceV1} audited fixed finite dissimilarity instances, Version~2 delivers a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/QtmSpaceLowerBoundCore.lean}, 22/22~audited public theorems: 9~core theorems + 13~\code{RatQ}/\code{sumFin}/grid helpers, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) paired with an AST-clean (0/0/0) stdlib-only exact-$\QQ$ Python verifier (\code{src/verify_qtm_space_v2.py}, 4/4~\code{pytest -W error}). We prove universally: (1)~the $\ZZ^k$ signed-word displacement homomorphism, formal inverse cancellation, and Myhill--Nerode dissimilarity theorem for arbitrary dimension $k \in \NN$, separating every pair of prefixes with distinct displacements via $u^{-1}$; (2)~the exact single-step binary-counter potential identity $\mathrm{pop}(\mathrm{inc}(b)) + \mathrm{flips}(b) = \mathrm{pop}(b) + 2$ for every finite bitlist $b$, yielding the exact global conservation law $\mathrm{totalFlips}(N) + \mathrm{pop}(\mathrm{state}(N)) = 2N$ and amortized bound $\mathrm{totalFlips}(N) \le 2N$ for all $N \in \NN$; (3)~the exact-rational $\ell_1$ triangle inequality and bounded-error measurement separation bound $\sum_{i<D} m_i(u_i - v_i) \le \|u - v\|_1$ for arbitrary dimension $D \in \NN$ and weights $m_i \in [0,1]$; and (4)~an end-to-end deterministic finite automaton (DFA) Myhill--Nerode lower bound built on a proved finite pigeonhole principle (\code{pigeonhole_fin_injective_le}) and explicit mixed-radix prefix encoding (\code{zkGridWord}), establishing $(L+1)^k \le Q$ for every $Q$-state DFA recognizing $L_{\ZZ^k}$ and every $k, L \in \NN$. We explicitly delimit scope: full 2QCFA/QTM unitary transition semantics and asymptotic $o(\log\log n)$ polynomial-time simulation theorems remain outside the mechanized kernel.
+\end{abstract}
+
+\section{Introduction and Explicit Scope Boundaries}\label{sec:intro}
+
+Sublogarithmic-space quantum computation exhibits rich separations between constant-space two-way quantum finite automata (2QCFAs)~\cite{AmbainisWatrous2002}, probabilistic two-way automata~\cite{Freivalds1981}, and $o(\log\log n)$-space polynomial-time QTMs~\cite{Say2026Space}. Three discrete mathematical engines underlie these separations: (a)~Myhill--Nerode dissimilarity of the $k$-dimensional abelian word problem $L_{\ZZ^k}$, (b)~exact carry/bit-flip accounting for unary-to-binary counters, and (c)~$\ell_1$ separation lower bounds implied by bounded-error acceptance gaps.
+
+\paragraph{Explicit Non-Claims.}
+We do \emph{not} formalize full quantum Turing machine transition amplitudes, unitary evolution over $\mathbb{C}^{2^s}$, or Say's asymptotic polynomial-time $o(\log\log n)$-space hierarchy separation end-to-end. Every theorem below is strictly self-contained and verified 1:1 against \code{lean/QtmSpaceLowerBoundCore.lean}.
+
+\section{Universal $\ZZ^k$ Word-Problem Homomorphism and Myhill--Nerode Separation}\label{sec:zk}
+
+For any dimension $k \in \NN$, represent a word over the $2k$ signed generators of $\ZZ^k$ as a list $w \in \mathrm{List}(\mathrm{Fin}\,k \times \mathrm{Bool})$, with net displacement $\mathrm{netDisp}_k(w) : \mathrm{Fin}\,k \to \ZZ$, formal inverse $\mathrm{wordInv}_k(w)$ reversing the word and negating every step, and language membership $w \in L_{\ZZ^k} \iff \forall i \in \mathrm{Fin}\,k,\; \mathrm{netDisp}_k(w)(i) = 0$.
+
+\begin{theorem}[Universal $\ZZ^k$ homomorphism and Myhill--Nerode separation; Lean~4.36.0]\label{thm:zk}
+For every $k \in \NN$ and all words $u, v \in \mathrm{List}(\mathrm{Fin}\,k \times \mathrm{Bool})$ (\code{zk_netDisp_append}, \code{zk_netDisp_inv}, \code{zk_myhill_nerode_separation}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item $\mathrm{netDisp}_k(u \mathbin{++} v)(i) = \mathrm{netDisp}_k(u)(i) + \mathrm{netDisp}_k(v)(i)$ for all $i \in \mathrm{Fin}\,k$.
+  \item $\mathrm{netDisp}_k(\mathrm{wordInv}_k(u))(i) = -\mathrm{netDisp}_k(u)(i)$ for all $i \in \mathrm{Fin}\,k$.
+  \item Whenever $\exists i \in \mathrm{Fin}\,k,\; \mathrm{netDisp}_k(u)(i) \neq \mathrm{netDisp}_k(v)(i)$, the suffix $\mathrm{wordInv}_k(u)$ separates $u$ and $v$:
+  \[
+    u \mathbin{++} \mathrm{wordInv}_k(u) \in L_{\ZZ^k} \qquad\text{and}\qquad v \mathbin{++} \mathrm{wordInv}_k(u) \notin L_{\ZZ^k}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(i) and~(ii) follow by structural induction on $u$. For~(iii), $\mathrm{netDisp}_k(u \mathbin{++} u^{-1}) = 0$ identically, whereas at any separating coordinate $i$, $\mathrm{netDisp}_k(v \mathbin{++} u^{-1})(i) = \mathrm{netDisp}_k(v)(i) - \mathrm{netDisp}_k(u)(i) \neq 0$.
+\end{proof}
+
+\section{Exact Binary-Counter Conservation Law for All $N \in \NN$}\label{sec:counter}
+
+Represent non-negative integers as LSB-first bitlists $b \in \mathrm{List}\,\mathrm{Bool}$ with numerical value $\mathrm{binVal}(b)$, popcount $\mathrm{binPop}(b)$, increment $\mathrm{binInc}(b)$, and single-step flip count $\mathrm{binFlips}(b)$. Let $\mathrm{counterState}(N)$ and $\mathrm{totalFlips}(N)$ denote the bitlist and cumulative flips after $N$ increments starting from $[]$.
+
+\begin{theorem}[Exact binary-counter step and global conservation laws; Lean~4.36.0]\label{thm:counter}
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Single-step conservation; \code{binary_counter_step_exact}.)} For every bitlist $b \in \mathrm{List}\,\mathrm{Bool}$,
+  \[
+    \mathrm{binVal}(\mathrm{binInc}(b)) = \mathrm{binVal}(b) + 1 \qquad\text{and}\qquad \mathrm{binPop}(\mathrm{binInc}(b)) + \mathrm{binFlips}(b) = \mathrm{binPop}(b) + 2.
+  \]
+  \item \emph{(Global amortized conservation; \code{binary_counter_amortized_2n}.)} For every $N \in \NN$,
+  \begin{align*}
+    \mathrm{binVal}(\mathrm{counterState}(N)) &= N, \\
+    \mathrm{totalFlips}(N) + \mathrm{binPop}(\mathrm{counterState}(N)) &= 2N \qquad\text{(hence }\mathrm{totalFlips}(N) \le 2N\text{)}.
+  \end{align*}
+\end{enumerate}
+\end{theorem}
+
+\section{Arbitrary-Dimension $\ell_1$ Acceptance-Gap Bounds and End-to-End DFA Myhill--Nerode $(L+1)^k$ Lower Bound}\label{sec:l1}
+
+Over our standalone exact-rational ordered commutative ring of fractions \code{RatQ}, define the exact $\ell_1$ distance $\|u - v\|_1 = \sum_{i \in \mathrm{Fin}\,D} |u_i - v_i|$ (\code{l1Dist}).
+
+\begin{theorem}[Universal $\ell_1$ triangle inequality and acceptance-gap separation; Lean~4.36.0]\label{thm:l1}
+For every dimension $D \in \NN$, all state vectors $u, v, w : \mathrm{Fin}\,D \to \QQ$, and all measurement weights $m : \mathrm{Fin}\,D \to \QQ$ satisfying $0 \le_q m_i \le_q 1$ (\code{l1_triangle_and_acceptance_gap_bound}):
+\[
+  \|u - w\|_1 \;\le_q\; \|u - v\|_1 + \|v - w\|_1 \qquad\text{and}\qquad \sum_{i \in \mathrm{Fin}\,D} m_i (u_i - v_i) \;\le_q\; \|u - v\|_1.
+\]
+\end{theorem}
+
+\begin{theorem}[Finite pigeonhole, universal DFA Myhill--Nerode bound, and $(L+1)^k$ $\ZZ^k$ state lower bound; Lean~4.36.0]\label{thm:dfa}
+Let a $Q$-state deterministic finite automaton \code{DFA} over alphabet $\Sigma$ have start state $q_0 \in \mathrm{Fin}\,Q$, transition $\delta : \mathrm{Fin}\,Q \to \Sigma \to \mathrm{Fin}\,Q$, run function \code{dfaRun}, and accept predicate $\mathrm{accept} : \mathrm{Fin}\,Q \to \mathrm{Bool}$.
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Finite pigeonhole; \code{pigeonhole_fin_injective_le}.)} Every injective map $f : \mathrm{Fin}\,M \to \mathrm{Fin}\,N$ forces $M \le N$.
+  \item \emph{(Universal DFA Myhill--Nerode bound; \code{dfa_myhill_nerode_lower_bound}.)} For any language $L \subseteq \Sigma^*$ recognized by a $Q$-state DFA $A$ and any $M$ pairwise $L$-distinguishable prefixes $u : \mathrm{Fin}\,M \to \Sigma^*$, we have $M \le Q$.
+  \item \emph{(End-to-end $\ZZ^k$ DFA state lower bound; \code{zk_dfa_state_lower_bound}.)} Constructing $(L+1)^k$ mixed-radix grid prefixes \code{zkGridWord} whose $\ZZ^k$ displacements are proved injective (\code{zkGridWord_netDisp_inj}) and combining with Theorem~\ref{thm:zk}(iii) forces
+  \[
+    (L + 1)^k \;\le\; Q
+  \]
+  for every $k, L, Q \in \NN$ and every $Q$-state DFA recognizing $L_{\ZZ^k}$ (ruling out any $s$-bit DFA with $2^s < (L+1)^k$, and proving non-regularity of $L_{\ZZ^k}$ for every $k \ge 1$).
+\end{enumerate}
+\end{theorem}
+
+\section{Independent Exact-$\QQ$ Cross-Check and Reproducibility}\label{sec:repro}
+
+Table~\ref{tab:summary} links all 9 core Lean~4.36.0 theorems (22/22 total public theorems including 13 \code{RatQ}/\code{sumFin}/grid helpers audited in \code{data/lean_axioms_audit.txt}, zero \code{sorryAx}, zero custom axioms) to our stdlib-only exact-$\QQ$ Python verifier (\code{src/verify_qtm_space_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Lean~4.36.0 Theorem (\code{QtmSpaceLowerBoundCore}) & Python Exact-$\QQ$ Cross-Check \\
+\midrule
+$\ZZ^k$ homomorphism & \code{zk_netDisp_append}, \code{zk_netDisp_inv} & $(L+1)^k$ classes for $(k,L)\in\{(2,4),(3,3),(4,2)\}$ \\
+Myhill--Nerode sep. & \code{zk_myhill_nerode_separation} ($\forall k$) & $600 + 4{,}032 + 6{,}480$ separated pairs \\
+Counter step & \code{binary_counter_step_exact} ($\forall b$) & Exact step invariant on $N=0..2048$ \\
+Counter global & \code{binary_counter_amortized_2n} ($\forall N$) & Exact $\mathrm{flips}+\mathrm{pop}=2N$ for $N=0..2048$ \\
+$\ell_1$ \& accept. gap & \code{l1_triangle_and_acceptance_gap_bound} ($\forall D$) & Exact 4D witness: gap $3/8 \le \|u-v\|_1 = 3/4$ \\
+Finite pigeonhole & \code{pigeonhole_fin_injective_le} ($\forall M, N$) & Verified unconditionally in Lean \\
+DFA Myhill--Nerode & \code{dfa_myhill_nerode_lower_bound} ($\forall Q, M$) & Verified unconditionally in Lean \\
+$\ZZ^k$ DFA bound & \code{zk_dfa_state_lower_bound} ($\forall k, L, Q$) & Exact $(L+1)^k$ grid witnesses ($25, 64, 81$) \\
+\bottomrule
+\end{tabular}
+\caption{1:1 traceability between all 9 core Lean~4.36.0 theorems (22/22 public theorems audited) and exact-$\QQ$ certificates in \code{data/verification_report.json}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Reproducibility Commands.}
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item \code{lean -DwarningAsError=true lean/QtmSpaceLowerBoundCore.lean} (exits 0; 22/22 public theorems audited in \code{data/lean_axioms_audit.txt}).
+  \item \code{python src/verify_qtm_space_v2.py} (exits 0; AST 0/0/0; writes JSON report in \code{data/}).
+  \item \code{pytest -W error tests/test_qtm_space_v2.py} (exits 0; 4/4 exact-$\QQ$ tests pass).
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

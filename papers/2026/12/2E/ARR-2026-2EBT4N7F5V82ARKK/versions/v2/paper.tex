@@ -1,0 +1,135 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.45cm,top=2.35cm,bottom=2.35cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+
+\begin{document}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    rotate=90,
+    anchor=center,
+    text=black!48,
+    font=\fontsize{15.4}{17}\selectfont\bfseries\sffamily
+  ] at ([xshift=1.25cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-2EBT4N7F5V82ARKK v2 [math.AG] 2026-12-05};
+\end{tikzpicture}
+
+\begin{center}
+  {\Large\bfseries Universal Threshold Analysis of the Grassmannian Dimension-Count Inequality $\Delta_{d,s}(r) \ge 0$: Reflection Symmetry, Planar SOS Obstruction, All-$d \ge 6$ Quadric Threshold $n_{\mathrm{hom}}(d) = d + 4$, Cubic Slice, and 3D Threshold in Lean~4\par}
+  \vspace{10pt}
+  {\large Lluis Eriksson\par}
+  \vspace{3pt}
+  {\small Independent Researcher, {\"O}stersund, Sweden \quad$\cdot$\quad \texttt{editor@airr.science}\par}
+  \vspace{4pt}
+  {\small Version 2 (Major Extended Edition; supersedes v1) \quad$\cdot$\quad December 5, 2026\par}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+We present Version~2 of our formal threshold analysis of the integer Grassmannian dimension-count excess functional $\Delta_{d,s}(r) := r(N_{s,d} - r) - (d(B_{s,d} + r) - d - 1)$ arising in dimension-counting criteria for codimension-$1$ loci in centered Hilbert schemes $\operatorname{Hilb}^n_0(\mathbb{A}^d)$~\cite{Ercan2026Hilbert,Iarrobino1972,Haiman2001}. Whereas Version~1~\cite{Eriksson2026GrassV1} was evaluated without a standalone zero-import Lean~4 mechanization covering all six threshold theorems together, Version~2 delivers a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/GrassmannianExcessCore.lean}, 6/6~audited public theorems, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) paired with an AST-clean (0/0/0) stdlib-only exact-integer Python verifier (\code{src/verify_grassmannian_excess_v2.py}, 4/4~\code{pytest -W error}). We prove universally: (1)~the Hilbert-series layer-sum identity $B_{s,d} = \binom{d+s-1}{d} = \sum_{k=0}^{s-1} \binom{d-1+k}{d-1}$ for all $d \ge 1, s \in \NN$; (2)~the exact reflection symmetry $\Delta(N,B,d,N-d-r) = \Delta(N,B,d,r)$ and completing-the-square discriminant bound $4\Delta \le (N-d)^2 - 4(dB - d - 1)$; (3)~the universal planar ($d = 2$) sum-of-squares obstruction $4\Delta_{2,s}(r) = -(2r - s + 1)^2 - 3(s-2)^2 - 18(s-2) - 11 \le -11 < 0$ for all $s \ge 2$ and all $r \in \ZZ$; (4)~the exact all-$d \ge 6$ quadric-slice ($s = 2$) threshold $n_{\mathrm{hom}}(d) = d + 4$ (proving $\Delta_{d,2}(1), \Delta_{d,2}(2) < 0$ for all $d \ge 1$, $\Delta_{d,2}(3) < 0$ for $1 \le d \le 5$, and $2\Delta_{d,2}(3) = (d-6)^2 + 9(d-6) + 2 \ge 2 > 0$ for all $d \ge 6$); (5)~universal cubic-slice ($s = 3$) nonnegativity $6\Delta_{d,3}(d+1) \ge 0$ for all $d \ge 4$ (exact zero boundary at $d = 4, r = 5$ and $\ge 270$ for all $d \ge 5$); and (6)~universal 3D ($d = 3$) discriminant positivity for all $s \ge 7$ with explicit witness $\Delta_{3,7}(16) = 24 > 0$. We explicitly delimit scope: algebro-geometric Hilbert-scheme smoothness/irreducibility, tangent-space cohomology, and Ercan's full counterexample construction to Haiman's conjectures remain outside the mechanized kernel.
+\end{abstract}
+
+\section{Introduction and Explicit Scope Boundaries}\label{sec:intro}
+
+Iarrobino's dimension-counting method~\cite{Iarrobino1972} bounds the dimension of loci of compressed Artinian quotients inside $\operatorname{Hilb}^n(\mathbb{A}^d)$ by comparing the Grassmannian dimension $r(N_{s,d} - r)$ against the ambient centered Hilbert-scheme dimension $d(B_{s,d} + r) - d$ (minus~$1$ for codimension-$1$ loci in~\cite{Ercan2026Hilbert,Haiman2001}). Here $N_{s,d} = \binom{d+s-1}{d-1}$ counts degree-$s$ monomials in $d$ variables and $B_{s,d} = \binom{d+s-1}{d}$ counts monomials of degree $< s$. Version~2 mechanizes the complete algebraic threshold analysis of $\Delta_{d,s}(r)$ with zero external dependencies in Lean~4.36.0 (\code{lean/GrassmannianExcessCore.lean}), cross-checked in exact integer arithmetic by \code{src/verify_grassmannian_excess_v2.py}.
+
+\paragraph{Explicit Non-Claims.}
+We do \emph{not} formalize algebraic geometry of Hilbert schemes, scheme-theoretic irreducibility, Macaulay inverse systems, or Ercan's counterexamples to Haiman's conjectures. Every theorem below matches \code{lean/GrassmannianExcessCore.lean} 1:1.
+
+\section{Hilbert Layer-Sum Identity, Reflection Symmetry, and Planar Obstruction}\label{sec:sym}
+
+\begin{theorem}[Hilbert-series layer-sum identity; Lean~4.36.0]\label{thm:layer}
+For every $d \ge 1$ and $s \in \NN$, $\sum_{k=0}^{s-1} \binom{d - 1 + k}{d - 1} = \binom{d - 1 + s}{d}$ (\code{hilbert_layer_sum_identity}).
+\end{theorem}
+
+\begin{theorem}[Quadratic reflection symmetry and discriminant upper bound; Lean~4.36.0]\label{thm:sym}
+For all $N, B, d, r \in \ZZ$, setting $\Delta(N, B, d, r) = r(N - r) - (d(B + r) - d - 1)$ (\code{grassmannian_excess_reflection_and_max}):
+\begin{align*}
+  \Delta(N, B, d, N - d - r) &= \Delta(N, B, d, r), \\
+  4\Delta(N, B, d, r) &= (N - d)^2 - \bigl(2r - (N - d)\bigr)^2 - 4(dB - d - 1) \;\le\; (N - d)^2 - 4(dB - d - 1).
+\end{align*}
+\end{theorem}
+
+\begin{theorem}[Universal planar ($d = 2$) SOS obstruction; Lean~4.36.0]\label{thm:planar}
+In dimension $d = 2$ ($N_{s,2} = s + 1$, $2 B_{s,2} = s(s+1)$), for every $s \ge 2$ and every $r \in \ZZ$ (\code{planar_d2_sos_obstruction}),
+\[
+  4\Delta_{2,s}(r) \;=\; -\bigl(2r - (s - 1)\bigr)^2 - 3(s - 2)^2 - 18(s - 2) - 11 \;\le\; -11 \;<\; 0.
+\]
+\end{theorem}
+
+\section{Quadric ($s = 2$), Cubic ($s = 3$), and 3D ($d = 3$) Threshold Theorems}\label{sec:thresh}
+
+\begin{theorem}[Exact all-$d \ge 6$ quadric threshold $n_{\mathrm{hom}}(d) = d + 4$; Lean~4.36.0]\label{thm:quadric}
+For $s = 2$ ($2N_{2,d} = d(d+1)$, $B_{2,d} = d+1$), defining $2\Delta_{d,2}(r) = r(d(d+1)-2r) - 2(d(d+1+r)-d-1)$ (\code{quadric_slice_all_d_ge_6_threshold}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item $2\Delta_{d,2}(1) = -d(d+1) < 0$ for all $d \ge 1$, and $2\Delta_{d,2}(2) = -2(d+3) < 0$ for all $d \ge 0$.
+  \item At $r = 3$ ($n = B_{2,d} + 3 = d + 4$), $2\Delta_{d,2}(3) = d^2 - 3d - 16 = (d-6)^2 + 9(d-6) + 2$, which is strictly negative for all $1 \le d \le 5$ and satisfies $2\Delta_{d,2}(3) \ge 2 > 0$ for every $d \ge 6$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Cubic ($s = 3$) and 3D ($d = 3$) thresholds; Lean~4.36.0]\label{thm:cubic}
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Cubic slice, $d \ge 4$; \code{cubic_slice_all_d_ge_4_nonneg}.)} For $s = 3$ and $r = d + 1$, writing $u = d - 4 \ge 0$, $6\Delta_{d,3}(d+1) = u^4 + 17u^3 + 92u^2 + 160u \ge 0$ for all $d \ge 4$ (attaining $0$ at $d = 4, r = 5$ and $\ge 270$ for all $d \ge 5$).
+  \item \emph{(3D threshold, $s \ge 7$; \code{dim3_all_s_ge_7_discriminant_pos}.)} In dimension $d = 3$, writing $u = s - 7 \ge 0$, the cleared-denominator discriminant satisfies $((s+1)(s+2) - 6)^2 - 8s(s+1)(s+2) + 64 = u^4 + 26u^3 + 229u^2 + 716u + 388 \ge 388 > 0$ for every $s \ge 7$, with explicit witness $\Delta_{3,7}(16) = 24 > 0$.
+\end{enumerate}
+\end{theorem}
+
+\section{Independent Exact-Integer Cross-Check and Reproducibility}\label{sec:repro}
+
+Table~\ref{tab:summary} maps all 6/6 audited Lean~4.36.0 theorems (zero \code{sorryAx}, zero custom axioms in \code{data/lean_axioms_audit.txt}) to our stdlib-only exact-integer Python verifier (\code{src/verify_grassmannian_excess_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Result & Lean~4.36.0 Theorem (\code{GrassmannianExcessCore}) & Python Exact-$\ZZ$ Cross-Check \\
+\midrule
+Hilbert layer sum & \code{hilbert_layer_sum_identity} ($\forall d \ge 1, s$) & 100 $(d,s)$ pairs ($d \le 11, s \le 9$) \\
+Reflection / max & \code{grassmannian_excess_reflection_and_max} & Reflection symmetry on all 100 pairs \\
+Planar $d=2$ SOS & \code{planar_d2_sos_obstruction} ($\forall s \ge 2, r$) & Exhaustive $s = 2..40$: $4\Delta \le -11$ \\
+Quadric $n_{\mathrm{hom}}$ & \code{quadric_slice_all_d_ge_6_threshold} ($\forall d$) & $d = 1..60$: crossover at $d = 5 \to 6$ \\
+Cubic $d \ge 4$ & \code{cubic_slice_all_d_ge_4_nonneg} ($\forall d \ge 4$) & Exact $\Delta_{4,3}(5) = 0$, $> 0$ for $d = 5..40$ \\
+3D $s \ge 7$ & \code{dim3_all_s_ge_7_discriminant_pos} ($\forall s \ge 7$) & $s = 2..6$ all $< 0$; $\Delta_{3,7}(16) = 24$ \\
+\bottomrule
+\end{tabular}
+\caption{1:1 traceability between all 6/6 audited Lean~4.36.0 theorems and exact-$\ZZ$ Python certificates in \code{data/verification_report.json}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Reproducibility Commands.}
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item \code{lean -DwarningAsError=true lean/GrassmannianExcessCore.lean} (exits 0; 6/6 public theorems audited in \code{data/lean_axioms_audit.txt}).
+  \item \code{python src/verify_grassmannian_excess_v2.py} (exits 0; AST 0/0/0; writes JSON report in \code{data/}).
+  \item \code{pytest -W error tests/test_grassmannian_excess_v2.py} (exits 0; 4/4 exact-$\ZZ$ tests pass).
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}

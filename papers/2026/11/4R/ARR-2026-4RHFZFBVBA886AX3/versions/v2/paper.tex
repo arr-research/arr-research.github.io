@@ -1,0 +1,190 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.45cm,top=2.35cm,bottom=2.35cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hyphens,obeyspaces]{url}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+
+\begin{document}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    rotate=90,
+    anchor=center,
+    text=black!48,
+    font=\fontsize{15.4}{17}\selectfont\bfseries\sffamily
+  ] at ([xshift=1.25cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-4RHFZFBVBA886AX3 v2 [math.NT] 2026-12-04};
+\end{tikzpicture}
+
+\begin{center}
+  {\Large\bfseries Square-Root-of-Unity GCD Divisor Extraction, Conditional CRT Recovery, Euler QNR Certificates, Arbitrary-Dimension $2^k$ Walsh--Hadamard Parseval Theory, and $\mathrm{SL}_2(\ZZ)$ Generator Discriminant Invariance in Lean~4\par}
+  \vspace{10pt}
+  {\large Lluis Eriksson\par}
+  \vspace{3pt}
+  {\small Independent Researcher, {\"O}stersund, Sweden \quad$\cdot$\quad \texttt{editor@airr.science}\par}
+  \vspace{4pt}
+  {\small Version 2 (Major Extended Edition; supersedes v1) \quad$\cdot$\quad December 4, 2026\par}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+We present Version~2 of our formal verification accompanying Google Research Cogentic's November~25, 2026 unrefereed preprint on deterministic subexponential integer factoring and quadratic nonresidue (QNR) construction~\cite{Cogentic2026Factoring}. Whereas Version~1~\cite{Eriksson2026DetFactV1} checked concrete finite witnesses and fixed-dimension algebraic identities, Version~2 delivers a standalone, zero-import, universally quantified Lean~4.36.0 mechanization (\code{lean/DeterministicFactoringCore.lean}, 12/12~audited public theorems: 7~core theorems + 5~helper lemmas, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) paired with a stdlib-only exact-integer Python verifier (\code{src/verify_det_factoring_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}). We prove universally for all parameters: (1)~the square-root-of-unity GCD divisor-extraction step (underlying Miller's 2-Sylow splitting), showing that any nontrivial square root of unity $x$ modulo $N \ge 2$ yields two strict nontrivial divisors $1 < \gcd(x \pm 1, N) < N$ with $N \mid \gcd(x-1,N)\gcd(x+1,N)$; (2)~conditional CRT square-root factor recovery $\gcd(x-1, pq) = p$ and $\gcd(x+1, pq) = q$ for all odd $p, q$ and any $x \ge 1$ with $p \mid (x-1)$ and $q \mid (x+1)$; (3)~quadratic-residue multiplicativity and $\mathrm{QR}\cdot\mathrm{QNR} = \mathrm{QNR}$ closure; (4)~the easy direction of Euler's criterion ($a^k \not\equiv 1 \pmod p \implies a \in \mathrm{QNR}_p$) conditioned on Fermat's Little Theorem ($u^{2k} \equiv 1$ for $u \not\equiv 0$); (5)~both the exact involution $\mathrm{WHT}_k(\mathrm{WHT}_k f) = 2^k f$ and the exact Parseval identity $\sum_i (\mathrm{WHT}_k f)_i^2 = 2^k \sum_i f_i^2$ for arbitrary dimension $k \in \NN$ ($2^k$-point integer vectors); and (6)~binary quadratic-form discriminant invariance under the $\mathrm{SL}_2(\ZZ)$ generators $S$ (inversion) and $T_m$ (shear), together with the reduced positive-definite form bound $3a^2 \le |\Delta|$. We explicitly delimit scope: analytic subexponential bit-complexity claims, 2-Sylow order-halving search, CRT existence, Fermat's Little Theorem / Euler's converse, general $\mathrm{SL}_2(\ZZ)$ Gauss reduction termination, character-sum bounds, and multiquadratic class-group saturation remain outside the mechanized kernel.
+\end{abstract}
+
+\section{Introduction and Explicit Scope Boundaries}\label{sec:intro}
+
+Deterministic integer factoring and deterministic construction of quadratic nonresidues modulo large primes sit at the intersection of classical algebraic number theory~\cite{Gauss1801,CrandallPomerance2005}, Miller's 2-Sylow order-splitting reduction~\cite{Miller1976}, binary quadratic form reduction, and discrete Fourier/Walsh--Hadamard spectral positivity~\cite{Cogentic2026Factoring}. Version~1~\cite{Eriksson2026DetFactV1} audited 16 fixed concrete witnesses alongside narrow finite-instance Lean sub-lemmas. Version~2 upgrades the verified algebraic core to \emph{universally quantified} theorems in standalone zero-import Lean~4.36.0 (\code{lean/DeterministicFactoringCore.lean}), independently cross-checked by an exact-integer Python verifier (\code{src/verify_det_factoring_v2.py}).
+
+\paragraph{Explicit Non-Claims.}
+We do \emph{not} endorse or formalize the unrefereed preprint's analytic $O(\exp(3(\ln N)^{3/4}))$ factoring complexity, Burgess/Polya--Vinogradov character-sum estimates, or multiquadratic class-group density bounds; nor do we formalize Miller's 2-Sylow order-halving search, CRT existence, Fermat's Little Theorem or the converse of Euler's criterion, or Gauss's iterative reduction algorithm / general $\mathrm{SL}_2(\ZZ)$ word invariance. Every theorem below is calibrated 1:1 to the exact statement mechanized in \code{lean/DeterministicFactoringCore.lean}.
+
+\section{Square-Root-of-Unity GCD Extraction and Conditional CRT Recovery}\label{sec:miller}
+
+\begin{lemma}[GCD product divisibility; Lean~4.36.0]\label{lem:gcd}
+For all $N, a, b \in \NN$, if $N \mid ab$ then $N \mid \gcd(a, N)\gcd(b, N)$ (\code{dvd_gcd_mul_gcd}).
+\end{lemma}
+
+\begin{theorem}[Square-root-of-unity GCD divisor extraction; Lean~4.36.0]\label{thm:miller}
+For every integer $N \ge 2$ and every $x \in \NN$ satisfying $N \mid (x-1)(x+1)$, $N \nmid (x-1)$, and $N \nmid (x+1)$ (\code{miller_order_splitting_exact}), setting $g_- = \gcd(x-1, N)$ and $g_+ = \gcd(x+1, N)$ guarantees
+\[
+  1 < g_- < N, \qquad g_- \mid N, \qquad 1 < g_+ < N, \qquad g_+ \mid N, \qquad N \mid g_- g_+.
+\]
+\end{theorem}
+
+\begin{proof}
+Both $g_-, g_+$ divide $N$, and $N \mid g_- g_+$ by Lemma~\ref{lem:gcd}. Neither equals $N$, since $g_- = N$ would imply $N \mid (x-1)$ and $g_+ = N$ would imply $N \mid (x+1)$. Neither equals $1$, since $g_- = 1$ with $N \mid g_- g_+$ would force $N \mid g_+ < N$, impossible.
+\end{proof}
+
+\begin{theorem}[Conditional CRT square-root factor recovery; Lean~4.36.0]\label{thm:crt}
+For all odd integers $p, q \in \NN$ ($\gcd(2,p)=\gcd(2,q)=1$) and every $x \ge 1$ with $p \mid (x-1)$ and $q \mid (x+1)$ (\code{crt_square_root_exact_recovery}),
+\[
+  pq \mid (x-1)(x+1), \qquad \gcd(x-1, pq) = p, \qquad \gcd(x+1, pq) = q.
+\]
+\end{theorem}
+
+\begin{proof}
+Any common divisor of $x-1$ and $q$ divides both $x-1$ and $x+1$, hence divides $(x+1)-(x-1) = 2$ as well as $q$, forcing $\gcd(x-1, q) = 1$. Coprimality of $\gcd(x-1, pq)$ with $q$ then forces $\gcd(x-1, pq) \mid p$, while $p \mid (x-1)$ and $p \mid pq$ give $p \mid \gcd(x-1, pq)$; antisymmetry yields equality. Symmetrically $\gcd(x+1, pq) = q$.
+\end{proof}
+
+\section{Quadratic Residues, QNR Closure, and Euler Criterion Certificates}\label{sec:qnr}
+
+Define $\mathrm{IsQR}(p, a) \iff \exists u \in \NN,\; u^2 \equiv a \pmod p$ and $\mathrm{IsQNR}(p, a) \iff \neg\mathrm{IsQR}(p, a)$.
+
+\begin{theorem}[QR multiplicativity and $\mathrm{QR}\cdot\mathrm{QNR} = \mathrm{QNR}$ closure; Lean~4.36.0]\label{thm:qnr}
+For every $p, a, b, u, u_{\mathrm{inv}} \in \NN$ with $u^2 \equiv a \pmod p$ and $u \cdot u_{\mathrm{inv}} \equiv 1 \pmod p$ (\code{qr_qnr_multiplicative_closure}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item For all $c \in \NN$, $\mathrm{IsQR}(p, c) \implies \mathrm{IsQR}(p, ac)$.
+  \item $\mathrm{IsQNR}(p, b) \implies \mathrm{IsQNR}(p, ab)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Universal Euler criterion QNR certificate; Lean~4.36.0]\label{thm:euler}
+Let $p, k, a \in \NN$ with $a \not\equiv 0 \pmod p$ such that every nonzero residue $u \not\equiv 0 \pmod p$ satisfies $u^{2k} \equiv 1 \pmod p$ (e.g.\ $p = 2k+1$ prime by Fermat's Little Theorem). Then (\code{euler_criterion_qnr_certificate})
+\[
+  \mathrm{IsQR}(p, a) \implies a^k \equiv 1 \pmod p, \qquad\text{and}\qquad a^k \not\equiv 1 \pmod p \implies \mathrm{IsQNR}(p, a).
+\]
+\end{theorem}
+
+\section{Arbitrary-Dimension $2^k$ Walsh--Hadamard Involution and Parseval Identity}\label{sec:wht}
+
+Define the recursive Walsh--Hadamard transform $\mathrm{WHT}_k : (\mathrm{Fin}\,2^k \to \ZZ) \to (\mathrm{Fin}\,2^k \to \ZZ)$ (\code{wht}) by $\mathrm{WHT}_0 f = f$ and, splitting $f$ into lower/upper halves $f_0, f_1$ of length $2^k$,
+\[
+  (\mathrm{WHT}_{k+1} f)(i) \;=\; \begin{cases}
+    (\mathrm{WHT}_k f_0)(i) + (\mathrm{WHT}_k f_1)(i), & i < 2^k, \\
+    (\mathrm{WHT}_k f_0)(i - 2^k) - (\mathrm{WHT}_k f_1)(i - 2^k), & 2^k \le i < 2^{k+1}.
+  \end{cases}
+\]
+
+\begin{theorem}[Universal $2^k$ Walsh--Hadamard involution and Parseval identity; Lean~4.36.0]\label{thm:wht}
+For every dimension $k \in \NN$ and every integer vector $f : \mathrm{Fin}\,2^k \to \ZZ$:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Exact involution; \code{wht_involution_any_k}.)} For all $i \in \mathrm{Fin}\,2^k$,
+  \[
+    \mathrm{WHT}_k(\mathrm{WHT}_k f)(i) \;=\; 2^k \cdot f(i).
+  \]
+  \item \emph{(Exact Parseval identity; \code{wht_parseval_any_k}.)}
+  \[
+    \sum_{i \in \mathrm{Fin}\,2^k} \bigl(\mathrm{WHT}_k f(i)\bigr)^2 \;=\; 2^k \sum_{i \in \mathrm{Fin}\,2^k} f(i)^2.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Both parts proceed by induction on $k$ using linearity of $\mathrm{WHT}_k$. In~(i), applying $\mathrm{WHT}_k$ to the lower and upper halves $\mathrm{WHT}_k f_0 \pm \mathrm{WHT}_k f_1$ yields $2^k f_0 \pm 2^k f_1$, whose sum and difference recover $2^{k+1} f_0$ and $2^{k+1} f_1$. In~(ii), splitting $\sum_{i < 2^{k+1}}$ into two sums of length $2^k$ (\code{sumInt_split}) and applying the parallelogram law $(u+v)^2 + (u-v)^2 = 2(u^2 + v^2)$ pointwise yields $2\cdot 2^k(\|f_0\|_2^2 + \|f_1\|_2^2) = 2^{k+1}\|f\|_2^2$.
+\end{proof}
+
+\section{$\mathrm{SL}_2(\ZZ)$ Generator Discriminant Invariance and Reduced-Form Bound}\label{sec:gauss}
+
+For a binary quadratic form $Q(x,y) = a x^2 + b x y + c y^2$ over $\ZZ$, let $\Delta(a,b,c) = b^2 - 4ac$ (\code{qfDisc}).
+
+\begin{theorem}[$\mathrm{SL}_2(\ZZ)$ generator discriminant invariance and reduced-form bound; Lean~4.36.0]\label{thm:gauss}
+For all $a, b, c, m \in \ZZ$ (\code{gauss_reduction_discriminant_and_bound}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{(Inversion $S$.)} $\Delta(c, -b, a) = \Delta(a, b, c)$.
+  \item \emph{(Shear $T_m$.)} $\Delta(a, b + 2am, am^2 + bm + c) = \Delta(a, b, c)$.
+  \item \emph{(Reduced bound.)} If $0 < a \le c$ and $-a \le b \le a$, then $3a^2 \le 4ac - b^2 = -\Delta(a,b,c)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(i)--(ii) are direct polynomial identities; Part~(iii) follows from $(4ac - b^2) - 3a^2 = 4a(c-a) + (a-b)(a+b) \ge 0$.
+\end{proof}
+
+\section{Independent Exact-Integer Cross-Check and Reproducibility}\label{sec:repro}
+
+Table~\ref{tab:summary} links all 7 core Lean~4.36.0 theorems (12/12 total public theorems including 5 helper lemmas audited in \code{data/lean_axioms_audit.txt}, zero \code{sorryAx}, zero custom axioms) to our independent stdlib-only exact-integer Python verifier (\code{src/verify_det_factoring_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Pillar & Lean~4.36.0 Theorem (\code{DeterministicFactoringCore}) & Python Exact-$\ZZ$ Cross-Check \\
+\midrule
+GCD extraction & \code{miller_order_splitting_exact} ($\forall N \ge 2$) & 120 odd semiprimes up to $101\cdot 1009$ \\
+Cond.\ CRT rec. & \code{crt_square_root_exact_recovery} ($\forall p,q$ odd) & Exact $\gcd(x\pm 1, pq) = \{p,q\}$ (120/120) \\
+QR/QNR closure & \code{qr_qnr_multiplicative_closure} ($\forall p$) & Exhaustive $\mathrm{QR}{\times}\mathrm{QR}$ \& $\mathrm{QR}{\times}\mathrm{QNR}$ ($p \le 199$) \\
+Euler QNR dir. & \code{euler_criterion_qnr_certificate} (given FLT) & 2{,}090 exact QNR certificates ($p \le 199$) \\
+WHT involution & \code{wht_involution_any_k} ($\forall k \in \NN$) & Exact $2^k$ WHT for $k = 0..8$ ($n \le 256$) \\
+WHT Parseval & \code{wht_parseval_any_k} ($\forall k \in \NN$) & Exact energy conservation ($k = 0..8$) \\
+$\mathrm{SL}_2(\ZZ)$ gen./bd. & \code{gauss_reduction_discriminant_and_bound} & 6 forms up to $a=2027$, exact $\Delta$ \\
+\bottomrule
+\end{tabular}
+\caption{1:1 traceability between Lean~4.36.0 theorems and exact-$\ZZ$ certificates in \code{data/verification_report.json}.}
+\label{tab:summary}
+\end{table}
+
+\paragraph{Reproducibility Commands.}
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item \code{lean -DwarningAsError=true lean/DeterministicFactoringCore.lean} (exits 0; 12/12 public theorems audited in \code{data/lean_axioms_audit.txt}).
+  \item \code{python src/verify_det_factoring_v2.py} (exits 0; AST 0/0/0; writes the JSON report in \code{data/}).
+  \item \code{pytest -W error tests/test_det_factoring_v2.py} (exits 0; 4/4 tests pass).
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
