@@ -1,0 +1,298 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\exv}{\operatorname{ex}_v}
+\newcommand{\Stab}{\operatorname{Stab}}
+
+\title{\bfseries Breaking Baber's 14-Year Barrier for the Vertex Tur\'an Density $\pi_v(Q_3)$, $3$-Cube Hitting Sets, and $(3,7)$-Erasure Codes via an Exact $Q_5$ Dichotomy}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Let $Q_n = \{0,1\}^n$ denote the $n$-dimensional hypercube. The \emph{vertex Tur\'an density} $\pi_v(Q_3) = \lim_{n\to\infty} \exv(Q_n, Q_3)/2^n$ is the maximum asymptotic density of a vertex subset $S \subseteq Q_n$ containing no $3$-dimensional subcube, equivalently $\pi_v(Q_3) = 1 - \gamma_3$, where $\gamma_3$ is the minimum asymptotic density of a hitting set intersecting every copy of $Q_3$ in $Q_n$, and equivalently the maximum asymptotic rate of a dense $(3,7)$-erasure list-decodable binary code in the sense of Alon (2024). Following the recent disproof of the folklore conjecture $\gamma_d = 1/(d+1)$ for all $d \ge 6$ by Ellis, Ivan, and Leader (2024, 2025), the small dimensions $d \in \{3, 4, 5\}$ remain the central open frontier, where for $d = 3$ the layer-mod-4 lower bound $\pi_v(Q_3) \ge 3/4$ stands against Rahil Baber's 14-year-old $Q_4$ flag-algebra upper bound $\pi_v(Q_3) \le 0.76900$ (2012).
+
+We break Baber's 14-year barrier by proving the exact rational upper bound
+\[
+  \pi_v(Q_3) \;\le\; \frac{97{,}573{,}847}{128{,}000{,}000} \;=\; 0.7622956796875 \;<\; \frac{61}{80} \;<\; 0.76900,
+\]
+raising the minimum $3$-cube hitting-set density to $\gamma_3 \ge 30{,}426{,}153 / 128{,}000{,}000 \approx 0.237704 > 0.23100$ and closing more than $35.29\%$ of the remaining gap to $3/4$. While unfiltered $Q_5$ enumeration spans over $4.29 \times 10^9$ subsets, we exploit a sharp spectral gap ($> 0.01905$) in the $Q_4$ dual spectrum to construct an exact three-way $Q_5$ dichotomy around a $16$-orbit active $Q_4$-support $\mathcal{A}$ ($724$ labeled subsets out of $63{,}775$): Case~1 ($\ge 1$ adjacent $\mathcal{A}$-pair; $52{,}747$ exhaustive representatives across $9$ active $Q_3$-types), Case~2b ($0$ adjacent $\mathcal{A}$-pairs and $2$ opposite $\mathcal{A}$-faces; $0$ free vertices, $57$ exhaustive profiles), and Case~2a ($k_{\mathcal{A}} \le 1$; two linear inequalities). Our compact $8{,}901$-byte exact integer Cholesky certificate yields an explicit non-asymptotic finite-$n$ envelope valid for every $n \ge 5$, strictly dominating exact $Q_5$-averaging ($13/16$) for all $n \ge 158$ and Baber's asymptotic bound ($0.76900$) for all $n \ge 1{,}156$. Every step is independently verified by dual AST-audited, zero-float pure-stdlib Python verifiers (including Burnside's Lemma orbit audits and concrete exact \texttt{Fraction} global-to-local SOS identities on $Q_5$ and $Q_6$) paired with a zero-dependency Lean~4.31.0 formalization (\texttt{0 sorry}, standard axioms only).
+\end{abstract}
+
+\section{Introduction}
+
+For integers $1 \le d \le n$, let $Q_n = \{0,1\}^n$ be the $n$-dimensional hypercube. A \emph{$d$-dimensional subcube} (or copy of $Q_d$) is a subset of $2^d$ vertices obtained by fixing $n - d$ coordinates to constants and allowing the remaining $d$ coordinates to range freely over $\{0,1\}^d$. Let $\exv(Q_n, Q_d)$ denote the maximum cardinality of a \emph{$Q_d$-free} subset $S \subseteq Q_n$, and define the \emph{vertex Tur\'an density} and complementary \emph{subcube hitting-set density} by
+\begin{align*}
+  \pi_v(Q_d) &\;:=\; \lim_{n \to \infty} \frac{\exv(Q_n, Q_d)}{2^n}, \\
+  \gamma_d &\;:=\; 1 - \pi_v(Q_d)
+  \;=\; \lim_{n \to \infty} \frac{\min\{|H| : H \subseteq Q_n \text{ meets every } Q_d\}}{2^n},
+\end{align*}
+whose existence follows from standard subcube averaging ($\exv(Q_n, Q_d)/2^n$ is non-increasing in $n$). Equivalently, by Alon~\cite{alon2024}, a subset $\mathcal{C} \subseteq \{0,1\}^n$ is $Q_d$-free if and only if $\mathcal{C}$ is a dense \emph{$(d, 2^d - 1)$-erasure list-decodable binary code}: erasing any $d$ coordinates of any codeword leaves at most $2^d - 1$ possible completions in $\mathcal{C}$.
+
+Omitting every $(d+1)$-st Hamming layer $\{x \in Q_n : |x| \equiv 0 \pmod{d+1}\}$ intersects every copy of $Q_d$, yielding the classical bounds $\pi_v(Q_d) \ge d/(d+1)$ and $\gamma_d \le 1/(d+1)$. For $d = 2$, Kostochka~\cite{kostochka1976} and independently Johnson and Entringer~\cite{johnson1989} proved that this layer construction is asymptotically tight: $\pi_v(Q_2) = 2/3$ ($\gamma_2 = 1/3$); see also Johnson and Talbot~\cite{johnson2010} for local stability and general forbidden vertex configurations, and Alon, Krech, and Szab\'o~\cite{alon2007} for broader hypercube Tur\'an problems. For decades, a folklore conjecture asserted that $\gamma_d = 1/(d+1)$ for every $d \ge 2$. Remarkably, Ellis, Ivan, and Leader recently disproved this conjecture for all $d \ge 8$~\cite{ellis2024} and subsequently for $d = 6, 7$~\cite{ellis2025}, showing $\gamma_d \le c^d$ for a constant $c < 1$. This leaves the three small dimensions $d \in \{3, 4, 5\}$ as the central open frontier.
+
+For $d = 3$, the layer-mod-4 construction yields $\pi_v(Q_3) \ge 3/4 = 0.75$ ($\gamma_3 \le 1/4$), while exact averaging over $Q_4$ gives only $14/16 = 0.875$ and over $Q_5$ gives $26/32 = 13/16 = 0.8125$. In 2012, Rahil Baber~\cite{baber2012} extended Razborov's flag-algebra calculus~\cite{razborov2007} to hypercubes and established the standing upper bound
+\begin{equation}\label{eq:baber}
+  \pi_v(Q_3) \;\le\; 0.76900,
+  \qquad\text{equivalently}\qquad
+  \gamma_3 \;\ge\; 0.23100,
+\end{equation}
+which has stood unbroken for 14 years. Reproducing the full $Q_4$ vertex flag algebra (Section~\ref{sec:q4}) yields an exact $Q_4$ optimum of $0.76899320\dots$, confirming that~\eqref{eq:baber} sits right at the $Q_4$ ceiling. Directly lifting flag algebras to $Q_5$ ($32$ vertices) faces a combinatorial barrier of $2^{32} \approx 4.29 \times 10^9$ vertex subsets (over $1.1 \times 10^6$ orbits under the hyperoctahedral group $B_5$ of order $3{,}840$).
+
+In this paper we bypass unfiltered $Q_5$ enumeration entirely via an exact active-support dichotomy at $Q_5$, establishing the following results.
+
+\begin{theorem}[Asymptotic Breakthrough on $\pi_v(Q_3)$ and $\gamma_3$]\label{thm:main}
+Every $Q_3$-free vertex subset of $Q_n$ satisfies asymptotically
+\begin{equation}\label{eq:main-bound}
+  \pi_v(Q_3) \;\le\; \tau \;:=\; \frac{97{,}573{,}847}{128{,}000{,}000} \;=\; 0.7622956796875 \;<\; \frac{61}{80} \;<\; 0.76900,
+\end{equation}
+and consequently the minimum $3$-cube hitting-set density satisfies
+\begin{equation}\label{eq:gamma-bound}
+  \gamma_3 \;=\; 1 - \pi_v(Q_3) \;\ge\; \frac{30{,}426{,}153}{128{,}000{,}000} \;=\; 0.2377043203125 \;>\; 0.23100.
+\end{equation}
+This improves Baber's 14-year bound~\eqref{eq:baber} by $0.00670432\dots$, closing $35.29\%$ of the remaining gap between $0.76900$ and the layer-mod-4 lower bound $3/4 = 0.75$.
+\end{theorem}
+
+\begin{proposition}[Exact $Q_5$ Determination and Kernel-Verified Witness]\label{prop:q5}
+The classical layer-mod-4 value at $n = 5$ is exact: $\exv(Q_5, Q_3) = 26$ (equivalently, the minimum $3$-cube hitting set in $Q_5$ has size $6$). Independently of general literature tables, this follows from an exhaustive check over all $216$ opposite $Q_4$-pairings against the unique $14$-vertex $Q_4$-extremal orbit (yielding zero $Q_3$-free subsets of size $27$ or $28$) together with the explicit $26$-vertex subset $S_{26} = \{v \in \{0,1\}^5 : |v| \notin \{0,4\}\}$, whose $Q_3$-freeness across all $40$ three-dimensional subcubes is kernel-verified in Lean~4 with zero axioms.
+\end{proposition}
+
+\begin{theorem}[Non-Asymptotic Finite-$n$ Envelope and Coding/Hitting-Set Corollaries]\label{thm:finite}
+For every integer $n \ge 5$, every $Q_3$-free subset $S \subseteq Q_n$ satisfies
+\begin{multline}\label{eq:finite-env}
+  \frac{|S|}{2^n} \;\le\; B(n) \;:=\; \frac{97{,}573{,}847}{128{,}000{,}000}
+  + \frac{49}{1{,}000{,}000\,(n - 2)}
+  + \frac{663{,}212{,}063}{96{,}000{,}000\,(n - 3)} \\
+  + \frac{7{,}823{,}177}{9{,}600{,}000\,(n - 4)}
+  + \frac{1{,}340{,}873}{640{,}000\,(n - 2)(n - 3)}.
+\end{multline}
+In particular, the following unconditional all-$n$ domination properties hold (each formally proved in Lean~4.31.0):
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Domination over exact $Q_5$-averaging:} $B(n) < 13/16 = 0.8125$ for every $n \ge 158$ (sharp at $n = 157$, where $B(157) \approx 0.812570$).
+  \item \textbf{Domination over Baber's 2012 asymptotic bound:} $B(n) < 769/1000 = 0.76900$ for every $n \ge 1{,}156$ (sharp at $n = 1{,}155$, where $B(1{,}155) \approx 0.769002$).
+  \item \textbf{Dense $(3,7)$-erasure list-decodable binary codes~\cite{alon2024}:} Every $(3,7)$-erasure list-decodable binary code $\mathcal{C} \subseteq \{0,1\}^n$ has size $|\mathcal{C}| \le \lfloor B(n)\,2^n \rfloor$ for all $n \ge 5$, strictly below $0.769 \cdot 2^n$ for every $n \ge 1{,}156$.
+  \item \textbf{Minimum $3$-cube hitting sets~\cite{ellis2024,ellis2025}:} Every subset $H \subseteq Q_n$ intersecting all $\binom{n}{3}2^{n-3}$ copies of $Q_3$ satisfies $|H| \ge \lceil (1 - B(n))\,2^n \rceil$ for all $n \ge 5$, strictly exceeding $0.231 \cdot 2^n$ for every $n \ge 1{,}156$.
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{../figures/vertex_q3_bounds.pdf}
+  \caption{(a)~Certified non-asymptotic finite-$n$ envelope $B(n)$ from~\eqref{eq:finite-env} versus exact $Q_5$-averaging ($13/16$), Baber's 2012 asymptotic bound ($0.76900$), our certified asymptote $\tau \approx 0.762296$, and the layer-mod-4 lower bound ($3/4$), marking the sharp crossovers $n = 158$ and $n = 1{,}156$. (b)~Historical progression of upper bounds on $\pi_v(Q_3) = 1 - \gamma_3$.}
+  \label{fig:bounds}
+\end{figure}
+
+\section{Hypercube Vertex Flag Algebras at \texorpdfstring{$Q_4$}{Q4} and the Spectral Gap}\label{sec:q4}
+
+Let $B_d = (\mathbb{Z}/2\mathbb{Z})^d \rtimes S_d$ be the hyperoctahedral automorphism group of $Q_d$, of order $|B_d| = 2^d d!$. A $Q_d$-subset $S \subseteq Q_d$ is encoded as a $2^d$-bit mask.
+
+\begin{lemma}[Exact Orbit Counts at $Q_2, Q_3, Q_4$]\label{lem:orbits}
+Under the natural action of $B_d$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item $Q_2$ has $6$ vertex-subset orbits ($2^4 = 16$ labeled subsets).
+  \item $Q_3$ has $21$ non-full ($Q_3$-free) vertex-subset orbits ($2^8 - 1 = 255$ labeled subsets).
+  \item $Q_4$ has exactly $380$ $Q_3$-free vertex-subset orbits comprising $63{,}775$ labeled subsets out of $65{,}536$, with vertex-count orbit histogram $(|S|, \text{orbits})$ given by
+  \begin{multline*}
+    \{(0,1),(1,1),(2,4),(3,6),(4,19),(5,27),(6,50),(7,56), \\
+      (8,73),(9,55),(10,47),(11,24),(12,13),(13,3),(14,1)\}.
+  \end{multline*}
+  In particular, the unique $14$-vertex $Q_3$-free orbit (orbit index $379$, size $8$) omits a single antipodal pair $\{x, \bar{x}\}$.
+\end{enumerate}
+\end{lemma}
+
+All three orbit counts ($6, 21, 380$) are verified independently by Burnside's Lemma via cycle decomposition over all $8$, $48$, and $384$ elements of $B_2$, $B_3$, and $B_4$, respectively.
+
+\subsection{The Three \texorpdfstring{$Q_4$}{Q4} Flag-Algebra Block Families}
+
+In hypercube vertex flag algebras~\cite{baber2012}, a \emph{$(t, t+k)$ flag block} fixes a labeled $t$-dimensional root subcube $R \subseteq Q_n$ of type $\sigma$ and pairs two disjoint $k$-coordinate extensions $F_I, F_J$ of dimension $t + k$ spanning a $(t + 2k)$-subcube $W$. At order $Q_4$ ($t + 2k \le 4$), three block families arise:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{$(1,2)$ blocks ($t=1, k=1$):} $3$ canonical $Q_1$-types $\sigma \in \{00, 01, 11\}$, each with $4$ labeled $Q_2$-extensions ($4 \times 4$ PSD matrices $Q^{(1,2)}_\sigma$).
+  \item \textbf{$(2,3)$ blocks ($t=2, k=1$):} $6$ canonical $Q_2$-types, each with $16$ labeled $Q_3$-extensions ($15$ for the full $Q_2$-type $\sigma = 1111$, since extending by $1111$ creates a forbidden $Q_3$).
+  \item \textbf{$(0,2)$ blocks ($t=0, k=2$) in the exact unordered $6$-flag basis:} For a root vertex $v_0$ of type $\sigma \in \{0,1\}$ and an unordered coordinate pair $\{c_1, c_2\}$, the remaining three vertices of the $Q_2$-extension carry two adjacent bits $(b_1, b_2) = (\mathbf{1}_{v_0 \oplus e_{c_1} \in S}, \mathbf{1}_{v_0 \oplus e_{c_2} \in S})$ and one opposite bit $b_3 = \mathbf{1}_{v_0 \oplus e_{c_1} \oplus e_{c_2} \in S}$. Indexing the extension by the unordered invariant
+  \[
+    u(b_1, b_2, b_3) \;:=\; (b_1 + b_2) + 3 b_3 \;\in\; \{0, 1, 2, 3, 4, 5\}
+  \]
+  reduces each $(0,2)$ matrix $Q^{(0,2)}_\sigma$ to size $6 \times 6$ while guaranteeing \emph{exact independent invariance} under swapping the two coordinates of $F_I$ independently of $F_J$. This exact invariance is essential for the non-asymptotic $(0,2)$ overlap identity in Section~\ref{sec:finite}.
+\end{enumerate}
+
+Solving the full $Q_4$ semidefinite program over all $380$ orbits produces an optimum of $0.76899320\dots$, matching Baber's $0.76900$~\cite{baber2012} to five digits. Crucially, inspection of the $Q_4$ dual slack spectrum reveals an extraordinary structural sparsity: out of all $380$ $Q_4$-orbits, \emph{only $9$ orbits} (totaling $364$ labeled subsets) have slack below $0.0190575$, while all remaining $371$ orbits have slack at least $0.0190575$.
+
+\section{The Exact Three-Way \texorpdfstring{$Q_5$}{Q5} Dichotomy}\label{sec:q5}
+
+To shatter the $Q_4$ ceiling without enumerating $2^{32}$ subsets of $Q_5$, we introduce a $(3,4)$ block family at order $Q_5$ supported strictly on a small active set $\mathcal{A}$ of $Q_4$-orbits. Starting from the $9$ tight $Q_4$-orbits and iteratively adjoining the $7$ secondary $Q_4$-orbits appearing in tight $Q_5$ dual profiles yields a $16$-orbit active support
+\[
+  \mathcal{A} \;=\; \{252, 341, 364, 367, 368, 369, 370, 371, 372, 373, 374, 375, 376, 377, 378, 379\},
+\]
+which contains all $Q_4$-orbits with $|S| \in \{13, 14\}$ together with $12$ high-density orbits ($|S| \in \{10, 11, 12\}$), totaling only $724$ labeled $Q_4$-subsets (merely $1.135\%$ of all $63{,}775$ $Q_3$-free subsets of $Q_4$).
+
+\subsection{Stabilizer-Symmetrized \texorpdfstring{$(3,4)$}{(3,4)} Blocks on \texorpdfstring{$\mathcal{A}$}{A}}
+
+Of the $21$ canonical $Q_3$-types $\sigma$, exactly $9$ types (indices $7, 12, 14, 15, 16, 17, 18, 19, 20$) appear as $Q_3$-faces of subsets in $\mathcal{A}$, with active extension-flag sets $F_\sigma(\mathcal{A}) := \{f \in \{0,\dots,254\} : (\sigma \mid (f \ll 8)) \in \mathcal{A}\}$ of compact sizes $(1, 1, 1, 2, 10, 16, 17, 19, 27)$, respectively.
+
+For each active $Q_3$-type $\sigma$, the certificate stores an integer Cholesky factor $R^{(3,4)}_\sigma$ at integer scale $S = 4{,}000$, and defines the scaled stabilizer-symmetrized integer Gram matrix
+\begin{equation}\label{eq:q34-sym}
+  \widehat{Q}^{(3,4)}_\sigma \;:=\; \frac{96}{|\Stab_{B_3}(\sigma)|} \sum_{g \in \Stab_{B_3}(\sigma)} P_g \bigl((R^{(3,4)}_\sigma)^T R^{(3,4)}_\sigma\bigr) P_g^T,
+\end{equation}
+where $96 / |\Stab_{B_3}(\sigma)| = 2 \cdot (48 / |\Stab_{B_3}(\sigma)|) \in \mathbb{Z}_{>0}$ because $|\Stab_{B_3}(\sigma)| \mid 48$. By construction, $\widehat{Q}^{(3,4)}_\sigma$ is:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Exactly PSD:} a positive integer sum of Gram matrices $X^T X$, requiring zero floating-point eigenvalue checks;
+  \item \textbf{Exactly $\Stab_{B_3}(\sigma)$-invariant:} evaluating $\widehat{Q}^{(3,4)}_\sigma[f_1, f_2]$ on any $Q_3$-root of type $\sigma$ is completely independent of the canonicalizing $B_3$-isomorphism chosen;
+  \item \textbf{Denominator-aligned:} setting $\mathrm{DEN}_4 := 384 S^2 = 6{,}144{,}000{,}000$ and $\mathrm{DEN}_5 := 10\,\mathrm{DEN}_4 = 3840 S^2 = 61{,}440{,}000{,}000$, every $Q_4$ block contributes an exact integer $V_4(F) \in \mathbb{Z}$ over $\mathrm{DEN}_4$ (with base vertex count contributing $24 |F| S^2$), and every $Q_3$-triple $(R, F_1, F_2)$ among the $40$ adjacent $Q_4$-face pairs in $Q_5$ with $F_1, F_2 \in \mathcal{A}$ contributes $\widehat{Q}^{(3,4)}_{\mathrm{type}(R)}[f_1, f_2]$ directly over $\mathrm{DEN}_5$ (since $\frac{96}{|\Stab|} / (3840 S^2) = \frac{1}{40 |\Stab| S^2}$).
+\end{enumerate}
+For any $Q_3$-free subset $W \subseteq Q_5$, define its exact integer local certificate score
+\begin{equation}\label{eq:v5-def}
+  V_5(W) \;:=\; \sum_{j=1}^{10} V_4(F_j(W)) \;+\; \sum_{T \in \mathcal{T}_3(W)} \widehat{Q}^{(3,4)}_{\mathrm{type}(R_T)}[f_{1,T}, f_{2,T}] \;\in\; \mathbb{Z},
+\end{equation}
+where $F_1(W),\dots,F_{10}(W)$ are the $10$ $Q_4$-faces of $W$, $\mathcal{T}_3(W)$ is the set of $40$ $Q_3$-faces of $W$ (each separating a unique adjacent pair of $Q_4$-faces), and $\widehat{Q}^{(3,4)}$ is defined to be $0$ whenever either adjacent $Q_4$-face lies outside $\mathcal{A}$.
+
+\subsection{Exhaustive Partition of All \texorpdfstring{$Q_3$}{Q3}-Free Subsets of \texorpdfstring{$Q_5$}{Q5}}
+
+Every $Q_3$-free subset $W \subseteq Q_5$ has $k_{\mathcal{A}}(W) \in \{0, 1, \dots, 10\}$ of its $10$ $Q_4$-faces in $\mathcal{A}$, and falls into \emph{exactly one} of three mutually exclusive cases:
+
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Case~1 ($W$ contains at least one adjacent pair of $\mathcal{A}$-faces):} Up to $B_5$-symmetry, we may place the shared $Q_3$-face on coordinates $\{0,1,2\}$ in canonical type $\sigma \in \mathcal{A}_3$, and its two adjacent $\mathcal{A}$-extensions $(f_1, f_2) \in F_\sigma(\mathcal{A})^2$ modulo $\Stab_{B_3}(\sigma)$ and coordinate swap ($273$ canonical adjacent pairs). This fixes $24$ of the $32$ vertices of $Q_5$, leaving only $2^8 = 256$ candidate completions of the opposite $Q_3$-quadrant, pruned against the $25$ copies of $Q_3$ touching that quadrant. Exhaustive enumeration over all $273 \times 256 = 69{,}888$ candidates yields exactly $52{,}747$ valid $Q_3$-free representatives ($17{,}778$ distinct certificate profiles), with exact integer maximum
+  \[
+    \max_{W \in \text{Case 1}} V_5(W) \;=\; 46{,}834{,}220{,}724 \;<\; 46{,}835{,}446{,}560.
+  \]
+  \item \textbf{Case~2b ($W$ has no adjacent $\mathcal{A}$-pair, and $k_{\mathcal{A}}(W) = 2$ opposite $\mathcal{A}$-faces):} Since two opposite $Q_4$-faces partition all $32$ vertices of $Q_5$, there are \emph{zero free vertices}: up to $B_5$-symmetry, $W = F_1 \mid (F_2 \ll 16)$ where $F_1$ is the canonical representative of an orbit in $\mathcal{A}$ and $F_2 \in \mathcal{A}$ has orbit index $\ge \mathrm{oid}(F_1)$. Because $W$ has no adjacent $\mathcal{A}$-pair, the $(3,4)$ sum in~\eqref{eq:v5-def} vanishes identically. Exhaustive evaluation over all $Q_3$-free pairs without adjacent $\mathcal{A}$-faces yields $57$ distinct profiles, with exact maximum
+  \[
+    \max_{W \in \text{Case 2b}} V_5(W) \;=\; 46{,}147{,}413{,}792 \;<\; 46{,}835{,}446{,}560.
+  \]
+  \item \textbf{Case~2a ($k_{\mathcal{A}}(W) \le 1$):} Since any two of the $5$ pairs of opposite $Q_4$-faces contain an adjacent pair, having no adjacent $\mathcal{A}$-pair forces $k_{\mathcal{A}}(W) \le 2$; thus the only remaining subsets satisfy $k_{\mathcal{A}}(W) \in \{0, 1\}$. Here again the $(3,4)$ sum vanishes identically, and no $Q_5$ enumeration is needed at all. Setting
+  \[
+    u_{\mathcal{A}} \;:=\; \max_{F \in \mathcal{A}} V_4(F) \;=\; 5{,}051{,}389{,}848,
+    \qquad
+    u_{\notin\mathcal{A}} \;:=\; \max_{F \notin \mathcal{A}} V_4(F) \;=\; 4{,}642{,}672{,}968,
+  \]
+  every $W$ with $k_{\mathcal{A}}(W) \le 1$ satisfies
+  \[
+    V_5(W) \;=\; \sum_{j=1}^{10} V_4(F_j(W)) \;\le\; \max\bigl(10\,u_{\notin\mathcal{A}},\; u_{\mathcal{A}} + 9\,u_{\notin\mathcal{A}}\bigr) \;=\; 46{,}835{,}446{,}560.
+  \]
+\end{itemize}
+
+Combining Cases~1, 2a, and 2b yields $V_5(W) \le 46{,}835{,}446{,}560$ for \emph{every} $Q_3$-free subset $W \subseteq Q_5$, and dividing by $\mathrm{DEN}_5 = 61{,}440{,}000{,}000$ gives the reduced exact fraction
+\[
+  \frac{46{,}835{,}446{,}560}{61{,}440{,}000{,}000} \;=\; \frac{97{,}573{,}847}{128{,}000{,}000} \;=\; 0.7622956796875.
+\]
+
+\section{Exact Finite-\texorpdfstring{$n$}{n} SOS Averaging and All-\texorpdfstring{$n$}{n} Domination}\label{sec:finite}
+
+Fix any integer $n \ge 5$ and any $Q_3$-free subset $S \subseteq Q_n$ of density $\rho := |S|/2^n$. To deduce both Theorem~\ref{thm:main} and the non-asymptotic envelope Theorem~\ref{thm:finite}, we expand the global non-negative sum of squares for each of our four flag-algebra block families directly on $Q_n$:
+
+\begin{lemma}[Exact Global-to-Local Hypercube SOS Identity]\label{lem:sos-avg}
+For every $n \ge 5$ and every $Q_3$-free subset $S \subseteq Q_n$:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{$k = 1$ blocks $(t, t+1)$ for $t \in \{1, 2, 3\}$:} Summing the squared flag linear forms over all $2^n \frac{n!}{(n-t)!}$ labeled $t$-subcubes $R$ of type $\sigma$ and all $n - t$ extending coordinates $i \notin \mathrm{free}(R)$ splits into $2^n \frac{n!}{(n-t-2)!}$ off-diagonal pairs ($i \ne j$, averaging uniformly over all $(t+2)$-subcubes) plus $2^n \frac{n!}{(n-t-1)!}$ diagonal terms ($i = j$, averaging uniformly over all $(t+1)$-subcubes). Dividing by the off-diagonal count yields
+  \[
+    \mathbb{E}_{W \in \mathcal{C}_{t+2}(Q_n)}[\mathrm{off}_{t,t+1}(W)] + \frac{1}{n - t - 1}\,\mathbb{E}_{F \in \mathcal{C}_{t+1}(Q_n)}[\mathrm{diag}_{t,t+1}(F)] \;\ge\; 0.
+  \]
+  \item \textbf{$k = 2$ block $(0, 2)$ in the unordered $6$-flag basis:} Summing over all $2^n$ root vertices $v_0$ and all $\binom{n}{2}$ unordered coordinate pairs $I \in \binom{[n]}{2}$ splits into $2^n \binom{n}{2}\binom{n-2}{2}$ disjoint pairs ($|I \cap J| = 0$, averaging uniformly over all $Q_4$-subcubes), $2^n \binom{n}{2} \cdot 2(n-2)$ overlap-$1$ pairs ($|I \cap J| = 1$, averaging uniformly over all $Q_3$-subcubes), and $2^n \binom{n}{2}$ diagonal pairs ($I = J$, averaging uniformly over all $Q_2$-subcubes). Because the $6$-flag basis is exact under independent coordinate swaps, dividing by the disjoint count yields
+  \begin{multline*}
+    \mathbb{E}_{W \in \mathcal{C}_4(Q_n)}[\mathrm{off}_{0,2}(W)]
+    + \frac{4}{n - 3}\,\mathbb{E}_{U \in \mathcal{C}_3(Q_n)}[\mathrm{ov1}_{0,2}(U)] \\
+    + \frac{2}{(n - 2)(n - 3)}\,\mathbb{E}_{P \in \mathcal{C}_2(Q_n)}[\mathrm{diag}_{0,2}(P)] \;\ge\; 0.
+  \end{multline*}
+\end{enumerate}
+\end{lemma}
+
+Summing the four global-to-local identities of Lemma~\ref{lem:sos-avg} with the base vertex density $\rho = \mathbb{E}_{W \in \mathcal{C}_5(Q_n)}[|W|/32]$ gives the exact non-asymptotic identity
+\begin{multline}\label{eq:global-local-total}
+  \rho + \Sigma_{\mathrm{SOS}}(S)
+  \;=\; \mathbb{E}_{W \in \mathcal{C}_5(Q_n)}\!\left[\frac{V_5(W)}{\mathrm{DEN}_5}\right]
+  + \frac{d_{12}(S)}{n - 2}
+  + \frac{d_{23}(S) + o_{02}(S)}{n - 3} \\
+  + \frac{d_{34}(S)}{n - 4}
+  + \frac{d_{02}(S)}{(n - 2)(n - 3)},
+\end{multline}
+where $\Sigma_{\mathrm{SOS}}(S) \ge 0$. Maximizing each finite-$n$ error term exhaustively over all $6$ $Q_2$-orbits, $21$ $Q_3$-orbits, and $16$ active $Q_4$-orbits produces the exact rational constants
+\begin{align*}
+  C_{12} &= \frac{49}{1{,}000{,}000}, &
+  C_{23} + C_{02,\mathrm{ov1}} &= \frac{260{,}951{,}273}{96{,}000{,}000} + \frac{13{,}408{,}693}{3{,}200{,}000} = \frac{663{,}212{,}063}{96{,}000{,}000}, \\
+  C_{34} &= \frac{7{,}823{,}177}{9{,}600{,}000}, &
+  C_{02,\mathrm{d2}} &= \frac{1{,}340{,}873}{640{,}000}.
+\end{align*}
+Substituting $V_5(W)/\mathrm{DEN}_5 \le \tau$ and $\Sigma_{\mathrm{SOS}}(S) \ge 0$ into~\eqref{eq:global-local-total} proves~\eqref{eq:finite-env} for all $n \ge 5$, and taking $n \to \infty$ proves Theorem~\ref{thm:main}.
+
+\paragraph{All-$n$ Domination Proofs.}
+Over the exact common denominator $D = 384{,}000{,}000$, clearing $(n-2)(n-3)(n-4)$ expresses $B(n) < A/B_0$ as a cubic polynomial inequality in $n$:
+\begin{itemize}[leftmargin=*,nosep]
+  \item \textbf{Against $13/16$ ($n \ge 158$):} Substituting $n = m + 158$ ($m \ge 0$) yields
+  \begin{multline*}
+    13 D (n-2)(n-3)(n-4) - 16\,\mathrm{envNum}(n) \\
+    = 308{,}455{,}344\,m^3 + 95{,}979{,}028{,}592\,m^2 + 7{,}503{,}392{,}576{,}352\,m + 5{,}834{,}149{,}502{,}592 > 0.
+  \end{multline*}
+  \item \textbf{Against Baber's $769/1000$ ($n \ge 1{,}156$):} Substituting $n = m + 1{,}156$ ($m \ge 0$) yields
+  \begin{align*}
+    &769 D (n-2)(n-3)(n-4) - 1000\,\mathrm{envNum}(n) \\
+    &\quad = 2{,}574{,}459{,}000\,m^3 + 5{,}939{,}259{,}533{,}000\,m^2 \\
+    &\qquad + 3{,}427{,}285{,}582{,}382{,}000\,m + 2{,}111{,}493{,}687{,}344{,}000 > 0.
+  \end{align*}
+\end{itemize}
+Because every coefficient is strictly positive, both inequalities hold unconditionally for all $n \ge 158$ and $n \ge 1{,}156$, respectively. Table~\ref{tab:landmarks} summarizes key finite-$n$ landmarks.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Certified finite-$n$ upper bounds $B(n)$ on $\exv(Q_n, Q_3)/2^n$ (equivalently $(3,7)$-erasure code density) and lower bounds $1 - B(n)$ on the $3$-cube hitting-set density $\gamma_3(n)$.}
+\label{tab:landmarks}
+\begin{tabular}{@{}rrrl@{}}
+\toprule
+$n$ & Certified $B(n)$ & $1 - B(n)$ & Milestone \\
+\midrule
+$5$ & $13/16 = 0.81250000$ & $0.18750000$ & Exact $\exv(Q_5, Q_3) = 26$ (Prop.~\ref{prop:q5}) \\
+$157$ & $0.81257013$ & $0.18742987$ & Last $n$ with $B(n) \ge 13/16$ \\
+$158$ & $0.81224499$ & $0.18775501$ & Strictly beats exact $Q_5$-averaging ($13/16$) \\
+$200$ & $0.80157569$ & $0.19842431$ & Below $0.802$ \\
+$500$ & $0.77784754$ & $0.22215246$ & Below $0.778$ \\
+$1{,}000$ & $0.77004527$ & $0.22995473$ & Within $0.0011$ of Baber (2012) \\
+$1{,}155$ & $0.76900223$ & $0.23099777$ & Last $n$ with $B(n) \ge 0.76900$ \\
+$1{,}156$ & $0.76899641$ & $0.23100359$ & Strictly beats Baber (2012) asymptotic $0.76900$ \\
+$2{,}000$ & $0.76616392$ & $0.23383608$ & Below $0.767$ \\
+$5{,}000$ & $0.76384141$ & $0.23615859$ & Below $0.764$ \\
+$10{,}000$ & $0.76306828$ & $0.23693172$ & Within $0.0008$ of asymptote $\tau$ \\
+$\infty$ & $0.76229568$ & $0.23770432$ & Certified asymptote $97{,}573{,}847/128{,}000{,}000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Verification Architecture and Open Problems}\label{sec:verify}
+
+All artifacts are archived under the MIT license in the companion repository \url{https://github.com/lluiseriksson/hypercube-vertex-q3} with automated Ubuntu CI. To maintain complete transparency regarding verification scope:
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Compact Exact Certificate (\texttt{certs/cert\_vertex\_q3.json}, $8{,}901$ bytes):} Stores exact integer Cholesky factors for all $20$ PSD blocks ($3$ of $(1,2)$, $6$ of $(2,3)$, $2$ of unordered $6$-flag $(0,2)$, and $9$ of $(3,4)$ on $\mathcal{A}$) plus the $26$-vertex $Q_5$ witness.
+  \item \textbf{Primary Zero-Float Exhaustive Verifier (\texttt{verify/verify\_zero\_float.py}, $\sim 8\,\mathrm{s}$):} AST-audited, strict-stdlib-only, zero-float verifier checking all $6$ stages: JSON schema/integer typing; from-scratch $B_4/B_3/B_2$ orbit enumeration ($380$, $21$, $6$); exact PSD Gram reconstruction and Case-2a; exhaustive Case-2b ($57$ profiles); exhaustive Case-1 ($52{,}747$ representatives); finite-$n$ error constants, $\exv(Q_5, Q_3) = 26$, and crossovers $n \ge 158$ and $n \ge 1{,}156$.
+  \item \textbf{Independent Cross-Auditor (\texttt{verify/verify\_cross\_and\_invariance.py}, $\sim 2\,\mathrm{s}$):} Independently audits the AST of both verifiers; verifies the orbit counts $(380, 21, 6)$ via Burnside's Lemma; checks exact $\Stab_{B_3}(\sigma)$ invariance across all $20$ blocks; and verifies the exact \texttt{Fraction} equality~\eqref{eq:global-local-total} (\texttt{LHS == RHS}) verbatim on three concrete $Q_3$-free subsets: the extremal $26$-vertex $Q_5$ witness, the $48$-vertex layer-mod-4 subset of $Q_6$, and an asymmetric $46$-vertex $Q_3$-free subset of $Q_6$.
+  \item \textbf{Zero-Dependency Lean~4.31.0 Formalization (\texttt{lean/HypercubeVertexQ3/}):} Compiles with \texttt{0 sorry}, \texttt{0 admit}, \texttt{0 native\_decide}, and standard Lean axioms (\texttt{propext}, \texttt{Quot.sound}, and \texttt{Classical.choice}; zero axioms for \texttt{witnessQ5\_Q3\_free}). Formally proves integer Gram PSD-by-construction, the Case-2a dichotomy bound, exact asymptotic inequalities against Baber ($0.76900$) and $61/80$ ($>35\%$ gap reduction), the $26$-vertex $Q_5$ witness, the global-to-local envelope reduction, unconditional all-$n$ domination for $n \ge 158$ and $n \ge 1{,}156$, and the Alon/Ellis--Ivan--Leader corollaries. The exhaustive Case-1 ($52{,}747$ reps), Case-2b ($57$ profiles), and Burnside orbit computations are certified by the two independent zero-float Python verifiers rather than re-run inside the Lean kernel.
+\end{enumerate}
+
+\paragraph{Open Problems.}
+\begin{enumerate}[leftmargin=*,nosep]
+  \item \textbf{Pushing $\pi_v(Q_3)$ below $0.760$ via $(1,3)$ coupling:} Incorporating the three $(1,3)$ blocks at $Q_5$ (or enlarging $\mathcal{A}$ beyond $16$ orbits) may push $\pi_v(Q_3)$ below $0.760$ and test whether $\pi_v(Q_3) = 3/4$ truly holds or whether an Ellis--Ivan--Leader-type construction breaks $3/4$ already at $d = 3$.
+  \item \textbf{The remaining small dimensions $d \in \{4, 5\}$:} Can an active-support $Q_{d+2}$ dichotomy break the standing upper bounds on $\pi_v(Q_4)$ and $\pi_v(Q_5)$ (equivalently raising $\gamma_4$ and $\gamma_5$) in the open regime left by Ellis, Ivan, and Leader~\cite{ellis2025}?
+  \item \textbf{Edge Tur\'an density $\pi_e(Q_3)$:} Applying active-support $Q_4$/$Q_5$ dichotomies to $Q_3$-free \emph{edge} subgraphs of $Q_n$ could sharpen the Alon--Krech--Szab\'o~\cite{alon2007} bounds on $\operatorname{ex}(Q_n, Q_3)/e(Q_n)$.
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
