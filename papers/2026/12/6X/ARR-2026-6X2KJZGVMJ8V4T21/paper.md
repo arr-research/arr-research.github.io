@@ -1,0 +1,15 @@
+# Exact Binomial-Truncation Factorization, Single-Odd Parity Invariance, Sharp a = 4 vs. a = 6 Gamma-Positivity Phase Transition, Quadratic-Shell Sign Oscillation, and Dimension-33 Counterexamples for Symmetric Edge Polytopes
+
+**Author:** Lluis Eriksson (Independent Researcher, Östersund, Sweden)  
+**AIRR Record:** `ARR-2026-6X2KJZGVMJ8V4T21` (`v1`)  
+**Date:** 2026-12-05
+
+## Abstract
+
+In 2019, Ohsugi and Tsuchiya conjectured that the Ehrhart $h^*$-polynomials of all symmetric edge polytopes $P_G$ are $\gamma$-positive. Recently, Ferroni (arXiv:2607.02424, 2026) disproved this conjecture using parallel-path graphs $G(a_1,\dots,a_m)$, with smallest counterexample $G(8^5)$ in dimension~$36$ ($\gamma_{16} = -9{,}799{,}680$). We establish the exact algebraic laws governing $h^*(P_{G(a_1,\dots,a_m)}; t)$ and its $\gamma$-polynomial across all path lengths and multiplicities. First, via an explicit weight-order Gr\"obner triangulation and a three-line multinomial complement identity, we derive a closed single-sum factorization of $(1-t)^{m-1}h^*(P_{G(a_1,\dots,a_m)}; t)$ in binomial truncations $H_a(P;t) = \sum_{k=0}^P \binom{a}{k}(t^k - t^{a-k})$. For even tuples $(2b_1,\dots,2b_m)$, this forces $(1+t)^{m-1} \mid h^*(P_G; t)$ and $\deg \gamma \le D = \sum_{i=1}^m b_i - m + 1$. Second, we prove a universal Single-Odd Parity Invariance Theorem: shortening any single even path by one edge leaves the entire $\gamma$-polynomial unchanged, $h^*(P_{G(2b_1,\dots,2b_m)}; t) = (1+t)\,h^*(P_{G(2b_1,\dots,2b_k-1,\dots,2b_m)}; t)$. Third, exact telescoping at $t = -1$ yields \[ \gamma_{mb-m+1}\!\big(P_{G((2b)^m)}\big) = m\binom{2b}{b}L_b(0)^{m-1} - 2 L_b(0)^m + 2\sum_{k=1}^{b-1}\frac{(-1)^{km}}{k(k+1)}\,L_b(k)^m, \] with $L_b(k) = \frac{b(2k+1)}{2b-1}\binom{2b-1}{b-1-k}$, proving universal leading positivity for even $m$ and a Quadratic-Shell Sign-Reversal Oscillation: as odd $m \to \infty$, $\sgn(\gamma_{mb-m+1}) = (-1)^{r-1}$ throughout $2(r-1)^2 < b \le 2r^2$ (negative for all odd $m \ge 9$ at $b=3$ and all odd $m \ge 5$ for $4 \le b \le 8$, yet reversing back to positive at $m=19$ for $b=9$ and $m=11$ for $b=10$). Fourth, we prove $\gamma(P_{G(4^m)}; x) = (1-2x)(1+2x)^m + 6mx^2(1+2x)^{m-1} - 2x^2(1-2x)^{m-1}$ is strictly $\gamma$-positive for all $m \ge 2$, establishing $a = 4$ vs.\ $a = 6$ as the sharp phase boundary. Fifth, combining factorization with single-odd invariance yields new record dimension-$33$ counterexamples $G(5,8,8,8,8)$ and $G(6,7,8,8,8)$ ($\gamma_{15} = -236{,}544$). Core kernels are verified in standalone Lean~4.36.0 ($13$ theorems, zero imports, zero sorry) and a zero-float Python suite.
+
+## Verification Artifacts
+
+- Standalone Lean 4.36.0 formalization: `lean/OV85SymmetricEdgePolytopes.lean` (standalone Lean 4.36.0, 0 sorry, 0 Classical.choice)
+- Deterministic pure-Python AST-audited zero-float verifier: `src/verify_ov85.py` + `tests/test_ov85.py` (AST 0/0/0, exact zero-float pytest)
+- SHA-256-sealed JSON certificate ledger: data/ov85_results.json
