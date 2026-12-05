@@ -66,7 +66,10 @@ SITE_FULL_NAME = "Archive for Independent & Rigorous Research"
 # EXTERNAL_CITED maps (paper id, version) to the title, route and local-PDF flag of the cited version.
 EXTERNAL_CITATIONS: list[dict] = []
 EXTERNAL_CITED: dict[tuple[str, str], dict] = {}
+EXTERNAL_REPOSITORIES_FILE = ROOT / "registry" / "external-repositories.json"
+EXTERNAL_REPOSITORIES: list[dict] = []
 HOME_CITATION_LIMIT = 10
+HOME_REPOSITORY_LIMIT = 3
 HOME_FEATURED_CITATION_IDS = (
     "arxiv-2611.12289",
     "arxiv-2611.40522",
@@ -1193,12 +1196,49 @@ def home_featured_citations(items: list[dict], limit: int = HOME_CITATION_LIMIT)
     return ordered[:limit]
 
 
+def load_external_repositories(path: Path | None = None) -> list[dict]:
+    target = path or EXTERNAL_REPOSITORIES_FILE
+    if not target.is_file():
+        return []
+    payload = json.loads(target.read_text(encoding="utf-8"))
+    return list(payload.get("repositories", []))
+
+
+def external_repository_card(item: dict, base: str) -> str:
+    records = item.get("cited_records", [])
+    record_links = " · ".join(
+        f'<a href="{base}/papers/{esc(pid)}/">{esc(pid)}</a>' for pid in records
+    )
+    record_line = f'<p class="citing-ref"><strong>Cites</strong> {record_links}</p>' if record_links else ""
+    return f"""
+<article class="paper-card citing-card">
+  <div class="paper-meta"><span class="badge citing-badge">{esc(item.get("kind", "GitHub"))}</span><span class="paper-id">{esc(item["name"])}</span><span>{plain_day(item["date"])}</span></div>
+  <h3><a href="{esc(item["url"])}" rel="external noopener">{esc(item["title"])}</a></h3>
+  <div class="paper-byline"><p class="authors">{esc(item["maintainers"])}</p><a class="paper-card-cite" href="{base}/citations/#{esc(item["id"])}">Details</a></div>
+  <p class="citing-use">{esc(item["summary"])}</p>
+  {record_line}
+</article>"""
+
+
+def external_repositories_home(base: str) -> str:
+    if not EXTERNAL_REPOSITORIES:
+        return ""
+    featured = [r for r in EXTERNAL_REPOSITORIES if r.get("featured")]
+    rest = [r for r in EXTERNAL_REPOSITORIES if not r.get("featured")]
+    selected = (featured + rest)[:HOME_REPOSITORY_LIMIT]
+    cards = "".join(external_repository_card(item, base) for item in selected)
+    total_repos = len(EXTERNAL_REPOSITORIES)
+    return f'<section class="recent cited-in-literature"><div class="section-heading"><div><span>Cited in code &amp; formalization</span><h2>Featured repositories citing AIRR</h2></div><a href="{base}/citations/#external-repositories">All repositories ({total_repos})</a></div>{cards}<p class="citing-method">Independent repositories, Lean 4 formalizations and technical reviews referencing AIRR records or companion repositories.</p></section>'
+
+
 def external_citations_home(base: str) -> str:
     if not EXTERNAL_CITATIONS:
         return ""
     selected = home_featured_citations(EXTERNAL_CITATIONS, limit=HOME_CITATION_LIMIT)
     cards = "".join(external_citation_card(item, base) for item in selected)
-    return f'<section class="recent cited-in-literature"><div class="section-heading"><div><span>Cited in the literature</span><h2>Selected papers citing AIRR records</h2></div><a href="{base}/citations/">All citations</a></div>{cards}<p class="citing-method">Listed only after the citing paper’s own reference list has been checked against the exact AIRR record. AIRR checks the citation, not the citing paper. A citation is not an endorsement.</p></section>'
+    total_all = len(EXTERNAL_CITATIONS) + len(EXTERNAL_REPOSITORIES)
+    all_label = f"All citations ({total_all})" if EXTERNAL_REPOSITORIES else f"All citations ({len(EXTERNAL_CITATIONS)})"
+    return f'<section class="recent cited-in-literature"><div class="section-heading"><div><span>Cited in the literature</span><h2>Selected papers citing AIRR records</h2></div><a href="{base}/citations/">{all_label}</a></div>{cards}<p class="citing-method">Listed only after the citing paper’s own reference list has been checked against the exact AIRR record. AIRR checks the citation, not the citing paper. A citation is not an endorsement.</p></section>'
 
 
 def paper_cited_by(paper_id: str, base: str) -> str:
@@ -1215,9 +1255,47 @@ def paper_cited_by(paper_id: str, base: str) -> str:
     return f'<section class="related-records cited-by" id="cited-by"><h2>Cited by</h2><ul>{rows}</ul><p class="citing-method">Independent documents whose reference lists were checked against this record. A citation is not an endorsement.</p></section>'
 
 
+def external_repositories_section(base: str) -> str:
+    if not EXTERNAL_REPOSITORIES:
+        return ""
+    total = len(EXTERNAL_REPOSITORIES)
+    rows = ""
+    for index, item in enumerate(EXTERNAL_REPOSITORIES, start=1):
+        records = item.get("cited_records", [])
+        rec_html = " · ".join(f'<a href="{base}/papers/{esc(pid)}/">{esc(pid)}</a>' for pid in records)
+        rec_block = f'<div><dt>Cited AIRR records</dt><dd>{rec_html}</dd></div>' if rec_html else ""
+        rows += f"""
+<article class="citing-entry" id="{esc(item['id'])}">
+  <header class="citing-entry-head">
+    <div class="citing-entry-top">
+      <div class="paper-meta"><span class="citing-index" aria-label="Repository {index} of {total}">#{index:02d}</span><span class="badge citing-badge">{esc(item.get('kind', 'GitHub'))}</span><span class="badge citing-source">{esc(item['name'])}</span></div>
+      <span class="citing-entry-stamp">verified · {plain_day(item['date'])}</span>
+    </div>
+    <h2><a href="{esc(item['url'])}" rel="external noopener">{esc(item['title'])}</a></h2>
+    <p class="citing-venue">{esc(item['maintainers'])}</p>
+    <div class="download-row"><a class="button" href="{esc(item['url'])}" rel="external noopener">Open external repository</a></div>
+  </header>
+  <div class="citing-entry-body">
+    <div class="citing-detail">
+      <dl class="record">
+        <div><dt>How AIRR is cited or reused</dt><dd>{esc(item['summary'])}</dd></div>
+        {rec_block}
+      </dl>
+    </div>
+  </div>
+</article>"""
+    return f"""
+<section class="citing-list" id="external-repositories">
+  <div class="section-heading"><div><span>Cited in code &amp; formalization</span><h2>External repositories, Lean 4 formalizations &amp; reviews ({total})</h2></div></div>
+  {rows}
+</section>"""
+
+
 def build_citations(base: str, canonical_url: str) -> str:
     entries = ""
     total_entries = len(EXTERNAL_CITATIONS)
+    total_repos = len(EXTERNAL_REPOSITORIES)
+    total_sources = total_entries + total_repos
     total_cited_links = sum(len(item["cites"]) for item in EXTERNAL_CITATIONS)
     unique_airr_records = len({cited["paper_id"] for item in EXTERNAL_CITATIONS for cited in item["cites"]})
     for index, item in enumerate(EXTERNAL_CITATIONS, start=1):
@@ -1280,7 +1358,9 @@ def build_citations(base: str, canonical_url: str) -> str:
         overview = f"""
 <section class="citing-overview" aria-label="Citation overview">
   <div class="citing-stats">
+    <div><strong>{total_sources}</strong><span>Total verified external {"source" if total_sources == 1 else "sources"}</span></div>
     <div><strong>{total_entries}</strong><span>Independent citing {"paper" if total_entries == 1 else "papers"}</span></div>
+    {f'<div><strong>{total_repos}</strong><span>External repositories &amp; formalizations</span></div>' if total_repos else ''}
     <div><strong>{total_cited_links}</strong><span>Verified AIRR {"citation" if total_cited_links == 1 else "citations"}</span></div>
     <div><strong>{unique_airr_records}</strong><span>Cited AIRR {"record" if unique_airr_records == 1 else "records"}</span></div>
   </div>
@@ -1296,6 +1376,7 @@ def build_citations(base: str, canonical_url: str) -> str:
 <section class="page-intro"><span>Cited in the literature</span><h1>Papers that cite AIRR records</h1><p>Research published elsewhere whose reference list names an AIRR record. Each entry links to the citing paper at its source, states which results it cites and where, and links to the exact AIRR version that was cited.</p></section>
 {overview}
 <section class="citing-list">{entries}</section>
+{external_repositories_section(base)}
 <section class="callout citing-policy"><h2>How this list is kept</h2><p>An entry is added by hand after the citing document itself has been read: the reference must name the AIRR identifier, and no citing author may be an author of the cited record, so self-citations are not listed. Nothing is harvested from citation indexes. Each citation is then compared with the exact AIRR version it names: a numbered statement is listed only if that version contains it, and the entry says whether the citing paper’s use agrees with the record. The citing document is pinned in an external reference record (identifier, version, file hash, licence) that AIRR keeps without hosting a copy. AIRR does not rate or review a citing paper: only the citation is checked, and nothing more is assessed unless its authors ask by <a href="{base}/contact/">writing to the editor</a>. A citation shows that a result was used or compared; it is not peer review of the AIRR record and not an endorsement of the archive. <a href="{base}/registry/external-citations.json">Machine-readable list</a> · <a href="{base}/contact/">Report a citation or a correction</a>.</p></section>
 """
     canonical = f"{canonical_url}/citations/" if canonical_url else ""
@@ -1530,6 +1611,7 @@ def build_home(papers: list, timestamps: dict, base: str, canonical_url: str, au
 <section class="archive-responsibility" aria-label="Scholarly standards"><h2>A scholarly record carries responsibility.</h2><p>AIRR provides citable records, machine-readable bibliographic exports, official sovereign ARK identifiers (<a href="https://arks.org/" rel="external noopener">NAAN 77985</a> via <code>n2t.net</code>), and permanent DOIs (via Crossref membership in progress and existing/eligible Zenodo DataCite records) so work can be cited permanently across Google Scholar, OpenAlex and reference managers. An ARK or DOI is a persistent citation identifier, not journal peer review; indexing is decided by each service and does not imply scientific endorsement.</p><p><strong>Minimum standards apply to every paper.</strong> AIRR reserves the right to decline publication or withdraw published work that fails its minimum standards of scholarly relevance, clarity, evidence or integrity, including Working papers. <a href="{base}/protocol/#minimum-standards">Read the publication and withdrawal standards →</a></p></section>
 <nav class="home-subjects" aria-label="Research subjects"><span class="eyebrow">Subjects</span><div class="subject-strip">{subject_links(papers, base, 6)}</div><a class="home-all-subjects" href="{base}/subjects/">All subjects →</a></nav>
 {external_citations_home(base)}
+{external_repositories_home(base)}
 {home_top_papers_section(papers, assessments, base, author_lookup)}
 {featured_home_section(papers, assessments, base)}
 <section class="recent"><div class="section-heading"><div><span>Catalogue</span><h2>Latest research</h2></div><a href="{base}/papers/">View papers</a></div>{recent}</section>
@@ -3133,8 +3215,9 @@ def main() -> int:
         for error in citation_errors:
             print(error, file=sys.stderr)
         return 1
-    global EXTERNAL_CITATIONS
+    global EXTERNAL_CITATIONS, EXTERNAL_REPOSITORIES
     EXTERNAL_CITATIONS = sorted(citation_registry["citations"], key=lambda item: (item["date"], item["id"]), reverse=True)
+    EXTERNAL_REPOSITORIES = load_external_repositories()
     assessments = assessment_registry["assessments"]
     highlights = highlight_registry["highlights"]
     highlight_lookup = {(item["paper_id"], item["version"]): item for item in highlights}
@@ -3221,6 +3304,8 @@ def main() -> int:
         EXTERNAL_CITED[(version.id, version.version)] = {"title": version.metadata["title"], "route": record_route(version.metadata), "pdf": (version.id, version.version) in local_pdfs}
     if EXTERNAL_CITATIONS_FILE.is_file():
         shutil.copy2(EXTERNAL_CITATIONS_FILE, OUTPUT_DIR / "registry" / "external-citations.json")
+    if EXTERNAL_REPOSITORIES_FILE.is_file():
+        shutil.copy2(EXTERNAL_REPOSITORIES_FILE, OUTPUT_DIR / "registry" / "external-repositories.json")
     write(OUTPUT_DIR / "citations" / "index.html", build_citations(base, canonical_url))
 
     write(OUTPUT_DIR / "index.html", build_home(papers, timestamps, base, canonical_url, author_lookup, metrics, len(profiles), args.google_site_verification, args.bing_site_verification, assessments))
