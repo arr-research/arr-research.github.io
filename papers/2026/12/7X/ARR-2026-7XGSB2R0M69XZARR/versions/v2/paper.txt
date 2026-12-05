@@ -1,0 +1,1222 @@
+AIRR.SCIENCE · ARR-2026-7XGSB2R0M69XZARR v2 [Combinatorics] · 2026-12-05
+
+Set-Coloring Erdős–Gyárfás Functions: Fractional LP
+Collapse, Turán Plateau, Moon–Moser Breakpoints,
+Divisor Chord Bounds, Prime-Power Periodicity, and
+Exact F (4) Families
+Lluis Eriksson
+Independent Researcher, Östersund, Sweden
+editor@airr.science
+
+December 5, 2026
+
+Abstract
+Chen, Fan, and Wang (arXiv:2612.01688) introduced the
+ set-coloring Erdős–Gyárfás
+function fs (n, p, q), linking the high-diversity regime q = s p2 − d to the Brown–Erdős–Sós
+p+6
+function F (4) (n; p, d + 1) for d ≤ min{ p−4
+2 , 4 } (Theorem 1.4(i), with explicit closed form
+
+n
+s n − d only for p ≥ 4d + 4) and studying the 2( 2 ) -variable fractional LP relaxation Φ(n, p, λ)
+2
+
+without explicit formulas or period bounds (Theorem 1.6).
+We establish five structural advances with transparent self-containment boundaries and
+n
+full formal verification in standalone Lean 4.36.0. First, Sn -symmetrization collapses the 2( 2 ) variable LP identically to a 2-constraint LP over graph isomorphism types whose value equals
+
+m h (F )
+m
+the non-decreasing lower convex envelope of e(Fp) T , e(F
+) (with xF ≥ 1 via complement
+double-counting kp (F )/T ≤ |E(F
+)|/m),
+yielding the exact Turán plateau Φ(n, p, λ) = λ for
+
+
+all 1 ≤ λ ≤ λTur (n, p) := n2 /( n2 − tp−1 (n)) and the strict inequality λTur (n, p) > p − 1
+for all n ≥ p ≥ 3. Second, for p = 3, finite-graph Moon–Moser complementation and
+1/s-normalized color-class LP feasibility yield the self-contained universal lower bound
+
+2(n−1)
+fs (n, 3, sλ)/s ≥ Φ(n, 3, λ) ≥ max λ, 3n−4−(n−2)λ
+for all n ≥ 3 and λ ∈ [1, 3], with exact
+equality across the dense family of finite-n divisor breakpoints r | n (2 ≤ r ≤ n/2) attained
+by T (n, r), together with an explicit convex-interpolation chord upper bound between every
+pair of consecutive divisors r1 < r2 dividing n (partitioning the entire post-plateau interval
+[λTur (n, 3), 3] for even n). Third, for every prime power q0 = p − 1 ≥ 2 and q0k−1 < n ≤ q0k
+(k ≥ 2), linear functionals on Fkq0 attain fs (n, p, (p − 1)s) = (p − 1)s = s Φ(n, p, p − 1)
+self-containedly along all multiples s = tq0k−1 and establish eventual periodicity at λ = p − 1
+with an explicit linear-in-n period bound d = q0k−1 < n (not necessarily minimal, as witnessed
+by f2 (6, 3, 4) = 4 < 2f1 (6, 3, 2) = 6 with s = 2 < 4, and without claiming an explicit onset).
+Fourth, we prove unconditionally three exact zero-error infinite families for F (4) (n; p, d + 1)
+immediately below p = 4d + 4: F (4) (n; 4d + 3, d + 1) = ⌊n/4⌋ (d ≥ 1), F (4) (n; 10, 3) =
+2⌊n/7⌋ + 1n mod 7≥4 (p = 10, d = 2), and F (4) (n; 4d + 2, d + 1) = ⌊(n + 1)/4⌋ (d ≥ 3), giving
+the corresponding fs formulas conditionally on [2, Theorem 1.4(i)]. Fifth, 32 standalone
+zero-import Lean 4.36.0 theorems—including genuine combinatorial formalizations over Fin
+n for simple graphs, set-colorings, LP feasibility, end-to-end p = 3 Moon–Moser bounds,
+residue-class eventual periodicity, arbitrary-dimension finite-field hyperplane colorings, and
+4-uniform hypergraph packing—compile under -DwarningAsError=true with 0 warnings, 0
+sorry, and 0 custom axioms, paired with a pure-Z/Q Python verifier (AST_AUDIT=(0,0,0),
+6/6 pytest -W error).
+
+1
+
+1
+
+Introduction
+
+In 1997, Erdős and Gyárfás [3] introduced the generalized Ramsey function f (n, p, q), defined
+as the minimum number of colors in an edge-coloring of Kn such that every copy of Kp
+contains at least q distinct colors. Recently, Chen, Fan, and Wang [2] introduced its set-coloring
+extension fs (n, p,q): the minimum number of colors C for which there exists an assignment
+ψ : E(Kn ) → [C]
+of s-element color sets to edges such that every p-clique Kp ⊆ Kn satisfies
+s
+S
+ψ(e)
+≥
+q.
+e∈E(Kp )
+Two principal structural results in [2] motivate the explicit questions resolved here:
+p+6
+• Theorem 1.4(i) of [2] establishes that for q = s p2 − d with d ≤ min{ p−4
+2 , 4 } and n ≥ p,
+
+
+
+!
+
+!
+
+
+p
+n
+fs n, p, s
+−d = s
+− F (4) (n; p, d + 1),
+2
+2
+
+
+(1)
+
+where F (4) (n; p, d + 1) is the Brown–Erdős–Sós function [1]—the maximum number of edges
+in a 4-uniform hypergraph on n vertices in which no d + 1 edges span at most p vertices.
+When p ≥ 4d + 4, any d + 1 4-sets span at
+most 4(d + 1) ≤ p vertices, so F (4) (n; p, d + 1) = d
+n
+trivially, giving the explicit formula s 2 − d in [2, Theorem 1.4(i)].
+• Theorem 1.6 of [2] proves that for fixed n ≥ p ≥ 3 and rational λ ∈ [1, p2 ], the
+n
+asymptotic ratio lim
+f (n, p, sλ)/s equals the optimum Φ(n, p, λ) of a 2( 2 ) -variable
+
+
+s→∞ s
+
+linear program (2), is rational, and satisfies eventual periodicity fs+d (n, p, (s + d)λ) =
+fs (n, p, sλ) + d Φ(n, p, λ) for some unspecified period d ≥ 1 and large s. Neither explicit
+formulas for Φ(n, p, λ) nor explicit bounds on d were established.
+
+Remark 1.1 (Self-Containment vs. Conditional Links to [2]). To ensure full transparency with
+respect to the external preprint [2], we separate our results strictly into two categories:
+(i) Proved completely self-containedly in this paper: (a) the Sn -symmetrization
+LP collapse, complement double-counting kp (F )/T ≤ |E(F )|/m, lower convex envelope
+characterization, and exact Turán plateau Φ(n, p, λ) = λ for λ ∈ [1, λTur (n, p)] with
+λTur (n, p) > p−1 (Theorems 2.2–2.3); (b) the universal color-class lower bound fs (n, p, sλ) ≥
+s Φ(n, p, λ) (Proposition 2.1); (c) the finite-n Moon–Moser lower bound on both Φ(n, 3, λ)
+and fs (n, 3, q)/s, exact divisor equality at λr (n), and the finite-n convex-interpolation
+chord upper bound between consecutive divisor breakpoints (Theorems 3.1–3.3); (d) the
+prime-power linear-functional construction, exact equality fs (n, p, (p − 1)s) = (p − 1)s =
+s Φ(n, p, p − 1) along multiples of d = q0k−1 , unconditional limit lims→∞ fs (n, p, (p − 1)s)/s =
+p − 1, eventual periodicity with explicit period bound d = q0k−1 < n, and the K6 integrality gap (Theorem 4.1 and Proposition 4.2); and (e) all three exact closed forms for the
+Brown–Erdős–Sós function F (4) (n; p, d + 1) (Theorem 5.1).
+(ii) Conditional on cited external theorems of [2]: (a) the general asymptotic identification
+lims→∞ fs (n, p, sλ)/s = Φ(n, p, λ) away from our attained prime-power points λ = p − 1 is
+cited from [2, Theorem 1.6]; and (b) translating
+our unconditional F (4) (n; p, d + 1) formulas
+
+into exact closed forms for fs (n, p, s p2 − d) is conditional on [2, Theorem 1.4(i)] (Eq. (1)).
+
+2
+
+Sn -Symmetrization LP Collapse and Exact Turán Plateau
+
+For n ≥ p ≥ 3, let m := n2 and T := np . For any nonempty graph F ⊆ Kn , write e(F ) := |E(F )|
+
+and let hp (F ) := np − kp (F ) denote the number of p-cliques Kp ⊆ Kn containing at least one
+edge of F (equivalently, not forming a Kp in the complement F ). Define the fractional LP
+
+
+
+
+2
+
+optimum
+Φ(n, p, λ) := min
+
+
+X
+
+
+xF : xF ≥ 0,
+
+X
+
+xF = 1 (∀e ∈ E(Kn )),
+
+F ∋e
+
+F ̸=∅
+
+X
+
+
+
+
+xF ≥ λ (∀K ∼
+= Kp ) .
+
+
+F hits K
+
+(2)
+
+Proposition 2.1 (Self-Contained Color-Class LPFeasibility; Lean Theorem 25). For all integers
+n ≥ p ≥ 3, s ≥ 1, and q ≥ 1, if ψ : E(Kn ) → [C]
+is any s-set-coloring in which every Kp ⊆ Kn
+s
+receives at least q colors, then the 1/s-normalized indicator weights of its color-class graphs
+Fc := {e ∈ E(Kn ) : c ∈ ψ(e)} (c ∈ [C]) form a feasible solution to (2) with λ = q/s and objective
+C/s. Consequently,
+q
+,
+fs (n, p, q) ≥ s Φ n, p,
+s
+
+
+
+
+fs (n, p, q) ≥ q.
+
+and in particular
+
+(3)
+
+Proof. For each nonempty graph F ⊆ Kn , set xF := 1s {c ∈ [C] : Fc = F } ≥ 0. BeP
+P
+cause every edge e ∈ E(Kn ) receives exactly
+s colors, F ∋e xF = 1s c∈[C] 1e∈Fc = ss =
+
+P
+1; summing over e gives c e(Fc ) = s n2 . Because every Kp receives at least q colors,
+P
+P
+q
+1P
+over ψ yields
+c∈[C] 1Fc hits K ≥ s . Since
+F hits K xF = s
+F ̸=∅ xF ≤ C/s, minimizing
+P
+fs (n, p, q) ≥ s Φ(n, p, q/s). Picking any single Kp ⊆ Kn directly gives q ≤ c∈[C] 1Fc hits Kp ≤ C,
+so fs (n, p, q) ≥ q. Both identities and the bound q ≤ C are formalized directly on SetColoring
+n C s over Fin n in Lean Theorem 25.
+Theorem 2.2 (Sn -Symmetrization Collapse and Exact Turán
+Plateau; Lean Theorems 3–4,
+
+21–22). For all integers n ≥ p ≥ 3 and every real λ ∈ [1, p2 ]:
+(a) Exact 2-constraint collapse and lower convex envelope: The 2( 2 ) -variable LP (2)
+collapses identically to
+n
+
+Φ(n, p, λ) = min
+
+
+X
+
+!
+
+wF : wF ≥ 0,
+
+
+
+X
+
+wF e(F ) =
+
+F
+
+F ̸=∅
+
+n
+,
+2
+
+X
+
+wF hp (F ) ≥ λ
+
+F
+
+!
+n 
+
+p 
+
+. (4)
+
+p
+
+Equivalently, Φ(n, p, λ) is non-decreasing and convex on [1, 2 ], and equals identically the
+ m hp (F ) m 
+̸ F ⊆ Kn .
+lower convex envelope of the finite point set
+e(F ) T , e(F ) : ∅ =
+(b) Universal lower bound: Φ(n, p, λ) ≥ λ for all λ ≥ 1 (Lean Theorem 3).
+(c) Exact Turán plateau: Let T (n, p − 1) be the Turán graph
+[5] on n vertices with p − 1
+
+balanced parts, let eTur (n, p − 1) := |E(T (n, p − 1))| = n2 − tp−1 (n) > 0, and define
+λTur (n, p) :=
+
+n
+2
+
+eTur (n, p − 1)
+
+.
+
+Then for every real λ ∈ [1, λTur (n, p)],
+Φ(n, p, λ) = λ,
+
+(5)
+
+Tur
+attained explicitly by mixing Kn with weight xfull = m−λe
+m−eTur ≥ 0 and T (n, p − 1) with weight
+
+(λ−1)m
+xTur = m−e
+≥ 0 (Lean Theorem 4).
+Tur
+
+Proof. For (a), averaging any feasible solution x of (2) over all n! vertex permutations σ ∈ Sn
+P
+P
+produces an Sn -invariant feasible solution x̄ with unchanged objective F x̄F = F xF . By
+edge- and Kp -transitivity of Sn , the edge and clique constraints for an Sn -invariant x̄ reduce
+P
+P
+identically to F x̄F e(F ) = m and F x̄F hp (F ) ≥ λT ; conversely, symmetrizing any feasible w
+of (4) over Sn satisfies (2).
+3
+
+Next, substituting pF := wF e(F )/m ≥ 0 ( F pF = 1) rewrites (4) as L(λ) := min{ F pF yF :
+P
+P
+m h (F )
+m
+pF ≥ 0, F pF = 1, F pF xF ≥ λ}, where xF := e(Fp) T and yF := e(F
+) ≥ 1. To verify xF ≥ 1
+∼
+for every nonempty F ⊆ K
+n , double-count incident pairs (e, K) with K = Kp in F and e ∈ E(K):
+p
+each Kp in F contains 2 edges, while each edge of F lies in at most n−2
+p−2 copies of Kp , giving
+n−2
+n−2
+p
+p
+2 kp (F ) ≤ p−2 |E(F )|. Using the binomial identity m p−2 = 2 T , we obtain
+P
+
+kp (F )
+|E(F )|
+≤
+,
+T
+m
+
+so
+
+1−
+
+P
+
+hp (F )
+e(F )
+≤ 1−
+,
+T
+m
+
+hence
+
+xF =
+
+m hp (F )
+≥ 1
+e(F ) T
+
+(formalized universally in Lean Theorem 21). Clearly L(λ) is non-decreasing (increasing λ tightens
+the constraint) and convex (any convex combination of feasible distributions for λ1 , λ2 is feasible
+for the convex combination of λ1 , λ2 ). To see that L(λ) equals the exact-equality lower convex
+P
+P
+P
+envelope E(λ) := min{ F pF yF : F pF = 1, F pF xF = λ}, note L(λ) ≤ E(λ) trivially, and
+P
+P
+if a distribution p achieves X := F pF xF > λ ≥ 1 with objective Y := F pF yF ≥ 1, then
+λ−1
+mixing p with the vertex (xKn , yKn ) = (1, 1) via α := X−1
+∈ [0, 1) gives p′ := αp + (1 − α)δKn
+P ′
+P ′
+with F pF xF = λ and F pF yF = αY + (1 − α) ≤ Y ; hence E(λ) ≤ L(λ) and Φ(n, p, λ) =
+L(λ) = E(λ) identically (Lean Theorem 22).
+P
+For (b), since hp (F ) ≤ T for every graph F , any feasible w of (4) satisfies T F wF ≥
+P
+P
+F wF hp (F ) ≥ λT , hence
+F wF ≥ λ (Lean Theorem 3).
+For (c), since n ≥ p > p − 1 ≥ 2, the Turán graph T (n, p − 1) has at least one part of size ≥ 2
+and at least two nonempty parts, so 0 < eTur < m (hence m−eTur = tp−1 (n) > 0). Both F1 = Kn
+(e(F1 ) = m) and F2 = T (n, p − 1) (e(F2 ) = eTur ) satisfy hp (F1 ) = hp (F2 ) = T (since T (n, p − 1)
+is Kp -free). When 1 ≤ λ ≤ m/eTur , the weights xfull , xTur ≥ 0 satisfy xfull m + xTur eTur = m and
+xfull + xTur = λ, whence (xfull + xTur )T = λT (Lean Theorem 4).
+Theorem 2.3 (Exact Remainder Identity and Strict Threshold λTur (n, p) > p − 1; Lean
+Theorems 1–2). For every p ≥ 3 and every n ≥ p, let r := n mod (p − 1). Then
+!
+
+n
+2(p − 1) eTur (n, p − 1) + (p − 2)n = 2
++ r(p − 1 − r).
+2
+
+(6)
+
+Consequently, eTur (n, p − 1) > 0 and (p − 1) eTur (n, p − 1) < n2 , so λTur (n, p) > p − 1 strictly.
+In particular, Φ(n, p, q) = q for every n ≥ p ≥ 3 and every integer 1 ≤ q ≤ p − 1 (and hence
+lims→∞ fs (n, p, sq)/s = q conditionally via [2, Theorem 1.6], or unconditionally at q = p − 1
+prime power by Theorem 4.1).
+
+
+Proof. Write n = (p − 1)q + r with 0 ≤ r < p − 1, so eTur (n, p − 1) = r q+1
++ (p − 1 − r) 2q .
+2
+Expanding 2(p − 1)eTur +
+(p − 1)n = (p − 1)(r(q + 1)2 + (p − 1 − r)q 2 ) = n2 + r(p − 1 − r) and
+n
+2
+subtracting n = n − 2 2 gives (6) (Lean Theorem 1). Since r ≤ p − 2 and p − 1 − r ≤ p − 1 < n,
+we have r(p − 1 − r) ≤ (p − 2)(p − 1) < (p − 2)n, so 2(p − 1)eTur < 2 n2 (Lean Theorem 2),
+proving λTur (n, p) > p − 1. Theorem 2.2(c) then gives Φ(n, p, q) = q, contrasting sharply with
+the s = 1 regime where f1 (n, p, p − 1) → ∞ as n → ∞ by Ramsey’s theorem.
+
+
+3
+
+
+
+Finite-n Moon–Moser Lower Bound, Divisor Breakpoints, and
+Convex Chord Upper Bound for p = 3
+
+For p = 3, Φ(n, 3, λ) governs triangle-hitting set-colorings. We prove a universal finite-n lower
+bound (both for Φ(n, 3, λ) and directly for fs (n, 3, q)/s), show exact equality across the dense
+family of finite-n divisor breakpoints λr (n) (as n varies), and establish an explicit finite-n
+convex-interpolation chord upper bound between consecutive divisors.
+
+4
+
+Theorem 3.1 (Finite-n Moon–Moser Triangle-Hit Inequality and Divisor Equality; Lean
+Theorems 5–8, 23–24). Let n ≥ 3 and let F ⊆ Kn be any graph with e = e(F ) edges and
+h3 = h3 (F ) hit triangles. Then
+3n h3 (F ) + 4e2 ≤ e 3n2 − 4n .
+
+(7)
+
+
+
+Moreover, whenever r | n with 2 ≤ r ≤ n/2 (writing
+n = rk, k ≥ 2), the complementary Turán
+k
+n
+r 3
+graph F = T (n, r) (with e = r 2 and h3 = 3 − 3 k ) attains exact equality in (7).
+Proof. Let G := F have E = n2 − e edges, degrees d1 , . . . , dn , and t3 = n3 − h3 triangles.
+Each edge uv ∈ E(G) belongs to |NG (u) ∩ NG (v)| ≥ dG (u) + dG (v) − n triangles; summing over
+P
+uv ∈ E(G) yields 3t3 ≥ nv=1 d2v − nE [4] (formalized directly on SimpleGraphFin n together
+P
+with handshaking v dv = 2E in Lean Theorem 23). Applying constructive Cauchy–Schwarz
+P
+P
+( v dv )2 ≤ n v d2v (Lean
+Theorem 5) gives 4E 2 ≤ 3nt3 + n2 E (Lean Theorem
+6). Substituting
+
+
+2
+n
+n
+E = 2 − e and t3 = 3 − h3 cancels the constant term identically via 8 n2 − 2n2 n2 = 6n n3 ,
+yielding (7) (Lean Theorems 7 and 24). When n = rk and F = T (n, r), G = T (n, r) is regular
+of degree (r − 1)k and every edge lies in exactly (r − 2)k triangles, yielding exact equality (Lean
+Theorem 8).
+
+
+
+
+Theorem 3.2 (Universal Finite-n Lower Bound and Divisor-Exact Formula for Φ(n, 3, λ); Lean
+Theorems 9–10, 26). For every integer n ≥ 3 and every real λ ∈ [1, 3],
+2(n − 1)
+,
+3n − 4 − (n − 2)λ
+
+
+
+
+
+Φ(n, 3, λ) ≥ max λ,
+
+(8)
+
+and for every s ≥ 1 and integer 1 ≤ q ≤ 3s, any valid s-set-coloring of Kn with triangle diversity
+
+2(n−1)s2
+q uses C ≥ max q, (3n−4)s−(n−2)q
+colors (Lean Theorem 26). Furthermore, for every divisor
+r | n with 2 ≤ r ≤ n/2, exact equality holds at λr (n) := 3 − 2(n−2r)
+r(n−2) ∈ [1, 3] via the 1-type
+solution supported on T (n, r):
+2(n − 2r)
+Φ n, 3, 3 −
+r(n − 2)
+
+
+
+
+r(n − 1)
+=
+,
+n−r
+
+2
+lim Φ n, 3, 3 −
+r
+n→∞, r|n
+
+
+hence
+
+
+
+= r.
+
+(9)
+
+Proof. Let wF ≥ 0 be any feasible solution of (4) for p = 3, with objective X := F wF . For
+every λ ∈ [1, 3], 3n − 4 − (n − 2)λ = (n − 2)(3 − λ) + 2 ≥ 2 > 0. Summing (7) weighted by wF
+gives
+X
+X
+X
+3n
+wF h3 (F ) + 4
+wF e(F )2 ≤ (3n2 − 4n)
+wF e(F ) = (3n2 − 4n)m.
+P
+
+F
+
+F
+
+F
+
+P
+P
+By weighted Cauchy–Schwarz X F wF e(F )2 ≥ ( F wF e(F ))2 = m2 and
+F wF h3 (F ) ≥ λT =
+
+n−2
+2
+3 mλ, multiplying by X ≥ 0 yields 4m ≤ X nm 3n − 4 − (n − 2)λ . Dividing by nm > 0
+P
+
+and using 2m = n(n − 1) gives 2(n − 1) ≤ X(3n − 4 − (n − 2)λ) (Lean Theorem 9). Combining
+with Proposition 2.1 and Theorem 2.2(b) proves (8) and the direct fs (n, 3, q) bound (formalized
+end-to-end on SetColoring n C s in Lean Theorem 26). When n = rk (2 ≤ r ≤ n/2), placing
+2(n−2r)
+all weight w = m/e(T (n, r)) = r(n−1)
+n−r on T (n, r) achieves λr (n) = 3 − r(n−2) ∈ [1, 3] and
+matches (8) identically (Lean Theorem 10). Finally, for fixed r ≥ 2 and n > 2r with r | n, we
+have 3 − 2r < λr (n); monotonicity of Φ(n, 3, ·) gives
+r(n − 1)
+2
+≤ Φ n, 3, 3 −
+n+r−2
+r
+
+
+
+
+≤ Φ n, 3, λr (n) =
+
+
+and both endpoints converge to r as n → ∞ along multiples of r.
+
+5
+
+r(n − 1)
+,
+n−r
+
+Theorem 3.3 (Finite-n Convex-Interpolation Chord Upper Bound Between p = 3 Divisor
+Breakpoints; Lean Theorem 27). Let n ≥ 4 and let 2 ≤ r1 < r2 ≤ n/2 be any two divisors of n.
+Then for every real λ ∈ [λr1 (n), λr2 (n)], mixing the 1-type solutions T (n, r1 ) and T (n, r2 ) yields
+the explicit two-sided sandwich
+
+2(n − 1)
+r1 (n − 1) r1 r2 (n − 1)(n − 2)
++
+≤ Φ(n, 3, λ) ≤
+λ − λr1 (n) .
+3n − 4 − (n − 2)λ
+n − r1
+2(n − r1 )(n − r2 )
+
+(10)
+
+In particular, whenever n is even, the divisor breakpoints 2 = r1 < r2 < · · · < rℓ = n/2
+satisfy λ2 (n) = λTur (n, 3) and λn/2 (n) = 3, so (10) partitions the entire post-plateau interval
+[λTur (n, 3), 3] into adjacent divisor chord intervals. In the asymptotic limit along multiples of
+r(r + 1), the additive gap between
+the chord upper bound and the Moon–Moser lower bound on
+√
+√
+2
+1
+2
+[3 − r , 3 − r+1 ] is at most ( r + 1 − r)2 < 4r
+.
+λ−λ
+
+(n)
+
+r1
+Proof. Write λ = (1 − θ)λr1 (n) + θλr2 (n) with θ = λr (n)−λ
+∈ [0, 1]. By convexity of Φ(n, 3, ·)
+r1 (n)
+2
+(Theorem 2.2(a)) and the exact endpoint evaluations (9), Φ(n, 3, λ) ≤ (1 − θ)Φr1 + θΦr2 =
+Φr2 −Φr1
+n(n−1)(r2 −r1 )
+2 −r1 )
+Φr1 + λr (n)−λ
+(λ − λr1 (n)), where λr2 (n) − λr1 (n) = 2n(r
+r1 r2 (n−2) and Φr2 − Φr1 = (n−r1 )(n−r2 ) ,
+r (n)
+2
+
+1
+
+1 r2 (n−1)(n−2)
+yielding exact chord slope r2(n−r
+(formalized in cleared-denominator integer arithmetic
+1 )(n−r2 )
+
+2(n−1)
+in Lean Theorem 27). When n is even, λ2 (n) = 3 − n−4
+n−2 = n−2 = λTur (n, 3) and λn/2 (n) = 3.
+2
+, 2r ] gives chord minus
+In the limit n → ∞ along multiples of r(r + 1), setting u := 3 − λ ∈ [ r+1
+2
+∗
+√ 2
+hyperbola D(u) = (2r + 1) − r(r+1)
+with value
+2 u − u , whose maximum occurs at u =
+r(r+1)
+p
+√
+√ 2
+1
+1
+2r + 1 − 2 r(r + 1) = ( r + 1 − r) = (√r+1+√r)2 < 4r .
+
+4
+
+Finite-Field Linear-Functional Coloring, Linear Period Bound,
+and Integrality Gap
+
+On the Turán plateau boundary λ = p − 1, whenever q0 := p − 1 is a prime power and n ≥ p
+with minimal k = ⌈logq0 n⌉ ≥ 2, we give a self-contained algebraic construction attaining exact
+fractional equality along dZ≥1 and proving full eventual periodicity with an explicit linear-in-n
+period bound d = q0k−1 < n.
+Theorem 4.1 (Self-Contained Prime-Power Attainment and Linear-in-n Period Bound; Lean
+Theorems 11–13, 28–31). Let q0 = p − 1 ≥ 2 be a prime power, let k ≥ 2, and let p ≤ n ≤ q0k .
+Embed V (Kn ) ⊆ Fkq0 , and define the edge set-coloring using the color palette (Fkq0 )∗ of size C = q0k
+by
+
+ψ(uv) := ℓ ∈ (Fkq0 )∗ : ℓ(u) = ℓ(v)
+(u ̸= v ∈ V (Kn )).
+Then |ψ(uv)| = q0k−1 for every edge uv ∈ E(Kn ), and every p-clique Kp ⊆ Kn receives all
+q0k = (p − 1)q0k−1 colors (equivalently, every missing-color graph is Kp -free). Consequently,
+setting d := q0k−1 :
+(i) For every integer multiple s = td (t ≥ 1), unconditionally and self-containedly,
+fs n, p, (p − 1)s = (p − 1)s = s Φ(n, p, p − 1),
+
+
+(11)
+
+and lims→∞ fs (n, p, (p − 1)s)/s = p − 1 = Φ(n, p, p − 1).
+(ii) Full eventual periodicity holds across all sufficiently large integers s with explicit period
+bound d = q0k−1 : there exists S0 ≥ 1 such that for all s ≥ S0 ,
+fs+d n, p, (p − 1)(s + d) = fs n, p, (p − 1)s + (p − 1)d
+
+
+
+
+(with d < n whenever k = ⌈logq0 n⌉, i.e., q0k−1 < n ≤ q0k ). Here d = q0k−1 is an explicit
+upper bound on a valid period—not necessarily the minimal period, and no explicit bound
+on the onset S0 is claimed.
+6
+
+Proof. For any distinct u, v ∈ Fkq0 , the condition ℓ(u) = ℓ(v) ⇐⇒ ℓ(u − v) = 0 defines a
+hyperplane in the k-dimensional dual space (Fkq0 )∗ , which has cardinality exactly q0k−1 . For
+any p = q0 + 1 distinct vertices v0 , . . . , vq0 ∈ V (Kn ) and any functional ℓ ∈ (Fkq0 )∗ , since
+|Fq0 | = q0 < q0 + 1, the constructive pigeonhole principle guarantees distinct indices i < j with
+S
+ℓ(vi ) = ℓ(vj ), so ℓ ∈ ψ(vi vj ) ⊆ e∈E(Kp ) ψ(e). Both the exact hyperplane count q0k−1 and the
+universal Kp -coverage property are formalized universally for every finite field Fq0 and every
+dimension k ≥ 1 in Lean Theorem 30, and instantiated as an explicit SetColoring (q*q) (q*q)
+q on Kq2 for every prime q0 and for F4 in Lean Theorem 31. Thus fd (n, p, (p−1)d) ≤ q0k = (p−1)d.
+0
+For (i), disjointly replicating the palette t times yields ftd (n, p, (p − 1)td) ≤ (p − 1)td, while
+Proposition 2.1 gives fs (n, p, (p − 1)s) ≥ s Φ(n, p, p − 1) = (p − 1)s directly and self-containedly
+(without invoking [2, Theorem 1.6]). Moreover, for arbitrary s = td + r (0 ≤ r < d), superposing
+t copies of ψ with
+a trivial r-set-coloring using r n2 colors yields (p − 1)s ≤ fs (n, p, (p − 1)s) ≤
+
+(p − 1)s + r n2 , proving lims→∞ fs (n, p, (p − 1)s)/s = p − 1 unconditionally.
+For (ii), disjointly superposing any optimal s-set-coloring witnessing fs (n, p, (p − 1)s) with ψ
+gives fs+d (n, p, (p − 1)(s + d)) ≤ fs (n, p, (p − 1)s) + (p − 1)d. Defining the nonnegative integer
+excess g(s) := fs (n, p, (p − 1)s) − (p − 1)s ∈ Z≥0 (nonnegative by Proposition 2.1), we have
+g(s + d) ≤ g(s) for every s ≥ 1. Along each residue class mod d, g is a non-increasing sequence
+P
+of natural numbers (making at most d−1
+r=0 g(r) strict drops in total, constructively in Lean
+Theorem 28) and is therefore eventually constant on every residue class (formalized universally
+for both bounded-above non-decreasing and non-increasing residue-class sequences in Lean
+Theorem 29), yielding S0 with fs+d (n, p, (p − 1)(s + d)) = fs (n, p, (p − 1)s) + (p − 1)d for all
+s ≥ S0 .
+Proposition 4.2 (Sharp Integrality Gap and Non-Minimality of q0k−1 on K6 ; Lean Theorem 14).
+At n = 6, p = 3, λ = 2, the s = 2 set-coloring Erdős–Gyárfás function attains the fractional
+optimum strictly below twice the s = 1 value:
+f2 (6, 3, 4) = 4 = 2 Φ(6, 3, 2) < 2 f1 (6, 3, 2) = 6.
+In particular, since q0 = 2 and 22 < 6 ≤ 23 , Theorem 4.1 gives the period bound d = q0k−1 = 4,
+whereas s = 2 < 4 already attains exact equality (showing q0k−1 is an upper bound on a valid
+period and not always minimal).
+Proof. Because R(3, 3) = 6, any 2-coloring of K6 has a monochromatic triangle, so f1 (6, 3, 2) ≥ 3
+(decomposing E(K6 ) into
+three triangle-free graphs gives f1 (6, 3, 2) = 3). For s = 2, label the 6
+
+vertices of K6 by the 42 = 6 weight-2 vectors in {0, 1}4 . Each coordinate c ∈ {0, 1, 2, 3} induces
+a bipartite cut separating every edge in at least 2 coordinates; trimming each edge to lie in
+exactly 2 of the 4 cuts yields 4 triangle-free missing-color graphs G0 , . . . , G3 covering every edge
+exactly twice. Assigning ψ(e) = {0, 1, 2, 3} \ {c : e ∈ Gc } gives |ψ(e)| = 2 on all 15 edges and
+S
+e∈E(K3 ) ψ(e) = 4 on all 20 triangles (certified in Lean Theorem 14 and Python Check 8).
+
+5
+
+Three Exact Zero-Error Infinite Families for F (4) (n; p, d + 1)
+
+p+6
+p
+n
+(4) (n; p, d + 1)
+Recall from (1) that for d ≤ min{ p−4
+2 , 4 } and n ≥ p, fs (n, p, s 2 − d) = s 2 − F
+(4)
+([2, Theorem 1.4(i)]). Above p = 4d + 4, F (n; p, d + 1) = d is constant. Immediately below
+this barrier, we determine three exact zero-error infinite families capturing the transition from
+constant d to ⌊n/4⌋, to ⌊(n + 1)/4⌋, and to the exceptional 72 n jump at (p, d) = (10, 2).
+
+
+
+
+
+Theorem 5.1 (Three Unconditional Exact Zero-Error F (4) Families and Conditional fs Corollaries; Lean Theorems 15–19, 32). For every n ≥ p, the Brown–Erdős–Sós function F (4) (n; p, d + 1)
+satisfies unconditionally the three exact closed forms below. Moreover, all three families satisfy
+
+7
+
+p+6
+the admissibility inequality d ≤ min{ p−4
+2 , 4 } (Lean Theorem 15), so conditionally on [2, Theo
+rem 1.4(i)] (Eq. (1)) each immediately yields the stated formula for fs (n, p, sQ − d) (Q := p2 ,
+s ≥ 1):
+
+(a) Family A (p = 4d + 3, d ≥ 1):
+F
+
+(4)
+
+(n; 4d + 3, d + 1) =
+
+!
+
+n
+n
+fs (n, 4d + 3, sQ − d) = s
+.
+−
+2
+4
+
+n
+,
+4
+
+ 
+
+ 
+
+(b) Family B (Exceptional case p = 10, d = 2):
+F
+
+(4)
+
+!
+
+n
+n
+fs (n, 10, 45s − 2) = s
++ 1n mod 7≥4 .
+− 2
+2
+7
+
+n
++ 1n mod 7≥4 ,
+(n; 10, 3) = 2
+7
+ 
+
+
+
+  
+
+(c) Family C (p = 4d + 2, d ≥ 3):
+F
+
+(4)
+
+(n; 4d + 2, d + 1) =
+
+
+
+n+1
+,
+4
+
+n
+n+1
+fs (n, 4d + 2, sQ − d) = s
+.
+−
+2
+4
+!
+
+
+
+
+
+
+
+Proof. Let H be a 4-uniform hypergraph on [n] of size m = |H| with no d + 1 edges spanning at
+most p vertices, and let I(H) be its intersection graph (two 4-sets adjacent iff they share ≥ 1
+vertex).
+Family A (p = 4d + 3, d ≥ 1, n ≥ 4d + 3): Packing ⌊n/4⌋ pairwise-disjoint 4-sets gives
+F (4) ≥ ⌊n/4⌋, since every d + 1 edges span 4(d + 1) = 4d + 4 > p vertices. Conversely, if
+m ≤ d then m ≤ d ≤ ⌊n/4⌋ (since n ≥ 4d + 3); if m ≥ d + 1 and any two edges e1 , e2 ∈ H
+intersect, then |e1 ∪ e2 | ≤ 7, so adjoining any d − 1 other edges gives a (d + 1)-union of size
+≤ 7 + 4(d − 1) = 4d + 3 = p, contradiction. Hence all m edges are pairwise disjoint, so 4m ≤ n
+and m ≤ ⌊n/4⌋ (formalized directly on 4-uniform hypergraphs over Fin n in Lean Theorem 32,
+alongside arithmetic bounds in Lean Theorem 16).
+Family B (p = 10, d = 2, n ≥ 10): Packing ⌊n/7⌋ vertex-disjoint 7-vertex pairs (two 4sets sharing 1 vertex) plus 1n mod 7≥4 disjoint 4-set yields 2⌊n/7⌋ + 1n mod 7≥4 edges in which
+any 3 edges span at least 7 + 4 = 11 > 10 vertices. Conversely, if m ≤ 2 then m ≤ 2 ≤
+2⌊n/7⌋ + 1n mod 7≥4 (as n ≥ 10). If m ≥ 3, then: (i) no two edges can overlap in ≥ 2 vertices
+(else with any third edge their union has size ≤ 6 + 4 = 10); and (ii) no connected component of
+I(H) can have ≥ 3 edges (else a connected 3-edge subtree spans ≤ 4 + 3 + 3 = 10 vertices; Lean
+Theorem 18). Hence every component of I(H) is either a singleton (4 vertices) or a 7-vertex
+pair (2 edges). Letting c1 , c2 be the counts of size-1 and size-2 components gives m = c1 + 2c2
+with 4c1 + 7c2 ≤ n, whose exact integer maximum is 2⌊n/7⌋ + 1n mod 7≥4 (proved universally in
+Lean Theorem 17).
+Family C (p = 4d + 2, d ≥ 3, n ≥ 4d + 2): One 7-vertex pair together with ⌊(n + 1)/4⌋ − 2 ≥ 1
+disjoint 4-sets uses 7 + 4(⌊(n + 1)/4⌋ − 2) = 4⌊(n + 1)/4⌋ − 1 ≤ n vertices, and any d + 1 edges
+span at least 7 + 4(d − 1) = 4d + 3 > p vertices. Conversely, if m ≤ d then m ≤ d ≤ ⌊(n + 1)/4⌋
+(since n ≥ 4d + 2). If m ≥ d + 1 ≥ 4, then: (i) no two edges overlap in ≥ 2 vertices (else +(d − 1)
+edges gives ≤ 6 + 4(d − 1) = 4d + 2); (ii) no component of I(H) has ≥ 3 edges (else a 3-edge
+subtree +(d − 2) edges gives ≤ 10 + 4(d − 2) = 4d + 2); and (iii) no two distinct size-2 components
+exist (else those 4 edges +(d − 3) other edges give ≤ 7 + 7 + 4(d − 3) = 4d + 2; valid since d ≥ 3
+and m ≥ d + 1). Thus I(H) has at most one 7-vertex pair and all other components are disjoint
+4-sets, forcing 4m − 1 ≤ n, i.e., m ≤ ⌊(n + 1)/4⌋ (Lean Theorem 19).
+Remark 5.2 (Scope Boundary: (p, d) = (6, 1) and p = 4d+1). Two natural neighboring parameter
+regimes lie outside the linear-packing regime of Theorem 5.1 and remain open for sharp zero-error
+evaluation here: (1) at (p, d) = (6, 1) (where p = 4d + 2 with d = 1), forbidding two 4-sets on
+8
+
+(a) Φ(n, 3, λ): Plateau, Moon–Moser & Chord (b) Exact F (4) (n; p, d+1)/n Cascade
+Φ(n, 3, λ)
+
+Density
+
+6
+
+2
+7
+
+Exact n=6 hull (Thm 3.3):
+plateau Φ=λ on [1, 5
+]
+2
+divisor chord to (3, 5)
+
+5
+
+0.30
+
+1
+4
+
+1
+4
+
+⌊n/4⌋
+
+⌊(n+1)/4⌋
+
+2⌊n/7⌋+1r≥4
+
+0.25
+
+4
+
+Limit n→∞:
+2
+Φ ≥ 3−λ
+(exact at
+
+0.20
+
+2 , r=2, 3, 4, 5)
+λr = 3− r
+
+3
+
+0.15
+5, 5)
+(2
+2
+
+2
+
+0.10
+0.05
+
+1
+1.0
+
+1.5
+
+2.0
+
+2.5
+
+O(1/n)
+
+0
+
+λ
+3.0
+
+Family A
+p≥4d+4
+(Thm 1.4) p=4d+3
+
+Family C
+p=4d+2
+(d≥3)
+
+Family B
+p=10, d=2
+
+Figure 1: (a) Exact lower convex hull of Φ(6, 3, λ) (coinciding on [ 52 , 3] with the divisor chord of
+2
+Theorem 3.3 between r1 = 2 and r2 = 3) alongside the asymptotic Moon–Moser hyperbola 3−λ
+2
+attaining exact equality at λr = 3 − r (r = 2, 3, 4, 5). (b) Exact Brown–Erdős–Sós asymptotic
+density cascade F (4) (n; p, d + 1)/n across p ≥ 4d + 4 and our three exact infinite families
+(Theorem 5.1, where r := n mod 7).
+≤ 6 vertices merely forbids intersections of size ≥ 2, so F (4) (n; 6, 2) is the quadratic 4-uniform
+linear-hypergraph / Steiner packing number D(n, 4, 2) = Θ(n2 ) rather than linear in n; and (2)
+at p = 4d + 1, overlapping pairs of size 6 or 3-edge paths of size 10 become admissible depending
+on d, shifting the extremal structure to larger connected components beyond Families A–C.
+As an auxiliary integrity check on [2, Theorem 1.4(i)], the 7-vertex matching gadget
+{{12, 34}, {13, 56}, {14, 27}, {23, 57}} of [2] (showing 4 matchings on 7 vertices can be pairwise
+edge-disjoint) is certified in Lean Theorem 20 and Python Check 7 to have 8 pairwise-distinct
+edges, 4 vertex-disjoint 2-edge matchings, and vertex union {1, . . . , 7}.
+
+6
+
+Formal Lean 4.36.0 Mechanization and Pure-Z/Q Audit
+
+All results are backed by two independent zero-dependency verification layers with transparent
+1:1 scope mapping:
+1. Standalone Lean 4.36.0 Development (file SetColoringErdosGyarfasSharpComplete.lean, 3,574
+lines, 189,263 bytes, zero imports, zero Mathlib): Compiles under lean -DwarningAsError=true
+with 0 warnings, 0 sorry, and 0 custom axioms across all 32 public theorems (4 [propext]only, 23 [propext, Quot.sound], and 5 [propext, Classical.choice, Quot.sound],
+audited in data/lean_axioms_audit.txt). Table 1 maps every theorem 1:1 to its exact
+scope, distinguishing universal combinatorial/algebraic theorems from the 3 finite decide
+certificates (Theorems 13, 14, and 20).
+2. Pure-Z/Q Python Verifier (file verify_set_coloring_erdos_gyarfas_sharp_complete.py, 21,226
+bytes, AST_AUDIT=(0,0,0): zero float literals, zero math/third-party imports, zero truedivision operators): Independently audits all 33,860 nonempty graphs across n = 3..6
+(verifying xF ≥ 1, (7), (8), and exact lower convex hulls), checks λTur (n, p) > p − 1 across
+all 676 pairs (3 ≤ p ≤ 15, p ≤ n ≤ 60), constructs and verifies all 7 finite-field colorings in
+Table 2 (labeling exhaustive Kp vs. functional-pigeonhole checks 1:1), checks exact divisor
+Moon–Moser equality across all 103 divisor pairs (4 ≤ n ≤ 48), verifies 62 adjacent divisor
+chord intervals across even n = 6..48 (Theorem 3.3), verifies explicit 4-uniform constructions
+for Families A–C, and checks the 7-vertex gadget and K6 gap. All 6/6 pytest tests pass
+under pytest -W error.
+9
+
+Table 1: 1:1 Mapping of all 32 standalone Lean 4.36.0 theorems, distinguishing universal
+combinatorial/algebraic proofs from finite decide certificates.
+Thms
+
+Lean Theorem Scope
+
+Category
+
+Paper Result
+
+Turán remainder, λTur > p − 1, Φ ≥ λ, plateau attain- Universal algebraic/LP
+ment
+5–10
+Cauchy–Schwarz, Moon–Moser complement, rational Universal algebraic/LP
+LP LB, divisor match
+11–12
+Finite-field parameters, constructive pigeonhole on Universal combinatorial
+Kq0 +1
+13, 14, 20 F32 (K8 ), F23 (K9 ), K6 gap (f2 = 4), 7-vertex gadget Finite decide cert
+Admissibility, Family B knapsack optimum, Families Universal algebraic
+15–19
+A–C bounds
+Binomial double-counting kp (F )/T ≤ |E(F )|/m; enve- Universal comb./LP
+21–22
+lope L = E
+P 2
+23–24
+Handshaking, 3t3 ≥
+dv − nE, Moon–Moser on Universal Fin n graph
+SimpleGraphFin n
+25–26
+1/s-LP feasibility, q ≤ C, end-to-end p = 3 Moon– Universal Fin n coloring
+Moser on SetColoring
+Finite-n convex-interpolation chord between divisors Universal algebraic/LP
+27
+r1 < r 2 | n
+Bounded changes (constructive) & residue-class even- Universal sequence
+28–29
+tual periodicity
+30–31
+Arbitrary-k Fkq hyperplane coloring; prime & F4 on Universal Fin field
+Kq 2
+Family A 4-uniform hypergraph packing |H| ≤ ⌊n/4⌋ Universal hypergraph
+32
+on Fin n
+1–4
+
+Thms 2.2, 2.3
+Thms 3.1, 3.2
+Thm 4.1
+Thm 4.1, Prop 4.2, Sec 5
+Thm 5.1
+Thm 2.2(a)
+Thm 3.1
+Prop 2.1, Thm 3.2
+Thm 3.3
+Thm 4.1(ii)
+Thm 4.1
+Thm 5.1(a)
+
+Table 2: Explicit finite-field linear-functional set-colorings verified in Python Check 3 (plus universal Lean Theorems 30–31 for all primes and F4 , and decide certificates in Lean Theorem 13),
+explicitly labeling exhaustive Kp vs. functional-pigeonhole audit modes.
+Space p=q0 +1 q0
+
+k n=q0k
+
+F22
+F32
+F42
+F23
+F24
+F25
+F27
+
+Bound d Colors C
+
+Python Audit Mode
+
+3
+3
+3
+
+2
+2
+2
+
+2
+3
+4
+
+4
+8
+16
+
+2
+4
+8
+
+4
+8
+16
+
+exhaustive_Kp
+exhaustive_Kp
+exhaustive_Kp
+
+4
+5
+6
+8
+
+3
+4
+5
+7
+
+2
+2
+2
+2
+
+9
+16
+25
+49
+
+3
+4
+5
+7
+
+9
+16
+25
+49
+
+exhaustive_Kp
+exhaustive_Kp
+functional_pigeonhole
+functional_pigeonhole
+
+10
+
+Coverage
+All
+All
+All
+
+
+
+
+
+
+
+4
+= 4 cliques
+3
+8
+= 56 cliques (Lean Thm 13)
+3
+16
+= 560 cliques
+3
+9
+= 126 cliques (Lean Thm 13)
+4
+16
+= 4,368 cliques (Lean Thm 31)
+5
+
+All
+All
+All 25 functionals (Lean Thm 31)
+All 49 functionals (Lean Thm 31)
+
+Table 3: Verification artifact manifest and exact cryptographic SHA-256 digests.
+Artifact
+
+Audit Summary
+
+Full SHA-256 Digest
+
+3,574 L, 189,263 B, 32/32 eb9b63caef56554a8c98978bc2f42916
+d8eaf51404dfd277efbada6a66295996
+lean_axioms_audit.txt
+3,559 B, 32/32 audited
+2d99775b2566ad3049db60c12f6f52f9
+cd197251cc6a92be77bafd8870dfd4cf
+verify_set_coloring_erdos_gyarfas_sharp_complete.py 21,226 B, AST (0, 0, 0)
+f317d2b1341cd5853a52c1cdd678189f
+a707614a1c26ace1ec46a37b520257fd
+verification_report.json (on-disk)
+3,822 B, 33,860 graphs
+c4d94ce62cc97fcbe97558adb7bcb5a5
+3c67617f2f381cd79acdd89aa6c5714b
+verification_report.json (canonical)
+sha256_canonical
+c3fc45bc8950866f09d951d67261b9fb
+c041686937362ceef516f9252fa9a6a0
+SetColoringErdosGyarfasSharpComplete.lean
+
+11
+
+References
+[1] William G. Brown, Paul Erdős, and Vera T. Sós. Some extremal problems on r-graphs. In
+Frank Harary, editor, New Directions in the Theory of Graphs, pages 53–63. Academic Press,
+1973.
+[2] Guantao Chen, Qiong Fan, and Chunxiang Wang. Set-coloring Erdős–Gyárfás functions.
+arXiv:2612.01688 [math.CO], 2026.
+[3] Paul Erdős and András Gyárfás. A variant of the classical Ramsey problem. Combinatorica,
+17(4):459–467, 1997.
+[4] John W. Moon and Leo Moser. On a problem of Turán. Magyar Tudományos Akadémia
+Matematikai Kutató Intézetének Közleményei, 7:283–286, 1962.
+[5] Pál Turán. On an extremal problem in graph theory. Matematikai és Fizikai Lapok, 48:436–
+452, 1941.
+
+12
+
+
