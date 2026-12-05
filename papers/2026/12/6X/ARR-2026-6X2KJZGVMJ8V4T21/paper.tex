@@ -1,0 +1,625 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{eso-pic}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  pdftitle={Exact Binomial-Truncation Factorization, Single-Odd Parity Invariance, Sharp a = 4 vs. a = 6 Gamma-Positivity Phase Transition, Quadratic-Shell Sign Oscillation, and Dimension-33 Counterexamples for Symmetric Edge Polytopes},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\sgn}{\operatorname{sgn}}
+
+\title{\Large\bfseries Exact Binomial-Truncation Factorization, Single-Odd Parity Invariance,\\
+Sharp $a = 4$ vs.\ $a = 6$ $\gamma$-Positivity Phase Transition,\\
+Quadratic-Shell Sign Oscillation, and Dimension-$33$\\
+Counterexamples for Symmetric Edge Polytopes}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 5, 2026}
+
+\begin{document}
+
+\maketitle
+
+\AddToShipoutPictureFG*{%
+  \AtPageLowerLeft{%
+    \put(22, 110){%
+      \rotatebox{90}{%
+        \normalfont\rmfamily\fontsize{14.5}{16}\selectfont\bfseries
+        \textcolor{black!55}{AIRR.SCIENCE\enspace\textperiodcentered\enspace ARR-2026-6X2KJZGVMJ8V4T21 v1\enspace [math.CO]\enspace 2026-12-05}%
+      }%
+    }%
+  }%
+}
+
+\begin{abstract}
+In 2019, Ohsugi and Tsuchiya conjectured that the Ehrhart $h^*$-polynomials of all symmetric edge polytopes $P_G$ are $\gamma$-positive. Recently, Ferroni (\texttt{arXiv:2607.02424}, 2026) disproved this conjecture using parallel-path graphs $G(a_1,\dots,a_m)$, with smallest counterexample $G(8^5)$ in dimension~$36$ ($\gamma_{16} = -9{,}799{,}680$). We establish the exact algebraic laws governing $h^*(P_{G(a_1,\dots,a_m)}; t)$ and its $\gamma$-polynomial across all path lengths and multiplicities.
+
+First, via an explicit weight-order Gr\"obner triangulation and a three-line multinomial complement identity, we derive a closed single-sum factorization of $(1-t)^{m-1}h^*(P_{G(a_1,\dots,a_m)}; t)$ in binomial truncations $H_a(P;t) = \sum_{k=0}^P \binom{a}{k}(t^k - t^{a-k})$. For even tuples $(2b_1,\dots,2b_m)$, this forces $(1+t)^{m-1} \mid h^*(P_G; t)$ and $\deg \gamma \le D = \sum_{i=1}^m b_i - m + 1$. Second, we prove a universal \emph{Single-Odd Parity Invariance Theorem}: shortening any single even path by one edge leaves the entire $\gamma$-polynomial unchanged, $h^*(P_{G(2b_1,\dots,2b_m)}; t) = (1+t)\,h^*(P_{G(2b_1,\dots,2b_k-1,\dots,2b_m)}; t)$. Third, exact telescoping at $t = -1$ yields
+\[
+  \gamma_{mb-m+1}\!\big(P_{G((2b)^m)}\big)
+  = m\binom{2b}{b}L_b(0)^{m-1} - 2 L_b(0)^m + 2\sum_{k=1}^{b-1}\frac{(-1)^{km}}{k(k+1)}\,L_b(k)^m,
+\]
+with $L_b(k) = \frac{b(2k+1)}{2b-1}\binom{2b-1}{b-1-k}$, proving universal leading positivity for even $m$ and a \emph{Quadratic-Shell Sign-Reversal Oscillation}: as odd $m \to \infty$, $\sgn(\gamma_{mb-m+1}) = (-1)^{r-1}$ throughout $2(r-1)^2 < b \le 2r^2$ (negative for all odd $m \ge 9$ at $b=3$ and all odd $m \ge 5$ for $4 \le b \le 8$, yet reversing back to positive at $m=19$ for $b=9$ and $m=11$ for $b=10$). Fourth, we prove $\gamma(P_{G(4^m)}; x) = (1-2x)(1+2x)^m + 6mx^2(1+2x)^{m-1} - 2x^2(1-2x)^{m-1}$ is strictly $\gamma$-positive for all $m \ge 2$, establishing $a = 4$ vs.\ $a = 6$ as the sharp phase boundary. Fifth, combining factorization with single-odd invariance yields new record \textbf{dimension-$33$} counterexamples $G(5,8,8,8,8)$ and $G(6,7,8,8,8)$ ($\gamma_{15} = -236{,}544$). Core kernels are verified in standalone Lean~4.36.0 ($13$ theorems, zero imports, zero \texttt{sorry}) and a zero-float Python suite.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+For a finite simple connected graph $G = (V,E)$, the \emph{symmetric edge polytope} (also called the \emph{fundamental polytope} or \emph{type-$A$ root polytope}) introduced by Matsui et al.~\cite{MatsuiEtAl2011} is the $|V|-1$ dimensional reflexive lattice polytope
+\[
+  P_G := \operatorname{conv}\!\big\{\pm(e_u - e_v) : uv \in E(G)\big\} \subset \R^V.
+\]
+Its Ehrhart $h^*$-polynomial $h^*(P_G; t) = \sum_{j=0}^d h^*_j t^j$ ($d = |V|-1$) is palindromic ($h^*_j = h^*_{d-j}$) and unimodal (by Bruns--R\"omer and the existence of regular unimodular triangulations~\cite{HJM2019}). Every palindromic polynomial $h(t)$ of degree $d$ expands uniquely in the $\gamma$-basis as
+\[
+  h(t) = \sum_{k=0}^{\lfloor d/2 \rfloor} \gamma_k\, t^k (1+t)^{d-2k}, \qquad
+  \gamma(h; x) := \sum_{k=0}^{\lfloor d/2 \rfloor} \gamma_k x^k,
+\]
+and is called \emph{$\gamma$-positive} if $\gamma_k \ge 0$ for all $k$. Ohsugi and Tsuchiya~\cite{OhsugiTsuchiya2021} conjectured in 2019 that $h^*(P_G; t)$ is $\gamma$-positive for every graph $G$, and substantial positive evidence accumulated for complete bipartite graphs~\cite{HJM2019}, suspensions of cactus graphs~\cite{OhsugiTsuchiya2021}, and low-degree $\gamma$-coefficients~\cite{DDM2022}.
+
+In July 2026, Ferroni~\cite{Ferroni2026} disproved the Ohsugi--Tsuchiya conjecture by studying parallel-path (generalized theta) graphs $G(a_1,\dots,a_m)$ consisting of two poles $s, t$ joined by $m$ internally vertex-disjoint paths of lengths $a_1,\dots,a_m \ge 1$, exhibiting $G(8,8,8,8,8)$ in dimension $d = 36$ with $\gamma_{16} = -9{,}799{,}680$ as his smallest explicit counterexample.
+
+This breakthrough raises five fundamental structural questions:
+\begin{enumerate}[label=(\arabic*),leftmargin=*,itemsep=2pt]
+  \item What exact algebraic mechanism generates negative $\gamma$-coefficients in $G(a_1,\dots,a_m)$, and why does the leading coefficient $\gamma_{16}$ vanish at higher degrees ($\gamma_{17} = \gamma_{18} = 0$)?
+  \item What is the exact sharp path-length boundary between universal $\gamma$-positivity (all $m \ge 2$) and eventual failure as $m$ grows?
+  \item How does the sign of the leading $\gamma$-coefficient behave globally across $(b, m)$ for equal even paths $G((2b)^m)$?
+  \item How does breaking bipartiteness via odd path lengths interact with the $\gamma$-polynomial?
+  \item Can the minimum dimension $36$ of a non-$\gamma$-positive symmetric edge polytope be reduced?
+\end{enumerate}
+
+We answer all five questions completely. Section~\ref{sec:factorization} establishes our universal binomial-truncation factorization for arbitrary $(a_1,\dots,a_m)$ and proves $(1+t)^{m-1} \mid h^*(P_{G(2b_1,\dots,2b_m)}; t)$ (Theorem~\ref{thm:master-fact}). Section~\ref{sec:parity} proves the Universal Single-Odd Parity Invariance Theorem (Theorem~\ref{thm:single-odd}). Section~\ref{sec:shells} derives the telescoped leading $\gamma$-coefficient formula and proves the Quadratic-Shell Sign-Reversal Oscillation Theorem (Theorems~\ref{thm:telescoped}--\ref{thm:shells}) together with explicit all-$m$ failure thresholds for $b = 3$ ($m \ge 9$) and $4 \le b \le 8$ ($m \ge 5$). Section~\ref{sec:g4m} proves the exact closed form and universal $\gamma$-positivity of $P_{G(4^m)}$ and $P_{G(3,4^{m-1})}$ for every $m \ge 2$ (Theorem~\ref{thm:g4m}), establishing $a = 4$ vs.\ $a = 6$ as the exact sharp phase boundary. Section~\ref{sec:dim33} exhibits the new record dimension-$33$ counterexamples $G(5,8,8,8,8)$ and $G(6,7,8,8,8)$ ($\gamma_{15} = -236{,}544$) alongside an exhaustive $d \le 34$ even $5$-path census and formal Lean~4.36.0 / zero-float Python verification.
+
+\section{Binomial-Truncation Factorization for Parallel-Path Graphs}
+\label{sec:factorization}
+
+Fix positive integers $a_1, \dots, a_m$ ($m \ge 2$) with at most one $a_i = 1$ (so that $G$ is a simple graph, with every $a_i + a_j \ge 3$), and let $G = G(a_1,\dots,a_m)$ be the graph obtained by connecting two poles $s, t$ with $m$ internally vertex-disjoint paths $P^{(1)},\dots,P^{(m)}$ of lengths $a_1,\dots,a_m$. Then $|V(G)| = \sum_{i=1}^m (a_i - 1) + 2$, so $\dim(P_G) = d := \sum_{i=1}^m a_i - m + 1$.
+
+\begin{lemma}[Weight-Order Gr\"obner Factorization]
+\label{lem:grobner-fact}
+For all $a_1, \dots, a_m \ge 1$ ($m \ge 2$) with at most one $a_i = 1$, define for any integer $a \ge 1$ and $P, Q \in \Z$ the polynomial
+\[
+  H_a(P, Q; t) := (1-t)^a \sum_{\substack{0 \le p \le P,\; 0 \le q \le Q \\ p + q \le a}} \binom{a}{p}\binom{a-p}{q}\left(\frac{t}{1-t}\right)^{p+q} \in \Z[t]
+\]
+(with $H_a(P, Q; t) = 0$ if $P < 0$ or $Q < 0$). Writing $H_a(P; t) := H_a(P, a - 1 - P; t)$ and $M := 2p_0 - a_{i_0}$,
+\begin{equation}
+\label{eq:master-hstar}
+\begin{aligned}
+  (1-t)^{m-1} h^*\!\big(P_{G(a_1,\dots,a_m)}; t\big)
+  &= \sum_{i_0=1}^m \sum_{p_0=0}^{a_{i_0}} \binom{a_{i_0}}{p_0} t^{p_0}
+     \prod_{j < i_0} H_{a_j}\!\left(\left\lfloor\frac{a_j + M - 1}{2}\right\rfloor; t\right) \\
+  &\qquad\qquad\qquad\qquad\quad\;\times \prod_{j > i_0} H_{a_j}\!\left(\left\lfloor\frac{a_j + M}{2}\right\rfloor; t\right).
+\end{aligned}
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+Orient every edge $e = uv$ of each path $P^{(i)}$ from $s$ to $t$, and consider the toric ideal $I_{P_G} \subset \mathbb{Q}[z, x_e, y_e : e \in E(G)]$ of the reflexive configuration $\{0\} \cup \{\pm(e_u - e_v)\}$, where $z$ corresponds to the origin $0$, $x_e$ to $e_u - e_v$ ($s \to t$), and $y_e$ to $e_v - e_u$ ($t \to s$) (cf.~\cite[Proposition~3.8]{HJM2019} and~\cite{OhsugiTsuchiya2021,Tothmeresz2022}). Equip the polynomial ring with any term order $\prec_\omega$ refining the two-step lexicographic weight $(\omega_0, \omega_1)$ defined by $\omega_0(z) = 0$, $\omega_0(x_e) = \omega_0(y_e) = 1$, and $\omega_1(z) = 0$, $\omega_1(x_e) = +c_i/a_i$, $\omega_1(y_e) = -c_i/a_i$ for $e \in E(P^{(i)})$, where $c_1 > c_2 > \dots > c_m > 0$.
+
+The simple cycles of $G(a_1,\dots,a_m)$ are precisely the $\binom{m}{2}$ cycles $C_{i,j} = P^{(i)} \cup (-P^{(j)})$ ($1 \le i < j \le m$, length $L = a_i + a_j$). For each edge $e$, $x_e y_e - z^2 \in I_{P_G}$ has $(\omega_0,\omega_1)$-leading monomial $x_e y_e$ since $(2,0) > (0,0)$. For each cycle $C_{i,j}$ ($i < j$) and every partition $E(C_{i,j}) = A \sqcup B$ with $p_i = |A \cap P^{(i)}|$, $q_j = |A \cap P^{(j)}|$, and $r = p_i + q_j = |A|$, let $m_A = \prod_{e \in A \cap P^{(i)}} x_e \prod_{f \in A \cap P^{(j)}} y_f$ and $m_B = \prod_{e \in B \cap P^{(i)}} y_e \prod_{f \in B \cap P^{(j)}} x_f$. Then $m_A - z^{2r-L} m_B \in I_{P_G}$ (for $2r \ge L$) and $z^{L-2r} m_A - m_B \in I_{P_G}$ (for $2r < L$), and an exact cancellation gives
+\[
+  (\omega_0, \omega_1)(m_A) - (\omega_0, \omega_1)(m_B) = (2r - L,\; c_i - c_j),
+\]
+independent of $(p_i, q_j)$ since $p_i + (a_i - p_i) = a_i$ and $q_j + (a_j - q_j) = a_j$. Because $c_i - c_j > 0$, the unique $(\omega_0,\omega_1)$-leading monomial is $m_A$ whenever $2r - L \ge 0$, and $m_B$ whenever $2r - L \le -1$.
+
+Let $M$ be the set of these squarefree leading monomials; then $\langle M \rangle \subseteq \operatorname{in}_{\prec_\omega}(I_{P_G})$. We claim $\operatorname{in}_{\prec_\omega}(I_{P_G}) = \langle M \rangle$. Suppose for contradiction that $u - v \in I_{P_G}$ is a binomial with $\gcd(u, v) = 1$, $u \notin \langle M \rangle$, and $(\omega_0,\omega_1)(u) \ge (\omega_0,\omega_1)(v)$. If $z \mid u$, then $z \nmid v$, so $\omega_0(u) < \deg(u) = \deg(v) = \omega_0(v)$, impossible; hence $z \nmid u$, and writing $v = z^k v'$ ($z \nmid v'$) gives $(\omega_0,\omega_1)(v) = (\omega_0,\omega_1)(v')$. Form the directed multigraph $H$ on $V(G)$ with $u_{x_e} + v'_{y_e}$ copies of $e$ ($s \to t$) and $u_{y_e} + v'_{x_e}$ copies of $-e$ ($t \to s$). Since $u - v \in I_{P_G}$, $H$ is nonempty and balanced (in-degree equals out-degree at every vertex), so $H$ decomposes into directed simple cycles $C^{(1)},\dots,C^{(t)}$ ($t \ge 1$). For each $C^{(s)}$, partition its edges into $A^{(s)}$ (contributed by $u$) and $B^{(s)}$ (contributed by $v'$). If $C^{(s)}$ is a $2$-cycle $\{e, -e\}$, then $u \notin \langle M \rangle$ forbids $x_e y_e \mid u$ and $\gcd(u,v) = 1$ forbids sharing an oriented edge between $u$ and $v'$, so $A^{(s)} = \emptyset$ and $|B^{(s)}| = 2$, yielding $(\omega_0,\omega_1)(m_{A^{(s)}}) = (0,0) < (2,0) = (\omega_0,\omega_1)(m_{B^{(s)}})$. Otherwise $C^{(s)}$ is a simple cycle $C_{i,j}$ or $-C_{i,j}$ of $G$; since $C^{(s)}$ is simple, $m_{A^{(s)}}$ is squarefree and divides $u \notin \langle M \rangle$, so $m_{A^{(s)}} \notin M$, forcing $(\omega_0,\omega_1)(m_{A^{(s)}}) < (\omega_0,\omega_1)(m_{B^{(s)}})$ strictly. Summing over $s = 1,\dots,t$ yields $(\omega_0,\omega_1)(u) < (\omega_0,\omega_1)(v') = (\omega_0,\omega_1)(v)$, contradiction.
+
+Thus $\operatorname{in}_{\prec_\omega}(I_{P_G}) = \langle M \rangle$ is squarefree, so by Sturmfels~\cite[Theorem~8.3 and Corollary~8.9]{Sturmfels1996} it is the Stanley--Reisner ideal of a regular unimodular triangulation $\Delta_G$ of $P_G$ (coned from the origin $z$, as $z$ divides no generator in $M$). The boundary faces of $\Delta_G$ correspond bijectively to signed edge subsets $S = S^+ \sqcup S^-$ ($S^+ \cap S^- = \emptyset$) avoiding all cycle monomials in $M$. Writing $p_i = |S^+ \cap E(P^{(i)})|$ and $q_i = |S^- \cap E(P^{(i)})|$ ($p_i + q_i \le a_i$), a tuple $((p_i, q_i))_{i=1}^m$ defines valid simplices (with $\prod_{i=1}^m \binom{a_i}{p_i}\binom{a_i-p_i}{q_i}$ edge choices) if and only if for all $i \ne j$,
+\begin{equation}
+\label{eq:cycle-ineq}
+  (2p_i - a_i) + (2q_j - a_j) \le -\mathbf{1}[i < j]
+\end{equation}
+(note that when $a_i + a_j$ is odd, the left-hand side is odd, so $\le 0$ and $\le -1$ coincide).
+Partition all valid tuples by $M := \max_{1 \le i \le m} (2p_i - a_i)$ and the \emph{smallest} index $i_0 \in \{1,\dots,m\}$ attaining $M$. We claim that~\eqref{eq:cycle-ineq} holds if and only if, for all $j \ne i_0$,
+\begin{equation}
+\label{eq:decoupled}
+  \begin{cases}
+    2p_j - a_j \le M - 1 \text{ and } 2q_j - a_j \le -M & (j < i_0),\\
+    2p_j - a_j \le M \text{ and } 2q_j - a_j \le -M - 1 & (j > i_0).
+  \end{cases}
+\end{equation}
+Indeed,~\eqref{eq:decoupled} is necessary by the definition of $(M, i_0)$ and~\eqref{eq:cycle-ineq} with $i = i_0$. Conversely, assume~\eqref{eq:decoupled} holds together with $p_0 + q_0 \le a_{i_0}$ on path $i_0$:
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+  \item If $i \ne i_0$ and $j > i_0$: $(2p_i - a_i) + (2q_j - a_j) \le M + (-M - 1) = -1 \le -\mathbf{1}[i < j]$.
+  \item If $i \ne i_0$, $j < i_0$, and $i < j$: then $i < i_0$, so $(2p_i - a_i) + (2q_j - a_j) \le (M - 1) + (-M) = -1 = -\mathbf{1}[i < j]$.
+  \item If $i \ne i_0$, $j < i_0$, and $i > j$: $(2p_i - a_i) + (2q_j - a_j) \le M + (-M) = 0 = -\mathbf{1}[i < j]$.
+  \item If $j = i_0$ and $i \ne i_0$: since $p_0 + q_0 \le a_{i_0}$, we have $2q_0 - a_{i_0} \le a_{i_0} - 2p_0 = -M$. Thus for $i < i_0$ the sum is $\le (M - 1) - M = -1$, and for $i > i_0$ the sum is $\le M - M = 0$.
+\end{itemize}
+Because~\eqref{eq:decoupled} imposes no constraint on $q_0$ beyond $0 \le q_0 \le a_{i_0} - p_0$, summing over $q_0$ on path $i_0$ gives $\sum_{q_0=0}^{a_{i_0}-p_0} \binom{a_{i_0}}{p_0}\binom{a_{i_0}-p_0}{q_0} u^{p_0+q_0} = \binom{a_{i_0}}{p_0} u^{p_0}(1+u)^{a_{i_0}-p_0}$. Moreover, for every integer pair $(a_j, M)$, the floor identity $\lfloor(a_j+M-1)/2\rfloor + \lfloor(a_j-M)/2\rfloor = a_j - 1$ holds identically (for both parities of $a_j + M$), and likewise $\lfloor(a_j+M)/2\rfloor + \lfloor(a_j-M-1)/2\rfloor = a_j - 1$.
+
+Because $\Delta_G$ is a unimodular triangulation of the boundary $\partial P_G$ coned from the interior lattice point $0$, its $f$-polynomial $F_{\Delta_G}(u) := \sum_{k=0}^d f_{k-1}(\Delta_G) u^k$ satisfies $h^*(P_G; t) = (1-t)^d F_{\Delta_G}\!\big(\frac{t}{1-t}\big)$. Multiplying by $(1-t)^{m-1}$ yields $(1-t)^{\sum a_i} F_{\Delta_G}\!\big(\frac{t}{1-t}\big)$; distributing $(1-t)^{a_j}$ to each path $j$ turns path $i_0$'s factor into $\binom{a_{i_0}}{p_0} t^{p_0}$ and each path $j \ne i_0$'s factor into $H_{a_j}(P_j; t)$, giving~\eqref{eq:master-hstar}.
+\end{proof}
+
+\begin{lemma}[Three-Line Multinomial-Complement Identity]
+\label{lem:multinomial-complement}
+For every integer $a \ge 1$ and every $0 \le P \le a - 1$,
+\begin{equation}
+\label{eq:H-trunc}
+  H_a(P; t) = \sum_{k=0}^{P} \binom{a}{k}\big(t^k - t^{a-k}\big).
+\end{equation}
+Furthermore, $H_a(a - 1 - P; t) = H_a(P; t)$ for all $P \in \Z$, and $H_a(P; t) - H_a(P - 1; t) = \binom{a}{P}(t^P - t^{a-P})$ for all $P \in \Z$ (with standard convention $\binom{a}{P} = 0$ outside $0 \le P \le a$).
+\end{lemma}
+
+\begin{proof}
+Expanding $(1+t)^a = \big(t + t + (1-t)\big)^a = \sum_{p+q \le a} \binom{a}{p}\binom{a-p}{q} t^{p+q}(1-t)^{a-p-q}$, a pair $(p,q)$ with $p + q \le a$ violates the condition ``$p \le P$ and $q \le a - 1 - P$'' if and only if either $p \ge P + 1$ or $q \ge a - P$. These two violation events are disjoint because $(P + 1) + (a - P) = a + 1 > a$. Subtracting both disjoint tails and using $\sum_{q=0}^{a-p}\binom{a-p}{q} t^q(1-t)^{a-p-q} = (t + 1 - t)^{a-p} = 1$,
+\begin{align*}
+  H_a(P; t)
+  &= (1+t)^a - \sum_{p=P+1}^a \binom{a}{p} t^p \cdot 1 - \sum_{q=a-P}^a \binom{a}{q} t^q \cdot 1 \\
+  &= \sum_{k=0}^P \binom{a}{k} t^k - \sum_{k=0}^P \binom{a}{a-k} t^{a-k}
+   = \sum_{k=0}^P \binom{a}{k}\big(t^k - t^{a-k}\big).
+\end{align*}
+Symmetry $H_a(a-1-P; t) = H_a(P; t)$ follows from substituting $k \mapsto a - k$ in $\sum_{k=P+1}^{a-1-P} \binom{a}{k}(t^k - t^{a-k}) = 0$, and the finite-difference identity holds at all $P \in \Z$ by direct inspection at $P = 0$ ($H_a(0; t) = 1 - t^a$) and $P = a$ ($H_a(a-1; t) = 1 - t^a$, $H_a(a; t) = 0$).
+\end{proof}
+
+\begin{theorem}[Even-Path $(1+t)^{m-1}$-Divisibility and Exact $\gamma$-Degree Bound]
+\label{thm:master-fact}
+For every $b \ge 1$ and $0 \le P \le 2b - 1$, $H_{2b}(P; t)$ is divisible by $1 - t^2$, and
+\[
+  Q_b(P; t) := \frac{H_{2b}(P; t)}{1 - t^2} \in \Z[t]
+\]
+is a palindromic polynomial of degree $2b - 2$ satisfying $Q_b(2b - 1 - P; t) = Q_b(P; t)$ (with $Q_b(P; t) = 0$ for $P < 0$ or $P \ge 2b$). Consequently, for every even tuple $(2b_1,\dots,2b_m) \in (2\Z_{\ge 1})^m$, $(1+t)^{m-1}$ divides $h^*(P_{G(2b_1,\dots,2b_m)}; t)$ in $\Z[t]$, with
+\begin{equation}
+\label{eq:even-Q-fact}
+  \frac{h^*\!\big(P_{G(2b_1,\dots,2b_m)}; t\big)}{(1+t)^{m-1}}
+  = \sum_{i_0=1}^m \sum_{r=-b_{i_0}}^{b_{i_0}} \binom{2b_{i_0}}{b_{i_0}+r} t^{b_{i_0}+r}
+    \prod_{j < i_0} Q_{b_j}(b_j + r - 1; t)
+    \prod_{j > i_0} Q_{b_j}(b_j + r; t),
+\end{equation}
+and the $\gamma$-polynomial satisfies $\deg \gamma\!\big(P_{G(2b_1,\dots,2b_m)}; x\big) \le D := \sum_{i=1}^m b_i - m + 1$.
+\end{theorem}
+
+\begin{proof}
+For every $k \in \{0,\dots,2b\}$, $t^k - t^{2b-k}$ vanishes at $t = \pm 1$ since $2b - 2k$ is even, so $(1 - t^2) \mid H_{2b}(P; t)$. Because $t^{2b} H_{2b}(P; t^{-1}) = -H_{2b}(P; t)$ and $t^2(1 - t^{-2}) = -(1 - t^2)$, the quotient $Q_b(P; t)$ is palindromic of degree $2b - 2$. In~\eqref{eq:master-hstar} with $a_j = 2b_j$ and $M = 2r$ ($p_0 = b_{i_0} + r$), each of the $m - 1$ factors $H_{2b_j}$ equals $(1-t)(1+t) Q_{b_j}$. Dividing both sides by $(1-t)^{m-1}$ cancels $(1-t)^{m-1}$ and leaves an explicit $(1+t)^{m-1}$ factor on every summand, yielding~\eqref{eq:even-Q-fact}. Since $d = \sum 2b_i - m + 1$, divisibility by $(1+t)^{m-1}$ forces $\gamma_k = 0$ for all $k > (d - (m-1))/2 = \sum b_i - m + 1 = D$.
+\end{proof}
+
+\section{Universal Single-Odd Parity Invariance}
+\label{sec:parity}
+
+\begin{theorem}[Universal Single-Odd Parity Invariance]
+\label{thm:single-odd}
+For all $m \ge 2$, $(b_1,\dots,b_m) \in \Z_{\ge 1}^m$, and $k \in \{1,\dots,m\}$,
+\[
+  h^*\!\big(P_{G(2b_1,\dots,2b_m)}; t\big) = (1+t)\,h^*\!\big(P_{G(2b_1,\dots,2b_k-1,\dots,2b_m)}; t\big).
+\]
+Equivalently, shortening any single even path by one edge leaves the entire $\gamma$-polynomial identically unchanged:
+\[
+  \gamma\!\big(P_{G(2b_1,\dots,2b_m)}; x\big) = \gamma\!\big(P_{G(2b_1,\dots,2b_k-1,\dots,2b_m)}; x\big).
+\]
+\end{theorem}
+
+\begin{proof}
+By symmetry of $G(a_1,\dots,a_m)$ under permuting paths, we may assume $k = 1$. Write $G_{\mathrm{ev}} = G(2b_1, 2b_2, \dots, 2b_m)$ and $G_{\mathrm{o1}} = G(2b_1 - 1, 2b_2, \dots, 2b_m)$. For each $r \in \Z$, define
+\begin{align*}
+  F(r) &:= \prod_{j=2}^m H_{2b_j}(b_j + r; t), \\
+  B(r) &:= \sum_{i_0=2}^m \binom{2b_{i_0}}{b_{i_0}+r} t^{b_{i_0}+r}
+           \prod_{2 \le j < i_0} H_{2b_j}(b_j + r - 1; t)
+           \prod_{j > i_0} H_{2b_j}(b_j + r; t).
+\end{align*}
+We compare $(1-t)^{m-1}\big[(1+t)h^*(P_{G_{\mathrm{o1}}}; t) - h^*(P_{G_{\mathrm{ev}}}; t)\big]$ via~\eqref{eq:master-hstar}, splitting into $i_0 = 1$ and $i_0 \ge 2$.
+
+\emph{Contribution from $i_0 = 1$.} On $G_{\mathrm{o1}}$, $p_0 = b_1 + r$ yields $M = 2p_0 - (2b_1 - 1) = 2r + 1$, so for every $j \ge 2$, $\lfloor(2b_j + 2r + 1)/2\rfloor = b_j + r$---identical to $G_{\mathrm{ev}}$ at $M = 2r$! Using $\binom{2b_1}{b_1+r} = \binom{2b_1-1}{b_1+r} + \binom{2b_1-1}{b_1+r-1}$ (valid for all $r \in \Z$) and shifting $r \mapsto r - 1$ in the first term, the $i_0 = 1$ difference is
+\begin{align}
+  \Delta_1
+  &= \sum_{r \in \Z} \Big[(1+t)\binom{2b_1-1}{b_1+r} - \binom{2b_1}{b_1+r}\Big] t^{b_1+r} F(r) \nonumber\\
+  &= \sum_{r \in \Z} \binom{2b_1-1}{b_1+r} t^{b_1+r+1} F(r) - \sum_{r \in \Z} \binom{2b_1-1}{b_1+r-1} t^{b_1+r} F(r) \nonumber\\
+  &= \sum_{r \in \Z} \binom{2b_1-1}{b_1+r-1} t^{b_1+r}\big(F(r - 1) - F(r)\big). \label{eq:delta1}
+\end{align}
+
+\emph{Contribution from $i_0 \ge 2$.} Here $M = 2r$ is even, so path~$1$ enters as $H_{2b_1}(b_1 + r - 1; t)$ in $G_{\mathrm{ev}}$ and as $H_{2b_1 - 1}\!\big(\lfloor(2b_1 - 1 + 2r - 1)/2\rfloor; t\big) = H_{2b_1 - 1}(b_1 + r - 1; t)$ in $G_{\mathrm{o1}}$. For every integer $P = b_1 + r - 1 \in \Z$, Pascal's identity applied to Lemma~\ref{lem:multinomial-complement} gives
+\[
+  (1+t) H_{2b_1 - 1}(P; t) - H_{2b_1}(P; t) = \binom{2b_1 - 1}{P}\big(t^{P+1} - t^{2b_1 - 1 - P}\big)
+  = \binom{2b_1 - 1}{b_1 + r - 1}\big(t^{b_1+r} - t^{b_1-r}\big)
+\]
+(verified also at the boundaries $P < 0$, $P = 2b_1 - 1$ where $0 - (1 - t^{2b_1}) = t^{2b_1} - 1$, and $P \ge 2b_1$). Thus the $i_0 \ge 2$ difference is
+\begin{equation}
+\label{eq:delta2}
+  \Delta_2 = \sum_{r \in \Z} \binom{2b_1 - 1}{b_1 + r - 1}\big(t^{b_1+r} - t^{b_1-r}\big) B(r).
+\end{equation}
+
+\emph{Term-by-term polynomial cancellation.} For every $r$ with $\binom{2b_1 - 1}{b_1 + r - 1} \ne 0$, we have $1 - b_1 \le r \le b_1$, so both $b_1 + r \ge 1$ and $b_1 - r \ge 0$. Applying the telescoping product difference identity to $F(r) - F(r-1)$ and Lemma~\ref{lem:multinomial-complement} ($H_{2b_{i_0}}(b_{i_0}+r; t) - H_{2b_{i_0}}(b_{i_0}+r-1; t) = \binom{2b_{i_0}}{b_{i_0}+r}(t^{b_{i_0}+r} - t^{b_{i_0}-r})$), together with the pure exponent identity $(b_1 + r) + (b_{i_0} - r) = (b_1 - r) + (b_{i_0} + r)$, yields
+\[
+  t^{b_1+r}\big(F(r - 1) - F(r)\big)
+  = \big(t^{b_1-r} - t^{b_1+r}\big) B(r) \qquad \text{in } \Z[t].
+\]
+Substituting into~\eqref{eq:delta1} shows $\Delta_1 + \Delta_2 = 0$ term-by-term for every $r \in \Z$. Dividing by $(1-t)^{m-1}$ completes the proof.
+\end{proof}
+
+\section{Telescoped Leading \texorpdfstring{$\gamma$}{gamma}-Coefficient and Quadratic-Shell Sign Oscillation}
+\label{sec:shells}
+
+By Theorem~\ref{thm:master-fact}, for any even tuple $(2b_1,\dots,2b_m)$ with $D = \sum_{i=1}^m b_i - m + 1$,
+\[
+  \frac{h^*\!\big(P_{G(2b_1,\dots,2b_m)}; t\big)}{(1+t)^{m-1}}
+  = \sum_{k=0}^{D} \gamma_k\, t^k (1+t)^{2(D - k)}.
+\]
+Evaluating at $t = -1$ annihilates every term with $k < D$, isolating the exact leading $\gamma$-coefficient:
+\begin{equation}
+\label{eq:gammaD-eval}
+  \gamma_D\!\big(P_{G(2b_1,\dots,2b_m)}\big)
+  = (-1)^D \left.\frac{h^*\!\big(P_{G(2b_1,\dots,2b_m)}; t\big)}{(1+t)^{m-1}}\right|_{t=-1}.
+\end{equation}
+
+\begin{lemma}[Exact $t = -1$ Evaluation and Binomial Cancellation]
+\label{lem:lambda-eval}
+For every integer $b \ge 1$ and every $0 \le P \le 2b - 1$, let $\Lambda_b(P) := Q_b(P; -1)$ (with $\Lambda_b(P) = 0$ for $P < 0$ or $P \ge 2b$). Then:
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=2pt]
+  \item $\Lambda_b(P) = \sum_{k=0}^P (-1)^k (b - k)\binom{2b}{k} = (-1)^P b\!\left[\binom{2b-2}{P} - \binom{2b-2}{P-1}\right]$ and $\Lambda_b(2b-1-P) = \Lambda_b(P)$.
+  \item For all $0 \le P \le 2b$, $\Lambda_b(P) - \Lambda_b(P - 1) = (-1)^P (b - P)\binom{2b}{P}$.
+  \item For $0 \le k \le b - 1$, writing $L_b(k) := |\Lambda_b(b - 1 - k)|$, we have $\Lambda_b(b - 1 - k) = (-1)^{b - 1 - k} L_b(k)$ and
+  \[
+    L_b(k) = b\!\left[\binom{2b-2}{b-1-k} - \binom{2b-2}{b-2-k}\right] = \frac{b(2k+1)}{2b-1}\binom{2b-1}{b-1-k} > 0.
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Since $\big.\frac{t^k - t^{2b-k}}{1-t^2}\big|_{t=-1} = \big.\frac{t^k(1-t^{2(b-k)})}{1-t^2}\big|_{t=-1} = (-1)^k(b - k)$, Lemma~\ref{lem:multinomial-complement} gives the first sum. Combining the standard alternating-sum identities $\sum_{k=0}^P (-1)^k\binom{2b}{k} = (-1)^P\binom{2b-1}{P}$ and $\sum_{k=0}^P (-1)^k k\binom{2b}{k} = 2b(-1)^P\binom{2b-2}{P-1}$ (for $P \ge 1$, and trivially at $P = 0$) with $\binom{2b-1}{P} = \binom{2b-2}{P} + \binom{2b-2}{P-1}$ gives
+\[
+  \Lambda_b(P) = (-1)^P b\Big[\binom{2b-1}{P} - 2\binom{2b-2}{P-1}\Big]
+               = (-1)^P b\Big[\binom{2b-2}{P} - \binom{2b-2}{P-1}\Big].
+\]
+Symmetry follows from $Q_b(2b-1-P; t) = Q_b(P; t)$.
+
+(b) Immediate from $\Lambda_b(P) = \sum_{k=0}^P (-1)^k(b - k)\binom{2b}{k}$ for $0 \le P \le 2b - 1$, and at $P = 2b$ from $\Lambda_b(2b - 1) = \Lambda_b(0) = b = -(-1)^{2b}(b - 2b)\binom{2b}{2b}$ (also formally verified directly from the binomial expression in Lean~4 as \texttt{lambda\_telescoping\_diff}).
+
+(c) For $0 \le k \le b - 1$, $P = b - 1 - k \le b - 1$, so $\binom{2b-2}{P} > \binom{2b-2}{P-1}$ by strict unimodality of the $(2b-2)$-nd binomial row, and $\binom{2b-2}{P} - \binom{2b-2}{P-1} = \frac{2b - 1 - 2P}{2b - 1}\binom{2b-1}{P} = \frac{2k+1}{2b-1}\binom{2b-1}{b-1-k}$.
+\end{proof}
+
+\begin{theorem}[Telescoped Leading $\gamma$-Coefficient Formula for $G((2b)^m)$]
+\label{thm:telescoped}
+For every $b \ge 1$ and $m \ge 2$, setting $D = mb - m + 1$,
+\begin{equation}
+\label{eq:telescoped}
+  \gamma_{mb-m+1}\!\big(P_{G((2b)^m)}\big)
+  = m\binom{2b}{b} L_b(0)^{m-1} - 2 L_b(0)^m + 2\sum_{k=1}^{b-1} \frac{(-1)^{km}}{k(k+1)}\,L_b(k)^m.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Evaluating~\eqref{eq:even-Q-fact} at $t = -1$ for $b_1 = \dots = b_m = b$ and multiplying by $(-1)^D$ via~\eqref{eq:gammaD-eval}:
+\[
+  \gamma_D = (-1)^D \sum_{r=-b}^{b} (-1)^{b+r}\binom{2b}{b+r} \sum_{i_0=1}^m \Lambda_b(b+r-1)^{i_0-1} \Lambda_b(b+r)^{m-i_0}.
+\]
+For $r = 0$, $\Lambda_b(b - 1) = \Lambda_b(b)$, so the inner sum equals $m\Lambda_b(b - 1)^{m-1}$. For each $k \in \{1,\dots,b\}$, the $r = -k$ and $r = +k$ summands are equal by $\Lambda_b(2b-1-P) = \Lambda_b(P)$; using the geometric sum $\sum_{i_0=1}^m u^{i_0-1} v^{m-i_0} = (v^m - u^m)/(v - u)$ and Lemma~\ref{lem:lambda-eval}(b) at $P = b - k$ ($\Lambda_b(b-k) - \Lambda_b(b-k-1) = (-1)^{b-k} k\binom{2b}{b-k}$), the binomial coefficient $\binom{2b}{b-k}$ cancels identically:
+\[
+  (-1)^{b-k}\binom{2b}{b-k}\,\frac{\Lambda_b(b-k)^m - \Lambda_b(b-k-1)^m}{\Lambda_b(b-k) - \Lambda_b(b-k-1)}
+  = \frac{\Lambda_b(b-k)^m - \Lambda_b(b-k-1)^m}{k}.
+\]
+Summing $2\sum_{k=1}^b \frac{\Lambda_b(b-k)^m - \Lambda_b(b-k-1)^m}{k}$ (with $\Lambda_b(-1) = 0$) and applying summation by parts yields
+\[
+  2\Lambda_b(b-1)^m - 2\sum_{k=1}^{b-1}\left(\frac{1}{k} - \frac{1}{k+1}\right)\Lambda_b(b-1-k)^m
+  = 2\Lambda_b(b-1)^m - 2\sum_{k=1}^{b-1}\frac{\Lambda_b(b-1-k)^m}{k(k+1)}.
+\]
+Substituting $\Lambda_b(b-1-k) = (-1)^{b-1-k} L_b(k)$ and simplifying the signs with $D = (b-1)m + 1$ produces~\eqref{eq:telescoped}.
+\end{proof}
+
+\begin{corollary}[Universal Even-$m$ Leading Positivity]
+\label{cor:even-m-pos}
+For every $b \ge 1$ and every even $m \ge 2$, $\gamma_{mb-m+1}\!\big(P_{G((2b)^m)}\big) > 0$.
+\end{corollary}
+
+\begin{proof}
+When $m$ is even, $(-1)^{km} = +1$ for all $k \ge 1$. Moreover, $L_b(0) = \binom{2b-2}{b-1} = \frac{b}{2(2b-1)}\binom{2b}{b} \le \frac{1}{2}\binom{2b}{b}$, so $m\binom{2b}{b} L_b(0)^{m-1} - 2 L_b(0)^m \ge (2m - 2) L_b(0)^m > 0$ for all $m \ge 2$.
+\end{proof}
+
+\begin{theorem}[Quadratic-Shell Sign-Reversal Oscillation]
+\label{thm:shells}
+For every integer $b \ge 1$ and every $0 \le k \le b - 2$,
+\begin{equation}
+\label{eq:shell-ratio}
+  \frac{L_b(k+1)}{L_b(k)} = \frac{(b - 1 - k)(2k + 3)}{(b + 1 + k)(2k + 1)}, \qquad
+  (b - 1 - k)(2k + 3) - (b + 1 + k)(2k + 1) = 2\big(b - 2(k+1)^2\big).
+\end{equation}
+Consequently, $L_b(k)$ is unimodal on $\{0,\dots,b-1\}$ and for every integer $r \ge 1$ and every $b$ in the $r$-th quadratic shell $2(r-1)^2 < b \le 2r^2$:
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=2pt]
+  \item $L_b(k)$ attains its unique maximum at $k = r - 1$ if $2(r-1)^2 < b < 2r^2$, and its joint maximum at $k \in \{r-1, r\}$ if $b = 2r^2$.
+  \item As odd $m \to \infty$, the asymptotic sign of the leading $\gamma$-coefficient oscillates with shell parity:
+  \[
+    \lim_{\substack{m \to \infty \\ m \text{ odd}}} \sgn\!\Big(\gamma_{mb-m+1}\!\big(P_{G((2b)^m)}\big)\Big) = (-1)^{r-1}.
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Equation~\eqref{eq:shell-ratio} follows directly from Lemma~\ref{lem:lambda-eval}(c) and elementary expansion. Hence $L_b(k+1) > L_b(k)$ iff $b > 2(k+1)^2$, $L_b(k+1) = L_b(k)$ iff $b = 2(k+1)^2$, and $L_b(k+1) < L_b(k)$ iff $b < 2(k+1)^2$, giving~(a).
+
+For~(b) with odd $m$: if $r = 1$ ($b \in \{1,2\}$), $L_b(0) \ge L_b(k)$ for all $k$ and the $m\binom{2b}{b} L_b(0)^{m-1}$ linear growth term dominates, giving sign $+1 = (-1)^0$. If $r \ge 2$ and $2(r-1)^2 < b < 2r^2$, the single $k = r - 1$ term in~\eqref{eq:telescoped} has strictly largest base $L_b(r-1)$ and coefficient $\frac{2(-1)^{r-1}}{(r-1)r}$, so $\gamma_{mb-m+1} \sim \frac{2(-1)^{r-1}}{(r-1)r} L_b(r-1)^m$ has sign $(-1)^{r-1}$ for all sufficiently large odd $m$. At the shell boundary $b = 2r^2$ ($r \ge 2$), the two maximal bases $L_b(r-1) = L_b(r)$ combine with net coefficient
+\[
+  (-1)^{r-1} \cdot 2\left(\frac{1}{(r-1)r} - \frac{1}{r(r+1)}\right)
+  = \frac{4(-1)^{r-1}}{(r-1)r(r+1)},
+\]
+whose sign is again $(-1)^{r-1}$ since $(r-1)r < r(r+1)$.
+\end{proof}
+
+\begin{theorem}[Explicit All-$m$ Thresholds in Shells $r = 2$ and $r = 3$]
+\label{thm:shell-r2-explicit}
+\leavevmode
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=2pt]
+  \item \textbf{Exact $b = 3$ ($a = 6$) classification.} For every $m \ge 2$,
+  \[
+    \gamma_{2m+1}\!\big(P_{G(6^m)}\big) = \frac{10m - 6}{3}\,6^m + (-1)^m 9^m + \frac{1}{3}\,3^m,
+  \]
+  which is strictly negative if and only if $m$ is odd and $m \ge 9$ (first failing at $G(6^9)$, dimension $46$, $\gamma_{19} = -105{,}238{,}440$).
+  \item \textbf{Uniform $b \in \{4, 5, 6, 7, 8\}$ failure.} For every $b \in \{4, 5, 6, 7, 8\}$ and every odd $m \ge 5$, $\gamma_{mb-m+1}\!\big(P_{G((2b)^m)}\big) < 0$, so both $P_{G((2b)^m)}$ and $P_{G(2b-1, (2b)^{m-1})}$ fail $\gamma$-positivity.
+  \item \textbf{Exact all-$m$ shell $r = 3$ reversals ($b \in \{9,10,11,12\}$).} For $b = 9, 10, 11, 12$, the exact set of all odd integers $m \ge 3$ with $\gamma_{mb-m+1}\!\big(P_{G((2b)^m)}\big) < 0$ is finite: $\{5,7,\dots,17\}$ ($b=9$), $\{5,7,9\}$ ($b=10$), $\{5,7\}$ ($b=11$), and $\{5\}$ ($b=12$); for every larger odd $m$ (all odd $m \ge 19, 11, 9, 7$ respectively), $\gamma_{mb-m+1} > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) At $b = 3$, $L_3(0) = 6$, $L_3(1) = 9$, $L_3(2) = 3$, and $\binom{6}{3} = 20$; substituting into~\eqref{eq:telescoped} yields $\frac{10m-6}{3} 6^m + (-1)^m 9^m + \frac{1}{3} 3^m$. For even $m$ it is positive; for odd $m \in \{3,5,7\}$, direct evaluation gives $1{,}008$, $55{,}080$, $1{,}189{,}728 > 0$. For odd $m \ge 9$, $\gamma_{2m+1} = 3^{m-1}\big((10m-6)2^m + 1 - 3\cdot 3^m\big)$, which is strictly negative because $(10m - 6)2^m + 1 < 3 \cdot 3^m$ for all $m \ge 9$ by induction from $m = 9$ ($84\cdot 2^9 + 1 = 43{,}009 < 59{,}049 = 3\cdot 3^9$, and at the inductive step $2(10m+4) \le 3(10m-6)$ so $(10(m+1)-6)2^{m+1} + 1 < 3\big((10m-6)2^m + 1\big) < 3\cdot 3^{m+1}$, formally proved in Lean~4 as \texttt{b3\_negative\_threshold}).
+
+(b) For $b \in \{4,5,6,7,8\}$ and odd $m$, Theorem~\ref{thm:shells}(a) gives $L_b(1) \ge L_b(2) > L_b(3) > \dots > L_b(b-1) > 0$. Thus the alternating tail $2\sum_{k=3}^{b-1} \frac{(-1)^k}{k(k+1)} L_b(k)^m$ starts with a negative term and has strictly decreasing magnitudes, hence is $\le 0$. Since $L_b(2) \le L_b(1)$, we have $-L_b(1)^m + \frac{1}{3}L_b(2)^m \le -\frac{2}{3}L_b(1)^m$, so~\eqref{eq:telescoped} implies
+\[
+  \gamma_{mb-m+1} < m\binom{2b}{b} L_b(0)^{m-1} - \frac{2}{3} L_b(1)^m.
+\]
+Using $\binom{2b}{b} = \frac{2(2b-1)}{b} L_b(0) < 4 L_b(0)$ and $\frac{L_b(1)}{L_b(0)} = \frac{3(b-1)}{b+1} \ge \frac{9}{5}$ (for $b \ge 4$), we obtain $\gamma_{mb-m+1} < \frac{2}{3} L_b(1)^m\big(6m (5/9)^m - 1\big) < 0$ for all odd $m \ge 7$ (since $6m \cdot 5^m < 9^m$ for all $m \ge 7$, formally proved in Lean~4 as \texttt{shell\_r2\_analytic\_bound}). At $m = 5$, direct exact evaluation gives negative values for all five $b \in \{4,5,6,7,8\}$ (Table~\ref{tab:shells}).
+
+(c) For $b \in \{9,10,11,12\}$ (shell $r = 3$, $b < 18$) and any odd $m \ge 3$, Theorem~\ref{thm:shells}(a) gives $L_b(2) > \max\{L_b(0), L_b(1), L_b(3)\}$ and $L_b(3) > L_b(4) > \dots > L_b(b-1) > 0$. Thus the alternating tail $2\sum_{k=3}^{b-1}\frac{(-1)^k}{k(k+1)}L_b(k)^m$ has strictly decreasing magnitudes starting at $-\frac{1}{6}L_b(3)^m$, hence is $\ge -\frac{1}{6}L_b(3)^m$. Dropping $m\binom{2b}{b}L_b(0)^{m-1} > 0$ from~\eqref{eq:telescoped} gives
+\[
+  \gamma_{mb-m+1} > \frac{1}{6}L_b(2)^m\left[2 - 6\Big(\frac{L_b(1)}{L_b(2)}\Big)^m - 12\Big(\frac{L_b(0)}{L_b(2)}\Big)^m - \Big(\frac{L_b(3)}{L_b(2)}\Big)^m\right].
+\]
+Since each ratio inside the bracket is strictly less than $1$, the bracket is strictly increasing in $m$. Exact integer evaluation confirms $2L_b(2)^{m^*} > 6L_b(1)^{m^*} + 12L_b(0)^{m^*} + L_b(3)^{m^*}$ at $m^* = 19, 11, 9, 9$ for $b = 9, 10, 11, 12$ respectively (proving $\gamma_{mb-m+1} > 0$ for all odd $m \ge m^*$), and direct evaluation of~\eqref{eq:telescoped} for all odd $3 \le m < m^*$ (including $b = 12, m = 7$, where $\gamma_{78} > 0$) yields the exact finite negative sets in Table~\ref{tab:shells}.
+\end{proof}
+
+\section{Exact Closed Form and Universal \texorpdfstring{$\gamma$}{gamma}-Positivity for \texorpdfstring{$G(4^m)$}{G(4,...,4)}}
+\label{sec:g4m}
+
+\begin{theorem}[Sharp $a = 4$ Universal $\gamma$-Positivity]
+\label{thm:g4m}
+For every integer $m \ge 2$,
+\begin{equation}
+\label{eq:g4m-closed}
+  \gamma\!\big(P_{G(4^m)}; x\big) = \gamma\!\big(P_{G(3, 4^{m-1})}; x\big)
+  = (1 - 2x)(1 + 2x)^m + 6m\,x^2(1 + 2x)^{m-1} - 2x^2(1 - 2x)^{m-1}.
+\end{equation}
+Every coefficient $\gamma_k\!\big(P_{G(4^m)}\big)$ ($0 \le k \le m + 1$) is strictly positive for all $m \ge 2$, with leading coefficient $\gamma_{m+1} = \big(3m - 2 + (-1)^m\big) 2^m$. In particular, $a = 4$ vs.\ $a = 6$ is the exact sharp path-length phase boundary for universal $\gamma$-positivity of equal even-length parallel-path symmetric edge polytopes.
+\end{theorem}
+
+\begin{proof}
+The first equality in~\eqref{eq:g4m-closed} is Theorem~\ref{thm:single-odd}. For $b = 2$ ($a = 4$), we have $Q_2(0; t) = Q_2(3; t) = 1 + t^2 = (1+t)^2(1 - 2x)$ and $Q_2(1; t) = Q_2(2; t) = 1 + 4t + t^2 = (1+t)^2(1 + 2x)$ where $x = \frac{t}{(1+t)^2}$. Dividing~\eqref{eq:even-Q-fact} by $(1+t)^{2m+2}$ groups the $r \in \{-2,-1,0,1,2\}$ terms into three palindromic contributions:
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item $r = 0$: $m \binom{4}{2}\frac{t^2}{(1+t)^4}(1+2x)^{m-1} = 6m x^2 (1+2x)^{m-1}$.
+  \item $r = \pm 1$: $\frac{4t + 4t^3}{(1+t)^4}\sum_{i_0=1}^m (1+2x)^{i_0-1}(1-2x)^{m-i_0} = 4x(1-2x)\cdot\frac{(1+2x)^m - (1-2x)^m}{4x} = (1-2x)\big((1+2x)^m - (1-2x)^m\big)$.
+  \item $r = \pm 2$: only $i_0 = 1$ ($r = -2$) and $i_0 = m$ ($r = +2$) survive, contributing $\frac{1+t^4}{(1+t)^4}(1-2x)^{m-1} = \big((1-2x)^2 - 2x^2\big)(1-2x)^{m-1}$.
+\end{itemize}
+Summing the three contributions cancels $(1-2x)^2(1-2x)^{m-1}$ and yields~\eqref{eq:g4m-closed}.
+
+To prove strict positivity of every coefficient for $m \ge 2$: $\gamma_0 = 1 > 0$, $\gamma_1 = 2(m-1) > 0$, and $\gamma_{m+1} = (3m - 2 + (-1)^m) 2^m \ge (3m - 3) 2^m > 0$. For $2 \le k \le m$, extracting $[x^k]$ from~\eqref{eq:g4m-closed} gives
+\[
+  \gamma_k = 2^{k-2}\left[4\binom{m}{k} - 4\binom{m}{k-1} + \big(6m - 2(-1)^k\big)\binom{m-1}{k-2}\right].
+\]
+At $k = 2$, the bracket equals $4\binom{m}{2} - 4m + (6m - 2) = 2m^2 - 2 > 0$. For $3 \le k \le m$, $\binom{m}{k-1} = \frac{m}{k-1}\binom{m-1}{k-2} \le \frac{m}{2}\binom{m-1}{k-2}$, so
+\[
+  \big(6m - 2(-1)^k\big)\binom{m-1}{k-2} - 4\binom{m}{k-1}
+  \ge (6m - 2 - 2m)\binom{m-1}{k-2} = (4m - 2)\binom{m-1}{k-2} > 0
+\]
+(formally verified in Lean~4 as \texttt{g4m\_gamma\_pos\_interior} and \texttt{g4m\_gamma\_pos\_boundary}). Combined with Theorem~\ref{thm:shell-r2-explicit}(a) at $a = 6$ ($G(6^9)$ fails), $a = 4$ vs.\ $a = 6$ is exact.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.90]
+  % Left: Quadratic-shell phase diagram for leading gamma_D(G((2b)^m)) at odd m
+  \begin{scope}[xshift=0cm]
+    \draw[->,thick] (0,0) -- (6.65,0) node[below,yshift=-11pt,xshift=-8pt] {\small $b$ ($a = 2b$)};
+    \draw[->,thick] (0,0) -- (0,4.65) node[above] {\small Odd $m$};
+    % Shell backgrounds: r=1 (b=1..2), r=2 (b=3..8), r=3 (b=9..12)
+    \fill[green!12] (0.25,0.2) rectangle (1.25,4.15);
+    \fill[red!10] (1.25,0.2) rectangle (4.25,4.15);
+    \fill[blue!10] (4.25,0.2) rectangle (6.25,4.15);
+    \draw[dashed,black!55] (1.25,0) -- (1.25,4.45);
+    \draw[dashed,black!55] (4.25,0) -- (4.25,4.45);
+    \node[font=\scriptsize,green!45!black,align=center] at (0.75,4.45) {$r{=}1$\\[-2pt]$b \le 2$};
+    \node[font=\scriptsize,red!65!black,align=center] at (2.75,4.45) {Shell $r{=}2$\\[-2pt]$3 \le b \le 8$};
+    \node[font=\scriptsize,blue!65!black,align=center] at (5.25,4.45) {Shell $r{=}3$\\[-2pt]$9 \le b \le 18$};
+    % X-axis ticks: x = 0.5*b
+    \foreach \b in {1,2,3,4,6,8,9,10,12} {
+      \draw ({0.5*\b},0.07) -- ({0.5*\b},-0.07) node[below] {\scriptsize \b};
+    }
+    % Y-axis ticks: odd m = 3,5,9,13,17,21 -> y = 0.18*(m-1)
+    \foreach \m in {3,5,9,13,17,21} {
+      \draw (0.07,{0.18*(\m-1)}) -- (-0.07,{0.18*(\m-1)}) node[left] {\scriptsize \m};
+    }
+    % Plot signs: green circle = POS, red square = NEG
+    % b=1,2: all POS
+    \foreach \b in {1,2} {
+      \foreach \m in {3,5,7,9,11,13,15,17,19,21} {
+        \fill[green!55!black] ({0.5*\b},{0.18*(\m-1)}) circle (1.7pt);
+      }
+    }
+    % b=3: POS at 3,5,7; NEG at 9..21
+    \foreach \m in {3,5,7} { \fill[green!55!black] (1.5,{0.18*(\m-1)}) circle (1.7pt); }
+    \foreach \m in {9,11,13,15,17,19,21} { \fill[red!75!black] (1.5-0.055,{0.18*(\m-1)-0.055}) rectangle (1.5+0.055,{0.18*(\m-1)+0.055}); }
+    % b=4..8: POS at 3; NEG at 5..21
+    \foreach \b in {4,5,6,7,8} {
+      \fill[green!55!black] ({0.5*\b},{0.18*2}) circle (1.7pt);
+      \foreach \m in {5,7,9,11,13,15,17,19,21} {
+        \fill[red!75!black] ({0.5*\b-0.055},{0.18*(\m-1)-0.055}) rectangle ({0.5*\b+0.055},{0.18*(\m-1)+0.055});
+      }
+    }
+    % b=9: POS at 3,19,21; NEG at 5..17
+    \foreach \m in {3,19,21} { \fill[green!55!black] (4.5,{0.18*(\m-1)}) circle (1.7pt); }
+    \foreach \m in {5,7,9,11,13,15,17} { \fill[red!75!black] (4.5-0.055,{0.18*(\m-1)-0.055}) rectangle (4.5+0.055,{0.18*(\m-1)+0.055}); }
+    % b=10: POS at 3,11..21; NEG at 5,7,9
+    \foreach \m in {3,11,13,15,17,19,21} { \fill[green!55!black] (5.0,{0.18*(\m-1)}) circle (1.7pt); }
+    \foreach \m in {5,7,9} { \fill[red!75!black] (5.0-0.055,{0.18*(\m-1)-0.055}) rectangle (5.0+0.055,{0.18*(\m-1)+0.055}); }
+    % b=11: POS at 3,9..21; NEG at 5,7
+    \foreach \m in {3,9,11,13,15,17,19,21} { \fill[green!55!black] (5.5,{0.18*(\m-1)}) circle (1.7pt); }
+    \foreach \m in {5,7} { \fill[red!75!black] (5.5-0.055,{0.18*(\m-1)-0.055}) rectangle (5.5+0.055,{0.18*(\m-1)+0.055}); }
+    % b=12: POS at 3,7..21; NEG at 5
+    \foreach \m in {3,7,9,11,13,15,17,19,21} { \fill[green!55!black] (6.0,{0.18*(\m-1)}) circle (1.7pt); }
+    \fill[red!75!black] (6.0-0.055,{0.18*4-0.055}) rectangle (6.0+0.055,{0.18*4+0.055});
+    % Reversal boundary curve and clean annotation to the right of b=12
+    \draw[blue!70!black,thick,dashed] (4.42,3.06) -- (4.95,1.62) -- (5.50,1.26) -- (6.08,0.90);
+    \draw[blue!70!black,thick,->] (6.50,1.55) -- (6.08,0.98);
+    \node[blue!70!black,font=\scriptsize,align=left,anchor=west] at (6.46,1.82) {Shell $r{=}3$\\[-2pt]reversal\\[-2pt]to $+$!};
+  \end{scope}
+
+  % Right: Record Dimension-33 graph G(5,8,8,8,8) schematic
+  \begin{scope}[xshift=9.2cm, yshift=1.15cm]
+    \node[draw,circle,fill=orange!35,inner sep=2.2pt,font=\scriptsize\bfseries] (s) at (0,1.65) {$s$};
+    \node[draw,circle,fill=orange!35,inner sep=2.2pt,font=\scriptsize\bfseries] (t) at (5.3,1.65) {$t$};
+    % Top shortened path length 5 (highlighted red)
+    \draw[red!75!black,very thick] (s) to[out=62,in=118] node[above,font=\scriptsize] {$a_1 = 5$ (odd, $4$ internal)} (t);
+    % Four paths of length 8
+    \draw[blue!65!black,thick] (s) to[out=28,in=152] node[above,font=\scriptsize,yshift=-2pt] {$a_2 = 8$} (t);
+    \draw[blue!65!black,thick] (s) -- node[above,font=\scriptsize,yshift=-2pt] {$a_3 = 8$} (t);
+    \draw[blue!65!black,thick] (s) to[out=-28,in=-152] node[below,font=\scriptsize,yshift=2pt] {$a_4 = 8$} (t);
+    \draw[blue!65!black,thick] (s) to[out=-62,in=-118] node[below,font=\scriptsize] {$a_5 = 8$} (t);
+    \node[font=\scriptsize,align=center] at (2.65,-0.95) {Record counterexample $G(5,8,8,8,8)$:\\[-1pt] $|V|=34$, $|E|=37$, $\dim = 33$, $\gamma_{15} = -236{,}544$\\[-1pt] (identical $\gamma$ to $G(6,8,8,8,8)$ and $G(6,7,8,8,8)$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{\emph{Left:} Exact sign diagram of the leading $\gamma$-coefficient $\gamma_{mb-m+1}(P_{G((2b)^m)})$ for odd $m \in \{3,5,\dots,21\}$ and $1 \le b \le 12$ (green circles $= +$, red squares $= -$), illustrating the sharp $b=2 \to 3$ boundary, uniform shell $r=2$ negativity, and shell $r=3$ sign reversal back to positive. \emph{Right:} Structure of the new record dimension-$33$ counterexample $G(5,8,8,8,8)$.}
+\label{fig:shells-dim33}
+\end{figure}
+
+\section{Record Dimension-\texorpdfstring{$33$}{33} Counterexamples and Verification}
+\label{sec:dim33}
+
+\begin{theorem}[Dimension-$33$ Non-$\gamma$-Positive Symmetric Edge Polytopes]
+\label{thm:dim33}
+\leavevmode
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=2pt]
+  \item The symmetric edge polytope of $G(6,8,8,8,8)$ (dimension $34$, $|V|=35$, $|E|=38$) has $\deg \gamma = 15$ and fails $\gamma$-positivity with $\gamma_{15} = -236{,}544$.
+  \item By Theorem~\ref{thm:single-odd}, the two non-isomorphic non-bipartite graphs $G(5,8,8,8,8)$ and $G(6,7,8,8,8)$ both yield \textbf{$33$-dimensional} symmetric edge polytopes ($|V|=34$, $|E|=37$) sharing the identical $\gamma$-vector
+  \begin{align*}
+    \gamma = \big(&1,\; 8,\; 48,\; 256,\; 1{,}280,\; 6{,}144,\; 28{,}672,\; 117{,}344,\; 379{,}536,\; 1{,}019{,}456,\\
+                  &2{,}433{,}408,\; 5{,}081{,}472,\; 10{,}692{,}480,\; 19{,}652{,}864,\; 23{,}686{,}656,\; -236{,}544,\; 0\big),
+  \end{align*}
+  reducing the minimum known counterexample dimension from $36$~\cite{Ferroni2026} to $33$.
+  \item Among all $324$ nondecreasing even $5$-tuples $(2b_1,\dots,2b_5)$ with $\dim(P_G) \le 34$ (equivalently $\sum_{i=1}^5 b_i \le 19$, with path lengths up to $2b_5 \le 30$), $G(6,8,8,8,8)$ is the unique non-$\gamma$-positive instance; hence $G(5,8,8,8,8)$ and $G(6,7,8,8,8)$ achieve the exact minimum dimension $33$ among all all-even and single-odd $5$-path graphs.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Non-Monotonicity in $m$ and Additional Low-Dimensional Counterexamples]
+Our factorization also produces $G(7,8,8,8,8)$ (dimension $35$, $\gamma_{16} = -9{,}799{,}680$, matching Ferroni's $G(8^5)$ by Theorem~\ref{thm:single-odd}) and $G(5,8,8,8,10)$ (dimension $35$, $\gamma_{16} = -6{,}130{,}560$). Strikingly, $\gamma$-positivity is \emph{non-monotone} in $m$: while $G(8^5)$ and $G(8^7)$ fail at their leading coefficients, $G(8^6)$ (dimension $43$) is $\gamma$-positive ($\gamma_{19} = 3{,}414{,}116{,}352$, consistent with Corollary~\ref{cor:even-m-pos}).
+\end{remark}
+
+\begin{table}[t]
+\centering\footnotesize
+\caption{Selected non-$\gamma$-positive parallel-path symmetric edge polytopes, including the new dimension-$33$ records, Ferroni's dimension-$36$ benchmark, and shell $r = 2$ / $r = 3$ transitions.}
+\label{tab:counterexamples}
+\begin{tabular}{@{}l@{\hspace{8pt}}r@{\hspace{8pt}}r@{\hspace{8pt}}r@{\hspace{8pt}}r@{\hspace{10pt}}l@{}}
+\toprule
+Graph $G(a_1,\dots,a_m)$ & $|V|$ & $|E|$ & $\dim(P_G)$ & Negative $\gamma_k$ & Mechanism / Status \\
+\midrule
+$G(5,8,8,8,8)$ & $34$ & $37$ & $\mathbf{33}$ & $\gamma_{15} = -236{,}544$ & New record (Thm.~\ref{thm:single-odd} + \ref{thm:dim33}) \\
+$G(6,7,8,8,8)$ & $34$ & $37$ & $\mathbf{33}$ & $\gamma_{15} = -236{,}544$ & New record (Thm.~\ref{thm:single-odd} + \ref{thm:dim33}) \\
+$G(6,8,8,8,8)$ & $35$ & $38$ & $34$ & $\gamma_{15} = -236{,}544$ & Unique even $5$-path at $d \le 34$ \\
+$G(5,8,8,8,10)$ & $36$ & $39$ & $35$ & $\gamma_{16} = -6{,}130{,}560$ & Single-odd from $(6,8,8,8,10)$ \\
+$G(7,8,8,8,8)$ & $36$ & $39$ & $35$ & $\gamma_{16} = -9{,}799{,}680$ & Single-odd from $G(8^5)$ \\
+$G(8,8,8,8,8)$ & $37$ & $40$ & $36$ & $\gamma_{16} = -9{,}799{,}680$ & Ferroni~\cite{Ferroni2026} benchmark \\
+$G(6^9)$ & $47$ & $54$ & $46$ & $\gamma_{19} = -105{,}238{,}440$ & Sharp $a = 6$ threshold (Thm.~\ref{thm:shell-r2-explicit}) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering\scriptsize
+\caption{Shell $r = 2$ values at $m = 5$ and shell $r = 3$ sign-reversal transitions of $\gamma_{mb-m+1}(P_{G((2b)^m)})$.}
+\label{tab:shells}
+\begin{tabular}{@{}r@{\hspace{6pt}}r@{\hspace{8pt}}r@{\hspace{8pt}}l@{\hspace{8pt}}l@{}}
+\toprule
+$b$ & $r$ & Exact $\gamma_{4b+1}(P_{G((2b)^5)})$ & Exact set of all negative odd $m$ & Asymptotic odd-$m$ sign \\
+\midrule
+$2$ & $1$ & $+384$ & none & $+$ (all $m \ge 2$, Thm.~\ref{thm:g4m}) \\
+$3$ & $2$ & $+55{,}080$ & all odd $m \ge 9$ & $-$ (Thm.~\ref{thm:shell-r2-explicit}(a)) \\
+$4$ & $2$ & $-9{,}799{,}680$ & all odd $m \ge 5$ & $-$ (Thm.~\ref{thm:shell-r2-explicit}(b)) \\
+$5$ & $2$ & $-23{,}566{,}620{,}000$ & all odd $m \ge 5$ & $-$ (Thm.~\ref{thm:shell-r2-explicit}(b)) \\
+$6$ & $2$ & $-23{,}234{,}755{,}340{,}160$ & all odd $m \ge 5$ & $-$ (Thm.~\ref{thm:shell-r2-explicit}(b)) \\
+$7$ & $2$ & $-19{,}108{,}676{,}057{,}412{,}480$ & all odd $m \ge 5$ & $-$ (Thm.~\ref{thm:shell-r2-explicit}(b)) \\
+$8$ & $2$ & $-14{,}547{,}229{,}465{,}725{,}665{,}280$ & all odd $m \ge 5$ & $-$ (boundary tie $b=2\cdot 2^2$) \\
+$9$ & $3$ & $-10{,}612{,}963{,}788{,}222{,}437{,}413{,}200$ & $\{5,7,9,11,13,15,17\}$ & $+$ (reverses at $m = 19$) \\
+$10$ & $3$ & $-7{,}536{,}092{,}724{,}217{,}242{,}831{,}360{,}000$ & $\{5,7,9\}$ & $+$ (reverses at $m = 11$) \\
+$11$ & $3$ & $-5{,}251{,}622{,}254{,}930{,}912{,}120{,}188{,}374{,}160$ & $\{5,7\}$ & $+$ (reverses at $m = 9$) \\
+$12$ & $3$ & $-3{,}609{,}187{,}432{,}948{,}373{,}246{,}609{,}838{,}151{,}680$ & $\{5\}$ & $+$ (reverses at $m = 7$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Formal Lean~4.36.0 and Zero-Float Python Verification}
+
+All algebraic, inductive, and computational claims were independently verified:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Standalone Lean~4.36.0 (\texttt{lean/OV85SymmetricEdgePolytopes.lean}):} Thirteen theorems compiled with \texttt{-DwarningAsError=true -j 1}, zero external imports, and zero \texttt{sorry} (axiom audit in \texttt{data/lean\_axioms\_audit.txt} confirming only core axioms \texttt{propext}, \texttt{Quot.sound}, \texttt{Classical.choice}, and zero axioms for the kernel witness theorem):
+  \begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+    \item \emph{Factorization bounds (Lemma~\ref{lem:grobner-fact}):} {\small\texttt{floor\_sum\_universal}}, {\small\texttt{max\_bound\_collapse}}.
+    \item \emph{Telescoping identity (Lemma~\ref{lem:lambda-eval}):} {\small\texttt{binom\_absorption}}, {\small\texttt{lambda\_telescoping\_diff}}.
+    \item \emph{Quadratic shells (Thm.~\ref{thm:shells}):} {\footnotesize\texttt{quadratic\_shell\_monotonicity}}, {\footnotesize\texttt{quadratic\_shell\_tie\_dominance}}.
+    \item \emph{All-$m$ thresholds (Thm.~\ref{thm:shell-r2-explicit}):} {\footnotesize\texttt{b3\_negative\_threshold}}, {\footnotesize\texttt{shell\_r2\_analytic\_bound}}.
+    \item \emph{Sharp $a = 4$ positivity (Thm.~\ref{thm:g4m}):} {\footnotesize\texttt{g4m\_gamma\_pos\_interior}}, {\footnotesize\texttt{g4m\_gamma\_pos\_boundary}}.
+    \item \emph{Single-odd invariance (Thm.~\ref{thm:single-odd}):} {\footnotesize\texttt{single\_odd\_exponent\_match}}, {\footnotesize\texttt{single\_odd\_pascal\_step}}.
+    \item \emph{Exact kernel witnesses (Thm.~\ref{thm:dim33}):} {\footnotesize\texttt{verified\_negative\_gamma\_witnesses}} ($-9{,}799{,}680$, $-236{,}544$, $-105{,}238{,}440$).
+  \end{itemize}
+  The Gr\"obner triangulation argument in Lemma~\ref{lem:grobner-fact} and polynomial derivations in Lemma~\ref{lem:multinomial-complement} and Theorem~\ref{thm:single-odd} are proved analytically in Sections~\ref{sec:factorization}--\ref{sec:parity} and cross-checked computationally below.
+  \item \textbf{Zero-float pure-stdlib Python (\texttt{src/verify\_ov85.py}, \texttt{tests/test\_ov85.py}):} Audited by an AST check confirming zero floating-point literals, zero \texttt{float()} calls, and zero true-division \texttt{/} operators (\texttt{AST=(0,0,0)}). The suite passes all $4/4$ \texttt{pytest -W error} checks with deterministic digest \texttt{\small 42fdee7352a3f9e9}, verifying: (i)~direct double-sum agreement with $H_a(P; t)$ for $1 \le a \le 8$ and independent first-principles total-unimodularity $\ell_1$-flow BFS Ehrhart cross-checks on seven small graphs; (ii)~exact single-odd invariance across $17$ pairs; (iii)~all shell $r = 1, 2, 3$ maximizers ($1 \le b \le 25$) and exact all-$m$ monotone reversal certificates ($m^* = 19, 11, 9, 9$ for $b = 9, 10, 11, 12$); (iv)~exact closed-form $\gamma(P_{G(4^m)}; x)$ agreement for $m \le 10$; (v)~exact $19$-entry reproduction of Ferroni's $G(8^5)$, $G(8^6)$ positivity, the record dimension-$33$ graphs $G(5,8,8,8,8)$ and $G(6,7,8,8,8)$, and the complete $324$-tuple even $5$-path census at $d \le 34$; and (vi)~exact $\gamma$-positivity of all $800$ simple $m = 3$ generalized theta graphs with $1 \le a_1 \le a_2 \le a_3 \le 16$.
+\end{enumerate}
+
+\section{Open Directions}
+\label{sec:open}
+
+Two crisp open problems emerge from our structural analysis. First, our exact computation over all $800$ simple $m = 3$ generalized theta graphs $G(a_1, a_2, a_3)$ with $1 \le a_1 \le a_2 \le a_3 \le 16$ (at most one $a_i = 1$, verified in \texttt{src/verify\_ov85.py}) shows complete $\gamma$-positivity; proving universal $\gamma$-positivity for $m = 3$ via the three-factor specialization of~\eqref{eq:even-Q-fact} remains an attractive challenge. Second, while $G(5,8,8,8,8)$ and $G(6,7,8,8,8)$ achieve dimension $33$ among parallel-path graphs, determining the absolute minimum dimension of a non-$\gamma$-positive symmetric edge polytope over \emph{all} simple graphs remains open.
+
+\begin{thebibliography}{99}
+\bibitem{DDM2022}
+A.~D'Al\`i, E.~Delucchi, and M.~Micha{\l}ek,
+\emph{Many faces of symmetric edge polytopes},
+Electron.\ J.\ Combin.\ \textbf{29} (2022), no.~3, Paper No.~P3.24, arXiv:1910.05193.
+
+\bibitem{Ferroni2026}
+L.~Ferroni,
+\emph{Symmetric edge polytopes are not gamma-positive},
+arXiv:2607.02424 [math.CO] (2026).
+
+\bibitem{HJM2019}
+A.~Higashitani, K.~Jochemko, and M.~Micha{\l}ek,
+\emph{Arithmetic aspects of symmetric edge polytopes},
+Mathematika \textbf{65} (2019), no.~3, 763--784.
+
+\bibitem{MatsuiEtAl2011}
+T.~Matsui, A.~Higashitani, Y.~Nagazawa, H.~Ohsugi, and T.~Hibi,
+\emph{Roots of Ehrhart polynomials arising from graphs},
+J.\ Algebraic Combin.\ \textbf{34} (2011), no.~4, 721--736.
+
+\bibitem{OhsugiTsuchiya2021}
+H.~Ohsugi and A.~Tsuchiya,
+\emph{Symmetric edge polytopes and matching generating polynomials},
+Combinatorial Theory \textbf{1} (2021), Paper No.~9, arXiv:2008.08621.
+
+\bibitem{Sturmfels1996}
+B.~Sturmfels,
+\emph{Gr\"obner Bases and Convex Polytopes},
+University Lecture Series, vol.~8, American Mathematical Society, Providence, RI, 1996.
+
+\bibitem{Tothmeresz2022}
+L.~T\'othm\'er\'esz,
+\emph{$h^*$-vectors of graph polytopes using activities of dissecting spanning trees},
+arXiv:2203.17127 [math.CO] (2022).
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,656 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{eso-pic}
+\usepackage{hyperref}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=green!45!black,
+  urlcolor=blue!60!black,
+  pdftitle={Treewidth-Packing Bounds, the Hereditary-Separator 1/(2-theta) Law, Universal O(n\textasciicircum(2/3)) Planar Scramble Bounds, and Exact Theta(n\textasciicircum(d/(d+1))) Rigidity for Apex and Minor-Free Graphs},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\sn}{\operatorname{sn}}
+\newcommand{\tw}{\operatorname{tw}}
+\newcommand{\dgon}{\operatorname{dgon}}
+\newcommand{\scw}{\operatorname{scw}}
+\newcommand{\depth}{\operatorname{depth}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+
+\title{\bfseries Treewidth--Packing Bounds, the Hereditary-Separator $1/(2-\theta)$ Law,\\
+Universal $O(n^{2/3})$ Planar Scramble Bounds, and Exact $\Theta\!\big(n^{d/(d+1)}\big)$\\
+Rigidity for Apex and Minor-Free Graphs}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 5, 2026}
+
+\begin{document}
+
+\maketitle
+
+\AddToShipoutPictureFG*{%
+  \AtPageLowerLeft{%
+    \put(22, 110){%
+      \rotatebox{90}{%
+        \normalfont\rmfamily\fontsize{14.5}{16}\selectfont\bfseries
+        \textcolor{black!55}{AIRR.SCIENCE\enspace\textperiodcentered\enspace ARR-2026-7VSD5G2CSW93E8R4 v1\enspace [math.CO]\enspace 2026-12-05}%
+      }%
+    }%
+  }%
+}
+
+\begin{abstract}
+The scramble number $\sn(G)$ of a finite graph $G$, introduced by Harp, Jackson, Jensen, and Speeter (2020), interpolates between treewidth and divisorial gonality via $\tw(G) \le \sn(G) \le \dgon(G)$. Whereas Connor et al.\ (2023) established $\sn(G) = O(\sqrt{\Delta n})$ for $n$-vertex planar graphs of maximum degree $\Delta$, and Rivera Laboy (2026) established $\sn(G) = O(\sqrt{n})$ for outerplanar and near-outerplanar graphs, no unconditional sublinear upper bound was known for arbitrary simple planar graphs without degree restrictions.
+
+We establish four main structural theorems. First, for every finite graph $G$ with $m = |E(G)|$ edges and treewidth $w = \tw(G)$, a greedy tree-decomposition hitting--packing inequality $h(\mathcal{E}) \le (w+1)\nu(\mathcal{E})$ and a disjoint-egg edge-budget inequality $\nu(\mathcal{E}) e(\mathcal{E}) \le 2m$ ($\nu(\mathcal{E}) \ge 2$) yield
+\[
+  \sn(G) \le \max\!\Big(w+1,\; \big\lfloor\sqrt{2m(w+1)}\big\rfloor\Big).
+\]
+This implies $\sn(G) \le \sqrt{2w(w+1)n}$ for simple $\tw(G) \le w$ graphs (in particular $\sn(G) \le \sqrt{12n-18}$ for all outerplanar and series--parallel graphs) and is sharp in both $n$ and $w$ for $2 \le w \le n^{1/3}$. Second, for every hereditary class with $|E(G)| \le \gamma |V(G)|$ and $\alpha$-balanced $(c_0,\theta)$-separators ($\alpha \in [\frac{1}{2},1)$, $\theta \in (0,1)$), an $\alpha \to \frac{1}{2}$ balancing reduction and an ancestor-separator hitting--packing bound yield $\sn(G) = O_{\theta,\alpha,c_0,\gamma}\!\big(n^{1/(2-\theta)}\big)$. At $\theta = \frac{1}{2}$, this gives the first unconditional sublinear bound for all simple planar graphs of arbitrary degree, $\sn(G) < 36.45\,n^{2/3} < 37\,n^{2/3}$ ($n \ge 1$), plus $O_g(n^{2/3})$ for genus-$g$ and $O_h(n^{2/3})$ for $K_h$-minor-free graphs. Third, our explicit $1$-apex planar family $A_r = \big(\bigsqcup_{i=1}^r (P_{2r} \square P_{r+1})\big) + u^*$ on $n = 2r^3 + 2r^2 + 1$ vertices ($|E| < 3n$, $\tw \le r + 2$) satisfies $\sn(A_r) \ge r^2 + r > 2^{-2/3}(n-1)^{2/3}$ for all $r \ge 1$, determining the exact order $\Theta(n^{2/3})$ for $1$-apex planar, linklessly embeddable, and $K_h$-minor-free ($h \ge 6$) graphs, establishing $\sn = \Omega(\tw^2)$, and proving a separator barrier for the planar $O(\sqrt{n})$ problem. Fourth, via elementary canonical-path isoperimetry on $[s]^d$, we prove that the exponent $\frac{d}{d+1}$ is sharp in every dimension $d \ge 2$. Core steps are formalized in standalone Lean~4.36.0 ($14$ theorems, zero imports, zero \texttt{sorry}) and audited by a zero-float Python suite.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+In tropical geometry and chip-firing theory on finite graphs, the \emph{divisorial gonality} $\dgon(G)$ of a connected graph $G$ is the minimum degree of a positive-rank divisor in the Baker--Norine Riemann--Roch framework~\cite{BakerNorine2007}. Establishing sharp lower bounds on $\dgon(G)$ is notoriously difficult: van Dobben de Bruyn and Gijswijt~\cite{vDDBGijswijt2020} proved that treewidth always lower-bounds divisorial gonality, $\tw(G) \le \dgon(G)$, via Seymour and Thomas's bramble minimax theorem~\cite{SeymourThomas1993}. To tighten this lower bound, Harp, Jackson, Jensen, and Speeter~\cite{HJJS2020} introduced the \emph{scramble number} $\sn(G)$, relaxing the pairwise-touching requirement of brambles to arbitrary collections of connected subgraphs (eggs) penalized by both hitting number and egg-cut size, and proved
+\begin{equation}
+\label{eq:chain}
+  \tw(G) \le \sn(G) \le \dgon(G).
+\end{equation}
+Subsequent work by Cenek et al.~\cite{CenekEtAl2022} introduced \emph{screewidth} $\scw(G)$ via tree-cut decompositions to upper-bound $\sn(G)$, and Connor, DiSilvio, Kononova, Morrison, and Singal~\cite{ConnorEtAl2023} studied computational complexity, carton numbers, and vertex-congestion bounds on $\scw(G)$ and $\sn(G)$.
+
+A central open problem highlighted in~\cite{ConnorEtAl2023,RiveraLaboy2026} asks whether every $n$-vertex simple planar graph satisfies $\sn(G) = O(\sqrt{n})$, mirroring the classical Lipton--Tarjan bound $\tw(G) = O(\sqrt{n})$~\cite{LiptonTarjan1979}. Using vertex congestion, Connor et al.~\cite{ConnorEtAl2023} proved $\sn(G) = O(\sqrt{\Delta n})$ for planar graphs of maximum degree $\Delta$, which degenerates to the trivial $\Theta(n)$ bound when $\Delta = \Theta(n)$ (e.g., fans, wheels, and apices). Very recently, Rivera Laboy~\cite{RiveraLaboy2026} calculated exact scramble numbers for fan and wheel graphs and proved $\sn(G) = O(\sqrt{n})$ for simple outerplanar and near-outerplanar graphs. However, for arbitrary simple planar graphs without degree restrictions---as well as for bounded-genus, $1$-apex planar, and $K_h$-minor-free graphs---no sublinear upper bound $o(n)$ on $\sn(G)$ had been established.
+
+\subsection{Main Results}
+
+We resolve the asymptotic theory of scramble numbers across bounded-treewidth, hereditary-separator, planar, $1$-apex, minor-free, and higher-dimensional grid classes.
+
+\begin{enumerate}[leftmargin=*,itemsep=3pt]
+  \item \textbf{Treewidth--Packing Bound and $(n,w)$ Tightness (Theorem~\ref{thm:tw-packing}, Proposition~\ref{prop:tw-sharp}).}
+  For every finite graph $G = (V,E)$ with $m = |E(G)|$ edges and treewidth $w = \tw(G)$,
+  \[
+    \sn(G) \le \max\!\Big(w + 1,\; \big\lfloor\sqrt{2m(w+1)}\big\rfloor\Big).
+  \]
+  In particular, every simple $n$-vertex graph with $\tw(G) \le w$ satisfies $\sn(G) \le \sqrt{2w(w+1)n}$; for all simple outerplanar and series--parallel graphs ($w \le 2$, $m \le 2n-3$), this yields $\sn(G) \le \sqrt{12n-18}$ in six lines. Conversely, for every $2 \le w \le n^{1/3}$, the $1$-apex rectangular-grid graph $A(p,w,p)$ has $|E| < 3n$, $\tw \le w+1$, and $\sn(A(p,w,p)) \ge \frac{1}{2}\sqrt{w(n-1)}$, proving sharpness up to an absolute factor in both $n$ and $w$.
+
+  \item \textbf{The Hereditary-Separator $\frac{1}{2-\theta}$ Law and Unconditional Planar $O(n^{2/3})$ Bound (Theorem~\ref{thm:separator-law} \& Corollary~\ref{cor:planar-minor}).}
+  If a graph $G$ on $n$ vertices has $|E(G)| \le \gamma n$ and hereditary $\alpha$-balanced $(c_0,\theta)$-separators ($\alpha \in [\frac{1}{2},1)$, $c_0 \ge 1$, $\theta \in (0,1)$), then
+  \[
+    \sn(G) \le \max\!\left(\frac{c}{1-2^{-\theta}}\,n^\theta,\; \Big(C(\theta,c)\,(2\gamma)^{1-\theta}\Big)^{\frac{1}{2-\theta}}\,n^{\frac{1}{2-\theta}}\right),
+  \]
+  where $c = c_0/(1-\alpha^\theta)$ and $C(\theta,c) = c\!\left(\frac{2^{1-\theta}}{2^{1-\theta}-1} + \frac{1}{2^\theta - 1}\right)$. For $\theta = \frac{1}{2}$, combining Lipton--Tarjan~\cite{LiptonTarjan1979} ($c_0 = 2\sqrt{2}$, $\alpha = \frac{2}{3}$) with $|E(G)| \le 3n-6$ gives the first unconditional sublinear bound for all simple planar graphs (arbitrary maximum degree):
+  \[
+    \sn(G) < 36.45\,n^{2/3} < 37\,n^{2/3} \qquad \text{for every } n \ge 1.
+  \]
+  The same theorem gives $\sn(G) = O_g(n^{2/3})$ for genus-$g$ graphs and $\sn(G) = O_h(n^{2/3})$ for $K_h$-minor-free graphs.
+
+  \item \textbf{Exact $\Theta(n^{2/3})$ Classification for $1$-Apex and $K_h$-Minor-Free Graphs ($h \ge 6$) and the Planar Barrier (Theorem~\ref{thm:apex-n23}).}
+  For every $r \ge 1$, the $1$-apex planar graph $A_r = \big(\bigsqcup_{i=1}^r (P_{2r} \square P_{r+1})\big) + u^*$ has $n = 2r^3 + 2r^2 + 1$ vertices, $|E(A_r)| = 6r^3 + 3r^2 - r < 3n$, $\tw(A_r) \le r + 2$, and
+  \[
+    \sn(A_r) \ge r^2 + r > 2^{-2/3}(n-1)^{2/3},
+  \]
+  with exact algebraic surplus $4(r^2+r)^3 - (n-1)^2 = 4r^3(r+1)^2 > 0$. Consequently, the extremal scramble number of $1$-apex planar graphs, linklessly embeddable graphs, and $K_h$-minor-free graphs ($h \ge 6$) is \emph{exactly} $\Theta(n^{2/3})$. Moreover, $\sn(A_r) \ge (\tw(A_r)-2)^2$ (and hence $\dgon(A_r) \ge \sn(A_r) = \Omega(n^{2/3})$), and $A_r$ establishes a sharp structural barrier: any proof of the planar $O(\sqrt{n})$ conjecture must use planarity strictly beyond hereditary $O(\sqrt{n})$ separators and $O(n)$ edge count (such as the outerplanarity of vertex neighborhoods).
+
+  \item \textbf{Exact $\Theta\!\big(n^{d/(d+1)}\big)$ Sharpness Across All Dimensions $d \ge 2$ (Theorem~\ref{thm:dgrid}).}
+  We prove an elementary canonical-path vertex-isoperimetric bound on $[s]^d$ (Lemma~\ref{lem:canonical-isop}: if every component of $[s]^d \setminus H$ has size $< \frac{1}{2}s^d$, then $|H| \ge s^{d-1}/(8d)$) and show that $A^{(d)}(4ds,s) = \big(\bigsqcup_{i=1}^{4ds} [s]^d\big) + u^*$ achieves $\sn = \Omega_d\!\big(n^{d/(d+1)}\big)$, matching Theorem~\ref{thm:separator-law} at $\theta = 1 - 1/d$ in every dimension $d \ge 2$.
+\end{enumerate}
+
+\section{Preliminaries}
+\label{sec:prelim}
+
+Throughout, $G = (V,E)$ denotes a finite simple undirected graph (Theorems~\ref{thm:tw-packing} and~\ref{thm:separator-law} also hold verbatim for multigraphs with $m = |E(G)|$ counting multiplicities). For $S \subseteq V$, $G[S]$ denotes the subgraph induced by $S$, and $\partial_G(S) = E_G(S, V \setminus S)$ denotes the set of edges with exactly one endpoint in $S$.
+
+\begin{definition}[Scramble, order, and scramble number~\cite{HJJS2020}]
+A \emph{scramble} $\mathcal{E}$ on $G$ is a nonempty collection of nonempty vertex subsets $E \subseteq V(G)$ (called \emph{eggs}) such that $G[E]$ is connected for every $E \in \mathcal{E}$.
+\begin{itemize}[leftmargin=*,itemsep=2pt]
+  \item The \emph{hitting number} $h(\mathcal{E})$ is the minimum size of a vertex set $H \subseteq V(G)$ intersecting every $E \in \mathcal{E}$.
+  \item An \emph{egg-cut} of $\mathcal{E}$ is an edge subset $F \subseteq E(G)$ such that $G \setminus F$ has at least two distinct connected components that each contain an egg of $\mathcal{E}$ (equivalently, a bipartition $(X, V \setminus X)$ with $E_1 \subseteq X$ and $E_2 \subseteq V \setminus X$ for some $E_1, E_2 \in \mathcal{E}$, of cut size $|E_G(X, V \setminus X)|$). The \emph{egg-cut number} $e(\mathcal{E})$ is the minimum size of an egg-cut of $\mathcal{E}$, with $e(\mathcal{E}) = +\infty$ if no egg-cut exists.
+  \item The \emph{packing number} $\nu(\mathcal{E})$ is the maximum number of pairwise vertex-disjoint eggs in $\mathcal{E}$.
+  \item The \emph{order} of $\mathcal{E}$ is $\|\mathcal{E}\| = \min(h(\mathcal{E}), e(\mathcal{E}))$, and the \emph{scramble number} of $G$ is $\sn(G) = \max_{\mathcal{E}} \|\mathcal{E}\|$.
+\end{itemize}
+\end{definition}
+
+Observe that an egg-cut exists if and only if $\nu(\mathcal{E}) \ge 2$: if every two eggs intersect ($\nu(\mathcal{E}) = 1$), no bipartition can place one egg on each side, so $e(\mathcal{E}) = +\infty$; conversely, if $E_1, E_2 \in \mathcal{E}$ are disjoint, then deleting $\partial_G(E_1)$ leaves $G[E_1]$ as a connected component containing $E_1$ and $E_2$ inside a distinct component of $G[V \setminus E_1]$, so $\partial_G(E_1)$ is a valid egg-cut of $\mathcal{E}$.
+
+A \emph{tree decomposition} of $G$ is a pair $(T, \{B_t\}_{t \in V(T)})$ where $T$ is a tree and each bag $B_t \subseteq V(G)$ satisfies: (i)~$\bigcup_{t} B_t = V(G)$; (ii)~for every $uv \in E(G)$, there exists $t \in V(T)$ with $\{u,v\} \subseteq B_t$; and (iii)~for every $v \in V(G)$, the set $T_v = \{t \in V(T) : v \in B_t\}$ induces a connected subtree of $T$. Its \emph{width} is $\max_t |B_t| - 1$, and the \emph{treewidth} $\tw(G)$ is the minimum width over all tree decompositions of $G$.
+
+\section{Universal Treewidth--Packing and Edge-Budget Bounds}
+\label{sec:tw-packing}
+
+\begin{lemma}[Treewidth--Packing Hitting Bound]
+\label{lem:tw-hit-pack}
+Let $(T, \{B_t\}_{t \in V(T)})$ be a tree decomposition of $G$ rooted at an arbitrary node $r \in V(T)$, and let $\mathcal{E}$ be any scramble on $G$. Then there exist $q \le \nu(\mathcal{E})$ pairwise vertex-disjoint eggs $E_1, \dots, E_q \in \mathcal{E}$ and corresponding tree nodes $t_1, \dots, t_q \in V(T)$ such that $H = \bigcup_{i=1}^q B_{t_i}$ hits every egg in $\mathcal{E}$. In particular,
+\[
+  h(\mathcal{E}) \le (\tw(G) + 1)\,\nu(\mathcal{E}).
+\]
+\end{lemma}
+
+\begin{proof}
+For every egg $E \in \mathcal{E}$, let $T_E = \{t \in V(T) : B_t \cap E \ne \emptyset\} = \bigcup_{v \in E} T_v$. Each $T_v$ is a nonempty connected subtree of $T$, and for every edge $uv$ of $G[E]$, axiom~(ii) yields a node $t \in T_u \cap T_v$. Since $G[E]$ is connected, $T_E$ is a nonempty connected subtree of $T$, and therefore possesses a unique node $t^*(E) \in T_E$ of minimum distance $\depth_T(t^*(E))$ from the root $r$.
+
+We construct $(E_1, t_1), \dots, (E_q, t_q)$ greedily. Initialize $\mathcal{E}_{\mathrm{rem}} = \mathcal{E}$ and $i = 1$. While $\mathcal{E}_{\mathrm{rem}} \ne \emptyset$, select $E_i \in \mathcal{E}_{\mathrm{rem}}$ maximizing $\depth_T(t^*(E_i))$, set $t_i = t^*(E_i)$, remove from $\mathcal{E}_{\mathrm{rem}}$ all eggs intersecting $B_{t_i}$ (which removes $E_i$ since $t_i \in T_{E_i}$), and increment $i$.
+
+Because every egg in $\mathcal{E}$ is removed at some step $i \in \{1, \dots, q\}$, the set $H = \bigcup_{i=1}^q B_{t_i}$ hits every egg in $\mathcal{E}$. We claim that $E_1, \dots, E_q$ are pairwise vertex-disjoint. Suppose for contradiction that $v \in E_i \cap E_j$ for some $1 \le i < j \le q$. Since $E_j$ survived step $i$, we have $E_j \cap B_{t_i} = \emptyset$, so $t_i \notin T_{E_j}$. Pick any node $u \in T_v$; then $u \in T_{E_i} \cap T_{E_j}$, so both $t_i = t^*(E_i)$ and $t^*(E_j)$ are ancestors of $u$ in the rooted tree $T$. Hence $t_i$ and $t^*(E_j)$ are ancestor--descendant comparable. Since $E_j$ was still in $\mathcal{E}_{\mathrm{rem}}$ at step $i$, the greedy choice gives $\depth_T(t^*(E_j)) \le \depth_T(t_i)$, so $t^*(E_j)$ is an ancestor of $t_i$. Thus $t_i$ lies on the unique path in $T$ between $t^*(E_j) \in T_{E_j}$ and $u \in T_{E_j}$. By connectedness of $T_{E_j}$, we conclude $t_i \in T_{E_j}$, a contradiction.
+
+Thus $q \le \nu(\mathcal{E})$. Choosing $(T, \{B_t\})$ of width $w = \tw(G)$ gives $|B_{t_i}| \le w + 1$, whence $h(\mathcal{E}) \le |H| \le (w+1)q \le (w+1)\nu(\mathcal{E})$.
+\end{proof}
+
+\begin{lemma}[Disjoint-Egg Edge-Budget Inequality]
+\label{lem:edge-budget}
+Let $G = (V,E)$ be a finite graph with $m = |E(G)|$ edges, and let $\mathcal{E}$ be a scramble on $G$ with $\nu(\mathcal{E}) \ge 2$. Then
+\[
+  \nu(\mathcal{E})\,e(\mathcal{E}) \le 2m.
+\]
+\end{lemma}
+
+\begin{proof}
+Let $E_1, \dots, E_\nu \in \mathcal{E}$ be pairwise vertex-disjoint eggs ($\nu = \nu(\mathcal{E}) \ge 2$). For each $i \in \{1, \dots, \nu\}$, pick any $j \ne i$; then $E_i$ and $E_j$ are disjoint, so $\partial_G(E_i)$ is an egg-cut of $\mathcal{E}$ separating $E_i$ from $E_j$, giving $e(\mathcal{E}) \le |\partial_G(E_i)|$. Since $E_1, \dots, E_\nu$ are pairwise vertex-disjoint, each endpoint of any edge $e = uv \in E(G)$ belongs to at most one egg $E_i$; consequently $e$ belongs to at most two boundary sets $\partial_G(E_i)$. Summing over $i = 1, \dots, \nu$ yields
+\[
+  \nu\,e(\mathcal{E}) \le \sum_{i=1}^\nu |\partial_G(E_i)| \le 2m. \qedhere
+\]
+\end{proof}
+
+\begin{theorem}[Universal Treewidth--Edge Bound]
+\label{thm:tw-packing}
+For every finite graph $G$ with $m = |E(G)|$ edges and treewidth $w = \tw(G)$,
+\[
+  \sn(G) \le \max\!\Big(w + 1,\; \big\lfloor\sqrt{2m(w+1)}\big\rfloor\Big).
+\]
+\end{theorem}
+
+\begin{proof}
+Let $\mathcal{E}$ be any scramble on $G$ of order $k = \min(h(\mathcal{E}), e(\mathcal{E}))$. If $\nu(\mathcal{E}) = 1$, Lemma~\ref{lem:tw-hit-pack} gives $k \le h(\mathcal{E}) \le w + 1$. If $\nu(\mathcal{E}) \ge 2$, combining Lemmas~\ref{lem:tw-hit-pack} and~\ref{lem:edge-budget} yields
+\[
+  k^2 \le h(\mathcal{E})\,e(\mathcal{E}) \le (w+1)\,\nu(\mathcal{E})\,e(\mathcal{E}) \le 2m(w+1),
+\]
+so $k \le \lfloor\sqrt{2m(w+1)}\rfloor$.
+\end{proof}
+
+\begin{corollary}[Bounded-Treewidth, Outerplanar, and Series--Parallel Graphs]
+\label{cor:bounded-tw}
+Let $G$ be a simple $n$-vertex graph with $\tw(G) \le w$.
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=2pt]
+  \item For all $w \ge 0$ and $n \ge w + 1$, $m \le wn - \binom{w+1}{2} \le wn$ (strictly $< wn$ for $w \ge 1$), so $\sn(G) \le \max\!\big(w+1, \lfloor\sqrt{2w(w+1)n}\rfloor\big) = O_w(\sqrt{n})$.
+  \item For every simple outerplanar or series--parallel graph ($w \le 2$) on $n \ge 2$ vertices ($m \le 2n - 3$),
+  \[
+    \sn(G) \le \max\!\big(3,\; \lfloor\sqrt{12n - 18}\rfloor\big) < 2\sqrt{3n} \qquad (n \ge 2),
+  \]
+  while $\sn(K_1) = 1$ for $n = 1$.
+\end{enumerate}
+\end{corollary}
+
+\begin{remark}
+Corollary~\ref{cor:bounded-tw}(b) immediately recovers the $O(\sqrt{n})$ bound of Rivera Laboy~\cite{RiveraLaboy2026} for outerplanar graphs and extends it uniformly to all series--parallel ($\tw \le 2$) and bounded-treewidth graphs. In Proposition~\ref{prop:tw-sharp} below, we prove that Theorem~\ref{thm:tw-packing} is sharp up to an absolute constant factor simultaneously in both $n$ and $w$ across the entire range $2 \le w \le n^{1/3}$.
+\end{remark}
+
+\section{The Hereditary-Separator \texorpdfstring{$\frac{1}{2-\theta}$}{1/(2-theta)} Law and Unconditional Planar Bounds}
+\label{sec:separator-law}
+
+For graphs whose treewidth grows as $w = \Theta(\sqrt{n})$ (such as planar and $K_h$-minor-free graphs), Theorem~\ref{thm:tw-packing} alone yields $\sn(G) = O(n^{3/4})$ because it charges the full root bag size $w+1$ to every one of the $q$ disjoint eggs. We now break the $n^{3/4}$ barrier down to the sharp exponent $\frac{1}{2-\theta}$ (giving $O(n^{2/3})$ at $\theta = \frac{1}{2}$) by avoiding double-counting of shared ancestor separators in a recursive $\frac{1}{2}$-balanced separator tree.
+
+\begin{definition}[Hereditary $\alpha$-balanced $(c,\theta)$-separator property]
+Let $\alpha \in [\frac{1}{2}, 1)$, $c \ge 1$, and $\theta \in (0,1)$. A graph $G$ has the \emph{hereditary $\alpha$-balanced $(c,\theta)$-separator property} if every nonempty induced subgraph $H$ of $G$ admits a vertex partition $V(H) = A \sqcup C \sqcup S$ such that there are no edges between $A$ and $C$ in $H$, $\max(|A|,|C|) \le \alpha |V(H)|$, and $|S| \le c\,|V(H)|^\theta$.
+\end{definition}
+
+\begin{lemma}[$\alpha \to \frac{1}{2}$ Balancing Reduction]
+\label{lem:balancing}
+If $G$ has the hereditary $\alpha$-balanced $(c_0,\theta)$-separator property ($\alpha \in [\frac{1}{2},1)$, $c_0 \ge 1$, $\theta \in (0,1)$), then $G$ has the hereditary $\frac{1}{2}$-balanced $(c,\theta)$-separator property with
+\[
+  c = \frac{c_0}{1 - \alpha^\theta}.
+\]
+\end{lemma}
+
+\begin{proof}
+Let $H$ be a nonempty induced subgraph of $G$ on $N = |V(H)|$ vertices. Initialize $A_0 = C_0 = S_0 = \emptyset$ and $R_0 = V(H)$. We inductively maintain a partition $V(H) = A_j \sqcup C_j \sqcup S_j \sqcup R_j$ with no edges between distinct sets among $A_j, C_j, R_j$, $\max(|A_j|,|C_j|) \le N/2$, and $|R_j| \le \alpha^j N$.
+
+While $R_j \ne \emptyset$: if $|R_j| = 1$, put $S_{j+1} = S_j \cup R_j$, $A_{j+1} = A_j$, $C_{j+1} = C_j$, $R_{j+1} = \emptyset$, and terminate (noting $|R_j| = 1 \le c_0 |R_j|^\theta$ since $c_0 \ge 1$). Otherwise $|R_j| \ge 2$; apply the $\alpha$-balanced separator to $H[R_j]$ to partition $R_j = X_j \sqcup Y_j \sqcup Z_j$ with no edges between $X_j$ and $Y_j$, $|X_j| \le |Y_j| \le \alpha |R_j|$, and $|Z_j| \le c_0 |R_j|^\theta$. Note that $|X_j| \le \frac{1}{2}(|X_j|+|Y_j|) \le \frac{1}{2}|R_j|$ and $|Y_j| \le \alpha |R_j| < |R_j|$. Without loss of generality assume $|A_j| \le |C_j|$; since $A_j, C_j, R_j$ are disjoint subsets of $V(H)$, we have $2|A_j| \le |A_j| + |C_j| \le N - |R_j|$, and hence
+\[
+  |A_j \cup X_j| = |A_j| + |X_j| \le \frac{N - |R_j|}{2} + \frac{|R_j|}{2} = \frac{N}{2}.
+\]
+Set $A_{j+1} = A_j \cup X_j$, $C_{j+1} = C_j$, $S_{j+1} = S_j \cup Z_j$, and $R_{j+1} = Y_j$. All invariants persist, and $|R_{j+1}| \le \alpha |R_j| \le \alpha^{j+1} N$. Upon termination at step $L$, $R_L = \emptyset$, $V(H) = A_L \sqcup C_L \sqcup S_L$ has no edges between $A_L$ and $C_L$, $\max(|A_L|,|C_L|) \le N/2$, and
+\[
+  |S_L| \le \sum_{j=0}^{L-1} c_0 |R_j|^\theta \le c_0 N^\theta \sum_{j=0}^{\infty} \alpha^{\theta j} = \frac{c_0}{1 - \alpha^\theta}\,N^\theta. \qedhere
+\]
+\end{proof}
+
+\begin{lemma}[Ancestor-Separator Tree Hitting--Packing Bound]
+\label{lem:sep-hit-pack}
+Let $G$ be an $n$-vertex graph with the hereditary $\frac{1}{2}$-balanced $(c,\theta)$-separator property ($c \ge 1$, $\theta \in (0,1)$). Then every scramble $\mathcal{E}$ on $G$ with packing number $\nu = \nu(\mathcal{E}) \ge 1$ satisfies
+\begin{equation}
+\label{eq:sep-hit-pack}
+  h(\mathcal{E}) \le C(\theta,c)\,\nu^{1-\theta}\,n^\theta, \qquad
+  C(\theta,c) := c\!\left(\frac{2^{1-\theta}}{2^{1-\theta} - 1} + \frac{1}{2^\theta - 1}\right).
+\end{equation}
+Moreover, when $\nu(\mathcal{E}) = 1$, $h(\mathcal{E}) \le \frac{c}{1 - 2^{-\theta}}\,n^\theta$.
+\end{lemma}
+
+\begin{proof}
+Construct a rooted binary recursive separator tree $T$ for $G$ as follows. The root $r$ carries $V_r = V(G)$. Recursively, at every node $t \in V(T)$ with nonempty $V_t$, apply the $\frac{1}{2}$-balanced separator to $G[V_t]$ to obtain $V_t = A_t \sqcup C_t \sqcup S_t$ with no edges between $A_t$ and $C_t$, $\max(|A_t|,|C_t|) \le |V_t|/2$, and $|S_t| \le c |V_t|^\theta$. Create a left child $t_L$ with $V_{t_L} = A_t$ if $A_t \ne \emptyset$, and a right child $t_R$ with $V_{t_R} = C_t$ if $C_t \ne \emptyset$. By induction on $d = \depth_T(t)$, we have $|V_t| \le 2^{-d} n$ and hence $|S_t| \le c (2^{-d} n)^\theta$; furthermore, $\{S_t : t \in V(T)\}$ partitions $V(G)$, so each $v \in V(G)$ belongs to a unique separator $S_{t(v)}$.
+
+Define ancestor-separator bags $B_t := \bigcup_{a \preceq t} S_a$, where $a \preceq t$ means $a$ is an ancestor of $t$ in $T$ (including $t$ itself). We verify that $(T, \{B_t\})$ is a tree decomposition of $G$: (i)~$v \in S_{t(v)} \subseteq B_{t(v)}$; (ii)~for any edge $uv \in E(G)$, let $a$ be the lowest common ancestor of $t(u)$ and $t(v)$ in $T$: if $a \notin \{t(u), t(v)\}$, then $u$ and $v$ lie in different child subtrees $A_a, C_a$ of $a$, contradicting the absence of edges between $A_a$ and $C_a$; hence $t(u)$ and $t(v)$ are comparable, so $\{u,v\} \subseteq B_{\max(t(u),t(v))}$; (iii)~$\{t \in V(T) : v \in B_t\} = \{t \in V(T) : t(v) \preceq t\}$ is the full subtree rooted at $t(v)$, hence connected.
+
+Apply Lemma~\ref{lem:tw-hit-pack} to $(T, \{B_t\})$ and $\mathcal{E}$. This yields $q \le \nu(\mathcal{E})$ pairwise vertex-disjoint eggs $E_1, \dots, E_q$ and nodes $t_1, \dots, t_q \in V(T)$ such that $H = \bigcup_{i=1}^q B_{t_i} = \bigcup_{t \in T'} S_t$ hits every egg in $\mathcal{E}$, where $T' = \bigcup_{i=1}^q \{a \in V(T) : a \preceq t_i\}$. Let $L_d = \{t \in T' : \depth_T(t) = d\}$. Because $T$ is binary and $T'$ is the union of $q$ root-to-node paths, $|L_d| \le \min(2^d, q)$ for all $d \ge 0$.
+
+If $q = 1$, then $|L_d| \le 1$ for all $d$, giving $|H| \le \sum_{d=0}^{\infty} c (2^{-d} n)^\theta = \frac{c}{1-2^{-\theta}}\,n^\theta$. In general, set $d_0 = \lfloor \log_2 q \rfloor$ and $x = 2^{d_0}/q \in (\frac{1}{2}, 1]$. Splitting the depth sum at $d_0$:
+\begin{align*}
+  |H| &\le \sum_{d=0}^{d_0} |L_d|\,c(2^{-d} n)^\theta + \sum_{d=d_0+1}^{\infty} |L_d|\,c(2^{-d} n)^\theta \\
+      &\le c\,n^\theta \sum_{d=0}^{d_0} \big(2^{1-\theta}\big)^d + c\,q\,n^\theta \sum_{d=d_0+1}^{\infty} 2^{-\theta d} \\
+      &= c\,n^\theta\,\frac{2^{(1-\theta)(d_0+1)} - 1}{2^{1-\theta} - 1} + c\,q\,n^\theta\,\frac{2^{-\theta(d_0+1)}}{1 - 2^{-\theta}} \\
+      &< c\,q^{1-\theta}\,n^\theta\!\left(\frac{2^{1-\theta}}{2^{1-\theta} - 1}\,x^{1-\theta} + \frac{1}{2^\theta - 1}\,x^{-\theta}\right).
+\end{align*}
+Let $A = \frac{2^{1-\theta}}{2^{1-\theta}-1} > 0$, $B = \frac{1}{2^\theta - 1} > 0$, and $f(x) = A x^{1-\theta} + B x^{-\theta}$. Its derivative
+\[
+  f'(x) = x^{-\theta - 1}\big[A(1-\theta)x - B\theta\big]
+\]
+changes sign at most once on $(0,\infty)$, from negative to positive, so $f$ attains its maximum on $[\frac{1}{2}, 1]$ at an endpoint. Direct algebra shows the two endpoints are equal:
+\[
+  f\!\left(\tfrac{1}{2}\right)
+  = \frac{1}{2^{1-\theta} - 1} + \frac{2^\theta}{2^\theta - 1}
+  = \left(\frac{2^{1-\theta}}{2^{1-\theta} - 1} - 1\right) + \left(\frac{1}{2^\theta - 1} + 1\right)
+  = f(1).
+\]
+Hence $f(x) \le f(1)$ for all $x \in [\frac{1}{2}, 1]$, establishing $|H| \le C(\theta,c)\,q^{1-\theta} n^\theta \le C(\theta,c)\,\nu^{1-\theta} n^\theta$.
+\end{proof}
+
+\begin{theorem}[The Universal Hereditary-Separator $\frac{1}{2-\theta}$ Law]
+\label{thm:separator-law}
+Let $G$ be an $n$-vertex graph satisfying $|E(G)| \le \gamma n$ ($\gamma > 0$) and the hereditary $\alpha$-balanced $(c_0,\theta)$-separator property ($\alpha \in [\frac{1}{2},1)$, $c_0 \ge 1$, $\theta \in (0,1)$). Set $c = c_0/(1-\alpha^\theta)$ and $C(\theta,c) = c\!\left(\frac{2^{1-\theta}}{2^{1-\theta}-1} + \frac{1}{2^\theta - 1}\right)$. Then
+\begin{equation}
+\label{eq:sep-law}
+  \sn(G) \le \max\!\left(\frac{c}{1 - 2^{-\theta}}\,n^\theta,\; \Big(C(\theta,c)\,(2\gamma)^{1-\theta}\Big)^{\frac{1}{2-\theta}}\,n^{\frac{1}{2-\theta}}\right).
+\end{equation}
+In particular, since $\frac{1}{2-\theta} - \theta = \frac{(1-\theta)^2}{2-\theta} > 0$, we have $\sn(G) = O_{\theta,\alpha,c_0,\gamma}\!\big(n^{\frac{1}{2-\theta}}\big)$.
+\end{theorem}
+
+\begin{proof}
+By Lemma~\ref{lem:balancing}, $G$ satisfies the hereditary $\frac{1}{2}$-balanced $(c,\theta)$-separator property. Let $\mathcal{E}$ be any scramble of order $k = \min(h(\mathcal{E}), e(\mathcal{E})) \ge 1$. If $\nu(\mathcal{E}) = 1$, Lemma~\ref{lem:sep-hit-pack} yields $k \le h(\mathcal{E}) \le \frac{c}{1 - 2^{-\theta}}\,n^\theta$. If $\nu(\mathcal{E}) \ge 2$, Lemma~\ref{lem:edge-budget} gives $\nu(\mathcal{E}) \le 2|E(G)|/e(\mathcal{E}) \le 2\gamma n / k$. Substituting into Lemma~\ref{lem:sep-hit-pack},
+\[
+  k \le h(\mathcal{E}) \le C(\theta,c)\left(\frac{2\gamma n}{k}\right)^{1-\theta} n^\theta = C(\theta,c)\,(2\gamma)^{1-\theta}\,n\,k^{\theta - 1}.
+\]
+Multiplying by $k^{1-\theta}$ gives $k^{2-\theta} \le C(\theta,c)\,(2\gamma)^{1-\theta}\,n$, yielding~\eqref{eq:sep-law}.
+\end{proof}
+
+\begin{corollary}[Unconditional $O(n^{2/3})$ Bounds for Planar, Bounded-Genus, and $K_h$-Minor-Free Graphs]
+\label{cor:planar-minor}
+\leavevmode
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=3pt]
+  \item \textbf{Simple planar graphs (arbitrary maximum degree).} Every simple planar graph $G$ on $n \ge 1$ vertices satisfies
+  \[
+    \sn(G) < 36.45\,n^{2/3} < 37\,n^{2/3}.
+  \]
+  \item \textbf{Bounded-genus graphs.} Every simple graph $G$ embeddable on a surface of genus $g \ge 0$ satisfies $\sn(G) = O_g(n^{2/3})$.
+  \item \textbf{$K_h$-minor-free graphs.} For every fixed $h \ge 3$, every simple $K_h$-minor-free graph $G$ on $n$ vertices satisfies $\sn(G) = O_h(n^{2/3})$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(a) For $1 \le n \le 9$, the trivial hitting bound $\sn(G) \le n$ already satisfies $n < 36.45\,n^{2/3}$ (since $n \le 9 < 36.45^3$). For $n \ge 10$, every induced subgraph of $G$ is planar, so Lipton--Tarjan~\cite{LiptonTarjan1979} provides $\frac{2}{3}$-balanced separators of size at most $c_0 \sqrt{N}$ with $c_0 = 2\sqrt{2} \ge 1$, and Euler's formula gives $|E(G)| \le 3n - 6 < 3n$ ($\gamma = 3$). Applying Theorem~\ref{thm:separator-law} with $\theta = \frac{1}{2}$ and $\alpha = \frac{2}{3}$ gives
+\[
+  c = \frac{2\sqrt{2}}{1 - \sqrt{2/3}} = 6\sqrt{2} + 4\sqrt{3} \approx 15.4135, \qquad
+  C\!\left(\tfrac{1}{2}, c\right) = (3 + 2\sqrt{2})\,c \approx 89.8364,
+\]
+and the $\nu \ge 2$ coefficient is $K_{\mathrm{pl}} = \big(C(\frac{1}{2},c)\sqrt{6}\big)^{2/3} \in (36.44, 36.45)$ (certified by exact rational arithmetic in Section~\ref{sec:verify}). The $\nu = 1$ branch gives $(2+\sqrt{2})c\sqrt{n} \approx 52.625\sqrt{n}$, which is strictly smaller than $36.45\,n^{2/3}$ for all $n \ge 10$ (since $(52.625/36.45)^6 < 9.1 < 10$). Hence $\sn(G) < 36.45\,n^{2/3}$ for all $n \ge 1$.
+
+(b) Every genus-$g$ graph ($g \ge 0$) has $|E(G)| \le 3n + 6g - 6 = O_g(n)$ and hereditary $\frac{2}{3}$-balanced separators of size $O(\sqrt{(g+1)N})$ by Gilbert, Hutchinson, and Tarjan~\cite{GHT1984} (combining with part~(a) for $g = 0$); Theorem~\ref{thm:separator-law} at $\theta = \frac{1}{2}$ gives $\sn(G) = O_g(n^{2/3})$.
+
+(c) Every $K_h$-minor-free graph has $|E(G)| = O(h\sqrt{\log h}\,n)$~\cite{Thomason2001} and hereditary $\frac{2}{3}$-balanced separators of size at most $h^{3/2}\sqrt{N}$ by Alon, Seymour, and Thomas~\cite{AST1990}; Theorem~\ref{thm:separator-law} at $\theta = \frac{1}{2}$ gives $\sn(G) = O_h(n^{2/3})$.
+\end{proof}
+
+\section{Exact \texorpdfstring{$\Theta(n^{2/3})$}{Theta(n\textasciicircum(2/3))} Rigidity for \texorpdfstring{$1$}{1}-Apex and \texorpdfstring{$K_h$}{Kh}-Minor-Free Graphs}
+\label{sec:apex}
+
+We now construct an explicit parametric $1$-apex planar family proving that: (i)~the exponent $2/3$ in Corollary~\ref{cor:planar-minor}(c) is exact for all $h \ge 6$ and for $1$-apex planar graphs; (ii)~Theorem~\ref{thm:tw-packing} is sharp in both $n$ and $w$ for all $2 \le w \le n^{1/3}$; and (iii)~no argument using only hereditary $O(\sqrt{n})$ separators and $O(n)$ edges can prove $\sn(G) = O(\sqrt{n})$ for planar graphs.
+
+\begin{definition}[$1$-Apex Rectangular-Grid Family $A(p,w,s)$]
+For positive integers $p, w, s$, let $A(p,w,s)$ be the simple graph obtained from the disjoint union of $p$ copies $G_1, \dots, G_p$ of the rectangular grid $P_w \square P_s$ (each with $w$ rows indexed by $\{0,\dots,w-1\}$ and $s$ columns indexed by $\{0,\dots,s-1\}$) by adding a single universal apex vertex $u^*$ adjacent to every vertex of $\bigsqcup_{i=1}^p G_i$.
+\end{definition}
+
+\begin{lemma}[Master Lower Bound on $A(p,w,s)$]
+\label{lem:apex-master}
+For all integers $p \ge 1$, $1 \le r \le w$, and $s \ge w - r + 1$:
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=2pt]
+  \item $A(p,w,s)$ has $n = pws + 1$ vertices and $m = p(3ws - w - s) = 3(n-1) - p(w+s) < 3n$ edges.
+  \item $A(p,w,s)$ is $1$-apex planar, linklessly embeddable, $K_6$-minor-free, and satisfies $\tw(A(p,w,s)) \le \min(w,s) + 1$.
+  \item Its scramble number satisfies
+  \begin{equation}
+  \label{eq:apex-master}
+    \sn(A(p,w,s)) \ge \min\!\big(p(w - r + 1),\; rs + w - r\big).
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(a) Each grid $P_w \square P_s$ has $ws$ vertices and $w(s-1) + s(w-1) = 2ws - w - s$ edges; adding $u^*$ adds $1$ vertex and $pws$ edges, giving $n = pws + 1$ and $m = p(3ws - w - s) < 3n$.
+
+(b) Deleting $u^*$ leaves a disjoint union of planar grid graphs, so $A(p,w,s)$ is $1$-apex planar. It is therefore $K_6$-minor-free (deleting one vertex from a $K_6$-minor yields a $K_5$-minor in a planar graph, contradicting Kuratowski--Wagner) and linklessly embeddable by Robertson, Seymour, and Thomas~\cite{RST1995}. Adding $u^*$ to every bag of a width-$\min(w,s)$ tree decomposition of $\bigsqcup_{i=1}^p (P_w \square P_s)$ gives $\tw(A(p,w,s)) \le \min(w,s) + 1$.
+
+(c) In each grid $G_i$ ($1 \le i \le p$), define the collection $\mathcal{B}_i(r)$ of all vertex sets
+\[
+  E^{(i)}_{R,c} := \{(a,b) \in \{0,\dots,w-1\} \times \{0,\dots,s-1\} : a \in R \text{ or } b = c\},
+\]
+ranging over all $r$-element subsets $R \subseteq \{0,\dots,w-1\}$ and all columns $c \in \{0,\dots,s-1\}$, and set $\mathcal{E} = \bigcup_{i=1}^p \mathcal{B}_i(r)$. Every $E^{(i)}_{R,c}$ induces a connected subgraph of $G_i$ (column $c$ is a path meeting every row $a \in R$ at $(a,c)$) and has cardinality
+\[
+  \big|E^{(i)}_{R,c}\big| = rs + (w - r).
+\]
+
+\emph{Hitting number.} Let $H \subseteq V(A(p,w,s))$ hit every egg in $\mathcal{E}$, and set $H_i = H \cap V(G_i)$. If $|H_i| \le w - r$ for some $i$, then $H_i$ meets at most $w - r$ rows of $G_i$, leaving at least $r$ untouched rows (choose an $r$-subset $R$ of them), and $H_i$ meets at most $w - r < s$ columns of $G_i$ (since $s \ge w - r + 1$), leaving at least one untouched column $c$. Then $E^{(i)}_{R,c} \cap H_i = \emptyset$, contradicting that $H$ hits $\mathcal{E}$. Hence $|H_i| \ge w - r + 1$ for every $i = 1, \dots, p$, and by disjointness of $G_1, \dots, G_p$,
+\[
+  h(\mathcal{E}) \ge \sum_{i=1}^p (w - r + 1) = p(w - r + 1).
+\]
+
+\emph{Egg-cut number.} Let $(X, Y)$ be any bipartition of $V(A(p,w,s))$ with $E_1 \subseteq X$ and $E_2 \subseteq Y$ for some $E_1, E_2 \in \mathcal{E}$ (if $p = 1$, every two eggs intersect because $r \ge 1$, so $e(\mathcal{E}) = +\infty$ trivially). Either $u^* \in Y$ or $u^* \in X$. If $u^* \in Y$, every vertex of $E_1 \subseteq X$ is directly adjacent to $u^* \in Y$, contributing at least $|E_1| = rs + w - r$ edges to $E_G(X,Y)$. Symmetrically, if $u^* \in X$, every vertex of $E_2 \subseteq Y$ is adjacent to $u^* \in X$, contributing at least $|E_2| = rs + w - r$ edges. Therefore $e(\mathcal{E}) \ge rs + w - r$, proving~\eqref{eq:apex-master}.
+\end{proof}
+
+\begin{theorem}[Exact $\Theta(n^{2/3})$ Extremal Classification and Planar Barrier]
+\label{thm:apex-n23}
+For every integer $r \ge 1$, let $A_r := A(r, 2r, r+1)$. Then $A_r$ is a $1$-apex planar, linklessly embeddable, $K_6$-minor-free graph on $n = 2r^3 + 2r^2 + 1$ vertices with $|E(A_r)| = 6r^3 + 3r^2 - r < 3n$, $\tw(A_r) \le r + 2$, and
+\begin{equation}
+\label{eq:ar-bound}
+  \dgon(A_r) \ge \sn(A_r) \ge r^2 + r > 2^{-2/3}(n-1)^{2/3} \approx 0.62996\,(n-1)^{2/3},
+\end{equation}
+certified by the exact identity $4(r^2+r)^3 - (n-1)^2 = 4r^3(r+1)^2 > 0$. Consequently:
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=2pt]
+  \item For every fixed $h \ge 6$, the maximum scramble number of an $n$-vertex $K_h$-minor-free graph (and likewise of an $n$-vertex $1$-apex planar or linklessly embeddable graph) is exactly $\Theta_h(n^{2/3})$.
+  \item Even within $1$-apex planar graphs, scramble number and treewidth exhibit a quadratic separation: $\sn(A_r) \ge r^2 + r \ge (\tw(A_r) - 2)^2$.
+  \item \textbf{Natural separator barrier.} Since $A_r$ has $|E(A_r)| < 3n$ and hereditary $\frac{2}{3}$-balanced separators of size at most $2\sqrt{2}\sqrt{N} + 1$, no argument using only hereditary $O(\sqrt{n})$ separators and $O(n)$ edge density can improve Corollary~\ref{cor:planar-minor}(a) below $\Theta(n^{2/3})$ for planar graphs.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Apply Lemma~\ref{lem:apex-master} with $p = r$, $w = 2r$, $s = r + 1$, and parameter $r$: the condition $s = r + 1 = w - r + 1$ holds with equality, yielding $h(\mathcal{E}) \ge r(r+1) = r^2 + r$ and $e(\mathcal{E}) \ge r(r+1) + r = r^2 + 2r > r^2 + r$, so $\sn(A_r) \ge r^2 + r$. For the exact cubic surplus,
+\[
+  4(r^2+r)^3 - (2r^3+2r^2)^2 = 4r^3(r+1)^2\big[(r+1) - r\big] = 4r^3(r+1)^2 > 0,
+\]
+giving~\eqref{eq:ar-bound}. Part~(a) combines~\eqref{eq:ar-bound} with Corollary~\ref{cor:planar-minor}(c) (noting $1$-apex planar graphs are $K_6$-minor-free, and for arbitrary $n$, padding $A_r$ with isolated vertices or leaves preserves $1$-apex planarity and $\sn$ within a constant factor). Parts~(b) and~(c) follow immediately from $\tw(A_r) \le r + 2$ and Lipton--Tarjan applied to $A_r \setminus \{u^*\}$.
+\end{proof}
+
+\begin{proposition}[Simultaneous $(n,w)$ Sharpness of Theorem~\ref{thm:tw-packing}]
+\label{prop:tw-sharp}
+For every integer $w \ge 2$ and every integer $p \ge w$, the $1$-apex planar graph $G = A(p,w,p)$ has $n = p^2 w + 1$ vertices, $|E(G)| < 3n$, $\tw(G) \le w + 1$, and
+\[
+  \sn(G) \ge p\left\lfloor\frac{w+1}{2}\right\rfloor \ge \frac{1}{2}\sqrt{w(n-1)}.
+\]
+Thus Theorem~\ref{thm:tw-packing} is tight up to an absolute constant factor in both $n$ and $w$ across the full treewidth range $2 \le w \le n^{1/3}$.
+\end{proposition}
+
+\begin{proof}
+Set $r = \lfloor(w+1)/2\rfloor$. Then $1 \le r \le w$, $w - r + 1 \ge r$, $2r \ge w$, and $s = p \ge w \ge w - r + 1$. Lemma~\ref{lem:apex-master} gives $h(\mathcal{E}) \ge p(w - r + 1) \ge pr$ and $e(\mathcal{E}) \ge rp + (w - r) \ge pr$, so $\sn(G) \ge pr$. Since $4(pr)^2 = p^2(2r)^2 \ge p^2 w^2 = w(n-1)$, we obtain $\sn(G) \ge \frac{1}{2}\sqrt{w(n-1)}$.
+\end{proof}
+
+\section{Sharpness of the \texorpdfstring{$\frac{d}{d+1}$}{d/(d+1)} Exponent Across All Dimensions \texorpdfstring{$d \ge 2$}{d >= 2}}
+\label{sec:dgrid}
+
+To show that the entire curve $\theta \mapsto \frac{1}{2-\theta}$ in Theorem~\ref{thm:separator-law} is sharp across every Euclidean dimension $d \ge 2$ ($\theta = 1 - \frac{1}{d}$, $\frac{1}{2-\theta} = \frac{d}{d+1}$), we first give a completely self-contained eight-line proof of vertex isoperimetry on the $d$-dimensional grid $[s]^d := \{0,\dots,s-1\}^d$.
+
+\begin{lemma}[{Elementary Canonical-Path Vertex Isoperimetry on $[s]^d$}]
+\label{lem:canonical-isop}
+Let $d \ge 2$, $s \ge 2$, and let $H \subseteq [s]^d$ be any vertex subset such that every connected component of $[s]^d \setminus H$ has strictly fewer than $\frac{1}{2} s^d$ vertices. Then
+\[
+  |H| \ge \frac{s^{d-1}}{8d}.
+\]
+\end{lemma}
+
+\begin{proof}
+Set $M = s^d$. If $4|H| \ge M$, then since $s \ge 2$ and $d \ge 2$ we immediately have $8d|H| \ge 2ds^d \ge 4s^d > s^{d-1}$.
+
+Assume henceforth that $4|H| < M$. Let $C_1, \dots, C_t$ be the connected components of $[s]^d \setminus H$, ordered by size $c_1 \ge c_2 \ge \dots \ge c_t$, so $\sum_{i=1}^t c_i = M - |H| > \frac{3}{4}M$ and $c_1 < \frac{1}{2}M$. We partition the components into two unions $A$ and $B$ (with no edges between $A$ and $B$ in $[s]^d$) satisfying $\frac{1}{4}M \le |A| < \frac{1}{2}M$: if $c_1 \ge \frac{1}{4}M$, take $A = C_1$ and $B = \bigcup_{i \ge 2} C_i$; otherwise $c_1 < \frac{1}{4}M$, so choosing the minimal index $\ell$ with $\sum_{i=1}^\ell c_i \ge \frac{1}{4}M$ and setting $A = \bigcup_{i=1}^\ell C_i$, $B = \bigcup_{i > \ell} C_i$ yields $\frac{1}{4}M \le |A| < \frac{1}{2}M$.
+
+In either case, $|A| + |B| = M - |H| > \frac{3}{4}M$, so $4|B| \ge 3M - 4|A|$. Combined with the nonnegative product $(4|A| - M)(M - 2|A|) \ge 0$, i.e., $6M|A| - 8|A|^2 \ge M^2$, we obtain
+\begin{equation}
+\label{eq:bipart-prod}
+  8|A||B| \ge 2|A|(3M - 4|A|) = 6M|A| - 8|A|^2 \ge M^2 = s^{2d}.
+\end{equation}
+For each pair $(x,y) \in A \times B$, define the canonical monotone path $P(x,y)$ in $[s]^d$ that walks from $x$ to $y$ by adjusting coordinate $1$ from $x_1$ to $y_1$, then coordinate $2$ from $x_2$ to $y_2$, and so on through coordinate $d$. Because $x \in A$, $y \in B$, and $H$ separates $A$ from $B$, every path $P(x,y)$ must visit at least one vertex $z \in H$ during some coordinate-adjustment stage $j \in \{1,\dots,d\}$. At stage $j$, the vertex $z$ has the form $(y_1,\dots,y_{j-1}, t, x_{j+1},\dots,x_d)$, which fixes $j - 1$ coordinates of $y$ and $d - j$ coordinates of $x$, leaving at most $s^j \cdot s^{d-j+1} = s^{d+1}$ pairs $(x,y) \in [s]^d \times [s]^d$. Summing over $j \in \{1,\dots,d\}$ and $z \in H$ gives
+\[
+  |A||B| \le d\,s^{d+1}\,|H|.
+\]
+Combining with~\eqref{eq:bipart-prod} yields $s^{2d} \le 8d s^{d+1}|H|$, and dividing by $s^{d+1}$ gives $|H| \ge s^{d-1}/(8d)$.
+\end{proof}
+
+\begin{theorem}[Sharpness of the $\frac{d}{d+1}$ Exponent for All $d \ge 2$]
+\label{thm:dgrid}
+For every fixed dimension $d \ge 2$ and every integer $s \ge 2$, let $A^{(d)}(p,s) := \big(\bigsqcup_{i=1}^p [s]^d\big) + u^*$ with $p = 4ds$, on $n = 4ds^{d+1} + 1$ vertices. Then:
+\begin{enumerate}[label=(\alph*),leftmargin=*,itemsep=2pt]
+  \item $A^{(d)}(4ds, s)$ has $|E| < (d+1)n$ and satisfies the hereditary $\frac{1}{2}$-balanced $(O_d(1),\, 1 - 1/d)$-separator property; hence Theorem~\ref{thm:separator-law} gives $\sn\big(A^{(d)}(4ds,s)\big) = O_d\!\big(n^{\frac{d}{d+1}}\big)$.
+  \item Conversely,
+  \[
+    \sn\!\big(A^{(d)}(4ds,s)\big) \ge \left\lceil\frac{s^d}{2}\right\rceil \ge \frac{1}{2(4d)^{\frac{d}{d+1}}}\,(n-1)^{\frac{d}{d+1}} = \Omega_d\!\big(n^{\frac{d}{d+1}}\big).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(a) Each $[s]^d$ has $ds^{d-1}(s-1) < ds^d$ edges and $s^d$ edges to $u^*$, so $|E| < (d+1)n$. For any nonempty induced subgraph $H$ of $A^{(d)}(4ds,s)$ on $N$ vertices, delete $u^*$ (if present, contributing at most $1$ to the separator) to leave disjoint induced subgraphs $H_1, \dots, H_p \subseteq [s]^d$ with total size $N' = \sum_{i=1}^p |H_i| \le N$. If $\max_i |H_i| \le \frac{1}{2}N$, order the components by $|H_1| \ge |H_2| \ge \dots \ge |H_p|$: if $|H_1| \ge \frac{1}{3}N'$, put $A = V(H_1)$ and $C = \bigcup_{i \ge 2} V(H_i)$ (so $|A| \le \frac{1}{2}N$ and $|C| \le \frac{2}{3}N' \le \frac{2}{3}N$); otherwise $|H_1| < \frac{1}{3}N'$, so choosing the minimal index $\ell$ with $\sum_{i=1}^\ell |H_i| \ge \frac{1}{3}N'$ and setting $A = \bigcup_{i=1}^\ell V(H_i)$, $C = \bigcup_{i > \ell} V(H_i)$ gives $\frac{1}{3}N' \le |A| < \frac{2}{3}N'$ and $|C| \le \frac{2}{3}N' \le \frac{2}{3}N$. Thus $\max(|A|,|C|) \le \frac{2}{3}N < \frac{d+1}{d+2}N$ (for all $d \ge 2$) with separator size at most $1$.
+
+Otherwise some unique $H_{i_0}$ satisfies $|H_{i_0}| > \frac{1}{2}N$. By the sphere-packing separator theorem of Miller, Teng, Thurston, and Vavasis~\cite{MTTV1997}, $H_{i_0}$ admits a $\frac{d+1}{d+2}$-balanced separator $S_0$ of size $O_d(|H_{i_0}|^{1-1/d}) = O_d(N^{1-1/d})$ partitioning $V(H_{i_0}) = X \sqcup Y \sqcup S_0$ with $|X| \le |Y| \le \frac{d+1}{d+2}|H_{i_0}| \le \frac{d+1}{d+2}N$ and no edges between $X$ and $Y$. Setting $R = \bigcup_{i \ne i_0} V(H_i)$, we have $|X| \le \frac{1}{2}|H_{i_0}|$ and $|R| = N' - |H_{i_0}| \le N - |H_{i_0}|$, so
+\[
+  |X \cup R| \le \frac{1}{2}|H_{i_0}| + (N - |H_{i_0}|) = N - \frac{1}{2}|H_{i_0}| < \frac{3}{4}N \le \frac{d+1}{d+2}N \qquad (\forall d \ge 2).
+\]
+Hence $V(H) = (X \cup R) \sqcup Y \sqcup (S_0 \cup (\{u^*\} \cap V(H)))$ is a $\frac{d+1}{d+2}$-balanced separator of size $O_d(N^{1-1/d})$. Lemma~\ref{lem:balancing} converts this to a hereditary $\frac{1}{2}$-balanced separator of size $O_d(N^{1-1/d})$, and Theorem~\ref{thm:separator-law} yields $\sn = O_d(n^{d/(d+1)})$.
+
+(b) In each copy $G_i \cong [s]^d$, let $\mathcal{B}_i$ be the family of all connected vertex subsets $E \subseteq V(G_i)$ with $|E| \ge \lceil s^d/2 \rceil$, and let $\mathcal{E} = \bigcup_{i=1}^p \mathcal{B}_i$. By Lemma~\ref{lem:canonical-isop}, any hitting set $H$ for $\mathcal{E}$ must satisfy $|H \cap V(G_i)| \ge s^{d-1}/(8d)$ for every $i = 1, \dots, p$, so
+\[
+  h(\mathcal{E}) \ge p \cdot \frac{s^{d-1}}{8d} = 4ds \cdot \frac{s^{d-1}}{8d} = \frac{s^d}{2},
+\]
+and since $h(\mathcal{E})$ is an integer, $h(\mathcal{E}) \ge \lceil s^d/2 \rceil$. As in Lemma~\ref{lem:apex-master}(c), every bipartition $(X, Y)$ placing $E_1 \subseteq X$ and $E_2 \subseteq Y$ cuts all edges between $u^*$ and the egg on the opposite side of $u^*$, so $e(\mathcal{E}) \ge \lceil s^d/2 \rceil$. Since $n - 1 = 4ds^{d+1}$, we have $s = \big((n-1)/(4d)\big)^{1/(d+1)}$, yielding part~(b).
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.98]
+  % Left panel: Exponent curve theta -> 1/(2-theta)
+  \begin{scope}[xshift=0cm]
+    \draw[->,thick] (0,0) -- (5.3,0) node[right] {\small $\theta$};
+    \draw[->,thick] (0,0) -- (0,5.0) node[above] {\small Exponent};
+    % X ticks (x = 4.6 * theta)
+    \foreach \x/\lbl in {0/0, 2.3/$\frac{1}{2}$, 3.07/$\frac{2}{3}$, 4.6/$1$} {
+      \draw (\x,0.08) -- (\x,-0.08) node[below] {\scriptsize \lbl};
+    }
+    % Y ticks (y = 4.4 * val)
+    \foreach \y/\lbl in {2.2/$\frac{1}{2}$, 2.933/$\frac{2}{3}$, 3.3/$\frac{3}{4}$, 4.4/$1$} {
+      \draw (0.08,\y) -- (-0.08,\y);
+    }
+    \node[left] at (-0.08,2.2) {\scriptsize $\frac{1}{2}$};
+    \node[left] at (-0.08,2.85) {\scriptsize $\frac{2}{3}$};
+    \node[left] at (-0.08,3.42) {\scriptsize $\frac{3}{4}$};
+    \node[left] at (-0.08,4.4) {\scriptsize $1$};
+    % Diagonal y = theta (treewidth exponent)
+    \draw[dashed,gray!80,thick] (0,0) -- (4.6,4.4);
+    \node[gray!70!black,rotate=43] at (3.25,2.70) {\scriptsize Treewidth $\theta$};
+    % Naive sqrt(n * n^theta) = (1+theta)/2
+    \draw[dotted,red!65!black,thick] (0,2.2) -- (4.6,4.4);
+    \node[red!65!black,rotate=25] at (1.95,3.45) {\scriptsize Naive $\frac{1+\theta}{2}$};
+    % Exact curve y = 1/(2-theta) scaled: x = 4.6*theta, y = 4.4/(2-theta)
+    \draw[blue!70!black,very thick,domain=0:1,samples=80] plot ({4.6*\x},{4.4/(2-\x)});
+    % Highlighted sharp points
+    \fill[blue!70!black] (0,2.2) circle (2.2pt);
+    \fill[blue!70!black] (2.3,2.933) circle (2.6pt);
+    \fill[blue!70!black] (3.067,3.3) circle (2.2pt);
+    \fill[blue!70!black] (3.45,3.52) circle (2.2pt);
+    % Non-overlapping labels with clean arrows
+    \node[blue!70!black,align=center] (lbl1) at (1.35,1.05) {\scriptsize $\frac{1}{2-\theta}$ law\\[-2pt]\scriptsize (Thms.~\ref{thm:separator-law}--\ref{thm:dgrid})};
+    \draw[->,blue!70!black,thin] (lbl1.north) -- (1.45,2.52);
+    \node[blue!70!black,align=left] (lbl2) at (3.95,1.55) {\scriptsize Planar / Apex\\[-2pt]\scriptsize $(\frac{1}{2},\frac{2}{3})$};
+    \draw[->,blue!70!black,thin] (lbl2.north west) -- (2.38,2.86);
+  \end{scope}
+
+  % Right panel: 1-Apex Planar Family A_r schematic
+  \begin{scope}[xshift=7.0cm, yshift=0.55cm]
+    \node[draw,circle,fill=orange!35,inner sep=2.5pt,font=\scriptsize\bfseries] (u) at (3.2,3.8) {$u^*$};
+    \foreach \idx/\gx/\glbl in {1/0.0/$G_1$, 2/2.1/$G_2$, 3/4.9/$G_r$} {
+      \draw[fill=blue!6,draw=blue!55!black,rounded corners=2pt] (\gx,0.7) rectangle (\gx+1.5,2.3);
+      \foreach \r in {1.0,1.3,1.6,1.9} {
+        \draw[blue!35,thin] (\gx+0.15,\r) -- (\gx+1.35,\r);
+      }
+      \foreach \c in {0.4,0.75,1.1} {
+        \draw[blue!35,thin] (\gx+\c,0.85) -- (\gx+\c,2.15);
+      }
+      \ifnum\idx=1
+        \draw[red!75!black,very thick] (\gx+0.15,1.3) -- (\gx+1.35,1.3);
+        \draw[red!75!black,very thick] (\gx+0.15,1.9) -- (\gx+1.35,1.9);
+        \draw[red!75!black,very thick] (\gx+0.75,0.85) -- (\gx+0.75,2.15);
+      \fi
+      \node[font=\scriptsize] at (\gx+0.75,0.42) {\glbl};
+      \draw[orange!75!black,thin] (u) -- (\gx+0.4,2.3);
+      \draw[orange!75!black,thin] (u) -- (\gx+0.75,2.3);
+      \draw[orange!75!black,thin] (u) -- (\gx+1.1,2.3);
+    }
+    \node[font=\normalsize] at (4.25,1.5) {$\cdots$};
+    \node[font=\scriptsize,align=center] at (3.2,-0.15) {$r$ disjoint copies $G_i \cong P_{2r}\square P_{r+1}$ plus $1$ apex $u^*$: $n = 2r^3+2r^2+1$,\\[-1pt] $h(\mathcal{E}) \ge r^2+r$, $e(\mathcal{E}) \ge r^2+2r$, $\sn(A_r) > 2^{-2/3}(n-1)^{2/3}$};
+  \end{scope}
+\end{tikzpicture}
+\caption{\emph{Left:} The universal hereditary-separator exponent curve $\theta \mapsto \frac{1}{2-\theta}$ (Theorem~\ref{thm:separator-law}), strictly improving the naive treewidth--edge exponent $\frac{1+\theta}{2}$ and exactly realized across $\theta = 0$ (bounded treewidth), $\theta = \frac{1}{2}$ ($1$-apex/$K_6$-minor-free), and $\theta = 1 - \frac{1}{d}$ ($1$-apex $[s]^d$). \emph{Right:} Structure of the extremal $1$-apex planar family $A_r$ with a highlighted row--column egg $E_{R,c}$ in $G_1$.}
+\label{fig:exponent-apex}
+\end{figure}
+
+\section{Formal Lean~4.36.0 and Zero-Float Python Verification}
+\label{sec:verify}
+
+All core combinatorial, graph-cut, and algebraic steps were independently verified at two levels:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item \textbf{Standalone Lean~4.36.0 (\texttt{lean/OV84ScrambleNumber.lean}):} Fourteen theorems compiled with \texttt{-DwarningAsError=true -j 1}, zero external imports, and zero \texttt{sorry} (axiom audit logged in \texttt{data/lean\_axioms\_audit.txt}, depending solely on core axioms \texttt{propext}, \texttt{Quot.sound}, and \texttt{Classical.choice}). These formalize the graph edge-budget double count, algebraic closure kernels, constructive grid row--column pigeonhole and apex-cut lower bounds, and isoperimetric algebra (while the tree-decomposition/separator-tree constructions in Lemmas~\ref{lem:tw-hit-pack} and~\ref{lem:sep-hit-pack} and the canonical-path injection in Lemma~\ref{lem:canonical-isop} are proved analytically in Sections~\ref{sec:tw-packing}--\ref{sec:dgrid} and tested computationally below):
+  \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+    \item Lemma~\ref{lem:edge-budget} disjoint-egg edge-budget double count (\texttt{\small disjoint\_egg\_edge\_budget});
+    \item Theorem~\ref{thm:tw-packing} and Corollary~\ref{cor:bounded-tw}(b) algebraic kernels:\\
+    \texttt{\small treewidth\_edge\_bound\_sq}, \texttt{\small outerplanar\_series\_parallel\_bound\_sq};
+    \item Lemma~\ref{lem:balancing} step invariant and Theorem~\ref{thm:separator-law} exponent gap:\\
+    \texttt{\small balancing\_step\_invariant}, \texttt{\small separator\_exponent\_gap};
+    \item Lemma~\ref{lem:apex-master}, Theorem~\ref{thm:apex-n23}, and Proposition~\ref{prop:tw-sharp} kernels (edge density, egg size, constructive row--column hitting lower bound, apex egg-cut lower bound, exact $2^{-2/3}$ cubic surplus, and $(n,w)$ sharpness):\\
+    \texttt{\small apex\_grid\_edge\_density}, \texttt{\small apex\_grid\_egg\_cardinality},\\
+    \texttt{\small apex\_grid\_hitting\_lower\_bound}, \texttt{\small apex\_egg\_cut\_lower\_bound},\\
+    \texttt{\small apex\_family\_exact\_n23\_surplus}, \texttt{\small treewidth\_regime\_sharpness};
+    \item Lemma~\ref{lem:canonical-isop} and Theorem~\ref{thm:dgrid} isoperimetry and $d$-grid scaling kernels:\\
+    \texttt{\small bipartition\_product\_lower\_bound}, \texttt{\small canonical\_path\_isoperimetric\_bound},\\
+    \texttt{\small apex\_dgrid\_scaling\_identity}.
+  \end{itemize}
+  \item \textbf{Zero-float pure-stdlib Python (\texttt{src/verify\_ov84.py}, \texttt{tests/test\_ov84.py}):} Audited by an AST check confirming zero floating-point literals, zero \texttt{float()} calls, and zero true-division \texttt{/} operators (\texttt{AST=(0,0,0)}), passing $4/4$ \texttt{pytest -W error} checks in $3.83\text{s}$ with deterministic digest \texttt{cff6392fab750d66}. The suite verifies: (i)~greedy rooted tree-decomposition hitting--packing on $P_2 \square P_4$, $P_3 \square P_4$, $P_3 \square P_5$ and fan graphs $F_5, \dots, F_{16}$; (ii)~exact \texttt{Fraction} certification of $K_{\mathrm{pl}} \in (36.44, 36.45)$ and $n \ge 1$ validity of Corollary~\ref{cor:planar-minor}(a); (iii)~exhaustive hitting-set verification on $A_1, A_2$, independent Edmonds--Karp min-cut verification across all $324$ cross-grid egg pairs of $A_2$ and $20$ spread cross-grid pairs of $A_3$ (Table~\ref{tab:apex}), and $900$ $(w,p)$ pairs for Proposition~\ref{prop:tw-sharp}; and (iv)~exact all-pairs canonical-path congestion audits on $[s]^d$ (Table~\ref{tab:dgrid}).
+\end{enumerate}
+
+\begin{table}[t]
+\centering\small
+\caption{Verified parameters and independent Edmonds--Karp cross-grid min-cut checks for $A_r = A(r, 2r, r+1)$ (exhaustive over all $324$ cross-grid egg pairs for $r=2$; $20$ spread cross-grid pairs for $r=3$).}
+\label{tab:apex}
+\begin{tabular}{@{}rrrrrrrc@{}}
+\toprule
+$r$ & $n = 2r^3{+}2r^2{+}1$ & $|E(A_r)|$ & $\tw \le$ & $|E_{R,c}|$ & $k = r^2{+}r$ & Min-cut (pairs) & $4k^3{-}(n{-}1)^2$ \\
+\midrule
+$1$ & $5$ & $8$ & $3$ & $3$ & $2$ & --- & $16$ \\
+$2$ & $25$ & $58$ & $4$ & $8$ & $6$ & $12$ (all $324$) & $288$ \\
+$3$ & $73$ & $186$ & $5$ & $15$ & $12$ & $21$ ($20$ pairs) & $1{,}728$ \\
+$4$ & $161$ & $428$ & $6$ & $24$ & $20$ & --- & $6{,}400$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Exact all-pairs canonical-path vertex congestion on $[s]^d$ vs.\ Lemma~\ref{lem:canonical-isop}'s bound $d s^{d+1}$.}
+\label{tab:dgrid}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$(d,s)$ & $M = s^d$ & Max path load & Bound $d s^{d+1}$ & Mid-slice $|H|$ & Exponent $\frac{d}{d+1}$ \\
+\midrule
+$(2,3)$ & $9$ & $33$ & $54$ & $3$ & $2/3$ \\
+$(2,4)$ & $16$ & $72$ & $128$ & $4$ & $2/3$ \\
+$(2,5)$ & $25$ & $145$ & $250$ & $5$ & $2/3$ \\
+$(3,2)$ & $8$ & $20$ & $48$ & $4$ & $3/4$ \\
+$(3,3)$ & $27$ & $135$ & $243$ & $9$ & $3/4$ \\
+$(4,2)$ & $16$ & $48$ & $128$ & $8$ & $4/5$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Open Directions}
+\label{sec:open}
+
+Theorem~\ref{thm:apex-n23} sharpens the planar scramble-number question into a precise dichotomy. Any $1$-apex planar graph can reach $\sn(G) = \Theta(n^{2/3})$ precisely because the single apex $u^*$ may connect to all interior vertices of multiple large grids simultaneously. In a genuinely planar graph, by contrast, the neighborhood $N_G(u)$ of every single vertex $u$ induces an outerplanar graph (hence $\tw(G[N_G(u)]) \le 2$), forbidding a single high-degree vertex from shielding a high-treewidth bramble of large eggs. Resolving whether the true extremal order for simple planar graphs is $\Theta(\sqrt{n})$ or strictly between $\sqrt{n}$ and $n^{2/3}$ therefore hinges on exploiting facial-neighborhood outerplanarity alongside separator structure.
+
+\begin{thebibliography}{99}
+\bibitem{AST1990}
+N.~Alon, P.~Seymour, and R.~Thomas,
+\emph{A separator theorem for nonplanar graphs},
+J.\ Amer.\ Math.\ Soc.\ \textbf{3} (1990), no.~4, 801--808.
+
+\bibitem{BakerNorine2007}
+M.~Baker and S.~Norine,
+\emph{Riemann--Roch and Abel--Jacobi theory on a finite graph},
+Adv.\ Math.\ \textbf{215} (2007), no.~2, 766--788.
+
+\bibitem{CenekEtAl2022}
+L.~Cenek, L.~Ferguson, E.~Gebre, C.~Marcussen, J.~Meintjes, R.~Morrison, L.~Ostermeyer, S.~Ramakrishna, and B.~Weber,
+\emph{Scramble number and tree-cut decompositions},
+arXiv:2209.01459 [math.CO] (2022).
+
+\bibitem{ConnorEtAl2023}
+S.~Connor, S.~DiSilvio, S.~Kononova, R.~Morrison, and K.~Singal,
+\emph{On the size and complexity of scrambles},
+arXiv:2311.17342 [math.CO] (2023).
+
+\bibitem{GHT1984}
+J.~R.~Gilbert, J.~P.~Hutchinson, and R.~E.~Tarjan,
+\emph{A separator theorem for graphs of bounded genus},
+J.\ Algorithms \textbf{5} (1984), no.~3, 391--407.
+
+\bibitem{HJJS2020}
+M.~Harp, E.~Jackson, D.~Jensen, and N.~Speeter,
+\emph{A new lower bound on graph gonality},
+arXiv:2006.01020 [math.CO] (2020).
+
+\bibitem{LiptonTarjan1979}
+R.~J.~Lipton and R.~E.~Tarjan,
+\emph{A separator theorem for planar graphs},
+SIAM J.\ Appl.\ Math.\ \textbf{36} (1979), no.~2, 177--189.
+
+\bibitem{MTTV1997}
+G.~L.~Miller, S.-H.~Teng, W.~Thurston, and S.~A.~Vavasis,
+\emph{Separators for sphere-packings and nearest neighbor graphs},
+J.\ ACM \textbf{44} (1997), no.~1, 1--29.
+
+\bibitem{RiveraLaboy2026}
+D.~Rivera Laboy,
+\emph{The scramble number of outerplanar graphs},
+arXiv:2609.03755 [math.CO] (2026).
+
+\bibitem{RST1995}
+N.~Robertson, P.~Seymour, and R.~Thomas,
+\emph{Sachs' linkless embedding conjecture},
+J.\ Combin.\ Theory Ser.\ B \textbf{64} (1995), no.~2, 185--227.
+
+\bibitem{SeymourThomas1993}
+P.~D.~Seymour and R.~Thomas,
+\emph{Graph searching and a min-max theorem for tree-width},
+J.\ Combin.\ Theory Ser.\ B \textbf{58} (1993), no.~1, 22--33.
+
+\bibitem{Thomason2001}
+A.~Thomason,
+\emph{The extremal function for complete minors},
+J.\ Combin.\ Theory Ser.\ B \textbf{81} (2001), no.~2, 318--338.
+
+\bibitem{vDDBGijswijt2020}
+J.~van Dobben de Bruyn and D.~Gijswijt,
+\emph{Treewidth is a lower bound on graph gonality},
+Algebr.\ Comb.\ \textbf{3} (2020), no.~4, 941--953.
+\end{thebibliography}
+
+\end{document}
