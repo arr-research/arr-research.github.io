@@ -119,11 +119,20 @@ class ExternalCitationTests(unittest.TestCase):
         for item in self.registry["citations"]:
             self.assertIn(build_site.esc(build_site.source_version_label(item, item["source_version"])), page)
 
-    def test_home_renders_up_to_ten_latest_citations(self):
+    def test_home_renders_up_to_ten_prestigious_citations(self):
         self.assertEqual(build_site.HOME_CITATION_LIMIT, 10)
-        with patch.object(build_site, "EXTERNAL_CITATIONS", self.registry["citations"]), patch.object(build_site, "EXTERNAL_CITED", {}):
+        # Even when sorted newest-first, home prioritizes arXiv and university/flagship citations
+        # while /citations/ renders the entire verified registry.
+        newest_first = sorted(self.registry["citations"], key=lambda it: (it["date"], it["id"]), reverse=True)
+        with patch.object(build_site, "EXTERNAL_CITATIONS", newest_first), patch.object(build_site, "EXTERNAL_CITED", {}):
             home = build_site.external_citations_home("")
-        self.assertEqual(home.count('class="paper-card citing-card"'), min(10, len(self.registry["citations"])))
+            page = build_site.build_citations("", "")
+        self.assertEqual(home.count('class="paper-card citing-card"'), min(10, len(newest_first)))
+        self.assertEqual(page.count('class="citing-entry"'), len(newest_first))
+        self.assertIn("arXiv:2611.12289", home)
+        self.assertIn("arXiv:2611.40522", home)
+        self.assertIn("Cornell University", home)
+        self.assertIn("University of Bologna", home)
 
     def test_nothing_is_shown_without_citations(self):
         with patch.object(build_site, "EXTERNAL_CITATIONS", []):
