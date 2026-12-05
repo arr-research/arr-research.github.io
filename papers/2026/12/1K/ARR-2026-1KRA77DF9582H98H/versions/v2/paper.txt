@@ -1,0 +1,954 @@
+AIRR.SCIENCE · ARR-2026-1KRA77DF9582H98H v2 [Combinatorics] · 2026-12-05
+
+Dihedral Symmetry, Quaternion Sign-Parity Rigidity,
+Valid Prefix Bounds, and Complete Certification of
+Graham’s Rearrangement Conjecture for All Groups
+of Order |G| ≤ 14
+Lluis Eriksson
+Independent Researcher, Östersund, Sweden
+editor@airr.science
+
+December 5, 2026
+Abstract
+Graham’s rearrangement conjecture (1971), extended to arbitrary finite groups G, asserts
+that every nonempty subset S ⊆ G \ {1} admits an ordering (s1 , . . . , sk ) whose partial
+products pr = s1 · · · sr (1 ≤ r ≤ k) are pairwise distinct. Alongside asymptotic and
+small-set advances in cyclic and dihedral groups, exact algebraic symmetries, non-abelian
+rigidity phenomena, universal prefix bounds, and machine-checked small-order certifications
+illuminate the finite-group structure of valid orderings.
+We establish five self-contained results backed by a standalone zero-import Lean 4.36.0 formalization of 18 public theorems (0 sorry, 0 warnings, 0 custom axioms, 0 Lean.ofReduceBool)
+and a zero-float exact Python verification suite (AST (0,0,0)):
+1. Universal Group-Action Divisibility and Parity: For every finite group G and
+S ⊆ G \ {1} (|S| = k), the cyclic shift group Z/kZ = ⟨ρ⟩ acts freely on the set
+V1 (G, S) of identity-product Graham-valid orderings
+(pk = 1), forcing k | |V1 (G, S)|
+Q
+(and k | |V(G, S)| whenever G is abelian with s∈S s = 1). For symmetric S = S −1
+of even size k = 2m, reversal-inversion τ is a fixed-point-free involution on strongly
+sequenceable orderings Vstr (G, S), forcing 2 | |Vstr (G, S)|. Moreover, ⟨ρ, τ ⟩ ∼
+= Dk acts
+on V1 (G, S) freely for every odd k ≥ 3 and for every even k ≥ 4 whenever S contains
+no pair of distinct conjugate involutions (in particular for all abelian G or whenever
+|I2 (S)| ≤ 1), forcing 2k | |V1 (G, S)|; this conjugacy threshold is sharp in S3 at k = 4
+(v1 = 4 ̸≡ 0 (mod 8), mechanized in Lean).
+2. Machine-Checked Quaternion Q8 Non-Sequenceability and Sign-Parity Rigidity: Using both a conceptual Q8 /{±1} ∼
+= V4 sign-parity obstruction and a complete
+in-kernel Lean 4.36.0 exhaustive proof over all 7! = 5,040 permutations of S7 = Q8 \ {1}
+and all 6! = 720 permutations of S6 = {±i, ±j, ±k}, we prove without external citation that Q8 is non-sequenceable (Vstr (Q8 , S7 ) = ∅), that V1 (Q8 , S7 ) = V1 (Q8 , S6 ) =
+Vstr (Q8 , S6 ) = ∅, and that every Graham-valid ordering of S6 or S7 terminates at
+pk = −1 with exact cardinality 48 = 24 + 24 decomposing into two disjoint free
+Aut(Q8 )-orbits of size 24.
+3. Exact Size-3 Multiplicity Law: In every group G (finite or infinite), every 3-element
+subset S ⊆ G \ {1} satisfies v(G, S) = 6 − 2 · 1∃u∈S:u−1 ∈S\{u} ∈ {4, 6}.
+4. Universal Valid m-Prefix Density, Greedy Linear-Length Bounds, and Elementary Exposure Inequalities: Alongside four mechanized elementary finite-group
+and combinatorial inequalities (Cayley translate double-counting, symmetric lazywalk return p2t ≥ 1/|G|, falling-factorial monotonicity, and the cleared m-factor
+Weierstrass product inequality), we prove for every group G and S ⊆ G \ {1}
+(|S| = k ≥ 3) the exact 3-prefix count v3 (G, S) = (k − 2)(k(k − 1) − 2ι(S)), a
+universal random-prefix density lower bound showing vm (G, S)/(k)m = 1 − o(1) for
+
+1
+
+√
+m = o( k) (positiveQfor (m − 2)(m + 1) < 2k), and a deterministic greedy bound
+m
+vm (G, S) ≥ k(k − 1) r=3 (k + 3 − 2r) > 0 for all m ≤ ⌊(k + 2)/2⌋.
+5. Complete Exhaustive Certification for |G| ≤ 14 and 2-Group Fourier Law:
+We construct, verify group axioms and genuine pairwise non-isomorphism for, and
+exhaustively certify Graham’s conjecture across all 26 nontrivial finite groups of order
+2 ≤ |G| ≤ 14 (18 abelian and 8 non-abelian; 34,060 nonempty subsets), prove by
+character orthogonality that every abelian 2-group of order 2r (r ≥ 2) has exactly
+r
+22 −1−r − 1 nonempty zero-sum subsets, and certify the exact Strong-vs-Graham
+separation census across all 13 nontrivial groups of order |G| ≤ 8.
+
+1
+
+Introduction
+
+In 1971, R. L. Graham [5] conjectured that every nonempty subset S ⊆ Zp \ {0} of a prime
+cyclic group admits an ordering (s1 , . . . , sk ) whose partial sums s1 , s1 + s2 , . . . , s1 + · · · + sk are
+pairwise distinct. Recent breakthroughs by Kravitz [7] and Bedert and Kravitz [2] established
+Graham’s conjecture in Zp for subsets up to quasipolynomial size |S| ≤ exp((log p)1/4 ), while
+extensions to general cyclic, abelian, and non-abelian finite groups have been actively studied by
+Ollis [9] and Costa, Della Fiore, Ollis, and Rovner-Frydman [3].
+Definition 1.1 (Graham-valid, identity-product, and strongly sequenceable orderings). Let
+G be a group with identity 1, and let S ⊆ G \ {1} be a finite nonempty subset of cardinality
+k = |S|. For an ordering w = (s1 , . . . , sk ) of S (a bijection {1, . . . , k} → S), define its partial
+products p0 (w) := 1 and pr (w) := s1 s2 · · · sr for 1 ≤ r ≤ k. Define three sets of orderings:
+V(G, S) := w : p1 (w), . . . , pk (w) are pairwise distinct
+
+V1 (G, S) := w ∈ V(G, S) : pk (w) = 1
+
+(Graham-valid),
+
+Vstr (G, S) := w ∈ V(G, S) : 1 ∈
+/ {p1 (w), . . . , pk (w)}
+
+(strongly sequenceable),
+
+
+
+
+
+(identity-product valid),
+
+and write v(G, S) := |V(G, S)|, v1 (G, S) := |V1 (G, S)|, and vstr (G, S) := |Vstr (G, S)|.
+Note the sharp distinction between Gordon sequenceability (Vstr (G, G \ {1}) ̸= ∅, where
+p0 = 1, p1 , . . . , pk must all be distinct) and Graham rearrangeability (V(G, S) ̸= ∅, which permits
+pr (w) = 1 at a single index r ∈ {2, . . . , k}). Gordon [4] completely classified abelian sequenceable
+groups: a finite abelian group is sequenceable if and only if it has a unique element of order
+2. In the non-abelian setting, the three small groups S3 , D4 , and Q8 are known to be nonsequenceable, and Keedwell conjectured (see Keedwell [6], Anderson [1], and Ollis’s survey [8])
+that every finite non-abelian group of order at least 10 is sequenceable. In Section 3 we prove
+Vstr (Q8 , Q8 \ {1}) = ∅ directly in our Lean 4.36.0 kernel, and in Section 6 we verify that S3 , D4 ,
+and Q8 all remain Graham-rearrangeable on every nonempty subset S ⊆ G \ {1}.
+Section 2 establishes the universal cyclic, parity, dihedral, and abelianization laws for
+arbitrary finite groups. Section 3 proves the quaternion Q8 non-sequenceability and sign-parity
+rigidity theorem. Section 4 derives the exact universal size-3 multiplicity law. Section 5 proves
+the universal valid m-prefix density and greedy bounds alongside four mechanized elementary
+exposure inequalities. Section 6 presents the complete exhaustive certification across all 26
+pairwise non-isomorphic nontrivial finite groups of order |G| ≤ 14 (34,060 subsets) and the exact
+multiplicity census for |G| ≤ 8. Section 7 documents our standalone Lean 4.36.0 formalization
+and live zero-float Python verification suite.
+
+2
+
+Universal Group-Action Divisibility and Parity Theorems
+
+We begin with the elementary interval-product characterization (formalized with zero axioms
+over abstract GroupOps G in Lean theorem interval_product_and_left_translation_equiv).
+2
+
+Lemma 2.1 (Interval-product criterion). Let G be any group and w = (s1 , . . . , sk ) an ordering
+of S ⊆ G \ {1}.
+1. w ∈ V(G, S) if and only if sa+1 sa+2 · · · sb ̸= 1 for all 1 ≤ a < b ≤ k.
+2. w ∈ Vstr (G, S) if and only if sa sa+1 · · · sb ̸= 1 for all 1 ≤ a ≤ b ≤ k.
+3. w ∈ V1 (G, S) if and only if s1 · · · sk = 1 and sa sa+1 · · · sb ̸= 1 for every proper contiguous
+interval (a, b) ̸= (1, k) with 1 ≤ a ≤ b ≤ k.
+Proof. For 0 ≤ a < b ≤ k, pb (w) = pa (w)(sa+1 · · · sb ), so left cancellation gives pb (w) =
+pa (w) ⇐⇒ sa+1 · · · sb = 1. Parts (1) and (2) follow immediately. For (3), if w ∈ V1 (G, S) then
+pk (w) = 1 and pr (w) ̸= pk (w) = 1 for all 1 ≤ r < k, so no proper prefix (a = 1, b < k) equals 1,
+and by (1) no non-prefix interval (a ≥ 2) equals 1; conversely, the condition implies p1 , . . . , pk−1
+are distinct and ̸= 1 = pk .
+Theorem 2.2 (Universal cyclic-shift, parity, dihedral, and abelianization laws). Let G be any
+finite group and S ⊆ G \ {1} a nonempty subset of cardinality k = |S|.
+1. (Universal cyclic-shift freeness.) Define the cyclic shift ρ(s1 , s2 , . . . , sk ) := (s2 , . . . , sk , s1 ).
+Then ρ preserves V1 (G, S), and the induced action of Z/kZ = ⟨ρ⟩ on V1 (G, S) is free.
+Consequently,
+k v1 (G, S).
+In particular, whenever G is abelian and s∈S s = 1 (for instance S = G \ {1} for any
+finite abelian group G not having a unique involution), V(G, S) = V1 (G, S) and hence
+k | v(G, S).
+Q
+
+2. (Even-length reversal-inversion parity.) Suppose S = S −1 is symmetric and k = 2m is
+−1
+even. Define reversal-inversion τ (s1 , . . . , sk ) := (s−1
+k , . . . , s1 ). Then τ is a fixed-point-free
+involution on Vstr (G, S), so
+2 vstr (G, S).
+3. (Dihedral Dk -freeness theorem.) Suppose S = S −1 is symmetric (k ≥ 3). Then ρ and τ
+both preserve V1 (G, S) and satisfy τ 2 = id and τ ρτ = ρ−1 , generating an action of the
+dihedral group Dk of order 2k on V1 (G, S). Let I2 (S) := {s ∈ S : s2 = 1} be the set of
+involutions in S. If either:
+• k ≥ 3 is odd (unconditionally, for any I2 (S)), or
+• k ≥ 4 is even and S contains no pair of distinct involutions that are conjugate in G
+(in particular, if |I2 (S)| ≤ 1 or if G is abelian),
+then the Dk -action on V1 (G, S) is free, and consequently
+2k v1 (G, S).
+4. (Abelianization obstruction.) Let πab : G → G/[G, G] be the canonical abelianization
+Q
+homomorphism. If s∈S πab (s) ̸= 1 in G/[G, G], then V1 (G, S) = ∅.
+Proof. (1) Let w = (s1 , . . . , sk ) ∈ V1 (G, S) with partial products pr = pr (w) (pk = 1). Applying
+ρr splits 1 = pk = pr q with q = sr+1 · · · sk ; the new partial products of ρr (w) are precisely
+−1
+−1
+−1
+p−1
+r pr+1 , . . . , pr pk , pr p1 , . . . , pr pr = 1.
+
+By left cancellation, left multiplication by p−1
+r is injective on G, so all k rotated partial products
+remain pairwise distinct and the final product is qpr = p−1
+r pr = 1 (mechanized at the list
+3
+
+level in Lean theorem cyclic_shift_preserves_id_prod_valid_and_unwraps_wraparound). Freeness is
+immediate: if ρr (w) = w for some 1 ≤ r < k, writing w = u ∥ v with |u| = r and |v| = k − r
+gives v ∥ u = u ∥ v, so the leading entries of u and v coincide, contradicting that the k entries
+of w are distinct (Lean theorem cyclic_shift_free_on_nodup). Hence every ⟨ρ⟩-orbit has size k,
+Q
+Q
+proving k | v1 (G, S). For abelian G with s∈S s = 1, every ordering has pk = s∈S s = 1, so
+V(G, S) = V1 (G, S). (In any finite abelian group G, pairing non-involutions with their inverses
+Q
+Q
+shows g∈G\{1} g = t∈I2 (G) t; the subgroup I2 (G) ∪ {1} ∼
+= (Z/2Z)d has product 1 iff d ̸= 1, i.e.,
+G does not have a unique involution.)
+(2) Since S = S −1 , τ maps orderings of S to orderings of S, and τ 2 = id. For any
+1 ≤ a ≤ b ≤ k, the contiguous interval of τ (w) from a to b is
+−1
+−1
+s−1
+k+1−a sk−a · · · sk+1−b = sk+1−b · · · sk+1−a
+
+−1
+
+,
+
+which equals 1 iff sk+1−b · · · sk+1−a = 1. By Lemma 2.1(2) (and at the list level in Lean
+theorem rev_inv_preserves_strongly_seq_and_id_prod_valid), τ preserves Vstr (G, S). If k = 2m is
+even and τ (w) = w, then w = u ∥ τ (u) with |u| = m ≥ 1; in particular sm+1 = s−1
+m (forcing the
+length-2 collapse sm sm+1 = 1, Lean theorem reversal_inversion_middle_collision) and p2m (w) =
+Q
+Q
+( u)( u)−1 = 1 (Lean theorem dihedral_reflection_conjugation_and_fixed_point_obstructions),
+contradicting w ∈ Vstr (G, S). Thus τ has no fixed points, forcing 2 | vstr (G, S).
+(3) By the same interval-inversion identity and Lemma 2.1(3) (Lean theorem rev_inv_
+preserves_strongly_seq_and_id_prod_valid), τ preserves V1 (G, S). Direct computation (Lean theorem dihedral_action_identities) verifies τ 2 = id and
+−1 −1
+−1
+τ (ρ(τ (s1 , . . . , sk ))) = τ (s−1
+k−1 , . . . , s1 , sk ) = (sk , s1 , . . . , sk−1 ) = ρ (s1 , . . . , sk ),
+
+so ⟨ρ, τ ⟩ ∼
+= Dk acts on V1 (G, S). Since ⟨ρ⟩ acts freely by (1), a nontrivial element of Dk can fix
+w ∈ V1 (G, S) only if it is a reflection ρr τ . Indexing coordinates cyclically in Z/kZ, the reflection
+ρr τ maps index j 7→ c − j (mod k) (for a fixed c ∈ Z/kZ, where c ≡ 1 − r (mod k)) while
+r
+u
+u r
+−u = ρr+2u τ ,
+inverting each entry: sc−j = s−1
+j . Note that conjugating ρ τ by ρ gives ρ (ρ τ )ρ
+which shifts c 7→ c − 2u (mod k).
+• Case 1: k = 2m + 1 ≥ 3 is odd. Since gcd(2, k) = 1, the congruence 2j ≡ c (mod k) has a
+unique fixed index j ∗ ∈ Z/kZ, and conjugating by a suitable cyclic shift ρu (which preserves
+V1 (G, S)) conjugates ρr τ to τ , placing j ∗ in the middle: w′ = ρu (w) = u0 ∥ [t] ∥ τ (u0 ) with
+Q
+t = t−1 ∈ I2 (S) and |u0 | = m. Writing p = u0 , the total product 1 = pk (w′ ) = ptp−1
+forces t = 1 (Lean theorem dihedral_reflection_conjugation_and_fixed_point_obstructions),
+contradicting t ∈ S ⊆ G \ {1}.
+• Case 2: k = 2m ≥ 4 is even. Because k = 2m is even, shifting c 7→ c − 2u (mod 2m)
+under conjugation by ρu preserves the parity of c and therefore preserves the fixed-index
+structure (0 fixed indices when c is odd; 2 antipodal fixed indices when c is even; Lean
+theorem dihedral_reflection_conjugation_and_fixed_point_obstructions).
+– If c is odd, taking j = (c − 1)/2 pairs two cyclically adjacent indices j and j + 1
+(mod k) satisfying sj+1 = s−1
+j . When (j, j + 1) is an interior pair (1 ≤ j < k), the
+proper length-2 interval sj sj+1 = 1 immediately contradicts Lemma 2.1(3). When
+(j, j + 1) = (k, 1) is the cyclic wrap-around pair (sk , s1 ) with sk s1 = 1, applying
+ρ−1 (which preserves V1 (G, S) by part (1)) unwraps (sk , s1 ) into the leading length2 proper prefix (sk , s1 ) of ρ−1 (w) ∈ V1 (G, S), giving p2 (ρ−1 (w)) = sk s1 = 1 =
+pk (ρ−1 (w)) and contradicting distinctness since k ≥ 4 > 2 (mechanized in Lean
+theorem cyclic_shift_preserves_id_prod_valid_and_unwraps_wraparound).
+– If c is even, there are exactly two distinct antipodal fixed indices j1 = c/2 and
+j2 = c/2 + m (mod k). Applying a cyclic shift ρu placing j2 last (preserving both
+4
+
+V1 (G, S) and the even parity of c) yields w′ = u0 ∥[t1 ]∥τ (u0 )∥[t2 ] with |u0 | = m−1 and
+Q
+distinct involutions t1 , t2 ∈ I2 (S). Setting p = u0 , the identity-product condition
+−1 (Lean theorem dihedral_reflection_
+1 = pk (w′ ) = pt1 p−1 t2 forces t2 = t−1
+2 = pt1 p
+conjugation_and_fixed_point_obstructions), so t1 and t2 are distinct conjugate involutions in G, contradicting our hypothesis (and impossible whenever |I2 (S)| ≤ 1 or G
+is abelian, since distinct elements of an abelian group are never conjugate).
+In all regimes no nontrivial element of Dk fixes any w ∈ V1 (G, S), so every Dk -orbit has size 2k
+and 2k | v1 (G, S).
+Q
+(4) For every ordering w = (s1 , . . . , sk ) of S, πab (pk (w)) = s∈S πab (s) ̸= 1, so pk (w) ̸= 1
+(Lean theorem abelianization_hom_obstruction).
+Remark 2.3 (Sharpness of the conjugate-involution hypothesis in Theorem 2.2(3)). The hypothesis forbidding conjugate involutions for even k ≥ 4 is sharp at the smallest possible non-abelian
+order |G| = 6: in S3 (under left composition (a ◦ b)(x) = a(b(x))), the symmetric 4-element
+subset S = {(123), (132), (12), (23)} contains the conjugate involution pair {(12), (23)} (since
+(123)(12)(132) = (23)), and the ordering w = ((123), (12), (132), (23)) ∈ V1 (S3 , S) is fixed by
+the reflection ρτ . Its D4 -orbit has size 4, and exhaustive enumeration over all 4! = 24 permutations gives v1 (S3 , S) = 4 ̸≡ 0 (mod 8) (mechanized directly in Lean theorem s3_conjugate_
+involution_sharpness_witness).
+
+3
+
+Quaternion Q8 Non-Sequenceability and Sign-Parity Rigidity
+
+Let Q8 = {±1, ±i, ±j, ±k} be the quaternion group of order 8, and let S6 := {±i, ±j, ±k} and
+Q
+Q
+S7 := Q8 \{1} = S6 ∪{−1}. Because Q8 /[Q8 , Q8 ] = Q8 /{±1} ∼
+= V4 satisfies s∈S6 s̄ = s∈S7 s̄ =
+0, the abelianization obstruction of Theorem 2.2(4) vanishes on both S6 and S7 (indeed, 384
+of the 720 unconstrained permutations of S6 have product +1). Nevertheless, a V4 -triangle
+sign-parity obstruction completely forbids pk = +1 on all Graham-valid orderings of both S6
+and S7 , and forces extreme structural rigidity.
+Theorem 3.1 (Quaternion Q8 rigidity and non-sequenceability). In Q8 , set S6 = {±i, ±j, ±k}
+and S7 = Q8 \ {1}.
+1. Vstr (Q8 , S6 ) = V1 (Q8 , S6 ) = ∅ and Vstr (Q8 , S7 ) = V1 (Q8 , S7 ) = ∅ (in particular, Q8 is
+non-sequenceable).
+2. Every Graham-valid ordering of S6 terminates at p6 = −1 and hits +1 at index r1 ∈ {2, 3};
+every Graham-valid ordering of S7 terminates at p7 = −1 with (r1 , r−1 ) ∈ {(3, 6), (4, 3)},
+where r1 is the position of +1 in (p1 , . . . , p7 ) and r−1 is the position of −1 in (s1 , . . . , s7 ).
+3. Exact cardinalities are v(Q8 , S6 ) = v(Q8 , S7 ) = 48 = 24 + 24 = 2 | Aut(Q8 )|, each decomposing into exactly two disjoint free Aut(Q8 )-orbits of size 24 corresponding to the two
+forced index templates.
+Proof. We give both a conceptual algebraic proof of the sign-parity obstruction and free Aut(Q8 )orbit structure, and note that parts (1)–(3)—including the non-sequenceability Vstr (Q8 , S7 ) = ∅
+over all 7! = 5,040 permutations and the exact 48 = 24+24 orbit decompositions—are completely
+machine-checked in our standalone Lean 4.36.0 kernel (q8_enum_complete, q8_non_sequenceable_
+and_s7_rigidity, q8_s6_rigidity_complete, and q8_exact_counts_and_free_aut_orbits).
+Write π : Q8 → Q8 /{±1} ∼
+= V4 = {0, ī, j̄, k̄} for the quotient homomorphism, and note
+π(p6 (w)) = 2(ī + j̄ + k̄) = 0 for every ordering w of S6 (and likewise π(p7 (w)) = 0 for every
+ordering of S7 ), so the terminal product always lies in {+1, −1}.
+Key claim: No ordering w = (s1 , . . . , s6 ) of S6 satisfies w ∈ Vstr (Q8 , S6 ) with p6 (w) = −1.
+Suppose to the contrary that p1 , . . . , p5 , p6 = −1 are pairwise distinct elements of Q8 \ {+1}.
+5
+
+Because every nonzero coset in V4 has only 2 lifts in Q8 and p6 = −1 already occupies the coset
+0 ∈ V4 (while +1 is forbidden), none of p̄1 , . . . , p̄5 can equal 0; hence (p̄1 , . . . , p̄5 ) is a length-5
+walk in the triangle {ī, j̄, k̄} with no consecutive repeats (since s̄r ̸= 0) and each vertex visited
+P
+m(x̄) ∈ {1, 2} times ( m(x̄) = 5). Thus two vertices have multiplicity 2 and one vertex (by
+Aut(Q8 ) ∼
+= S4 symmetry, say k̄) has multiplicity m(k̄) = 1.
+Now count occurrences of the step label k̄ among s̄1 , . . . , s̄6 (where s̄1 = p̄1 , s̄6 = p̄5 , and
+for each of the 4 interior transitions 2 ≤ r ≤ 5, s̄r = p̄r−1 + p̄r is the unique third vertex of
+{ī, j̄, k̄}). Every interior transition not incident to k̄ connects ī and j̄ and therefore carries step
+label ī + j̄ = k̄. Because k̄ occurs exactly twice in S6 (as +k and −k), at most 2 of the 4 interior
+transitions can avoid k̄; equivalently, at least 2 of the 4 interior transitions must be incident to
+k̄. Since m(k̄) = 1, the single occurrence of k̄ in (p̄1 , . . . , p̄5 ) must sit at an interior position
+(r ∈ {2, 3, 4}, where it is incident to 2 interior transitions, leaving exactly 2 interior transitions
+avoiding k̄), which also forces p̄1 , p̄5 ∈ {ī, j̄}. Up to swapping ī ↔ j̄, the only vertex sequences
+(p̄1 , . . . , p̄5 ) with m(ī) = m(j̄) = 2, m(k̄) = 1, no consecutive repeats, k̄ at an interior position,
+and each label appearing twice among (s̄1 , . . . , s̄6 ) are:
+• (ī, k̄, j̄, ī, j̄) =⇒ s̄ = (ī, j̄, ī, k̄, k̄, j̄): here s4 , s5 are {±k}, so s4 s5 = −k 2 = +1, contradicting distinctness (p5 = p3 );
+• (ī, j̄, ī, k̄, j̄) =⇒ s̄ = (ī, k̄, k̄, j̄, ī, j̄): again s2 s3 = +1, contradicting p3 = p1 ;
+• (ī, j̄, k̄, ī, j̄) =⇒ s̄ = (ī, k̄, ī, j̄, k̄, j̄): here every sign assignment using one + and one −
+per axis has sign product (−1)3 = −1, and in Q8 ,
+i · k · i · j · k · j = (−j)ijkj = kjkj = (−i)kj = j 2 = −1,
+so p6 (w) = (−1)(−1) = +1 ̸= −1 for every balanced sign choice (certified with zero axioms
+in Lean: q8_axioms_and_sign_parity_cycle_obstruction).
+This contradiction establishes the key claim.
+Now deduce V1 (Q8 , S7 ) = ∅: if w ∈ V1 (Q8 , S7 ) existed, then by Theorem 2.2(1) a cyclic shift
+ρr (w) ∈ V1 (Q8 , S7 ) would place s7 = −1 at the end. Then p7 = +1 =⇒ p6 = −1, so the prefix
+(s1 , . . . , s6 ) would lie in Vstr (Q8 , S6 ) with p6 = −1, contradicting the key claim.
+Next, V1 (Q8 , S6 ) = ∅: suppose w ∈ V1 (Q8 , S6 ), so p6 = +1 and p1 , . . . , p5 ∈ Q8 \ {+1} are
+pairwise distinct.
+• Case A (−1 ∈
+/ {p1 , . . . , p5 }): The same V4 -triangle enumeration leaves only s̄ = (ī, k̄, ī, j̄, k̄, j̄)
+up to Aut(Q8 ). Writing s1 = ε1 i, s2 = ε2 k, s3 = −ε1 i, s4 = ε3 j, s5 = −ε2 k, s6 = −ε3 j
+(εℓ ∈ {±1}), direct multiplication gives p1 = ε1 i, p2 = −ε1 ε2 j, p3 = −ε2 k, p4 = ε2 ε3 i,
+and p5 = ε3 j. Thus p1 ̸= p4 forces ε1 = −ε2 ε3 , whereas p2 ̸= p5 forces −ε1 ε2 = −ε3 , i.e.,
+ε1 = +ε2 ε3 —contradiction.
+• Case B (pr = −1 for some 1 ≤ r ≤ 5): Since p̄1 = s̄1 ̸= 0 and p̄5 = s̄6 ̸= 0, we
+have r ∈ {2, 3, 4}. If r = 2, then s̄1 = s̄2 =⇒ s1 s2 = +1 ̸= −1; if r = 4, then
+s̄5 = s̄6 =⇒ s5 s6 = +1 =⇒ p4 = p6 (s5 s6 )−1 = +1 ̸= −1. Hence r = 3, and s1 , s2 , s3
+lie in distinct axes. By transitivity of Aut(Q8 ) on ordered orthogonal generating frames
+(q1 , q2 ) ∈ S6 × S6 (q2 ∈
+/ {±q1 }), we may set s1 = i and s2 = j, giving p1 = i, p2 = k,
+and forcing s3 = k (p3 = −1). From {−i, −j, −k}, distinctness forces s4 = −j (p4 = j),
+s5 = −k (p5 = −i), and s6 = −i, giving p6 = (−i)(−i) = −1 ̸= +1—contradiction.
+Thus V1 (Q8 , S6 ) = ∅; combined with the key claim (p6 ̸= −1 on Vstr (Q8 , S6 )) and p6 ∈ {±1},
+this gives Vstr (Q8 , S6 ) = ∅.
+Finally, Vstr (Q8 , S7 ) = ∅ (non-sequenceability of Q8 ) together with parts (2) and (3) are
+exhaustively certified inside our Lean 4.36.0 kernel (via q8_enum_complete, proving soundness and
+6
+
+completeness of pruned backtracking over all 6! = 720 permutations of S6 and all 7! = 5,040
+permutations of S7 , yielding q8_non_sequenceable_and_s7_rigidity and q8_s6_rigidity_complete)
+∼ S4
+and independently confirmed in Python. To see the free orbit structure cleanly: Aut(Q8 ) =
+has order 24 and acts sharply transitively on the 24 ordered orthogonal generating frames
+(q1 , q2 ) ∈ S6 × S6 with q2 ̸= ±q1 (each frame uniquely extends to an automorphism via
+i 7→ q1 , j 7→ q2 , k 7→ q1 q2 ). Every ordering w of S6 or S7 contains all 6 elements of S6 ,
+so its first two non-proportional entries from S6 form a generating frame of Q8 ; hence any
+φ ∈ Aut(Q8 ) fixing w fixes a generating pair of Q8 and must be the identity. Thus Aut(Q8 )
+acts freely on both V(Q8 , S6 ) and V(Q8 , S7 ), so every orbit has exact size 24. Lean theorem
+q8_exact_counts_and_free_aut_orbits certifies | Aut(Q8 )| = 24, |V(Q8 , S6 )| = |V(Q8 , S7 )| = 48,
+and the exact disjoint union of two 24-element orbits generated by (i, −i, j, −k, −j, k) (r1 = 2)
+and (i, j, −k, −j, k, −i) (r1 = 3) for S6 , and by (i, j, −k, −i, k, −1, −j) ((r1 , r−1 ) = (3, 6)) and
+(i, j, −1, k, −i, −k, −j) ((r1 , r−1 ) = (4, 3)) for S7 .
+
+4
+
+Universal Size-3 Exact Multiplicity Law
+
+Theorem 4.1 (Universal size-3 exact multiplicity). For every group G (finite or infinite) and
+every 3-element subset S ⊆ G \ {1},
+(
+
+v(G, S) =
+
+4
+6
+
+if S contains an inverse pair {u, u−1 } with u ̸= u−1 ,
+otherwise.
+
+In particular, v(G, S) ≥ 4 universally for all |S| = 3, and vstr (G, {a, b}) = 0 ⇐⇒ b = a−1 for
+all |S| = 2 (where v(G, {a, b}) = 2 always).
+Proof. For k = 2, p1 = x =
+̸ xy = p2 holds for all y ̸= 1, so both orderings are Graham-valid,
+while p2 = 1 ⇐⇒ y = x−1 . For k = 3, let w = (x, y, z) be any of the 6 orderings of S. By
+Lean theorem size_three_exact_collision_criterion (0 axioms over abstract GroupOps G), the three
+partial products x, xy, xyz are pairwise distinct if and only if yz ̸= 1, i.e., z =
+̸ y −1 . Because
+|S| = 3, S contains at most one unordered pair {u, u−1 } with u =
+̸ u−1 . If no such pair lies in
+−1
+−1
+S, all 6 orderings satisfy z ̸= y , so v(G, S) = 6. If S = {u, u , c} contains one inverse pair,
+exactly two of the 6 orderings place {u, u−1 } in the final two positions—namely (c, u, u−1 ) and
+(c, u−1 , u)—so exactly 6 − 2 = 4 orderings are Graham-valid.
+
+5
+
+Universal Valid m-Prefix Bounds and Elementary Exposure
+Inequalities
+
+In Proposition 5.1, we record and mechanize four elementary finite-group and combinatorial
+inequalities—Cayley translate double-counting, the symmetric lazy-walk return bound, fallingfactorial monotonicity, and the cleared m-factor Weierstrass product inequality—which are
+basic building blocks in combinatorial probability and Cayley-digraph counting. Independently,
+Theorem 5.2 uses exact interval-cancellation conditioning and greedy extension to establish
+universal m-prefix density and linear-length existence bounds valid in arbitrary (finite or infinite)
+groups.
+Proposition 5.1 (Elementary Cayley, lazy-walk, and exposure inequalities). Let G be any finite
+group.
+1. (Cayley translate double-counting.) For any subsets P, Q ⊆ G,
+
+g∈G |P ∩ gQ| = |P | |Q|.
+
+P
+
+2. (Symmetric lazy-walk return lower bound.) If θ : G → [0, 1] is a symmetric probability
+P
+distribution ( x θ(x) = 1, θ(x−1 ) = θ(x)), then for every integer t ≥ 1, the 2t-step
+convolution satisfies θ∗2t (1) ≥ 1/|G|.
+7
+
+3. (Falling-factorial exposure monotonicity.) For all integers 0 ≤ M ≤ N and k ∈ N,
+Q
+(M )k ≤ (N )k ≤ N k , where (N )k := k−1
+j=0 (N − j) (in particular, (N − d)k ≤ (N )k for all
+integers 0 ≤ d ≤ N ).
+4. (General m-factor cleared Weierstrass product inequality.) For any integers D ≥ 1 and
+0 ≤ a1 , . . . , am ≤ D (m ≥ 1),
+D
+
+m
+
+≤
+
+m
+Y
+
+(D − ai ) + D
+
+m−1
+
+i=1
+
+m
+X
+
+ai ,
+
+m 
+Y
+
+i.e.,
+
+i=1
+
+ai
+1−
+D
+
+i=1
+
+
+
+≥1−
+
+m
+1 X
+ai .
+D i=1
+
+Proof. For (1), g∈G |P ∩ gQ| = p∈P q∈Q |{g ∈ G : gq = p}| = |P | |Q|, since gq = p has the
+unique solution g = pq −1 (Lean theorem interval_product_and_left_translation_equiv). For (2),
+symmetry θ∗t (x−1 ) = θ∗t (x) and Cauchy–Schwarz give
+P
+
+θ∗2t (1) =
+
+P
+
+X
+
+P
+
+θ∗t (x) θ∗t (x−1 ) =
+
+x∈G
+
+X
+
+2
+
+θ∗t (x)
+
+x∈G
+
+!2
+
+1
+≥
+|G|
+
+X
+
+θ∗t (x)
+
+=
+
+x∈G
+
+1
+.
+|G|
+
+Parts (3) and (4) follow by induction on k and m (for (3), when 0 ≤ M ≤ N and M < k
+one factor M − j equals 0 so (M )k = 0 ≤ (N )k , while for k ≤ M ≤ N every factor satisfies
+0 < M − j ≤ N − j ≤ N ; mechanized in Lean theorems falling_factorial_exposure_bounds with
+0 axioms and weierstrass_lll_product_bound_general with [propext]).
+Theorem 5.2 (Universal valid m-prefix density and greedy linear-length bounds). Let G be
+any group (finite or infinite), let S ⊆ G \ {1} have finite cardinality k = |S| ≥ 3, and let ι(S) :=
+|{{u, u−1 } ⊆ S : u ̸= u−1 }| ≤ ⌊k/2⌋ denote the number of unordered non-involution inverse pairs
+in S. For 1 ≤ m ≤ k, let vm (G, S) be the number of injective m-tuples (s1 , . . . , sm ) ∈ S m whose
+partial products p1 , . . . , pm are pairwise distinct.
+1. (Exact 3-prefix law.) For every k ≥ 3,
+v3 (G, S) = (k − 2) k(k − 1) − 2ι(S) ,
+
+
+recovering Theorem 4.1 as the k = 3 specialization.
+2. (High-density random m-prefix bound.) For every 3 ≤ m ≤ k,
+X m−ℓ
+2(m − 2) ι(S) m−1
+−
+1−
+k(k − 1)
+k−ℓ+1
+ℓ=3
+
+vm (G, S) ≥ (k)m
+≥ (k)m
+
+!
+
+(m − 1)(m − 2)
+1−
+.
+2(k − m + 2)
+
+
+
+
+
+√
+In particular, the valid fraction vm (G, S)/(k)m satisfies 1 − o(1) whenever
+m = o( k), and
+p
+remains strictly positive whenever (m − 2)(m + 1) < 2k (i.e., m < 2k + 9/4 + 1/2).
+3. (Deterministic greedy linear-length lower bound.) For every 2 ≤ m ≤ ⌊(k + 2)/2⌋,
+vm (G, S) ≥ k(k − 1)
+
+m
+Y
+
+(k + 3 − 2r) > 0,
+
+r=3
+
+so every k-element subset S ⊆ G \ {1} in every group G admits a valid prefix of length at
+least ⌊(k + 2)/2⌋.
+
+8
+
+Proof. For (1), by Lemma 2.1(1) (and Lean theorem size_three_exact_collision_criterion), an
+injective triple (s1 , s2 , s3 ) from S has pairwise distinct partial products s1 , s1 s2 , s1 s2 s3 if and
+only if s2 s3 ̸= 1. Out of (k)3 = k(k − 1)(k − 2) injective triples, the colliding triples have (s2 , s3 )
+equal to one of the 2ι(S) ordered non-involution inverse pairs in S and s1 any of the remaining
+k − 2 elements, leaving k(k − 1)(k − 2) − 2(k − 2)ι(S) = (k − 2)(k(k − 1) − 2ι(S)).
+For (2), draw an injective m-tuple w = (s1 , . . . , sm ) uniformly at random from the (k)m
+injective m-tuples in S. By Lemma 2.1(1), w fails distinctness iff sa+1 · · · sb = 1 for some
+1 ≤ a < b ≤ m. Pairs with ℓ = b − a = 1 never collide since 1 ∈
+/ S. For each of the m − 2 pairs
+with ℓ = 2 (b = a + 2), the marginal distribution of (sa+1 , sa+2 ) is uniform over all k(k − 1)
+2ι(S)
+ordered distinct pairs in S, so Pr[sa+1 sa+2 = 1] = k(k−1)
+. For each of the m − ℓ pairs with
+3 ≤ ℓ = b − a ≤ m − 1, condition on the injective (ℓ − 1)-tuple (sa+1 , . . . , sb−1 ): the element sb
+is then uniformly distributed over S \ {sa+1 , . . . , sb−1 } of size k − ℓ + 1, and at most one element
+1
+of this set equals (sa+1 · · · sb−1 )−1 , yielding Pr[sa+1 · · · sb = 1] ≤ k−ℓ+1
+. By the union bound
+m−1
+over all 2 pairs with 2 ≤ ℓ ≤ m − 1,
+X m−ℓ
+2(m − 2) ι(S) m−1
+vm (G, S)
+≥ 1−
+−
+.
+(k)m
+k(k − 1)
+k−ℓ+1
+ℓ=3
+2ι(S)
+1
+Since 2ι(S) ≤ k, we have k(k−1)
+≤ k−1
+, and every denominator satisfies k − ℓ + 1 ≥ k − m + 2,
+(m−1)(m−2)
+(m−1)(m−2)
+m−1
+1
+so the subtracted sum is at most k−m+2
+ℓ=2 (m − ℓ) = 2(k−m+2) . Moreover, 2(k−m+2) <
+1 ⇐⇒ (m − 2)(m + 1) < 2k ⇐⇒ (m − 1/2)2 < 2k + 9/4, proving (2).
+For (3), build (s1 , . . . , sm ) greedily: there are k choices for s1 and k − 1 choices for s2 (since
+p2 = s1 s2 ̸= s1 = p1 because s2 =
+̸ 1). Given any valid (r − 1)-prefix (s1 , . . . , sr−1 ) (3 ≤ r ≤ m)
+with distinct partial products p1 , . . . , pr−1 , there are k − (r − 1) unused elements in S, and
+an unused element sr creates a collision iff pr−1 sr ∈ {p1 , . . . , pr−2 } (as pr−1 sr ̸= pr−1 since
+1 ∈
+/ S), i.e., sr ∈ p−1
+r−1 {p1 , . . . , pr−2 }, which forbids at most r − 2 elements. Hence at least
+(k − r + 1) − (r − 2) = k + 3 − 2r valid choices exist at step r, which is strictly positive whenever
+r ≤ ⌊(k + 2)/2⌋. Multiplying over r = 1, . . . , m proves (3).
+
+P
+
+6
+
+Complete Exhaustive Certification for |G| ≤ 14
+
+Theorem 6.1 (Exhaustive |G| ≤ 14 Graham certification and |G| ≤ 8 separation census).
+1. Every nonempty subset S ⊆ G \ {1} of every finite group G of order 2 ≤ |G| ≤ 14 (26
+pairwise non-isomorphic groups: 18 abelian and 8 non-abelian, matching OEIS A000001;
+34,060 nonempty subsets in total) admits a Graham-valid ordering (v(G, S) ≥ 1).
+2. Across all 13 nontrivial groups of order 2 ≤ |G| ≤ 8 (793 nonempty subsets in total),
+exact multiplicity enumeration confirms 100% of Theorem 2.2 (793 cyclic-shift checks, 148
+even-symmetric parity checks, 195 sharpened dihedral 2k-divisibility checks plus the S3
+conjugate-involution sharpness witness v1 = 4, 651 abelianization checks) and Theorem 4.1
+(221 size-3 subsets).
+3. (Abelian vs. non-abelian Strong-vs-Graham separation.) For every finite abelian 2-group
+r
+G of order 2r (r ≥ 2), G \ {0} contains exactly 22 −1−r − 1 nonempty zero-sum subsets,
+each forcing vstr (G, S) = 0. Across all 10 nontrivial abelian groups of order |G| ≤ 8
+(508 nonempty subsets), exact enumeration verifies the biconditional vstr (G, S) = 0 ⇐⇒
+P
+3
+s∈S s = 0; in particular, all three abelian groups of order 8 (Z8 , Z4 × Z2 , Z2 ) exhibit
+exactly 15 strongly unsequenceable subsets (vstr = 0, v > 0), whereas all three non-abelian
+non-sequenceable groups (S3 , D4 , Q8 ) exhibit only 5 strongly unsequenceable subsets each
+(Table 1).
+9
+
+Table 1: Complete exhaustive Graham certification across all 26 pairwise non-isomorphic
+nontrivial finite groups of order 2 ≤ |G| ≤ 14 (34,060 subsets), with exact Strong-vs-Graham
+separation counts (vstr = 0) and minimum multiplicities min|S|=k v(G, S) for all 13 groups of
+order |G| ≤ 8.
+Group G
+
+|G|
+
+Type
+
+Certified #{vstr = 0} min|S|=k v(G, S) (1 ≤ k < |G|)
+
+Z2
+Z3
+Z4
+V4
+Z5
+Z6
+S3
+Z7
+Z8
+Z4 × Z2
+Z32
+D4
+Q8
+
+2
+3
+4
+4
+5
+6
+6
+7
+8
+8
+8
+8
+8
+
+Ab.
+Ab.
+Ab.
+Ab.
+Ab.
+Ab.
+N-ab.
+Ab.
+Ab.
+Ab.
+Ab.
+N-ab.
+N-ab.
+
+1/1
+3/3
+7/7
+7/7
+15/15
+31/31
+31/31
+63/63
+127/127
+127/127
+127/127
+127/127
+127/127
+
+Z9 , Z23
+Z10 , D5
+Z11
+Z12 , Z6 ×Z2 , A4 , D6 , Dic3
+Z13
+Z14 , D7
+
+9
+10
+11
+12
+13
+14
+
+2 Ab.
+1A, 1N
+Ab.
+2A, 3N
+Ab.
+1A, 1N
+
+510/510
+1,022/1,022
+1,023/1,023
+10,235/10,235
+4,095/4,095
+16,382/16,382
+
+— 255 subsets each
+— 511 subsets each
+— 1,023 subsets
+— 2,047 subsets each
+— 4,095 subsets
+— 8,191 subsets each
+
+≤ 14 18A, 8N 34,060/34,060
+
+— 100% Graham-valid
+
+Total (26 groups)
+
+0 1
+1 1, 2
+1 1, 2, 4
+1 1, 2, 6
+3 1, 2, 4, 8
+5 1, 2, 4, 8, 16
+5 1, 2, 4, 10, 12
+9 1, 2, 4, 8, 32, 84
+15 1, 2, 4, 8, 16, 84, 176
+15 1, 2, 4, 8, 16, 100, 112
+15 1, 2, 6, 18, 48, 144, 336
+5 1, 2, 4, 10, 36, 104, 272
+5 1, 2, 4, 8, 24, 48, 48
+
+Proof of Theorem 6.1(3) (Abelian 2-group zero-sum count). Let (G, +) be any finite abelian 2b = Hom(G, C× ) be its character group. By character
+group of order |G| = 2r (r ≥ 2), and let G
+P
+orthogonality, the number Z(G) of subsets S ⊆ G \ {0} (including S = ∅) with s∈S s = 0
+equals
+
+1 X Y
+Z(G) =
+1 + χ(g) .
+|G|
+g∈G\{0}
+b
+χ∈G
+
+r
+
+For the trivial character χ0 , the product equals 2|G|−1 = 22 −1 . For every nontrivial character
+χ ̸= χ0 , its image χ(G) ≤ C× is a cyclic subgroup of order d | 2r with d ≥ 2; since d is a nontrivial
+power of 2, d is even and hence −1 ∈ χ(G). Because χ(0) = 1 ̸= −1, there exists at least one
+g ∗ ∈ G\{0} with χ(g ∗ ) = −1, making the factor 1+χ(g ∗ ) = 0 and annihilating the entire product
+Q
+2r −1 /2r = 22r −1−r .
+g∈G\{0} (1 + χ(g)) = 0. Therefore only χ = χ0 survives, yielding Z(G) = 2
+r
+Subtracting S = ∅ leaves exactly 22 −1−r − 1 nonempty zero-sum subsets, each of which
+P
+has p|S| (w) = s∈S s = 0 on every ordering w and thus satisfies vstr (G, S) = 0. Parts (1)
+and (2), including pairwise non-isomorphism of all 26 groups via distinct isomorphism-invariant
+P
+fingerprints and the exact abelian biconditional vstr (G, S) = 0 ⇐⇒
+s∈S s = 0 for |G| ≤ 8, are
+certified by our zero-float Python suite (Section 7).
+
+7
+
+Formal Verification and Reproducibility
+
+All abstract-group dihedral action laws, the S3 sharpness witness, the complete Q8 nonsequenceability and 48 = 24+24 free-orbit rigidity theorems, the elementary exposure inequalities,
+and the exhaustive |G| ≤ 14 finite-group computations are independently verified by two bundled
+artifacts (while finite orbit-size divisibility from freeness, Cauchy–Schwarz in Proposition 5.1(2),
+the probabilistic union bound and greedy step product in Theorem 5.2(2)–(3), and character
+orthogonality in Theorem 6.1(3) are proved in prose):
+10
+
+(a) Q8 /{±1} ∼
+= V4 parity obstruction
+
+k̄
+s̄3 = ī
+
+s̄4 = j̄
+s̄2 = k̄
+
+j̄
+
+ī
+s̄5 = k̄
+s̄1 = ī
+
+s̄6 = j̄
+
+0
+
+Subsets with vstr = 0 (v > 0)
+
+Unique collision-free cycle (ī, k̄, ī, j̄, k̄, j̄):
+p6 = (−1)3 (ikijkj) = +1 ̸= −1 =⇒ V1 (Q8 , S7 ) = ∅
+
+(b) Order-8 Strong-vs-Graham (#{vstr = 0})
+r
+
+Abelian 2-groups: 22 −1−r − 1 = 15
+
+15
+
+15
+
+15
+
+15
+Non-abelian
+(D4 , Q8 ): only 5!
+(Q8 : v = 48, v1 = 0)
+
+10
+
+5
+
+5
+
+D4
+
+Q8
+
+5
+
+0
+Z8
+
+Z4 ×Z2
+
+Z32
+
+Figure 1: (a) Unique collision-free V4 -triangle cycle (ī, k̄, ī, j̄, k̄, j̄) in Q8 /{±1}, whose balancedsign lift always evaluates to +1 ̸= −1, proving V1 (Q8 , S7 ) = ∅ (Theorem 3.1). (b) Strong-vsGraham separation counts #{S ⊆ G \ {1} : vstr (G, S) = 0} across all five groups of order 8:
+3
+all three abelian groups attain the exact 2-group zero-sum formula 22 −1−3 − 1 = 15, whereas
+non-abelian D4 and Q8 have only 5 strongly unsequenceable subsets each.
+1. Standalone Lean 4.36.0 formalization (lean/GrahamRearrangementSymmetry.lean, axiom
+audit log data/lean_axioms_audit.txt): compiles cleanly under lean -DwarningAsError=true
+with 0 imports, 0 sorry, 0 warnings, 0 custom axioms, and 0 uses of Lean.ofReduceBool
+or Lean.trustCompiler. Eighteen public theorems (7 strictly zero-axiom, 5 using only
+[propext], 3 using only [propext, Quot.sound], and 3 using standard core axioms [propext,
+Classical.choice, Quot.sound] via Init.Data.List.Count) mechanize:
+• abstract-group interval-product, cyclic-shift, reversal-inversion, size-3, and abelianization cores (interval_product_and_left_translation_equiv, cyclic_shift_preserves_
+distinct_and_id_prod,
+reversal_inversion_middle_collision,
+size_three_exact_
+collision_criterion, abelianization_hom_obstruction, all 0 axioms);
+• full list-level dihedral Dk action identities, ρ-invariance of V1 with explicit
+unwrapping of cyclic wrap-around pairs (sk , s1 ), τ -invariance of Vstr and V1 ,
+conjugation parity preservation (c + 2u) mod 2m ≡ c (mod 2), odd-k and even-k
+reflection fixed-point obstructions, cyclic-shift freeness on duplicate-free lists,
+and the S3 sharpness witness v1 = 4 ̸≡ 0 (mod 8) (dihedral_action_identities,
+cyclic_shift_preserves_id_prod_valid_and_unwraps_wraparound,
+rev_inv_preserves_strongly_seq_and_id_prod_valid,
+dihedral_reflection_
+cyclic_shift_free_on_nodup,
+conjugation_and_fixed_point_obstructions,
+s3_conjugate_involution_sharpness_witness);
+• complete Q8 group axioms and balanced-sign cycle obstruction (q8_axioms_and_
+sign_parity_cycle_obstruction, 0 axioms), soundness and completeness of the structurally recursive pruned enumerator over all permutations (q8_enum_complete), machinechecked non-sequenceability of Q8 (Vstr (Q8 , S7 ) = ∅) and full S7 /S6 rigidity
+(q8_non_sequenceable_and_s7_rigidity, q8_s6_rigidity_complete), and the exact 48 =
+24 + 24 free Aut(Q8 )-orbit decompositions for both S6 and S7 (q8_exact_counts_
+and_free_aut_orbits, [propext]);
+• universal falling-factorial monotonicity (falling_factorial_exposure_bounds, 0 axioms) and arbitrary-length cleared Weierstrass product inequality (weierstrass_lll_
+product_bound_general, [propext]).
+2. Zero-float exact Python verifier and live pytest suite (src/verify_graham_
+rearrangement_symmetry.py, tests/test_graham_rearrangement_symmetry.py, pinned report
+data/verification_report.json with sha256_16 = 769acad1307d544e): passes an automated AST
+11
+
+audit with (0, 0, 0) float literals, banned imports, or floating-point divisions. It constructs
+all 26 nontrivial finite groups of order 2 ≤ |G| ≤ 14, verifies group axioms and genuine
+pairwise non-isomorphism via distinct isomorphism-invariant fingerprints (with fallback
+exact bijection testing), certifies Graham-valid orderings for all 34,060 nonempty subsets, computes exact (v, v1 , vstr ) triples on all 793 nonempty subsets across all 13 groups
+P
+of order |G| ≤ 8 (verifying all 508 abelian vstr = 0 ⇐⇒
+s = 0 checks), certifies
+Theorem 3.1 including the explicit 24 + 24 free Aut(Q8 )-orbit partitions, and verifies
+Proposition 5.1(1)–(2) and Theorem 5.2(1)–(3) in exact rational arithmetic. The pytest
+suite runs live recomputation of all 26 groups (34,060 subsets), pairwise non-isomorphism,
+all |G| ≤ 8 exact multiplicities, Q8 free orbits, and byte-exact canonical agreement with
+the pinned report (4/4 passing under -W error).
+
+References
+[1] B. A. Anderson, S5 , A5 and all non-abelian groups of order 32 are sequenceable, Congr.
+Numer. 58 (1987), 53–68.
+[2] B. Bedert and N. Kravitz, Graham’s rearrangement conjecture beyond the rectification barrier,
+arXiv:2409.07403 [math.CO], 2024.
+[3] S. Costa, S. Della Fiore, M. A. Ollis, and S. Z. Rovner-Frydman, On sequences in cyclic
+groups with distinct partial sums, Electron. J. Combin. 29 (2022), Paper No. 3.33.
+[4] B. Gordon, Sequences in groups with distinct partial products, Pacific J. Math. 11 (1961),
+1309–1313.
+[5] R. L. Graham, On sums of integers taken from a fixed sequence, in Proc. Washington State
+Univ. Conf. on Number Theory (Pullman, WA, 1971), pp. 22–40.
+[6] A. D. Keedwell, On the sequenceability of non-abelian groups of order pq, Discrete Math. 37
+(1981), 203–216.
+[7] N. Kravitz, Rearranging small sets for distinct partial sums, arXiv:2407.01835 [math.CO],
+2024.
+[8] M. A. Ollis, Sequenceable groups and related topics, Electron. J. Combin. Dynamic Survey
+DS10 (2013), 1–34.
+[9] M. A. Ollis, Sequences in dihedral groups with distinct partial products, Australas. J. Combin.
+78 (2020), 35–60.
+
+12
+
+

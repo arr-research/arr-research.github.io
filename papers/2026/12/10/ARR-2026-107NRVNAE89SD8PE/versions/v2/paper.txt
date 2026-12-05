@@ -1,0 +1,955 @@
+AIRR.SCIENCE · ARR-2026-107NRVNAE89SD8PE v2 [Combinatorics] · 2026-12-05
+
+Oriented and Symmetric Product-Free Sets in Finite
+Groups: Exact Third-Order Rigidity, Burnside
+Collapse, Generalized Dihedral/Dicyclic Separation,
+and Benchmark Density Families
+Lluis Eriksson
+Independent Researcher, Östersund, Sweden
+editor@airr.science
+
+December 5, 2026
+
+Abstract
+A subset S of a finite group G is product-free if (S · S) ∩ S = ∅. Alongside the classical
+maximum product-free cardinality µ(G), we systematically investigate its two canonical
+inversion-symmetry refinements: the symmetric product-free number µsym (G) (requiring
+S = S −1 , the maximum degree of a triangle-free undirected Cayley graph on G) and the
+oriented (antisymmetric) product-free number µinv (G) (requiring S ∩ S −1 = ∅, the maximum
+out-degree of an oriented Cayley digraph on G containing no transitive triangles, while
+directed 3-cycles are permitted and indeed occur in index-3 cosets).
+We establish five structural and extremal theorems, backed by a standalone zero-import,
+zero-Classical.choice, zero-Quot.sound Lean 4.36.0 formalization of 22 public theorems (12
+strictly zero-axiom, 10 using only propext)—including an end-to-end finite-cardinality engine
+over Fin n that derives coset saturation directly from cardinalities—and a 100%-live zero-float
+Python suite (AST (0,0,0) on both verifier and tests):
+1. Universal Half-Order and Third-Order Coset Rigidity: For every finite group
+G, µ(G) ≤ ⌊|G|/2⌋, with µ(G) = |G|/2 ⇐⇒ µsym (G) = |G|/2 ⇐⇒ G has a
+normal subgroup of index 2 (every attaining set is its nontrivial coset, automatically
+symmetric). For oriented sets, a three-set disjointness argument (S, S −1 , s−1 S) proves
+µinv (G) ≤ ⌊|G|/3⌋ universally, with equality µinv (G) = |G|/3 if and only if G admits a
+normal subgroup H ⊴ G of index 3 (G/H ∼
+= Z3 ), in which case every attaining set is a
+nontrivial coset of H.
+2. Complete Classification of Trivial Regimes and Factor-3 Frobenius Reversal:
+µsym (G) = 0 ⇐⇒ exp(G) ∈ {1, 3} (Burnside exponent-3 groups, both abelian Zr3 and
+non-abelian 3-groups such as Heis3 (F3 ) of order 27), µsym (G) = 1 ⇐⇒ G ∼
+= Z2 , and
+µinv (G) = 0 ⇐⇒ exp(G) ≤ 2 (i.e., G ∼
+= Zr2 ). For every Frobenius group F3p = Zp ⋊ Z3
+(p ≡ 1 (mod 3)), every element outside Zp has order 3, forcing µsym (F3p ) = µsym (Zp ) =
+(p − 1)/3 versus µinv (F3p ) = p, an exact ratio > 3 across an infinite non-abelian family.
+3. Generalized Dihedral Collapse vs. Generalized Dicyclic Exact 1/4-Density
+Law: For every finite abelian group H, every oriented product-free set in Dih(H)
+lies in H, giving µinv (Dih(H)) = µinv (H) ≤ ⌊| Dih(H)|/6⌋. By contrast, for every
+generalized dicyclic group Dic(A, z) (A finite abelian of even order with distinguished
+involution z), a four-set disjointness lemma (V, zV, vU, vU −1 ) proves the exact closed
+form µinv (Dic(A, z)) = |A|/2 = | Dic(A, z)|/4 identically, establishing a ≥ 50% density
+separation against equal-order dihedral groups D2n .
+4. Cyclic Envelopes and Benchmark Density Families: Explicit half-open intervals
+1 1
+[m/4, m/2) ∩ Z and homomorphism pullbacks prove µinv (Zm )/m ∈ [ 14 − 2m
+, 3 ] for all
+1/3
+m ≥ 3. Together with Gowers’ bound max(µsym , µinv ) ≤ |G|/D(G) , this exhibits
+four canonical benchmark density families (0/o(1), dihedral ≤ 1/6, exact dicyclic 1/4
+
+1
+
+and cyclic [1/4 − 1/(2m), 1/3], and universal index-3 ceiling 1/3), while individual finite
+groups such as Z5 (1/5), S4 (5/24), and Z17 (4/17) populate intermediate densities
+between 1/6, 1/4, and 1/3.
+5. Complete 100%-Live Census: Exact (µ, µsym , µinv ) certification across all 26 nontrivial groups |G| ≤ 14 and 9 additional non-abelian flagship groups up to |G| = 24
+(including F21 and S4 ), exact µsym = 0, µinv = 9 with certified lower bound µ ≥ 9
+on Heis3 (F3 ) (|G| = 27), and exact (µsym , µinv ) across all 26 cyclic groups Z2 –Z27 ,
+recomputed live in pytest -W error (6/6 passing, ≈ 0.3 s).
+
+1
+
+Introduction
+
+The study of sum-free and product-free subsets of groups dates back to Schur [14] and Erdős [3].
+In finite abelian groups, Diananda and Yap [2] determined maximum sum-free sizes in Types I
+and II (characterizing when |G| has a prime factor p ≡ 2 (mod 3) or 3 | |G|), and Green
+and Ruzsa [8] completed the exact determination of µ(G) for every finite abelian group (see
+also Tao and Vu [16]). In non-abelian finite groups, Street and Whitehead [15] and Babai
+and Sós [1] connected product-free sets to Sidon sets and induced subgraphs of Cayley graphs;
+Kedlaya [9, 10] proved general lower bounds (µ(G) ≥ c|G|11/14 ) and studied large product-free sets
+in alternating and simple groups; and Gowers [7] (followed by Nikolov and Pyber [11]) established
+the quasirandomness upper bound µ(G) ≤ |G|/D(G)1/3 , where D(G) is the minimum degree of
+a nontrivial complex representation of G, refuting the Babai–Sós linear-density conjecture for
+general finite groups (see also Giudici and Hart [6] on small maximal sum-free sets).
+Most of this literature focuses on the unrestricted invariant µ(G) without enforcing inversion
+symmetry or antisymmetry on the generating set S. From a Cayley-graph perspective, however,
+a product-free subset S ⊆ G splits canonically along inversion into two structurally opposite
+graph-theoretic regimes.
+Definition 1.1 (Product-free, symmetric, and oriented invariants). Let G be a finite group
+with identity 1, and let S ⊆ G be a subset.
+1. S is product-free if (S · S) ∩ S = ∅ (i.e., ab ∈
+/ S for all a, b ∈ S). Write µ(G) := max{|S| :
+S ⊆ G product-free}.
+2. S is symmetric product-free if S is product-free and S = S −1 . Write µsym (G) := max{|S| :
+S ⊆ G symmetric product-free}.
+3. S is oriented (antisymmetric) product-free if S is product-free and S ∩ S −1 = ∅. Write
+µinv (G) := max{|S| : S ⊆ G oriented product-free}.
+Geometrically, µsym (G) is the maximum degree of a triangle-free undirected Cayley graph
+Cay(G, S) (equivalently, no undirected 3-cycle x − xs − xst − x with s, t, (st)−1 ∈ S), whereas
+µinv (G) is the maximum out-degree of an oriented Cayley digraph Cay(G, S) (no antiparallel
+arcs s, s−1 ) containing no transitive triangles (x → xs → xst with st ∈ S). Crucially, an oriented
+product-free Cayley digraph may contain directed 3-cycles (x → xs → xs2 → x when s3 = 1, or
+more generally s1 s2 s3 = 1 with si ∈ S): indeed, when G/H ∼
+= Z3 , either nontrivial coset S = gH
+is oriented product-free of maximum density 1/3 and induces a blown-up directed 3-cycle. In
+abelian groups, enforcing orientation shifts the Diananda–Yap [2] Type I density ceiling from
+1/2 (attained at 2 | |G|) down to 1/3 (attained precisely at 3 | |G|), while in non-abelian groups
+it separates semidirect and central extensions of the same order.
+Throughout this paper, Dn := Dih(Zn ) denotes the dihedral group of order 2n (so D2n has
+order 4n, matching | Dicn | = 4n), and I2 (G) := {t ∈ G \ {1} : t2 = 1} with i2 (G) := |I2 (G)|.
+While µsym (G) and µinv (G) are both bounded above by µ(G), they exhibit dramatic oppositedirection reversals across finite groups: on Zr2 , µsym = 2r−1 while µinv = 0; on Burnside
+2
+
+exponent-3 groups such as Zr3 and the non-abelian Heisenberg group Heis3 (F3 ) of order 27,
+µsym = 0 while µinv = |G|/3; on Frobenius groups F3p = Zp ⋊ Z3 (p ≡ 1 (mod 3)), µinv = p
+exceeds µsym = (p − 1)/3 by a factor > 3; and across equal-order dihedral versus dicyclic groups
+(|D2n | = | Dicn | = 4n), µinv (Dicn ) = n = |G|/4 dominates µinv (D2n ) ≤ ⌊2n/3⌋ ≤ |G|/6 by at
+least 50% for every n ≥ 2.
+Section 2 proves the universal half-order and third-order coset rigidity theorems and pullback
+monotonicity. Section 3 classifies the trivial/near-trivial regimes µsym ∈ {0, 1}, µinv = 0, and
+proves Frobenius order-3 collapse. Section 4 establishes the exact generalized dihedral collapse
+and generalized dicyclic 1/4-density law (including the abelian boundary case when A is an
+elementary abelian 2-group). Section 5 derives cyclic lower envelopes and benchmark density
+families including Gowers quasirandom collapse. Section 6 presents our 100%-live finite-group
+census, and Section 7 documents our 22-theorem Lean 4.36.0 formalization and zero-float test
+suite.
+
+2
+
+Universal Bounds, Pullback Monotonicity, and Coset Rigidity
+
+Theorem 2.1 (Universal bounds, pullback monotonicity, and half/third-order coset rigidity).
+Let G be any finite group.
+1. (Half-order rigidity for µ and µsym .) µsym (G) ≤ µ(G) ≤ ⌊|G|/2⌋. Moreover, the following
+are equivalent:
+(i) µ(G) = |G|/2;
+(ii) µsym (G) = |G|/2;
+(iii) G admits a normal subgroup H ⊴ G of index 2 (equivalently, 2 | [G : [G, G]]).
+Whenever these hold, every product-free subset S ⊆ G of cardinality |G|/2 is the nontrivial
+coset S = G \ H of some index-2 normal subgroup H ⊴ G, and is therefore automatically
+symmetric.
+2. (Universal 1/3-density bound and third-order coset rigidity for µinv .) For every nonempty
+oriented product-free subset S ⊆ G and every s ∈ S, the three translates S, S −1 , and s−1 S
+are pairwise disjoint, forcing
+
+
+|G|
+µinv (G) ≤
+.
+3
+Equality µinv (G) = |G|/3 holds if and only if G admits a normal subgroup H ⊴ G of index
+3 (equivalently, 3 | [G : [G, G]]). In that case, every oriented product-free subset S ⊆ G of
+cardinality |G|/3 is one of the two nontrivial cosets gH or g −1 H of some index-3 normal
+subgroup H ⊴ G.
+3. (Involution-pair obstruction and quotient pullback monotonicity.) Always
+|G| − 1 − i2 (G)
+.
+2
+
+µinv (G) ≤
+
+Furthermore, for every surjective group homomorphism π : G ↠ Q and every ∗ ∈
+{∅, sym, inv},
+µ∗ (G)
+µ∗ (Q)
+≥
+.
+|G|
+|Q|
+Proof. (1) Let S ⊆ G be nonempty and product-free, and fix s ∈ S. By definition S ∩ sS = ∅
+(Lean theorem pf_disjoint_translate), so 2|S| = |S| + |sS| ≤ |G|, yielding µ(G) ≤ ⌊|G|/2⌋
+(mechanized end-to-end on GroupOps (Fin n) in mu_le_div_two). If H ⊴ G has index 2, then
+S = G \ H is symmetric (H −1 = H) and product-free (S · S ⊆ H), giving (iii)⇒(ii)⇒(i).
+3
+
+For (i)⇒(iii) and uniqueness, suppose |S| = |G|/2 and set H := G \ S (|H| = |G|/2). For
+every s ∈ S, disjointness S ∩ sS = ∅ and |S| + |sS| = |G| force sS = H by finite complement
+saturation. Since left multiplication by s permutes G, we also have sH = S for every s ∈ S.
+Fixing s0 ∈ S, any h1 , h2 ∈ H satisfy h1 = s0 t for some t ∈ S; then th2 ∈ tH = S, whence
+h1 h2 = s0 (th2 ) ∈ s0 S = H. Since 1 ∈
+/ S (else 1 · 1 = 1 ∈ S), H is a finite nonempty subsemigroup,
+hence a subgroup of index 2 (therefore normal), and S = G \ H is automatically symmetric.
+Both the abstract algebraic core (half_order_rigidity_subgroup, 0 axioms) and the complete
+finite-cardinality proof over Fin n deriving sS = H, |H| = |S|, and normality of H from 2|S| = n
+(half_order_rigidity_end_to_end, [propext]) are mechanized in Lean.
+(2) Let S ⊆ G be nonempty and oriented product-free, and fix any s ∈ S. We verify all three
+pairwise disjointnesses among S, S −1 , and s−1 S (formalized with 0 axioms in Lean theorem
+inv_pf_three_sets_disjoint):
+• S ∩ S −1 = ∅ by orientation;
+• S ∩ s−1 S = ∅: if t = s−1 u with t, u ∈ S, then st = u ∈ S, contradicting (S · S) ∩ S = ∅;
+• S −1 ∩ s−1 S = ∅: if t−1 = s−1 u with t, u ∈ S, then multiplying on the left by s and on the
+right by t gives s = ut ∈ S · S, again a contradiction.
+Since |S| = |S −1 | = |s−1 S|, we obtain 3|S| ≤ |G|, proving µinv (G) ≤ ⌊|G|/3⌋ (mechanized
+end-to-end on Fin n in mu_inv_le_div_three).
+∼ Z3 and either nontrivial coset S = gH satisfies
+If H ⊴ G has index 3, then G/H =
+−1
+−1
+2
+S
+= g H =
+̸ gH and S · S = g H = g −1 H disjoint from S, giving µinv (G) = |G|/3.
+Conversely, suppose S is oriented product-free with |S| = |G|/3, and set H := G \ (S ∪ S −1 )
+(|H| = |G|/3). For every s ∈ S, the three pairwise disjoint sets S, S −1 , s−1 S each have size |G|/3,
+forcing s−1 S = H; symmetrically, the three pairwise disjoint sets S, S −1 , Ss−1 force Ss−1 = H.
+Hence sH = S = Hs for every s ∈ S. Fixing s0 ∈ S, any h1 , h2 ∈ H satisfy h1 = s−1
+0 u for some
+−1
+−1 = H, so
+u ∈ S; then uh2 ∈ uH = S, so h1 h2 = s−1
+(uh
+)
+∈
+s
+S
+=
+H.
+Also
+1
+∈
+H
+and
+H
+2
+0
+0
+H ≤ G is a subgroup of index 3. Finally, for any g ∈ G and h ∈ H: if g ∈ H then ghg −1 ∈ H
+by subgroup closure; if g ∈ S then gh ∈ gH = S, whence (gh)g −1 ∈ Sg −1 = H; if g ∈ S −1
+then s := g −1 ∈ S gives hs ∈ Hs = S, whence ghg −1 = s−1 (hs) ∈ s−1 S = H. Thus H ⊴ G
+is normal of index 3, and S = s0 H is one of its two nontrivial cosets. Both the abstract core
+(third_order_rigidity_normal_subgroup, 0 axioms) and the complete end-to-end finite theorem over
+GroupOps (Fin n) deriving s−1 S = H = Ss−1 , |H| = |S|, normality, and S = s0 H solely from
+3|S| = n (third_order_rigidity_end_to_end, [propext]) are mechanized in Lean.
+(3) Every oriented product-free set S satisfies S ∩ S −1 = ∅ and 1 ∈
+/ S, so the four sets S,
+−1
+S , {1}, and I2 (G) are pairwise disjoint, giving 2|S| + 1 + i2 (G) ≤ |G| (mechanized end-to-end
+on Fin n in involution_pair_bound). For any surjection π : G ↠ Q and any T ⊆ Q, π −1 (T ) has
+size | ker π| |T | = (|G|/|Q|)|T | and inherits product-free, symmetric, and oriented properties
+verbatim (Lean theorem pullback_preserves_pf_sym_inv).
+
+3
+
+Trivial Regimes, Burnside Exponent-3 Collapse, and Frobenius
+Reversal
+
+Theorem 3.1 (Complete classification of µsym ∈ {0, 1}, µinv = 0, and Frobenius collapse). Let
+G be a finite group.
+1. µsym (G) = 0 if and only if exp(G) ∈ {1, 3} (i.e., G is a finite Burnside group of exponent
+dividing 3, including Zr3 and non-abelian 3-groups such as Heis3 (F3 ) of order 27).
+∼ Z2 .
+2. µsym (G) = 1 if and only if G =
+3. µinv (G) = 0 if and only if exp(G) ≤ 2 (equivalently G ∼
+= Zr2 for some r ≥ 0).
+4
+
+4. (Exact Frobenius order-3 collapse and factor-3 reversal.) Let G = N ⋊ Z3 be any finite
+semidirect product in which every element of G \ N has order 3. Then every symmetric
+product-free subset of G lies inside N , yielding
+µsym (G) = µsym (N ),
+
+whereas
+
+µinv (G) = |N | =
+
+|G|
+.
+3
+
+In particular, µsym (A4 ) = µsym (V4 ) = 2 < 4 = µinv (A4 ), and for every prime p ≡ 1
+(mod 3), the unique non-abelian Frobenius group F3p = Zp ⋊ Z3 of order 3p satisfies
+µsym (F3p ) = µsym (Zp ) =
+
+p−1
+,
+3
+
+µinv (F3p ) = p,
+
+µinv (F3p )
+3p
+=
+> 3.
+µsym (F3p )
+p−1
+
+Proof. (1) If S ⊆ G is nonempty, symmetric, and product-free, pick x ∈ S. Then x ̸= 1 (since
+1 · 1 = 1), and x3 ̸= 1 because x3 = 1 =⇒ x2 = x−1 ∈ S, contradicting (S · S) ∩ S = ∅.
+Conversely, if there exists g ∈ G with g ̸= 1 and g 3 ̸= 1, then S := {g, g −1 } is symmetric
+(S = S −1 ) and product-free: g · g −1 = g −1 · g = 1 ∈
+/ S; g 2 ̸= g (as g ̸= 1); g 2 ̸= g −1 (as g 3 ̸= 1);
+and symmetrically g −2 ∈
+/ {g, g −1 }. This full biconditional is mechanized with 0 axioms over
+abstract GroupOps G in Lean theorem sym_pf_zero_iff_exp_three.
+(2) If G ∼
+= Z2 = {1, t}, then {t} is the unique nonempty symmetric product-free subset, so
+µsym (Z2 ) = 1. Conversely, suppose µsym (G) = 1. If G had an element g of order ≥ 4, then
+g ̸= g −1 and g 3 ̸= 1, so {g, g −1 } would be symmetric product-free of size 2, contradiction.
+Hence every nontrivial element of G has order 2 or 3. If G had two distinct involutions t1 ̸= t2 ,
+then {t1 , t2 } would be symmetric and product-free (since t2i = 1 ∈
+/ {t1 , t2 } and t1 t2 ∈
+/ {t1 , t2 }
+by cancellation), contradiction. Since µsym (G) = 1 > 0, part (1) ensures G has at least one
+involution, hence a unique involution t, which is necessarily central (gtg −1 = t for all g ∈ G). If G
+also contained an element a of order 3, then ta would have order lcm(2, 3) = 6 ≥ 4, contradiction.
+Thus G = {1, t} ∼
+= Z2 .
+(3) An oriented product-free singleton {g} exists iff g ̸= g −1 (i.e., g 2 ̸= 1); this biconditional
+is mechanized with 0 axioms over abstract GroupOps G in Lean theorem inv_pf_zero_iff_exp_le_two.
+Hence µinv (G) = 0 ⇐⇒ g 2 = 1 for all g ∈ G, which implies G is abelian of exponent ≤ 2, i.e.,
+G∼
+= Zr2 .
+(4) As noted in (1), no element g ∈ G of order 3 can belong to any symmetric product-free
+set S (since g, g −1 ∈ S =⇒ g 2 = g −1 ∈ S). Because every element of G \ N has order 3, every
+symmetric product-free S ⊆ G satisfies S ⊆ N , proving µsym (G) = µsym (N ), while G/N ∼
+= Z3
+gives µinv (G) = |N | by Theorem 2.1(2). On A4 = V4 ⋊ Z3 , all 8 elements outside V4 are 3-cycles,
+giving µsym (A4 ) = µsym (V4 ) = 2. For any prime p ≡ 1 (mod 3), write p = 6k + 1 (k ≥ 1) and
+p
+3
+−1 = ar ⟩, every element
+choose r ∈ F×
+p of multiplicative order 3; in F3p = ⟨a, b | a = b = 1, bab
+2)
+j
+j
+3
+j(1+r+r
+3
+a b satisfies (a b) = a
+= 1 (since r ̸= 1 and r = 1 =⇒ 1 + r + r2 ≡ 0 (mod p)), and
+similarly (aj b2 )3 = 1. Thus µsym (F3p ) = µsym (Zp ). By Diananda–Yap [2] (and Green–Ruzsa [8],
+Type III), µ(Zp ) = (p − 1)/3 = 2k, so µsym (Zp ) ≤ 2k. Conversely, the symmetric interval I :=
+{2k+1, . . . , 4k} ⊂ Z6k+1 satisfies −I = I, |I| = 2k, and I +I ≡ {4k+2, . . . , 6k}∪{0, 1, . . . , 2k−1}
+disjoint from I, achieving µsym (Zp ) = (p − 1)/3.
+Remark 3.2 (Odd-order parity gap on Z3k ). In any finite group G of odd order, inversion
+g 7→ g −1 acts without fixed points on G \ {1}, so every symmetric subset S = S −1 with 1 ∈
+/ S (in
+particular, every symmetric product-free subset) has even cardinality. Consequently, for every
+k ≥ 1, µsym (Z3k ) ≤ µ(Z3k ) − 1 = 3k−1 − 1 < 3k−1 = µinv (Z3k ) (e.g., on Z9 : µsym = 2 < 3 = µinv ;
+on Z27 : µsym = 8 < 9 = µinv ).
+
+5
+
+4
+
+Generalized Dihedral Collapse vs. Generalized Dicyclic Exact
+1/4-Density Law
+
+For any finite abelian group H, let Dih(H) := H ⋊ Z2 = H ∪ sH (s2 = 1, shs−1 = h−1 ) be
+its generalized dihedral group of order 2|H|. For any finite abelian group A of even order
+with a distinguished involution z ∈ I2 (A), let Dic(A, z) := A ∪ Ax (x2 = z, xax−1 = a−1 )
+be the generalized dicyclic group of order 2|A|. This family encompasses all classical dicyclic
+groups Dicn = Dic(Z2n , n) of order 4n (Q8 = Dic2 ) as well as every Hamiltonian 2-group
+m
+−1 = a
+∼
+Q8 × Zm
+2 = Dic(Z4 × Z2 , (2, 0)). Note that when A is an elementary abelian 2-group (so a
+for all a ∈ A), conjugation by x acts trivially on A and Dic(A, z) degenerates to an abelian group
+∼
+Z4 × Zm
+2 (for instance, Dic(Z2 , z) = Z4 when |A| = 2); Theorem 4.1(2) holds unconditionally
+across all finite abelian groups A of even order, including this abelian boundary case.
+Theorem 4.1 (Generalized dihedral collapse and exact generalized dicyclic 1/4-density law).
+1. (Dihedral collapse.) For every finite abelian group H, every oriented product-free S ⊆
+Dih(H) lies in H, so
+µinv Dih(H) = µinv (H) ≤
+
+
+
+
+|H|
+3
+
+
+
+=
+
+
+
+| Dih(H)|
+,
+6
+
+
+whereas µ(Dih(H)) = µsym (Dih(H)) = |H| = | Dih(H)|/2.
+2. (Generalized dicyclic exact 1/4-density law.) For every finite abelian group A of even order
+with distinguished involution z ∈ I2 (A),
+µinv Dic(A, z) =
+
+
+|A|
+1
+Dic(A, z)
+=
+2
+4
+
+identically, whereas µ(Dic(A, z)) = µsym (Dic(A, z)) = |A| = | Dic(A, z)|/2.
+3. (Universal ≥ 50% separation on equal-order groups.) For every n ≥ 2 (| Dicn | = |D2n | =
+4n),
+3
+µinv (Dicn ) = n ≥ µinv (D2n ),
+2
+with strict density separation 1/4 versus ≤ 1/6 across the entire infinite family.
+Proof. (1) Every reflection t = sh ∈ sH satisfies t2 = 1, i.e., t = t−1 , so orientation
+(S ∩ S −1 = ∅) forbids S ∩ sH ̸= ∅ (mechanized over arbitrary AbGroupOps H in Lean theorem dih_inv_pf_contained_in_base, with the finite-cardinality 1/6 bound mechanized end-to-end
+on Fin n in dih_inv_pf_card_le_div_six). Hence S ⊆ H, giving µinv (Dih(H)) = µinv (H) ≤ ⌊|H|/3⌋
+by Theorem 2.1(2), while sH is a nontrivial index-2 coset giving µ = µsym = |H|.
+(2) First, since z ∈ I2 (A) has order 2, the involution a 7→ za acts without fixed points on A,
+partitioning A into |A|/2 pairs {a, za}. Choose one element from each pair to form V ⊆ A with
+|V | = |A|/2 and V ∩ zV = ∅, and set S := V x ⊆ Dic(A, z). Since (ax)−1 = x−1 a−1 = zxa−1 =
+(za)x, we have S −1 = (zV )x, which is disjoint from V x = S; moreover, S · S ⊆ A is disjoint
+from Ax ⊇ S. Hence S is oriented product-free of size |A|/2, proving µinv (Dic(A, z)) ≥ |A|/2.
+For the matching upper bound, let S ⊆ Dic(A, z) be any oriented product-free set and
+decompose S = U ∪ V x with U, V ⊆ A. If V = ∅, then S = U ⊆ A is oriented product-free
+in A, so Theorem 2.1(2) gives |S| ≤ ⌊|A|/3⌋ ≤ |A|/2. Suppose now V ̸= ∅, and fix any v ∈ V .
+Consider the four subsets of A:
+V,
+
+zV,
+
+vU,
+
+We verify all
+
+vU −1 .
+
+4
+2 = 6 pairwise intersections are empty (formalized in Lean theorem dic_inv_pf_
+four_sets_disjoint over arbitrary AbGroupOps A and z 2 = 1):
+
+6
+
+(i) V ∩ zV = ∅: since (ax)−1 = (za)x, S ∩ S −1 = ∅ forbids a, za ∈ V .
+(ii) V ∩ vU = ∅: if u ∈ U satisfies vu ∈ V , then u · (vx) = (uv)x = (vu)x ∈ V x ⊆ S,
+contradicting (S · S) ∩ S = ∅.
+(iii) V ∩vU −1 = ∅: if u ∈ U satisfies vu−1 ∈ V , then (vx)·u = (vu−1 )x ∈ V x ⊆ S, contradiction.
+(iv) zV ∩ vU = ∅: if zv ′ = vu (v ′ ∈ V, u ∈ U ), then (v ′ x)(vx) = v ′ v −1 z = u ∈ U ⊆ S,
+contradiction.
+(v) zV ∩ vU −1 = ∅: if zv ′ = vu−1 (v ′ ∈ V, u ∈ U ), then (vx)(v ′ x) = v(v ′ )−1 z = u ∈ U ⊆ S,
+contradiction.
+−1 = ∅.
+(vi) vU ∩ vU −1 = ∅: vu1 = vu2−1 =⇒ u1 = u−1
+2 , contradicting U ∩ U
+
+Since |V | = |zV | and |vU | = |vU −1 | = |U |, disjointness inside A yields
+2|V | + 2|U | = |V | + |zV | + |vU | + |vU −1 | ≤ |A|
+
+=⇒
+
+|S| = |U | + |V | ≤
+
+|A|
+.
+2
+
+This complete finite upper bound 2(|U | + |V |) ≤ |A| (covering both V = ∅ and V ̸= ∅) is
+mechanized end-to-end on AbGroupOps (Fin n) in Lean theorem dic_inv_pf_card_le_half. Finally,
+Ax is a nontrivial index-2 coset, giving µ = µsym = |A|. Part (3) follows immediately by
+specializing (1) to H = Z2n and (2) to A = Z2n .
+
+5
+
+Cyclic Envelopes and Benchmark Density Families
+
+Theorem 5.1 (Cyclic oriented envelopes and benchmark density families).
+1. (Exact cyclic interval lower bound and pullback improvements.) For every integer m ≥ 3,
+the half-open interval Im := [m/4, m/2) ∩ Z ⊂ Zm is oriented product-free, yielding
+
+µinv (Zm ) ≥
+
+
+
+
+m/3
+
+if 3 | m,
+if m ≡ 3
+if m ̸≡ 3
+
+(m + 1)/4
+
+
+
+⌊m/4⌋
+
+(mod 4), 3 ∤ m,
+(mod 4), 3 ∤ m.
+
+Whenever 3 ∤ m and m has a divisor d ≡ 3 (mod 4) (in particular d = 7, or m = 2d
+with d ≡ 3 (mod 4)), pullback monotonicity (Theorem 2.1(3)) strengthens the bound to
+µinv (Zm ) ≥ d+1
+4d m > m/4 (e.g., µinv (Z14 ) = 4 via d = 7, µinv (Z22 ) = 6 via d = 11, and
+2
+µinv (Z7r ) ≥ 7 (7r)). In all cases (m ≥ 3),
+1
+1
+µinv (Zm )
+1
+−
+≤
+≤ .
+4 2m
+m
+3
+2. (Gowers quasirandom collapse and four benchmark density families.) Let D(G) be the
+minimum degree of a nontrivial complex irreducible representation of G. By Gowers [7],
+max µsym (G), µinv (G) ≤ µ(G) ≤
+
+
+|G|
+,
+D(G)1/3
+
+forcing µinv (G)/|G| → 0 on An (n ≥ 5, where D(A5 ) = 3 and D(An ) = n − 1 for n ≥ 6
+by Frobenius [5] and Rasala [12], hence D(An ) ≥ n − 2) and on PSL(2, q) (q ≥ 4, where
+D(PSL(2, q)) ≥ (q − 1)/2 by Frobenius [4] and Schur [13]). Combined with Theorems 2.1–
+4.1, the oriented density δinv (G) := µinv (G)/|G| is realized across four canonical benchmark
+density families:
+7
+
+• Zero / vanishing family: δinv (Zr2 ) = 0 identically; δinv (An ) (n ≥ 5) and δinv (PSL(2, q))
+(q ≥ 4) are O(D(G)−1/3 ) → 0.
+• Dihedral barrier (≤ 1/6): δinv (Dih(H)) ≤ 1/6 for all finite abelian H (attaining 1/6
+iff 3 | |H|).
+• Dicyclic / cyclic plateau (1/4 to 1/3): δinv (Dic(A, z)) = 1/4 identically; δinv (Zm ) ∈
+1 1
+[ 41 − 2m
+, 3 ] for all m ≥ 3.
+• Universal ceiling (1/3): δinv (G) = 1/3 if and only if G admits a normal subgroup of
+index 3.
+These are canonical infinite benchmark families rather than an exhaustive partition of all
+finite groups: individual finite groups populate intermediate densities between 1/6, 1/4, and
+1/3 (for example, δinv (Z5 ) = 1/5, δinv (S4 ) = 5/24, δinv (Z17 ) = 4/17, and δinv (Z14 ) = 2/7).
+Proof. (1) For m ≥ 3 and any x, y ∈ Im = {⌈m/4⌉, . . . , ⌈m/2⌉ − 1}, we have m/2 ≤ x + y < m,
+so (x + y) mod m ∈ [m/2, m) ∩ Z is disjoint from Im . Moreover, −Im ⊆ (m/2, 3m/4] ∩ Z is
+disjoint from Im . Thus Im is oriented product-free of cardinality ⌈m/2⌉ − ⌈m/4⌉, which equals
+k = m/4 for m = 4k, k = (m − 1)/4 for m = 4k + 1, k = (m − 2)/4 for m = 4k + 2, and
+k + 1 = (m + 1)/4 for m = 4k + 3. When 3 | m, Theorem 2.1(2) gives µinv (Zm ) = m/3. The
+pullback improvement and universal 1/4 − 1/(2m) lower envelope follow immediately from
+Theorem 2.1(3).
+(2) Since every symmetric or oriented product-free set is product-free, Gowers’ theorem [7,
+Theorem 3.3] gives max(µsym (G), µinv (G)) ≤ µ(G) ≤ |G|/D(G)1/3 . For An (n ≥ 5), the minimal
+nontrivial complex irreducible degrees D(A5 ) = 3 and D(An ) = n − 1 for n ≥ 6 [5, 12] give
+D(An ) ≥ n−2; for PSL(2, q) (q ≥ 4), the Frobenius–Schur bound D(PSL(2, q)) ≥ (q−1)/2 [4, 13]
+(see also [7, Section 2]) likewise forces δinv → 0. The remaining three benchmark families restate
+Theorems 2.1(2), 3.1(3), 4.1(1)–(2), and part (1), while Table 1 and Table 2 witness the
+intermediate finite-group densities.
+
+6
+
+Complete 100%-Live Finite-Group Census and Cyclic Table
+
+Theorem 6.1 (Complete finite-group census and cyclic table). Across all 26 nontrivial finite
+groups of order 2 ≤ |G| ≤ 14 (18 abelian and 8 non-abelian, matching OEIS A000001 and certified
+pairwise non-isomorphic via exact order, center, commutator, element-order, and conjugacyclass spectra) and 9 additional non-abelian flagship groups of order 16 ≤ |G| ≤ 24 (D8 , D9 , D10 ,
+Dic4 , Dic5 , Dic6 , Q8 × Z2 , F21 = Z7 ⋊ Z3 , and S4 ), the exact triples (µ, µsym , µinv ) are given
+in Table 1. For the non-abelian Burnside exponent-3 group Heis3 (F3 ) of order 27, the exact
+symmetric and oriented values are µsym (Heis3 (F3 )) = 0 and µinv (Heis3 (F3 )) = 9, with certified
+lower bound µ(Heis3 (F3 )) ≥ 9 (general µ is not exhausted). Across all 26 cyclic groups Z2 –Z27 ,
+the exact pairs (µsym (Zm ), µinv (Zm )) are given in Table 2. Every entry is recomputed live from
+scratch in pytest -W error.
+
+7
+
+Formal Verification and Reproducibility
+
+Our theorems and finite census are backed by two standalone, independently executable
+verification artifacts. Meanwhile, the order-classification case split in Theorem 3.1(2), the
+Frobenius/Diananda–Yap evaluation in Theorem 3.1(4), the lower-bound pairing construction
+in Theorem 4.1(2), and the cyclic/Gowers envelopes in Theorem 5.1 are proved in prose (and
+directly tested on all census and cyclic groups in Python).
+
+8
+
+Table 1: Product-free invariants (µ, µsym , µinv ), exponent, and involution count i2 (G) across all
+18 non-abelian groups in our 36-group census (left and upper right) and all 18 abelian groups of
+order 2 ≤ |G| ≤ 14 (lower right and grouped rows; all 36 groups recomputed live in pytest). For
+Z4 –Z14 , µ(Zm ) = max(µsym (Zm ), µinv (Zm )) (matching Table 2 and verification_report.json);
+for Heis3 (F3 ) (order 27), µsym = 0 and µinv = 9 are exact while general µ ≥ 9 is a certified lower
+bound.
+Group G |G| exp i2 µ µsym µinv
+
+Group G
+
+|G| exp
+
+i2
+
+S3
+D4
+Q8
+D5
+A4
+D6
+
+6
+8
+8
+10
+12
+12
+
+6
+4
+4
+10
+6
+6
+
+3
+5
+1
+5
+3
+7
+
+3
+4
+4
+5
+4
+6
+
+3
+4
+4
+5
+2
+6
+
+1
+1
+2
+1
+4
+2
+
+D10
+Dic5
+F21 = Z7 ⋊Z3
+Dic6
+S4
+Heis3 (F3 )
+
+20
+20
+21
+24
+24
+27
+
+11
+1
+0
+1
+9
+0
+
+10
+10
+7
+12
+12
+≥9
+
+10
+10
+2
+12
+12
+0
+
+Dic3
+D7
+D8
+Dic4
+Q8 × Z2
+D9
+
+12
+14
+16
+16
+16
+18
+
+12
+14
+8
+8
+4
+18
+
+1
+7
+9
+1
+3
+9
+
+6
+7
+8
+8
+8
+9
+
+6
+7
+8
+8
+8
+9
+
+3
+2
+2
+4
+4
+3
+
+Z2 , V4 , Z32
+2, 4, 8
+2 |G|−1 |G|
+2
+2
+Z3 , Z3
+3, 9
+3
+0 1, 3
+Z4 ×Z2
+8
+4
+3
+4
+Z6 ×Z2
+12
+6
+3
+6
+Z4 –Z14 (11 cyc.) 4–14 |G|
+0, 1 max
+
+|G|
+2
+
+10
+20
+21
+12
+12
+3
+
+µ µsym µinv
+2
+5
+7
+6
+5
+9
+
+0
+0 1, 3
+4
+2
+6
+4
+Table 2
+
+Table 2: Exact symmetric and oriented product-free numbers (µsym (Zm ), µinv (Zm )) for all 26
+cyclic groups 2 ≤ m ≤ 27 (all recomputed live in pytest). Boldface marks exact third-order
+ceiling m/3 (3 | m); asterisks mark strict pullback beats over the single interval [m/4, m/2) ∩ Z
+at m = 14 (d = 7) and m = 22 (d = 11).
+m
+µsym (Zm )
+µinv (Zm )
+
+2
+1
+0
+
+3
+0
+1
+
+4
+2
+1
+
+5
+2
+1
+
+6
+3
+2
+
+7
+2
+2
+
+8
+4
+2
+
+9 10 11 12 13 14∗
+2 5 4 6 4
+7
+3 2 3 4 3 4∗
+
+m 15 16 17 18 19 20 21 22∗ 23 24 25 26
+µsym (Zm ) 6 8 6 9 6 10 6 11 8 12 10 13
+µinv (Zm ) 5 4 4 6 5 5 7 6∗ 6 8 6 6
+
+27
+8
+9
+
+1. Standalone Lean 4.36.0 abstract-group and finite-cardinality formalization
+(lean/OrientedProductFreeDichotomy.lean, LF axiom audit data/lean_axioms_audit.txt): compiles cleanly under lean -DwarningAsError=true with 0 imports, 0 sorry, 0 warnings, 0 uses of
+Classical.choice, and 0 uses of Quot.sound. All 22 public theorems (12 strictly zero-axiom,
+10 using only propext) are organized into three layers:
+• Abstract-group cores (9 theorems): pf_disjoint_translate (0), half_order_rigidity_
+subgroup (0), inv_pf_three_sets_disjoint (0), third_order_rigidity_normal_subgroup (0),
+pullback_preserves_pf_sym_inv (0), sym_pf_zero_iff_exp_three (0), inv_pf_zero_iff_exp_
+le_two (0), dih_inv_pf_contained_in_base ([propext]), and dic_inv_pf_four_sets_disjoint
+([propext]).
+• Finite-cardinality engine on Fin n (6 theorems): cardFin_bijection ([propext]), cardFin_
+disjoint_add (0), cardFin_three_disjoint_le (0), cardFin_four_disjoint_le (0), cardFin_
+two_compl_eq_of_sum_eq (0), and cardFin_compl_eq_of_sum_eq (0).
+• End-to-end finite-group theorems on GroupOps (Fin n) (7 theorems, all [propext]only): mu_le_div_two, half_order_rigidity_end_to_end, mu_inv_le_div_three, third_order_
+rigidity_end_to_end, involution_pair_bound, dih_inv_pf_card_le_div_six, and dic_inv_pf_
+card_le_half—deriving coset saturation (sS = H, s−1 S = H = Ss−1 ), index-2/index3 normal subgroups, and the 1/2, 1/3, 1/6, 1/4 cardinality inequalities directly from
+cardFin without external surjectivity hypotheses.
+9
+
+(a) Density reversal: µsym /|G| vs. µinv /|G|
+µsym /|G|
+
+Oriented size µinv (G)
+
+Density |S|/|G|
+
+1
+2
+
+(b) µinv (Dicn ) = n vs. µinv (D2n ) (|G| = 4n)
+
+µinv /|G|
+
+1
+3
+1
+4
+1
+6
+
+0
+
+14
+12
+
+µinv (Dicn ) = n = |G|/4 (exact)
+µinv (D2n ) = µinv (Z2n ) ≤ ⌊2n/3⌋
+
+10
+8
+6
+4
+2
+0
+
+Z32
+
+D10
+
+Dic6
+
+S4
+
+A4
+
+F21
+
+Heis3
+
+2
+
+4
+
+6
+
+8
+
+10
+
+12
+
+Parameter n (| Dicn | = |D2n | = 4n)
+
+Figure 1: (a) Opposite-direction density reversals across seven flagship groups: Z32 maximizes
+µsym /|G| = 1/2 with µinv = 0; D10 , Dic6 , S4 attain µsym /|G| = 1/2 with µinv /|G| ∈ [1/10, 1/4];
+whereas A4 , F21 = Z7 ⋊ Z3 , and Heis3 (F3 ) reverse the ordering to µinv /|G| = 1/3 while
+collapsing µsym /|G| to 1/6, 2/21, and 0. (b) Exact comparison of µinv (Dicn ) = n against
+µinv (D2n ) = µinv (Z2n ) for 2 ≤ n ≤ 13 (8 ≤ |G| ≤ 52), illustrating the universal ≥ 50% density
+separation of Theorem 4.1(3).
+2. 100%-live zero-float Python verifier and pytest suite (src/verify_oriented_product_
+free.py, tests/test_oriented_product_free.py, pinned report data/verification_report.json
+with sha256_16 = 67069a846cbd305c): passes automated AST audit with (0, 0, 0) float literals,
+banned imports, or true-divisions on both verifier and test modules. Executing pytest -W
+error (6/6 passing in ≈ 0.3 s) recomputes all 36 census groups and all 26 cyclic groups
+Z2 –Z27 live with zero hardcoded expected tables, asserting exact equality live == pinned,
+direct Cayley-table witness and normal-subgroup verification, degenerate Dic(Z2 , 1) ∼
+= Z4
+checking, a shortcut-free exhaustive branch-and-bound cross-check across all 23 groups of
+order ≤ 12, and full 22-theorem Lean axiom-log consistency.
+
+References
+[1] László Babai and Vera T. Sós. Sidon sets in groups and induced subgraphs of Cayley graphs.
+European J. Combin., 6(2):101–114, 1985.
+[2] P. H. Diananda and H. P. Yap. Maximal sum-free sets of elements of finite groups. Proc.
+Japan Acad., 45(1):1–5, 1969.
+[3] Paul Erdős. Extremal problems in number theory. In Proc. Sympos. Pure Math., volume 8,
+pages 181–189. Amer. Math. Soc., 1965.
+[4] Ferdinand Georg Frobenius. Über Gruppencharaktere. Sitzungsber. Königl. Preuss. Akad.
+Wiss. Berlin, pages 985–1021, 1896.
+[5] Ferdinand Georg Frobenius. Über die Charaktere der alternirenden Gruppe. Sitzungsber.
+Königl. Preuss. Akad. Wiss. Berlin, pages 303–315, 1901.
+[6] Michael Giudici and Sarah Hart. Small maximal sum-free sets. Electron. J. Combin.,
+16(1):#R59, 2009.
+[7] W. T. Gowers. Quasirandom groups. Combin. Probab. Comput., 17(3):363–387, 2008.
+[8] Ben Green and Imre Z. Ruzsa. Sum-free sets in abelian groups. Israel J. Math., 147:157–188,
+2005.
+
+10
+
+[9] Kiran S. Kedlaya. Large product-free subsets of finite groups. J. Combin. Theory Ser. A,
+77(2):339–343, 1997.
+[10] Kiran S. Kedlaya. Product-free subsets of groups. Amer. Math. Monthly, 105(10):900–906,
+1998.
+[11] Nikolay Nikolov and László Pyber. Product decompositions of quasirandom groups and a
+Jordan type theorem. J. Eur. Math. Soc., 13(4):1063–1077, 2011.
+[12] Richard Rasala. On the minimal degrees of characters of Sn . J. Algebra, 45(1):132–181,
+1977.
+[13] Issai Schur. Untersuchungen über die Darstellung der endlichen Gruppen durch gebrochene
+lineare Substitutionen. J. Reine Angew. Math., 132:85–137, 1907.
+[14] Issai Schur. Über die Kongruenz xm +y m ≡ z m (mod p). Jahresber. Deutsch. Math.-Verein.,
+25:114–117, 1916.
+[15] Anne Penfold Street and Earl Glen Whitehead, Jr. Group Ramsey theory. J. Combin.
+Theory Ser. A, 17(2):219–226, 1974.
+[16] Terence Tao and Van H. Vu. Additive Combinatorics. Cambridge University Press, Cambridge, 2006.
+
+11
+
+
