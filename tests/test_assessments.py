@@ -117,32 +117,38 @@ class AssessmentTests(unittest.TestCase):
         for level in build_site.SCALE_LEVELS:
             self.assertIn(str(level["range"]), page)
             self.assertIn(str(level["meaning"]), page)
+            self.assertIn(f'scale-row tier-band-{level["band"]}', page)
 
     def test_star_row_applies_semantic_bands_and_isolates_criteria(self) -> None:
+        expected_bands = {
+            1: "critical",
+            2: "revision",
+            3: "acceptable",
+            4: "strong",
+            5: "very-good",
+            6: "excellent",
+            7: "exceptional",
+            8: "field-shaping",
+            9: "historic",
+            10: "benchmark",
+        }
+        self.assertEqual(len(set(expected_bands.values())), 10)
+        for stars, band in expected_bands.items():
+            with self.subTest(stars=stars):
+                rendered = build_site.star_row(stars)
+                self.assertIn(f"tier-band-{band}", rendered)
+                self.assertEqual(rendered.count("★"), stars)
+                self.assertNotIn("☆", rendered)
+                self.assertNotIn("star-empty", rendered)
         rev_stars = build_site.star_row(2)
-        self.assertIn("tier-band-revision", rev_stars)
-        self.assertEqual(rev_stars.count("★"), 2)
-        self.assertNotIn("☆", rev_stars)
-        self.assertNotIn("star-empty", rev_stars)
         self.assertNotIn("star-tick", rev_stars)
         floor_stars = build_site.star_row(3)
-        self.assertIn("tier-band-publishable", floor_stars)
         self.assertIn("star-filled", floor_stars)
-        self.assertEqual(floor_stars.count("★"), 3)
         self.assertEqual(floor_stars.count("star-tick"), 1)
-        self.assertNotIn("star-empty", floor_stars)
-        self.assertNotIn("☆", floor_stars)
         strong_stars = build_site.star_row(4)
-        self.assertIn("tier-band-publishable", strong_stars)
-        self.assertEqual(strong_stars.count("★"), 4)
         self.assertEqual(strong_stars.count("star-tick"), 1)
-        self.assertNotIn("☆", strong_stars)
         bench_stars = build_site.star_row(10)
-        self.assertIn("tier-band-benchmark", bench_stars)
-        self.assertEqual(bench_stars.count("★"), 10)
         self.assertEqual(bench_stars.count("star-tick"), 4)
-        self.assertNotIn("star-empty", bench_stars)
-        self.assertNotIn("☆", bench_stars)
         crit_stars = build_site.star_row(3, 5)
         self.assertIn("stars-criteria", crit_stars)
         self.assertEqual(crit_stars.count("★"), 3)
