@@ -372,8 +372,14 @@ class PaperValidationTests(unittest.TestCase):
             card = build_site.paper_card(paper.metadata, timestamp, "")
             self.assertIn("Historical import", card)
             self.assertIn("Originally posted", card)
-            self.assertIn('<time datetime="2025-12-23T10:38:28+00:00"', card)
-            self.assertIn(">23 Dec 2025</time>", card)
+            self.assertIn('<time datetime="2025-12-23T10:38:28+00:00">2025-12-23 10:38:28 UTC</time>', card)
+
+    def test_card_shows_exact_timestamp_with_utc_offset(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            paper = self.make_paper(Path(temporary))
+            timestamp = {"deposit_recorded_at": "2026-12-05T07:20:55+01:00", "publication_state": "pending"}
+            card = build_site.paper_card(paper.metadata, timestamp, "")
+            self.assertIn('Deposit recorded <time datetime="2026-12-05T07:20:55+01:00">2026-12-05 07:20:55 UTC+01:00</time>', card)
 
     def test_wrong_shard_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

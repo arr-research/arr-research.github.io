@@ -149,12 +149,15 @@ def display_date(value: str) -> str:
     return f'<time datetime="{esc(value)}" title="{esc(parsed.isoformat())}">{parsed.day} {parsed:%b %Y}</time>'
 
 
-def exact_time(value: str) -> str:
+def exact_time_label(value: str) -> str:
     parsed = parse_exact_timestamp(value)
     offset = parsed.strftime("%z")
     zone = "UTC" if offset == "+0000" else f"UTC{offset[:3]}:{offset[3:]}"
-    label = f"{parsed:%Y-%m-%d %H:%M:%S} {zone}"
-    return f'<time datetime="{esc(value)}">{esc(label)}</time>'
+    return f"{parsed:%Y-%m-%d %H:%M:%S} {zone}"
+
+
+def exact_time(value: str) -> str:
+    return f'<time datetime="{esc(value)}">{esc(exact_time_label(value))}</time>'
 
 
 def load_authors(papers: list) -> tuple[list[dict], dict[str, dict]]:
@@ -258,6 +261,12 @@ def chronology_time(timestamp: dict) -> str:
 def paper_chronology(metadata: dict, timestamp: dict) -> str:
     archival = metadata.get("archival_source")
     return archival["first_submitted_at"] if isinstance(archival, dict) else chronology_time(timestamp)
+
+
+def paper_chronology_label(metadata: dict, timestamp: dict) -> str:
+    if isinstance(metadata.get("archival_source"), dict):
+        return "Originally posted"
+    return "Published" if timestamp["publication_state"] == "published" else "Deposit recorded"
 
 
 def asset_version(name: str) -> str:
@@ -396,11 +405,12 @@ def submission_invitation(base: str, intake_url: str, compact: bool = False) -> 
 <div class="submit-invitation-action"><a class="button intake-link" href="{receiver}/paper/new">Add your PDF →</a><a href="{receiver}/manage">Already started? Manage my paper</a><small>Private until you approve publication. A public Working paper is not Accepted. Acceptance requires completed screening and editorial sign-off.</small><a class="text-link" href="{base}/protocol/">Read the acceptance standards →</a></div></section>'''
 
 
-def search_records(papers: list, base: str) -> list[dict]:
+def search_records(papers: list, base: str, timestamps: dict | None = None) -> list[dict]:
     # The caller supplies one current version per public record. Keep this export
     # small and separate from the full catalogue's provenance and version history.
-    return [
-        {
+    records = []
+    for paper in papers:
+        item = {
             "id": paper.id,
             "version": paper.version,
             "title": paper.metadata["title"],
@@ -414,8 +424,14 @@ def search_records(papers: list, base: str) -> list[dict]:
             "date": paper.metadata["date"],
             "url": f"{base}/{record_route(paper.metadata)}/{quote(paper.id)}/",
         }
-        for paper in papers
-    ]
+        if timestamps and (paper.id, paper.version) in timestamps:
+            ts = timestamps[(paper.id, paper.version)]
+            stamp = paper_chronology(paper.metadata, ts)
+            item["timestamp"] = exact_time_label(stamp)
+            item["timestamp_iso"] = stamp
+            item["chronology_label"] = paper_chronology_label(paper.metadata, ts)
+        records.append(item)
+    return records
 
 
 def build_search(base: str, canonical_url: str, index_version: str, papers: list | None = None) -> str:
@@ -477,7 +493,7 @@ def paper_facts(metadata: dict, timestamp: dict, subjects_html: str) -> str:
     """Short record facts beside the abstract; full identifiers stay in the record section."""
     license_id = metadata["licenses"]["manuscript"]
     rows = [
-        ("Version", f'{esc(metadata["version"])} · {display_date(paper_chronology(metadata, timestamp))}'),
+        ("Version", f'{esc(metadata["version"])} · {exact_time(paper_chronology(metadata, timestamp))}'),
         ("Identifier", esc(metadata["id"])),
     ]
     if metadata.get("doi"):
@@ -1023,8 +1039,7 @@ def paper_card(
         if author_lookup
         else esc(", ".join(author["name"] for author in metadata["authors"]))
     )
-    archival = metadata.get("archival_source")
-    chronology_label = "Originally posted" if archival else ("Published" if timestamp["publication_state"] == "published" else "Deposit recorded")
+    chronology_label = paper_chronology_label(metadata, timestamp)
     working_note = (
         '<p class="working-paper-note"><strong>Working paper.</strong> Citable, but not yet screened for the AIRR collection.</p>'
         if metadata.get("status") == "working_paper" else ""
@@ -1039,7 +1054,7 @@ def paper_card(
     card_cls = "paper-card" if show_abstract else "paper-card compact"
     return f"""
 <article class="{card_cls}">
-  <div class="paper-card-header"><div class="paper-meta">{type_badge(metadata)}{status_badge(metadata['status'])}{doi_badge}{linked_badge}<span>{esc(metadata['id'])} · {esc(metadata['version'])}</span></div><span class="paper-date">{chronology_label} {display_date(paper_chronology(metadata, timestamp))}</span></div>
+  <div class="paper-card-header"><div class="paper-meta">{type_badge(metadata)}{status_badge(metadata['status'])}{doi_badge}{linked_badge}<span>{esc(metadata['id'])} · {esc(metadata['version'])}</span></div><span class="paper-date">{chronology_label} {exact_time(paper_chronology(metadata, timestamp))}</span></div>
   <h3><a href="{base}/{record_route(metadata)}/{quote(metadata['id'])}/">{esc(metadata['title'])}</a> {rating_html}</h3>
   <div class="paper-byline"><p class="authors">{authors}</p><a class="paper-card-cite" href="{base}{version_path(metadata)}#cite">Cite this version</a></div>{summary_html}
   {working_note}
@@ -3248,7 +3263,7 @@ def main() -> int:
         shutil.copy2(SITE_DIR / asset, OUTPUT_DIR / "assets" / asset)
     shutil.copytree(SITE_DIR / "vendor" / "katex", OUTPUT_DIR / "assets" / "katex", ignore=shutil.ignore_patterns("README.md"))
     write(OUTPUT_DIR / "assets" / "subjects.json", json.dumps(public_vocabulary(papers), ensure_ascii=False, separators=(",", ":")) + "\n")
-    search_data = json.dumps(search_records(papers, base), ensure_ascii=False, separators=(",", ":")) + "\n"
+    search_data = json.dumps(search_records(papers, base, timestamps), ensure_ascii=False, separators=(",", ":")) + "\n"
     search_version = hashlib.sha256(search_data.encode("utf-8")).hexdigest()[:12]
     write(OUTPUT_DIR / "assets" / "search-index.json", search_data)
     write(OUTPUT_DIR / "search" / "index.html", build_search(base, canonical_url, search_version, papers))
