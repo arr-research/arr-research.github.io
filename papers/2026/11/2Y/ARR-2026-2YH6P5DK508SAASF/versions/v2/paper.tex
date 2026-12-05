@@ -1,0 +1,216 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.45cm,top=2.35cm,bottom=2.35cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[hyphens]{url}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\ZZ}{\mathbb{Z}}
+\newcommand{\NN}{\mathbb{N}}
+\newcommand{\QQ}{\mathbb{Q}}
+\newcommand{\FF}{\mathbb{F}}
+\newcommand{\code}[1]{{\small\nolinkurl{#1}}}
+
+\begin{document}
+
+\begin{tikzpicture}[remember picture, overlay]
+  \node[
+    rotate=90,
+    anchor=center,
+    text=black!48,
+    font=\fontsize{15.4}{17}\selectfont\bfseries\sffamily
+  ] at ([xshift=1.25cm]current page.west)
+    {AIRR.SCIENCE \textperiodcentered\ ARR-2026-2YH6P5DK508SAASF v2 [cs.CC] 2026-12-04};
+\end{tikzpicture}
+
+\begin{center}
+  {\Large\bfseries Universal Algebraic, Guarded-Packing, Exact-Rational Newton/Brent, Chirp, Sunflower, and Barycenter Certificates for Tape Integer Multiplication in Lean~4\par}
+  \vspace{10pt}
+  {\large Lluis Eriksson\par}
+  \vspace{3pt}
+  {\small Independent Researcher, {\"O}stersund, Sweden \quad$\cdot$\quad \texttt{editor@airr.science}\par}
+  \vspace{4pt}
+  {\small Version 2 (Major Extended Edition; supersedes v1) \quad$\cdot$\quad December 4, 2026\par}
+\end{center}
+\vspace{4pt}
+
+\begin{abstract}
+We present Version~2 of our formal verification accompanying OpenAI's November~24, 2026 unrefereed preprint \emph{The logarithmic exponent of integer multiplication on tapes}~\cite{OpenAI2026Tapes}. Whereas Version~1~\cite{Eriksson2026TapeV1} certified fixed finite instances (e.g.\ $G \in \{6,7\}$, concrete moduli, and single-step integer identities), Version~2 replaces all fixed-instance checks with a standalone, zero-import, parametric Lean~4.36.0 mechanization (\code{lean/TapeMultAlgebraicCore.lean}, 17/17~audited public theorems: 11~core theorems + 6~\code{RatQ} helpers, 0~\code{sorry}, 0~warnings under \code{-DwarningAsError=true}, 0~custom axioms) over an explicit exact-rational field \code{RatQ} and abstract commutative rings \code{CommRing R}, paired with a self-auditing, stdlib-only exact-$\QQ$ Python verification suite (\code{src/verify_tape_mult_v2.py}, AST~0/0/0, 4/4~\code{pytest -W error}). We prove universally for all parameters: (1)~every cyclic shift on $\ZZ/m\ZZ$ ($m \ge 1$) factors into two involutions; (2)~the Hadamard swap diagonalization $\frac{1}{2} H S H = \mathrm{diag}(1,-1)$ holds over every commutative ring with $2$ invertible (with zero Lean axioms); (3)~1-bit guarded lane packing is carry-free for arbitrary word width $w \in \NN$; (4)~Newton reciprocal iteration satisfies $1 - a x_k = (1 - a x_0)^{2^k}$ for all $k \in \NN$, Newton inverse-square-root iteration satisfies the exact rational contraction $e' = \frac{1}{4} e^2 (3 + e)$ with $0 \le e' \le e^2$ for all $e \in [-1,1]$, and Brent's quotient, integer square-root uniqueness, and integer Heron bound $n < (\lfloor(s + \lfloor n/s \rfloor)/2\rfloor + 1)^2$ hold unconditionally for all $n \in \NN$, $s > 0$; (5)~Bluestein's chirp identity and $2\times 2$ Hadamard circulant bilinear diagonalization hold over arbitrary rings with $2^{-1}$; and (6)~exact $k$-petal sunflower CNF branching, the arbitrary-length weighted Euclidean parallel-axis theorem over $\QQ$, and the rationalized $1/\sqrt{2}$ wire-price gap hold unconditionally. We explicitly delimit scope: full multitape Turing-machine head-parking schedules, Baker--Harman--Pintz prime-gap selection, and asymptotic $O(n \sqrt{\log n})$ runtime accounting remain outside the mechanized kernel.
+\end{abstract}
+
+\section{Introduction and Scope Boundaries}\label{sec:intro}
+
+Integer multiplication on random-access machines has reached $O(n \log n)$~\cite{HarveyVanDerHoeven2021}, improving on Sch{\"o}nhage--Strassen's $O(n \log n \log\log n)$~\cite{SchonhageStrassen1971}, while the multitape Turing-machine complexity of $n$-bit multiplication has recently been re-examined via tape-friendly permutations, chirp convolutions, guarded lane arithmetic, Newton/Brent reductions, sunflower branching, and Euclidean wire-price geometry~\cite{OpenAI2026Tapes}. Because such constructions combine dozens of delicate algebraic and discrete-arithmetic sub-lemmas, machine-checked universal proofs of the core algebraic engines eliminate silent sign, carry, boundary, or characteristic errors.
+
+Version~1~\cite{Eriksson2026TapeV1} audited 16 finite concrete certificates ($G \in \{6,7\}$, fixed primes, and single-step formulas). Independent AIRR screening noted that finite-instance checking does not rule out hidden parameter restrictions. Version~2 upgrades every verified algebraic pillar to a \emph{universally quantified} Lean~4.36.0 theorem with zero external dependencies (\code{lean/TapeMultAlgebraicCore.lean}), backed by an independent exact-$\QQ$ Python verifier (\code{src/verify_tape_mult_v2.py}).
+
+\paragraph{Explicit Non-Claims.}
+We do \emph{not} formalize a full multitape Turing-machine transition system, tape-head parking or Benes routing schedules across $T$ steps, analytic prime-gap existence (Baker--Harman--Pintz), or end-to-end asymptotic $O(n (\log n)^{1/2+o(1)})$ step counts. Every theorem stated below is strictly self-contained and verified 1:1 against \code{lean/TapeMultAlgebraicCore.lean}.
+
+\section{Exact Rational Arithmetic and Abstract Rings}\label{sec:ratq}
+
+All rational theorems in \code{lean/TapeMultAlgebraicCore.lean} operate over a standalone zero-import structure \code{RatQ} consisting of pairs $(p, q) \in \ZZ \times \NN$ with $q > 0$, quotient equivalence $x \approx y \iff x.\mathrm{num} \cdot y.\mathrm{den} = y.\mathrm{num} \cdot x.\mathrm{den}$, and order $x \le_q y \iff x.\mathrm{num} \cdot y.\mathrm{den} \le y.\mathrm{num} \cdot x.\mathrm{den}$. Ring-agnostic results (Theorems~\ref{thm:swap} and~\ref{thm:bluestein}) are quantified over an explicit \code{CommRing R} record with an element $\mathrm{inv2} \in R$ satisfying $\mathrm{inv2} \cdot (1 + 1) = 1$, covering $\QQ$, $\FF_p$ for every odd prime $p$, and every ring of odd characteristic simultaneously.
+
+\section{Universal Permutations, Swap Diagonalization, and Guarded Packing}\label{sec:perm}
+
+\begin{theorem}[Two-involution cyclic shift factorization; Lean~4.36.0]\label{thm:shift}
+For every modulus $m \ge 1$, shift $k \in \NN$, and index $i < m$, define the modular reflection $r_c(x) = (c \bmod m + (m - x \bmod m)) \bmod m$ (\code{reflectMod}). Then (\code{cyclic_shift_two_involutions}):
+\[
+  r_0(r_0(i)) = i, \qquad r_k(r_k(i)) = i, \qquad r_k(r_0(i)) = (i + k) \bmod m.
+\]
+\end{theorem}
+
+\begin{proof}
+Since $i < m$, $i \bmod m = i$. Splitting on $i = 0$ versus $0 < i < m$ shows $r_0(i) = 0$ or $m - i$, making $r_0$ an involution. For $r_k$, letting $\bar{k} = k \bmod m < m$ and splitting on $\bar{k} < i$ versus $i \le \bar{k}$ yields $r_k(i) = \bar{k} + m - i$ or $\bar{k} - i$, both strictly below $m$, whose second application returns $i$. Finally $r_k(r_0(i)) = (\bar{k} + i) \bmod m = (i + k) \bmod m$.
+\end{proof}
+
+\begin{theorem}[Arbitrary-ring odd-characteristic swap diagonalization; Lean~4.36.0]\label{thm:swap}
+Let $K$ be any commutative ring (\code{CommRing R}) with $\mathrm{inv2} \in R$ satisfying $\mathrm{inv2} \cdot (1 + 1) = 1$. With $H = \bigl(\begin{smallmatrix} 1 & 1 \\ 1 & -1 \end{smallmatrix}\bigr)$ and $S = \bigl(\begin{smallmatrix} 0 & 1 \\ 1 & 0 \end{smallmatrix}\bigr)$, all four entries of $\mathrm{inv2} \cdot (H S H)$ satisfy (\code{odd_char_swap_diagonalization}, zero Lean axioms):
+\[
+  \mathrm{inv2} \cdot H S H \;=\; \begin{pmatrix} 1 & 0 \\ 0 & -1 \end{pmatrix}.
+\]
+\end{theorem}
+
+\begin{proof}
+Direct derivation from the ring axioms yields $x \cdot 0 = 0$, $x(-y) = -(xy)$, and $(-x)+(-y) = -(x+y)$, whence $H S H = \bigl(\begin{smallmatrix} 1+1 & -1+1 \\ 1-1 & -(1+1) \end{smallmatrix}\bigr)$; left-multiplying by $\mathrm{inv2}$ cancels $1+1$ to $1$ on the diagonal and $0$ off-diagonal.
+\end{proof}
+
+\begin{theorem}[Carry-free 1-bit guarded lane packing; Lean~4.36.0]\label{thm:guard}
+For every lane width $w \in \NN$, every pair of low-lane operands $a_0, b_0 < 2^w$, and arbitrary upper-lane values $a_1, b_1 \in \NN$, setting $G = 2^{w+1}$ gives (\code{guarded_lane_packing_no_carry}):
+\[
+  \bigl((a_0 + G a_1) + (b_0 + G b_1)\bigr) \bmod G = a_0 + b_0, \qquad
+  \left\lfloor \frac{(a_0 + G a_1) + (b_0 + G b_1)}{G} \right\rfloor = a_1 + b_1.
+\]
+\end{theorem}
+
+\begin{proof}
+Because $a_0, b_0 < 2^w$, their sum satisfies $a_0 + b_0 < 2^w + 2^w = 2^{w+1} = G$. Grouping $(a_0 + b_0) + G(a_1 + b_1)$ isolates quotient and remainder uniquely under Euclidean division by $G > 0$.
+\end{proof}
+
+\section{Exact-Rational Quadratic Newton Iterations and Brent Reductions}\label{sec:newton}
+
+\begin{theorem}[Exact quadratic Newton reciprocal law for all $k \in \NN$; Lean~4.36.0]\label{thm:newton_recip}
+Define $N_a(x) = x(2 - a x)$ over $\QQ$ and its $k$-fold iterate $x_k = N_a^{(k)}(x_0)$. For all $a, x_0 \in \QQ$ and every $k \in \NN$ (\code{newton_reciprocal_quadratic_exact}, \code{newton_reciprocal_iter_pow2}):
+\[
+  1 - a N_a(x) \;\approx\; (1 - a x)^2 \qquad\text{and}\qquad 1 - a x_k \;\approx\; (1 - a x_0)^{2^k}.
+\]
+\end{theorem}
+
+\begin{proof}
+The single-step identity $1 - a x(2 - ax) = 1 - 2ax + a^2 x^2 = (1 - ax)^2$ holds identically in \code{RatQ}. Induction on $k$ with $2^{k+1} = 2^k + 2^k$ and $u^{m+n} \approx u^m u^n$ (\code{rpow_add}) yields the $2^k$ law.
+\end{proof}
+
+\begin{theorem}[Exact Newton inverse-square-root contraction; Lean~4.36.0]\label{thm:newton_isqrt}
+For any $a, x \in \QQ$, set $e = 1 - a x^2$, $x' = \frac{1}{2} x (3 - a x^2)$, and $e' = 1 - a (x')^2$. Whenever $-1 \le_q e \le_q 1$ (\code{newton_inv_sqrt_quadratic_exact}):
+\[
+  e' \;\approx\; \frac{1}{4} e^2 (3 + e) \qquad\text{and}\qquad 0 \;\le_q\; e' \;\le_q\; e^2.
+\]
+\end{theorem}
+
+\begin{proof}
+Expanding $a (x')^2 = \frac{1}{4} (a x^2)(3 - a x^2)^2 = \frac{1}{4}(1 - e)(2 + e)^2$ gives $1 - a(x')^2 = \frac{1}{4} e^2 (3 + e)$. Since $e \in [-1, 1]$ implies $3 + e \ge 2 \ge 0$ and $1 - e \ge 0$, both $e' = \frac{1}{4} e^2 (3 + e) \ge 0$ and $e^2 - e' = \frac{1}{4} e^2 (1 - e) \ge 0$ follow by exact rational cross-multiplication.
+\end{proof}
+
+\begin{theorem}[Brent quotient, integer square-root uniqueness, and unconditional Heron bound; Lean~4.36.0]\label{thm:brent}
+For all $a, b, q, n, s \in \NN$ (\code{brent_quotient_isqrt_and_heron}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item If $b > 0$ and $q b \le a < (q+1)b$, then $q = \lfloor a/b \rfloor$ and $a - q b = a \bmod b$.
+  \item If $s^2 \le n < (s+1)^2$ and $t^2 \le n < (t+1)^2$, then $t = s$.
+  \item For every $n \in \NN$ and every $s > 0$, the integer Heron update $s_1 = \lfloor (s + \lfloor n/s \rfloor)/2 \rfloor$ satisfies unconditionally $n < (s_1 + 1)^2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(i) and~(ii) follow from Euclidean division uniqueness and monotonicity of $u \mapsto u^2$ on $\NN$. For~(iii), set $q_0 = \lfloor n/s \rfloor$; then $n < (q_0 + 1)s$ and $s + q_0 + 1 \le 2(s_1 + 1)$. By the integer AM--GM identity $(s + q_0 + 1)^2 = 4 s (q_0 + 1) + (s - (q_0+1))^2 \ge 4 s(q_0+1)$, we obtain $4 s(q_0+1) \le 4(s_1+1)^2$, so $n < s(q_0+1) \le (s_1+1)^2$.
+\end{proof}
+
+\section{Bluestein Chirp, Hadamard Circulants, Sunflowers, and Wire-Price Geometry}\label{sec:extra}
+
+\begin{theorem}[Bluestein chirp identity and $2\times 2$ Hadamard circulant conjugation; Lean~4.36.0]\label{thm:bluestein}
+For every commutative ring $K$ with $\mathrm{inv2} \cdot (1+1) = 1$, all $a, b, u_0, u_1, v_0, v_1 \in R$, and all $j, k \in \ZZ$ (\code{bluestein_and_hadamard_circulant}):
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item $2 j k = j^2 + k^2 - (j - k)^2$ identically in $\ZZ$~\cite{Bluestein1970}.
+  \item With $d_0 = a + b$ and $d_1 = a - b$, every bilinear entry of $\mathrm{inv2} \cdot H \mathrm{diag}(d_0, d_1) H$ equals the corresponding entry of the $2\times 2$ circulant $\bigl(\begin{smallmatrix} a & b \\ b & a \end{smallmatrix}\bigr)$:
+  \[
+    u_0 \bigl(\mathrm{inv2}(d_0+d_1)\bigr) v_0 = u_0 a v_0, \qquad
+    u_0 \bigl(\mathrm{inv2}(d_0-d_1)\bigr) v_1 = u_0 b v_1,
+  \]
+  and symmetrically for $(u_1, v_0)$ and $(u_1, v_1)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Sunflower CNF branching, weighted Euclidean parallel-axis theorem, and wire-price gap; Lean~4.36.0]\label{thm:sunflower_wire}
+\leavevmode
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=2pt]
+  \item \emph{($k$-petal sunflower branching~\cite{ErdosRado1960}; \code{sunflower_cnf_branching_exact}.)} For any Boolean core $c$ and any finite list of petal truth values $P$,
+  \[
+    \bigl(\forall p \in P,\; c \lor p = \mathrm{true}\bigr) \;\iff\; \bigl(c = \mathrm{true} \;\lor\; \forall p \in P,\; p = \mathrm{true}\bigr).
+  \]
+  \item \emph{(Weighted Euclidean parallel-axis theorem;}\ \code{barycenter_parallel_axis_and_wire_gap}\emph{.)} For any finite list of rational weight-position pairs $\{(w_i, x_i)\}_{i=1}^m \subset \QQ^2$, any barycenter $\bar{x} \in \QQ$ satisfying $\sum_i w_i x_i \approx (\sum_i w_i)\bar{x}$, and every center $c \in \QQ$,
+  \[
+    \sum_{i=1}^m w_i (x_i - c)^2 \;\approx\; \sum_{i=1}^m w_i (x_i - \bar{x})^2 \;+\; \Bigl(\sum_{i=1}^m w_i\Bigr)(\bar{x} - c)^2.
+  \]
+  \item \emph{(Rationalized $1/\sqrt{2}$ wire-price gap; \code{rationalized_wire_price_gap}.)} For all $a, b, p, q \in \ZZ$ with $a \ge 0$, $b > 0$, $0 \le p < q$, and $2 a^2 < b^2$ (i.e.\ $a/b < 1/\sqrt{2}$),
+  \[
+    2(b - a)^2 > (b - 2a)^2 \qquad\text{and}\qquad (q - p) b^2 > (q - p)(2 a^2).
+  \]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(i) proceeds by case split on $c \in \{\mathrm{true}, \mathrm{false}\}$. Part~(ii) expands $(x_i - c)^2 = (x_i - \bar{x})^2 + 2(\bar{x} - c)(x_i - \bar{x}) + (\bar{x} - c)^2$ by list induction, cancelling the cross term via $\sum_i w_i x_i \approx (\sum_i w_i)\bar{x}$. Part~(iii) follows from the exact identity $2(b-a)^2 - (b-2a)^2 = b^2 - 2a^2 > 0$ and positivity of $q - p$.
+\end{proof}
+
+\section{Independent Exact-$\QQ$ Computational Cross-Check and Reproducibility}\label{sec:repro}
+
+Table~\ref{tab:summary} summarizes the complete correspondence between our 11 core Lean~4.36.0 theorems (all 17/17 public theorems including 6~\code{RatQ} helpers audited in \code{data/lean_axioms_audit.txt}, zero \code{sorryAx}, zero custom axioms) and the independent stdlib-only exact-$\QQ$ Python verifier (\code{src/verify_tape_mult_v2.py}, AST audit \code{0} float literals / \code{0} \code{float()} calls / \code{0} banned imports; \code{pytest -W error}: 4/4 passed).
+
+\begin{table}[h]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Pillar & Lean~4.36.0 Theorem (\code{TapeMultAlgebraicCore}) & Python Exact-$\QQ$ Cross-Check \\
+\midrule
+Cyclic shifts & \code{cyclic_shift_two_involutions} ($\forall m \ge 1$) & 4{,}900 triples ($1 \le m \le 24$) \\
+Swap diag. & \code{odd_char_swap_diagonalization} (0 axioms) & $\QQ$ + 13 odd primes ($p \le 65537$) \\
+Guarded lanes & \code{guarded_lane_packing_no_carry} ($\forall w$) & 2-lane + $8\times 16$-bit packed sum \\
+Newton recip. & \code{newton_reciprocal_iter_pow2} ($\forall k$) & Exact $e_k = e_0^{2^k}$ ($k=0..4$) \\
+Newton $a^{-1/2}$ & \code{newton_inv_sqrt_quadratic_exact} & 7 cases incl.\ $e_0 = \pm 1$ boundaries \\
+Brent / Heron & \code{brent_quotient_isqrt_and_heron} & 11{,}571 Heron pairs + exact $\lfloor\sqrt{n}\rfloor$ \\
+Chirp / Circ. & \code{bluestein_and_hadamard_circulant} & $\FF_{17}$ $N=4$ Bluestein DFT + $\QQ$ \\
+Sunflower & \code{sunflower_cnf_branching_exact} ($\forall P$) & Exhaustive $k = 0..6$ (254 cases) \\
+Barycenter & \code{barycenter_parallel_axis_and_wire_gap} & 4-point $\QQ$ weighted variance \\
+Wire-price gap & \code{rationalized_wire_price_gap} & 7 convergents up to $408/577$ \\
+\bottomrule
+\end{tabular}
+\caption{1:1 traceability between Lean~4.36.0 theorems and exact-$\QQ$ Python cross-checks in \code{data/verification_report.json}.}
+\label{tab:summary}
+\end{table}
+
+To reproduce all artifacts from scratch inside the archived AIRR record:
+\begin{enumerate}[leftmargin=2em,itemsep=1pt]
+  \item \code{lean -DwarningAsError=true lean/TapeMultAlgebraicCore.lean} (exits 0; 17/17 public theorems audited in \code{data/lean_axioms_audit.txt}).
+  \item \code{python src/verify_tape_mult_v2.py} and \code{pytest -W error tests/test_tape_mult_v2.py} (exits 0; 4/4 tests pass; AST 0/0/0).
+\end{enumerate}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
