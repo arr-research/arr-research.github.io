@@ -1,0 +1,572 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\usepackage{microtype}
+\usepackage{enumitem}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\leanid}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+
+\title{\textbf{Weighted Tur\'an Unit-Step Monotonicity, Exact Wronskian--Chebyshev Factorization, Positive Bessel Integral Identities, and Partial Global / Unconditional $\pi$-Local Resolution of the Alternating-Parity Positivity Problem}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+We resolve the principal analytic, structural, and $\pi$-boundary open problems raised in version~v2 of AIRR record \texttt{ARR-2026-72G1SSCNNG8YDVC2} for the modified-Bessel Wronskian series $W(t;\beta) = \sum_{1 \le m < n} (A_m B_n - A_n B_m)[(m-n)\sin((m+n)t) + (m+n)\sin((n-m)t)]$, where $r_j(\beta) = I_{j+1}(\beta)/I_1(\beta)$, $B_k = k r_{k-1}^4$, and $A_k = (k-1)r_{k-2}^2 r_{k-1}^2 + (k+1)r_{k-1}^2 r_k^2$ ($A_1 = 2 r_0^2 r_1^2$).
+First, we establish \emph{weighted Tur\'an unit-step monotonicity} $\varphi_{m+1}(\beta) > \varphi_m(\beta)$ for $\varphi_m = A_m/B_m$ and all $m \ge 1$, $\beta > 0$, via an exact two-factor algebraic elimination of adjacent Bessel ratios calibrated by the classical Amos upper bound $\rho_m(\beta) < U_m(\beta)$; we further prove weight-uniqueness rigidity within the one-parameter family $\varphi_{m,\alpha}$, showing that $\alpha = 1$ is uniquely selected by $m=1$ boundary elimination together with universal factor positivity, and deduce $c_{m,n}(\beta) = A_m B_n - A_n B_m < 0$ for every $1 \le m < n$.
+Second, we prove the exact Wronskian identity $W(t;\beta) = 2(F_A'(t)F_B(t) - F_A(t)F_B'(t))$ together with an exact \emph{Positive Tent--Chebyshev Factorization}
+$q\sin(pt) - p\sin(qt) = 4\sin^3 t \sum_{k} c_k(m,n) U_{k-1}(\cos t)$ with strictly positive tent weights $c_k(m,n) = \min(mk, \tfrac{1}{2}p(q-k)) > 0$ and sharp norm $\sum_k k c_k(m,n) = \tfrac{1}{6}mn(n^2-m^2)$ for all $1 \le m < n$.
+Third, combining this sharp $\sin^3 t$ envelope with elementary termwise Bessel power-series ratio bounds yields a complete, self-contained global proof that $W(t;\beta) < 0$ for \emph{all} $t \in (0,\pi)$ across the continuum $\beta \in (0, 11/5]$ (with outward-rounded analytic ratio $\mathcal{R}_{\mathrm{elem}}(2) \le 0.3567369639 < 1$ and $\mathcal{R}_{\mathrm{elem}}(11/5) \le 0.6692681922 < 1$), extended at certified exact-Bessel benchmark points through $\beta = 3$ ($\mathcal{R}_{\mathrm{exact}}(3) \le 0.6822777853 < 1$).
+Fourth, we resolve Open Problem~6 of v2 unconditionally near $t = \pi$ for \emph{every} $\beta \in (0,\infty)$: we prove exact triple-zero telescoping $F_A(\pi) = F_A'(\pi) = F_A''(\pi) = 0$ and derive via Parseval's identity and a Bessel-recurrence kernel cancellation two exact strictly positive integral representations for $-I_1(\beta)^4 F_B'(\pi) > 0$ and $-I_1(\beta)^4 F_A'''(\pi) > 0$, establishing $W(\pi-\varepsilon;\beta) = -\tfrac{2}{3}(-F_B'(\pi))(-F_A'''(\pi))\varepsilon^3 + O(\varepsilon^5) < 0$ for all sufficiently small $\varepsilon > 0$ and all $\beta > 0$.
+All algebraic, discrete-Green, and termwise-factorial cores (14 declarations: 11 universal theorems and 3 zero-axiom certificates) are machine-checked in standalone Mathlib-free Lean~4.36.0 (\texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero custom axioms), and all rational-interval and quadrature cross-checks are audited by a zero-float Python standard-library verifier (\texttt{ZERO\_FLOAT\_AST\_CLEAN}, 24/24 live red-team rejections).
+\end{abstract}
+
+\noindent\textbf{Keywords:} modified Bessel functions, Tur\'an-type inequalities, Amos bound, Chebyshev polynomials, Wronskian positivity, Neumann addition theorem, Lean~4 formal verification.
+
+\noindent\textbf{MSC 2020:} 33C10, 26D07, 42A05, 68V20.
+
+\section{Introduction and Summary of Main Results}
+
+This manuscript supersedes version~v2 of AIRR record \texttt{ARR-2026-72G1SSCNNG8YDVC2} and provides a unified analytic and machine-checked framework for the modified-Bessel Wronskian series arising in alternating-parity positivity analysis of trigonometric-Bessel transfer ratios.
+For $\beta > 0$, let $I_\nu(\beta) = \sum_{j=0}^\infty \frac{(\beta/2)^{\nu+2j}}{j!\,\Gamma(\nu+j+1)}$ denote the modified Bessel function of the first kind of order $\nu \ge 0$, and set the normalized ratios
+\begin{equation}\label{eq:defs-rAB}
+  r_j(\beta) := \frac{I_{j+1}(\beta)}{I_1(\beta)} \quad (j \ge 0,\; r_0 = 1),
+  \qquad
+  \rho_m(\beta) := \frac{I_{m+1}(\beta)}{I_m(\beta)} \quad (m \ge 1).
+\end{equation}
+Define the positive harmonic weight sequences $(A_k)_{k\ge 1}$ and $(B_k)_{k\ge 1}$ by
+\begin{equation}\label{eq:defs-AB}
+  B_k(\beta) := k\,r_{k-1}(\beta)^4, \quad
+  A_k(\beta) := \begin{cases}
+    2\,r_0^2 r_1^2, & k = 1,\\
+    (k-1)\,r_{k-2}^2 r_{k-1}^2 + (k+1)\,r_{k-1}^2 r_k^2, & k \ge 2,
+  \end{cases}
+\end{equation}
+together with the weighted Tur\'an ratio sequence
+\begin{equation}\label{eq:def-phi}
+  \varphi_m(\beta) := \frac{A_m(\beta)}{B_m(\beta)}
+  = \frac{(m-1)\,I_{m-1}(\beta)^2 + (m+1)\,I_{m+1}(\beta)^2}{m\,I_m(\beta)^2}
+  \qquad (m \ge 1),
+\end{equation}
+the pairwise determinants $c_{m,n}(\beta) := A_m(\beta) B_n(\beta) - A_n(\beta) B_m(\beta)$ for $1 \le m < n$, and the antisymmetrized sine series
+\begin{equation}\label{eq:def-W}
+  W(t;\beta) := \sum_{1 \le m < n} c_{m,n}(\beta)\,T_{m,n}(t),
+  \qquad
+  T_{m,n}(t) := (m-n)\sin((m+n)t) + (m+n)\sin((n-m)t).
+\end{equation}
+
+Version~v2 established the weighted Tur\'an inequality $c_{m,n}(\beta) < 0$ via the Amos bound, but left open (Open Problem~6 of v2) the analytic sign determination of $W(t;\beta)$ on $(0,\pi)$---in particular both global negativity $W(t;\beta) < 0$ on $(0,\pi)$ and the delicate $\pi$-boundary behavior where the sine modes oscillate with alternating signs $(-1)^{k+1}$.
+In this v3 release, we resolve both regimes and strengthen the entire algebraic and formal architecture through four main theorems.
+
+\begin{theorem}[Weighted Tur\'an Unit-Step Monotonicity and Weight-Uniqueness Rigidity]\label{thm:turan}
+For every integer $m \ge 1$ and every real $\beta > 0$, let $u = \rho_m(\beta) = I_{m+1}(\beta)/I_m(\beta)$, $S_m = u + u^{-1}$, and $P_m = u^{-1} - u$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Exact two-factor elimination.} Using only the modified Bessel recurrence $I_{\nu-1}(\beta) - I_{\nu+1}(\beta) = \frac{2\nu}{\beta} I_\nu(\beta)$ at $\nu = m$ and $\nu = m+1$, the scaled unit step satisfies identically
+  \begin{align}\label{eq:turan-factor}
+    \Delta_m(\beta) &:= m(m+1)\bigl(\varphi_{m+1}(\beta) - \varphi_m(\beta)\bigr) \nonumber\\
+    &= 2m(m+1)\!\left[\!\left(S_m - \frac{3}{\beta}\right)\!\left(P_m - \frac{2m+1}{\beta}\right) + \frac{2m+1}{\beta^2}\right].
+  \end{align}
+  \item \textbf{Amos calibration and strict monotonicity.} By the Amos bound~\cite{Amos1974,Segura2011},
+  \begin{equation}\label{eq:amos}
+    0 < \rho_m(\beta) < U_m(\beta) := \frac{\beta}{\left(m + \tfrac{1}{2}\right) + \sqrt{\left(m + \tfrac{1}{2}\right)^2 + \beta^2}}.
+  \end{equation}
+  Since $U_m(\beta)^{-1} - U_m(\beta) = (2m+1)/\beta$, strict monotonicity of $u \mapsto u^{-1} - u$ gives $P_m > (2m+1)/\beta$ and hence $S_m = P_m + 2u > (2m+1)/\beta \ge 3/\beta$. Consequently $\Delta_m(\beta) > 0$, $\varphi_m(\beta) < \varphi_{m+1}(\beta)$ for all $m \ge 1$, and by telescoping
+  \begin{equation}\label{eq:cmn-neg}
+    c_{m,n}(\beta) = A_m(\beta) B_n(\beta) - A_n(\beta) B_m(\beta) < 0
+    \qquad \text{for all } 1 \le m < n \text{ and all } \beta > 0.
+  \end{equation}
+  \item \textbf{Weight-uniqueness rigidity.} Within the one-parameter family
+  $\varphi_{m,\alpha}(\beta) := \bigl((m-\alpha)I_{m-1}^2 + (m+\alpha)I_{m+1}^2\bigr)/(m I_m^2)$,
+  the eliminated step factors for every $\alpha \in \R$ as
+  \[
+    \frac{m(m+1)(\varphi_{m+1,\alpha} - \varphi_{m,\alpha})}{2m(m+1)}
+    = \left(S_m - \frac{2\alpha+1}{\beta}\right)\!\left(P_m - \frac{2m+1}{\beta}\right) + \frac{2m+1}{\beta^2}.
+  \]
+  Boundary elimination of $I_0^2$ at $m=1$ ($1-\alpha = 0$) uniquely forces $\alpha = 1$, while universal positivity of the first factor from $S_m > (2m+1)/\beta \ge 3/\beta$ holds for all $m \ge 1$ if and only if $2\alpha + 1 \le 3 \iff \alpha \le 1$. Thus $\alpha = 1$ is the unique extremal weight satisfying both conditions.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Exact Wronskian Antisymmetrization and Positive Tent--Chebyshev Factorization]\label{thm:tent}
+Define the real-analytic odd $2\pi$-periodic functions $F_A(t;\beta) := \sum_{k=1}^\infty A_k(\beta)\sin(kt)$ and $F_B(t;\beta) := \sum_{k=1}^\infty B_k(\beta)\sin(kt)$.
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Exact Wronskian representation.} For every truncation $N \ge 1$,
+  \begin{equation}\label{eq:wronskian-trunc}
+    W_N(t;\beta) := \sum_{1 \le m < n \le N} c_{m,n}(\beta)\,T_{m,n}(t)
+    = 2\bigl(F_{A,N}'(t;\beta) F_{B,N}(t;\beta) - F_{A,N}(t;\beta) F_{B,N}'(t;\beta)\bigr),
+  \end{equation}
+  and taking $N \to \infty$ yields $W(t;\beta) = 2\bigl(F_A'(t;\beta) F_B(t;\beta) - F_A(t;\beta) F_B'(t;\beta)\bigr)$ uniformly on $\R$.
+  \item \textbf{Positive Tent--Chebyshev $\sin^3 t$ identity.} For every pair of integers $1 \le m < n$ with $p := n - m$ and $q := n + m$, and every $t \in \R$,
+  \begin{equation}\label{eq:tent-cheb}
+    T_{m,n}(t) = q\sin(pt) - p\sin(qt)
+    = 4\sin^3 t \sum_{\substack{1 \le k \le q-2 \\ k \equiv p \pmod 2}} c_k(m,n)\,U_{k-1}(\cos t),
+  \end{equation}
+  where $U_{k-1}(\cos t) = \sin(kt)/\sin t$ is the Chebyshev polynomial of the second kind and
+  \begin{equation}\label{eq:tent-coeff}
+    c_k(m,n) := \min\!\left(mk,\; \frac{p(q-k)}{2}\right) > 0
+    \qquad (1 \le k \le q-2,\; k \equiv p \pmod 2).
+  \end{equation}
+  \item \textbf{Exact sharp envelope.} The weighted tent sum satisfies identically
+  \begin{equation}\label{eq:tent-sharp}
+    \sum_{\substack{1 \le k \le q-2 \\ k \equiv p \pmod 2}} k\,c_k(m,n) = \frac{1}{6}\,m n (n^2 - m^2),
+  \end{equation}
+  and consequently, since $|U_{k-1}(\cos t)| \le k$ for all $t \in \R$ with equality as $t \to 0^+$,
+  \begin{equation}\label{eq:Tmn-bound}
+    \sup_{t \in (0,\pi)} \frac{|T_{m,n}(t)|}{4\sin^3 t} = \frac{1}{6}\,m n (n^2 - m^2)
+    \qquad \text{for all } 1 \le m < n.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Global Resolution of $W(t;\beta) < 0$ on $(0,\pi)$ for {$\beta \in (0, 11/5]$} and Certified Extension to $\beta = 3$]\label{thm:global}
+For $\beta > 0$, define the exact Tent--Chebyshev dominance ratio
+\begin{equation}\label{eq:R-exact}
+  \mathcal{R}_{\mathrm{exact}}(\beta) := \frac{1}{|c_{1,2}(\beta)|}
+  \sum_{\substack{1 \le m < n \\ (m,n) \ne (1,2)}} \frac{1}{6}\,m n (n^2 - m^2)\,|c_{m,n}(\beta)|.
+\end{equation}
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Dominance criterion.} For every $\beta > 0$ and every $t \in (0,\pi)$,
+  \begin{equation}\label{eq:W-dom}
+    \frac{W(t;\beta)}{4\sin^3 t} \le -|c_{1,2}(\beta)|\,\bigl(1 - \mathcal{R}_{\mathrm{exact}}(\beta)\bigr).
+  \end{equation}
+  In particular, $\mathcal{R}_{\mathrm{exact}}(\beta) < 1$ implies $W(t;\beta) < 0$ globally on the entire open interval $(0,\pi)$.
+  \item \textbf{Elementary analytic continuum $\beta \in (0, 11/5]$.} Using only the termwise power-series inequalities $r_s(\beta) \le (\beta/2)^s/(s+1)!$, $r_s(\beta)/r_1(\beta) \le 2(\beta/2)^{s-1}/(s+1)!$ (all $s \ge 1$, $\beta > 0$), and $|c_{1,2}(\beta)| \ge r_1(\beta)^2(1 - \beta^4/64)$, there exists an explicit strictly increasing rational-series majorant $\mathcal{R}_{\mathrm{elem}}(\beta) \ge \mathcal{R}_{\mathrm{exact}}(\beta)$ on $(0, 2\sqrt{2})$ satisfying
+  \[
+    \mathcal{R}_{\mathrm{elem}}(2) \le 0.3567369639 < 1, \qquad
+    \mathcal{R}_{\mathrm{elem}}(11/5) \le 0.6692681922 < 1.
+  \]
+  Hence $W(t;\beta) < 0$ holds unconditionally for every $t \in (0,\pi)$ and every real $\beta \in (0, 11/5]$.
+  \item \textbf{Certified exact-Bessel extension to $\beta = 3$.} Evaluating~\eqref{eq:R-exact} via zero-float rational interval arithmetic with rigorous tail bounds ($n > 16$) certifies $\mathcal{R}_{\mathrm{exact}}(\beta) < 1$ at every benchmark $\beta \in \{1/5, 1/2, 1, 3/2, 2, 5/2, 3\}$, with $\mathcal{R}_{\mathrm{exact}}(3) \le 0.6822777853 < 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Triple-Zero Telescoping, Positive Bessel Integrals, and Unconditional $\pi$-Local Resolution for All $\beta > 0$]\label{thm:pi-local}
+For every real $\beta \in (0,\infty)$:
+\begin{enumerate}[label=\textup{(\alph*)},leftmargin=2em]
+  \item \textbf{Exact triple zero of $F_A$ at $t = \pi$.} $F_A(\pi;\beta) = F_A''(\pi;\beta) = 0$ by oddness, and the partial derivative sums telescope identically:
+  \begin{equation}\label{eq:FA-tele}
+    \sum_{k=1}^N (-1)^k k A_k(\beta) = (-1)^N N(N+1)\,r_{N-1}(\beta)^2 r_N(\beta)^2 \xrightarrow[N\to\infty]{} 0,
+  \end{equation}
+  proving $F_A'(\pi;\beta) = 0$. Moreover,
+  \begin{align}\label{eq:FA3-regroup}
+    -F_A'''(\pi;\beta) &= \sum_{k=1}^\infty (-1)^k k^3 A_k(\beta) \nonumber\\
+    &= \sum_{m=1}^\infty (-1)^{m+1}(2m+1)m(m+1)\,r_{m-1}(\beta)^2 r_m(\beta)^2.
+  \end{align}
+  \item \textbf{Two exact strictly positive Bessel integral identities.} Every $\beta > 0$ satisfies
+  \begin{align}
+    -I_1(\beta)^4 F_B'(\pi;\beta)
+    &= \sum_{k=1}^\infty (-1)^{k+1} k^2 I_k(\beta)^4 \nonumber\\
+    &= \frac{\beta^2}{2\pi}\int_0^\pi \sin\frac{\theta}{2}\cos\frac{\theta}{2}\,
+       I_1\!\left(2\beta\sin\frac{\theta}{2}\right) I_1\!\left(2\beta\cos\frac{\theta}{2}\right) d\theta > 0, \label{eq:JB-int}\\
+    -I_1(\beta)^4 F_A'''(\pi;\beta)
+    &= \sum_{m=1}^\infty (-1)^{m+1}(2m+1)m(m+1)\,I_m(\beta)^2 I_{m+1}(\beta)^2 \nonumber\\
+    &= \frac{2\beta^3}{\pi}\int_0^\pi \sin^2\!\frac{\theta}{2}\cos^3\!\frac{\theta}{2}\,
+       I_2\!\left(2\beta\sin\frac{\theta}{2}\right) I_1\!\left(2\beta\cos\frac{\theta}{2}\right) d\theta > 0. \label{eq:JA-int}
+  \end{align}
+  \item \textbf{Unconditional $\pi$-local negativity for all $\beta > 0$.} As $\varepsilon \to 0^+$,
+  \begin{equation}\label{eq:W-pi-asymp}
+    W(\pi - \varepsilon;\beta)
+    = -\frac{2}{3}\,\bigl(-F_B'(\pi;\beta)\bigr)\bigl(-F_A'''(\pi;\beta)\bigr)\,\varepsilon^3 + O_\beta(\varepsilon^5).
+  \end{equation}
+  Since both factors in the leading coefficient $C_3(\beta) := \tfrac{2}{3}(-F_B'(\pi;\beta))(-F_A'''(\pi;\beta))$ are strictly positive by~\eqref{eq:JB-int}--\eqref{eq:JA-int}, for every $\beta \in (0,\infty)$ there exists $\varepsilon_0(\beta) > 0$ such that $W(\pi - \varepsilon;\beta) < 0$ for all $\varepsilon \in (0, \varepsilon_0(\beta))$.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Epistemic Boundary]\label{rem:epistemic}
+Theorems~\ref{thm:turan}, \ref{thm:tent}, and~\ref{thm:pi-local} hold unconditionally for \emph{all} $\beta \in (0,\infty)$. Theorem~\ref{thm:global} proves $W(t;\beta) < 0$ globally on all of $(0,\pi)$ across the continuum $\beta \in (0, 11/5]$ analytically and at the certified exact-Bessel benchmark grid up to $\beta = 3$. For large $\beta > 3$ (e.g., $\beta \in \{5, 8, 10\}$), the triangle-inequality envelope $\mathcal{R}_{\mathrm{exact}}(\beta)$ exceeds $1$ near $\beta \approx 3.34$ because higher harmonics cancel coherently rather than dominating in $\ell^1$. Direct rational-interval certification confirms $W(t;\beta) < 0$ at all 72 tested $(\beta, t)$ grid points through $\beta = 10$ (Section~\ref{sec:cert}), while a single uniform analytic proof of global negativity on $(0,\pi)$ simultaneously for all $\beta > 3$ remains an open problem.
+\end{remark}
+
+\section{Proof of \texorpdfstring{Theorem~\ref{thm:turan}}{Theorem 1}: Weighted Tur\'an Monotonicity and Rigidity}
+
+\begin{proof}[Proof of Theorem~\ref{thm:turan}]
+Fix an integer $m \ge 1$ and $\beta > 0$, and write $c := 1/\beta > 0$ and $u := \rho_m(\beta) = I_{m+1}(\beta)/I_m(\beta) > 0$.
+From the standard three-term modified Bessel recurrence $I_{\nu-1}(\beta) - I_{\nu+1}(\beta) = 2\nu c\,I_\nu(\beta)$~\cite{Watson1944,DLMF}, dividing by $I_m(\beta)$ at $\nu = m$ and by $I_{m+1}(\beta)$ at $\nu = m+1$ yields
+\begin{equation}\label{eq:elim-rho}
+  \frac{I_{m-1}(\beta)}{I_m(\beta)} = u + 2mc, \qquad
+  \frac{I_{m+2}(\beta)}{I_{m+1}(\beta)} = \frac{1}{u} - 2(m+1)c.
+\end{equation}
+Substituting~\eqref{eq:elim-rho} into~\eqref{eq:def-phi} for $\varphi_m(\beta)$ and $\varphi_{m+1}(\beta)$ gives
+\begin{align*}
+  \Delta_m(\beta)
+  &= m(m+1)\bigl(\varphi_{m+1}(\beta) - \varphi_m(\beta)\bigr) \\
+  &= m^2 u^{-2} + m(m+2)\bigl(u^{-1} - 2(m+1)c\bigr)^2 - (m^2 - 1)(u + 2mc)^2 - (m+1)^2 u^2.
+\end{align*}
+Expanding the squares and collecting powers of $c$:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item $c^0$ term: $\bigl(2m^2 + 2m\bigr)u^{-2} - \bigl(2m^2 + 2m\bigr)u^2 = 2m(m+1)(u^{-2} - u^2) = 2m(m+1)S_m P_m$;
+  \item $c^1$ term: $-4m(m+1)(m+2)c u^{-1} - 4m(m+1)(m-1)c u = -2m(m+1)\bigl((2m+1)c S_m + 3c P_m\bigr)$;
+  \item $c^2$ term: $4m(m+1)^2(m+2)c^2 - 4m^2(m^2-1)c^2 = 8m(m+1)(2m+1)c^2$.
+\end{itemize}
+Since $(S_m - 3c)(P_m - (2m+1)c) = S_m P_m - (2m+1)c S_m - 3c P_m + 3(2m+1)c^2$ and $4(2m+1) - 3(2m+1) = 2m+1$, factoring out $2m(m+1)$ establishes~\eqref{eq:turan-factor} identically. This exact cleared-denominator polynomial identity is formalized over $\Z$ in Lean~4 (Theorem~1.1, Table~\ref{tab:lean}).
+
+For Part~(b), the classical Amos inequality~\cite{Amos1974} (see also~\cite[Thm.~1]{Segura2011}) states that $\rho_m(\beta) < \beta / \bigl(a + \sqrt{a^2 + \beta^2}\bigr)$ for $a = m + \tfrac{1}{2}$ and all $\beta > 0$. Writing $s := \sqrt{a^2 + \beta^2} > a$ and $U_m = \beta/(a + s)$, we compute directly
+\[
+  U_m^{-1} - U_m = \frac{(a + s)^2 - \beta^2}{\beta(a + s)} = \frac{2a(a+s)}{\beta(a+s)} = \frac{2a}{\beta} = \frac{2m+1}{\beta}.
+\]
+Because $0 < u < U_m$ and $u \mapsto u^{-1} - u$ is strictly decreasing on $(0,\infty)$, we obtain
+\[
+  P_m = \frac{1}{u} - u > \frac{1}{U_m} - U_m = \frac{2m+1}{\beta}.
+\]
+Since $u > 0$ and $m \ge 1$, it follows immediately that $S_m = P_m + 2u > (2m+1)/\beta \ge 3/\beta$. Thus both factors in~\eqref{eq:turan-factor} are strictly positive, the residual $(2m+1)/\beta^2$ is strictly positive, and therefore $\Delta_m(\beta) > 0$, i.e.\ $\varphi_m(\beta) < \varphi_{m+1}(\beta)$ for all $m \ge 1$ (Theorems~1.2--1.3 in Table~\ref{tab:lean}). Since $B_k(\beta) > 0$ for all $k \ge 1$, the strict chain $\varphi_1 < \varphi_2 < \cdots$ implies $A_m/B_m < A_n/B_n$, hence $c_{m,n}(\beta) = A_m B_n - A_n B_m < 0$ for all $1 \le m < n$ (Theorem~1.5 in Table~\ref{tab:lean}).
+
+For Part~(c), repeating the same expansion for $\varphi_{m,\alpha} = ((m-\alpha)I_{m-1}^2 + (m+\alpha)I_{m+1}^2)/(m I_m^2)$ yields $c^0$ coefficient $2m(m+1)S_m P_m$, $c^1$ coefficient $-2m(m+1)((2m+1)c S_m + (2\alpha+1)c P_m)$, and $c^2$ coefficient $4m(m+1)(2m+1)(\alpha+1)c^2$. Since $2(\alpha+1) - (2\alpha+1) = 1$ identically for all $\alpha$, factoring yields $(S_m - (2\alpha+1)c)(P_m - (2m+1)c) + (2m+1)c^2$. Setting $m=1$ eliminates the $I_0^2$ term if and only if $1-\alpha = 0 \iff \alpha = 1$, while $S_m > (2m+1)c \ge 3c$ guarantees $S_m > (2\alpha+1)c$ for all $m \ge 1$ if and only if $2\alpha + 1 \le 3 \iff \alpha \le 1$ (Theorem~1.4 in Table~\ref{tab:lean}).
+\end{proof}
+
+\section{Proof of \texorpdfstring{Theorem~\ref{thm:tent}}{Theorem 2}: Wronskian and Positive Tent--Chebyshev Identity}
+
+\begin{proof}[Proof of Theorem~\ref{thm:tent}]
+\textbf{Part (a).} For any $N \ge 1$ and any sequences $A, B$, expanding the bilinear Wronskian product and separating diagonal ($m=n$) terms (which vanish identically) from paired off-diagonal terms $(m,n)$ and $(n,m)$ gives
+\begin{align*}
+  F_{A,N}'(t) F_{B,N}(t) - F_{A,N}(t) F_{B,N}'(t)
+  &= \sum_{m=1}^N \sum_{n=1}^N A_m B_n \bigl(m\cos(mt)\sin(nt) - n\sin(mt)\cos(nt)\bigr) \\
+  &= \sum_{1 \le m < n \le N} (A_m B_n - A_n B_m)\\
+  &\qquad\quad\times\bigl(m\cos(mt)\sin(nt) - n\sin(mt)\cos(nt)\bigr).
+\end{align*}
+This purely algebraic antisymmetrization is machine-checked for all $N \in \N$ in Lean~4 (Theorem~2.1, Table~\ref{tab:lean}). Applying the product-to-sum identities $2\cos(mt)\sin(nt) = \sin((m+n)t) + \sin((n-m)t)$ and $2\sin(mt)\cos(nt) = \sin((m+n)t) - \sin((n-m)t)$ gives
+\[
+  2\bigl(m\cos(mt)\sin(nt) - n\sin(mt)\cos(nt)\bigr) = (m-n)\sin((m+n)t) + (m+n)\sin((n-m)t) = T_{m,n}(t),
+\]
+proving~\eqref{eq:wronskian-trunc}. Because $r_s(\beta) \le (\beta/2)^s/(s+1)!$ (Lemma~\ref{lem:bessel-ratio} below), $\sum_k k^j A_k(\beta)$ and $\sum_k k^j B_k(\beta)$ converge absolutely for every $j \ge 0$, so $W_N(t;\beta) \to W(t;\beta) = 2(F_A' F_B - F_A F_B')$ uniformly on $\R$.
+
+\textbf{Parts (b)--(c).} Fix $1 \le m < n$ and set $p = n-m \ge 1$, $q = n+m = p + 2m \ge 3$. Let $k_0 \in \{1, 2\}$ be the unique element with $k_0 \equiv p \pmod 2$, write $p = k_0 + 2 r_p$ ($r_p = (p-k_0)/2 \ge 0$), and index the parity-matched frequencies $k_j := k_0 + 2j$ for $0 \le j < r_p + m$ (so $k_{r_p} = p$ and $k_{r_p + m - 1} = q - 2$).
+Define the odd-extended discrete second-difference operator on any sequence $s : \N \to \R$ with $s(0) = 0$ by
+\[
+  (\Delta_2 s)(k) := 2 s(k) - s(k+2) - \begin{cases} -s(1), & k = 1, \\ s(k-2), & k \ge 2. \end{cases}
+\]
+For $s(k) = \sin(kt)$, we have $2\sin(kt) - \sin((k+2)t) - \sin((k-2)t) = 4\sin^2 t\,\sin(kt)$ for all $k \ge 1$ (using $\sin(-t) = -\sin t$ at $k=1$ and $\sin(0) = 0$ at $k=2$).
+
+Observe that the tent sequence $c_k = c_k(m,n) = \min(mk, \tfrac{1}{2}p(q-k))$ satisfies:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item $c_{k_j} = m k_j > 0$ for $0 \le j \le r_p$, and $c_{k_j} = p(r_p + m - j) > 0$ for $r_p \le j < r_p + m$;
+  \item its discrete Laplacian $(\Delta_2 c)(k_j) = 2c_{k_j} - c_{k_{j+1}} - c_{k_{j-1}}$ vanishes for every interior index $j \ne r_p$, takes the Dirac spike $(\Delta_2 c)(p) = 2mp - m(p-2) - p(m-1) = p + 2m = q$ at the peak $k = p$, and leaves the upper boundary term $-c_{q-2} s(q) = -p\,s(q)$.
+\end{itemize}
+More explicitly, induction establishes the exact prefix telescoping identities (proved for arbitrary $1 \le m < n$ and arbitrary $s$ with $s(0) = 0$ in Lean~4, Theorem~2.2 in Table~\ref{tab:lean}):
+\begin{align*}
+  \sum_{j=0}^{r-1} c_{k_j} (\Delta_2 s)(k_j) &= m\bigl(k_r s(k_{r-1}) - k_{r-1} s(k_r)\bigr) \qquad (1 \le r \le r_p), \\
+  \sum_{j=0}^{r_p + u - 1} c_{k_j} (\Delta_2 s)(k_j) &= q\,s(p) + p\bigl((m-u)s(p + 2u - 2) - (m-u+1)s(p + 2u)\bigr)
+\end{align*}
+for $1 \le u \le m$. At $u = m$, $(m-u) = 0$ leaves $\sum_{j=0}^{r_p+m-1} c_{k_j}(\Delta_2 s)(k_j) = q\,s(p) - p\,s(q)$. Substituting $s(k) = \sin(kt)$ and $(\Delta_2 s)(k) = 4\sin^2 t\,\sin(kt) = 4\sin^3 t\,U_{k-1}(\cos t)$ yields~\eqref{eq:tent-cheb}.
+
+Finally, splitting $6\sum_{j=0}^{r_p+m-1} c_{k_j} k_j$ at $j = r_p$ gives the exact closed polynomials
+\begin{align*}
+  6\sum_{j=0}^{r_p-1} m k_j^2 &= m r_p\bigl(6 k_0^2 + 12 k_0(r_p - 1) + 4(r_p - 1)(2r_p - 1)\bigr), \\
+  6\sum_{u=0}^{m-1} p(m-u)(p+2u) &= p m\bigl(6mp + 3(2m-p)(m-1) - 2(m-1)(2m-1)\bigr),
+\end{align*}
+whose sum simplifies identically (for both $k_0 = 1$ and $k_0 = 2$, machine-checked in Theorem~2.2 of Table~\ref{tab:lean}) to $m n (n^2 - m^2)$, proving~\eqref{eq:tent-sharp}. Since $c_k(m,n) > 0$ and $|U_{k-1}(\cos t)| = |\sin(kt)/\sin t| \le k$ for all $t \in \R$ with $\lim_{t\to 0^+} U_{k-1}(\cos t) = k$, the triangle inequality yields~\eqref{eq:Tmn-bound}.
+\end{proof}
+
+\section{Proof of \texorpdfstring{Theorem~\ref{thm:global}}{Theorem 3}: Global Resolution on \texorpdfstring{$(0, 11/5]$}{(0, 11/5]} and Extension to \texorpdfstring{$\beta = 3$}{beta = 3}}
+
+We begin with the elementary termwise Bessel ratio bounds whose factorial cores are proved in Lean~4 (Theorems~4.1--4.2 in Table~\ref{tab:lean}).
+
+\begin{lemma}[Termwise Bessel Power-Series Ratio Bounds]\label{lem:bessel-ratio}
+For every real $\beta > 0$ and every integer $s \ge 1$:
+\begin{equation}\label{eq:bessel-ratio-ub}
+  r_s(\beta) = \frac{I_{s+1}(\beta)}{I_1(\beta)} \le \frac{(\beta/2)^s}{(s+1)!},
+  \qquad
+  \frac{r_s(\beta)}{r_1(\beta)} = \frac{I_{s+1}(\beta)}{I_2(\beta)} \le \frac{2\,(\beta/2)^{s-1}}{(s+1)!}.
+\end{equation}
+Moreover, for all $\beta \in (0, 2\sqrt{2})$,
+\begin{equation}\label{eq:c12-lb}
+  |c_{1,2}(\beta)| = r_1(\beta)^2\bigl(1 + 3 r_2(\beta)^2 - 4 r_1(\beta)^4\bigr)
+  \ge r_1(\beta)^2\left(1 - \frac{\beta^4}{64}\right) > 0.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For every $k, h \ge 0$, induction on $h$ gives $(k+1)!\,(h+1)! \le (k+1+h)!$ (Theorem~4.1, Table~\ref{tab:lean}). Therefore, comparing the $h$-th Taylor coefficient of $I_{s+1}(\beta)$ against the $h$-th Taylor coefficient of $I_1(\beta)$ term-by-term,
+\[
+  \frac{(\beta/2)^{s+1+2h}}{h!\,(s+1+h)!}
+  \le \frac{(\beta/2)^s}{(s+1)!}\cdot\frac{(\beta/2)^{1+2h}}{h!\,(h+1)!}
+  \qquad \text{for all } h \ge 0.
+\]
+Summing over $h \ge 0$ gives the first inequality in~\eqref{eq:bessel-ratio-ub}. Similarly, $(k+2)\cdot(k+1+h)! \le (k+2+h)!$ yields $I_{k+2}(\beta)/I_{k+1}(\beta) \le \beta/(2(k+2))$ for all $k \ge 0$, and multiplying these bounds for $k = 1, \dots, s-1$ gives $I_{s+1}(\beta)/I_2(\beta) \le (\beta/2)^{s-1}/\prod_{j=3}^{s+1} j = 2(\beta/2)^{s-1}/(s+1)!$.
+Finally, substituting $A_1 = 2r_1^2$, $B_1 = 1$, $A_2 = r_1^2(1 + 3r_2^2)$, $B_2 = 2r_1^4$ yields $|c_{1,2}| = A_2 B_1 - A_1 B_2 = r_1^2(1 + 3r_2^2 - 4r_1^4)$; applying $r_1(\beta) \le \beta/4$ gives $4 r_1(\beta)^4 \le \beta^4/64$, proving~\eqref{eq:c12-lb}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:global}]
+Since $T_{1,2}(t) = 3\sin t - \sin(3t) = 4\sin^3 t$ and $c_{1,2}(\beta) < 0$ by Theorem~\ref{thm:turan}(b), separating the $(1,2)$ mode in~\eqref{eq:def-W} and applying~\eqref{eq:Tmn-bound} yields
+\[
+  \frac{W(t;\beta)}{4\sin^3 t}
+  = -|c_{1,2}(\beta)| + \sum_{\substack{1 \le m < n \\ (m,n) \ne (1,2)}} c_{m,n}(\beta)\,\frac{T_{m,n}(t)}{4\sin^3 t}
+  \le -|c_{1,2}(\beta)|\,\bigl(1 - \mathcal{R}_{\mathrm{exact}}(\beta)\bigr),
+\]
+proving Part~(a).
+
+For Part~(b), note that $c_{m,n}(\beta) < 0$ and $A_m, B_n > 0$ imply $|c_{m,n}(\beta)| = A_n B_m - A_m B_n < A_n B_m$. Dividing by $r_1(\beta)^2$ and applying Lemma~\ref{lem:bessel-ratio}:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item For $m = 1, n \ge 3$: $B_1 = 1$ and $A_n(\beta)/r_1(\beta)^2 \le \overline{A}^{(1)}_n(\beta)$, where
+  \[
+    \overline{A}^{(1)}_n(\beta) := (n-1)\!\left(\frac{2(\beta/2)^{n-3}}{(n-1)!}\right)^{\!2}\!\left(\frac{(\beta/2)^{n-1}}{n!}\right)^{\!2}
+      + (n+1)\!\left(\frac{2(\beta/2)^{n-2}}{n!}\right)^{\!2}\!\left(\frac{(\beta/2)^{n}}{(n+1)!}\right)^{\!2}.
+  \]
+  \item For $2 \le m < n$: writing $A_n(\beta) \le \overline{A}_n(\beta) := \frac{(\beta/2)^2}{4}\overline{A}^{(1)}_n(\beta)$ and $B_m(\beta)/r_1(\beta)^2 \le \overline{B}^{(1)}_m(\beta) := \frac{4}{(\beta/2)^2}\,m\bigl((\beta/2)^{m-1}/m!\bigr)^4$, the factors $4/(\beta/2)^2$ and $(\beta/2)^2/4$ cancel identically, so
+  \[
+    \frac{|c_{m,n}(\beta)|}{r_1(\beta)^2} < \overline{A}^{(1)}_n(\beta)\,\overline{B}_m(\beta),
+    \qquad \overline{B}_m(\beta) := m\left(\frac{(\beta/2)^{m-1}}{m!}\right)^{\!4}.
+  \]
+\end{itemize}
+Define the elementary ratio majorant
+\begin{equation}\label{eq:R-elem}
+  \mathcal{R}_{\mathrm{elem}}(\beta) := \frac{1}{1 - \beta^4/64}
+  \sum_{\substack{1 \le m < n \\ (m,n) \ne (1,2)}} \frac{1}{6}\,m n (n^2 - m^2)\,\overline{A}^{(1)}_n(\beta)\,\overline{B}_m(\beta)
+  \qquad \bigl(\beta \in (0, 2\sqrt{2})\bigr).
+\end{equation}
+Every term in the numerator is a positive monomial in $\beta$ of degree $\ge 4$, while the denominator $1 - \beta^4/64$ is strictly decreasing and positive on $(0, 2\sqrt{2})$; hence $\mathcal{R}_{\mathrm{elem}}(\beta)$ is \emph{strictly increasing} in $\beta$ on $(0, 2\sqrt{2})$ and dominates $\mathcal{R}_{\mathrm{exact}}(\beta)$ pointwise.
+Splitting~\eqref{eq:R-elem} at $n \le 12$ and $n \ge 13$: for all $\beta \le 3$ we have $\sum_{m=1}^\infty \overline{B}_m(\beta) \le 1 + 2(\tfrac{3}{4})^4 + 3(\tfrac{3}{8})^4 + \cdots < 2$ and $\tfrac{1}{6}mn(n^2-m^2) \le \tfrac{1}{6}n^4$, while the $n$-th tail envelope $T(n) := \tfrac{1}{3}n^4 \overline{A}^{(1)}_n(\beta)$ decays by a factor $< 1/100$ per step for $n \ge 13$, giving the rigorous tail bound $\sum_{n\ge 13} T(n) \le \frac{100}{99}T(13) < 10^{-16}$. Exact rational evaluation of the finite sum ($n \le 12$) plus this tail bound in \texttt{verify\_bessel\_turan\_v3.py} proves
+\[
+  \mathcal{R}_{\mathrm{elem}}(2) \le 0.3567369639 < 1, \qquad
+  \mathcal{R}_{\mathrm{elem}}(11/5) \le 0.6692681922 < 1.
+\]
+By monotonicity of $\mathcal{R}_{\mathrm{elem}}$, we obtain $\mathcal{R}_{\mathrm{exact}}(\beta) \le \mathcal{R}_{\mathrm{elem}}(\beta) \le \mathcal{R}_{\mathrm{elem}}(11/5) < 1$ for every $\beta \in (0, 11/5]$, proving $W(t;\beta) < 0$ on all of $(0,\pi)$.
+Part~(c) follows identically by evaluating~\eqref{eq:R-exact} directly over certified rational enclosures of $I_j(\beta)$ for $n \le 16$ together with the same rigorous tail bound for $n \ge 17$, yielding the outward-rounded enclosure $\mathcal{R}_{\mathrm{exact}}(3) \in [0.6822777852, 0.6822777853] < 1$ (see Figure~\ref{fig:turan-global} and Table~\ref{tab:global}).
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig1_turan_and_global_dominance.pdf}
+  \caption{(a) Strict weighted Tur\'an unit-step increments $\varphi_{m+1}(\beta) - \varphi_m(\beta) > 0$ for $m = 1, 2, 3, 4$ (Theorem~\ref{thm:turan}). (b) Global Tent--Chebyshev dominance ratios: the strictly increasing elementary majorant $\mathcal{R}_{\mathrm{elem}}(\beta)$ certifies $W(t;\beta) < 0$ on all of $(0,\pi)$ throughout the analytic continuum $\beta \in (0, 11/5]$ ($\mathcal{R}_{\mathrm{elem}}(2) \le 0.357$), while the exact-Bessel envelope $\mathcal{R}_{\mathrm{exact}}(\beta)$ certifies global dominance at the benchmark grid up to $\beta = 3$ ($\mathcal{R}_{\mathrm{exact}}(3) \le 0.683$).}
+  \label{fig:turan-global}
+\end{figure}
+
+\section{Proof of \texorpdfstring{Theorem~\ref{thm:pi-local}}{Theorem 4}: Positive Bessel Integrals and \texorpdfstring{$\pi$}{pi}-Local Resolution}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pi-local}]
+\textbf{Part (a).} Because $F_A(t) = \sum_{k=1}^\infty A_k \sin(kt)$ is real-analytic and odd about $t = \pi$, we have $F_A(\pi) = F_A''(\pi) = 0$. Writing $R_j := r_j(\beta)^2$ and substituting~\eqref{eq:defs-AB} into $\sum_{k=1}^N (-1)^k k A_k$, the product $R_{m-1} R_m$ appears at $k = m$ with coefficient $(-1)^m m(m+1)$ and at $k = m+1$ with coefficient $(-1)^{m+1}(m+1)m$, cancelling identically for every $1 \le m \le N-1$ and leaving~\eqref{eq:FA-tele}. Since $r_N(\beta) \le (\beta/2)^N/(N+1)!$, this boundary term vanishes super-exponentially as $N \to \infty$, so $F_A'(\pi;\beta) = 0$.
+Similarly, differentiating three times gives $F_A'''(t) = -\sum_{k=1}^\infty k^3 A_k \cos(kt)$, so $-F_A'''(\pi) = \sum_{k=1}^\infty (-1)^k k^3 A_k$. Regrouping the coefficient of $R_{m-1} R_m$ yields
+\begin{align*}
+  (-1)^m m^3 (m+1) + (-1)^{m+1} (m+1)^3 m
+  &= (-1)^{m+1} m(m+1)\bigl[(m+1)^2 - m^2\bigr] \\
+  &= (-1)^{m+1}(2m+1)m(m+1),
+\end{align*}
+plus the boundary residual $(-1)^N N^3(N+1) R_{N-1} R_N \to 0$, proving~\eqref{eq:FA3-regroup}. Both exact finite-$N$ identities (together with the general sine-series regrouping) are proved in Lean~4 (Theorem~3.1, Table~\ref{tab:lean}).
+
+\textbf{Part (b).} Fix $\beta > 0$ and consider the $2\pi$-periodic even smooth generating function given by the Neumann--Graf addition theorem~\cite[\S11.3]{Watson1944} (DLMF~10.23.7~\cite{DLMF}):
+\begin{equation}\label{eq:H-gen}
+  H(\phi) := \sum_{n=-\infty}^\infty I_n(\beta)^2 e^{i n \phi} = I_0\!\left(2\beta \cos\frac{\phi}{2}\right),
+  \qquad \phi \in [-\pi, \pi].
+\end{equation}
+Termwise differentiation (justified by super-exponential decay of $I_n(\beta)^2$) yields for $\phi \in (-\pi,\pi)$, using $I_0'(z) = I_1(z)$ and $I_1'(z) = I_0(z) - z^{-1} I_1(z)$:
+\begin{align}
+  H'(\phi) &= \sum_{n=-\infty}^\infty i n\,I_n(\beta)^2 e^{i n \phi}
+            = -\beta\sin\frac{\phi}{2}\,I_1\!\left(2\beta\cos\frac{\phi}{2}\right), \label{eq:Hp}\\
+  H''(\phi) &= \sum_{n=-\infty}^\infty (-n^2)\,I_n(\beta)^2 e^{i n \phi}
+             = \beta^2\sin^2\!\frac{\phi}{2}\,I_0\!\left(2\beta\cos\frac{\phi}{2}\right)
+               - \frac{\beta}{2\cos(\phi/2)}\,I_1\!\left(2\beta\cos\frac{\phi}{2}\right). \label{eq:Hpp}
+\end{align}
+Note that $H'$ is odd, $2\pi$-periodic, and vanishes at $\phi = \pm\pi$ (since $I_1(0) = 0$). For $\phi \in (0,\pi)$, we have $\phi - \pi \in (-\pi, 0)$, $\sin((\phi-\pi)/2) = -\cos(\phi/2)$, and $\cos((\phi-\pi)/2) = \sin(\phi/2)$, whence
+\begin{equation}\label{eq:Hp-shift}
+  H'(\phi - \pi) = +\beta\cos\frac{\phi}{2}\,I_1\!\left(2\beta\sin\frac{\phi}{2}\right) > 0
+  \qquad (\phi \in (0,\pi)).
+\end{equation}
+The Fourier coefficients of $H'(\cdot - \pi)$ are $\widehat{H'(\cdot-\pi)}(n) = (-1)^n i n I_n(\beta)^2$.
+
+\emph{Derivation of~\eqref{eq:JB-int}.} Applying Parseval's identity on $[-\pi,\pi]$ to $H'(\phi)$ and $H'(\phi - \pi)$ gives
+\begin{align*}
+  \frac{1}{2\pi}\int_{-\pi}^{\pi} H'(\phi)\,\overline{H'(\phi-\pi)}\,d\phi
+  &= \sum_{n=-\infty}^\infty (i n I_n^2)\,\overline{(-1)^n i n I_n^2} \\
+  &= \sum_{n=-\infty}^\infty (-1)^n n^2 I_n(\beta)^4
+  = 2\sum_{k=1}^\infty (-1)^k k^2 I_k(\beta)^4.
+\end{align*}
+Since $H'$ is odd and $2\pi$-periodic, the product $H'(\phi)H'(\phi-\pi)$ is even in $\phi$. Substituting~\eqref{eq:Hp} and~\eqref{eq:Hp-shift} on $(0,\pi)$ and dividing by $-2$ gives
+\begin{align*}
+  -I_1(\beta)^4 F_B'(\pi;\beta)
+  &= \sum_{k=1}^\infty (-1)^{k+1} k^2 I_k(\beta)^4 \\
+  &= \frac{\beta^2}{2\pi}\int_0^\pi \sin\frac{\theta}{2}\cos\frac{\theta}{2}\,
+    I_1\!\left(2\beta\sin\frac{\theta}{2}\right) I_1\!\left(2\beta\cos\frac{\theta}{2}\right) d\theta > 0,
+\end{align*}
+because the integrand is continuous and strictly positive on the entire open interval $(0,\pi)$.
+
+\emph{Derivation of~\eqref{eq:JA-int}.} By~\eqref{eq:FA3-regroup} and the index reflection $m \mapsto -(m+1)$ (using $I_{-n} = I_n$ and noting the $m=0,-1$ terms vanish),
+\[
+  \sum_{m=1}^\infty (-1)^{m+1}(2m+1)m(m+1)\,I_m^2 I_{m+1}^2
+  = \sum_{m=-\infty}^\infty (-1)^{m+1} m^2(m+1)\,I_m(\beta)^2 I_{m+1}(\beta)^2.
+\]
+Let $G(\phi) := i e^{-i\phi} H'(\phi - \pi)$. Its $m$-th Fourier coefficient is $\widehat{G}(m) = i(-1)^{m+1} i (m+1) I_{m+1}^2 = (-1)^m (m+1) I_{m+1}^2$. By Parseval's identity on $[-\pi,\pi]$ applied to $H''$ and $G$,
+\[
+  \sum_{m=-\infty}^\infty (-1)^{m+1} m^2(m+1)\,I_m^2 I_{m+1}^2
+  = \sum_{m=-\infty}^\infty \widehat{H''}(m)\,\overline{\widehat{G}(m)}
+  = \frac{1}{2\pi}\int_{-\pi}^\pi H''(\phi)\,\overline{G(\phi)}\,d\phi.
+\]
+Since the left-hand side is real and $\operatorname{Re}\overline{G(\phi)} = \operatorname{Re}(-i e^{i\phi} H'(\phi-\pi)) = \sin\phi\,H'(\phi-\pi)$ is an even function of $\phi$ (as is $H''(\phi)$), we obtain
+\[
+  -I_1(\beta)^4 F_A'''(\pi;\beta)
+  = \frac{1}{\pi}\int_0^\pi H''(\phi)\,\sin\phi\,H'(\phi-\pi)\,d\phi.
+\]
+Set $s = \sin(\phi/2)$, $c = \cos(\phi/2)$, $x = 2\beta s$, and $y = 2\beta c$ for $\phi \in (0,\pi)$. Using $\sin\phi = 2sc$,~\eqref{eq:Hpp}, and~\eqref{eq:Hp-shift},
+\[
+  H''(\phi)\sin\phi\,H'(\phi-\pi)
+  = \beta^2 s c \bigl(s^2 y I_0(y) I_1(x) - I_1(x) I_1(y)\bigr).
+\]
+Symmetrizing under the involution $\phi \mapsto \pi - \phi$ (which exchanges $s \leftrightarrow c$ and $x \leftrightarrow y$) produces
+\[
+  -I_1(\beta)^4 F_A'''(\pi;\beta)
+  = \frac{\beta^2}{2\pi}\int_0^\pi s c \bigl(c^2 x I_0(x) I_1(y) + s^2 y I_0(y) I_1(x) - 2 I_1(x) I_1(y)\bigr)\,d\phi.
+\]
+By the modified Bessel recurrence $z(I_0(z) - I_2(z)) = 2 I_1(z)$ and the Pythagorean identity $s^2 + c^2 = 1$ (formalized in Lean~4, Theorem~3.2 in Table~\ref{tab:lean}),
+\[
+  c^2 x I_0(x) I_1(y) + s^2 y I_0(y) I_1(x) - 2(s^2 + c^2) I_1(x) I_1(y)
+  = c^2 x I_2(x) I_1(y) + s^2 y I_2(y) I_1(x).
+\]
+The two resulting strictly positive terms have equal integrals on $(0,\pi)$ by $\phi \mapsto \pi - \phi$; substituting $x = 2\beta\sin(\theta/2)$ yields~\eqref{eq:JA-int}, which is strictly positive for every $\beta > 0$ (Figure~\ref{fig:integrals}(a)).
+
+\textbf{Part (c).} Expanding the real-analytic functions $F_A$ and $F_B$ around $t = \pi$ using $F_A(\pi) = F_A'(\pi) = F_A''(\pi) = 0$ and $F_B(\pi) = F_B''(\pi) = 0$ gives, as $\varepsilon \to 0^+$,
+\begin{align*}
+  F_A(\pi - \varepsilon) &= \frac{1}{6}(-F_A'''(\pi))\,\varepsilon^3 + O_\beta(\varepsilon^5), &
+  F_A'(\pi - \varepsilon) &= -\frac{1}{2}(-F_A'''(\pi))\,\varepsilon^2 + O_\beta(\varepsilon^4), \\
+  F_B(\pi - \varepsilon) &= (-F_B'(\pi))\,\varepsilon + O_\beta(\varepsilon^3), &
+  F_B'(\pi - \varepsilon) &= -(-F_B'(\pi)) + O_\beta(\varepsilon^2).
+\end{align*}
+Substituting these expansions into $W(\pi-\varepsilon) = 2(F_A'(\pi-\varepsilon)F_B(\pi-\varepsilon) - F_A(\pi-\varepsilon)F_B'(\pi-\varepsilon))$ yields
+\begin{align*}
+  W(\pi - \varepsilon;\beta)
+  &= 2\left(-\frac{1}{2} + \frac{1}{6}\right)(-F_B'(\pi;\beta))(-F_A'''(\pi;\beta))\,\varepsilon^3 + O_\beta(\varepsilon^5) \\
+  &= -\frac{2}{3}(-F_B'(\pi;\beta))(-F_A'''(\pi;\beta))\,\varepsilon^3 + O_\beta(\varepsilon^5),
+\end{align*}
+proving~\eqref{eq:W-pi-asymp} and hence $W(\pi - \varepsilon;\beta) < 0$ for all sufficiently small $\varepsilon > 0$ and every $\beta \in (0,\infty)$.
+\end{proof}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.98\linewidth]{figures/fig2_positive_integrals_and_wronskian.pdf}
+  \caption{(a) Normalized strictly positive integrand $g_A(\theta;\beta)$ from~\eqref{eq:JA-int} for $-I_1(\beta)^4 F_A'''(\pi;\beta)$ (Theorem~\ref{thm:pi-local}). (b) Positivity of the normalized Wronskian ratio $-W(t;\beta)/(4|c_{1,2}(\beta)|\sin^3 t)$ across $t \in (0,\pi)$ for $\beta \in \{1, 2, 3, 5, 8\}$.}
+  \label{fig:integrals}
+\end{figure}
+
+\section{Formal Verification in Lean~4 and Zero-Float Exact Certification}\label{sec:cert}
+
+\subsection{Standalone Lean~4.36.0 Formalization (14 Declarations, Zero Custom Axioms)}
+
+All algebraic, combinatorial, telescoping, and factorial cores of Theorems~\ref{thm:turan}--\ref{thm:pi-local} are machine-checked in standalone Mathlib-free Lean~4.36.0 (module \texttt{BesselTuranWronskianV3.lean}), compiled with \texttt{-DwarningAsError=true} and audited via \texttt{\#print axioms} in \texttt{AuditAxioms.lean} with zero \texttt{sorry}, zero \texttt{native\_decide}, and zero custom axioms (Table~\ref{tab:lean}).
+
+\begin{table}[h]
+\centering
+\caption{Standalone Lean~4.36.0 theorem and certificate inventory. Axiom abbreviations: $\mathsf{PCQ} = [\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}]$, $\mathsf{PQ} = [\texttt{propext}, \texttt{Quot.sound}]$.}
+\label{tab:lean}
+\scriptsize
+\begin{tabular}{@{}clll@{}}
+\toprule
+Ref & Lean Declaration & Scope & Axioms \\
+\midrule
+1.1 & \texttt{weighted\_turan\_exact\_factorization} & Cleared $\Delta_m$ identity ($\forall m,u,x$) & $\mathsf{PCQ}$ \\
+1.2 & \texttt{amos\_calibration\_implies\_turan\_step} & $P>(2m+1)c \Rightarrow S>3c \wedge \Delta_m>0$ & $\mathsf{PCQ}$ \\
+1.3 & \texttt{amos\_root\_calibration\_identity} & $s^2=a^2+x^2,\, u<U \Rightarrow P>2a/x$ & $\mathsf{PCQ}$ \\
+1.4 & \texttt{weight\_calibration\_uniqueness} & $\alpha = 1$ boundary \& $S$-factor rigidity & $\mathsf{PCQ}$ \\
+1.5 & \texttt{determinant\_ordering\_from\_phi\_chain} & $\varphi_k < \varphi_{k+1} \Rightarrow c_{m,n} < 0$ ($\forall m<n$) & $\mathsf{PCQ}$ \\
+2.1 & \texttt{wronskian\_exact\_antisymmetrization} & Exact bilinear $W_N$ identity ($\forall N$) & $\mathsf{PCQ}$ \\
+2.2 & \texttt{positive\_tent\_chebyshev\_identity} & $c_k>0$, $\Delta_2$ telescoping, sharp $\tfrac{1}{6}$ sum & $\mathsf{PCQ}$ \\
+3.1 & \texttt{fa\_regrouping\_and\_triple\_zero\_telescoping} & Exact $F_A'(\pi)$ \& $-F_A'''(\pi)$ regrouping & $\mathsf{PCQ}$ \\
+3.2 & \texttt{positive\_integral\_kernel\_cancellation\_identity} & Pointwise positive $I_2 I_1$ kernel cancellation & $\mathsf{PCQ}$ \\
+4.1 & \texttt{bessel\_series\_termwise\_ratio\_bound} & $(k+2)(k+1+h)!\le(k+2+h)!$ \& product & $\mathsf{PQ}$ \\
+4.2 & \texttt{c12\_exact\_factorization\_and\_lower\_bound} & $|c_{1,2}|$ factorization \& $\beta\le 2$ margin $3/4$ & $\mathsf{PCQ}$ \\
+C1  & \texttt{cert\_tent\_chebyshev\_benchmarks} & Concrete tent benchmark sums (\texttt{decide}) & None ($0$) \\
+C2  & \texttt{cert\_bessel\_factorial\_and\_margin} & Concrete factorial \& margin check (\texttt{decide}) & None ($0$) \\
+C3  & \texttt{cert\_turan\_step\_rational\_witness} & Rational Tur\'an witness $(1, 1/3, 2)$ (\texttt{decide}) & None ($0$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Zero-Float Rational Interval Certification and 24/24 Red-Team Audit}
+
+All numerical bounds, Bessel evaluations, positive-integral cross-checks, and adversarial tests run in Python~3 standard-library code (script \texttt{verify\_bessel\_turan\_v3.py}) using \emph{exclusively} exact \texttt{fractions.Fraction} arithmetic and integer \texttt{math.isqrt} with outward relative-mantissa interval rounding. A built-in self-AST auditor confirms \texttt{ZERO\_FLOAT\_AST\_CLEAN} (0 float literals, 0 \texttt{float()} casts, 0 floating transcendental imports). Key certified outputs (Tables~\ref{tab:global}--\ref{tab:pilocal}) include:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Suite A (Theorem~\ref{thm:turan}):} 96 unit steps ($m \in \{1,\dots,12\}$, $\beta \in \{1/5, 1/2, 1, 2, 3, 5, 8, 10\}$) and all 528 pairwise determinants $c_{m,n}(\beta) < 0$ certified strictly with outward-floored lower bounds $\min(P_m - (2m+1)/\beta) \ge 0.0165208490$, $\min(S_m - 3/\beta) \ge 1.2419167997$, and $\min(\varphi_{m+1} - \varphi_m) \ge 0.1169933430$.
+  \item \textbf{Suite B (Theorem~\ref{thm:tent}):} All 66 pairs $1 \le m < n \le 12$ and 330 exact rational Chebyshev evaluations verified with zero discrepancy, plus exact rational diff \texttt{0} for $W_{10}$ antisymmetrization and $F_A$ telescoping.
+  \item \textbf{Suite C (Theorem~\ref{thm:global}):} Continuum elementary dominance $\mathcal{R}_{\mathrm{elem}}(\beta) < 1$ certified on $(0, 11/5]$ and exact-Bessel dominance $\mathcal{R}_{\mathrm{exact}}(\beta) < 1$ certified at the benchmark grid through $\beta = 3$ (Table~\ref{tab:global}).
+  \item \textbf{Suite D (Theorem~\ref{thm:pi-local}):} Strictly positive certified enclosures for $-F_B'(\pi)$, $-F_A'''(\pi)$, and $C_3(\beta)$ across all 8 values $\beta \in [0.2, 10]$, matching pure-rational quadrature of the positive integrals~\eqref{eq:JB-int}--\eqref{eq:JA-int} with outward-ceiled maximum relative discrepancy $\le 10^{-12}$, plus 72/72 certified $W(t;\beta) < 0$ points spanning $t \in \{\pi/6, \pi/3, \pi/2, 2\pi/3, 5\pi/6\}$ and $\pi - \varepsilon$ ($\varepsilon \in \{0.05, 0.1, 0.2, 0.4\}$) (Table~\ref{tab:pilocal}).
+  \item \textbf{Suite E (Adversarial Red Team):} 24/24 live mathematical mutations (violated Amos bound, miscalibrated $\alpha \in \{0, 2\}$, corrupted tent weights or constants, flipped Wronskian or determinant signs, broken Bessel recurrence, over-threshold $\beta = 5/2$ elementary claim, and wrong integral prefactors) deterministically caught and rejected.
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\caption{Certified Tent--Chebyshev dominance ratios (Theorem~\ref{thm:global}, zero-float rational arithmetic; directed outward rounding to 10 decimal digits: ceiling for upper bounds, floor/ceiling for intervals).}
+\label{tab:global}
+\footnotesize
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$\beta$ & Elementary Upper Bound $\mathcal{R}_{\mathrm{elem}}(\beta)$ & Exact Bessel Enclosure $\mathcal{R}_{\mathrm{exact}}(\beta)$ & Global $W(t)<0$ Certified \\
+\midrule
+$1/2$  & $0.0008695701$ & $[0.0008422923,\; 0.0008422924]$ & Yes (continuum) \\
+$1$    & $0.0142827689$ & $[0.0124561417,\; 0.0124561418]$ & Yes (continuum) \\
+$3/2$  & $0.0811503585$ & $[0.0569095171,\; 0.0569095172]$ & Yes (continuum) \\
+$2$    & $0.3567369639$ & $[0.1618603513,\; 0.1618603514]$ & Yes (continuum) \\
+$11/5$ & $0.6692681922$ & ---                              & Yes (continuum) \\
+$5/2$  & $> 1$          & $[0.3584888930,\; 0.3584888931]$ & Yes (exact Bessel) \\
+$3$    & $> 1$          & $[0.6822777852,\; 0.6822777853]$ & Yes (exact Bessel) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\centering
+\caption{Certified $\pi$-boundary derivatives, leading cubic coefficient $C_3(\beta)$, and $W(\pi - 0.1;\beta) < 0$ upper bounds (Theorem~\ref{thm:pi-local}; directed outward rounding: floor for \textup{(lo)}, ceiling for \textup{(hi)} and errors).}
+\label{tab:pilocal}
+\small
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$\beta$ & $-F_B'(\pi)$ (lo) & $-F_A'''(\pi)$ (lo) & $C_3(\beta)$ (lo) & $W(\pi - 0.1;\beta)$ (hi) & Quad.\ Rel.\ Err. \\
+\midrule
+$1/5$ & $0.9999751659$ & $0.0149499595$ & $0.0099663921$ & $-0.0000099166$ & $\le 10^{-12}$ \\
+$1/2$ & $0.9990629896$ & $0.0917884533$ & $0.0611349644$ & $-0.0000608302$ & $\le 10^{-12}$ \\
+$1$   & $0.9867073565$ & $0.3434981704$ & $0.2259547811$ & $-0.0002248413$ & $\le 10^{-12}$ \\
+$2$   & $0.8620891423$ & $1.0264455001$ & $0.5899250139$ & $-0.0005874247$ & $\le 10^{-12}$ \\
+$3$   & $0.6144103759$ & $1.3979048029$ & $0.5725914770$ & $-0.0005713304$ & $\le 10^{-12}$ \\
+$5$   & $0.1917471476$ & $0.9143544320$ & $0.1168832361$ & $-0.0001177236$ & $\le 10^{-12}$ \\
+$8$   & $0.0176203810$ & $0.1553990653$ & $0.0018254604$ & $-0.0000018917$ & $\le 10^{-12}$ \\
+$10$  & $0.0029079971$ & $0.0337040972$ & $0.0000653409$ & $-0.0000000696$ & $\le 10^{-12}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducibility, Provenance, and Governance}
+
+All Lean~4 proofs, the zero-float verifier, automated \texttt{pytest} suite (4/4 passing), and figure scripts are publicly archived under the MIT License at \url{https://github.com/lluiseriksson/bessel-turan-wronskian-v3} (release \texttt{v1.0.0}). The canonical verification JSON artifact in \texttt{results/} carries deterministic fingerprint
+\[
+  \texttt{master\_sha256} = \text{\footnotesize\texttt{a18fc004e0f5a9ee05028fd882420e06ea551f8402c23dbd4546be99f2a45b51}}.
+\]
+The manuscript is licensed under CC-BY-4.0, metadata under CC0-1.0, and software and formalization under MIT. Automated verification and typesetting assistance were performed with Google Antigravity under \texttt{AIRR-FOUNDER-1.0} provenance rules; all theorems, proofs, and claims were audited independently by Lean~4.36.0 and zero-float rational certificates.
+
+\begin{thebibliography}{9}
+\bibitem{Amos1974}
+D.~E. Amos,
+\emph{Computation of modified Bessel functions and their ratios},
+Math.\ Comp.\ \textbf{28} (1974), no.~125, 239--251.
+
+\bibitem{Segura2011}
+J.~Segura,
+\emph{Bounds for ratios of modified Bessel functions and associated Tur\'an-type inequalities},
+J.\ Math.\ Anal.\ Appl.\ \textbf{374} (2011), no.~2, 516--528.
+
+\bibitem{Watson1944}
+G.~N. Watson,
+\emph{A Treatise on the Theory of Bessel Functions}, 2nd ed.,
+Cambridge University Press, Cambridge, 1944.
+
+\bibitem{DLMF}
+NIST Digital Library of Mathematical Functions,
+\url{https://dlmf.nist.gov/10.23}, Release 1.2.0 (2024).
+\end{thebibliography}
+
+\end{document}
