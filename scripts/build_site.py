@@ -2528,9 +2528,10 @@ def build_protocol(base: str, canonical_url: str) -> str:
 
 
 def build_assessments(papers: list, assessments: list[dict], highlights: list[dict], base: str, canonical_url: str, author_lookup: dict[str, dict]) -> str:
+    ratings_by_paper = {(paper.id, paper.version): paper_rating(paper, assessments) for paper in papers}
     ranked = []
     for paper in papers:
-        aggregate = paper_rating(paper, assessments)
+        aggregate = ratings_by_paper[(paper.id, paper.version)]
         if aggregate is not None:
             ranked.append((paper, aggregate))
     ranked.sort(
@@ -2593,25 +2594,83 @@ def build_assessments(papers: list, assessments: list[dict], highlights: list[di
             f'</tr>'
         )
     scale_rows = "".join(scale_parts)
-    coverage_rows = []
-    for paper in sorted(papers, key=lambda p: (p.metadata["status"] not in {"accepted", "corrected"}, p.metadata["title"].casefold())):
-        agg = paper_rating(paper, assessments)
-        label = (str(agg["count"]) + " model(s) · " + agg["evidence_backing"] + " evidence") if agg else "Assessment pending · no score"
-        coverage_rows.append(f'<tr><td><a href="{base}/{record_route(paper.metadata)}/{quote(paper.id)}/#model-assessments">{esc(paper.metadata["title"])}</a><br><small>{esc(paper.id)} · {esc(paper.version)}</small></td><td>{esc(paper.metadata["status"])}</td><td>{esc(label)}</td></tr>')
-    coverage = '<section class="criteria-panel" id="coverage"><h2>Assessment coverage: every current paper</h2><p>Existing editorial status and assessment coverage are separate. A legacy acceptance does not invent a modern score; a private candidate report cannot be assigned to the public predecessor.</p><div class="table-scroll"><table><thead><tr><th>Paper / exact version</th><th>Editorial status</th><th>Assessment</th></tr></thead><tbody>' + ''.join(coverage_rows) + '</tbody></table></div></section>'
+    coverage_cards = []
+    for paper in sorted(
+        papers,
+        key=lambda p: (
+            ratings_by_paper[(p.id, p.version)] is not None,
+            p.metadata["status"] not in {"accepted", "corrected"},
+            p.metadata["title"].casefold(),
+        ),
+    ):
+        agg = ratings_by_paper[(paper.id, paper.version)]
+        metadata = paper.metadata
+        authors = author_links(metadata, author_lookup, base)
+        doi_badge = (
+            f'<span class="badge badge-doi" title="{esc(doi_provider_label(metadata["doi"]))}">DOI</span>'
+            if metadata.get("doi")
+            else ""
+        )
+        linked_badge = (
+            '<span class="badge badge-related" title="Cross-linked with companion or related AIRR records">Linked</span>'
+            if metadata.get("related_records")
+            else ""
+        )
+        label = (
+            f'{agg["count"]} model(s) · {agg["evidence_backing"]} evidence'
+            if agg
+            else "Assessment pending · no score"
+        )
+        badge_cls = "coverage-status" if agg else "coverage-status coverage-status-pending"
+        href = f'{base}/{record_route(metadata)}/{quote(paper.id)}/#model-assessments'
+        if agg:
+            band = star_band(agg["stars"])
+            rating_html = (
+                f'<a class="paper-card-rating tier-band-{band}" href="{esc(href)}" '
+                f'aria-label="Model assessment: {agg["stars"]} of 10 stars. {esc(agg["tier"])}. View assessment details" '
+                f'title="Model assessment · View the scale and assessment details">'
+                f'{star_row(agg["stars"])}<span class="paper-card-tier">{esc(agg["tier"].upper())}</span></a>'
+            )
+        else:
+            rating_html = '<span class="coverage-pending-pill">Not yet rated</span>'
+        coverage_cards.append(
+            f'<article class="paper-card coverage-card">'
+            f'<div class="paper-card-header">'
+            f'<div class="paper-meta">{type_badge(metadata)}{status_badge(metadata["status"])}{doi_badge}{linked_badge}'
+            f'<span>{esc(paper.id)} · {esc(paper.version)}</span></div>'
+            f'<span class="{badge_cls}">{esc(label)}</span>'
+            f'</div>'
+            f'<h3><a href="{esc(href)}">{esc(metadata["title"])}</a> {rating_html}</h3>'
+            f'<div class="paper-byline"><p class="authors">{authors}</p>'
+            f'<a class="paper-card-cite" href="{esc(href)}">Assessment record →</a></div>'
+            f'</article>'
+        )
+    coverage = (
+        '<section class="assessment-section coverage-section" id="coverage">'
+        '<div class="section-heading"><div><span>Complete catalogue &amp; legacy records</span>'
+        '<h2>Assessment coverage: every current paper</h2></div>'
+        '<a href="#scale">Back to scale ↑</a></div>'
+        '<p class="coverage-note">Existing editorial status and assessment coverage are separate. '
+        'A legacy acceptance does not invent a modern score; a private candidate report cannot be assigned to the public predecessor.</p>'
+        '<div class="coverage-list">' + "".join(coverage_cards) + "</div>"
+        "</section>"
+    )
     highlight_count = len(highlights)
+    unrated_count = sum(1 for paper in papers if ratings_by_paper[(paper.id, paper.version)] is None)
     content = f"""
 <section class="assessment-index">
-  <header><div><span>ARR-ASSESS-1.0 · exact-version evidence</span><h1>Model assessment ranking</h1></div><a class="policy-link" href="https://github.com/arr-research/arr-research.github.io/blob/main/docs/MODEL_ASSESSMENT_POLICY.md">Full policy</a></header>
-  <p class="assessment-lead"><strong>AIRR asks the strongest suitable frontier models available for each assessment round to attack a paper, not merely summarize it.</strong> They search for counterexamples, hidden assumptions, proof gaps, unsupported novelty and reproducibility failures on the exact hashed version. AIRR promises no fixed provider, model or reasoning tier; founder-authored cases require two distinct identified models; every published score names the model, artifact, version and date, and unresolved material objections block admission.</p>
-  <p class="assessment-lead">A model may review a paper it helped develop, and its score counts. New rounds use separate conversations without development history, saved memory or other reviewers’ reports. Prior participation stays disclosed; legacy context that was not verified stays unknown.</p>
-  <p class="assessment-boundary">Passing this unusually hard filter is meaningful positive evidence that a paper deserves serious attention. It is not infallibility: models can share blind spots, and a score cannot replace domain-expert review, formal proof or later correction.</p>
-  <div class="assessment-index-meta"><span>{len(ranked)} rated current versions</span><span>{sum(1 for paper in papers if paper_rating(paper, assessments) is None)} not yet rated</span><span>{len(assessments)} preserved reports</span><span>{highlight_count} signed highlights</span></div>
-  <div class="assessment-rank-head"><span>Rank</span><span>Paper</span><span>Weighted score · evidence</span></div>
-  <ol class="assessment-ranking">{''.join(rows)}</ol><p><a href="#coverage">See every paper and its assessment status</a></p>
+  <header><div><span>ARR-ASSESS-1.0 · exact-version evidence</span><h1>Model assessments &amp; research scale</h1></div><a class="policy-link" href="https://github.com/arr-research/arr-research.github.io/blob/main/docs/MODEL_ASSESSMENT_POLICY.md">Full policy</a></header>
+  <div class="assessment-index-meta"><span>{len(ranked)} rated current versions</span><span>{unrated_count} not yet rated</span><span>{len(assessments)} preserved reports</span><span>{highlight_count} signed highlights</span><nav class="assessment-jump-nav" aria-label="Page sections"><a href="#scale">Scale</a><a href="#ranking">Top-rated papers</a><a href="#coverage">Legacy &amp; coverage</a><a href="#rating-method">Method</a></nav></div>
   <section class="scale-panel" id="scale"><header class="scale-panel-header"><div><span>High-ceiling research scale</span><h2>Five is very good, not a failing grade.</h2></div><div class="scale-legend" aria-label="Scale bands">{legend_html}</div></header><p>The 0.00–10.00 Millennium scale is not a school percentage or a probability of correctness. Three stars is the acceptable publication floor. Under <strong>{esc(RATING_POLICY)}</strong>, extraordinary tiers (<strong>7★–10★</strong>) require independent cross-provider frontier corroboration, strict minimum-score floors, tight inter-model agreement, coherent core criteria (&ge;4★ on correctness, significance and novelty), and zero unresolved objections; uncorroborated high scores are capped to 6★ and ranked below corroborated higher tiers. Ten is the top comparison anchor and cannot be established by a model alone.</p><div class="table-scroll"><table class="scale-table"><thead><tr><th>Stars</th><th>Score range</th><th>Display</th><th>Tier</th><th>Meaning &amp; anchor</th></tr></thead><tbody>{scale_rows}</tbody></table></div></section>
+  <section class="assessment-section" id="ranking">
+    <div class="section-heading"><div><span>Capability-weighted frontier-model ranking</span><h2>Top-rated papers</h2></div><a href="#coverage">Legacy &amp; full coverage →</a></div>
+    <div class="assessment-rank-head"><span>Rank</span><span>Paper</span><span>Weighted score · evidence</span></div>
+    <ol class="assessment-ranking">{''.join(rows)}</ol>
+  </section>
+  {coverage}
+  <section class="criteria-panel" id="methodology"><h2>How AIRR conducts hostile screening</h2><p class="assessment-lead"><strong>AIRR asks the strongest suitable frontier models available for each assessment round to attack a paper, not merely summarize it.</strong> They search for counterexamples, hidden assumptions, proof gaps, unsupported novelty and reproducibility failures on the exact hashed version. AIRR promises no fixed provider, model or reasoning tier; founder-authored cases require two distinct identified models; every published score names the model, artifact, version and date, and unresolved material objections block admission.</p><p class="assessment-lead">A model may review a paper it helped develop, and its score counts. New rounds use separate conversations without development history, saved memory or other reviewers’ reports. Prior participation stays disclosed; legacy context that was not verified stays unknown.</p><p class="assessment-boundary">Passing this unusually hard filter is meaningful positive evidence that a paper deserves serious attention. It is not infallibility: models can share blind spots, and a score cannot replace domain-expert review, formal proof or later correction.</p></section>
   <section class="criteria-panel" id="rating-method"><h2>How the score is calculated</h2><p><strong>Provisional method, {esc(RATING_POLICY)}.</strong> For a matching mathematical benchmark configuration, base weight = 1 + 2 × max(0, accuracy − standard error) (between 1 and 3); unknown frontier configurations receive weight 1, and lightweight tiers (<code>carbon</code>, <code>flash-lite</code>, <code>haiku</code>, <code>nano</code>, <code>mini</code>, <code>instant</code>) receive base weight 0.25. To discard uncorroborated sky-high inflation without altering any raw report: (1) lightweight models are excluded (<code>w = 0</code>) once &ge;2 frontier models exist or when a lightweight score exceeds a lone frontier model by &gt;2.00 points; (2) internally incoherent high scores (&ge;7.50 with core criterion &le;3★ or non-accept) are down-weighted (&times;0.25) or excluded when peer reports exist; (3) for <em>n</em> &ge; 3 active models, upward outliers &gt;2.50 above the active median are excluded (<code>w = 0</code>) and high scores (&ge;6.50) at +1.50 to +2.50 above the median are quadratically damped by 1 / (1 + ((spread − 1.50)/0.50)&sup2;); (4) for <em>n</em> = 2 active models, an uncorroborated high score (&ge;6.50) exceeding a frontier peer by &ge;3.00 is discarded (<code>w = 0</code>), linearly damped over (2.00, 3.00), or damped against a lightweight peer above 2.50; and (5) display tiers 7★–10★ enforce cross-provider frontier corroboration floors (7★: min &ge;6.00, spread &le;2.00; 8★: min &ge;7.00, spread &le;1.50; 9★: min &ge;8.00, spread &le;1.50; 10★: &ge;3 frontier models, min &ge;9.00, spread &le;1.00). Raw report scores never change.</p><p>The pinned <a href="{base}/registry/benchmarks/epoch-frontiermath-tier4-v2-20260912.json">Epoch AI Tier 4 v2 snapshot, 12 September 2026</a> supplies mathematical-capability evidence; it does not measure reviewer honesty, novelty judgment or the probability that a paper is correct. The subtraction of one standard error, outlier rejection thresholds and corroboration floors are AIRR policy choices, not empirically calibrated reviewer reliability.</p><p>Evidence is described as Limited or Broader model support, with reasons on each paper. Models alone do not establish high confidence. Agreement, provider diversity, documented fresh blinded contexts and exact benchmark matches are recorded separately. Scores never overrule an unresolved material objection or sign an acceptance.</p></section>
-  <section class="criteria-panel"><h2>Criterion profile</h2><p>Each report also supplies one to five stars, with a written basis, for correctness confidence, rigor, novelty, significance and reproducibility. These diagnostic ratings are shown separately and are not silently averaged into the headline score.</p><p>Prior manuscript participation does not exclude a report or reduce its numerical weight. AIRR includes one latest report per evidenced model, preserves every earlier report, and shows count, range, participation and review-context evidence. A new blinded thread is distinct from statistical independence. Missing reports receive no stars.</p><p><a href="{base}/registry/model-assessments.json">Download the versioned machine-readable assessment registry</a> · <a href="{base}/schema/model-assessment.schema.json">JSON Schema</a></p></section>{coverage}
+  <section class="criteria-panel"><h2>Criterion profile</h2><p>Each report also supplies one to five stars, with a written basis, for correctness confidence, rigor, novelty, significance and reproducibility. These diagnostic ratings are shown separately and are not silently averaged into the headline score.</p><p>Prior manuscript participation does not exclude a report or reduce its numerical weight. AIRR includes one latest report per evidenced model, preserves every earlier report, and shows count, range, participation and review-context evidence. A new blinded thread is distinct from statistical independence. Missing reports receive no stars.</p><p><a href="{base}/registry/model-assessments.json">Download the versioned machine-readable assessment registry</a> · <a href="{base}/schema/model-assessment.schema.json">JSON Schema</a></p></section>
 </section>"""
     canonical = f"{canonical_url}/assessments/" if canonical_url else ""
     return page_shell(title="Model assessments — AIRR.SCIENCE", description="How frontier AI models attack each exact paper version on AIRR, how the capability-weighted score is calculated, and the assessment ranking of current papers.", content=content, base=base, canonical=canonical)
