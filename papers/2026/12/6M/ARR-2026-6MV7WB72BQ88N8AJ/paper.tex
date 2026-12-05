@@ -1,0 +1,418 @@
+\documentclass[11pt,reqno]{amsart}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array,hyperref,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\emergencystretch=1.5em
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\tr}{\operatorname{Tr}}
+\newcommand{\diag}{\operatorname{diag}}
+
+\title[Strictly OS-RP Anisotropic $D_4$ Blocking Kernel $Q_{\mathrm{OS}}(\kappa_t,\kappa_s)$]{Strictly Osterwalder--Schrader Reflection-Positive Two-Parameter Anisotropic Blocking Kernel $Q_{\mathrm{OS}}(\kappa_t,\kappa_s)$ on Four-Dimensional $D_4$: Exact Schur--Woodbury Equivalence, Gauge-Fixing Independence, and Continuum Maxwell Invariance}
+
+\author{Lluis Eriksson}
+\thanks{Independent Researcher, \"Ostersund, Sweden. E-mail: \texttt{editor@airr.science}.}
+\date{December 4, 2026}
+
+\begin{document}
+
+\begin{abstract}
+We construct and rigorously analyze the two-parameter anisotropic renormalization-group (RG) blocking kernel $Q_{\mathrm{OS}}(\kappa_t,\kappa_s)$ on the four-dimensional $D_4 \to 2D_4^* \to 2D_4$ root-lattice hierarchy, resolving the Osterwalder--Schrader reflection-positivity (OS-RP) obstruction of the unrestricted isotropic kernel $Q_{\mathrm{sym}}$ while preserving exact continuum Lorentz invariance and strong complex-strip ultraviolet (UV) coercivity. First, we prove over $\Q$ that under $Q_{\mathrm{sym}}$ every spatial coarse link ($w_0 = 0$) lying in the reflection hyperplane $\Pi_0 = \{x_0 = 0\}$ averages $2$-step paths through both $m_0 = +1$ and $m_0 = -1$ ($3$ straddling links/site in Step~1 and $6$ in Step~2), coupling $x_0 > 0$ to $x_0 < 0$ inside the quadratic blocking penalty; restricting spatial coarse links to equatorial paths ($m_0 = 0$) yields $Q_{\mathrm{OS}}$ with zero $\Pi_0$-straddling spatial links in both steps ($3$ spatial / $12$ paths and $9$ temporal / $54$ paths in Step~1; $6$ spatial / $12$ paths and $6$ temporal / $36$ paths in Step~2), preserving strict lattice OS reflection positivity (directly via half-space factorization in Step~2 and the composite $D_4 \to 2D_4$ map, and via Osterwalder--Seiler temporal gauge on reflection-symmetric $x_0 = -1 \to +1$ links in Step~1), exact Laurent gauge equivariance $Q(z)d_0^{\mathrm{fine}}(z) = d_0^{\mathrm{coarse}}(z)$, exact continuum intertwining ($0/1$ residual; composite $\|Q_{\mathrm{OS}}^{(2)}(0)Q_{\mathrm{OS}}^{(1)}(0)\|_F^2 = 182/9$), and exact $4\times 4$ Hadamard coset orthogonality. Second, we prove algebraically that for every diagonal anisotropic stiffness $K = \diag(\kappa_w)$ and every $\alpha_{\mathrm{gf}} > 0$ away from the complex codimension-$1$ locus $\sum_{a=0}^3 \Delta_a^{-1} = 0$, the $48\times 48$ Balaban Schur complement is invertible, equals the closed-form $12\times 12$ Woodbury operator identically across $\C^4$, is strictly independent of $\alpha_{\mathrm{gf}}$, and satisfies $H_2(z)d_0^{(2)}(z) = 0$. Third, we prove via exact orthogonal-complement projection that optical-mode elimination recovers exact continuum Maxwell speed-of-light invariance $c_E = c_B = 1$ for all $(\kappa_t,\kappa_s) \in (0,\infty)^2$. All $24$ table rows across eight rational $(\kappa_t,\kappa_s)$ pairs are certified via standalone zero-float $\Q$/Rump interval arithmetic ($\alpha_{\mathrm{gf}} = 1/2$, Step-2 argument $z_2 = z_{\mathrm{probe}}/2$, achieving Schur--Woodbury agreement $\le 3.70\times 10^{-15}$, $\alpha_{\mathrm{gf}}$-independence $\le 1.01\times 10^{-26}$, $|c_E - 1| \le 2.30\times 10^{-9}$, $|c_B - 1| \le 2.05\times 10^{-9}$, and UV coercivity floors up to $0.31020$ at $z_t$ and $0.26561$ at $z_s$), backed by $4/4$ tests and five zero-axiom Lean~4.36.0 theorems.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+In Balaban's multiscale renormalization-group (RG) framework for four-dimensional lattice gauge theory~\cite{Balaban1984a,Balaban1985a,Balaban1989}, each coarsening step averages fine link fields onto a coarser sublattice via a gauge-equivariant blocking kernel $Q$ coupled to a Gaussian penalty $\frac{1}{2}\langle B - QA, K(B - QA)\rangle$. The four-dimensional $D_4$ root lattice offers exceptional rotational isotropy ($W(F_4)$ symmetry of order $1152$, $24$ nearest neighbors, $32$ elementary triangles per site) together with a natural self-similar two-step coarsening $D_4 \to 2D_4^* \to 2D_4$ of scale factor $b = \sqrt{2}$ per step ($b^2 = 2$ after two steps, so $2D_4$ is an exact $2\times$ rescaling of $D_4$)~\cite{ConwaySloane1999}.
+
+However, constructing a $D_4$ blocking kernel that simultaneously satisfies (i)~strict lattice Osterwalder--Schrader reflection positivity (OS-RP)~\cite{OsterwalderSeiler1978} across the canonical site hyperplane $\Pi_0 := \{x_0 = 0\}$, (ii)~exact Laurent gauge equivariance and continuum intertwining, (iii)~strong UV coercivity on complexified momentum strips, and (iv)~unbiased continuum Maxwell dispersion ($c_E = c_B = 1$) reveals a sharp structural subtlety. The maximally symmetric kernel $Q_{\mathrm{sym}}$ averages all $6$ minimal $2$-step paths for each coarse link, including off-plane paths ($m_0 = \pm 1$) on spatial coarse links ($w_0 = 0$) lying inside $\Pi_0$. Because a single spatial coarse link's path-union support then hits both $x_0 = +1$ and $x_0 = -1$, the quadratic penalty $\frac{1}{2}\kappa_s(B_w - (Q_{\mathrm{sym}}A)_w)^2$ introduces direct cross-terms coupling fine links in $x_0 > 0$ to fine links in $x_0 < 0$ with negative sign $-\kappa_s L_+ \Theta(L_+)$, obstructing OS-RP.
+
+Restricting spatial coarse links ($w_0 = 0$) to equatorial paths ($m_0 = 0$) eliminates all $\Pi_0$-straddling spatial paths while breaking $4\mathrm{D}$ hyperoctahedral symmetry between spatial ($w_0 = 0$) and temporal ($w_0 \neq 0$) coarse links. This naturally invites a two-parameter anisotropic blocking stiffness $K = \diag(\kappa_w)$ assigning stiffness $\kappa_s > 0$ to spatial coarse links and $\kappa_t > 0$ to temporal coarse links—raising two mathematical questions:
+\begin{enumerate}
+\item Does splitting the blocking stiffness into $(\kappa_t, \kappa_s)$ with $\kappa_t \neq \kappa_s$ preserve exact Schur--Woodbury equivalence, exact UV gauge-fixing independence, and exact complexified gauge invariance?
+\item Does strong blocking anisotropy (e.g., $\kappa_s/\kappa_t = 4$ or $\kappa_t/\kappa_s = 4$) distort the renormalized continuum speed of light ($c_E / c_B \neq 1$), or can $\kappa_s$ be tuned freely to maximize complex-strip UV coercivity without biasing the infrared Maxwell action?
+\end{enumerate}
+
+In this paper we answer both questions in the affirmative through three self-contained theorems (Theorems~\ref{thm:qos-osrp}, \ref{thm:schur-woodbury}, and~\ref{thm:maxwell}), accompanied by $24$ rigorously certified table rows across Tables~\ref{tab:t1}--\ref{tab:t3} using zero-float rational arithmetic and Rump's preconditioned Neumann-series interval verification~\cite{Rump1999} in \texttt{mpmath.iv}.
+
+\begin{remark}[Epistemic Scope]\label{rem:scope}
+All results in this paper concern exact algebraic identities and outward-rounded finite-dimensional complex-strip operator bounds for the free (Gaussian/Abelian) two-step Balaban RG map $R_{\mathrm{OS}}^{(2)}(\kappa_t,\kappa_s)$ on the $D_4 \to 2D_4^* \to 2D_4$ hierarchy at fixed unit fine spacing $a = 1$. In particular, we establish exact OS-RP of the quadratic blocking kernel, exact Schur--Woodbury equivalence (away from the explicit complex locus $\sum_{a=0}^3 \Delta_a^{-1} = 0$), exact optical-eliminated continuum Maxwell invariance $c_E = c_B = 1$, and certified complex-strip UV coercivity at three representative momentum probes; we make no claims concerning non-Abelian large-field stability, full-Brillouin-zone infima, or the continuum Yang--Mills mass gap.
+\end{remark}
+
+\section{Lattice Hierarchy, $Q_{\mathrm{OS}}$ Geometry, and Exact OS-RP Dichotomy}\label{sec:geometry}
+
+Let $D_4 := \{x \in \Z^4 : x_0 + x_1 + x_2 + x_3 \equiv 0 \pmod 2\}$ denote the four-dimensional checkerboard root lattice, with $24$ minimal root vectors $\Phi_{D_4} = \{\pm e_i \pm e_j : 0 \le i < j \le 3\}$ of squared norm $\|r\|^2 = 2$. We fix the $12$ lexicographically positive representatives $\Phi_{D_4}^+ = (r_1, \dots, r_{12})$ (first nonzero entry positive). Define the orthogonal-dilation matrix
+\begin{equation}\label{eq:M-mat}
+M := \begin{pmatrix} 1 & 1 & 0 & 0 \\ 1 & -1 & 0 & 0 \\ 0 & 0 & 1 & 1 \\ 0 & 0 & 1 & -1 \end{pmatrix}, \qquad M^T M = 2 I_4, \qquad \det M = 4.
+\end{equation}
+Then $2D_4^* := M(D_4)$ is the intermediate sublattice of index $[D_4 : 2D_4^*] = 4$, whose $24$ minimal vectors of squared norm $4$ are $\Phi_{2D_4^*} = \{\pm 2 e_\mu : 0 \le \mu \le 3\} \cup \{(\pm 1,\pm 1,\pm 1,\pm 1)\}$ (with $12$ positive representatives $\Phi_{2D_4^*}^+$), and $2D_4 = M(2D_4^*)$ is the coarse sublattice of index $[2D_4^* : 2D_4] = 4$ (total index $16$) with $12$ positive minimal vectors $\Phi_{2D_4}^+ = \{2r : r \in \Phi_{D_4}^+\}$ of squared norm $8$. We fix explicit real-space coset representatives $c_b^{(s)}$ and reciprocal-lattice coset shifts $g_a^{(s)}$ ($a, b \in \{0,1,2,3\}$) for Step~1 ($D_4 / 2D_4^*$) and Step~2 ($2D_4^* / 2D_4$):
+\begin{equation}\label{eq:cosets}
+\begin{aligned}
+c^{(1)} &= \bigl\{(0,0,0,0),\, (1,1,0,0),\, (1,0,1,0),\, (1,0,0,1)\bigr\}, \\
+g^{(1)} &= \tfrac{\pi}{2}\bigl\{(0,0,0,0),\, (2,2,0,0),\, (2,0,2,0),\, (2,0,0,2)\bigr\}, \\
+c^{(2)} &= \bigl\{(0,0,0,0),\, (2,0,0,0),\, (1,1,1,1),\, (-1,1,1,1)\bigr\}, \\
+g^{(2)} &= \tfrac{\pi}{2}\bigl\{(0,0,0,0),\, (2,0,0,0),\, (1,1,1,1),\, (-1,1,1,1)\bigr\}.
+\end{aligned}
+\end{equation}
+
+For any directed edge $(x, x+v)$ with $v \in \Phi$ (either $\Phi_{D_4}$ or $\Phi_{2D_4^*}$), define its canonical link encoding $\mathrm{canon}(x, v) := (x, \ell, +1)$ if $v = r_\ell \in \Phi^+$ and $(x + v, \ell, -1)$ if $-v = r_\ell \in \Phi^+$, so the oriented field variable is $A_{(x, x+v)} = \sigma A_\ell(b)$ where $(b, \ell, \sigma) = \mathrm{canon}(x, v)$. On $D_4$, the $192$ ordered root pairs $(r_a, r_b)$ with $r_a \cdot r_b = -1$ generate $192/6 = 32$ translation-inequivalent unoriented elementary triangles $T = (v_0, v_1, v_2)$ per site (fixing one representative $(0, r_a, r_a + r_b)$ per translation class). With boundary links $(b_j, \ell_j, s_j) := \mathrm{canon}(v_{j-1}, v_j - v_{j-1})$ ($j=1,2,3$, $v_3 := v_0$), the bare Abelian Wilson action is $S_0(A) := \frac{1}{4}\sum_{x \in D_4} \sum_{T=1}^{32} |(d_T A)(x)|^2$, whose Fourier-space $1\times 12$ triangle curl row $d_T(z)$, $12\times 12$ Hessian $H_0(z)$, and discrete exterior derivative $d_0(z) \in \C^{12\times 1}$ at complexified momentum $z \in \C^4$ are
+\begin{equation}\label{eq:H0-d0}
+d_T(z)_\ell := \sum_{j=1}^3 \delta_{\ell_j, \ell}\, s_j e^{i z \cdot b_j}, \qquad
+H_0(z) := \frac{1}{2} \sum_{T=1}^{32} d_T(z)^* d_T(z), \qquad
+d_0(z)_\ell := e^{i z \cdot r_\ell} - 1,
+\end{equation}
+where for complex $z$, $A(z)^*$ denotes the analytic continuation $A(-z)^T$ (coinciding with the Hermitian adjoint for $z \in \R^4$). Every elementary triangle contains $3$ links, and every positive link participates in $8$ triangles (contributing $8 \times \frac{1}{2} = 4$ on the diagonal); every pair of distinct positive roots with $r_\ell \cdot r_{\ell'} = \pm 1$ co-occurs in exactly $2$ triangles per site, each contributing $-\frac{1}{2}(r_\ell \cdot r_{\ell'})$, so at $z = 0$ the $12\times 12$ real symmetric matrix $H_0(0)$ has entries $H_0(0)_{\ell,\ell} = 4$, $H_0(0)_{\ell,\ell'} = -(r_\ell \cdot r_{\ell'}) = \mp 1$ whenever $r_\ell \cdot r_{\ell'} = \pm 1$, and $0$ whenever $r_\ell \cdot r_{\ell'} = 0$.
+
+\begin{lemma}[Bare $D_4$ Optical Sector]\label{lem:optical}
+At $z = 0$, the bare $D_4$ Hessian $H_0(0)$ has trace $\tr H_0(0) = 48$, nullspace of dimension $4$ spanned by the continuum constant-field vectors $v(\varepsilon)_\ell := \varepsilon \cdot r_\ell$ ($\varepsilon \in \R^4$), and an $8$-fold degenerate massive optical eigenvalue $\lambda_{\mathrm{opt}} = 6$.
+\end{lemma}
+
+\begin{proof}
+Because $H_0(0)_{\ell,\ell} = 4$, we have $\tr H_0(0) = 12 \times 4 = 48$. For any triangle $(r_1, r_2, r_3)$ with $r_1 + r_2 + r_3 = 0$, the signed incidence sum on $v(\varepsilon)$ vanishes identically: $\varepsilon\cdot(r_1 + r_2 + r_3) = 0$, so $H_0(0)v(\varepsilon) = 0$ for all $\varepsilon \in \R^4$. Moreover, $r_1, \dots, r_{12}$ form a tight frame in $\R^4$ with $\sum_{\ell=1}^{12} r_\ell r_\ell^T = 6 I_4$, so the Gram matrix $G_{\ell,\ell'} := r_\ell \cdot r_{\ell'}$ satisfies $G^2 = 6G$ and has eigenvalues $6$ (multiplicity $4$) and $0$ (multiplicity $8$). By the off-diagonal formula $H_0(0)_{\ell,\ell'} = -(r_\ell \cdot r_{\ell'})$ ($\ell \neq \ell'$) and diagonal $6 - \|r_\ell\|^2 = 4$, we have $H_0(0) = 6 I_{12} - G$ identically. Since $\operatorname{spec}(G) = \{6^{(4)}, 0^{(8)}\}$, we conclude $\operatorname{spec}(H_0(0)) = \{0^{(4)}, 6^{(8)}\}$.
+\end{proof}
+
+We now define the two-step blocking kernels $Q^{(1)}: D_4 \to 2D_4^*$ and $Q^{(2)}: 2D_4^* \to 2D_4$. For any coarse link vector $w \in \Phi_{\mathrm{coarse}}^+$ in Step~$s \in \{1,2\}$, a minimal $2$-step path $(0, m, w)$ consists of two fine steps $m \in \Phi_{\mathrm{fine}}$ and $w - m \in \Phi_{\mathrm{fine}}$. In both steps, every coarse link $w$ admits exactly $6$ minimal $2$-step paths:
+\begin{itemize}
+\item \textbf{Isotropic kernel $Q_{\mathrm{sym}}$:} averages all $6$ minimal $2$-step paths with weight $1/6$ for every coarse link ($12 \times 6 = 72$ paths in Step~1 and $72$ in Step~2).
+\item \textbf{OS-RP kernel $Q_{\mathrm{OS}}$:} for every \emph{temporal} coarse link ($w_0 \neq 0$), averages all $6$ minimal $2$-step paths with weight $1/6$; for every \emph{spatial} coarse link ($w_0 = 0$), restricts exclusively to the \emph{equatorial} minimal $2$-step paths satisfying $m_0 = 0$ with uniform weight $1/|\mathcal{P}_{\mathrm{eq}}(w)|$.
+\end{itemize}
+Specifically, for a spatial coarse link $w$ ($w_0 = 0$): in Step~1 ($w \in \{2e_1, 2e_2, 2e_3\}$, $3$ spatial links), the $6$ midpoints $m = e_j \pm e_k$ ($k \neq j$) comprise $4$ equatorial midpoints ($k \in \{1,2,3\}\setminus\{j\}$, $m_0 = 0$) and $2$ off-plane midpoints ($k = 0$, $m_0 = \pm 1$), so $Q_{\mathrm{OS}}^{(1)}$ retains $3 \times 4 = 12$ spatial paths (weight $1/4$) and $9 \times 6 = 54$ temporal paths (weight $1/6$). In Step~2 ($w = 2r$ with $r_0 = 0$, $6$ spatial links), the $6$ midpoints in $\Phi_{2D_4^*}$ comprise $2$ equatorial midpoints ($m_0 = 0$, of type $\pm 2 e_k$) and $4$ off-plane midpoints ($m_0 = \pm 1$, of type $(\pm 1,\pm 1,\pm 1,\pm 1)$), so $Q_{\mathrm{OS}}^{(2)}$ retains $6 \times 2 = 12$ spatial paths (weight $1/2$) and $6 \times 6 = 36$ temporal paths (weight $1/6$).
+
+In Fourier space, using the canonical link encoding $\mathcal{E}(w, m) := \{\mathrm{canon}(0, m),\,\mathrm{canon}(m, w - m)\}$—which automatically assigns the tail-shifted phase $-e^{i z \cdot (v - r_\ell)}$ whenever a step traverses a negatively oriented link $-r_\ell$ ($r_\ell \in \Phi_{\mathrm{fine}}^+$)—the $12\times 12$ Laurent blocking matrix $Q^{(s)}(z)$ is defined explicitly by
+\begin{equation}\label{eq:Q-fourier}
+Q^{(s)}(z)_{w,\ell} := \frac{1}{|\mathcal{P}(w)|} \sum_{(0, m, w) \in \mathcal{P}(w)} \sum_{(b, \ell', \sigma) \in \mathcal{E}(w, m)} \delta_{\ell',\ell}\,\sigma\,e^{i z \cdot b}.
+\end{equation}
+
+\begin{theorem}[Exact OS-RP Dichotomy, Laurent Gauge Equivariance, and Intertwining]\label{thm:qos-osrp}
+Let $\Pi_0 := \{x \in \Z^4 : x_0 = 0\}$ be the canonical site reflection hyperplane with reflection $\theta(x_0, \mathbf{x}) = (-x_0, \mathbf{x})$ and induced link-field reflection $(\Theta A)_{(x,y)} := A_{(\theta x, \theta y)}$.
+\begin{enumerate}
+\item \textbf{Exact OS-RP Straddling Obstruction vs.\ Preservation:} Define the path-union support of a coarse link $w$ anchored at $0 \in \Pi_0$ as $\mathcal{S}(w) := \bigcup_{(0,m,w)\in\mathcal{P}(w)} \{0, m, w\}$. Under $Q_{\mathrm{sym}}$, every spatial coarse link at $x_0 = 0$ has $\mathcal{S}(w)$ containing both $m_0 = +1$ and $m_0 = -1$ ($3$ straddling links/site in Step~1; $6$ in Step~2), introducing negative-type cross-couplings between $x_0 > 0$ and $x_0 < 0$. Under $Q_{\mathrm{OS}}$, every spatial coarse link has $\mathcal{S}(w) \subset \Pi_0$ ($m_0 = 0$) and every temporal coarse link with $w_0 > 0$ anchored at $0 \in \Pi_0$ has $0 \le m_0 \le w_0$ ($\mathcal{S}(w) \subset \{x_0 \ge 0\}$), yielding $0$ $\Pi_0$-straddling spatial links in both steps. Consequently, for all $(\kappa_t,\kappa_s) \in (0,\infty)^2$:
+\begin{itemize}
+\item in Step~2 ($2D_4^* \to 2D_4$) and the composite map ($D_4 \to 2D_4$), every coarse site has even $x_0 \in 2\Z$ so no coarse link crosses $\Pi_0$, and the quadratic blocking weight obeys strict half-space factorization $F_+(A_+,B_+)\, F_0(A_0,B_0)\, \Theta(F_+)$ with $F_0 \ge 0$;
+\item in Step~1 ($D_4 \to 2D_4^*$), the only coarse links crossing $\Pi_0$ are pure-temporal links $w = 2e_0$ anchored at odd sites $x = (-1,\mathbf{x}) \in 2D_4^*$, whose $6$-path average is reflection-antisymmetric ($(Q_{\mathrm{OS}}^{(1)} A)_w = L_+ - \Theta L_+$); in Osterwalder--Seiler temporal gauge ($B_w = 0$ on $\Pi_0$-crossing links) their weight expands as $e^{-\frac{\kappa_t}{2}(L_+ - \Theta L_+)^2} = e^{-\frac{\kappa_t}{2}L_+^2} e^{-\frac{\kappa_t}{2}(\Theta L_+)^2} e^{+\kappa_t L_+ \Theta L_+}$ with strictly positive cross-coupling $+\kappa_t > 0$, preserving strict OS reflection positivity on gauge-invariant observables in $\{x_0 \ge 0\}$.
+\end{itemize}
+\item \textbf{Exact Laurent Gauge Equivariance:} For both $Q_{\mathrm{OS}}$ and $Q_{\mathrm{sym}}$ in both steps, $Q^{(s)}(z)\, d_0^{\mathrm{fine}}(z) = d_0^{\mathrm{coarse}}(z)$ holds identically over $\Q[e^{\pm i z_0},\allowbreak\dots,\allowbreak e^{\pm i z_3}]$ ($0/1$ residual).
+\item \textbf{Exact Continuum Intertwining, Frobenius Norms, and Coset Unitarity:} At $z = 0$, $\sum_{\ell=1}^{12} Q^{(s)}_{w,\ell}(0)\, r_\ell^\mu = w^\mu$ holds identically over $\Q$ ($0/1$ residual), with exact Frobenius norms $\|Q_{\mathrm{OS}}^{(1),\mathrm{sp}}(0)\|_F^2 = 3$, $\|Q_{\mathrm{OS}}^{(1),\mathrm{tm}}(0)\|_F^2 = 6$, $\|Q_{\mathrm{OS}}^{(2),\mathrm{sp}}(0)\|_F^2 = 12$, $\|Q_{\mathrm{OS}}^{(2),\mathrm{tm}}(0)\|_F^2 = 4$, and composite $\|Q_{\mathrm{OS}}^{(2)}(0)Q_{\mathrm{OS}}^{(1)}(0)\|_F^2 = 182/9$. Moreover, with $c_b^{(s)}$ and $g_a^{(s)}$ from~\eqref{eq:cosets}, the $4\times 4$ coset-shift matrices $U_{ab}^{(s)} := e^{i g_a^{(s)} \cdot c_b^{(s)}} \in \{\pm 1\}$ satisfy $U^{(s)T} U^{(s)} = 4 I_4$ identically.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) For any $2$-step path $(0, m, w)$ with $w_0 > 0$: in Step~1, $w \in \{2e_0\} \cup \{(1,\pm 1,\pm 1,\pm 1)\}$ and $m, w-m \in \Phi_{D_4}$ have $0$-components in $\{-1,0,1\}$, forcing $m_0 = 1 \in [0,2]$ when $w_0 = 2$ and $\{m_0, (w-m)_0\} = \{0,1\} \subset [0,1]$ when $w_0 = 1$. In Step~2, $w = 2r$ with $w_0 = 2$ and $m, w-m \in \Phi_{2D_4^*}$ have $0$-components in $\{-2,-1,0,1,2\}$; $m_0 < 0$ would force $(w-m)_0 \ge 3$, impossible, so $0 \le m_0 \le 2$. For spatial links ($w_0 = 0$) at $x_0 = 0$, equatorial confinement $m_0 = 0$ keeps every vertex inside $\Pi_0$, whereas $Q_{\mathrm{sym}}$ includes both $(0,m,w)$ and $(0,\theta(m),w)$ with $m_0 = \pm 1$ ($3$ in Step~1, $6$ in Step~2). In Step~2 and the composite map, every coarse site $x \in 2D_4$ satisfies $x_0 \in 2\Z$ and every coarse temporal link has $|w_0| = 2$, so no link connects $x_0 < 0$ to $x_0 > 0$ and the Boltzmann weight factorizes directly as $F_+ F_0 \Theta(F_+)$ with $F_0 \ge 0$. In Step~1, every coarse link anchored at $x_0 \in 2\Z$ lies in $\{x_0 \ge 0\}$, $\{x_0 \le 0\}$, or $\Pi_0$, while the only coarse links crossing $\Pi_0$ are $w = 2e_0$ anchored at odd sites $(-1, \mathbf{x}) \in 2D_4^*$. Their $6$ minimal paths run $(-1,\mathbf{x}) \to (0,\mathbf{x}+\mathbf{u}) \to (+1,\mathbf{x})$ for $\mathbf{u} \in \{\pm e_1, \pm e_2, \pm e_3\}$. Writing $e_+(\mathbf{u}) := ((0,\mathbf{x}+\mathbf{u}), (+1,\mathbf{x})) \subset \{x_0 \ge 0\}$, the first step is the orientation-reversed reflection $-\theta(e_+(\mathbf{u}))$, so $A_{((-1,\mathbf{x}),(0,\mathbf{x}+\mathbf{u}))} + A_{e_+(\mathbf{u})} = A_{e_+(\mathbf{u})} - (\Theta A)_{e_+(\mathbf{u})}$. Averaging over the $6$ directions gives $(Q_{\mathrm{OS}}^{(1)} A)_w = L_+ - \Theta L_+$ with $L_+ := \frac{1}{6}\sum_{\mathbf{u}} A_{e_+(\mathbf{u})}$ supported in $\{x_0 \ge 0\}$. Setting $B_w = 0$ on these crossing links (Osterwalder--Seiler temporal gauge~\cite{OsterwalderSeiler1978}), the exponent $-\frac{\kappa_t}{2}(L_+ - \Theta L_+)^2 = -\frac{\kappa_t}{2}L_+^2 - \frac{\kappa_t}{2}(\Theta L_+)^2 + \kappa_t L_+ \Theta L_+$ expands via $e^{\kappa_t L_+ \Theta L_+} = \sum_{n=0}^\infty \frac{\kappa_t^n}{n!} L_+^n (\Theta L_+)^n$ into a convergent sum of positive-type terms, proving strict OS-RP for all $\kappa_t, \kappa_s > 0$.
+
+(2) By~\eqref{eq:Q-fourier}, for any directed step $(v, v + u)$ encoded as $(b, \ell, \sigma) = \mathrm{canon}(v, u)$, we have $\sigma e^{i z \cdot b}(e^{i z \cdot r_\ell} - 1) = e^{i z \cdot (v + u)} - e^{i z \cdot v}$ for both forward ($u = r_\ell, b = v, \sigma = +1$) and backward ($u = -r_\ell, b = v - r_\ell, \sigma = -1$) steps. Summing over $(0, m)$ and $(m, w-m)$ telescopes identically to $(e^{i z\cdot m} - 1) + (e^{i z\cdot w} - e^{i z\cdot m}) = e^{i z\cdot w} - 1 = (d_0^{\mathrm{coarse}}(z))_w$; averaging with weights summing to $1$ yields $Q^{(s)}(z) d_0^{\mathrm{fine}}(z) = d_0^{\mathrm{coarse}}(z)$.
+
+(3) On any linear function $A_\ell = \varepsilon \cdot r_\ell$, each $2$-step path sums to $\varepsilon\cdot m + \varepsilon\cdot(w - m) = \varepsilon\cdot w$, proving $\sum_\ell Q^{(s)}_{w,\ell}(0) r_\ell^\mu = w^\mu$. For the Frobenius norms at $z = 0$, every path set $\mathcal{P}(w)$ of size $p$ pairs each midpoint $m$ with its complementary midpoint $w - m$, so each of the $p$ participating fine links appears twice with the same sign, giving entry magnitude $2/p$ and squared row norm $p(2/p)^2 = 4/p$: hence Step~1 spatial ($3$ rows, $p=4$) sums to $3 \cdot 1 = 3$; Step~1 temporal ($9$ rows, $p=6$) sums to $9 \cdot \frac{2}{3} = 6$; Step~2 spatial ($6$ rows, $p=2$) sums to $6 \cdot 2 = 12$; Step~2 temporal ($6$ rows, $p=6$) sums to $6 \cdot \frac{2}{3} = 4$; and multiplying $Q_{\mathrm{OS}}^{(2)}(0) Q_{\mathrm{OS}}^{(1)}(0)$ yields $6$ spatial rows of squared norm $2$ plus $6$ temporal rows of squared norm $37/27$, summing to $12 + \frac{74}{9} = \frac{182}{9}$. Finally, evaluating $e^{i g_a^{(s)} \cdot c_b^{(s)}}$ directly from~\eqref{eq:cosets} gives the symmetric Walsh--Hadamard matrix
+\[
+U^{(1)} = U^{(2)} = \begin{pmatrix} 1 & 1 & 1 & 1 \\ 1 & 1 & -1 & -1 \\ 1 & -1 & 1 & -1 \\ 1 & -1 & -1 & 1 \end{pmatrix},
+\qquad (U^{(s)})^T U^{(s)} = 4 I_4. \qedhere
+\]
+\end{proof}
+
+\begin{table}[t]
+\centering
+\caption{Exact rational ($\Q$) geometry, $\Pi_0$-straddling spatial link count, Laurent gauge equivariance, and continuum intertwining audit for $Q_{\mathrm{OS}}$ vs.\ $Q_{\mathrm{sym}}$ across $D_4 \to 2D_4^* \to 2D_4$ (all residuals exact $0/1$; Row~7 reports total elementary $2$-step paths $66 + 48 = 114$ across both steps).}
+\label{tab:t1}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}clcccccc@{}}
+\toprule
+Row & Kernel / Sector & Links & Paths & $x_0$-Str. & Gauge & Intertw. & $\|Q(0)\|_F^2$ / Spectrum \\
+\midrule
+1 & Step~1 $Q_{\mathrm{OS}}$ spatial ($w_0 = 0$) & 3 & 12 & 0 & 0 & 0 & 3 \\
+2 & Step~1 $Q_{\mathrm{OS}}$ temporal ($w_0 \neq 0$) & 9 & 54 & 0 & 0 & 0 & 6 \\
+3 & Step~1 $Q_{\mathrm{sym}}$ isotropic (all 12) & 12 & 72 & 3 & 0 & 0 & 8 \\
+4 & Step~2 $Q_{\mathrm{OS}}$ spatial ($w_0 = 0$) & 6 & 12 & 0 & 0 & 0 & 12 \\
+5 & Step~2 $Q_{\mathrm{OS}}$ temporal ($w_0 \neq 0$) & 6 & 36 & 0 & 0 & 0 & 4 \\
+6 & Step~2 $Q_{\mathrm{sym}}$ isotropic (all 12) & 12 & 72 & 6 & 0 & 0 & 8 \\
+7 & Composite $Q_{\mathrm{OS}}^{(2)}(0)Q_{\mathrm{OS}}^{(1)}(0)$ & 12 & $66{+}48$ & 0 & 0 & 0 & $182/9$ ($\mathrm{Had}{=}0$) \\
+8 & Bare $D_4$ $H_0(0)$ optical sector & 12 & 32 & 0 & 0 & 0 & $\tr{=}48,\,\lambda{=}6,\,\mathrm{rk}{=}8$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact $48\times 48$ Schur--Woodbury Equivalence and Rump Verification}\label{sec:schur}
+
+In a single coarsening step of index $4$ (either $D_4 \to 2D_4^*$ or $2D_4^* \to 2D_4$), a coarse momentum $z_{\mathrm{out}} \in \C^4$ unfolds into $4$ fine coset momenta $z_a := z_{\mathrm{out}} + g_a^{(s)}$ ($a \in \{0,1,2,3\}$) from~\eqref{eq:cosets}, acting on $z_2 := \frac{1}{2} z_c$ for coarse momentum $z_c$ in the $2D_4$ Brillouin zone (since $\Phi_{2D_4}^+ = 2\Phi_{D_4}^+$, $z_2 \cdot (2r) = z_c \cdot r$). Assemble the $48\times 48$ block-diagonal fine Hessian $\mathcal{H} := \diag_{a=0}^3 H(z_a)$, the $12\times 48$ blocking operator $Q_4 := \frac{1}{2}[\,Q(z_0)\;\;Q(z_1)\;\;Q(z_2)\;\;Q(z_3)\,]$ (and $Q_4^* := \frac{1}{2}[\,Q(z_0)^*\;\cdots\;Q(z_3)^*\,]^T$), the $48\times 4$ fine gauge-mode matrix $D_0 := \diag_{a=0}^3 d_0(z_a)$, the $4\times 4$ internal UV gauge-fixing projector $P_{\mathrm{int}} := I_4 - \frac{1}{4}\mathbf{1}\mathbf{1}^T$, and the diagonal anisotropic stiffness matrix $K := \diag(\kappa_1,\dots,\kappa_{12})$ with $\kappa_w = \kappa_s$ if $w_0 = 0$ and $\kappa_w = \kappa_t$ if $w_0 \neq 0$.
+
+The Balaban UV-gauge-fixed $48\times 48$ fluctuation matrix and its $12\times 12$ Schur-complement RG map are
+\begin{equation}\label{eq:schur}
+H_{\mathrm{UV}}(z_{\mathrm{out}};\alpha_{\mathrm{gf}}) := \mathcal{H} + Q_4^* K Q_4 + \alpha_{\mathrm{gf}}\, D_0 P_{\mathrm{int}} D_0^*, \qquad
+R_{\mathrm{Schur}}(H) := K - K Q_4\, H_{\mathrm{UV}}^{-1}\, Q_4^* K.
+\end{equation}
+
+\begin{theorem}[Exact Anisotropic Schur--Woodbury Identity and $\alpha_{\mathrm{gf}}$-Independence]\label{thm:schur-woodbury}
+Suppose $Q(z_a) d_0(z_a) = d_0^{\mathrm{c}}(z_{\mathrm{out}})$, $d_0(z_a)^* Q(z_a)^* = (d_0^{\mathrm{c}}(z_{\mathrm{out}}))^*$, $H(z_a) d_0(z_a) = 0$, $d_0(z_a)^* H(z_a) = 0$, and $\Delta_a := d_0(z_a)^* d_0(z_a) \neq 0$ for all $a \in \{0,1,2,3\}$; suppose further that the complex nondegeneracy condition
+\begin{equation}\label{eq:sigma-cond}
+\sigma := \sum_{a=0}^3 \Delta_a^{-1} \neq 0
+\end{equation}
+holds, $d_0^{\mathrm{c}}(z_{\mathrm{out}}) \neq 0$, the $12\times 12$ matrices $K_a := H(z_a) + d_0(z_a) d_0(z_a)^*$ and
+\begin{equation}\label{eq:wood-M}
+M(z_{\mathrm{out}}) := K^{-1} + \frac{1}{4} \sum_{a=0}^3 Q(z_a)\, K_a^{-1}\, Q(z_a)^*
+\end{equation}
+are invertible, and $(d_0^{\mathrm{c}})^* M^{-1} d_0^{\mathrm{c}} \neq 0$. Then for every diagonal positive stiffness $K = \diag(\kappa_w)$ and every nonzero $\alpha_{\mathrm{gf}} \in \C \setminus \{0\}$ (in particular every $\alpha_{\mathrm{gf}} > 0$):
+\begin{enumerate}
+\item $H_{\mathrm{UV}}(z_{\mathrm{out}};\alpha_{\mathrm{gf}})$ is invertible and $R_{\mathrm{Schur}}(H)$ is identically independent of $\alpha_{\mathrm{gf}}$;
+\item $R_{\mathrm{Schur}}(H)$ equals the closed-form $12\times 12$ Woodbury operator identically:
+\begin{equation}\label{eq:wood-H}
+R_{\mathrm{Schur}}(H) = R_{\mathrm{Wood}}(H) := M^{-1} - \frac{M^{-1} d_0^{\mathrm{c}}\, (d_0^{\mathrm{c}})^* M^{-1}}{(d_0^{\mathrm{c}})^* M^{-1} d_0^{\mathrm{c}}};
+\end{equation}
+\item $R_{\mathrm{Schur}}(H)\, d_0^{\mathrm{c}}(z_{\mathrm{out}}) = 0$ and $(d_0^{\mathrm{c}}(z_{\mathrm{out}}))^* R_{\mathrm{Schur}}(H) = 0$ identically.
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}[Sharpness of $\sigma \neq 0$]\label{rem:sigma-sharp}
+Condition~\eqref{eq:sigma-cond} is automatically satisfied for real momenta (where $\Delta_a = \|d_0(z_a)\|^2 > 0$), but is sharp on $\C^4$: whenever $\sum_{a=0}^3 \Delta_a^{-1} = 0$, the nonzero vector $v := D_0 (\Delta_0^{-1},\dots,\Delta_3^{-1})^T$ satisfies $\mathcal{H} v = 0$, $Q_4 v = \frac{\sigma}{2} d_0^{\mathrm{c}} = 0$, and $P_{\mathrm{int}} D_0^* v = P_{\mathrm{int}} \mathbf{1} = 0$, so $v \in \ker H_{\mathrm{UV}}(z_{\mathrm{out}};\alpha_{\mathrm{gf}})$ for every $\alpha_{\mathrm{gf}}$.
+\end{remark}
+
+\begin{proof}
+By the equivariance hypotheses, $Q_4 D_0 = \frac{1}{2} d_0^{\mathrm{c}} \mathbf{1}^T$ and $D_0^* Q_4^* = \frac{1}{2} \mathbf{1} (d_0^{\mathrm{c}})^*$. Introduce $\mathcal{K} := \mathcal{H} + D_0 D_0^* = \diag_{a=0}^3 K_a$ (invertible by hypothesis) and $u := \frac{1}{2} D_0 \mathbf{1}$, so that $H_{\mathrm{UV}}(1) = \mathcal{K} + Q_4^* K Q_4 - u u^*$. Since $\mathcal{K}$, $K$, and $M = K^{-1} + Q_4 \mathcal{K}^{-1} Q_4^*$ are all invertible, the Woodbury matrix $G := (\mathcal{K} + Q_4^* K Q_4)^{-1} = \mathcal{K}^{-1} - \mathcal{K}^{-1} Q_4^* M^{-1} Q_4 \mathcal{K}^{-1}$ exists and satisfies
+\begin{equation}\label{eq:smw1}
+K - K Q_4 G Q_4^* K = M^{-1}, \qquad K Q_4 G = M^{-1} Q_4 \mathcal{K}^{-1}, \qquad G Q_4^* K = \mathcal{K}^{-1} Q_4^* M^{-1}.
+\end{equation}
+From $K_a d_0(z_a) = \Delta_a d_0(z_a)$ we obtain $K_a^{-1} d_0(z_a) = \Delta_a^{-1} d_0(z_a)$ and symmetrically $d_0(z_a)^* K_a^{-1} = \Delta_a^{-1} d_0(z_a)^*$. Therefore
+\[
+u^* \mathcal{K}^{-1} u = \frac{1}{4}\sum_{a=0}^3 d_0(z_a)^* \Delta_a^{-1} d_0(z_a) = 1, \qquad
+Q_4 \mathcal{K}^{-1} u = \frac{\sigma}{4}\, d_0^{\mathrm{c}}, \qquad
+u^* \mathcal{K}^{-1} Q_4^* = \frac{\sigma}{4}\, (d_0^{\mathrm{c}})^*.
+\]
+Substituting $G = \mathcal{K}^{-1} - \mathcal{K}^{-1} Q_4^* M^{-1} Q_4 \mathcal{K}^{-1}$ yields the exact Sherman--Morrison scalar
+\[
+1 - u^* G u = (1 - u^* \mathcal{K}^{-1} u) + (u^* \mathcal{K}^{-1} Q_4^*) M^{-1} (Q_4 \mathcal{K}^{-1} u) = \left(\frac{\sigma}{4}\right)^2 (d_0^{\mathrm{c}})^* M^{-1} d_0^{\mathrm{c}} \neq 0,
+\]
+using~\eqref{eq:sigma-cond} and $(d_0^{\mathrm{c}})^* M^{-1} d_0^{\mathrm{c}} \neq 0$. By the Sherman--Morrison formula, $H_{\mathrm{UV}}(1) = G^{-1} - u u^*$ is invertible with $H_{\mathrm{UV}}(1)^{-1} = G + \frac{G u u^* G}{1 - u^* G u}$. Substituting into $R_{\mathrm{Schur}}(H; 1) = K - K Q_4 H_{\mathrm{UV}}(1)^{-1} Q_4^* K$ and using~\eqref{eq:smw1} gives
+\[
+R_{\mathrm{Schur}}(H; 1) = M^{-1} - \frac{(K Q_4 G u)(u^* G Q_4^* K)}{1 - u^* G u} = M^{-1} - \frac{(\frac{\sigma}{4})^2 M^{-1} d_0^{\mathrm{c}} (d_0^{\mathrm{c}})^* M^{-1}}{(\frac{\sigma}{4})^2 (d_0^{\mathrm{c}})^* M^{-1} d_0^{\mathrm{c}}} = R_{\mathrm{Wood}}(H),
+\]
+proving~(2) at $\alpha_{\mathrm{gf}} = 1$.
+
+Next, let $W \in \R^{4\times 3}$ have orthonormal columns spanning $\mathbf{1}^\perp$ (so $W^T W = I_3$, $W^T \mathbf{1} = 0$, $P_{\mathrm{int}} = W W^T$), and set $\Delta := \diag(\Delta_0,\dots,\Delta_3)$ and $A := W^T \Delta W \in \C^{3\times 3}$. We claim $A$ is invertible: if $A \xi = 0$ then $c := W\xi \in \mathbf{1}^\perp$ satisfies $P_{\mathrm{int}} \Delta c = 0$, so $\Delta c = \lambda \mathbf{1}$ for some $\lambda \in \C$, whence $c_a = \lambda \Delta_a^{-1}$ and $0 = \mathbf{1}^T c = \lambda \sigma$; by~\eqref{eq:sigma-cond}, $\lambda = 0$, so $c = 0$ and $\xi = 0$. Because $\mathcal{H} D_0 = 0$ and $Q_4 D_0 W = \frac{1}{2} d_0^{\mathrm{c}}(\mathbf{1}^T W) = 0$, we have $H_{\mathrm{UV}}(1)(D_0 W) = D_0 W (W^T D_0^* D_0 W) = (D_0 W) A$, and symmetrically $(W^T D_0^*) H_{\mathrm{UV}}(1) = A (W^T D_0^*)$. Since $H_{\mathrm{UV}}(1)$ and $A$ are invertible, $H_{\mathrm{UV}}(1)^{-1}(D_0 W) = (D_0 W) A^{-1}$ and $(W^T D_0^*) H_{\mathrm{UV}}(1)^{-1} = A^{-1} (W^T D_0^*)$. Writing $H_{\mathrm{UV}}(\alpha_{\mathrm{gf}}) = H_{\mathrm{UV}}(1) + (\alpha_{\mathrm{gf}} - 1)(D_0 W)(W^T D_0^*)$, its $3\times 3$ Woodbury capacitance matrix is
+\[
+I_3 + (\alpha_{\mathrm{gf}} - 1)(W^T D_0^*) H_{\mathrm{UV}}(1)^{-1} (D_0 W) = I_3 + (\alpha_{\mathrm{gf}} - 1) A^{-1}(W^T \Delta W) = \alpha_{\mathrm{gf}} I_3,
+\]
+which is invertible for every $\alpha_{\mathrm{gf}} \neq 0$, proving that $H_{\mathrm{UV}}(\alpha_{\mathrm{gf}})$ is invertible with
+\[
+H_{\mathrm{UV}}(\alpha_{\mathrm{gf}})^{-1} = H_{\mathrm{UV}}(1)^{-1} + \left(\frac{1}{\alpha_{\mathrm{gf}}} - 1\right)(D_0 W) A^{-2} (W^T D_0^*).
+\]
+Because $Q_4(D_0 W) = 0$ and $(W^T D_0^*) Q_4^* = 0$, left- and right-multiplying by $Q_4$ and $Q_4^*$ annihilates the second term identically, proving $R_{\mathrm{Schur}}(H;\alpha_{\mathrm{gf}}) = R_{\mathrm{Schur}}(H; 1) = R_{\mathrm{Wood}}(H)$ and establishing~(1)--(2). Finally, direct substitution into~\eqref{eq:wood-H} immediately yields $R_{\mathrm{Wood}}(H)\, d_0^{\mathrm{c}} = 0$ and $(d_0^{\mathrm{c}})^* R_{\mathrm{Wood}}(H) = 0$, proving~(3).
+\end{proof}
+
+To verify Theorem~\ref{thm:schur-woodbury} and certify complex-strip UV coercivity without interval wrapping across two $48\times 48$ RG steps, we employ Rump's preconditioned Neumann-series verification~\cite{Rump1999}: given an interval matrix $A \in \mathbb{I}\C^{n\times n}$ and a high-precision midpoint approximate inverse $R \in \C^{n\times n}$, we compute $E := I_n - R A$ in outward-rounded \texttt{mpmath.iv} arithmetic and verify $q := \|E\|_{\infty\to\infty} < 1/2$. By the Neumann series $(I - E)^{-1} = \sum_{m=0}^\infty E^m$, every matrix in $A$ is provably nonsingular with
+\begin{equation}\label{eq:rump}
+\begin{aligned}
+\|A^{-1}\|_{\infty\to\infty} &\le \frac{\|R\|_{\infty\to\infty}}{1 - q}, \\
+(A^{-1} B)_{i,j} &\in \bigl(X_0 + R(B - A X_0)\bigr)_{i,j} + \bigl([-\delta_j, \delta_j] + i[-\delta_j, \delta_j]\bigr), \\
+\delta_j &:= \frac{q}{1 - q}\|R\|_\infty \|(B - A X_0)_{\cdot,j}\|_\infty.
+\end{aligned}
+\end{equation}
+In Tables~\ref{tab:t2} and~\ref{tab:t3}, all coarse $2D_4$ momentum probes $z_c \in \{z_t, z_{\mathrm{real}}, z_s\}$ are passed to Step~2 via the fine-lattice argument $z_2 := \frac{1}{2} z_c$ (so $|\operatorname{Im} z_c| = 1/2$ corresponds to Step-2 fine-lattice imaginary strip width $|\operatorname{Im} z_2| = 1/4$); all reported UV inverse norms and coercivity floors are certified at UV gauge-fixing parameter $\alpha_{\mathrm{gf}} = 1/2$ (with $\|H_{\mathrm{UV},1}^{-1}\|_\infty$ in Table~\ref{tab:t2} denoting the $b = 0$ Step-2 coset $z_{\mathrm{out}} = z_t/2$, and $\alpha_{\mathrm{gf}}$-independence comparing $\alpha_{\mathrm{gf}} = 1/2$ against $\alpha_{\mathrm{gf}} = 2$). Table~\ref{tab:t2} reports the complete certified audit at the coarse temporal-strip probe $z_t = (\frac{1}{5} + \frac{i}{2}, \frac{3}{10}, \frac{2}{5}, \frac{1}{10})$ across eight anisotropic rational $(\kappa_t,\kappa_s)$ pairs (\texttt{mp.dps=38, iv.dps=30}).
+
+\begin{table}[t]
+\centering
+\caption{Outward-rounded Rump Neumann-series certification of the two-step $48\times 48$ Schur vs.\ $12\times 12$ Woodbury identity, $\alpha_{\mathrm{gf}} \in \{1/2, 2\}$ independence, exact complexified gauge invariance $\|H_2(z_2)d_0^{(2)}(z_2)\|_\infty$, and Step-1 ($b=0$ coset) / Step-2 UV inverse norms and coercivity floor $\|(H_{\mathrm{UV}}^{(2)})^{-1}\|_\infty^{-1}$ at $\alpha_{\mathrm{gf}} = 1/2$ for coarse probe $z_t = (\frac{1}{5}+\frac{i}{2}, \frac{3}{10}, \frac{2}{5}, \frac{1}{10})$ ($z_2 = z_t/2$, $|\operatorname{Im} z_2| = 1/4$).}
+\label{tab:t2}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+Row & $(\kappa_t, \kappa_s)$ & $\|H_{2,\mathrm{S}}{-}H_{2,\mathrm{W}}\|_{\max}$ & $\alpha_{\mathrm{gf}}$-indep. & $\|H_2 d_0^{(2)}\|_\infty$ & $\|H_{\mathrm{UV},1}^{-1}\|_\infty \le$ & $\|H_{\mathrm{UV},2}^{-1}\|_\infty \le$ & $\mathrm{coerc}_2^{(t)} \ge$ \\
+\midrule
+1 & $(3/2, 1)$ & $\le 7.45{\times}10^{-17}$ & $\le 2.46{\times}10^{-27}$ & $\le 3.16{\times}10^{-27}$ & 4.1201 & 10.0991 & 0.09901 \\
+2 & $(3/2, 4)$ & $\le 1.80{\times}10^{-16}$ & $\le 3.48{\times}10^{-27}$ & $\le 6.20{\times}10^{-27}$ & 3.3554 & 6.0107 & 0.16637 \\
+3 & $(3/2, 6)$ & $\le 3.08{\times}10^{-16}$ & $\le 4.70{\times}10^{-27}$ & $\le 9.04{\times}10^{-27}$ & 3.2398 & 5.9629 & 0.16770 \\
+4 & $(5/2, 1)$ & $\le 3.67{\times}10^{-16}$ & $\le 4.67{\times}10^{-27}$ & $\le 5.80{\times}10^{-27}$ & 2.9872 & 7.2679 & 0.13759 \\
+5 & $(5/2, 5/2)$ & $\le 5.28{\times}10^{-16}$ & $\le 4.07{\times}10^{-27}$ & $\le 5.94{\times}10^{-27}$ & 2.5484 & 5.3695 & 0.18623 \\
+6 & $(5/2, 4)$ & $\le 7.08{\times}10^{-16}$ & $\le 5.05{\times}10^{-27}$ & $\le 8.09{\times}10^{-27}$ & 2.4533 & 4.6030 & 0.21725 \\
+7 & $(4, 1)$ & $\le 1.77{\times}10^{-15}$ & $\le 9.11{\times}10^{-27}$ & $\le 1.18{\times}10^{-26}$ & 2.2413 & 5.3752 & 0.18604 \\
+8 & $(4, 6)$ & $\le 3.70{\times}10^{-15}$ & $\le 1.01{\times}10^{-26}$ & $\le 1.68{\times}10^{-26}$ & 1.8625 & 3.2238 & 0.31020 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact Optical-Eliminated Continuum Maxwell Invariance ($c_E = c_B = 1$)}\label{sec:maxwell}
+
+Because $D_4$ has $12$ links per site ($4$ continuum gauge polarizations and $8$ massive optical modes of eigenvalue $\lambda_{\mathrm{opt}} = 6$, Lemma~\ref{lem:optical}), directly evaluating $v(\varepsilon)^T H_2(\tau \hat{k}) v(\varepsilon)$ mixes the $O(\tau^2)$ continuum branch with $O(\tau^2)$ optical backreaction. The clean, gauge-invariant observable that isolates the true infrared Maxwell dispersion is the inverse-propagator projection orthogonal to $d_0(z)$:
+\begin{equation}\label{eq:phys-coeff}
+p_{\mathrm{phys}}(H; z, \varepsilon) := \frac{\|v_\perp(z,\varepsilon)\|^4}{v_\perp(z,\varepsilon)^\dagger \bigl(H(z) + d_0(z) d_0(z)^\dagger\bigr)^{-1} v_\perp(z,\varepsilon)}, \qquad
+v_\perp(z,\varepsilon) := v(\varepsilon) - \frac{d_0(z)^\dagger v(\varepsilon)}{d_0(z)^\dagger d_0(z)}\, d_0(z),
+\end{equation}
+for real momentum $z = \tau \hat{k}$ and transverse polarization $\hat{k} \cdot \varepsilon = 0$.
+
+\begin{theorem}[Exact Anisotropic Continuum Maxwell Invariance]\label{thm:maxwell}
+For every $(\kappa_t,\kappa_s) \in (0,\infty)^2$, let $H_2(z) = R_{\mathrm{OS}}^{(2)}(\kappa_t,\kappa_s)(H_0)(z)$ denote the two-step renormalized $Q_{\mathrm{OS}}$ Hessian on $2D_4$. Let $c_E(\kappa_t,\kappa_s)$ and $c_B(\kappa_t,\kappa_s)$ be the electric ($\hat{k} = e_0, \varepsilon = e_1$) and magnetic ($\hat{k} = e_1, \varepsilon = e_2$) continuum Maxwell renormalization ratios
+\begin{equation}\label{eq:cE-cB}
+c_E(\kappa_t,\kappa_s) := \lim_{\tau \to 0} \frac{p_{\mathrm{phys}}(H_2; \tfrac{\tau}{2} e_0, e_1)}{4\, p_{\mathrm{phys}}(H_0; \tau e_0, e_1)}, \qquad
+c_B(\kappa_t,\kappa_s) := \lim_{\tau \to 0} \frac{p_{\mathrm{phys}}(H_2; \tfrac{\tau}{2} e_1, e_2)}{4\, p_{\mathrm{phys}}(H_0; \tau e_1, e_2)}.
+\end{equation}
+Then $c_E(\kappa_t,\kappa_s) = c_B(\kappa_t,\kappa_s) = 1$ identically for all $(\kappa_t,\kappa_s) \in (0,\infty)^2$. In particular, the infrared speed of light $c_E/c_B = 1$ is strictly invariant under arbitrary $(\kappa_t,\kappa_s)$ blocking anisotropy.
+\end{theorem}
+
+\begin{proof}
+Let $z = \tau \hat{k}$ with $\|\hat{k}\| = 1$, $\hat{k}\cdot\varepsilon = 0$, $\|\varepsilon\| = 1$, and $\tau > 0$ small. First, on any single RG step $j \in \{1,2\}$ at real momentum $z$, we prove the exact finite-$\tau$ identity
+\begin{equation}\label{eq:perp-M}
+v^\dagger \bigl(H_j(z) + d_0^{(j)}(z) d_0^{(j)}(z)^\dagger\bigr)^{-1} v = v^\dagger M_j(z)\, v \qquad \forall\, v \perp d_0^{(j)}(z).
+\end{equation}
+Indeed, let $P_j := I_{12} - \frac{d_0^{(j)} d_0^{(j)\dagger}}{\|d_0^{(j)}\|^2}$ be the orthogonal projector onto $d_0^{(j)\perp}$. Because $H_j d_0^{(j)} = 0$ and $H_j$ is given by~\eqref{eq:wood-H}, for any $v \perp d_0^{(j)}$ we have
+\begin{align*}
+\bigl(H_j + d_0^{(j)} d_0^{(j)\dagger}\bigr) (P_j M_j v) &= H_j (M_j v) = \left(M_j^{-1} - \frac{M_j^{-1} d_0^{(j)} d_0^{(j)\dagger} M_j^{-1}}{d_0^{(j)\dagger} M_j^{-1} d_0^{(j)}}\right) M_j v \\
+&= v - \frac{d_0^{(j)\dagger} v}{d_0^{(j)\dagger} M_j^{-1} d_0^{(j)}} M_j^{-1} d_0^{(j)} = v.
+\end{align*}
+Thus $(H_j + d_0^{(j)} d_0^{(j)\dagger})^{-1} v = P_j M_j v$, and taking the inner product with $v = P_j v$ proves~\eqref{eq:perp-M} identically (eliminating any matrix inversion of $M_j$ or longitudinal mode mixing).
+
+Next, denote $v_s(\varepsilon)_\ell := \varepsilon \cdot w_\ell^{(s)}$ for $s \in \{0,1,2\}$ ($D_4, 2D_4^*, 2D_4$), with tight-frame norms $\|v_0(\varepsilon)\|^2 = 6$, $\|v_1(\varepsilon)\|^2 = 12$, $\|v_2(\varepsilon)\|^2 = 24$ (so $\|v_{s+1}\|^2/\|v_s\|^2 = 2$ and $v_2(\varepsilon) = 2 v_0(\varepsilon)$). For $z_2 := \frac{\tau}{2}\hat{k}$, apply~\eqref{eq:perp-M} at $j = 2$ to $v_{2,\perp} := v_\perp^{(2)}(z_2, \varepsilon) \perp d_0^{(2)}(z_2)$:
+\begin{align*}
+v_{2,\perp}^\dagger \bigl(H_2(z_2) + d_0^{(2)} d_0^{(2)\dagger}\bigr)^{-1} v_{2,\perp}
+&= v_{2,\perp}^\dagger M_2(z_2)\, v_{2,\perp} \\
+&= \frac{1}{4}\bigl(Q^{(2)}(z_2)^\dagger v_{2,\perp}\bigr)^\dagger \bigl(H_1(z_2) + d_0^{(1)} d_0^{(1)\dagger}\bigr)^{-1}\bigl(Q^{(2)}(z_2)^\dagger v_{2,\perp}\bigr) + O(1),
+\end{align*}
+where $K^{-1} = \diag(\kappa_w^{-1}) = O(1)$ and the three nonzero cosets $b \in \{1,2,3\}$ (evaluated at UV momenta $g_b^{(2)} \neq 0$, where $H_1 + d_0^{(1)} d_0^{(1)\dagger}$ is strictly positive definite of order $O(1)$) contribute strictly $O(1)$. Moreover, by exact Laurent gauge equivariance (Theorem~\ref{thm:qos-osrp}(2)), $d_0^{(1)}(z_2)^\dagger (Q^{(2)}(z_2)^\dagger v_{2,\perp}) = (Q^{(2)}(z_2) d_0^{(1)}(z_2))^\dagger v_{2,\perp} = d_0^{(2)}(z_2)^\dagger v_{2,\perp} = 0$, so $Q^{(2)}(z_2)^\dagger v_{2,\perp} \perp d_0^{(1)}(z_2)$ holds \emph{identically}. Applying~\eqref{eq:perp-M} a second time at $j = 1$ (again isolating the IR coset $a = 0$ from $K^{-1}$ and UV cosets $a \in \{1,2,3\}$) gives
+\begin{equation}\label{eq:chain-ir}
+v_{2,\perp}^\dagger \bigl(H_2(z_2) + d_0^{(2)} d_0^{(2)\dagger}\bigr)^{-1} v_{2,\perp} = \frac{1}{16}\, w(\tau)^\dagger \bigl(H_0(z_2) + d_0^{(0)} d_0^{(0)\dagger}\bigr)^{-1} w(\tau) + O(1),
+\end{equation}
+where $w(\tau) := Q^{(1)}(z_2)^\dagger Q^{(2)}(z_2)^\dagger v_{2,\perp} \perp d_0^{(0)}(z_2)$.
+
+By continuum intertwining (Theorem~\ref{thm:qos-osrp}(3)), for every $\eta \in \R^4$,
+\[
+\langle v_s(\eta),\, Q^{(s+1)}(0)^T v_{s+1}(\varepsilon)\rangle = \langle Q^{(s+1)}(0) v_s(\eta),\, v_{s+1}(\varepsilon)\rangle = \langle v_{s+1}(\eta),\, v_{s+1}(\varepsilon)\rangle = 2\,\langle v_s(\eta),\, v_s(\varepsilon)\rangle,
+\]
+so $Q^{(s+1)}(0)^T v_{s+1}(\varepsilon) = 2 v_s(\varepsilon) + u_{\mathrm{opt}}^{(s)}$ with $u_{\mathrm{opt}}^{(s)}$ orthogonal to the entire $4$-dimensional continuum subspace $\operatorname{span}\{v_s(\eta)\}$. Because $Q^{(1)}(0)^T$ maps optical modes orthogonal to $\operatorname{im}(v_1)$ to vectors orthogonal to $\operatorname{im}(v_0)$ (since $\langle v_0(\eta), Q^{(1)}(0)^T u_{\mathrm{opt}}^{(1)}\rangle = \langle v_1(\eta), u_{\mathrm{opt}}^{(1)}\rangle = 0$), iterating twice yields
+\[
+w(0) = Q^{(1)}(0)^T Q^{(2)}(0)^T v_2(\varepsilon) = 4\, v_0(\varepsilon) + w_{\mathrm{opt}}, \qquad w_{\mathrm{opt}} \perp \operatorname{span}\{v_0(\eta) : \eta \in \R^4\}.
+\]
+On the fine lattice, the $W(F_4)$-invariant bare action $S_0(A)$ is strictly positive on every nonzero continuum field strength $F_{\mu\nu} = \hat{k}_\mu \varepsilon_\nu - \hat{k}_\nu \varepsilon_\mu$, and $W(F_4)$ admits a unique invariant quadratic gauge-invariant form $F_{\mu\nu}^2$, so the acoustic Schur complement of $H_0(\tau\hat{k})$ equals $c_0 \tau^2 P_\perp + O(\tau^4)$ with a direction-independent constant $c_0 > 0$, while the $8$ optical eigenvalues are $6 + O(\tau^2)$ (Lemma~\ref{lem:optical}). Hence $(H_0(z_2) + d_0^{(0)} d_0^{(0)\dagger})^{-1}$ has a leading $\frac{4}{c_0 \tau^2}$ pole on the $3$-dimensional transverse subspace ($\operatorname{span}\{v_0(\varepsilon') : \varepsilon' \perp \hat{k}\}$), an $O(\tau^{-2})$ pole on $\operatorname{span}(d_0^{(0)}(z_2))$ (annihilated by $w(\tau) \perp d_0^{(0)}(z_2)$), and an $O(1)$ remainder on the optical subspace. Furthermore, because $H_0(-z) = H_0(z)^T = \overline{H_0(z)}$ and $Q^{(s)}(-z) = \overline{Q^{(s)}(z)}$ for real $z$ while $v_s(\varepsilon)$ is real, the real quadratic form $f(\tau) := w(\tau)^\dagger (H_0(\frac{\tau}{2}\hat{k}) + d_0^{(0)} d_0^{(0)\dagger})^{-1} w(\tau)$ is an even function of $\tau$ ($f(-\tau) = \overline{f(\tau)} = f(\tau)$), so all $O(\tau^{-1})$ cross-terms vanish identically! Consequently, substituting $w(\tau) = 4 v_{0,\perp} + w_{\mathrm{opt}} + O(\tau)$ into~\eqref{eq:chain-ir} yields
+\begin{align*}
+v_{2,\perp}^\dagger \bigl(H_2(z_2) + d_0^{(2)} d_0^{(2)\dagger}\bigr)^{-1} v_{2,\perp}
+&= v_{0,\perp}^\dagger \bigl(H_0(\tfrac{\tau}{2}\hat{k}) + d_0^{(0)} d_0^{(0)\dagger}\bigr)^{-1} v_{0,\perp} + O(1) \\
+&= 4\, v_{0,\perp}^\dagger \bigl(H_0(\tau\hat{k}) + d_0^{(0)} d_0^{(0)\dagger}\bigr)^{-1} v_{0,\perp} + O(1).
+\end{align*}
+Since $\|v_{2,\perp}\|^4 = \|v_2(\varepsilon)\|^4 + O(\tau^2) = 16\|v_0(\varepsilon)\|^4 + O(\tau^2) = 16\|v_{0,\perp}\|^4 + O(\tau^2)$, dividing in~\eqref{eq:phys-coeff} yields $p_{\mathrm{phys}}(H_2; \tfrac{\tau}{2}\hat{k}, \varepsilon) = \frac{16}{4}\, p_{\mathrm{phys}}(H_0; \tau\hat{k}, \varepsilon) + O(\tau^4) = 4\, p_{\mathrm{phys}}(H_0; \tau\hat{k}, \varepsilon) + O(\tau^4)$. Taking $\tau \to 0$ gives $c_E(\kappa_t,\kappa_s) = c_B(\kappa_t,\kappa_s) = 1$ identically.
+\end{proof}
+
+Table~\ref{tab:t3} certifies Theorem~\ref{thm:maxwell} across all eight anisotropic pairs using high-precision $12\times 12$ Woodbury outward-rounded interval arithmetic (\texttt{mp.dps=56, iv.dps=48}) with Richardson extrapolation at $\tau \in \{1/100, 1/200\}$ ($c = (4 r(\tau/2) - r(\tau))/3$), alongside certified Step-2 $48\times 48$ UV inverse norms and coercivity floors at $\alpha_{\mathrm{gf}} = 1/2$ for the coarse probes $z_{\mathrm{real}} = (\frac{1}{2}, \frac{1}{3}, \frac{1}{4}, \frac{1}{5})$ ($z_2 = z_{\mathrm{real}}/2$) and $z_s = (\frac{1}{5}, \frac{3}{10}+\frac{i}{2}, \frac{2}{5}, \frac{1}{10})$ ($z_2 = z_s/2$, $|\operatorname{Im} z_2| = 1/4$).
+
+\begin{table}[t]
+\centering
+\caption{Outward-rounded certification of optical-eliminated continuum Maxwell invariance ($|c_E - 1|$, $|c_B - 1|$, $|c_E - c_B|$ via Richardson extrapolation at $\tau \in \{1/100, 1/200\}$, \texttt{mp.dps=56, iv.dps=48}) together with certified Step-2 $48\times 48$ UV inverse norms and coercivity floors at $\alpha_{\mathrm{gf}} = 1/2$ for coarse probes $z_{\mathrm{real}} = (\frac{1}{2},\frac{1}{3},\frac{1}{4},\frac{1}{5})$ ($z_2 = z_{\mathrm{real}}/2$) and spatial complex strip $z_s = (\frac{1}{5}, \frac{3}{10}+\frac{i}{2}, \frac{2}{5}, \frac{1}{10})$ ($z_2 = z_s/2$, $|\operatorname{Im} z_2| = 1/4$).}
+\label{tab:t3}
+\footnotesize
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+Row & $(\kappa_t, \kappa_s)$ & $|c_E{-}1| \le$ & $|c_B{-}1| \le$ & $|c_E{-}c_B| \le$ & $\|H_{\mathrm{UV},2}^{-1}\|_r \le$ & $\mathrm{coerc}_2^r \ge$ & $\|H_{\mathrm{UV},2}^{-1}\|_s \le$ & $\mathrm{coerc}_2^s \ge$ \\
+\midrule
+1 & $(3/2, 1)$ & $2.30{\times}10^{-9}$ & $2.05{\times}10^{-9}$ & $2.53{\times}10^{-10}$ & 8.1431 & 0.12280 & 11.4669 & 0.08720 \\
+2 & $(3/2, 4)$ & $2.84{\times}10^{-10}$ & $1.89{\times}10^{-10}$ & $9.53{\times}10^{-11}$ & 5.2353 & 0.19101 & 6.4869 & 0.15415 \\
+3 & $(3/2, 6)$ & $1.80{\times}10^{-10}$ & $1.02{\times}10^{-10}$ & $7.78{\times}10^{-11}$ & 4.9932 & 0.20027 & 5.7051 & 0.17528 \\
+4 & $(5/2, 1)$ & $2.13{\times}10^{-9}$ & $1.90{\times}10^{-9}$ & $2.37{\times}10^{-10}$ & 6.0150 & 0.16625 & 8.6053 & 0.11620 \\
+5 & $(5/2, 5/2)$ & $4.57{\times}10^{-10}$ & $3.46{\times}10^{-10}$ & $1.11{\times}10^{-10}$ & 4.6559 & 0.21478 & 6.2365 & 0.16034 \\
+6 & $(5/2, 4)$ & $2.31{\times}10^{-10}$ & $1.52{\times}10^{-10}$ & $7.94{\times}10^{-11}$ & 4.0470 & 0.24709 & 5.2481 & 0.19054 \\
+7 & $(4, 1)$ & $2.04{\times}10^{-9}$ & $1.81{\times}10^{-9}$ & $2.28{\times}10^{-10}$ & 4.5281 & 0.22084 & 6.4909 & 0.15406 \\
+8 & $(4, 6)$ & $1.19{\times}10^{-10}$ & $6.54{\times}10^{-11}$ & $5.30{\times}10^{-11}$ & 2.8731 & 0.34806 & 3.7649 & 0.26561 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[scale=0.92, every node/.style={font=\footnotesize}]
+  % Panel (a): OS-RP x0=0 hyperplane geometry
+  \begin{scope}[xshift=0cm, yshift=0cm]
+    \node[font=\small\bfseries] at (2.8, 3.85) {(a) Spatial link ($w_0{=}0$) at $x_0{=}0$};
+    % Half-space shading
+    \fill[blue!6] (0.0, 1.85) rectangle (5.6, 3.45);
+    \fill[red!6]  (0.0, 0.25) rectangle (5.6, 1.85);
+    \draw[thick, black] (0.0, 1.85) -- (5.6, 1.85);
+    \node[anchor=west, blue!60!black] at (0.12, 3.22) {$x_0 > 0$};
+    \node[anchor=west, red!60!black]  at (0.12, 0.48) {$x_0 < 0$};
+    \node[anchor=east] at (5.52, 2.08) {$\Pi_0: x_0 = 0$};
+
+    % Origin and endpoint w
+    \fill[black] (1.1, 1.85) circle (2.2pt) node[above left] {$0$};
+    \fill[black] (4.5, 1.85) circle (2.2pt) node[below right] {$w$};
+
+    % Q_sym off-plane paths (straddling x0=0)
+    \draw[red!75!black, thick, dashed] (1.1, 1.85) -- (2.8, 2.95) -- (4.5, 1.85);
+    \draw[red!75!black, thick, dashed] (1.1, 1.85) -- (2.8, 0.75) -- (4.5, 1.85);
+    \fill[red!75!black] (2.8, 2.95) circle (2pt) node[above] {$m_0 = +1$ ($Q_{\mathrm{sym}}$)};
+    \fill[red!75!black] (2.8, 0.75) circle (2pt) node[below] {$m_0 = -1$ ($Q_{\mathrm{sym}}$)};
+
+    % Q_OS equatorial path (strictly confined to Pi_0: x0=0)
+    \draw[blue!75!black, very thick] (1.1, 1.85) -- (4.5, 1.85);
+    \fill[blue!75!black] (2.8, 1.85) circle (2.3pt);
+    \node[blue!75!black, fill=white, inner sep=1pt, font=\scriptsize, anchor=south] at (2.75, 2.02) {$m_0{=}0$ ($Q_{\mathrm{OS}}$)};
+  \end{scope}
+
+  % Panel (b): Certified 2-step UV coercivity floors across 8 (kt, ks) pairs (alpha_gf = 1/2)
+  \begin{scope}[xshift=7.0cm, yshift=0.35cm]
+    \node[font=\small\bfseries] at (3.6, 3.50) {(b) Certified $\mathrm{coerc}_2 \ge \|(H_{\mathrm{UV}}^{(2)})^{-1}\|_\infty^{-1}$ ($\alpha_{\mathrm{gf}}{=}1/2$)};
+    \draw[-{Latex[length=2mm]}] (0.0, 0.0) -- (7.5, 0.0);
+    \draw[-{Latex[length=2mm]}] (0.0, 0.0) -- (0.0, 3.2);
+    \foreach \v/\lbl in {0.0/0.00, 0.1/0.10, 0.2/0.20, 0.3/0.30} {
+      \draw (-0.08, \v*8.5) -- (0.05, \v*8.5);
+      \node[left] at (-0.08, \v*8.5) {\lbl};
+      \draw[gray!25, thin] (0.05, \v*8.5) -- (7.3, \v*8.5);
+    }
+    \foreach \x/\lbl in {0.6/{$\frac{3}{2},1$}, 1.5/{$\frac{3}{2},4$}, 2.4/{$\frac{3}{2},6$}, 3.3/{$\frac{5}{2},1$}, 4.2/{$\frac{5}{2},\frac{5}{2}$}, 5.1/{$\frac{5}{2},4$}, 6.0/{$4,1$}, 6.9/{$4,6$}} {
+      \draw (\x, -0.06) -- (\x, 0.05);
+      \node[below, font=\scriptsize] at (\x, -0.08) {\lbl};
+    }
+    \node[below, font=\scriptsize] at (3.75, -0.52) {$(\kappa_t, \kappa_s)$ pair (all 8 have $c_E = c_B = 1$ to $\le 2.30\times 10^{-9}$)};
+
+    \draw[green!55!black, thick]
+      (0.6, 0.12280*8.5) -- (1.5, 0.19101*8.5) -- (2.4, 0.20027*8.5) --
+      (3.3, 0.16625*8.5) -- (4.2, 0.21478*8.5) -- (5.1, 0.24709*8.5) --
+      (6.0, 0.22084*8.5) -- (6.9, 0.34806*8.5);
+    \foreach \x/\y in {0.6/0.12280, 1.5/0.19101, 2.4/0.20027, 3.3/0.16625, 4.2/0.21478, 5.1/0.24709, 6.0/0.22084, 6.9/0.34806} {
+      \fill[green!55!black] (\x, \y*8.5) circle (1.8pt);
+    }
+
+    \draw[blue!75!black, thick]
+      (0.6, 0.09901*8.5) -- (1.5, 0.16637*8.5) -- (2.4, 0.16770*8.5) --
+      (3.3, 0.13759*8.5) -- (4.2, 0.18623*8.5) -- (5.1, 0.21725*8.5) --
+      (6.0, 0.18604*8.5) -- (6.9, 0.31020*8.5);
+    \foreach \x/\y in {0.6/0.09901, 1.5/0.16637, 2.4/0.16770, 3.3/0.13759, 4.2/0.18623, 5.1/0.21725, 6.0/0.18604, 6.9/0.31020} {
+      \fill[blue!75!black] (\x, \y*8.5) circle (1.8pt);
+    }
+
+    \draw[red!75!black, thick, dashed]
+      (0.6, 0.08720*8.5) -- (1.5, 0.15415*8.5) -- (2.4, 0.17528*8.5) --
+      (3.3, 0.11620*8.5) -- (4.2, 0.16034*8.5) -- (5.1, 0.19054*8.5) --
+      (6.0, 0.15406*8.5) -- (6.9, 0.26561*8.5);
+    \foreach \x/\y in {0.6/0.08720, 1.5/0.15415, 2.4/0.17528, 3.3/0.11620, 4.2/0.16034, 5.1/0.19054, 6.0/0.15406, 6.9/0.26561} {
+      \fill[red!75!black] (\x, \y*8.5) circle (1.8pt);
+    }
+
+    \draw[green!55!black, thick] (0.25, 2.95) -- (0.75, 2.95);
+    \node[right, font=\scriptsize] at (0.80, 2.95) {Real BZ ($z_{\mathrm{real}}/2$)};
+    \draw[blue!75!black, thick] (0.25, 2.62) -- (0.75, 2.62);
+    \node[right, font=\scriptsize] at (0.80, 2.62) {Temporal strip ($z_t/2$)};
+    \draw[red!75!black, thick, dashed] (0.25, 2.29) -- (0.75, 2.29);
+    \node[right, font=\scriptsize] at (0.80, 2.29) {Spatial strip ($z_s/2$)};
+  \end{scope}
+\end{tikzpicture}
+\caption{(a)~Why $Q_{\mathrm{sym}}$ violates OS-RP on $\Pi_0 = \{x_0 = 0\}$ while $Q_{\mathrm{OS}}$ preserves it: averaging $m_0 = \pm 1$ paths straddles $\Pi_0$, whereas equatorial confinement ($m_0 = 0$) keeps every spatial coarse-link support strictly inside $\Pi_0$. (b)~Certified Step-2 $48\times 48$ UV coercivity floors $\|(H_{\mathrm{UV}}^{(2)})^{-1}\|_\infty^{-1}$ at $\alpha_{\mathrm{gf}} = 1/2$ and $z_2 = z_{\mathrm{probe}}/2$ across all eight anisotropic $(\kappa_t,\kappa_s)$ pairs from Tables~\ref{tab:t2}--\ref{tab:t3}, showing up to a $3.1\times$ coercivity gain at $(4,6)$ with zero Maxwell speed-of-light distortion.}
+\label{fig:qos}
+\end{figure}
+
+\section{Discussion and Reproducibility}\label{sec:repro}
+
+The physical takeaway of Tables~\ref{tab:t1}--\ref{tab:t3} and Figure~\ref{fig:qos} is striking: fixing $\kappa_t = 3/2$ and increasing the spatial blocking stiffness $\kappa_s$ from $1$ to $6$ halves the spatial-strip UV inverse norm at $\alpha_{\mathrm{gf}} = 1/2$ ($z_2 = z_s/2$) from $11.4669$ down to $5.7051$ (doubling the coercivity floor from $0.08720$ to $0.17528$), and increasing $(\kappa_t,\kappa_s)$ to $(4,6)$ raises the coercivity floor above $0.310$ at $z_t/2$ and $0.265$ at $z_s/2$—all while preserving strict $x_0 = 0$ OS reflection positivity ($0$ straddling spatial links), exact Schur--Woodbury equivalence ($\le 3.70\times 10^{-15}$), exact $\alpha_{\mathrm{gf}}$-independence ($\le 1.01\times 10^{-26}$), and exact continuum Maxwell speed-of-light invariance ($|c_E - c_B| \le 5.30\times 10^{-11}$ at $(4,6)$).
+
+\begin{remark}[Reproducibility]\label{rem:artifacts}
+Every operator definition, coset representative, and algebraic proof in Sections~\ref{sec:geometry}--\ref{sec:maxwell} is stated completely inline so that all $24$ rows of Tables~\ref{tab:t1}--\ref{tab:t3} are independently reproducible from this manuscript alone. In the accompanying record bundle, all $24$ rows are certified by an AST-audited zero-float \texttt{Fraction}/\texttt{mpmath.iv} script (dual precision \texttt{mp.dps=56, iv.dps=48} for $12\times 12$ Maxwell IR extraction and \texttt{mp.dps=38, iv.dps=30} for $48\times 48$ Rump Schur verification), checked by $4/4$ automated tests, and paired with a zero-import, literally zero-axiom Lean~4.36.0 formalization of five combinatorial and algebraic lemmas.
+\end{remark}
+
+\bibliographystyle{plain}
+\bibliography{refs}
+
+\end{document}
