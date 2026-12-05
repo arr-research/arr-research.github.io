@@ -1,0 +1,400 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xurl}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={Finite-Field Vinogradov Mean-Value Rigidity, Exact Legendre Orthogonality, and Universal Paley Two-Source Extractor Bounds in Standalone Lean 4},
+  pdfauthor={Lluis Eriksson}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{definition}{Definition}
+\newtheorem{remark}{Remark}
+
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\code}[1]{\texttt{\footnotesize #1}}
+\emergencystretch=2em
+
+\title{\textbf{Finite-Field Vinogradov Mean-Value Rigidity, Exact Legendre Orthogonality, and Universal Paley Two-Source Extractor Bounds in Standalone Lean~4}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a complete, standalone, zero-dependency Lean~4.36.0 formalization (\code{VinogradovExtV2.lean}, 2,356~lines, zero Mathlib imports, compiled with warnings treated as errors via \code{-DwarningAsError=true}, zero \code{sorry}, zero \code{native\_decide}, zero \code{partial}, and zero custom axioms) and an AST-audited zero-float Python verification framework for Version~2 of \texttt{ARR-2026-7T8X04G4ER94ZA7E}. Whereas Version~1 formalized only arithmetic parameter budgets surrounding Lewko's finite-field Vinogradov and polynomial two-source extractor framework---and contained an undefined symbol $Q$ in Table~1 row~6, omitted domain quantifiers, a floor-exponent mismatch ($r/D+1$ vs.\ $\lfloor r/D\rfloor+1$), and externalized artifacts---Version~2 proves \emph{twenty genuine, self-contained mathematical theorems} numbered 1--20 in exact 1-to-1 correspondence with the Lean~4 kernel (\code{\#print axioms}: 5~constructive \code{[propext, Quot.sound]} theorems and 15~standard \code{[propext, Classical.choice, Quot.sound]} theorems).
+
+Across four pillars, we prove from first principles: (1)~Euclid's Lemma over $\Z$, \emph{universal quadratic Vinogradov rigidity} and the exact closed form $J_{2,2}(A) = 2|A|^2 - |A|$ for every odd prime $p \ge 3$ and duplicate-free $A \subseteq \F_p$, \emph{universal cubic Vieta rigidity} via Newton's power-sum identities and the exact closed form $J_{3,3}(A) = 6|A|^3 - 9|A|^2 + 4|A|$ for every prime $p \ge 5$, and the universal integer Cauchy--Schwarz density bound $|M|\sum_{m \in M} f(m)^2 \ge (\sum_{m \in M} f(m))^2$; (2)~pure-pigeonhole \emph{complete multiplicativity} of the Legendre symbol $\chi_p(ab)=\chi_p(a)\chi_p(b)$, zero-sum balance $\sum_{x \in \F_p}\chi_p(x)=0$, exact shift orthogonality $\sum_{x \in \F_p}\chi_p(x+a)\chi_p(x+b) = (p-1 \text{ if } a=b \text{ else } -1)$, and the \emph{universal exact-integer Paley two-source extractor discrepancy bound} $\Delta(X,Y)^2 \le |X||Y|\min(p-|X|, p-|Y|) \le p|X||Y|$ together with its normalized integer bias bound; (3)~complete, fully quantified repairs of all Version~1 parameter-budget theorems including an explicit $Q=2$ counterexample to Version~1's Table~1 row~6, the universal $\eta \ge 1/6 > 1/8$ saving, the Wan--Zhang Betti inequality, and the repaired $\lfloor r/D\rfloor + 1$ moment-curve obstruction; and (4)~sharpness counterexamples proving $p>2$ ($J_{2,2}(\F_2)=8>6$) and $p\ge 5$ ($J_{3,3}(\F_3)=99>93$) are exact, alongside kernel-certified witnesses on $\F_5, \F_7, \F_{11}$. An AST-audited zero-float Python verifier (3,148~AST nodes, zero violations) corroborates all theorems across primes up to $p=97$ and $\F_{25}$ (10,462~Legendre orthogonality pairs, 57~Paley extractor trials, 108~Wan--Zhang checks), backed by a 6/6 adversarial red-team test suite.
+\end{abstract}
+
+\section{Introduction and Structural Repairs over Version~1}
+
+The Vinogradov mean-value system \cite{Vinogradov1935,BourgainDemeterGuth2016,Wooley2016} counts pairs of $s$-tuples $(x_1,\dots,x_s), (y_1,\dots,y_s) \in A^s$ sharing identical power sums $\sum_{i=1}^s x_i^j = \sum_{i=1}^s y_i^j$ for $1 \le j \le k$. Over finite fields $\F_p$, bounds on the solution count $J_{s,k}(A)$ interact deeply with character sums, subspace-evasive moment curves, and explicit two-source randomness extractors \cite{ChorGoldreich1988,Bourgain2005,Lewko2026}.
+
+Version~1 of \texttt{ARR-2026-7T8X04G4ER94ZA7E} verified parameter-budget inequalities motivated by Lewko~\cite{Lewko2026}, but blind evaluation exposed four material limitations: (i)~the formalization proved only algebraic budget manipulations rather than actual finite-field Vinogradov or two-source extractor theorems; (ii)~Table~1 row~6 wrote $4D\tau \le Q \Rightarrow k/2 + D\tau < (k+1)/2$ without defining $Q$ (which is false whenever $Q > 1$); (iii)~several inequalities omitted domain quantifiers and mixed $p^{r/D+1}$ with $p^{\lfloor r/D\rfloor+1}$; and (iv)~the Lean~4 and Python code and certificate data were omitted from the archival release.
+
+Version~2 completely reconstructs the paper and codebase from scratch (Table~\ref{tab:v1_repairs}): every mathematical theorem in Pillars~1--4 is proved completely in this manuscript and mechanized verbatim in standalone Lean~4.36.0 with zero external dependencies.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact structural repairs from Version~1 to Version~2 of \texttt{ARR-2026-7T8X04G4ER94ZA7E}.}
+\label{tab:v1_repairs}
+\scriptsize
+\begin{tabular}{@{}p{3.4cm}>{\raggedright\arraybackslash}p{5.3cm}>{\raggedright\arraybackslash}p{5.1cm}@{}}
+\toprule
+\textbf{Version~1 Limitation} & \textbf{Version~2 Mathematical Repair} & \textbf{Lean~4 / Python Verification} \\
+\midrule
+Only parameter budgets proved; no Vinogradov or extractor theorems & Universal proofs of $J_{2,2}(A)=2|A|^2-|A|$, $J_{3,3}(A)=6|A|^3-9|A|^2+4|A|$, Legendre orthogonality, and Paley extractor bound & Thms~1--11 + Thms~17--20 (sharpness at $p=2,3$); 10,462 orthogonality pairs \\
+Undefined $Q$ in Table~1 row~6 (false for $Q>1$) & Explicit denominator $\tau_{\mathrm{den}}>0$, hypothesis $4D(k)\tau_{\mathrm{num}} \le \tau_{\mathrm{den}}$, plus explicit $Q=2$ counterexample & Thm~13 (\code{repaired\_prop9\_flattening\_\allowbreak budget\_and\_v1\_counterexample}) \\
+Missing domain quantifiers and $p^{r/D+1}$ vs.\ $p^{\lfloor r/D\rfloor+1}$ mismatch & Explicit quantifiers on all theorems; exact integer floor $h = \lfloor r/D\rfloor + 1$ with $p^{hD} > p^r$ & Thms~12, 14, 15, 16; 108 exact-bigint Wan--Zhang checks \\
+Externalized code and missing certificate definitions & Full standalone MIT repository with CI, Lean~4.36.0, AST-audited verifier, and 6/6 red-team tests & \code{VinogradovExtV2.lean}, \code{verify\_vinogradov\_v2.py}, \code{test\_redteam.py} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Pillar~1: Prime Euclid's Lemma and Universal Vinogradov Rigidity}
+
+Define primality $\mathrm{IsPrime}(p) :\equiv 2 \le p \land \forall d \mid p,\; d=1 \lor d=p$, and signed divisibility $\mathrm{IntDvdNat}(p, z) :\equiv \exists q \in \Z,\; z = p q$. For any finite list $A \subseteq \mathrm{Fin}\,p$, define the exact Vinogradov solution counts
+\begin{align*}
+  J_{2,2}(A) &:= \bigl|\{(x_1,x_2,y_1,y_2) \in A^4 : x_1+x_2 \equiv y_1+y_2,\; x_1^2+x_2^2 \equiv y_1^2+y_2^2 \pmod p\}\bigr|, \\
+  J_{3,3}(A) &:= \bigl|\{(x_1,x_2,x_3,y_1,y_2,y_3) \in A^6 : \textstyle\sum_{i=1}^3 x_i^j \equiv \sum_{i=1}^3 y_i^j \pmod p \;\forall j \in \{1,2,3\}\}\bigr|.
+\end{align*}
+
+\begin{theorem}[Prime Euclid's Lemma over $\Z$]
+For every prime $p$ and all $a, b \in \Z$, if $p \mid ab$, then $p \mid a$ or $p \mid b$.
+\end{theorem}
+\begin{proof}
+Since $\gcd(p, |a|) \mid p$ and $p$ is prime, either $\gcd(p,|a|) = p$ (giving $p \mid a$) or $\gcd(p,|a|)=1$. In the latter case, $p \mid p|b|$ and $p \mid |a||b|$ imply $p \mid \gcd(p|b|, |a||b|) = \gcd(p,|a|)|b| = |b|$, hence $p \mid b$.
+\end{proof}
+
+\begin{theorem}[Universal Quadratic Vinogradov Rigidity over $\F_p$, $p > 2$]
+For every odd prime $p$ ($p > 2$) and all $x_1, x_2, y_1, y_2 \in \mathrm{Fin}\,p$, if $x_1+x_2 \equiv y_1+y_2 \pmod p$ and $x_1^2+x_2^2 \equiv y_1^2+y_2^2 \pmod p$, then $(x_1=y_1 \land x_2=y_2) \lor (x_1=y_2 \land x_2=y_1)$.
+\end{theorem}
+\begin{proof}
+Over $\Z$, $p$ divides both $S_1 := (x_1+x_2)-(y_1+y_2)$ and $S_2 := (x_1^2+x_2^2)-(y_1^2+y_2^2)$, hence divides $S_1(x_1+x_2+y_1+y_2) - S_2 = 2(x_1 x_2 - y_1 y_2)$. Because $p > 2$ is prime, $p \nmid 2$, so Theorem~1 yields $p \mid (x_1 x_2 - y_1 y_2)$. Consequently,
+\[
+  (x_1 - y_1)(x_1 - y_2) = x_1 S_1 - (x_1 x_2 - y_1 y_2) \equiv 0 \pmod p.
+\]
+By Theorem~1, either $x_1 \equiv y_1$ or $x_1 \equiv y_2 \pmod p$; since $x_i, y_i \in \{0,\dots,p-1\}$, equality holds in $\mathrm{Fin}\,p$, and $S_1 \equiv 0 \pmod p$ forces the complementary coordinate to match as well.
+\end{proof}
+
+\begin{theorem}[Exact Universal Closed Form for $J_{2,2}(A)$]
+For every odd prime $p$ ($p > 2$) and every duplicate-free list $A \subseteq \mathrm{Fin}\,p$,
+\[
+  J_{2,2}(A) = 2|A|^2 - |A|.
+\]
+\end{theorem}
+\begin{proof}
+Fix $(x_1, x_2) \in A^2$. By Theorem~2, $(y_1, y_2) \in A^2$ solves the $k=2$ system iff $(y_1, y_2) \in \{(x_1,x_2),(x_2,x_1)\}$. Since $A$ is duplicate-free, this yields exactly $1$ solution when $x_1 = x_2$ (for $|A|$ diagonal pairs) and $2$ solutions when $x_1 \ne x_2$ (for $|A|^2 - |A|$ off-diagonal pairs). Summing over $A^2$ gives $|A|\cdot 1 + (|A|^2 - |A|)\cdot 2 = 2|A|^2 - |A|$.
+\end{proof}
+
+\begin{theorem}[Universal Cubic Vieta / Vinogradov Rigidity over $\F_p$, $p \ge 5$]
+For every prime $p \ge 5$ and all $x_1, x_2, x_3, y_1, y_2, y_3 \in \mathrm{Fin}\,p$, matching power sums $p_j(x) \equiv p_j(y) \pmod p$ for $j \in \{1, 2, 3\}$ implies that $(y_1, y_2, y_3)$ is one of the six permutations of $(x_1, x_2, x_3)$.
+\end{theorem}
+\begin{proof}
+Let $e_1 = p_1$, $e_2 = x_1x_2 + x_1x_3 + x_2x_3$, and $e_3 = x_1x_2x_3$. Newton's integer identities
+\[
+  2e_2 = p_1^2 - p_2, \qquad 6e_3 = p_1^3 - 3p_1p_2 + 2p_3
+\]
+imply $p \mid 2(e_2(x)-e_2(y))$ and $p \mid 6(e_3(x)-e_3(y))$. Since $p \ge 5$ is prime, $p \nmid 2$ and $p \nmid 6$, so Theorem~1 forces $e_r(x) \equiv e_r(y) \pmod p$ for $r \in \{1,2,3\}$. Evaluating the monic cubic at $t = x_1$ gives
+\[
+  (x_1 - y_1)(x_1 - y_2)(x_1 - y_3) = x_1^2(e_1(x)-e_1(y)) - x_1(e_2(x)-e_2(y)) + (e_3(x)-e_3(y)) \equiv 0 \pmod p.
+\]
+Two applications of Theorem~1 force $x_1 \in \{y_1, y_2, y_3\}$. Canceling that matched coordinate from $p_1$ and $p_2$ reduces the remaining pair immediately to Theorem~2.
+\end{proof}
+
+\begin{theorem}[Exact Universal Closed Form for $J_{3,3}(A)$]
+For every prime $p \ge 5$ and every duplicate-free list $A \subseteq \mathrm{Fin}\,p$,
+\[
+  J_{3,3}(A) + 9|A|^2 = 6|A|^3 + 4|A|, \qquad \text{i.e.,} \qquad J_{3,3}(A) = 6|A|^3 - 9|A|^2 + 4|A|.
+\]
+\end{theorem}
+\begin{proof}
+By Theorem~4, for each $(x_1,x_2,x_3) \in A^3$, the number of solutions $(y_1,y_2,y_3) \in A^3$ equals the distinct-permutation multiplicity $\mathrm{perm3Count}(x_1,x_2,x_3) \in \{1, 3, 6\}$: $1$ when $x_1=x_2=x_3$ ($|A|$ triples), $3$ when exactly two coordinates coincide ($3|A|(|A|-1)$ triples), and $6$ when all three are distinct ($|A|(|A|-1)(|A|-2)$ triples). Summing over $A^3$ yields $|A| + 9|A|(|A|-1) + 6|A|(|A|-1)(|A|-2) = 6|A|^3 - 9|A|^2 + 4|A|$.
+\end{proof}
+
+\begin{theorem}[Universal Integer Cauchy--Schwarz Density Lower Bound]
+For every finite list $M$ and integer-valued map $f : \alpha \to \Z$,
+\[
+  \biggl(\sum_{m \in M} f(m)\biggr)^2 \le |M| \sum_{m \in M} f(m)^2.
+\]
+In particular, taking $M = \F_p^k$ and $f(\mathbf{m}) = r_{s,k}(A;\mathbf{m})$ yields $p^k J_{s,k}(A) \ge |A|^{2s}$ for all $p, s, k, A$.
+\end{theorem}
+\begin{proof}
+Induction on $M$. The empty list holds with $0 \le 0$. For $a :: L$ with $n = |L|$, $S_1 = \sum_{x \in L} f(x)$, and $S_2 = \sum_{x \in L} f(x)^2$, the algebraic identity
+\[
+  (n+1)(f(a)^2 + S_2) - (f(a) + S_1)^2 = (n S_2 - S_1^2) + \sum_{x \in L} (f(a) - f(x))^2 \ge 0
+\]
+closes the induction purely over $\Z$.
+\end{proof}
+
+\section{Pillar~2: Legendre Orthogonality and Paley Two-Source Extractors}
+
+For a prime $p > 2$ and $x \in \mathrm{Fin}\,p$, define the decidable quadratic-residue predicate $\mathrm{isQR}(x) :\equiv (x \ne 0) \land (\exists t \in \mathrm{Fin}\,p,\; t^2 \equiv x \pmod p)$, and the exact integer Legendre symbol $\chi_p(x) \in \{-1, 0, 1\}$ by $\chi_p(0) = 0$, $\chi_p(x) = 1$ if $\mathrm{isQR}(x)$, and $\chi_p(x) = -1$ otherwise.
+
+\begin{theorem}[Complete Multiplicativity of the Legendre Symbol]
+For every odd prime $p$ and all $a, b \in \mathrm{Fin}\,p$, $\chi_p(ab) = \chi_p(a)\chi_p(b)$.
+\end{theorem}
+\begin{proof}
+When $a=0$ or $b=0$, both sides vanish by Theorem~1. For nonzero $a, b$: (i)~the product of two squares is a square ($\mathrm{QR} \cdot \mathrm{QR} \subseteq \mathrm{QR}$); (ii)~if $a = t^2$ and $ab = s^2$, multiplying by $(t^{-1})^2$ (inverse obtained by pigeonhole surjectivity of left multiplication on $\mathrm{Fin}\,p$) shows $b = (t^{-1}s)^2 \in \mathrm{QR}$, so $\mathrm{QR} \cdot \mathrm{QNR} \subseteq \mathrm{QNR}$; (iii)~each $x \in \mathrm{QR}$ has exact 2 roots $t$ and $p-t$ (distinct because $p$ is odd), so $2|\mathrm{QR}| = p - 1$ and hence $|\mathrm{QR}| = |\mathrm{QNR}| = (p-1)/2$. For any $a \in \mathrm{QNR}$, the injective map $q \mapsto aq$ sends $\mathrm{QR}$ into $\mathrm{QNR}$; by equal cardinality, it is surjective onto $\mathrm{QNR}$, so any $b \in \mathrm{QNR}$ has the form $b = aq$ ($q \in \mathrm{QR}$), giving $ab = a^2 q \in \mathrm{QR}$ without invoking primitive roots.
+\end{proof}
+
+\begin{theorem}[Exact Zero-Sum Balance of the Legendre Symbol]
+For every odd prime $p$, $\sum_{x \in \mathrm{Fin}\,p} \chi_p(x) = 0$.
+\end{theorem}
+\begin{proof}
+Over $\mathrm{Fin}\,p$, $\sum_x \chi_p(x) = 2|\mathrm{QR}| - (p - 1) = (p - 1) - (p - 1) = 0$.
+\end{proof}
+
+\begin{theorem}[Exact Integer Legendre Shift Orthogonality]
+For every odd prime $p$ and all $a, b \in \mathrm{Fin}\,p$,
+\[
+  \sum_{x \in \mathrm{Fin}\,p} \chi_p(x + a)\chi_p(x + b) =
+  \begin{cases} p - 1, & a = b, \\ -1, & a \ne b. \end{cases}
+\]
+\end{theorem}
+\begin{proof}
+Shift $u = x + a$ (a bijection on $\mathrm{Fin}\,p$). When $a = b$, $\chi_p(u)^2 = 1$ for $u \ne 0$ and $0$ for $u = 0$, summing to $p - 1$. When $a \ne b$, let $d = b - a \ne 0$ and define $\sigma : \mathrm{Fin}\,p \to \mathrm{Fin}\,p$ by $\sigma(0) = 1$ and $\sigma(u) = 1 + d u^{-1}$ for $u \ne 0$. Then $u \cdot \sigma(u) = u + d$ for $u \ne 0$, and $\sigma$ is injective on $\mathrm{Fin}\,p$ (since $u \cdot \sigma(u) = u + d$ and $v \cdot \sigma(v) = v + d$ with $\sigma(u)=\sigma(v)$ yield $(u-v)(\sigma(u)-1)=0$ while $\sigma(u) \ne 1$ for $u \ne 0$), hence bijective. For $u \ne 0$, Theorem~7 gives $\chi_p(u)\chi_p(u+d) = \chi_p(u)^2 \chi_p(\sigma(u)) = \chi_p(\sigma(u))$; at $u = 0$, $\chi_p(0)\chi_p(d) = 0 = \chi_p(\sigma(0)) - 1$. Summing over $\mathrm{Fin}\,p$ and applying Theorem~8 yields $0 - 1 = -1$.
+\end{proof}
+
+\begin{theorem}[Universal Exact-Integer Paley Two-Source Extractor Discrepancy Bound]
+For every odd prime $p$ and all duplicate-free sources $X, Y \subseteq \mathrm{Fin}\,p$, define $\Delta(X,Y) := \sum_{x \in X}\sum_{y \in Y} \chi_p(x+y)$. Then
+\[
+  \Delta(X,Y)^2 \le |X||Y|(p - |X|), \qquad
+  \Delta(X,Y)^2 \le |X||Y|(p - |Y|), \qquad
+  \Delta(X,Y)^2 \le p|X||Y|.
+\]
+\end{theorem}
+\begin{proof}
+Let $f(y) := \sum_{x \in X} \chi_p(x+y)$. By Theorem~6 (Cauchy--Schwarz over $Y$) and non-negativity of $f(y)^2$ on $\mathrm{Fin}\,p \setminus Y$,
+\[
+  \Delta(X,Y)^2 = \biggl(\sum_{y \in Y} f(y)\biggr)^2 \le |Y| \sum_{y \in Y} f(y)^2 \le |Y| \sum_{y \in \mathrm{Fin}\,p} f(y)^2.
+\]
+Expanding $f(y)^2$, swapping sums, and applying Theorem~9 yields
+\begin{align*}
+  \sum_{y \in \mathrm{Fin}\,p} f(y)^2
+  &= \sum_{x_1 \in X}\sum_{x_2 \in X} \sum_{y \in \mathrm{Fin}\,p} \chi_p(y+x_1)\chi_p(y+x_2) \\
+  &= |X|(p-1) + |X|(|X|-1)(-1) = |X|(p - |X|).
+\end{align*}
+Multiplying by $|Y|$ gives the first bound; symmetry $\Delta(X,Y)=\Delta(Y,X)$ gives the second; and $p - |X| \le p$ gives the third.
+\end{proof}
+
+\begin{theorem}[Exact Integer Normalized Extractor Bias Bound]
+Under the hypotheses of Theorem~10, for any integer $B \in \N$ satisfying $p B^2 \le |X||Y|$,
+\[
+  \bigl(\Delta(X,Y) \cdot B\bigr)^2 \le \bigl(|X||Y|\bigr)^2 \qquad \Bigl(\text{i.e., } \frac{|\Delta(X,Y)|}{|X||Y|} \le \frac{1}{B}\Bigr).
+\]
+\end{theorem}
+\begin{proof}
+Multiply $\Delta(X,Y)^2 \le p|X||Y|$ (Theorem~10) by $B^2 \ge 0$ and substitute $p B^2 \le |X||Y|$.
+\end{proof}
+
+\section{Pillar~3: Quantified Repairs of Version~1 Parameter Budgets}
+
+Let $D(k) := \lfloor k(k+1)/2 \rfloor$ denote the triangular critical moment order and $\binom{n}{r}$ the standard binomial coefficient.
+
+\begin{theorem}[Triangular Critical Moment Order]
+For every $k \in \N$, $2 D(k) = k(k+1)$ and $D(k+1) = D(k) + (k+1)$.
+\end{theorem}
+\begin{proof}
+Induction shows $2 \mid k(k+1)$ for all $k \in \N$, whence $2 D(k) = k(k+1)$, and $(k+1)(k+2) = k(k+1) + 2(k+1)$ gives the recurrence.
+\end{proof}
+
+\begin{theorem}[Repaired Proposition~9 Flattening Budget and Version~1 $Q=2$ Counterexample]
+\leavevmode
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item For all $k \ge 1$, $\tau_{\mathrm{num}} \in \N$, and $\tau_{\mathrm{den}} > 0$, if $4 D(k) \tau_{\mathrm{num}} \le \tau_{\mathrm{den}}$, then $k \tau_{\mathrm{den}} + 2 D(k) \tau_{\mathrm{num}} < (k+1)\tau_{\mathrm{den}}$ (equivalently, $k/2 + D(k)\tau < (k+1)/2$).
+  \item For Version~1's unquantified Table~1 row~6 ($4 D \tau \le Q$) at $Q=2, k=2, D(2)=3, \tau = 1/6$: $4 D(2)\cdot 1 \le 2 \cdot 6$ holds, yet $2\cdot 6 + 2 D(2)\cdot 1 = 18 \not< 18 = 3\cdot 6$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Since $4 D(k)\tau_{\mathrm{num}} \le \tau_{\mathrm{den}}$ and $\tau_{\mathrm{den}} > 0$, we have $2 D(k)\tau_{\mathrm{num}} < \tau_{\mathrm{den}}$, and adding $k\tau_{\mathrm{den}}$ yields $(1)$. Part $(2)$ evaluates $12 \le 12$ and $18 \not< 18$.
+\end{proof}
+
+\begin{theorem}[Universal Saving $\eta \ge 1/6 > 1/8$ at $\rho = 1/k$]
+For every $k \ge 2$, setting $m = k(k+1)$ (where $\eta = \frac{m - 2}{4m}$ at $\rho = 1/k$), we have $8(m-2) \ge 4m$ (i.e., $\eta \ge 1/8$) and the sharper bound $6(m-2) \ge 4m$ (i.e., $\eta \ge 1/6$).
+\end{theorem}
+\begin{proof}
+Since $k \ge 2$, $m = k(k+1) \ge 6$, so $2m \ge 12$, giving both $6(m-2) \ge 4m$ and $8(m-2) \ge 4m$.
+\end{proof}
+
+\begin{theorem}[Wan--Zhang Betti Inequality]
+For every $N \ge 1$ and every $d \ge 0$,
+\[
+  3^{N+1} \binom{2N}{N} (2d+1)^N < 3 (24d + 12)^N.
+\]
+\end{theorem}
+\begin{proof}
+By Pascal's identity, $\sum_{r=0}^{2N}\binom{2N}{r} = 2^{2N} = 4^N$. Because $N \ge 1$, the indices $r = 0$ (value $\binom{2N}{0}=1$) and $r = N$ are distinct, so $1 + \binom{2N}{N} \le 4^N$, i.e., $\binom{2N}{N} < 4^N$. Multiplying by $3^{N+1}(2d+1)^N > 0$ and noting $3^{N+1}\cdot 4^N (2d+1)^N = 3(24d+12)^N$ completes the proof.
+\end{proof}
+
+\begin{theorem}[Repaired Floor Moment-Curve Obstruction and Characteristic-2 Frobenius Collapse]
+\leavevmode
+\begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
+  \item For all $p \ge 2$, $D \ge 1$, $r \ge 0$, setting $h := \lfloor r/D \rfloor + 1$ yields $hD > r$ and $(p^h)^D > p^r$.
+  \item For all $x, y \in \N$, $(x+y)^2 \equiv x^2 + y^2 \pmod 2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Euclidean division $r = D\lfloor r/D\rfloor + (r \bmod D)$ with $r \bmod D < D$ forces $hD > r$, hence $(p^h)^D = p^{hD} > p^r$ since $p \ge 2$. Part~(2) follows from $(x+y)^2 = x^2 + y^2 + 2xy$.
+\end{proof}
+
+\section{Pillar~4: Sharpness Counterexamples and Kernel-Certified Witnesses}
+
+\begin{theorem}[Sharpness of $p > 2$ in Theorems~2--3]
+Over $\F_2$, $(0,0)$ and $(1,1)$ solve the $k=2$ Vinogradov system despite $\{0,0\} \ne \{1,1\}$, giving $J_{2,2}(\F_2) = 8 > 6 = 2\cdot 2^2 - 2$.
+\end{theorem}
+
+\begin{theorem}[Sharpness of $p \ge 5$ in Theorems~4--5]
+Over $\F_3$, $(0,0,0)$ and $(1,1,1)$ solve the $k=3$ Vinogradov system despite $\{0,0,0\} \ne \{1,1,1\}$, giving $J_{3,3}(\F_3) = 99 > 93 = 6\cdot 3^3 - 9\cdot 3^2 + 4\cdot 3$.
+\end{theorem}
+
+\begin{theorem}[Kernel-Certified Vinogradov Counts on $\F_5$ and $\F_7$]
+Exact kernel evaluation confirms $J_{2,2}(\F_5) = 45$, $J_{2,2}(\{0,1,2,3\} \subset \F_5) = 28$, $J_{2,2}(\F_7) = 91$, and $J_{3,3}(\F_5) = 545$.
+\end{theorem}
+
+\begin{theorem}[Kernel-Certified Paley Two-Source Extractor Witnesses on $\F_7$ and $\F_{11}$]
+For $X_7 = \{0,1,2\}$, $Y_7 = \{0,1,3,5\} \subset \F_7$ and $X_{11} = \{0,1,2,3,4\}$, $Y_{11} = \{0,2,4,6,8\} \subset \F_{11}$, exact kernel evaluation certifies $\Delta(X_7,Y_7)^2 \le 3\cdot 4\cdot 3 = 36$, $\Delta(X_{11},Y_{11})^2 \le 5\cdot 5\cdot 6 = 150$, and $\sum_{x \in \F_7}\chi_7(x) = \sum_{x \in \F_{11}}\chi_{11}(x) = 0$.
+\end{theorem}
+
+\begin{proof}[Proof of Theorems~17--20]
+All four finite-field theorems are certified directly by exact finite evaluation in the Lean~4.36.0 kernel (relying solely on \code{[propext, Quot.sound]} with zero \code{Classical.choice} and zero \code{native\_decide}).
+\end{proof}
+
+\section{Lean~4.36.0 Mechanization and Zero-Float Verification}
+
+All twenty theorems are formalized in a single standalone zero-Mathlib file \code{lean/VinogradovExtV2.lean} (2,356~lines) checked under Lean~4.36.0 with warnings treated as errors (\code{-DwarningAsError=true}, exit code~0). Running \code{lean/AuditAxioms.lean} confirms zero \code{sorryAx}, zero \code{Lean.ofReduceBool}, and zero custom axioms, with the exact split: \textbf{5}~constructive \code{[propext, Quot.sound]} theorems (Theorems~1, 17, 18, 19, 20) and \textbf{15}~standard \code{[propext, Classical.choice, Quot.sound]} theorems (Theorems~2--16). Table~\ref{tab:lean_ledger} provides the exact 1-to-1 symbol ledger.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 20-theorem Lean~4.36.0 ledger (\code{lean/VinogradovExtV2.lean}, \code{-DwarningAsError=true}, exit~0). Axiom profiles: \textbf{PQ} = \code{[propext, Quot.sound]}; \textbf{PCQ} = \code{[propext, Classical.choice, Quot.sound]}.}
+\label{tab:lean_ledger}
+\scriptsize
+\begin{tabular}{@{}cl>{\raggedright\arraybackslash}p{5.2cm}>{\raggedright\arraybackslash}p{5.1cm}c@{}}
+\toprule
+\textbf{\#} & \textbf{Pillar} & \textbf{Lean~4 Theorem Symbol} & \textbf{Mathematical Statement} & \textbf{Axioms} \\
+\midrule
+1 & P1 & \code{prime\_euclid\_lemma} & $p$ prime, $p \mid ab \implies p \mid a \lor p \mid b$ over $\Z$ & PQ \\
+2 & P1 & \code{vinogradov\_k2\_universal\_\allowbreak rigidity} & $p > 2$ prime: $k=2$ system forces permutation & PCQ \\
+3 & P1 & \code{vinogradov\_J22\_exact\_\allowbreak closed\_form} & $J_{2,2}(A) = 2|A|^2 - |A|$ ($p > 2$, $A$ nodup) & PCQ \\
+4 & P1 & \code{vinogradov\_k3\_cubic\_vieta\_\allowbreak rigidity} & $p \ge 5$ prime: $k=3$ system forces permutation & PCQ \\
+5 & P1 & \code{vinogradov\_J33\_exact\_\allowbreak closed\_form} & $J_{3,3}(A) = 6|A|^3 - 9|A|^2 + 4|A|$ ($p \ge 5$) & PCQ \\
+6 & P1 & \code{vinogradov\_cauchy\_schwarz\_\allowbreak density\_lower\_bound} & $(\sum f)^2 \le |M|\sum f^2$ over $\Z$ & PCQ \\
+7 & P2 & \code{legChar\_multiplicative} & $\chi_p(ab) = \chi_p(a)\chi_p(b)$ (pure pigeonhole) & PCQ \\
+8 & P2 & \code{legChar\_sum\_zero} & $\sum_{x \in \F_p} \chi_p(x) = 0$ ($p > 2$ prime) & PCQ \\
+9 & P2 & \code{legChar\_shift\_orthogonality} & $\sum_x \chi_p(x+a)\chi_p(x+b) = (p-1 \text{ or } -1)$ & PCQ \\
+10 & P2 & \code{paley\_two\_source\_extractor\_\allowbreak discrepancy\_bound} & $\Delta^2 \le |X||Y|\min(p-|X|, p-|Y|) \le p|X||Y|$ & PCQ \\
+11 & P2 & \code{paley\_extractor\_min\_entropy\_\allowbreak bias\_bound} & $pB^2 \le |X||Y| \implies (\Delta B)^2 \le (|X||Y|)^2$ & PCQ \\
+12 & P3 & \code{triangular\_critical\_moment\_\allowbreak order} & $2D(k)=k(k+1)$ and $D(k+1)=D(k)+k+1$ & PCQ \\
+13 & P3 & \code{repaired\_prop9\_flattening\_\allowbreak budget\_and\_v1\_counterexample} & Repaired Prop.~9 budget + v1 $Q=2$ fail & PCQ \\
+14 & P3 & \code{universal\_eta\_one\_eighth\_\allowbreak saving} & Universal saving $\eta \ge 1/6 > 1/8$ ($k \ge 2$) & PCQ \\
+15 & P3 & \code{wan\_zhang\_betti\_inequality} & $3^{N+1}\binom{2N}{N}(2d+1)^N < 3(24d+12)^N$ & PCQ \\
+16 & P3 & \code{moment\_curve\_floor\_\allowbreak obstruction\_and\_char2\_frobenius} & $h=\lfloor r/D\rfloor+1 \implies p^{hD}>p^r$; char-2 Frobenius & PCQ \\
+17 & P4 & \code{char2\_k2\_rigidity\_failure\_\allowbreak witness} & $J_{2,2}(\F_2) = 8 > 6$ (sharpness of $p > 2$) & PQ \\
+18 & P4 & \code{char3\_k3\_rigidity\_failure\_\allowbreak witness} & $J_{3,3}(\F_3) = 99 > 93$ (sharpness of $p \ge 5$) & PQ \\
+19 & P4 & \code{kernel\_certified\_vinogradov\_\allowbreak F5\_F7} & $J_{2,2}(\F_5)=45, J_{2,2}(\F_7)=91, J_{3,3}(\F_5)=545$ & PQ \\
+20 & P4 & \code{kernel\_certified\_paley\_\allowbreak extractor\_F7\_F11} & Paley witnesses on $\F_7, \F_{11}$ + zero-sum & PQ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To corroborate the universal theorems at larger scales and verify non-rigid higher moments and extension fields, we provide an AST-audited zero-float Python verifier (\code{scripts/\allowbreak verify\_vinogradov\_v2.py}, 3,148~AST nodes, 0~float/division/banned-import violations) producing \code{verification\_report.json}. Figure~\ref{fig:results} and Table~\ref{tab:benchmarks} summarize all exact integer measurements:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item Exact $J_{2,2}(\F_p)$ across 9~primes ($p \in \{2,3,5,7,11,13,17,19,23\}$) and $J_{3,3}(\F_p)$ across 6~primes ($p \le 17$), plus extension field $\F_{5^2} = \F_5[T]/(T^2+2)$ confirming $J_{2,2}(\F_{25}) = 1,225 = 2\cdot 25^2 - 25$, and higher non-rigid moments $J_{3,2}(\F_p)$ ($p \in \{5,7,11,13\}$) and $J_{4,3}(\F_p)$ ($p \in \{5,7\}$) satisfying Theorem~6.
+  \item Exhaustive Legendre multiplicativity, zero-sum balance, and shift orthogonality across 14~odd primes ($p \le 47$, totaling 10,462~pairs), plus 7~named Paley extractor instances up to $\F_{97}$ and 50~deterministic LCG random-source trials (all 57/57 satisfying Theorem~10).
+  \item Complete verification of all repaired Version~1 budgets, including 108 exact-bigint Wan--Zhang checks ($N \le 12, d \le 8$), backed by 6/6 passing adversarial tests in \code{tests/test\_redteam.py}.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig1_vinogradov_paley.png}
+\caption{Exact integer verification from \code{verification\_report.json}. \textbf{(a)}~Universal Vinogradov rigidity curves $J_{2,2}(\F_p) = 2p^2 - p$ ($p \ge 3$) and $J_{3,3}(\F_p) = 6p^3 - 9p^2 + 4p$ ($p \ge 5$) alongside the sharp characteristic failures at $p=2$ ($8>6$, Theorem~17) and $p=3$ ($99>93$, Theorem~18). \textbf{(b)}~Actual squared Paley discrepancy $\Delta(X,Y)^2$ vs.\ Theorem~10's tight bound $|X||Y|\min(p-|X|,p-|Y|)$ and weak bound $p|X||Y|$ across seven named finite-field instances up to $\F_{97}$.}
+\label{fig:results}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Exact zero-float Paley extractor benchmark ledger (\code{verification\_report.json}, verbatim names).}
+\label{tab:benchmarks}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Instance} & $p$ & $|X|$ & $|Y|$ & $\Delta(X,Y)$ & $\Delta(X,Y)^2$ & \textbf{Tight Bound (Thm~10)} & \textbf{Weak Bound $p|X||Y|$} \\
+\midrule
+\code{lean\_thm20\_F7} & 7 & 3 & 4 & 0 & 0 & 36 & 84 \\
+\code{lean\_thm20\_F11} & 11 & 5 & 5 & $-1$ & 1 & 150 & 275 \\
+\code{paley\_F23\_half} & 23 & 11 & 11 & 0 & 0 & 1,452 & 2,783 \\
+\code{paley\_F31\_qr\_vs\_interval} & 31 & 15 & 15 & 6 & 36 & 3,600 & 6,975 \\
+\code{paley\_F47\_dense} & 47 & 23 & 23 & $-59$ & 3,481 & 12,696 & 24,863 \\
+\code{paley\_F61\_dense} & 61 & 30 & 30 & $-5$ & 25 & 27,900 & 54,900 \\
+\code{paley\_F97\_dense} & 97 & 48 & 48 & $-14$ & 196 & 112,896 & 223,488 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Epistemic Scope Boundary and Reproducibility}
+
+To maintain strict epistemic transparency:
+\begin{itemize}[leftmargin=1.8em,itemsep=2pt]
+  \item \textbf{Machine-checked in Lean~4.36.0:} Theorems~1--16 hold universally for all finite parameters satisfying their stated hypotheses (primes $p$, finite subsets $A, X, Y \subseteq \F_p$, degrees $k, N, d$). Theorems~17--20 are exact finite-field kernel certificates on $\F_2, \F_3, \F_5, \F_7, \F_{11}$.
+  \item \textbf{Verified computationally in zero-float Python (not mechanized in Lean~4):} Extension-field rigidity $J_{2,2}(\F_{25})=1,225$, higher non-rigid moment counts $J_{3,2}(\F_p)$ and $J_{4,3}(\F_p)$, and Paley discrepancy measurements up to $p = 97$ (57~instances total) are computed in exact integer Python.
+  \item \textbf{External analytic context (not proved here):} General higher-degree decoupling / efficient-congruencing bounds for $J_{s,k}$ ($k \ge 4$) \cite{BourgainDemeterGuth2016,Wooley2016} and sub-half min-entropy polynomial extractors over large extension fields \cite{Bourgain2005,Lewko2026} remain external cited results; only their finite-field foundations (Pillars~1--2) and parameter-budget inequalities (Pillar~3) are mechanized here.
+\end{itemize}
+
+\paragraph{Artifact Availability and AI Disclosure.}
+All Lean~4 proofs, the zero-float Python verifier, the 6/6 red-team suite, the figure generator, and \code{verification\_report.json} are publicly archived under the MIT License at \url{https://github.com/lluiseriksson/vinogradov-extractors-certificates-v2} (release \code{v1.0.0}, with automated GitHub Actions CI verifying Lean~4.36.0 \code{-DwarningAsError=true} and all Python tests). This manuscript is released under CC-BY-4.0. Portions of the Lean~4 proof engineering, verification harness, and manuscript drafting were assisted by Google Antigravity; all mathematical claims are independently machine-checked by the Lean~4.36.0 kernel and deterministic zero-float software.
+
+\begin{thebibliography}{9}
+\bibitem{Bourgain2005}
+J.~Bourgain.
+More on the sum-product phenomenon in prime fields and its applications.
+\emph{International Journal of Number Theory}, 1(1):1--32, 2005.
+
+\bibitem{BourgainDemeterGuth2016}
+J.~Bourgain, C.~Demeter, and L.~Guth.
+Proof of the main conjecture in Vinogradov's mean value theorem for degrees higher than three.
+\emph{Annals of Mathematics}, 184(2):633--682, 2016.
+
+\bibitem{ChorGoldreich1988}
+B.~Chor and O.~Goldreich.
+Unbiased bits from sources of weak randomness and probabilistic communication complexity.
+\emph{SIAM Journal on Computing}, 17(2):230--261, 1988.
+
+\bibitem{Lewko2026}
+M.~Lewko.
+The Vinogradov system over finite fields and polynomial two-source extractors at arbitrarily small min-entropy rate.
+Preprint, arXiv:2611.34837v1, November 2026.
+
+\bibitem{Vinogradov1935}
+I.~M. Vinogradov.
+New estimates for Weyl sums.
+\emph{Doklady Akademii Nauk SSSR}, 8:195--198, 1935.
+
+\bibitem{Wooley2016}
+T.~D. Wooley.
+The cubic case of the main conjecture in Vinogradov's mean value theorem.
+\emph{Advances in Mathematics}, 294:532--561, 2016.
+\end{thebibliography}
+
+\end{document}
