@@ -691,7 +691,7 @@ SCALE_LEVELS: tuple[dict[str, object], ...] = (
     },
     {
         "stars": 3,
-        "band": "publishable",
+        "band": "acceptable",
         "range": "2.50–3.49",
         "meaning": "Substantive, inspectable work at the AIRR publication floor.",
         "anchor": "Publication floor",
@@ -699,7 +699,7 @@ SCALE_LEVELS: tuple[dict[str, object], ...] = (
     },
     {
         "stars": 4,
-        "band": "publishable",
+        "band": "strong",
         "range": "3.50–4.49",
         "meaning": "A clear and technically serious contribution.",
         "anchor": "Solid publishable research",
@@ -707,7 +707,7 @@ SCALE_LEVELS: tuple[dict[str, object], ...] = (
     },
     {
         "stars": 5,
-        "band": "distinguished",
+        "band": "very-good",
         "range": "4.50–5.49",
         "meaning": "A notably good paper; this is not a mediocre or failing grade.",
         "anchor": "Very good is deliberately above the publication floor",
@@ -715,7 +715,7 @@ SCALE_LEVELS: tuple[dict[str, object], ...] = (
     },
     {
         "stars": 6,
-        "band": "distinguished",
+        "band": "excellent",
         "range": "5.50–6.49",
         "meaning": "Deep, convincing work with broad technical strength.",
         "anchor": "Top-tier specialist contribution",
@@ -723,7 +723,7 @@ SCALE_LEVELS: tuple[dict[str, object], ...] = (
     },
     {
         "stars": 7,
-        "band": "distinguished",
+        "band": "exceptional",
         "range": "6.50–7.49",
         "meaning": "Unusually strong and consequential research.",
         "anchor": "Rare standout result",
@@ -731,7 +731,7 @@ SCALE_LEVELS: tuple[dict[str, object], ...] = (
     },
     {
         "stars": 8,
-        "band": "frontier",
+        "band": "field-shaping",
         "range": "7.50–8.49",
         "meaning": "A result that may materially redirect a field.",
         "anchor": "Requires extraordinary scrutiny",
@@ -739,7 +739,7 @@ SCALE_LEVELS: tuple[dict[str, object], ...] = (
     },
     {
         "stars": 9,
-        "band": "frontier",
+        "band": "historic",
         "range": "8.50–9.49",
         "meaning": "A result that may become a landmark after verification.",
         "anchor": "Landmark candidate · independent verification required",
@@ -764,21 +764,12 @@ SCALE_ZONE_HEADERS: dict[int, tuple[str, str, str]] = {
 }
 
 STAR_ZONES_10: tuple[tuple[int, int], ...] = ((1, 2), (3, 4), (5, 7), (8, 9), (10, 10))
+STAR_BAND_BY_LEVEL: dict[int, str] = {int(entry["stars"]): str(entry["band"]) for entry in SCALE_LEVELS}
 
 
 def star_band(stars: int) -> str:
     clamped = max(1, min(10, int(stars)))
-    if clamped == 1:
-        return "critical"
-    if clamped == 2:
-        return "revision"
-    if clamped <= 4:
-        return "publishable"
-    if clamped <= 7:
-        return "distinguished"
-    if clamped <= 9:
-        return "frontier"
-    return "benchmark"
+    return STAR_BAND_BY_LEVEL[clamped]
 
 
 def star_row(stars: int, maximum: int = 10) -> str:

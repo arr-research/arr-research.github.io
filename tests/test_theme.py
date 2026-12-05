@@ -38,11 +38,30 @@ class ThemeTests(unittest.TestCase):
         for ink in (
             "ink", "ink-soft", "muted", "blue", "gold", "green", "red",
             "tier-critical", "tier-revision", "tier-publishable",
-            "tier-distinguished", "tier-frontier", "tier-benchmark",
+            "tier-acceptable", "tier-strong", "tier-distinguished",
+            "tier-very-good", "tier-excellent", "tier-exceptional",
+            "tier-frontier", "tier-field-shaping", "tier-historic",
+            "tier-benchmark",
         ):
             for ground in ("paper", "surface"):
                 with self.subTest(ink=ink, ground=ground):
                     self.assertGreaterEqual(contrast(self.theme[ink], self.theme[ground]), 4.5)
+
+    def test_all_ten_tier_levels_have_distinct_colours(self):
+        level_tokens = (
+            "tier-critical",
+            "tier-revision",
+            "tier-acceptable",
+            "tier-strong",
+            "tier-very-good",
+            "tier-excellent",
+            "tier-exceptional",
+            "tier-field-shaping",
+            "tier-historic",
+            "tier-benchmark",
+        )
+        colours = [self.theme[token].lower() for token in level_tokens]
+        self.assertEqual(len(set(colours)), 10)
 
     def test_rules_use_palette_variables_not_fixed_dark_colours(self):
         rules = re.sub(r":root \{.*?\n\}", "", CSS, count=1, flags=re.S)
