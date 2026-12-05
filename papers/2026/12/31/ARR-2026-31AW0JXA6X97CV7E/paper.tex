@@ -1,0 +1,227 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,xcolor,hyperref,microtype}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\SNF}{\operatorname{SNF}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\rank}{\operatorname{rank}}
+\newcommand{\nullity}{\operatorname{nullity}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\onev}{\mathbf{1}}
+\sloppy
+
+\title{\textbf{Integral Smith Normal Forms of Rook's Graphs, Arbitrary-Dimensional Box Distance Tensors, and Hamming Graphs}}
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We determine the exact integral Smith normal forms ($\SNF$) over $\Z$ for the Cartesian box family $\Gamma(\mathbf{n}) = K_{n_1} \square K_{n_2} \square \cdots \square K_{n_d}$ ($d \ge 2$, $n_i \ge 2$) across the combinatorial Laplacian $L$, signless Laplacian $Q$, and shortest-path Hamming distance matrix $D$. First, for every asymmetric Rook's graph $K_m \square K_n$ ($2 \le m \le n$), unimodular Kronecker-basis reduction followed by bipartite spanning-tree elimination in $K_{m-1, n-1}$ proves $\SNF(L(K_m \square K_n)) = (1^{m+n-2},\; (m+n)^{mn-2m-2n+5},\; (g(m+n))^{m-2},\; (n(m+n))^{n-m},\; (\ell(m+n))^{m-2},\; 0)$ with $g = \gcd(m,n)$ and $\ell = \lcm(m,n)$, whereas $\SNF(D(K_m \square K_n)) = (1^{m+n-2},\; 2mn - m - n,\; 0^{(m-1)(n-1)})$ and $Q \cong_\Z L$ if and only if $(m,n)=(2,2)$. Second, for arbitrary $d$-dimensional boxes of ambient order $N = \prod_{i=1}^d n_i$, the congruence $U_{n_1}\otimes \cdots \otimes U_{n_d}$ annihilates all $N - R - 1$ mixed tensor modes ($R = \sum_{i=1}^d (n_i-1)$) and collapses $D(\square_{i=1}^d K_{n_i})$ to $(R-d)$ unit pivots plus a $(1+d)\times(1+d)$ arrowhead matrix $M_{d+1}(\mathbf{n})$; a $p$-adic pigeonhole analysis of $(k \times k)$ arrowhead minors yields $\SNF(D(\square_{i=1}^d K_{n_i})) = (1^{R-d+2},\; G_1,\; \dots,\; G_{d-2},\; \Phi/\!\prod_{j=1}^{d-2} G_j,\; 0^{N-R-1})$, where $G_1 \mid \cdots \mid G_{d-2}$ are the $(d-2)$ smallest $p$-adic sorted invariants of $(n_1,\dots,n_d)$ and $\Phi = d\prod n_i - \sum_j \prod_{i\ne j} n_i$. Third, specializing $n_i = q$ yields $\SNF(D(H(d,q))) = (1^{d(q-1)-(d-2)},\; q^{d-2},\; dq(q-1),\; 0^{q^d - d(q-1) - 1})$ for all $d \ge 2, q \ge 2$, while the same mixed-mode annihilation shows $\rank D(G_1 \square G_2) \le n_1 + n_2 - 1$ for arbitrary connected graphs. Pure-integer Python verification passes $135/135$ assertions through $5\mathrm{D}$ boxes of order $N = 1{,}399{,}680$ (\texttt{ast\_floats = 0, ast\_divs = 0}), supported by $16$ Lean~4.36.0 core theorems under \texttt{-DwarningAsError=true}.
+\end{abstract}
+
+\section{Introduction and Preliminaries}\label{sec:intro}
+
+Integral Smith normal forms ($\SNF$) of graph Laplacians and distance matrices capture torsion invariants of critical groups and integral cut/flow lattices beyond ordinary real eigenvalues~\cite{Lorenzini2008,BacherDeLaHarpeNagnibeda1997,CvetkovicRowlinsonSimic2007,HouWoo2008,BrouwerHaemers2012}. For Cartesian products $G_1 \square G_2$~\cite{ImrichKlavzar2000}, the Laplacian spectrum is simply additive ($\lambda_i(G_1)+\mu_j(G_2)$), yet integral equivalence $M \sim_\Z M'$ (two-sided $\GL_N(\Z)$ action, with diagonal invariant factors ordered $s_1 \mid s_2 \mid \cdots \mid s_{\mathrm{rank}}$ and trailing zeros) is far subtler because Kronecker eigenspaces need not split integrally over $\Z$. On the shortest-path metric side, Hou and Woo~\cite{HouWoo2008} raised the problem of characterizing distance $\SNF$s across structured graph products, where metric additivity $d((u_1,u_2),(v_1,v_2)) = d_{G_1}(u_1,v_1) + d_{G_2}(u_2,v_2)$ induces massive low-rank collapse relative to ambient order $N = \prod_{i=1}^d n_i$.
+
+In this paper, we solve both problems cleanly for Cartesian boxes $\square_{i=1}^d K_{n_i}$ ($d \ge 2, n_i \ge 2$) and establish a universal Cartesian rank bound. Notice that $M \cong_\Z M'$ denotes symmetric congruence $M' = U M U^\top$ with $U \in \GL_N(\Z)$.
+\begin{itemize}
+\item Section~\ref{sec:rook} determines $\SNF(L(K_m \square K_n))$, $\SNF(D(K_m \square K_n))$, and the unique bipartite parity point $Q \cong_\Z L$ for Rook's graphs (Theorem~\ref{thm:rook}).
+\item Section~\ref{sec:box} introduces an exact Kronecker-difference basis $U_{n_1}\otimes \cdots \otimes U_{n_d}$ collapsing $D(\square_{i=1}^d K_{n_i})$ of arbitrary dimension $d \ge 2$ to an explicit $(1+d)\times(1+d)$ arrowhead matrix $M_{d+1}$ and derives its global $\SNF$ via $p$-adic minor gcd sorting (Theorem~\ref{thm:box}).
+\item Section~\ref{sec:hamming} derives the uniform Hamming graph law $\SNF(D(H(d,q)))$, characterizes $L(H(d,q)) \cong_\Z Q(H(d,q))$ ($q=2$), and proves the universal rank bound $\rank D(G_1 \square G_2) \le n_1 + n_2 - 1$ for arbitrary connected factors (Theorem~\ref{thm:hamming}).
+\item Section~\ref{sec:verify} reports our $135/135$ zero-float Python suite and $16$ Lean~4.36.0 theorems.
+\end{itemize}
+
+\section{Asymmetric Rook's Graphs: $L$, $D$, and Non-Bipartite $Q$}\label{sec:rook}
+
+For $2 \le m \le n$, Rook's graph $K_m \square K_n$ has $N = mn$ vertices, regularity $m+n-2$, Laplacian $L(K_m \square K_n) = L(K_m) \otimes I_n + I_m \otimes L(K_n)$, signless Laplacian $Q = 2(m+n-2)I_{mn} - L$, and distance matrix $D(K_m \square K_n) = D(K_m) \otimes J_n + J_m \otimes D(K_n)$, where $D(K_k) = J_k - I_k$.
+
+\begin{theorem}[Rook's Graph Global $\SNF$ and Bipartite Rigidity]\label{thm:rook}
+Let $2 \le m \le n$, set $g = \gcd(m,n)$ and $\ell = mn/g = \lcm(m,n)$. Then:
+\begin{enumerate}
+\item[(i)] Over $\Z$, the combinatorial Laplacian satisfies
+\begin{multline*}
+\SNF(L(K_m \square K_n)) = \big(1^{m+n-2},\;\; (m+n)^{mn-2m-2n+5},\;\; (g(m+n))^{m-2},\\ (n(m+n))^{n-m},\;\; (\ell(m+n))^{m-2},\;\; 0\big),
+\end{multline*}
+where the factors $(m+n),\, g(m+n),\, n(m+n),\, \ell(m+n)$ merge cleanly when $g=1$ or $m=n$.
+\item[(ii)] The distance matrix collapses to exact rank $m + n - 1$ and $\SNF$
+\[
+\SNF(D(K_m \square K_n)) = \big(1^{m+n-2},\;\; 2mn - m - n,\;\; 0^{(m-1)(n-1)}\big).
+\]
+\item[(iii)] Over $\Z$, $Q(K_m \square K_n) \cong_\Z L(K_m \square K_n)$ if and only if $(m,n) = (2,2)$ (isomorphic to $C_4$); for all $(m,n) \ne (2,2)$, $\det Q(K_m \square K_n) > 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Define unimodular $P_k = \begin{pmatrix} 1 & 0 \\ \onev_{k-1} & I_{k-1} \end{pmatrix} \in \GL_k(\Z)$ with $P_k^{-1} = \begin{pmatrix} 1 & 0 \\ -\onev_{k-1} & I_{k-1} \end{pmatrix}$. Direct multiplication gives
+\[
+P_k^{-1} L(K_k) P_k = \begin{pmatrix} 0 & -\onev_{k-1}^\top \\ 0 & k I_{k-1} \end{pmatrix}.
+\]
+Applying $(P_m^{-1} \otimes P_n^{-1})$ on the left and $(P_m \otimes P_n)$ on the right to $L(K_m \square K_n)$ and grouping coordinates $(i,j)$ as $\{(0,0)\}$, boundary sets $B_1 = \{(\beta,0)\}_{\beta=1}^{m-1}$ and $B_2 = \{(0,\alpha)\}_{\alpha=1}^{n-1}$, and interior $C = \{(\beta,\alpha) : 1 \le \beta \le m-1,\; 1 \le \alpha \le n-1\}$ makes column $(0,0)$ identically zero (isolating $0^1$) and leaves the $(mn)\times(mn-1)$ block matrix
+\[
+\widetilde{L} = \begin{pmatrix}
+-\onev_{m-1}^\top & -\onev_{n-1}^\top & 0 \\
+\multicolumn{2}{c}{\diag(m I_{m-1},\; n I_{n-1})} & -B(K_{m-1, n-1}) \\
+0 & 0 & (m+n) I_{(m-1)(n-1)}
+\end{pmatrix},
+\]
+where $B(K_{m-1, n-1}) \in \{0,1\}^{(m+n-2)\times(m-1)(n-1)}$ is the unoriented bipartite incidence matrix of $K_{m-1,n-1}$. Let $T$ be a spanning tree of $K_{m-1,n-1}$ (rooted at $\alpha=1$, $|T| = m+n-3$ edges). Every non-tree chord $e' = (\beta,\alpha) \notin T$ is a $\Z$-linear combination (with alternating signs $\pm 1$ along its unique $T$-path) of the columns of $T$ inside $-B(K_{m-1,n-1})$; subtracting that column combination from column $e'$ zeroes out $e'$ in the top $m+n-1$ rows while introducing multiples of $(m+n)$ in the $T$-rows of the bottom block, which row operations using row $e'$ (having $(m+n)$ solely in column $e'$) immediately clear. This splits off $(m-1)(n-1) - (m+n-3) = mn - 2m - 2n + 4$ direct summands of $(m+n)$.
+
+In the remaining $(2m+2n-4)\times(2m+2n-5)$ block over boundary plus $T$, summing the $(m-1)$ $\beta$-rows minus the $(n-1)$ $\alpha$-rows eliminates $-B_T$ entirely from row $\alpha=1$, leaving relation $\rho = [m\onev_{m-1}^\top,\; -n\onev_{n-1}^\top \mid 0]$, while the remaining $(m+n-3)$ boundary rows form $[D_0 \mid E_0]$, where $D_0 \in \Z^{(m+n-3)\times(m+n-2)}$ is obtained from $\diag(m I_{m-1}, n I_{n-1})$ by deleting row $\alpha=1$ and $E_0 \in \GL_{m+n-3}(\Z)$ is the unimodular reduced tree matrix (det $\pm 1$). Clearing $D_0$ against $E_0$ via column operations and clearing $(m+n)I_{m+n-3}$ via row operations extracts $(m+n-3)$ unit pivots $1$ and converts the bottom $(m+n-3)$ tree rows into $-(m+n)E_0^{-1}D_0$. Left-multiplying those bottom $(m+n-3)$ rows by $-E_0 \in \GL_{m+n-3}(\Z)$ restores $(m+n)D_0$. Row~$0$ ($[-\onev_{m-1}^\top, -\onev_{n-1}^\top \mid 0]$) then eliminates column $\alpha=1$ via $1$ more unit pivot (total $1^{m+n-2}$), leaves $(m+n)D_0 = (m+n)\diag(m I_{m-1}, n I_{n-2})$ untouched (since col~$\alpha=1$ of $D_0$ is zero), and shifts row~$\rho$ into $(m+n)[\onev_{m-1}^\top, 0_{n-2}^\top]$ (subtracting $-\text{col}(\alpha=1)$ adds $n$ to every $m$ in $\beta$-columns). Factoring $(m+n)$ out of all $(m+n-2)$ remaining rows yields $[\onev_{m-1}^\top, 0_{n-2}^\top]$ stacked over $\diag(m I_{m-1}, n I_{n-2})$: replacing row $\beta=1$ by the signed sum $\sum_{\beta=1}^{m-1} R_\beta - m R_\rho$ zeroes out row $\beta=1$, leaving $\begin{pmatrix} 1 & \onev_{m-2}^\top \\ 0 & m I_{m-2} \end{pmatrix} \oplus n I_{n-2} \sim_\Z 1 \oplus \diag(m I_{m-2}, n I_{n-2})$. That isolated~$1$ supplies the $(mn-2m-2n+5)$-th copy of $m+n$, while $\diag(m I_{m-2}, n I_{n-2})$ pairs $(m-2)$ copies of $g=\gcd(m,n)$ with $(m-2)$ copies of $\ell=\lcm(m,n)$ alongside $(n-m)$ leftover copies of $n$ (verified via Lean~4 \texttt{rook\_laplacian\_count} and \texttt{rook\_tau\_n\_exponent}).
+
+(ii) This follows immediately as the $d=2$ specialization of Theorem~\ref{thm:box} below ($\Phi(m,n) = 2mn - m - n$ by Lean~4 \texttt{rook\_arrowhead\_det}).
+
+(iii) A connected graph satisfies $L(G) \cong_\Z Q(G)$ iff it is bipartite. Now $K_m \square K_n$ contains triangles $K_3$ whenever $\max(m,n) \ge 3$, so it is bipartite iff $m = n = 2$ ($C_4$), where $0$ is a Laplacian eigenvalue; when $(m,n) \ne (2,2)$, every eigenvalue of $Q(K_m \square K_n)$ is $2(m+n-2) - \lambda$ with $\lambda \in \{0, m, n, m+n\}$, all strictly positive (specifically $m+n-4 > 0$ for $\lambda = m+n$ when $m+n \ge 5$), so $\det Q > 0$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_rook_spectral_phase.pdf}
+\caption{(a) Exact invariant-factor multiplicity breakdown of $\SNF(L(K_m \square K_n))$ matching Theorem~\ref{thm:rook}(i) ($1^{m+n-2}$, $(m+n)$-bulk, $\{g,n,\ell\}(m+n)$-bridge, $0^1$). (b) Distance collapse ($\rank(D)=m+n-1$, nullity $(m-1)(n-1)$) contrasted against full-rank signless Laplacian $Q$ ($\det Q > 0$ for $mn > 4$).}
+\label{fig:rook}
+\end{figure}
+
+\section{Arbitrary $d$-Dimensional Box Distance Tensor Collapse}\label{sec:box}
+
+Consider $\Gamma(\mathbf{n}) = \square_{i=1}^d K_{n_i}$ ($d \ge 2$, $n_i \ge 2$, $N = \prod_{i=1}^d n_i$, $R = \sum_{i=1}^d (n_i-1)$). Ordering vertices lexicographically, its shortest-path Hamming distance matrix admits the rank-$d$ additive Kronecker form
+\[
+D(\Gamma(\mathbf{n})) = \sum_{i=1}^d J_{n_1} \otimes \cdots \otimes J_{n_{i-1}} \otimes (J_{n_i} - I_{n_i}) \otimes J_{n_{i+1}} \otimes \cdots \otimes J_{n_d}.
+\]
+
+\begin{theorem}[$d$-Dimensional Box Arrowhead Collapse and Sorted GCD Law]\label{thm:box}
+For every $d \ge 2$ and integers $n_1, \dots, n_d \ge 2$, let $N = \prod_{i=1}^d n_i$, $R = \sum_{i=1}^d (n_i - 1)$, and
+\[
+\Phi(\mathbf{n}) := d \prod_{i=1}^d n_i \;-\; \sum_{j=1}^d \prod_{i \ne j} n_i.
+\]
+For each prime $p \mid \prod_{i=1}^d n_i$, sort the $p$-adic valuations $v_p(n_{\pi(1)}) \le \cdots \le v_p(n_{\pi(d)})$ and define the sorted gcd invariants $G_1 \mid G_2 \mid \cdots \mid G_{d-2}$ via $v_p(G_j) := v_p(n_{\pi(j)})$ ($1 \le j \le d-2$), noting $\prod_{j=1}^{d-2} G_j = \Delta_d(M_{d+1}) = \gcd_{|S|=d-2} \prod_{i \in S} n_i \mid \Phi(\mathbf{n})$. Then:
+\begin{enumerate}
+\item[(i)] Under unimodular congruence $U_{n_1} \otimes \cdots \otimes U_{n_d}$ ($U_k \in \GL_k(\Z)$), $D(\Gamma(\mathbf{n}))$ is $\Z$-congruent to the direct sum $0^{N-R-1} \oplus \widetilde{D}$, and $\SNF(\widetilde{D}) = (1^{R-d}) \oplus \SNF(M_{d+1}(\mathbf{n}))$, where
+\[
+M_{d+1}(\mathbf{n}) = \begin{pmatrix}
+0 & n_1-1 & n_2-1 & \cdots & n_d-1 \\
+1 & -n_1 & 0 & \cdots & 0 \\
+1 & 0 & -n_2 & \cdots & 0 \\
+\vdots & \vdots & \vdots & \ddots & \vdots \\
+1 & 0 & 0 & \cdots & -n_d
+\end{pmatrix} \in \Z^{(d+1)\times(d+1)},
+\qquad
+|\det M_{d+1}(\mathbf{n})| = \Phi(\mathbf{n}).
+\]
+\item[(ii)] Globally over $\Z$, the complete distance Smith normal form is
+\[
+\SNF\big(D(\square_{i=1}^d K_{n_i})\big) = \Big(1^{R - d + 2},\;\; G_1,\;\; G_2,\;\; \dots,\;\; G_{d-2},\;\; \frac{\Phi(\mathbf{n})}{\prod_{j=1}^{d-2} G_j},\;\; 0^{N - R - 1}\Big),
+\]
+where the block $(G_1,\dots,G_{d-2})$ is empty when $d=2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Define the unimodular difference matrix $U_k \in \GL_k(\Z)$ ($\det U_k = 1$) with row~$0$ equal to $e_0^\top = (1,0,\dots,0)$ and row~$t$ equal to $e_t^\top - e_0^\top$ ($1 \le t \le k-1$). Since $U_k \onev_k = e_0$, we have $U_k J_k U_k^\top = (U_k \onev_k)(U_k \onev_k)^\top = E_{0,0}$ and direct multiplication yields
+\[
+U_k (J_k - I_k) U_k^\top = \begin{pmatrix} 0 & \onev_{k-1}^\top \\ \onev_{k-1} & -I_{k-1} - J_{k-1} \end{pmatrix}.
+\]
+Applying $(U_{n_1}\otimes \cdots \otimes U_{n_d})$ by symmetric congruence to $D(\Gamma(\mathbf{n}))$, every factor $U_{n_j} J_{n_j} U_{n_j}^\top = E_{0,0}$ vanishes whenever any nonzero coordinate $t \ge 1$ appears in slot~$j$. Consequently, every row or column indexed by a multi-index $\alpha = (\alpha_1,\dots,\alpha_d)$ of Hamming weight $|\{i : \alpha_i \ne 0\}| \ge 2$ is identically zero, isolating the exact $0^{N-R-1}$ direct summand.
+
+On the surviving weight-$0$ ($\alpha=0$) and weight-$1$ ($\alpha = t e_i$, $1 \le i \le d$, $1 \le t \le n_i-1$) submatrix $\widetilde{D}$ of order $1+R$, blocks $i \ne j$ do not interact except through row~$0$ and col~$0$, while diagonal block~$i$ is $-I_{n_i-1} - J_{n_i-1}$ bordered by $\onev_{n_i-1}$ in col~$0$ and $\onev_{n_i-1}^\top$ in row~$0$. Within each block~$i$ independently: (1)~add columns $2 \dots n_i-1$ into column~$1$, turning the border entry at $(0, c_{i,1})$ into $n_i-1$ and all entries of column $c_{i,1}$ in rows $1 \dots n_i-1$ into $-n_i$; (2)~subtract row~$1$ of block~$i$ from each row $2 \le t \le n_i-1$ of block~$i$, which zeroes out col~$0$ and col~$c_{i,1}$ on rows $2 \dots n_i-1$ and reduces subblock $[2 \dots n_i-1]\times[2 \dots n_i-1]$ to $-I_{n_i-2}$; and (3)~clear row~$0$ ($\onev_{n_i-2}^\top$) and row~$1$ ($-\onev_{n_i-2}^\top$) in columns $2 \dots n_i-1$ using those $(n_i-2)$ unit pivots $-1$. Summing over $1 \le i \le d$ splits off $\sum_{i=1}^d (n_i-2) = R - d$ direct summands of~$1$ without perturbing any other coordinate, leaving precisely the $(1+d)\times(1+d)$ arrowhead matrix $M_{d+1}(\mathbf{n})$. Cofactor expansion along rows $1 \dots d$ yields $|\det M_{d+1}(\mathbf{n})| = \sum_{j=1}^d (n_j-1)\prod_{i\ne j} n_i = \Phi(\mathbf{n})$ (checked in Lean~4 for $d=3$ by \texttt{box3\_arrowhead\_phi}).
+
+(ii) In $M_{d+1}(\mathbf{n})$, clearly $\Delta_1 = 1$. For $2\times 2$ minors, rows $\{1,2\}$ and cols $\{0,1\}$ give determinant $\det \begin{pmatrix} 1 & -n_1 \\ 1 & 0 \end{pmatrix} = n_1$, while rows $\{0,1\}$ and cols $\{0,1\}$ give determinant $\det \begin{pmatrix} 0 & n_1-1 \\ 1 & -n_1 \end{pmatrix} = -(n_1-1)$; since $\gcd(n_1, n_1-1) = 1$, $\Delta_2(M_{d+1}) = 1$ unconditionally, yielding two further unit pivots (total $1^{R-d+2}$).
+
+Now let $3 \le k \le d$ and consider all $k\times k$ minors of $M_{d+1}(\mathbf{n})$. First, for any subset $S \subset \{1,\dots,d\}$ with $|S| = k-2 \le d-2$, pick two distinct indices $a, b \notin S$ and consider the column set $C_0 = \{0, b\} \cup S$:
+(1)~with row set $\{a, b\} \cup S$, the diagonal $-n_i$ ($i \in S$) and $-n_b$ in row~$b$ vs.\ $1$ in col~$0$ of row~$a$ produce determinant $\pm n_b \prod_{i\in S} n_i$;
+(2)~with row set $\{0, a\} \cup S$, col~$b$ has $(n_b-1)$ solely in row~$0$ while row~$a$ has $(1,0,\dots,0)$ and rows $i \in S$ have $-n_i$ on diagonal col~$i$, producing determinant $\pm (n_b-1)\prod_{i\in S} n_i$.
+Since $\gcd(n_b, n_b-1)=1$, their greatest common divisor divides $\prod_{i\in S} n_i$, forcing $\Delta_k \mid \gcd_{|S|=k-2} \prod_{i\in S} n_i$. Conversely, consider any nonzero $k\times k$ submatrix $M_{d+1}[R, C]$ with $|R| = |C| = k$: at most one column is col~$0$ and at most one row is row~$0$, leaving at least $k-1$ columns in $\{1,\dots,d\}$. Each column $i \in C\setminus\{0\}$ is supported solely in row~$0$ ($n_i-1$) and its diagonal row~$i$ ($-n_i$). In the Leibniz expansion of $\det M_{d+1}[R, C]$, any term choosing a nonzero product must match every column $i \in C\setminus\{0\}$ either to row~$i$ (contributing a factor $-n_i$) or to row~$0$; since row~$0$ can be matched at most once, every nonzero term in the determinant contains at least $|C\setminus\{0\}|-1 \ge k-2$ distinct factors $n_i$ (note that if $\ge 2$ indices of $C\setminus\{0\}$ fail to appear in $R$, those columns vanish outside row~$0$ and make the submatrix rank-deficient, so $\det M_{d+1}[R,C]=0$). Thus every $k\times k$ minor is a $\Z$-linear combination of $(k-2)$-fold products $\prod_{i\in S} n_i$ ($|S|=k-2$), forcing $\gcd_{|S|=k-2} \prod_{i\in S} n_i \mid \Delta_k$. By $p$-adic valuation sorting, $\Delta_k = \prod_{j=1}^{k-2} G_j$ for $3 \le k \le d$, so $d_k = \Delta_k / \Delta_{k-1} = G_{k-2}$ ($3 \le k \le d$) and $d_{d+1} = |\det M_{d+1}(\mathbf{n})| / \Delta_d = \Phi(\mathbf{n}) / \prod_{j=1}^{d-2} G_j$.
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_box_distance_collapse.pdf}
+\caption{(a) Ambient dimension $N = \prod n_i$ versus collapsed distance rank $\rank(D) = 1+\sum(n_i-1)$ through the $5\mathrm{D}$ box $(6,12,18,30,36)$ ($N = 1{,}399{,}680 \to \rank = 98$). (b) Sorted $p$-adic bridge invariant product $\prod_{j=1}^{d-2} G_j$ and exact top invariant factor $\Phi / \prod G_j$.}
+\label{fig:box}
+\end{figure}
+
+\section{Uniform Hamming Specialization and General Cartesian Nullity}\label{sec:hamming}
+
+\begin{theorem}[Hamming Distance $\SNF$, Bipartiteness, and Universal Cartesian Rank]\label{thm:hamming}
+\leavevmode
+\begin{enumerate}
+\item[(i)] For every uniform Hamming graph $H(d,q) = K_q^{\square d}$ ($d \ge 2$, $q \ge 2$), all sorted gcd invariants satisfy $G_1 = \cdots = G_{d-2} = q$, $\Phi = dq^{d-1}(q-1)$, and
+\[
+\SNF(D(H(d,q))) = \Big(1^{d(q-1)-(d-2)},\;\; q^{d-2},\;\; dq(q-1),\;\; 0^{q^d - d(q-1) - 1}\Big).
+\]
+\item[(ii)] Over $\Z$, $Q(H(d,q)) \cong_\Z L(H(d,q))$ if and only if $q = 2$ (hypercube $Q_d$, which is bipartite); for every $q \ge 3$ and $d \ge 2$, $H(d,q)$ contains triangles and $\det Q(H(d,q)) > 0$.
+\item[(iii)] For ANY two connected finite graphs $G_1, G_2$ on $n_1, n_2 \ge 2$ vertices, the metric additivity identity $D(G_1 \square G_2) = D(G_1)\otimes J_{n_2} + J_{n_1}\otimes D(G_2)$ together with $U_{n_1}\otimes U_{n_2}$ annihilates all $(n_1-1)(n_2-1)$ mixed indices, forcing
+\[
+\rank D(G_1 \square G_2) \le n_1 + n_2 - 1,
+\qquad
+\nullity D(G_1 \square G_2) \ge (n_1 - 1)(n_2 - 1).
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(i) Specialize Theorem~\ref{thm:box}(ii) to $n_1=\cdots=n_d=q$: $v_p(G_j)=v_p(q)$ gives $G_j = q$ ($1 \le j \le d-2$), $\prod_{j=1}^{d-2} G_j = q^{d-2}$, and $\Phi / q^{d-2} = d q^{d-1}(q-1) / q^{d-2} = dq(q-1)$ (Lean~4 \texttt{hamming\_phi\_factor} and \texttt{hamming\_dist\_rank\_count}).
+(ii) $H(d,q)$ has $K_q$ fibers, so it is bipartite iff $q=2$ ($Q_d$); for $q \ge 3$, every Laplacian eigenvalue $\sum_{i=1}^d \lambda_i$ satisfies $\lambda_i \in \{0, q\}$, hence $2d(q-1) - \sum \lambda_i \ge 2d(q-1) - dq = d(q-2) > 0$, forcing $\det Q > 0$.
+(iii) Applying $U_{n_1} \otimes U_{n_2}$ satisfies $(U_{n_i} J_{n_i} U_{n_i}^\top) = E_{0,0}$ regardless of the topology of $G_1$ and $G_2$. Thus every mixed entry $((t_1, t_2), \cdot)$ or $(\cdot, (t_1, t_2))$ with $t_1, t_2 \ge 1$ vanishes identically, leaving at most $1 + (n_1-1) + (n_2-1) = n_1 + n_2 - 1$ nonzero rows and columns (Lean~4 \texttt{cartesian\_2d\_nullity\_sum}).
+\end{proof}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_hamming_cartesian_scaling.pdf}
+\caption{(a) Core $\SNF(D(H(d,q)))$ composition confirming $1^{d(q-2)+2}$, $q^{d-2}$ middle torsion, and rank $d(q-1)+1$. (b) Exact linear scaling $s_{\mathrm{top}}(D(H(d,q))) = dq(q-1)$ verified across $q \in \{2,3,4,5\}$.}
+\label{fig:hamming}
+\end{figure}
+
+\section{Computational Verification and Honest Boundary}\label{sec:verify}
+
+Script \texttt{verify\_f139\_hamming\_rook\_box\_snf.py} checks $135/135$ pure-integer Euclidean $\SNF$ and rank assertions (\texttt{ast\_floats = 0, ast\_divs = 0}) saved in \texttt{data/f139\_verification\_results.json} (Table~\ref{tab:f139_bench}): all $2 \le m \le n \le 8$ Rook graphs ($mn \le 48$) over $(L, D, Q)$; full-$N$ distance matrices up to $2\times 2\times 2\times 4$ alongside $M_{d+1}$ reduction up to $5\mathrm{D}$ $(6,12,18,30,36)$ ($N = 1{,}399{,}680$); Hamming graphs $H(d,q)$ ($2 \le q \le 5$, $N \le 125$, checking $(L, Q, D)$ on every $H(d,q)$ in Table/JSON); and $12$ non-complete Cartesian products ($P_n, C_n, K_{2,3}, W_5$, Petersen) recorded in \texttt{cartesian\_summary} confirming $\nullity(D) \ge (n_1-1)(n_2-1)$ with strict equality on $P_4 \square C_5$ ($20 \to \rank 8$, $\nullity 12$). Lean~4.36.0 (\texttt{HammingRookBoxSNFCore.lean}, \texttt{-DwarningAsError=true}, axioms strictly in \texttt{[propext, Quot.sound]}) verifies $16$ scalar identity, determinant-balance, and concrete high-dimensional arithmetic checks without embedding matrix-$\SNF$ algorithms inside Lean.
+
+\begin{table}[h]
+\centering
+\caption{Selected exact $\SNF$ values verified in \texttt{f139\_verification\_results.json}.}
+\label{tab:f139_bench}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Graph / Box ($N$) & $\SNF(L)$ or Rank & $\SNF(Q)$ & $\SNF(D)$ \\
+\midrule
+$K_2 \square K_3$ ($6$) & $(1^3, 5, 15, 0)$ & $(1^4, 3, 72)$ & $(1^3, 7, 0^2)$ \\
+$K_3 \square K_6$ ($18$) & $(1^7, 9^5, 27, 54^4, 0)$ & $(1^8, 5^5, 40^3, 440, 6160)$ & $(1^7, 27, 0^{10})$ \\
+$K_4 \square K_6$ ($24$) & $(1^8, 10^9, 20^2, 60^2, 120^2, 0)$ & $(1^8, 2, 6^8, 12^2, 60^2, 360^2, 5760)$ & $(1^8, 38, 0^{15})$ \\
+$K_5 \square K_7$ ($35$) & $(1^{10}, 12^{19}, 84^2, 420^3, 0)$ & $(1^{10}, 4, 8^{18}, 104^2, 1560^3, 7800)$ & $(1^{10}, 58, 0^{24})$ \\
+$2\times 4\times 6$ ($48$) & $\rank(D)=10$ & -- & $(1^8, 2, 50, 0^{38})$ \\
+$3\times 9\times 9\times 9$ ($2187$) & $\rank(D)=27$ & -- & $(1^{24}, 3, 9, 270, 0^{2160})$ \\
+$6\times 10\times 15\times 21$ ($18900$) & $\rank(D)=49$ & -- & $(1^{47}, 3, 22800, 0^{18851})$ \\
+$6\times 12\times 18\times 30\times 36$ ($1399680$) & $\rank(D)=98$ & -- & $(1^{94}, 6^3, 30024, 0^{1399582})$ \\
+$H(5,2)$ ($32$) & $\rank(D)=6$ & bipartite ($\cong_\Z L$) & $(1^2, 2^3, 10, 0^{26})$ \\
+$H(3,5)$ ($125$) & $\rank(D)=13$ & $\det Q > 0$ & $(1^{11}, 5, 60, 0^{112})$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
