@@ -114,6 +114,11 @@ class AssessmentTests(unittest.TestCase):
         self.assertNotIn("0 rated current versions</span><span>0 not yet rated", page)
         self.assertIn("AIRR Publication Floor", page)
         self.assertIn("scale-legend", page)
+        self.assertLess(page.index('id="scale"'), page.index('id="ranking"'))
+        self.assertLess(page.index('id="ranking"'), page.index('id="coverage"'))
+        coverage_block = page.split('id="coverage"', 1)[1].split('id="methodology"', 1)[0]
+        self.assertIn("paper-card coverage-card", coverage_block)
+        self.assertNotIn("<table", coverage_block)
         for level in build_site.SCALE_LEVELS:
             self.assertIn(str(level["range"]), page)
             self.assertIn(str(level["meaning"]), page)
