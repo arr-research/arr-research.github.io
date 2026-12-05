@@ -10,7 +10,7 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
-POLICY = "AIRR-RATING-1.3"
+POLICY = "AIRR-RATING-1.4"
 SNAPSHOT = Path(__file__).resolve().parents[1] / "registry/benchmarks/epoch-frontiermath-tier4-v2-20260912.json"
 LIGHTWEIGHT_MODEL_RE = re.compile(r"(?:^|[-_/\s])(carbon|flash[-_]?lite|haiku|nano|mini|instant)(?:$|[-_/\s0-9])")
 LIGHTWEIGHT_MODEL_WEIGHT = 0.25
@@ -25,6 +25,7 @@ EXTRAORDINARY_SCORE_FLOOR = 6.5
 CRITERION_COHERENCE_SCORE_FLOOR = 7.5
 CRITERION_INCOHERENT_WEIGHT_FACTOR = 0.25
 OUTLIER_DAMPED_WEIGHT = 0.00
+SEVERE_ADVERSE_RECOMMENDATIONS = {"major_revision", "reject"}
 
 TIER_LABELS = {
     1: "Critical concerns",
@@ -122,6 +123,14 @@ def _core_criterion_min(report) -> int:
     return min(stars) if stars else 5
 
 
+def _correctness_stars(report) -> int:
+    criteria = report.get("criteria") or {}
+    entry = criteria.get("correctness_confidence")
+    if isinstance(entry, dict) and "stars" in entry:
+        return int(entry["stars"])
+    return 5
+
+
 def aggregate_ratings(items, *, benchmark=None, applicable=True):
     reports = list(items)
     if not reports:
@@ -150,13 +159,14 @@ def aggregate_ratings(items, *, benchmark=None, applicable=True):
     meta_by_idx = {
         idx: {
             "core_min": _core_criterion_min(r),
+            "correctness_stars": _correctness_stars(r),
             "recommendation": r.get("recommendation", "accept"),
             "has_objections": bool(r.get("unresolved_material_objections")),
         }
         for idx, r in enumerate(selected)
     }
 
-    # AIRR-RATING-1.3 robust anti-inflation and extraordinary-claim formulas:
+    # AIRR-RATING-1.4 robust anti-inflation and multi-review consensus formulas:
     # (1) Lightweight-model gate:
     #     - Excluded (w = 0.00) whenever >= 2 non-lightweight frontier models exist.
     #     - Excluded (w = 0.00) when 1 frontier model exists and the lightweight model scores
@@ -166,35 +176,45 @@ def aggregate_ratings(items, *, benchmark=None, applicable=True):
         for x in weighted:
             if is_lightweight_model(x["model"][1]):
                 x["weight"] = 0.0
-                x["reason"] = "Lightweight model excluded once >=2 frontier models exist (AIRR-RATING-1.3)"
+                x["reason"] = "Lightweight model excluded once >=2 frontier models exist (AIRR-RATING-1.4)"
     elif len(frontier_items) == 1:
         f_score = frontier_items[0]["score"]
         for x in weighted:
             if is_lightweight_model(x["model"][1]) and (x["score"] - f_score) > LIGHTWEIGHT_SINGLE_FRONTIER_SPREAD:
                 x["weight"] = 0.0
-                x["reason"] = f"Lightweight upward outlier excluded (+{x['score'] - f_score:.2f} above frontier model under AIRR-RATING-1.3)"
+                x["reason"] = f"Lightweight upward outlier excluded (+{x['score'] - f_score:.2f} above frontier model under AIRR-RATING-1.4)"
 
     # (2) Internal criterion-coherence guard (for multi-model sets):
     #     A report claiming >= 7.50 while giving <= 3 stars to correctness, significance, or novelty,
-    #     or recommending non-acceptance, is internally incoherent and down-weighted when peer reports exist.
+    #     or recommending major_revision/reject or flagging unresolved material objections,
+    #     is internally incoherent and down-weighted when peer reports exist.
+    #     Editorial minor_revision with zero material objections does NOT penalize a high score.
     active_idxs = [i for i, x in enumerate(weighted) if x["weight"] > 0]
     if len(active_idxs) >= 2:
         coherent_idxs = [
             i for i in active_idxs
             if not (
                 weighted[i]["score"] >= CRITERION_COHERENCE_SCORE_FLOOR
-                and (meta_by_idx[i]["core_min"] <= 3 or meta_by_idx[i]["recommendation"] != "accept")
+                and (
+                    meta_by_idx[i]["core_min"] <= 3
+                    or meta_by_idx[i]["recommendation"] in SEVERE_ADVERSE_RECOMMENDATIONS
+                    or meta_by_idx[i]["has_objections"]
+                )
             )
         ]
         if coherent_idxs:
             for i in active_idxs:
                 if i not in coherent_idxs:
-                    if meta_by_idx[i]["recommendation"] in {"major_revision", "reject"} or meta_by_idx[i]["core_min"] <= 2:
+                    if (
+                        meta_by_idx[i]["recommendation"] in SEVERE_ADVERSE_RECOMMENDATIONS
+                        or meta_by_idx[i]["has_objections"]
+                        or meta_by_idx[i]["core_min"] <= 2
+                    ):
                         weighted[i]["weight"] = OUTLIER_DAMPED_WEIGHT
-                        weighted[i]["reason"] = "Internally incoherent high score excluded (criteria/recommendation conflict under AIRR-RATING-1.3)"
+                        weighted[i]["reason"] = "Internally incoherent high score excluded (criteria/recommendation conflict under AIRR-RATING-1.4)"
                     else:
                         weighted[i]["weight"] *= CRITERION_INCOHERENT_WEIGHT_FACTOR
-                        weighted[i]["reason"] = "Internally incoherent high score down-weighted x0.25 (core criterion <=3 or non-accept under AIRR-RATING-1.3)"
+                        weighted[i]["reason"] = "Internally incoherent high score down-weighted x0.25 (core criterion <=3 under AIRR-RATING-1.4)"
 
     # (3) Asymmetric upward-outlier damping and exclusion among active models (n >= 3):
     #     - Strictly > 2.50 above active median -> excluded (w = 0.00, retaining >= 2 active models).
@@ -207,18 +227,17 @@ def aggregate_ratings(items, *, benchmark=None, applicable=True):
             spread = x["score"] - med
             if spread > EXTREME_OUTLIER_THRESHOLD and sum(1 for y in active if y["weight"] > 0) > 2:
                 x["weight"] = OUTLIER_DAMPED_WEIGHT
-                x["reason"] = f"Extreme upward outlier excluded (+{spread:.2f} above median {med:.2f} under AIRR-RATING-1.3)"
+                x["reason"] = f"Extreme upward outlier excluded (+{spread:.2f} above median {med:.2f} under AIRR-RATING-1.4)"
             elif x["score"] >= EXTRAORDINARY_SCORE_FLOOR and spread > MODERATE_UPWARD_SPREAD_THRESHOLD:
                 factor = 1.0 / (1.0 + ((spread - MODERATE_UPWARD_SPREAD_THRESHOLD) / 0.5) ** 2)
                 x["weight"] *= factor
-                x["reason"] = f"Upward outlier damped x{factor:.2f} (+{spread:.2f} above median {med:.2f} under AIRR-RATING-1.3)"
+                x["reason"] = f"Upward outlier damped x{factor:.2f} (+{spread:.2f} above median {med:.2f} under AIRR-RATING-1.4)"
 
-    # (4) Pairwise asymmetric high-score disagreement rejection (n_active == 2):
-    #     An uncorroborated extraordinary score (>= 6.50) contradicted by its sole peer cannot
-    #     drag a lower-scored paper into high tiers:
-    #     - Against a frontier peer: gap >= 3.00 -> excluded (w = 0.00);
-    #       2.00 < gap < 3.00 -> linear ramp w_eff = w * (3.00 - gap).
-    #     - Against a lightweight peer: gap >= 2.50 -> smooth damping w_eff = w / (1 + ((gap - 2.00) / 0.75)^2).
+    # (4) Pairwise n=2 contradiction guard:
+    #     When exactly 2 active models disagree sharply and the higher claims >= 6.50:
+    #     - Frontier vs frontier: gap >= 3.00 excludes the uncorroborated high score;
+    #       2.00 < gap < 3.00 linearly damps the higher score's weight toward 0.
+    #     - Frontier vs lightweight peer: gap >= 2.50 smoothly damps excess above +2.00.
     active = [x for x in weighted if x["weight"] > 0]
     if len(active) == 2:
         lo, hi = sorted(active, key=lambda y: y["score"])
@@ -227,15 +246,15 @@ def aggregate_ratings(items, *, benchmark=None, applicable=True):
             if not is_lightweight_model(lo["model"][1]):
                 if gap >= PAIRWISE_REJECT_THRESHOLD:
                     hi["weight"] = OUTLIER_DAMPED_WEIGHT
-                    hi["reason"] = f"Uncorroborated high-score outlier excluded (+{gap:.2f} above peer {lo['score']:.2f} under AIRR-RATING-1.3)"
+                    hi["reason"] = f"Uncorroborated high-score outlier excluded (+{gap:.2f} above peer {lo['score']:.2f} under AIRR-RATING-1.4)"
                 elif gap > PAIRWISE_DAMP_START:
                     factor = max(0.0, (PAIRWISE_REJECT_THRESHOLD - gap) / (PAIRWISE_REJECT_THRESHOLD - PAIRWISE_DAMP_START))
                     hi["weight"] *= factor
-                    hi["reason"] = f"Uncorroborated high-score excess damped x{factor:.2f} (+{gap:.2f} above peer {lo['score']:.2f} under AIRR-RATING-1.3)"
+                    hi["reason"] = f"Uncorroborated high-score excess damped x{factor:.2f} (+{gap:.2f} above peer {lo['score']:.2f} under AIRR-RATING-1.4)"
             elif gap >= PAIRWISE_LITE_DAMP_START:
                 factor = 1.0 / (1.0 + ((gap - PAIRWISE_DAMP_START) / 0.75) ** 2)
                 hi["weight"] *= factor
-                hi["reason"] = f"High-score excess damped x{factor:.2f} (+{gap:.2f} above lightweight peer {lo['score']:.2f} under AIRR-RATING-1.3)"
+                hi["reason"] = f"High-score excess damped x{factor:.2f} (+{gap:.2f} above lightweight peer {lo['score']:.2f} under AIRR-RATING-1.4)"
 
     active_after = [(i, x) for i, x in enumerate(weighted) if x["weight"] > 0]
     total = sum(x["weight"] for _, x in active_after)
@@ -243,16 +262,45 @@ def aggregate_ratings(items, *, benchmark=None, applicable=True):
     raw_mean = sum(x["score"] for x in weighted)/len(weighted)
     providers = {provider_family(identity(r)[0]) for r in selected}
     active_providers = {provider_family(x["model"][0]) for _, x in active_after}
-    active_frontier_count = sum(1 for _, x in active_after if not is_lightweight_model(x["model"][1]))
-    active_scores = [x["score"] for _, x in active_after]
-    active_min = min(active_scores)
-    active_max = max(active_scores)
+    active_frontier = [(i, x) for i, x in active_after if not is_lightweight_model(x["model"][1])]
+    active_frontier_count = len(active_frontier)
+    active_scores = sorted(x["score"] for _, x in active_after)
+    frontier_scores = sorted(x["score"] for _, x in active_frontier)
+    active_min = active_scores[0]
+    active_max = active_scores[-1]
     active_spread = active_max - active_min
-    active_criteria_coherent = all(
-        meta_by_idx[i]["core_min"] >= 4 and meta_by_idx[i]["recommendation"] == "accept"
-        for i, _ in active_after
+    frontier_min = frontier_scores[0] if frontier_scores else active_min
+    frontier_second_min = frontier_scores[1] if len(frontier_scores) >= 2 else frontier_min
+    frontier_spread = (frontier_scores[-1] - frontier_scores[0]) if frontier_scores else active_spread
+    providers_ge_70 = len({provider_family(x["model"][0]) for _, x in active_frontier if x["score"] >= 7.0})
+    providers_ge_80 = len({provider_family(x["model"][0]) for _, x in active_frontier if x["score"] >= 8.0})
+    frontier_ge_65 = sum(1 for s in frontier_scores if s >= 6.5)
+    frontier_ge_80 = sum(1 for s in frontier_scores if s >= 8.0)
+
+    # AIRR-RATING-1.4 criterion coherence:
+    # - No active frontier model doubts correctness (< 3 stars on correctness_confidence).
+    # - Every active frontier model scoring >= 6.50 is internally coherent (core_min >= 4,
+    #   no severe adverse recommendation, no unresolved material objections).
+    # A lower-scoring conservative reviewer (e.g. accept at 5.85 with 3* significance)
+    # no longer vetoes higher-scoring peer providers.
+    active_criteria_coherent = (
+        all(meta_by_idx[i]["correctness_stars"] >= 3 for i, _ in active_frontier)
+        and all(
+            meta_by_idx[i]["core_min"] >= 4
+            and meta_by_idx[i]["recommendation"] not in SEVERE_ADVERSE_RECOMMENDATIONS
+            and not meta_by_idx[i]["has_objections"]
+            for i, x in active_frontier
+            if x["score"] >= EXTRAORDINARY_SCORE_FLOOR
+        )
     )
-    blockers = [r.get("assessment_id") for r in reports if r["recommendation"] != "accept" or r["unresolved_material_objections"]]
+    # Only severe adverse recommendations (major_revision/reject) or unresolved material
+    # objections act as blocking reports; editorial minor_revision with zero material
+    # objections does not block tier elevation or top ranking.
+    blockers = [
+        r.get("assessment_id")
+        for r in reports
+        if r["recommendation"] in SEVERE_ADVERSE_RECOMMENDATIONS or r["unresolved_material_objections"]
+    ]
     material = [r.get("assessment_id") for r in reports if r["unresolved_material_objections"]]
     reasons = []
     if len(selected)<2: reasons.append("Only one distinct model")
@@ -272,6 +320,10 @@ def aggregate_ratings(items, *, benchmark=None, applicable=True):
             "active_count":len(active_after),"active_provider_count":len(active_providers),
             "active_frontier_count":active_frontier_count,"active_minimum":active_min,
             "active_maximum":active_max,"active_spread":active_spread,
+            "frontier_minimum":frontier_min,"frontier_second_minimum":frontier_second_min,
+            "frontier_spread":frontier_spread,"providers_ge_70":providers_ge_70,
+            "providers_ge_80":providers_ge_80,"frontier_ge_65":frontier_ge_65,
+            "frontier_ge_80":frontier_ge_80,
             "active_criteria_coherent":active_criteria_coherent,
             "preserved_reports":len(reports),"score":score,"unweighted_mean":raw_mean,
             "minimum":min(x["score"] for x in weighted),"maximum":max(x["score"] for x in weighted),
@@ -283,17 +335,34 @@ def aggregate_ratings(items, *, benchmark=None, applicable=True):
 
 
 def apply_display_tier_gates(result):
-    """Apply AIRR-RATING-1.3 extraordinary-claim corroboration gates (7*..10*)."""
+    """Apply AIRR-RATING-1.4 extraordinary-claim corroboration gates (7*..10*).
+
+    Common-sense multi-review consensus rules:
+    - Unresolved material objections or major_revision/reject block 7*..10*.
+      Editorial minor_revision with zero material objections does NOT block.
+    - Single-provider high scores are capped at 6* (Excellent) until corroborated
+      by a second provider, without distorting monotonic ranking order.
+    - Multi-review panels (n >= 3 active frontier models across >= 2 providers) are
+      not vetoed by a single conservative reviewer that still accepts at or above
+      the publication floor with zero material objections.
+    - Displayed tier labels always use the clean scale label (never an internal
+      warning string); diagnostic detail stays in tier_cap_reason.
+    """
     if result is None:
         return None
     stars = result["stars"]
-    tier = result["tier"]
+    tier = TIER_LABELS.get(stars, result["tier"])
     tier_capped = False
     tier_cap_reason = None
     active_providers = result.get("active_provider_count", result.get("provider_count", 1))
     active_frontier = result.get("active_frontier_count", result.get("count", 1))
-    active_min = result.get("active_minimum", result.get("minimum", 0.0))
-    active_spread = result.get("active_spread", result.get("maximum", 0.0) - result.get("minimum", 0.0))
+    f_min = result.get("frontier_minimum", result.get("active_minimum", result.get("minimum", 0.0)))
+    f_second_min = result.get("frontier_second_minimum", f_min)
+    f_spread = result.get("frontier_spread", result.get("active_spread", result.get("maximum", 0.0) - result.get("minimum", 0.0)))
+    provs_ge_70 = result.get("providers_ge_70", 0)
+    provs_ge_80 = result.get("providers_ge_80", 0)
+    f_ge_65 = result.get("frontier_ge_65", active_frontier if f_min >= 6.5 else 0)
+    f_ge_80 = result.get("frontier_ge_80", active_frontier if f_min >= 8.0 else 0)
     coherent = result.get("active_criteria_coherent", True)
     has_blockers = bool(result.get("blocking_report_ids"))
 
@@ -301,13 +370,23 @@ def apply_display_tier_gates(result):
         if has_blockers or active_providers < 2 or not coherent:
             return False
         if level == 10:
-            return active_frontier >= 3 and active_min >= 9.0 and active_spread <= 1.0
+            return active_frontier >= 3 and f_min >= 9.0 and f_spread <= 1.0
         if level == 9:
-            return active_frontier >= 2 and active_min >= 8.0 and active_spread <= 1.5
+            return (
+                (active_frontier >= 2 and f_min >= 8.0 and f_spread <= 1.5)
+                or (active_frontier >= 3 and provs_ge_80 >= 2 and f_second_min >= 8.0 and f_min >= 5.0)
+            )
         if level == 8:
-            return active_frontier >= 2 and active_min >= 7.0 and active_spread <= 1.5
+            return (
+                (active_frontier >= 2 and f_min >= 6.5 and f_spread <= 2.0)
+                or (active_frontier >= 3 and provs_ge_70 >= 2 and f_min >= 4.0)
+                or (active_frontier >= 3 and f_ge_80 >= 2 and f_min >= 4.0)
+            )
         if level == 7:
-            return active_frontier >= 2 and active_min >= 6.0 and active_spread <= 2.0
+            return (
+                (active_frontier >= 2 and f_min >= 5.5)
+                or (active_frontier >= 3 and f_ge_65 >= 2 and f_min >= 3.0)
+            )
         return True
 
     if stars >= 7:
@@ -315,21 +394,17 @@ def apply_display_tier_gates(result):
             stars -= 1
             tier_capped = True
         if tier_capped:
+            tier = TIER_LABELS[stars]
             if active_providers < 2:
                 tier_cap_reason = "Unverified high score (single-provider)"
-                tier = TIER_LABELS[stars]
             elif has_blockers:
                 tier_cap_reason = "Uncorroborated high score (adverse report)"
-                tier = tier_cap_reason
             elif not coherent:
                 tier_cap_reason = "Uncorroborated high score (criterion mismatch)"
-                tier = tier_cap_reason
-            elif active_spread > 2.0:
+            elif f_spread > 2.0:
                 tier_cap_reason = "Uncorroborated high score (model disagreement)"
-                tier = tier_cap_reason
             else:
                 tier_cap_reason = "Unconfirmed high score (below tier floor)"
-                tier = tier_cap_reason
     return {
         **result,
         "stars": stars,

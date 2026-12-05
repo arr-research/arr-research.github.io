@@ -730,11 +730,11 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
             )
             for i in range(6)
         ]
-        # Give each paper a distinct rating:
-        # Paper 05 = 7* Exceptional (rank #01)
-        # Paper 03 = 6* Excellent uncapped (rank #02)
-        # Paper 02 = 6* Excellent uncapped (rank #03)
-        # Paper 04 = 6* tier_capped (rank #04, below uncapped 6*, excluded from top 3)
+        # Give each paper a distinct rating under AIRR-RATING-1.4 monotonic ordering:
+        # Paper 05 = 7* Exceptional (7.00, rank #01)
+        # Paper 04 = 6* Excellent (6.60, single-provider capped at 6* but strictly monotonic -> rank #02)
+        # Paper 03 = 6* Excellent (6.20, rank #03)
+        # Paper 02 = 6* Excellent (5.80, rank #04, outside top 3)
         # Papers 01..00 = 5* Very good (excluded from top 3)
         ratings = {
             sample_papers[i].id: {
@@ -759,12 +759,119 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
         self.assertIn('id="top-papers"', rendered)
         self.assertIn("/preview/assessments/", rendered)
         self.assertEqual(rendered.count("home-top-row"), 3)
-        # Paper 05 (7* Exceptional) must be rank #01; uncapped 6* Papers 03 & 02 must outrank capped Paper 04
-        self.assertLess(rendered.index("Sample Paper 05"), rendered.index("Sample Paper 03"))
-        self.assertLess(rendered.index("Sample Paper 03"), rendered.index("Sample Paper 02"))
-        self.assertNotIn("Sample Paper 04", rendered)
+        # Strictly monotonic by stars then weighted score: Paper 05 (7*, 7.00) > Paper 04 (6*, 6.60) > Paper 03 (6*, 6.20)
+        self.assertLess(rendered.index("Sample Paper 05"), rendered.index("Sample Paper 04"))
+        self.assertLess(rendered.index("Sample Paper 04"), rendered.index("Sample Paper 03"))
+        self.assertNotIn("Sample Paper 02", rendered)
         self.assertNotIn("Sample Paper 01", rendered)
         self.assertNotIn("Sample Paper 00", rendered)
+
+    def test_reworked_historical_import_graduates_to_original_collection(self):
+        import json as _json
+        import shutil as _shutil
+        import tempfile as _tempfile
+        from arrlib import Paper, validate_collection
+        import new_version
+
+        with _tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rec = root / "papers" / "2025" / "12" / "03" / "ARR-2025-03RW5SHK35815BZR"
+            rec.mkdir(parents=True)
+            v1_meta = {
+                "schema_version": "1.3",
+                "record_id": "arr:record:03c70b98-cc65-404a-bfe1-a0df042ce11b",
+                "version_id": "arr:version:2bc714b6-4af4-43b1-aac8-f22b9b66f8bb",
+                "id": "ARR-2025-03RW5SHK35815BZR",
+                "version": "v1",
+                "record_type": "research_paper",
+                "title": "Historical Imported Preprint Title for Graduation Test",
+                "abstract": "This is a synthetic abstract with more than fifty characters for testing reworked historical import graduation.",
+                "authors": [{"name": "Lluis Eriksson", "affiliation": "Independent researcher"}],
+                "date": "2025-12-19",
+                "status": "archived",
+                "archival_source": {
+                    "archive": "ai.vixra",
+                    "identifier": "2512.0073",
+                    "abstract_url": "https://www.ai.vixra.org/abs/2512.0073",
+                    "first_submitted_at": "2025-12-19T17:44:57+00:00",
+                    "latest_declared_version": "v1",
+                    "latest_submitted_at": "2025-12-19T17:44:57+00:00",
+                    "mirrored_version": "v1",
+                    "mirror_pdf_url": "https://github.com/arr-research/arr-research.github.io/releases/download/AIVIXRA/ai-vixra-2512.0073-v1.pdf",
+                    "mirror_release_url": "https://github.com/arr-research/arr-research.github.io/releases/tag/AIVIXRA",
+                    "versions": [{"version": "v1", "submitted_at": "2025-12-19T17:44:57+00:00", "pdf_url": "https://www.ai.vixra.org/pdf/2512.0073v1.pdf"}],
+                },
+                "licenses": {"manuscript": "CC-BY-4.0", "metadata": "CC0-1.0", "code": [], "data": []},
+                "source_of_truth": "external_pdf",
+                "keywords": ["Mathematics"],
+                "subjects": ["Mathematics"],
+                "deposit": {"depositor_name": "Lluis Eriksson", "relationship": "author", "deposit_authorized": True, "third_party_material_disclosed": False, "terms_version": "ARR-HISTORICAL-IMPORT-1.0"},
+                "integrity": {"algorithm": "sha256", "manifest": "MANIFEST.sha256", "canonical_sha256": "a" * 64, "canonical_bytes": 1024},
+                "ai_assistance": {"used": True, "statement": "Historical import disclosure statement."},
+                "screening": {"protocol": "ARR-SCREEN-1.0", "status": "not_assessed", "critical_objections_unresolved": 0, "human_signoff": True, "evaluators": []},
+                "verification": {"protocol": "ARR-HISTORICAL-IMPORT-1.0", "bibliography": "not_assessed", "source_integrity": "pass", "reproducibility": "not_assessed", "lean4": "not_assessed"},
+                "editorial": {"decision": "historical_import", "signed_by": "Lluis Eriksson", "conflicts": ["author_is_founder_editor"], "statement": "Author-authorized historical import preserved before AIRR rework."},
+            }
+            (rec / "metadata.json").write_text(_json.dumps(v1_meta, indent=2), encoding="utf-8")
+            (rec / "paper.md").write_text("# Historical paper\n", encoding="utf-8")
+            (rec / "paper.txt").write_text("Historical paper text\n", encoding="utf-8")
+            (rec / "PROVENANCE.json").write_text(_json.dumps({"record_id": v1_meta["record_id"], "version_id": v1_meta["version_id"], "source_of_truth": "external_pdf"}), encoding="utf-8")
+            (rec / "CITATION.cff").write_text('cff-version: 1.2.0\nversion: "v1"\ndate-released: "2025-12-19"\n', encoding="utf-8")
+            (rec / "LICENSES.json").write_text(_json.dumps({"manuscript": {"spdx": "CC-BY-4.0"}, "metadata": {"spdx": "CC0-1.0"}, "code": [], "data": []}), encoding="utf-8")
+            (rec / "LICENSES").mkdir()
+            (rec / "MANIFEST.sha256").write_text("", encoding="utf-8")
+
+            v1 = Paper(rec, v1_meta)
+            with (
+                patch.object(new_version, "PAPERS_DIR", root / "papers"),
+                patch.object(new_version, "ROOT", root),
+                patch.object(new_version, "discover_papers", return_value=[v1]),
+                patch("sys.argv", ["new_version.py", v1.id, "--date", "2026-12-05", "--change-size", "major", "--summary", "Complete reworked AIRR edition with new proofs and formal verification."]),
+            ):
+                rc = new_version.main()
+            self.assertEqual(rc, 0)
+            v2_dir = rec / "versions" / "v2"
+            v2_meta = _json.loads((v2_dir / "metadata.json").read_text(encoding="utf-8"))
+            self.assertEqual(v2_meta["status"], "working_paper")
+            self.assertEqual(v2_meta["schema_version"], "1.4")
+            self.assertNotIn("archival_source", v2_meta)
+            self.assertEqual(v2_meta["source_of_truth"], "paper.pdf")
+            self.assertEqual(v2_meta["deposit"]["terms_version"], "AIRR-FOUNDER-1.0")
+            self.assertEqual(v2_meta["verification"]["protocol"], "ARR-VERIFY-1.0")
+            prov = _json.loads((v2_dir / "PROVENANCE.json").read_text(encoding="utf-8"))
+            self.assertEqual(prov["source_of_truth"], "paper.pdf")
+            self.assertEqual(prov["graduated_from_archival_source"]["identifier"], "2512.0073")
+            # Supply a real PDF for v2 and promote to accepted -> passes collection validation & enters Top papers
+            pdf_bytes = b"%PDF-1.7\n%reworked\n"
+            (v2_dir / "paper.pdf").write_bytes(pdf_bytes)
+            import hashlib as _hashlib
+            v2_meta["integrity"]["canonical_sha256"] = _hashlib.sha256(pdf_bytes).hexdigest()
+            v2_meta["integrity"]["canonical_bytes"] = len(pdf_bytes)
+            v2_meta["status"] = "accepted"
+            (v2_dir / "review").mkdir(exist_ok=True)
+            (v2_dir / "review" / "opus.md").write_text("# Audit passed\n", encoding="utf-8")
+            v2_meta["screening"] = {"protocol": "ARR-SCREEN-1.0", "status": "pass", "completed_at": "2026-12-05", "critical_objections_unresolved": 0, "human_signoff": True, "evaluators": [{"provider": "Anthropic", "model_id": "claude-opus-5-5", "outcome": "pass", "report": "review/opus.md"}]}
+            v2_meta["editorial"] = {"decision": "founder_pilot", "signed_by": "Lluis Eriksson", "conflicts": ["author_is_founder_editor"], "statement": "Reworked AIRR edition admitted after full cross-provider screening."}
+            (v2_dir / "metadata.json").write_text(_json.dumps(v2_meta, indent=2), encoding="utf-8")
+            v2 = Paper(v2_dir, v2_meta)
+            # Reworked v2 must be eligible for top_assessed_papers (not filtered out by archival_source)
+            fake_rating = {"score": 7.40, "stars": 7, "tier": "Exceptional", "tier_capped": False, "count": 3, "active_provider_count": 2, "provider_count": 2, "preserved_reports": 3, "minimum": 6.8, "maximum": 7.9, "evidence_reasons": [], "evidence_backing": "Broader model support", "material_objection_report_ids": []}
+            with patch.object(build_site, "paper_rating", return_value=fake_rating):
+                top = build_site.top_assessed_papers([v2], [{}])
+            self.assertEqual([p.id for p, _ in top], [v2.id])
+            # Full collection validation passes with v1 (archived) + v2 (reworked accepted)
+            self.assertEqual(validate_collection([v1, v2]), {})
+            # Paper page for v2 renders the reworked original provenance link back to ai.viXra:2512.0073
+            ts = {"publication_state": "published", "published_at": "2026-12-05T12:00:00Z", "deposit_recorded_at": "2026-12-05T12:00:00Z", "version": "v2", "release_tag": f"{v2.id}-v2"}
+            with patch.object(build_site, "ROOT", root):
+                html = build_site.build_paper_page(
+                    v2, ts, [], {}, [ts], {"v1": v1, "v2": v2}, v2.version, False,
+                    "", "https://airr.science", "arr-research/arr-research.github.io",
+                    assessments=[],
+                )
+            self.assertIn("Reworked AIRR original edition", html)
+            self.assertIn("ai.viXra:2512.0073", html)
+            self.assertNotIn("Historical import · not assessed", html)
 
     def test_build_home_places_external_citations_before_top_papers(self):
         fake_citation = {
