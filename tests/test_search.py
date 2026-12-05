@@ -25,6 +25,10 @@ class SearchExportTests(unittest.TestCase):
         self.assertEqual(records[0]["status"], "archived")
         self.assertEqual(records[0]["authors"], ["Lluís Eriksson"])
         self.assertNotIn("private_field", json.dumps(records))
+        timestamps = {("ARR-2026-EXAMPLE", "v3"): {"deposit_recorded_at": "2026-12-05T07:20:55+01:00", "publication_state": "pending"}}
+        timed = build_site.search_records([paper], "/preview", timestamps)
+        self.assertEqual(timed[0]["timestamp"], "2026-12-05 07:20:55 UTC+01:00")
+        self.assertEqual(timed[0]["chronology_label"], "Deposit recorded")
 
     def test_search_page_wires_complete_index_and_accessible_get_form(self):
         page = build_site.build_search("/preview", "https://example.test/preview", "catalogue-hash")

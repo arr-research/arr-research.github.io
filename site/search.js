@@ -127,7 +127,11 @@
     const sort = filters.sort === "relevance" || !filters.sort ? (query.trim() ? "relevance" : "newest") : filters.sort;
     const byTitle = (a, b) => a.record.title.localeCompare(b.record.title, "en") || a.record.id.localeCompare(b.record.id);
     if (sort === "newest" || sort === "oldest") hits.sort((a, b) => {
-      const dates = String(a.record.date || "").localeCompare(String(b.record.date || ""));
+      const aStamp = a.record.timestamp_iso || a.record.date || "";
+      const bStamp = b.record.timestamp_iso || b.record.date || "";
+      const aMs = Date.parse(aStamp);
+      const bMs = Date.parse(bStamp);
+      const dates = Number.isFinite(aMs) && Number.isFinite(bMs) ? aMs - bMs : String(aStamp).localeCompare(String(bStamp));
       return (sort === "newest" ? -dates : dates) || byTitle(a, b);
     });
     if (sort === "title") hits.sort(byTitle);
@@ -171,7 +175,16 @@
       meta.append(element("span", "badge badge-" + record.status, labels[record.status] || record.status));
       meta.append(element("span", "", record.id + " · " + record.version));
       const header = element("div", "paper-card-header");
-      header.append(meta, element("span", "paper-date", record.date));
+      const dateSpan = element("span", "paper-date");
+      if (record.timestamp) {
+        if (record.chronology_label) dateSpan.append(record.chronology_label + " ");
+        const timeEl = element("time", "", record.timestamp);
+        if (record.timestamp_iso) timeEl.setAttribute("datetime", record.timestamp_iso);
+        dateSpan.append(timeEl);
+      } else {
+        dateSpan.textContent = record.date || "";
+      }
+      header.append(meta, dateSpan);
       const title = element("h2", "search-result-title");
       const link = element("a", "", record.title);
       const target = new URL(record.url, location.origin);
