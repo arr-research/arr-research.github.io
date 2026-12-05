@@ -828,5 +828,51 @@ For every monic real-rooted polynomial $p \in \mathbb{R}[x]$ of degree $d \ge 2$
         self.assertEqual(reg["records"][0]["doi"], "10.5281/zenodo.24662204")
 
 
+
+    def test_archive_pages_numbered_pagination_and_segmented_sitemap_index(self):
+        with patch.object(build_site, "OUTPUT_DIR", self.root):
+            build_site.write_sitemaps(
+                [self.paper],
+                {self.paper.id: [self.paper]},
+                [{"id": "example-author"}],
+                SITE,
+            )
+        idx = ET.fromstring((self.root / "sitemap-index.xml").read_text(encoding="utf-8"))
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        locs = [item.text for item in idx.findall("s:sitemap/s:loc", ns)]
+        self.assertIn(f"{SITE}/sitemaps/core.xml", locs)
+        self.assertIn(f"{SITE}/sitemaps/papers-2026-08.xml", locs)
+        month_xml = ET.fromstring((self.root / "sitemaps" / "papers-2026-08.xml").read_text(encoding="utf-8"))
+        month_urls = [item.text for item in month_xml.findall("s:url/s:loc", ns)]
+        self.assertEqual(month_urls, [f"{SITE}/papers/{self.paper.id}/"])
+
+        ts = {(self.paper.id, self.paper.version): self.timestamp}
+        archive_idx = build_site.build_archive_index([self.paper], ts, "", SITE)
+        self.assertIn('/archive/2026-08/', archive_idx)
+        archive_month = build_site.build_archive_month(
+            "2026-08",
+            [self.paper],
+            ts,
+            {(self.paper.id, self.paper.version)},
+            "",
+            SITE,
+            ["2026-08"],
+        )
+        self.assertIn(f"/papers/{self.paper.id}/", archive_month)
+        self.assertIn(f"/papers/{self.paper.id}/{self.paper.id}-v1.pdf", archive_month)
+
+        many = [self.paper] * 55
+        author_profile = {"id": "example-author", "name": "Test Author", "bio": "Bio.", "links": []}
+        author_lookup = {"Test Author": author_profile}
+        metrics = {"papers": {}, "views": {"available": False}}
+        p1 = build_site.build_author_page(author_profile, many, ts, metrics, author_lookup, "", SITE, page=1, page_size=50)
+        p2 = build_site.build_author_page(author_profile, many, ts, metrics, author_lookup, "", SITE, page=2, page_size=50)
+        self.assertIn('/authors/example-author/page/2/', p1)
+        self.assertIn(f'<link rel="next" href="{SITE}/authors/example-author/page/2/">', p1)
+        self.assertNotIn('noindex', p1)
+        self.assertIn('<meta name="robots" content="noindex, follow">', p2)
+        self.assertIn(f'<link rel="prev" href="{SITE}/authors/example-author/">', p2)
+
+
 if __name__ == "__main__":
     unittest.main()

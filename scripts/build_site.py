@@ -374,7 +374,7 @@ def page_shell(*, title: str, description: str, content: str, base: str, canonic
   <footer>
     {submission_invitation(base, PUBLIC_INTAKE_URL, compact=True)}
     <p><strong>AIRR.SCIENCE</strong> is an open research archive operated by Lluis Eriksson, an independent researcher in Sweden. Every version is preserved and citable. Before admission, a paper is checked by named AI models and approved by the editor; this screening is not peer review. <a href="{base}/governance/">Governance and conflicts</a>.</p>
-    <p><a href="{base}/catalog.json">Machine-readable catalogue (CC0)</a> · <a href="{base}/feed.xml">Atom feed</a> · <a href="https://zenodo.org/communities/airr-science/" rel="external noopener">Zenodo Community (DataCite DOIs &amp; OAI-PMH)</a> · <a href="{base}/registry/model-assessments.json">Model assessments</a> · {f'<a href="{base}/citations/">Papers citing AIRR</a> · ' if EXTERNAL_CITATIONS else ''}<a href="{base}/authors/index.json">Author registry (CC0)</a> · <a href="{base}/metrics.json">Activity snapshot (CC0)</a> · <a href="{base}/registry/record-timestamps.json">Exact record timestamps (CC0)</a> · <a href="{base}/protocol/">Verification protocol</a> · <a href="{base}/licensing/">Licensing</a> · <a href="{base}/privacy/">Privacy</a> · <a href="{base}/terms/">Deposit terms</a> · <a href="{base}/contact/">Contact and complaints</a> · <a href="https://github.com/arr-research/arr-research.github.io">Source (AGPL)</a></p>
+    <p><a href="{base}/archive/">Monthly archive</a> · <a href="{base}/catalog.json">Machine-readable catalogue (CC0)</a> · <a href="{base}/feed.xml">Atom feed</a> · <a href="https://zenodo.org/communities/airr-science/" rel="external noopener">Zenodo Community (DataCite DOIs &amp; OAI-PMH)</a> · <a href="{base}/registry/model-assessments.json">Model assessments</a> · {f'<a href="{base}/citations/">Papers citing AIRR</a> · ' if EXTERNAL_CITATIONS else ''}<a href="{base}/authors/index.json">Author registry (CC0)</a> · <a href="{base}/metrics.json">Activity snapshot (CC0)</a> · <a href="{base}/registry/record-timestamps.json">Exact record timestamps (CC0)</a> · <a href="{base}/protocol/">Verification protocol</a> · <a href="{base}/licensing/">Licensing</a> · <a href="{base}/privacy/">Privacy</a> · <a href="{base}/terms/">Deposit terms</a> · <a href="{base}/contact/">Contact and complaints</a> · <a href="https://github.com/arr-research/arr-research.github.io">Source (AGPL)</a></p>
     <p class="brand-credit"><a href="https://erikssonai.se/" rel="noopener" aria-label="Eriksson Lärande &amp; AI"><img src="{base}/assets/eriksson-logo.svg" alt="Eriksson Lärande &amp; AI" width="107" height="27" loading="lazy"></a></p>
   </footer>
   {PAGE_COUNTER}
@@ -1661,6 +1661,187 @@ def build_home(papers: list, timestamps: dict, base: str, canonical_url: str, au
     return page_shell(title=f"{SITE_NAME} — {SITE_FULL_NAME}", description="Read open research in mathematics and physics. AIRR welcomes papers from humans and independent AI agents, with originality checks before publication.", content=content, base=base, canonical=canonical, head_extra=verification + "\n  " + identity)
 
 
+def pagination_controls(page: int, page_count: int, total_records: int, page_url, *, page_size: int = 50, aria_label: str = "Catalogue pages") -> str:
+    previous_url = page_url(page - 1) if page > 1 else ""
+    next_url = page_url(page + 1) if page < page_count else ""
+    html_parts = [f'<nav class="pagination" aria-label="{esc(aria_label)}">']
+    html_parts.append(f'<a href="{previous_url}">← Previous {page_size}</a>' if page > 1 else f'<span>← Previous {page_size}</span>')
+    html_parts.append(f'<strong>Page {page} of {page_count} · {total_records} records</strong>')
+    html_parts.append(f'<a href="{next_url}">Next {page_size} →</a>' if page < page_count else f'<span>Next {page_size} →</span>')
+    if page_count > 1:
+        num_links = []
+        for n in range(1, page_count + 1):
+            if n == page:
+                num_links.append(f'<span class="page-num current" aria-current="page">{n}</span>')
+            else:
+                num_links.append(f'<a class="page-num" href="{page_url(n)}">{n}</a>')
+        html_parts.append(f'<div class="pagination-pages">{"".join(num_links)}</div>')
+    html_parts.append('</nav>')
+    return "".join(html_parts)
+
+
+def pagination_head_links(page: int, page_count: int, canonical_page_url) -> str:
+    links = []
+    if page > 1:
+        links.append(f'<link rel="prev" href="{esc(canonical_page_url(page - 1))}">')
+    if page < page_count:
+        links.append(f'<link rel="next" href="{esc(canonical_page_url(page + 1))}">')
+    return "\n  ".join(links)
+
+
+def paper_archive_month(paper) -> str:
+    raw = str(paper.metadata.get("date") or "").strip()
+    if re.fullmatch(r"\d{4}-\d{2}(-\d{2})?", raw):
+        return raw[:7]
+    return "undated"
+
+
+def archive_month_groups(papers: list) -> list[tuple[str, list]]:
+    buckets: dict[str, list] = {}
+    for paper in papers:
+        if isinstance(paper.metadata.get("archival_source"), dict):
+            continue
+        buckets.setdefault(paper_archive_month(paper), []).append(paper)
+    months = sorted(buckets.keys(), key=lambda m: (m != "undated", m), reverse=True)
+    return [(month, buckets[month]) for month in months]
+
+
+def build_archive_index(papers: list, timestamps: dict, base: str, canonical_url: str) -> str:
+    month_groups = archive_month_groups(papers)
+    total = sum(len(items) for _, items in month_groups)
+    items_html = "".join(
+        f'<li><a href="{base}/archive/{esc(month)}/"><strong>{esc(month)}</strong>'
+        f'<span>{len(items)} {"paper" if len(items) == 1 else "papers"}</span></a></li>'
+        for month, items in month_groups
+    )
+    if not items_html:
+        items_html = '<li class="empty-state compact">No archived original papers yet.</li>'
+    content = f"""
+<section class="page-intro">
+  <span>Chronological archive</span>
+  <h1>Monthly paper archive</h1>
+  <p>{total:,} original open-access records on AIRR.SCIENCE grouped by publication month for direct browsing, citation verification, and scholarly indexing.</p>
+  <div class="browse-tools"><a href="{base}/papers/">All research papers</a><a href="{base}/subjects/">Browse by subject</a><a href="{base}/search/">Search catalogue</a></div>
+</section>
+<section class="archive-months-section" aria-label="Archive months">
+  <ul class="archive-months">{items_html}</ul>
+</section>
+"""
+    canonical = f"{canonical_url}/archive/" if canonical_url else ""
+    head_extra = ""
+    if canonical_url:
+        ld_collection = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": "Monthly paper archive — AIRR.SCIENCE",
+            "url": canonical,
+            "isPartOf": {"@type": "WebSite", "name": "AIRR.SCIENCE", "url": f"{canonical_url}/"},
+        }
+        ld_crumb = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{canonical_url}/"},
+                {"@type": "ListItem", "position": 2, "name": "Monthly archive", "item": canonical},
+            ],
+        }
+        head_extra = (
+            f'<script type="application/ld+json">{json.dumps(ld_collection, ensure_ascii=False).replace("</", "<\\/")}</script>\n  '
+            f'<script type="application/ld+json">{json.dumps(ld_crumb, ensure_ascii=False).replace("</", "<\\/")}</script>'
+        )
+    return page_shell(
+        title="Monthly paper archive — AIRR.SCIENCE",
+        description=f"Browse all {total} original open-access research papers on AIRR.SCIENCE by publication month with direct links to abstracts and PDFs.",
+        content=content,
+        base=base,
+        canonical=canonical,
+        head_extra=head_extra,
+    )
+
+
+def build_archive_month(month: str, month_papers: list, timestamps: dict, local_pdfs: set[tuple[str, str]], base: str, canonical_url: str, all_months: list[str] | None = None) -> str:
+    rows = []
+    for paper in month_papers:
+        meta = paper.metadata
+        route = record_route(meta)
+        href = f"{base}/{route}/{quote(paper.id)}/"
+        authors_txt = ", ".join(a["name"] for a in meta.get("authors", []))
+        date_txt = plain_day(meta.get("date", "")) if meta.get("date") else ""
+        subj = (meta.get("subjects") or [""])[0]
+        extras = []
+        if (paper.id, paper.version) in local_pdfs:
+            pdf_href = f"{base}/{route}/{quote(paper.id)}/{quote(paper.id)}-{quote(paper.version)}.pdf"
+            extras.append(f'<a class="archive-pdf" href="{pdf_href}">PDF</a>')
+        if meta.get("doi"):
+            doi_val = str(meta["doi"]).strip()
+            extras.append(f'<a class="archive-doi" href="https://doi.org/{quote(doi_val, safe="/")}" rel="external noopener">DOI</a>')
+        meta_parts = [p for p in [authors_txt, date_txt, subj, f"{paper.id} {paper.version}"] if p]
+        extra_html = f' <span class="archive-links">{" · ".join(extras)}</span>' if extras else ""
+        rows.append(
+            f'<li><a class="archive-title" href="{href}">{esc(meta["title"])}</a>{extra_html}'
+            f'<div class="archive-meta">{esc(" · ".join(meta_parts))}</div></li>'
+        )
+    nav_months = ""
+    if all_months and len(all_months) > 1:
+        nav_links = "".join(
+            f'<span class="page-num current" aria-current="page">{esc(m)}</span>' if m == month
+            else f'<a class="page-num" href="{base}/archive/{esc(m)}/">{esc(m)}</a>'
+            for m in all_months
+        )
+        nav_months = f'<nav class="archive-month-nav" aria-label="Other archive months">{nav_links}</nav>'
+    content = f"""
+<section class="page-intro">
+  <span><a href="{base}/archive/">Monthly archive</a></span>
+  <h1>AIRR papers — {esc(month)}</h1>
+  <p>{len(month_papers)} original {"record" if len(month_papers) == 1 else "records"} published in {esc(month)} on AIRR.SCIENCE, with direct links to permanent abstract pages and open-access PDFs.</p>
+  <div class="browse-tools"><a href="{base}/archive/">All months</a><a href="{base}/papers/">Latest papers</a><a href="{base}/subjects/">Browse by subject</a></div>
+</section>
+{nav_months}
+<section class="archive-list-section"><ol class="archive-list">{"".join(rows)}</ol></section>
+{nav_months}
+"""
+    canonical = f"{canonical_url}/archive/{month}/" if canonical_url else ""
+    head_extra = ""
+    if canonical_url:
+        item_elements = [
+            {
+                "@type": "ListItem",
+                "position": idx,
+                "url": f"{canonical_url}/{record_route(p.metadata)}/{quote(p.id)}/",
+                "name": p.metadata["title"],
+            }
+            for idx, p in enumerate(month_papers[:100], start=1)
+        ]
+        ld_collection = {
+            "@context": "https://schema.org",
+            "@type": "CollectionPage",
+            "name": f"AIRR papers — {month}",
+            "url": canonical,
+            "mainEntity": {"@type": "ItemList", "numberOfItems": len(month_papers), "itemListElement": item_elements},
+        }
+        ld_crumb = {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{canonical_url}/"},
+                {"@type": "ListItem", "position": 2, "name": "Monthly archive", "item": f"{canonical_url}/archive/"},
+                {"@type": "ListItem", "position": 3, "name": month, "item": canonical},
+            ],
+        }
+        head_extra = (
+            f'<script type="application/ld+json">{json.dumps(ld_collection, ensure_ascii=False).replace("</", "<\\/")}</script>\n  '
+            f'<script type="application/ld+json">{json.dumps(ld_crumb, ensure_ascii=False).replace("</", "<\\/")}</script>'
+        )
+    return page_shell(
+        title=f"AIRR papers ({month}) — Monthly archive — AIRR.SCIENCE",
+        description=f"Complete list of {len(month_papers)} original research papers published in {month} on AIRR.SCIENCE, with direct links to abstracts, verification records, and free PDFs.",
+        content=content,
+        base=base,
+        canonical=canonical,
+        head_extra=head_extra,
+    )
+
+
 def build_papers_index(papers: list, timestamps: dict, base: str, canonical_url: str, author_lookup: dict[str, dict] | None = None, metrics: dict | None = None, page: int = 1, page_size: int = 50) -> str:
     research_papers = [paper for paper in papers if paper.record_type == "research_paper"]
     page_count = max(1, (len(research_papers) + page_size - 1) // page_size)
@@ -1669,23 +1850,19 @@ def build_papers_index(papers: list, timestamps: dict, base: str, canonical_url:
     cards = "".join(paper_card(p.metadata, timestamps[(p.id, p.version)], base, author_lookup, metrics, rating_html=card_rating(p, base)) for p in selected)
     if not cards:
         cards = '<section class="empty-state compact"><h2>No public papers yet.</h2><p>The catalogue begins when the first clean, authorized Working paper is released.</p></section>'
-    previous_url = f"{base}/papers/" if page == 2 else f"{base}/papers/page/{page - 1}/"
-    next_url = f"{base}/papers/page/{page + 1}/"
-    pagination = '<nav class="pagination" aria-label="Catalogue pages">'
-    pagination += f'<a href="{previous_url}">← Previous 50</a>' if page > 1 else '<span>← Previous 50</span>'
-    pagination += f'<strong>Page {page} of {page_count} · {len(research_papers)} records</strong>'
-    pagination += f'<a href="{next_url}">Next 50 →</a>' if page < page_count else '<span>Next 50 →</span>'
-    pagination += '</nav>'
+    page_url = lambda n: f"{base}/papers/" if n == 1 else f"{base}/papers/page/{n}/"
+    pagination = pagination_controls(page, page_count, len(research_papers), page_url, page_size=page_size, aria_label="Catalogue pages")
     content = f"""
-<section class="page-intro"><span>Public catalogue</span><h1>Research papers</h1>{search_form(base, help_text=False)}<div class="browse-tools"><a href="{base}/subjects/">Browse by subject</a><a href="{base}/search/">Filter by subject, year and status</a></div></section>
+<section class="page-intro"><span>Public catalogue</span><h1>Research papers</h1>{search_form(base, help_text=False)}<div class="browse-tools"><a href="{base}/archive/">Browse by month</a><a href="{base}/subjects/">Browse by subject</a><a href="{base}/search/">Filter by subject, year and status</a></div></section>
 {pagination}
 <section class="catalogue">{cards}</section>
 {pagination}
 """
     canonical_suffix = "papers/" if page == 1 else f"papers/page/{page}/"
     canonical = f"{canonical_url}/{canonical_suffix}" if canonical_url else ""
+    head_extra = pagination_head_links(page, page_count, lambda n: f"{canonical_url}/papers/" if n == 1 else f"{canonical_url}/papers/page/{n}/") if canonical_url else ""
     page_label = f" — page {page}" if page > 1 else ""
-    return page_shell(title=f"Research papers{page_label} — AIRR.SCIENCE", description=f"{len(research_papers)} open research papers on AIRR.SCIENCE, newest first, with free PDFs, version-specific citations and clearly labelled historical imports.{page_note(page)}", content=content, base=base, canonical=canonical)
+    return page_shell(title=f"Research papers{page_label} — AIRR.SCIENCE", description=f"{len(research_papers)} open research papers on AIRR.SCIENCE, newest first, with free PDFs, version-specific citations and clearly labelled historical imports.{page_note(page)}", content=content, base=base, canonical=canonical, head_extra=head_extra)
 
 
 def build_notes_index(papers: list, timestamps: dict, base: str, canonical_url: str, author_lookup: dict[str, dict] | None = None, metrics: dict | None = None) -> str:
@@ -1846,7 +2023,7 @@ def build_authors_index(profiles: list[dict], by_author: dict[str, list], metric
     return page_shell(title="Authors — AIRR.SCIENCE", description="Stable author profiles on AIRR.SCIENCE: every paper attributed to each author in one place, with descriptive activity counts that are never a quality score.", content=content, base=base, canonical=canonical)
 
 
-def build_author_page(profile: dict, author_papers: list, timestamps: dict, metrics: dict, author_lookup: dict[str, dict], base: str, canonical_url: str) -> str:
+def build_author_page(profile: dict, author_papers: list, timestamps: dict, metrics: dict, author_lookup: dict[str, dict], base: str, canonical_url: str, page: int = 1, page_size: int = 50) -> str:
     totals = author_totals(author_papers, metrics)
     links = "".join(
         f'<a href="{esc(item["url"])}" rel="me external noopener">{esc(item["label"])}</a>'
@@ -1868,26 +2045,34 @@ def build_author_page(profile: dict, author_papers: list, timestamps: dict, metr
         stat_items.append(f'<div><strong>{plain_day(totals["latest_date"])}</strong><span>Latest deposit</span></div>')
     if totals["page_views"] is not None:
         stat_items.append(f'<div><strong>{metric_number(totals["page_views"])}</strong><span>page views</span></div>')
+    page_count = max(1, (len(author_papers) + page_size - 1) // page_size)
+    start = (page - 1) * page_size
+    selected = author_papers[start:start + page_size]
     cards = "".join(
         paper_card(paper.metadata, timestamps[(paper.id, paper.version)], base, author_lookup, metrics, rating_html=card_rating(paper, base), show_abstract=False)
-        for paper in author_papers
+        for paper in selected
     )
+    author_page_url = lambda n: f"{base}/authors/{profile['id']}/" if n == 1 else f"{base}/authors/{profile['id']}/page/{n}/"
+    pagination = pagination_controls(page, page_count, len(author_papers), author_page_url, page_size=page_size, aria_label="Author publication pages") if page_count > 1 else ""
     content = f"""
 <article class="author-page">
   <div class="author-overview">
     <header class="author-header"><span>AIRR author profile</span><h1>{esc(profile['name'])}</h1>{affiliation_html}{bio_html}{links_html}</header>
     <section class="profile-stats" aria-label="Author activity">{''.join(stat_items)}</section>
   </div>
-  <div class="section-heading"><div><span>Publications</span><h2>All AIRR records</h2></div><a href="{base}/rankings/">Activity rankings</a></div>
+  <div class="section-heading"><div><span>Publications</span><h2>All AIRR records</h2></div><div><a href="{base}/archive/">Monthly archive</a> · <a href="{base}/rankings/">Activity rankings</a></div></div>
+  {pagination}
   <section class="catalogue">{cards}</section>
+  {pagination}
 </article>
 """
-    canonical = f"{canonical_url}/authors/{profile['id']}/" if canonical_url else ""
+    root_canonical = f"{canonical_url}/authors/{profile['id']}/" if canonical_url else ""
+    canonical = root_canonical if page == 1 else (f"{canonical_url}/authors/{profile['id']}/page/{page}/" if canonical_url else "")
     same_as = [item["url"] for item in profile.get("links", [])]
     person_entity = {
         "@type": "Person",
         "name": profile["name"],
-        "url": canonical,
+        "url": root_canonical,
         "affiliation": profile.get("affiliation", ""),
         "sameAs": same_as,
     }
@@ -1895,23 +2080,30 @@ def build_author_page(profile: dict, author_papers: list, timestamps: dict, metr
         "@context": "https://schema.org",
         "@type": "ProfilePage",
         "name": f"{profile['name']} — AIRR.SCIENCE",
-        "url": canonical,
+        "url": root_canonical,
         "mainEntity": person_entity,
     }
-    head_scripts = f'<script type="application/ld+json">{json.dumps(profile_page, ensure_ascii=False).replace("</", "<\\/")}</script>'
+    head_parts = [f'<script type="application/ld+json">{json.dumps(profile_page, ensure_ascii=False).replace("</", "<\\/")}</script>']
+    if page > 1:
+        head_parts.insert(0, '<meta name="robots" content="noindex, follow">')
     if canonical_url:
+        nav_rel = pagination_head_links(page, page_count, lambda n: f"{canonical_url}/authors/{profile['id']}/" if n == 1 else f"{canonical_url}/authors/{profile['id']}/page/{n}/")
+        if nav_rel:
+            head_parts.append(nav_rel)
         breadcrumb = {
             "@context": "https://schema.org",
             "@type": "BreadcrumbList",
             "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{canonical_url}/"},
                 {"@type": "ListItem", "position": 2, "name": "Authors", "item": f"{canonical_url}/authors/"},
-                {"@type": "ListItem", "position": 3, "name": profile["name"], "item": canonical},
+                {"@type": "ListItem", "position": 3, "name": profile["name"], "item": root_canonical},
             ],
         }
-        head_scripts += f'\n  <script type="application/ld+json">{json.dumps(breadcrumb, ensure_ascii=False).replace("</", "<\\/")}</script>'
+        head_parts.append(f'<script type="application/ld+json">{json.dumps(breadcrumb, ensure_ascii=False).replace("</", "<\\/")}</script>')
+    head_scripts = "\n  ".join(head_parts)
     record_count = f"{totals['papers']} open-access {'record' if totals['papers'] == 1 else 'records'} with free PDFs and citations on AIRR.SCIENCE."
-    return page_shell(title=f"{profile['name']} — research papers — AIRR.SCIENCE", description=f"{profile.get('bio', 'AIRR author profile.')} {record_count}", content=content, base=base, canonical=canonical, head_extra=head_scripts)
+    page_label = f" — page {page}" if page > 1 else ""
+    return page_shell(title=f"{profile['name']}{page_label} — research papers — AIRR.SCIENCE", description=f"{profile.get('bio', 'AIRR author profile.')} {record_count}{page_note(page)}", content=content, base=base, canonical=canonical, head_extra=head_scripts)
 
 
 def ranking_rows(items: list[tuple[str, str, int]], base: str) -> str:
@@ -3037,9 +3229,12 @@ def write_sitemaps(papers: list, groups: dict, profiles: list[dict], canonical_u
     # Cited manuscript dates are not web-page modification dates. lastmod is given only for
     # record and version pages, from recorded release and assessment times (page_update_times);
     # scheduled builds and unrelated new papers must not invent freshness signals.
-    urls = [
+    month_groups = archive_month_groups(papers)
+    core_urls = [
         f"{canonical_url}/",
         f"{canonical_url}/papers/",
+        f"{canonical_url}/archive/",
+        *(f"{canonical_url}/archive/{month}/" for month, _ in month_groups),
         f"{canonical_url}/search/",
         f"{canonical_url}/subjects/",
         *([f"{canonical_url}/notes/"] if NOTES_PUBLISHED else []),
@@ -3060,14 +3255,15 @@ def write_sitemaps(papers: list, groups: dict, profiles: list[dict], canonical_u
     ]
     # Keep sitemap.xml focused exclusively on original AIRR papers (historical ai.viXra mirrors are marked noindex, follow).
     original_papers = [paper for paper in papers if not isinstance(paper.metadata.get("archival_source"), dict)]
-    urls.extend(f"{canonical_url}/{record_route(paper.metadata)}/{paper.id}/" for paper in original_papers)
-    urls.extend(f"{canonical_url}/authors/{profile['id']}/" for profile in profiles)
+    canonical_paper_urls = [f"{canonical_url}/{record_route(paper.metadata)}/{paper.id}/" for paper in original_papers]
+    author_urls = [f"{canonical_url}/authors/{profile['id']}/" for profile in profiles]
+    subject_urls = []
     for group in subject_groups(papers):
         root = f"{canonical_url}/subjects/{group['slug']}/"
-        urls.append(root)
-        urls.extend(f"{root}page/{page}/" for page in range(2, (len(group['papers']) + 49) // 50 + 1))
+        subject_urls.append(root)
+        subject_urls.extend(f"{root}page/{page}/" for page in range(2, (len(group['papers']) + 49) // 50 + 1))
     paper_page_count = max(1, (sum(paper.record_type == "research_paper" for paper in papers) + 49) // 50)
-    urls.extend(f"{canonical_url}/papers/page/{page}/" for page in range(2, paper_page_count + 1))
+    paginated_paper_urls = [f"{canonical_url}/papers/page/{page}/" for page in range(2, paper_page_count + 1)]
     lastmod: dict[str, str] = {}
     if timestamps is not None:
         for paper in original_papers:
@@ -3077,16 +3273,39 @@ def write_sitemaps(papers: list, groups: dict, profiles: list[dict], canonical_u
                 lastmod[f"{canonical_url}/{route}/{paper.id}/"] = latest
             for version, released_at in released.items():
                 lastmod[f"{canonical_url}/{route}/{paper.id}/versions/{version}/"] = released_at
+    older_version_urls = []
     for paper in original_papers:
         route = record_route(paper.metadata)
         # The permanent page of the current version declares the record page as its canonical, so only older versions are listed.
-        urls.extend(
+        older_version_urls.extend(
             f"{canonical_url}/{route}/{paper.id}/versions/{version.version}/"
             for version in groups[paper.id]
             if version.version != paper.version and not isinstance(version.metadata.get("archival_source"), dict)
         )
+    urls = core_urls + canonical_paper_urls + author_urls + subject_urls + paginated_paper_urls + older_version_urls
+
     def entry(url: str) -> str:
         return f"  <url><loc>{esc(url)}</loc>" + (f"<lastmod>{esc(lastmod[url])}</lastmod>" if url in lastmod else "") + "</url>\n"
+
+    def write_urlset(rel_path: str, subset: list[str]) -> str:
+        xml_body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(entry(url) for url in subset) + "</urlset>\n"
+        write(OUTPUT_DIR / rel_path, xml_body)
+        dates = [lastmod[u] for u in subset if u in lastmod]
+        lm_tag = f"<lastmod>{esc(max(dates))}</lastmod>" if dates else ""
+        return f"  <sitemap><loc>{esc(canonical_url + '/' + rel_path)}</loc>{lm_tag}</sitemap>\n"
+
+    # Write segmented sitemap-index.xml so search engines can crawl monthly canonical paper sitemaps independently.
+    seg_links = [write_urlset("sitemaps/core.xml", core_urls + author_urls)]
+    for month, month_papers in month_groups:
+        month_urls = [f"{canonical_url}/{record_route(p.metadata)}/{p.id}/" for p in month_papers]
+        if month_urls:
+            seg_links.append(write_urlset(f"sitemaps/papers-{month}.xml", month_urls))
+    if subject_urls:
+        seg_links.append(write_urlset("sitemaps/subjects.xml", subject_urls))
+    if older_version_urls:
+        seg_links.append(write_urlset("sitemaps/versions.xml", older_version_urls))
+    seg_index = '<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(seg_links) + "</sitemapindex>\n"
+    write(OUTPUT_DIR / "sitemap-index.xml", seg_index)
 
     chunks = [urls[index : index + 10_000] for index in range(0, len(urls), 10_000)]
     if len(chunks) == 1:
@@ -3187,7 +3406,9 @@ def write_llm_guides(papers: list, canonical_url: str) -> None:
         f"- [Catalogue JSON]({canonical_url}/catalog.json)",
         f"- [Catalogue NDJSON]({canonical_url}/catalog.ndjson)",
         f"- [Partition index]({canonical_url}/catalog/index.json)",
+        f"- [Monthly paper archive]({canonical_url}/archive/)",
         f"- [Sitemap]({canonical_url}/sitemap.xml)",
+        f"- [Segmented sitemap index]({canonical_url}/sitemap-index.xml)",
         f"- [Atom feed]({canonical_url}/feed.xml)",
         f"- [Verification protocol]({canonical_url}/protocol/)",
         f"- [Model assessments]({canonical_url}/registry/model-assessments.json)",
@@ -3384,8 +3605,17 @@ def main() -> int:
     write(OUTPUT_DIR / "authors" / "index.html", build_authors_index(profiles, by_author, metrics, base, canonical_url))
     write(OUTPUT_DIR / "rankings" / "index.html", build_rankings(profiles, by_author, papers, metrics, base, canonical_url))
     write(OUTPUT_DIR / "assessments" / "index.html", build_assessments(papers, assessments, highlights, base, canonical_url, author_lookup))
+    write(OUTPUT_DIR / "archive" / "index.html", build_archive_index(papers, timestamps, base, canonical_url))
+    month_groups = archive_month_groups(papers)
+    all_archive_months = [m for m, _ in month_groups]
+    for month, month_papers in month_groups:
+        write(OUTPUT_DIR / "archive" / month / "index.html", build_archive_month(month, month_papers, timestamps, local_pdfs, base, canonical_url, all_archive_months))
     for profile in profiles:
-        write(OUTPUT_DIR / "authors" / profile["id"] / "index.html", build_author_page(profile, by_author[profile["id"]], timestamps, metrics, author_lookup, base, canonical_url))
+        author_papers = by_author[profile["id"]]
+        author_pages = max(1, (len(author_papers) + 49) // 50)
+        for page_number in range(1, author_pages + 1):
+            dest = OUTPUT_DIR / "authors" / profile["id"] / "index.html" if page_number == 1 else OUTPUT_DIR / "authors" / profile["id"] / "page" / str(page_number) / "index.html"
+            write(dest, build_author_page(profile, author_papers, timestamps, metrics, author_lookup, base, canonical_url, page=page_number))
     write(OUTPUT_DIR / "protocol" / "index.html", build_protocol(base, canonical_url))
     submit_page_count = max(1, (sum(paper.record_type == "research_paper" for paper in papers) + 49) // 50)
     for page_number in range(1, submit_page_count + 1):
@@ -3510,7 +3740,7 @@ def main() -> int:
     write(
         OUTPUT_DIR / "robots.txt",
         "User-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: *\nAllow: /\n"
-        + (f"Sitemap: {canonical_url}/sitemap.xml\n" if canonical_url else ""),
+        + (f"Sitemap: {canonical_url}/sitemap.xml\nSitemap: {canonical_url}/sitemap-index.xml\n" if canonical_url else ""),
     )
     write_sitemaps(papers, groups, profiles, canonical_url, timestamps, assessments)
     write_atom_feed(papers, timestamps, canonical_url, local_pdfs)
