@@ -55,15 +55,47 @@ def validate_agreement(form):
     return dict(policy=value, license=license_id)
 
 
-def record(db, case_id, actor, permission, timestamp):
+def validate_api_agreement(payload, *, license_field='publication_license'):
+    value = policy()
+    accepted = payload.get('upfront_permissions_accepted', True)
+    if accepted is not True:
+        raise ValueError('Set upfront_permissions_accepted to true when granting upfront submission permissions.')
+    supplied_policy = payload.get('permission_policy')
+    if not isinstance(supplied_policy, str) or supplied_policy.strip() not in {value['version'], value['hash']}:
+        raise ValueError(f"permission_policy must equal {value['version']} or its current SHA-256 hash.")
+    license_id = payload.get(license_field)
+    if not isinstance(license_id, str) or license_id not in LICENSES:
+        raise ValueError(f'{license_field} must be one of: ' + ', '.join(sorted(LICENSES)) + '.')
+    return dict(policy=value, license=license_id)
+
+
+def record(db, case_id, actor, permission, timestamp, *, record_publication=True):
     checksum = db.execute('SELECT sha256 FROM submissions WHERE id=?', (case_id,)).fetchone()[0]
     db.execute('INSERT INTO submission_permissions VALUES(?,?,?,?,?,?)',
                (case_id, checksum, actor, json.dumps(permission['policy'], sort_keys=True), permission['license'], timestamp))
-    db.execute('INSERT INTO publication_permissions VALUES(?,?,?,?)',
-               (case_id, checksum, permission['license'], timestamp))
+    if record_publication:
+        db.execute('INSERT INTO publication_permissions VALUES(?,?,?,?)',
+                   (case_id, checksum, permission['license'], timestamp))
     db.execute('INSERT INTO audit_log(occurred_at,actor_user_id,event,submission_id,detail_json) VALUES(?,?,?,?,?)',
                (timestamp, actor, 'submission_permissions_granted', case_id,
-                json.dumps(dict(policy=permission['policy'], license=permission['license'], sha256=checksum))))
+                json.dumps(dict(policy=permission['policy'], license=permission['license'], sha256=checksum,
+                                publication_recorded=bool(record_publication)))))
+
+
+def auto_authorize_pending_plan(db, row, upfront, timestamp):
+    if not upfront:
+        return None
+    plan = db.execute('SELECT * FROM assessment_plans WHERE submission_id=? ORDER BY id DESC LIMIT 1',
+                      (row['id'],)).fetchone()
+    if not plan or plan['authorized_at'] or plan['manuscript_sha256'] != row['sha256']:
+        return None
+    providers = json.loads(plan['providers_json'])
+    if not permits(upfront, providers):
+        return None
+    proof = hashlib.sha256((upfront['policy_json'] + plan['notice'] + plan['providers_json'] + row['sha256']).encode()).hexdigest()
+    db.execute('UPDATE assessment_plans SET authorized_at=?,authorization_hash=? WHERE id=? AND authorized_at IS NULL',
+               (timestamp, proof, plan['id']))
+    return plan['id']
 
 
 def get(db, row):

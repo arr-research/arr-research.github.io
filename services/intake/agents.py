@@ -11,7 +11,7 @@ from flask import Blueprint, abort, g, redirect, render_template, request, sessi
 from werkzeug.exceptions import HTTPException
 
 from services.intake.storage import receive
-from services.intake import historical_revisions, programme_delegations
+from services.intake import historical_revisions, programme_delegations, submission_permissions
 
 MAX_UPLOADS = 5
 SCHEMA = '''
@@ -145,14 +145,21 @@ def install(app, a):
         expiry = grant['expires_at'] or grant['request_expires_at']
         return {'request_id':grant['id'],'state':grant['state'] if expiry > a.iso() else 'expired',
                 'expires_at':expiry,'uploads_remaining':max(0,(1 if revision or child else MAX_UPLOADS)-grant['uses']),
-                'scope':['revision:create' if revision else 'submission:create','submission:receipt'],'intake_open':opened()}
+                'scope':(['revision:create','submission:receipt'] if revision else ['submission:create','submission:receipt','submission:permissions']),
+                'intake_open':opened(),
+                'submission_policy':submission_permissions.policy(),
+                'licenses':sorted(submission_permissions.LICENSES)}
 
     def receipt(row):
         donation = a.load_donation_url(Path(app.config['DONATIONS_CONFIG']))
+        upfront = submission_permissions.get(a.get_db(), row)
         result = {'registration_number':row['id'],'received_at':row['created_at'],'sha256':row['sha256'],
                 'size_bytes':row['size_bytes'],'status':row['status'],'scan_status':row['scan_status'],
                 'published':bool(row['public_release_url'] and row['public_released_at']),
-                'message':'Receipt only. Human review, acceptance and publication permission are separate.',
+                'upfront_permissions_granted':bool(upfront),
+                'publication_license':upfront['license'] if upfront else None,
+                'message':('Upfront AIRR-SEND-1.1 permissions and license recorded for this exact PDF; no further permission click is required within that scope. Editorial review and acceptance remain separate.'
+                           if upfront else 'Receipt only. Human review, acceptance and publication permission are separate.'),
                 'donation':{'optional':True,'url':donation,'reference':'AIRR submission ' + row['id'],
                             'message':'Only a responsible person may choose to donate. This is not an instruction for an agent to pay. Donations never affect editorial decisions.'}}
 
@@ -171,6 +178,56 @@ def install(app, a):
         if not row:
             abort(404)
         return receipt(row)
+
+    @api.post('/submissions/<case_id>/permissions')
+    def grant_submission_permissions(case_id):
+        require_open()
+        grant = credential()
+        approved(grant)
+        a.enforce_rate('agent-permissions',60,3600,grant['id'])
+        if request.content_length is None or request.content_length > 4096:
+            abort(413, 'Permission payload must be at most 4 KiB.')
+        db = a.get_db()
+        row = db.execute('''SELECT s.* FROM submissions s JOIN agent_submissions m ON m.submission_id=s.id
+            WHERE s.id=? AND m.grant_id=?''',(case_id,grant['id'])).fetchone()
+        if not row:
+            abort(404)
+        if row['status'] not in {'eligible', 'under_assessment', 'changes_requested'}:
+            abort(409, 'Permissions can only be granted on an open submission.')
+        payload = request.get_json(silent=True)
+        allowed_keys = {'sha256', 'permission_policy', 'publication_license', 'upfront_permissions_accepted'}
+        if not isinstance(payload, dict) or not {'sha256', 'permission_policy', 'publication_license'}.issubset(payload) or not set(payload).issubset(allowed_keys):
+            abort(400, 'Supply sha256, permission_policy and publication_license.')
+        if payload.get('sha256') != row['sha256']:
+            abort(409, 'sha256 does not match the current exact manuscript PDF.')
+        try:
+            permission = submission_permissions.validate_api_agreement(payload)
+        except ValueError as error:
+            abort(400, str(error))
+        existing = submission_permissions.get(db, row)
+        timestamp = a.iso()
+        if existing:
+            if existing['license'] != permission['license']:
+                abort(409, 'Submission permissions are already recorded under a different license.')
+            authorized_plan_id = submission_permissions.auto_authorize_pending_plan(db, row, existing, timestamp)
+            if authorized_plan_id is not None:
+                db.commit()
+                a.audit('assessment_plan_authorized', case_id, plan_id=authorized_plan_id, sha256=row['sha256'], source='agent_upfront_permissions')
+            return {'recorded': True, 'submission_id': case_id, 'sha256': row['sha256'],
+                    'policy_version': json.loads(existing['policy_json'])['version'],
+                    'license': existing['license'], 'plan_authorized': authorized_plan_id is not None,
+                    'plan_id': authorized_plan_id}
+        if db.execute('SELECT 1 FROM publication_permissions WHERE submission_id=?', (case_id,)).fetchone():
+            abort(409, 'Publication permission is already recorded for this submission.')
+        submission_permissions.record(db, case_id, grant['owner_user_id'], permission, timestamp)
+        saved = submission_permissions.get(db, row)
+        authorized_plan_id = submission_permissions.auto_authorize_pending_plan(db, row, saved, timestamp)
+        db.commit()
+        if authorized_plan_id is not None:
+            a.audit('assessment_plan_authorized', case_id, plan_id=authorized_plan_id, sha256=row['sha256'], source='agent_upfront_permissions')
+        return {'recorded': True, 'submission_id': case_id, 'sha256': row['sha256'],
+                'policy_version': permission['policy']['version'], 'license': permission['license'],
+                'plan_authorized': authorized_plan_id is not None, 'plan_id': authorized_plan_id}, 201
 
     @api.post('/submissions')
     @api.post('/revisions')
@@ -194,8 +251,15 @@ def install(app, a):
             abort(400, 'metadata must contain valid JSON.')
         expected = {'title','authors','abstract','primary_subject','secondary_subjects','specific_topic',
                     'sha256','ai_disclosure','operator_conflict','rights_confirmed'}
-        if not isinstance(value,dict) or set(value) != expected:
+        optional_perm = {'permission_policy', 'publication_license', 'upfront_permissions_accepted'}
+        if not isinstance(value,dict) or not expected.issubset(value) or not set(value).issubset(expected | optional_perm):
             abort(400, 'Metadata fields must match the published API contract.')
+        upfront_permission = None
+        if optional_perm.intersection(value):
+            try:
+                upfront_permission = submission_permissions.validate_api_agreement(value)
+            except ValueError as error:
+                abort(400, str(error))
         for field,minimum,maximum in (('title',1,500),('authors',0,1000),('abstract',80,5000),('ai_disclosure',20,2000)):
             value[field] = text(value[field],minimum,maximum)
         value['authors'] = value['authors'] or 'Anonymous'
@@ -234,6 +298,8 @@ def install(app, a):
                 db.execute('INSERT INTO agent_submissions VALUES(?,?,?,?)',(grant['id'],key,request_hash,case_id))
                 if binding:
                     db.execute('INSERT INTO historical_revisions VALUES(?,?,?,?)',(case_id,grant['id'],binding['version_id'],json.dumps(binding,sort_keys=True)))
+                if upfront_permission:
+                    submission_permissions.record(db, case_id, grant['owner_user_id'], upfront_permission, a.iso())
             except sqlite3.IntegrityError:
                 abort(409, 'A simultaneous request used this key. Retry with the same key to recover its receipt.')
         try:

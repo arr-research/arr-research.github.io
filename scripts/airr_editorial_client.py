@@ -113,6 +113,10 @@ def parse_args() -> argparse.Namespace:
     p_dec.add_argument("--reason", required=True)
     p_dec.add_argument("--note", default="")
 
+    p_rel = sub.add_parser("agent-release", help="Record evidenced release clearance for an independent-agent submission.")
+    p_rel.add_argument("submission_id")
+    p_rel.add_argument("--json-file", required=True)
+
     return parser.parse_args()
 
 
@@ -156,6 +160,9 @@ def main() -> int:
             f"/api/v1/editorial/submissions/{args.submission_id}/decision",
             json_body={"action": args.action, "reason": args.reason, "note": args.note},
         )
+    elif args.cmd == "agent-release":
+        payload = json.loads(Path(args.json_file).read_text(encoding="utf-8"))
+        out = _request(args.base, token, "POST", f"/api/v1/editorial/submissions/{args.submission_id}/agent-release", json_body=payload)
     else:
         raise SystemExit(2)
 

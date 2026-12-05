@@ -132,6 +132,17 @@ class AgentClientTests(unittest.TestCase):
         if client.os.name == 'nt':
             self.assertNotIn(self.token.encode(), self.cred.read_bytes())
 
+    def test_prepare_accepts_optional_upfront_airr_send_permissions(self):
+        meta = json.loads(self.meta.read_text(encoding='utf-8'))
+        meta['permission_policy'] = 'AIRR-SEND-1.1'
+        meta['publication_license'] = 'CC-BY-4.0'
+        self.meta.write_text(json.dumps(meta), encoding='utf-8')
+        result = self.prepare()
+        self.assertFalse(result['sent'])
+        saved = json.loads(self.job.read_text(encoding='utf-8'))
+        self.assertEqual(saved['metadata']['permission_policy'], 'AIRR-SEND-1.1')
+        self.assertEqual(saved['metadata']['publication_license'], 'CC-BY-4.0')
+
 
 if __name__ == '__main__':
     unittest.main()

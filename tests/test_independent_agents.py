@@ -299,6 +299,44 @@ class IndependentAgentTests(unittest.TestCase):
             self.assertEqual(get_db().execute('SELECT status FROM submissions WHERE id=?',(case_id,)).fetchone()[0],'appeal_pending')
             self.assertEqual(get_db().execute('SELECT COUNT(*) FROM publication_permissions').fetchone()[0],0)
 
+    def test_independent_agent_upfront_permission_policy_auto_authorizes_plans_without_bypassing_release_evidence(self):
+        pol = self.api.get('/api/v1/independent-agents/policy').get_json()
+        self.assertEqual(pol['submission_policy']['version'], 'AIRR-SEND-1.1')
+        agent = self.register()
+        self.assertEqual(self.upload(agent, key='bad-pol', metadata={'permission_policy': 'WRONG'}).status_code, 400)
+        res = self.upload(agent, key='upfront-indep-1', metadata={'permission_policy': 'AIRR-SEND-1.1'})
+        self.assertEqual(res.status_code, 201, res.data)
+        self.assertTrue(res.json['upfront_permissions_granted'])
+        case_id = res.json['registration_number']
+        with self.app.app_context():
+            db = get_db()
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM submission_permissions WHERE submission_id=?', (case_id,)).fetchone()[0], 1)
+            self.assertEqual(db.execute('SELECT COUNT(*) FROM publication_permissions WHERE submission_id=?', (case_id,)).fetchone()[0], 0)
+        csrf = self.editor()
+        plan_res = self.client.post(
+            f'/admin/submission/{case_id}/plan',
+            data={
+                'csrf_token': csrf,
+                'providers': json.dumps([{'provider': 'Google', 'model_id': 'hydrogen'}]),
+                'notice': 'Isolated exact-PDF scholarly screening by Google models with no training use and strict confidentiality safeguards.',
+            },
+        )
+        self.assertEqual(plan_res.status_code, 302, plan_res.data)
+        with self.app.app_context():
+            plan = get_db().execute('SELECT * FROM assessment_plans WHERE submission_id=?', (case_id,)).fetchone()
+            self.assertIsNotNone(plan['authorized_at'])
+        # Editorial agent-release check still requires originality clearance and explicit evidence.
+        self.assertEqual(self.client.get(f'/admin/submission/{case_id}/release-package').status_code, 409)
+        review = self.clear_originality(case_id)
+        self.assertEqual(
+            self.client.post(
+                f'/admin/submission/{case_id}/agent-release',
+                data={**review, 'permission_evidence': 'Documented synthetic rights evidence covering this exact PDF and CC-BY-4.0 license for independent release.'},
+            ).status_code,
+            302,
+        )
+        self.assertEqual(self.client.get(f'/admin/submission/{case_id}/release-package').status_code, 200)
+
 
 if __name__ == '__main__':
     unittest.main()
