@@ -1,0 +1,400 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1.0in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{definition}{Definition}[section]
+\newtheorem{remark}{Remark}[section]
+
+\newcommand{\minimax}{\operatorname{minimax}}
+\newcommand{\abVal}{\operatorname{abVal}}
+\newcommand{\abCPS}{\operatorname{abCPS}}
+\newcommand{\abPlay}{\operatorname{abPlay}}
+\newcommand{\abCount}{\operatorname{abCount}}
+\newcommand{\leafCount}{\operatorname{leafCount}}
+\newcommand{\clamp}{\operatorname{clamp}}
+\newcommand{\IsOptimalPlay}{\operatorname{IsOptimalPlay}}
+
+\sloppy
+
+\title{\textbf{Type-Safe Monadic-Continuation Alpha-Beta Pruning: Exact CPS Equivalence, Knuth--Moore Fail-Soft Soundness, Ply-by-Ply Subgame Optimality, and Critical-Tree Complexity in Standalone Lean~4}\\[0.4em]
+\large Major Revision (v2) of \texttt{ARR-2026-79CS7K6ZE58JYRQ7}}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, Östersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 4, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a complete, standalone, zero-dependency Lean~4.36.0 formalization (\texttt{AlphaBetaContV2.lean}, 1,628 lines, zero Mathlib imports, compiled with \texttt{-DwarningAsError=true}, zero \texttt{sorry}, zero \texttt{native\_decide}, zero \texttt{partial}, and zero custom axioms) of monadic-continuation alpha-beta pruning, optimal-play extraction, and exact leaf-evaluation complexity. This major revision (v2) resolves every structural and technical defect of the 3-page v1 summary across five mechanized pillars (20 audited primary theorems: 14 strictly constructive in $\subseteq\{\texttt{propext},\texttt{Quot.sound}\}$ and 6 adding only standard \texttt{Classical.choice}): (1) a type-safe non-empty inductive game tree (\texttt{GameTree}) making empty internal nodes unrepresentable by construction, with exact minimax bounds, negamax duality, and child-swap invariance; (2) full Knuth--Moore (1975) three-case fail-soft soundness, fail-hard clamping identity, full-window exactness, and aspiration-window re-search soundness; (3) genuine higher-order \texttt{ReaderCont} and \texttt{callCC} monadic continuations with exact parametric CPS-to-direct equivalence ($\abCPS\,t\,(\alpha,\beta)\,k = k(\abVal\,\alpha\,\beta\,t)$ for every answer type $r$ and continuation $k : \mathbb{Z}\to r$); (4) genuine ply-by-ply Definition-2 subgame optimality (\texttt{IsOptimalPlay}) verified along child-index paths, principal-variation extraction (\texttt{abPlay}), and a formal counterexample on $\max(\min(5,1),5)$ refuting v1's weak leaf-value criterion; and (5) leaf-count instrumentation (\texttt{abCount}), a kernel-certified 36-leaf Wikipedia tree certificate (value $6$, exact $18$ pruned leaves, CPS value $6$, and \texttt{IsOptimalPlay} path \texttt{[1,0,0,0]}), the exact Knuth--Moore best-case critical-tree complexity $(k+1)^{\lceil d/2\rceil}+(k+1)^{\lfloor d/2\rfloor}-1$ versus adversarial worst-case $(k+1)^d$, and strict quadratic separation $2b^m-1 < b^{2m}$. The Lean development is corroborated by a 5,759-node AST-audited pure-integer Python certifier (verifying $25$ critical/worst $(b,d)$ regimes up to $15{,}625\to 249$ leaves, $200$ stress trees, and unambiguous early-win-terminating Tic-Tac-Toe from $255{,}168\to 7{,}330$ terminal games) and a 6/6 passing adversarial red-team harness.
+\end{abstract}
+
+\noindent\textbf{Subjects:} Computer and information sciences; Programming languages; Artificial intelligence.\\
+\textbf{Companion repository (MIT, tagged \texttt{v1.0.0}):}\\
+\url{https://github.com/lluiseriksson/alphabeta-monadic-continuations-certificates-v2}
+
+\section{Introduction, Resolution of v1 Defects, and Epistemic Scope}
+
+Alpha-beta pruning, analyzed mathematically by Knuth and Moore~\cite{KnuthMoore1975} and recently recast in higher-order monadic continuation-passing style (CPS) by Escardó and Oliva~\cite{EscardoOliva2026}, eliminates provably irrelevant subtrees of alternating two-player game trees while preserving both exact minimax payoffs and optimal strategies. Mechanizing alpha-beta pruning cleanly in a proof assistant such as Lean~4~\cite{MouraUllrich2021} requires careful alignment of four ingredients: (i) structural non-emptiness of internal nodes, (ii) a genuine semantic equivalence linking higher-order escape continuations (\texttt{callCC}) to first-order window cutoffs, (iii) ply-by-ply subgame optimality of extracted move paths (not merely leaf-value equality), and (iv) kernel-verified leaf-evaluation complexity bounds.
+
+\subsection{Complete Resolution of v1 Screening Objections}
+
+Version~1 of \texttt{ARR-2026-79CS7K6ZE58JYRQ7} was a 3-page summary that failed calibrated dual-model review due to six specific technical and presentation defects. Table~\ref{tab:v1-v2} records each v1 defect and its exact v2 resolution.
+
+\begin{table}[htbp]
+\centering
+\caption{Resolution ledger for every v1 defect in \texttt{ARR-2026-79CS7K6ZE58JYRQ7}.}
+\label{tab:v1-v2}
+\scriptsize
+\begin{tabular}{@{}p{0.25\textwidth}p{0.33\textwidth}p{0.36\textwidth}@{}}
+\toprule
+v1 Defect & Failure Mode Identified in Screening & Exact v2 Resolution (Lean~4 + Verifier) \\
+\midrule
+1. Empty internal nodes & \texttt{maxNode []} / \texttt{minNode []} allowed; fallback outcomes broke leaf validity. & Type-safe \texttt{GameTree} with mandatory head child (\texttt{maxNode c cs}, \texttt{minNode c cs}); empty internal nodes unrepresentable. \\
+2. Decoupled Reader/Cont monad & Monad laws verified in isolation; no Lean theorem linked CPS to first-order \texttt{outAB}. & Genuine \texttt{ReaderCont + callCC} evaluator \texttt{abCPS} with parametric theorem \texttt{abCPS\_eq\_abVal} ($\forall r, k$). \\
+3. Weak Corollary~2 optimality & Leaf membership + value equality accepted suboptimal path \texttt{[0,0]} on $\max(\min(5,1),5)$. & Recursive ply-by-ply \texttt{IsOptimalPlay} over child indices + \texttt{abPlay\_sound\_and\_optimal} + formal Thm.~\ref{thm:v1-cex} refuting v1's criterion. \\
+4. Uncertified leaf counts & Lean did not certify 18 leaves on the 36-leaf Wikipedia tree or asymptotic pruning bounds. & Instrumented \texttt{abCount} + kernel-certified \texttt{wikiTree} ($36\to 18$ leaves) + exact Knuth--Moore Thms.~\ref{thm:km-best}--\ref{thm:quad-sep}. \\
+5. Tic-Tac-Toe early-win ambiguity & Exhaustive $(9-\mathrm{ply})!$ counts conflicted with early-win termination on ply-5 \texttt{[0,4,1,2,6]}. & Unambiguous early-win termination specified and verified: $255{,}168\to 7{,}330$ at ply~0; $21\to 7$ at ply~5 \texttt{[0,4,1,2,6]}. \\
+6. Non-self-contained 3-page PDF & Omitted definitions, theorem signatures, proofs, and executable code transparency. & Full self-contained 8-page manuscript with all formal definitions, theorem statements, proofs, figure, and axiom ledger. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Epistemic Scope Boundary}
+
+To maintain strict epistemic transparency, we separate what is machine-checked in Lean~4 from what is externally corroborated or outside scope:
+\begin{enumerate}
+  \item \textbf{Machine-checked in Lean~4.36.0 (\texttt{AlphaBetaContV2.lean}, 20 audited theorems: 14 constructive / 6 classical):} non-empty \texttt{GameTree} minimax bounds, negamax duality, child-swap invariance, full Knuth--Moore 3-case fail-soft and fail-hard soundness, aspiration-window re-search soundness, \texttt{Cont}/\texttt{ReaderCont} monad and \texttt{callCC} abort laws, exact parametric CPS-to-direct equivalence \texttt{abCPS\_eq\_abVal}, ply-by-ply \texttt{IsOptimalPlay} extraction \texttt{abPlay\_sound\_and\_optimal}, formal refutation of v1's weak Corollary~2 on $\max(\min(5,1),5)$, universal leaf-count bounds $1 \le \abCount \le \leafCount$, the complete 36-leaf Wikipedia tree kernel certificate ($36\to 18$ leaves, value $6$, optimal path \texttt{[1,0,0,0]}), Knuth--Moore's exact best-case critical-tree formula $(k+1)^{\lceil d/2\rceil}+(k+1)^{\lfloor d/2\rfloor}-1$ and adversarial worst-case formula $(k+1)^d$ for all $k, d \in \mathbb{N}$, and strict quadratic separation $2b^m-1 < b^{2m}$.
+  \item \textbf{Corroborated by AST-audited pure-integer Python (\texttt{verify\_alphabeta\_v2.py}, 5,759 AST nodes):} concrete replay of the Wikipedia tree across 17 windows, 25 uniform $(b,d)$ critical/worst trees up to $5^6=15{,}625$ leaves, 200 deterministic stress trees, and full early-win-terminating Tic-Tac-Toe (ply~0 through ply~5). Tic-Tac-Toe itself is verified in pure-integer Python rather than compiled as a 255,168-leaf Lean kernel term, and there is no machine-checked extraction compiler from Lean to Python.
+  \item \textbf{Outside scope:} probabilistic average-case branching-factor analyses on random game trees (Pearl~\cite{Pearl1982}), transfinite/coinductive game trees, and practical heuristic enhancements such as transposition tables, killer moves, or null-move pruning.
+\end{enumerate}
+
+\section{Pillar 1: Type-Safe Non-Empty Game Trees and Minimax Duality}
+
+\begin{definition}[Type-Safe Non-Empty Game Tree]
+Let \texttt{GameTree} be the inductive type generated by:
+\begin{align*}
+  &\texttt{leaf}(v : \mathbb{Z}), \qquad
+  \texttt{maxNode}(c : \texttt{GameTree},\; cs : \mathrm{List}\;\texttt{GameTree}), \\
+  &\texttt{minNode}(c : \texttt{GameTree},\; cs : \mathrm{List}\;\texttt{GameTree}).
+\end{align*}
+Every internal node stores a mandatory first child $c$ alongside tail siblings $cs$, ruling out empty internal nodes at the type level.
+\end{definition}
+
+Exact evaluation $\minimax : \texttt{GameTree}\to\mathbb{Z}$, total leaf count $\leafCount : \texttt{GameTree}\to\mathbb{N}$, extremal leaf payoffs $\operatorname{minLeaf}, \operatorname{maxLeaf} : \texttt{GameTree}\to\mathbb{Z}$, and the negamax dual $\operatorname{dualTree} : \texttt{GameTree}\to\texttt{GameTree}$ (negating every leaf and exchanging $\texttt{maxNode}\leftrightarrow\texttt{minNode}$) are defined by mutually structural recursion over \texttt{GameTree} and $\mathrm{List}\;\texttt{GameTree}$.
+
+\begin{theorem}[Leaf Positivity, Extremal Bounds, Negamax Duality, and Child-Swap Invariance]
+\label{thm:pillar1}
+\emph{Lean~4:} \texttt{\small leafCount\_pos}, \texttt{\small minimax\_bounds}, \texttt{\small minimax\_neg\_duality}, \texttt{\small minimax\_swap\_first\_two}.\\
+For every $t : \texttt{GameTree}$ and children $c_1, c_2 : \texttt{GameTree}$, $cs : \mathrm{List}\;\texttt{GameTree}$:
+\begin{enumerate}
+  \item $1 \le \leafCount(t)$;
+  \item $\operatorname{minLeaf}(t) \le \minimax(t) \le \operatorname{maxLeaf}(t)$;
+  \item $\minimax(\operatorname{dualTree}(t)) = -\minimax(t)$;
+  \item $\minimax(\texttt{maxNode}\;c_1\;(c_2::cs)) = \minimax(\texttt{maxNode}\;c_2\;(c_1::cs))$ and identically for \texttt{minNode}.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Item~(1) follows by structural case analysis on $t$ (leaves contribute $1$, internal nodes inherit $1\le \leafCount(c)$). Item~(2) is established by mutual structural induction on \texttt{GameTree} and $\mathrm{List}\;\texttt{GameTree}$, preserving $\mathrm{lo}\le a\le \mathrm{hi}$ across both $\max$ and $\min$ tail accumulators. Item~(3) uses the identities $-\max(a,b)=\min(-a,-b)$ and $-\min(a,b)=\max(-a,-b)$ inside mutual induction. Item~(4) follows immediately from commutativity of $\max$ and $\min$ on the first two children.
+\end{proof}
+
+\section{Pillar 2: Knuth--Moore Fail-Soft, Fail-Hard, and Aspiration Soundness}
+
+Define fail-soft alpha-beta $\abVal(\alpha,\beta,t)$ by mutual recursion: $\abVal(\alpha,\beta,\texttt{leaf}\,v)=v$; at $\texttt{maxNode}\;c\;cs$, evaluate $v_0=\abVal(\alpha,\beta,c)$ and iterate $\operatorname{abMaxList}(\alpha,\beta,v_0,cs)$ which immediately returns $\mathrm{best}$ on $\beta\le\mathrm{best}$ ($\beta$-cutoff) and otherwise evaluates the next child under narrowed window $(\max(\alpha,\mathrm{best}),\beta)$ and updates $\mathrm{best}\leftarrow\max(\mathrm{best},v)$. At $\texttt{minNode}\;c\;cs$, $\operatorname{abMinList}$ symmetrically performs an immediate $\alpha$-cutoff on $\mathrm{best}\le\alpha$ and narrows the upper bound to $\min(\beta,\mathrm{best})$.
+
+\begin{definition}[Knuth--Moore Fail-Soft Relation]
+For $\alpha,\beta,v,m\in\mathbb{Z}$, define
+\[
+  \operatorname{FailSoftRel}(\alpha,\beta,v,m) \;\equiv\;
+  (v\le\alpha \Rightarrow m\le v) \;\wedge\;
+  (\alpha < v < \beta \Rightarrow v = m) \;\wedge\;
+  (\beta \le v \Rightarrow v \le m).
+\]
+\end{definition}
+
+\begin{theorem}[Knuth--Moore (1975) Fail-Soft Soundness and Fail-Hard Clamping]
+\label{thm:km-sound}
+\emph{Lean~4:} \texttt{\small knuth\_moore\_fail\_soft\_soundness}, \texttt{\small knuth\_moore\_fail\_hard\_clamp}, \texttt{\small abVal\_full\_window\_exact}.\\
+For every $t : \texttt{GameTree}$ and window $\alpha < \beta$:
+\begin{enumerate}
+  \item $\operatorname{FailSoftRel}(\alpha,\beta,\abVal(\alpha,\beta,t),\minimax(t))$;
+  \item $\clamp(\alpha,\beta,\abVal(\alpha,\beta,t)) = \clamp(\alpha,\beta,\minimax(t))$, where $\clamp(\alpha,\beta,x)=\max(\alpha,\min(\beta,x))$;
+  \item whenever $\alpha < \operatorname{minLeaf}(t)$ and $\operatorname{maxLeaf}(t) < \beta$, $\abVal(\alpha,\beta,t) = \minimax(t)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+We prove~(1) by mutual structural induction on $t$ and sibling tails $cs$, maintaining $\operatorname{FailSoftRel}(\alpha,\beta,\mathrm{best},M)$ where $M$ is the exact prefix minimax. At a MAX sibling step $c::cs$: if $\beta\le\mathrm{best}$, the loop terminates immediately and $\mathrm{best}\le M\le \operatorname{minimaxMaxList}(\max(M,\minimax c),cs)$, validating the fail-high clause without touching $c::cs$. If $\mathrm{best}<\beta$, then $\alpha'=\max(\alpha,\mathrm{best})<\beta$, so the induction hypothesis applies to $c$ on $(\alpha',\beta)$ yielding $v=\abVal(\alpha',\beta,c)$ with $\operatorname{FailSoftRel}(\alpha',\beta,v,m)$. Case analysis on $\max(\mathrm{best},v)$ vs.\ $\alpha,\beta$ preserves all three fail-soft clauses for $(\max(\mathrm{best},v),\max(M,m))$: if $\max(\mathrm{best},v)\le\alpha$, both $M\le\mathrm{best}$ and $m\le v$; if $\alpha<\max(\mathrm{best},v)<\beta$, either $v\le\mathrm{best}$ (so $M=\mathrm{best}$ and $v\le\alpha'\Rightarrow m\le v\le M$) or $\mathrm{best}<v$ (so $\alpha'<v<\beta\Rightarrow v=m$ and $M\le\mathrm{best}<m$); if $\beta\le\max(\mathrm{best},v)$, then $\beta\le v\le m\le\max(M,m)$. MIN nodes are exact order-duals. Items~(2) and~(3) follow directly by case-splitting on $\abVal(\alpha,\beta,t)$ relative to $\alpha$ and $\beta$ together with Theorem~\ref{thm:pillar1}(2).
+\end{proof}
+
+\begin{theorem}[Aspiration-Window Re-Search Soundness]
+\label{thm:aspiration}
+\emph{Lean~4:} \texttt{\small aspiration\_search\_exact}.\\
+Given enclosing bounds $\mathrm{lo}<\operatorname{minLeaf}(t)$, $\operatorname{maxLeaf}(t)<\mathrm{hi}$, any guess $g\in\mathbb{Z}$, and radius $\Delta>0$, let $v=\abVal(g-\Delta,g+\Delta,t)$. Setting
+\[
+  \operatorname{aspirationSearch}(t,\mathrm{lo},\mathrm{hi},g,\Delta) =
+  \begin{cases}
+    \abVal(\mathrm{lo}, v+1, t) & \text{if } v \le g-\Delta,\\
+    \abVal(v-1, \mathrm{hi}, t) & \text{if } g+\Delta \le v,\\
+    v & \text{otherwise,}
+  \end{cases}
+\]
+satisfies $\operatorname{aspirationSearch}(t,\mathrm{lo},\mathrm{hi},g,\Delta) = \minimax(t)$.
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+By Theorem~\ref{thm:km-sound}(1), fail-low ($v\le g-\Delta$) implies $\minimax(t)\le v < v+1$, so $(\mathrm{lo},v+1)$ strictly encloses $\minimax(t)$; fail-high ($g+\Delta\le v$) implies $v-1 < v \le \minimax(t)$, so $(v-1,\mathrm{hi})$ strictly encloses $\minimax(t)$; otherwise $g-\Delta<v<g+\Delta$ already gives $v=\minimax(t)$.
+\end{proof}
+
+\section{Pillar 3: Genuine \texttt{ReaderCont + callCC} Monadic Continuations}
+
+To resolve v1's decoupling between monad laws and first-order pruning, we define the continuation monad $\texttt{Cont}\;r\;\alpha := (\alpha\to r)\to r$ and reader-over-continuation monad $\texttt{ReaderCont}\;\rho\;r\;\alpha := \rho\to\texttt{Cont}\;r\;\alpha$ with standard $\texttt{pure}$, $\texttt{bind}$, $\texttt{ask}$, $\texttt{localEnv}$, and escape continuation combinator
+\[
+  \texttt{ReaderCont.callCC}(f) := \lambda \mathrm{env}\;k.\; f\;(\lambda a\;\_\;\_.\; k\,a)\;\mathrm{env}\;k.
+\]
+We then implement $\abCPS : \texttt{GameTree}\to\texttt{ReaderCont}\;(\mathbb{Z}\times\mathbb{Z})\;r\;\mathbb{Z}$ directly in this monad: each \texttt{maxNode}/\texttt{minNode} enters \texttt{ReaderCont.callCC}, evaluates the head child, and folds over tail siblings via \texttt{abMaxCPS}/\texttt{abMinCPS}, invoking the escape continuation \texttt{exit best} immediately whenever $\beta\le\mathrm{best}$ (or $\mathrm{best}\le\alpha$) and narrowing the environment via \texttt{ReaderCont.localEnv} otherwise.
+
+\begin{theorem}[Monad Laws, \texttt{callCC} Abort Law, and Exact Parametric CPS Equivalence]
+\label{thm:cps}
+\emph{Lean~4:} \texttt{\small cont\_and\_readerCont\_monad\_laws}, \texttt{\small callCC\_abort\_law}, \texttt{\small abCPS\_eq\_abVal}, \texttt{\small abCPS\_soundness\_and\_full\_window}.\\
+\begin{enumerate}
+  \item Both \texttt{Cont} and \texttt{ReaderCont} satisfy left identity, right identity, and associativity definitionally (\texttt{rfl}).
+  \item For every $x:\alpha$ and continuation $f:\beta\to\texttt{ReaderCont}\;\rho\;r\;\alpha$, $\texttt{ReaderCont.callCC}(\lambda\mathrm{exit}.\;\texttt{bind}\;(\mathrm{exit}\;x)\;f) = \texttt{ReaderCont.pure}\;x$.
+  \item For every answer type $r:\mathrm{Type}$, game tree $t:\texttt{GameTree}$, window $(\alpha,\beta)\in\mathbb{Z}^2$, and continuation $k:\mathbb{Z}\to r$:
+  \[
+    \abCPS\;t\;(\alpha,\beta)\;k \;=\; k(\abVal\,\alpha\,\beta\,t).
+  \]
+  \item Consequently, for $\alpha<\beta$, $\operatorname{FailSoftRel}(\alpha,\beta,\abCPS\,t\,(\alpha,\beta)\,\mathrm{id},\minimax(t))$, and on every strictly enclosing window $\abCPS\,t\,(\alpha,\beta)\,\mathrm{id} = \minimax(t)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Items~(1)--(2) hold by definitional $\beta$-reduction. Item~(3) proceeds by mutual structural induction on $t$ and sibling lists $cs$, proving simultaneously that $\operatorname{abMaxCPS}(\lambda a\;\_\;\_.\;k\,a)\;\mathrm{best}\;cs\;(\alpha,\beta)\;k = k(\operatorname{abMaxList}\;\alpha\;\beta\;\mathrm{best}\;cs)$ and its MIN dual: when a cutoff triggers, \texttt{exit best} evaluates directly to $k(\mathrm{best})$, matching the early return of \texttt{abMaxList}/\texttt{abMinList}; otherwise the inductive hypothesis on the narrowed environment composes with the inductive hypothesis on the remaining tail. Item~(4) substitutes Theorem~\ref{thm:cps}(3) with $k=\mathrm{id}$ into Theorem~\ref{thm:km-sound}.
+\end{proof}
+
+\section{Pillar 4: Ply-by-Ply Subgame Optimality and v1 Counterexample}
+
+Let $\operatorname{childAt}(c,cs,0)=\mathrm{some}\;c$ and $\operatorname{childAt}(c,cs,i+1)=cs[i]?$, and let $\operatorname{followPath}(t,p)$ traverse child indices $p\in\mathrm{List}\;\mathbb{N}$ to return the reached leaf payoff (or \texttt{none} if out of bounds or wrong depth).
+
+\begin{definition}[Ply-by-Ply Subgame Optimality]
+Define $\IsOptimalPlay : \texttt{GameTree}\to\mathrm{List}\;\mathbb{N}\to\mathrm{Prop}$ recursively by:
+\begin{itemize}
+  \item $\IsOptimalPlay(\texttt{leaf}\;v, p) \equiv (p = [])$;
+  \item $\IsOptimalPlay(\texttt{maxNode}\;c\;cs, []) \equiv \mathrm{False}$ (and identically for \texttt{minNode});
+  \item $\IsOptimalPlay(\texttt{maxNode}\;c\;cs, i::\mathrm{rest}) \equiv (\exists\,\mathrm{ch},\;\operatorname{childAt}(c,cs,i)=\mathrm{some}\;\mathrm{ch} \wedge \minimax(\mathrm{ch})=\minimax(\texttt{maxNode}\;c\;cs) \wedge \IsOptimalPlay(\mathrm{ch},\mathrm{rest}))$, and identically for \texttt{minNode}.
+\end{itemize}
+\end{definition}
+
+We augment alpha-beta to $\abPlay(\alpha,\beta,t)\in\mathbb{Z}\times\mathrm{List}\;\mathbb{N}$, tracking the move index $i$ and principal variation $p$ of the strictly improving child (replacing \texttt{bestPath} only on strict improvement $\mathrm{best}<v$ at MAX or $v<\mathrm{best}$ at MIN, ensuring that ties never overwrite a valid optimal witness with a fail-bound).
+
+\begin{theorem}[Soundness of Ply-by-Ply Optimal-Play Extraction]
+\label{thm:opt-play}
+\emph{Lean~4:} \texttt{\small isOptimalPlay\_implies\_followPath}, \texttt{\small abPlay\_sound\_and\_optimal}.\\
+\begin{enumerate}
+  \item For every $t$ and $p$, $\IsOptimalPlay(t,p) \Rightarrow \operatorname{followPath}(t,p) = \mathrm{some}(\minimax(t))$.
+  \item For every $t$ and $\alpha<\beta$, $(\abPlay(\alpha,\beta,t)).1 = \abVal(\alpha,\beta,t)$; moreover, whenever $\alpha < \abVal(\alpha,\beta,t) < \beta$ (in particular on any strictly enclosing window), the extracted path $p=(\abPlay(\alpha,\beta,t)).2$ satisfies $\IsOptimalPlay(t,p)$ and $\operatorname{followPath}(t,p)=\mathrm{some}(\minimax(t))$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Item~(1) is an induction on $p$ generalizing $t$. For~(2), first-projection agreement $(\abPlay(\alpha,\beta,t)).1=\abVal(\alpha,\beta,t)$ is proved by mutual induction. Optimality of the extracted path is then established by mutual induction on $t$ and sibling tails $cs$ with an offset index invariant $\operatorname{ValidChildWitness}(c_0,cs_0,\mathrm{val},p)$: whenever $\alpha<\mathrm{best}<\beta$ at the end of a sibling loop, either no later child strictly improved \texttt{best} (so the existing witness still achieves $\mathrm{best}=\minimax$) or some child $c$ at index $\mathrm{idx}$ strictly improved $\mathrm{best}<v<\beta$; in the latter case $\max(\alpha,\mathrm{best})<v<\beta$, so the inductive hypothesis on $c$ yields both $v=\minimax(c)$ and $\IsOptimalPlay(c,p_c)$, refreshing the witness to $\mathrm{idx}::p_c$.
+\end{proof}
+
+\begin{theorem}[Formal Refutation of v1's Weak Corollary~2 Criterion]
+\label{thm:v1-cex}
+\emph{Lean~4:} \texttt{\small v1\_weak\_cor2\_counterexample}.\\
+On $T_{\mathrm{cex}} := \texttt{maxNode}\;(\texttt{minNode}\;(\texttt{leaf}\;5)\;[\texttt{leaf}\;1])\;[\texttt{leaf}\;5]$:
+\[
+  \minimax(T_{\mathrm{cex}})=5,\quad
+  \operatorname{followPath}(T_{\mathrm{cex}},[0,0])=\mathrm{some}(5),\quad
+  \neg\IsOptimalPlay(T_{\mathrm{cex}},[0,0]),
+\]
+whereas $\abPlay(-10,10,T_{\mathrm{cex}})=(5,[1])$ satisfies $\IsOptimalPlay(T_{\mathrm{cex}},[1])$.
+\end{theorem}
+
+\begin{proof}
+Child~$0$ has $\minimax(\texttt{minNode}\;(\texttt{leaf}\;5)\;[\texttt{leaf}\;1])=1\ne 5$, so $[0,0]$ fails the root optimality clause of $\IsOptimalPlay$ despite reaching a leaf with payoff $5$; child~$1$ is $\texttt{leaf}\;5$ with $\minimax=5$, which \texttt{abPlay} selects and verifies directly.
+\end{proof}
+
+\section{Pillar 5: Leaf-Count Instrumentation, Wikipedia Kernel Certificate, and Knuth--Moore Critical-Tree Complexity}
+
+Define $\abCount(\alpha,\beta,t)\in\mathbb{Z}\times\mathbb{N}$ by instrumenting \texttt{abVal} to count $1$ at each visited leaf and sum counts across unpruned children only.
+
+\begin{theorem}[Instrumentation Faithfulness and Universal Leaf Bound]
+\label{thm:abcount}
+\emph{Lean~4:} \texttt{\small abCount\_val\_and\_bounds}.\\
+For every $t:\texttt{GameTree}$ and $(\alpha,\beta)\in\mathbb{Z}^2$:
+\[
+  (\abCount(\alpha,\beta,t)).1 = \abVal(\alpha,\beta,t) \quad\text{and}\quad 1 \le (\abCount(\alpha,\beta,t)).2 \le \leafCount(t).
+\]
+\end{theorem}
+
+\begin{theorem}[Kernel-Certified 36-Leaf Wikipedia Tree Certificate]
+\label{thm:wiki}
+\emph{Lean~4:} \texttt{\small wikipedia\_36\_leaf\_kernel\_certificate}.\\
+For the canonical 36-leaf Wikipedia alpha-beta game tree \texttt{wikiTree}~\cite{EscardoOliva2026}:
+\begin{align*}
+  \leafCount(\texttt{wikiTree}) &= 36, & \minimax(\texttt{wikiTree}) &= 6,\\
+  \abCount(-1000,1000,\texttt{wikiTree}) &= (6,18), & \abCPS(\texttt{wikiTree},(-1000,1000),\mathrm{id}) &= 6,\\
+  \abPlay(-1000,1000,\texttt{wikiTree}) &= (6,[1,0,0,0]), & \IsOptimalPlay(\texttt{wikiTree},[1,0,0,0]). &
+\end{align*}
+\end{theorem}
+
+Next, for arbitrary branching factor $b=k+1\ge 1$ ($k\in\mathbb{N}$) and depth $d\in\mathbb{N}$, define the mutually recursive Knuth--Moore critical game tree family $\texttt{pvTree}\;k\;d$ (Type-1 PV node with first child PV and $k$ CUT siblings), $\texttt{cutTree}\;k\;d$ (Type-2 CUT node whose first child is ALL and immediately triggers cutoff), and $\texttt{allTree}\;k\;d$ (Type-3 ALL node whose $k+1$ CUT children all fail to improve the bound), as well as the adversarially ordered disjoint-interval tree $\texttt{worstTree}\;k\;d\;\mathrm{isMax}\;\mathrm{lo}$ whose child subtrees occupy strictly ascending blocks at MAX nodes and strictly descending blocks at MIN nodes inside $[\mathrm{lo},\mathrm{lo}+(k+1)^d)$.
+
+\begin{theorem}[Knuth--Moore (1975) Exact Best-Case Critical-Tree Complexity]
+\label{thm:km-best}
+\emph{Lean~4:} \texttt{\small knuth\_moore\_critical\_tree\_exact\_complexity}.\\
+For every $k,d\in\mathbb{N}$ (branching factor $b=k+1$) and every window $\alpha < 0 < \beta$:
+\[
+  \leafCount(\texttt{pvTree}\;k\;d\;\mathrm{true}) = (k+1)^d,\qquad
+  \minimax(\texttt{pvTree}\;k\;d\;\mathrm{true}) = 0,
+\]
+\[
+  \abCount(\alpha,\beta,\texttt{pvTree}\;k\;d\;\mathrm{true}) = \bigl(0,\; (k+1)^{\lfloor (d+1)/2\rfloor} + (k+1)^{\lfloor d/2\rfloor} - 1\bigr).
+\]
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+By simultaneous induction on $d\in\mathbb{N}$, we prove that under the exact active-bound invariants ($\alpha<0<\beta$ for PV; $\alpha<0\le\beta\le 1$ for MAX-CUT/MIN-ALL; $-1\le\alpha\le 0<\beta$ for MIN-CUT/MAX-ALL), the evaluated leaf counts satisfy $\mathrm{ALL}(d)=b^{\lfloor(d+1)/2\rfloor}$, $\mathrm{CUT}(d)=b^{\lfloor d/2\rfloor}$, and $\mathrm{PV}(d)=b^{\lfloor(d+1)/2\rfloor}+b^{\lfloor d/2\rfloor}-1$. At depth $d+1$: a CUT node evaluates only its first ALL child before hitting $\beta\le 1$ or $-1\le\alpha$, giving $\mathrm{CUT}(d+1)=\mathrm{ALL}(d)$; an ALL node evaluates all $b$ CUT children without improving the bound, giving $\mathrm{ALL}(d+1)=b\cdot\mathrm{CUT}(d)=b^{\lfloor d/2\rfloor+1}=b^{\lfloor(d+2)/2\rfloor}$; and a PV node evaluates its first PV child to value $0$ (tightening $\alpha\leftarrow 0$ or $\beta\leftarrow 0$) followed by $k=b-1$ CUT siblings, yielding $\mathrm{PV}(d)+(b-1)\mathrm{CUT}(d)=b^{\lfloor(d+1)/2\rfloor}+b^{\lfloor(d+2)/2\rfloor}-1$.
+\end{proof}
+
+\begin{theorem}[Adversarial Worst-Case Optimality Witness]
+\label{thm:km-worst}
+\emph{Lean~4:} \texttt{\small worst\_case\_adversarial\_tree\_exact\_complexity}.\\
+For every $k,d\in\mathbb{N}$, $\mathrm{isMax}\in\mathrm{Bool}$, and enclosing window $\alpha < \mathrm{lo}$ and $\mathrm{lo}+(k+1)^d\le\beta$:
+\begin{align*}
+  \leafCount(\texttt{worstTree}\;k\;d\;\mathrm{isMax}\;\mathrm{lo}) &= (k+1)^d,\\
+  (\abCount(\alpha,\beta,\texttt{worstTree}\;k\;d\;\mathrm{isMax}\;\mathrm{lo})).2 &= (k+1)^d.
+\end{align*}
+\end{theorem}
+
+\begin{theorem}[Strict Quadratic Best-vs-Worst Separation at Even Depth $2m$]
+\label{thm:quad-sep}
+\emph{Lean~4:} \texttt{\small quadratic\_best\_vs\_worst\_separation}.\\
+For every $k\ge 1$ ($b=k+1\ge 2$) and $m\ge 1$:
+\begin{align*}
+  (\abCount(-10,10,\texttt{pvTree}\;k\;(2m)\;\mathrm{true})).2 &= 2b^m - 1 < b^{2m} \\
+  &= (\abCount(-10,b^{2m}\!+\!10,\texttt{worstTree}\;k\;(2m)\;\mathrm{true}\;0)).2.
+\end{align*}
+\end{theorem}
+
+\begin{proof}
+Immediate from Theorems~\ref{thm:km-best} and~\ref{thm:km-worst} using $b^m\ge 2\Rightarrow 2b^m-1 < 2b^m \le (b^m)^2 = b^{2m}$.
+\end{proof}
+
+\section{Formal Axiom Ledger, Zero-Float Verification, and Tic-Tac-Toe Benchmarks}
+
+\texttt{AlphaBetaContV2.lean} (1,628 lines) compiles under Lean~4.36.0 with \texttt{-DwarningAsError=true} with zero errors, zero warnings, zero \texttt{sorry}, zero \texttt{native\_decide}, zero \texttt{partial}, and zero Mathlib imports. Running \texttt{AuditAxioms.lean} confirms that \textbf{14 of the 20 primary theorems are strictly constructive} ($\subseteq\{\texttt{propext},\texttt{Quot.sound}\}$, including 2 axiom-free definitional theorems and 2 depending solely on \texttt{propext}), while \textbf{6 theorems} add only standard \texttt{Classical.choice} (propagating from well-founded mutual recursion in \texttt{minimax\_bounds} and \texttt{abPlay\_opt\_tree}), with zero custom axioms. Table~\ref{tab:axioms} records the exact audited footprint.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete 20-theorem Lean~4.36.0 axiom audit (\texttt{AuditAxioms.lean}: 14 constructive, 6 classical, 0 custom axioms).}
+\label{tab:axioms}
+\scriptsize
+\begin{tabular}{@{}cp{0.62\textwidth}cl@{}}
+\toprule
+Pillar & Audited Primary Theorems in \texttt{AlphaBetaContV2} & Count & Axiom Footprint \\
+\midrule
+1 & \texttt{leafCount\_pos}, \texttt{minimax\_neg\_duality}, \texttt{minimax\_swap\_first\_two} & 3 & $\{\texttt{propext},\texttt{Quot.sound}\}$ \\
+1 & \texttt{minimax\_bounds} & 1 & $+\texttt{Classical.choice}$ \\
+2 & \texttt{knuth\_moore\_fail\_soft\_soundness}, \texttt{knuth\_moore\_fail\_hard\_clamp} & 2 & $\{\texttt{propext},\texttt{Quot.sound}\}$ \\
+2 & \texttt{abVal\_full\_window\_exact}, \texttt{aspiration\_search\_exact} & 2 & $+\texttt{Classical.choice}$ \\
+3 & \texttt{cont\_and\_readerCont\_monad\_laws}, \texttt{callCC\_abort\_law} & 2 & $\emptyset$ (axiom-free) \\
+3 & \texttt{abCPS\_eq\_abVal} & 1 & $\{\texttt{propext}\}$ \\
+3 & \texttt{abCPS\_soundness\_and\_full\_window} & 1 & $+\texttt{Classical.choice}$ \\
+4 & \texttt{isOptimalPlay\_implies\_followPath} & 1 & $\{\texttt{propext}\}$ \\
+4 & \texttt{v1\_weak\_cor2\_counterexample} & 1 & $\{\texttt{propext},\texttt{Quot.sound}\}$ \\
+4 & \texttt{abPlay\_sound\_and\_optimal} & 1 & $+\texttt{Classical.choice}$ \\
+5 & \texttt{abCount\_val\_and\_bounds}, \texttt{quadratic\_best\_vs\_worst\_separation}, & 4 & $\{\texttt{propext},\texttt{Quot.sound}\}$ \\
+  & \texttt{knuth\_moore\_critical\_tree\_exact\_complexity}, & & \\
+  & \texttt{worst\_case\_adversarial\_tree\_exact\_complexity} & & \\
+5 & \texttt{wikipedia\_36\_leaf\_kernel\_certificate} & 1 & $+\texttt{Classical.choice}$ \\
+\midrule
+Total & All 20 primary theorems audited name-by-name in \texttt{tests/test\_redteam.py} & \textbf{20} & \textbf{14 constr. / 6 class.} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Zero-Float Pure-Integer Verification and Unambiguous Early-Win Tic-Tac-Toe.}
+The companion certifier \texttt{scripts/verify\_alphabeta\_v2.py} passes its own strict AST zero-float audit (5,759 AST nodes, 0 violations, SHA-256 \texttt{22aa2fdb9d453603...}), banning all float/complex constants, true division \texttt{/}, float casts, and float modules. It independently corroborates: (a) \texttt{wikiTree} across 17 windows and 33 aspiration-search configurations plus $T_{\mathrm{cex}}$; (b) 25 uniform $(b,d)$ critical and worst-case trees up to $b=5, d=6$ ($15{,}625\to 249$ leaves, $62.75\times$ exact pruning reduction, integer quotient $62$ rem $187$); (c) 200 deterministic LCG stress trees ($8{,}167\to 4{,}726$ leaves) verifying all theorems simultaneously; and (d) \textbf{unambiguous early-win-terminating Tic-Tac-Toe}, where any completed 3-in-a-row line terminates the game immediately with payoff $+1$ (X) or $-1$ (O) and full 9-ply boards without a line score $0$. Tables~\ref{tab:km-bench}--\ref{tab:ttt-bench} and Figure~\ref{fig:km} report exact certified counts. Notice in Table~\ref{tab:ttt-bench} that the empty board expands to the textbook $255{,}168$ terminal games ($7{,}330$ leaves under alpha-beta, $34.81\times$ speedup, draw value $0$), and ply-5 \texttt{[0,4,1,2,6]} evaluates $21\to 7$ leaves ($3.00\times$ speedup), directly resolving v1's early-win ambiguity.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_knuth_moore_and_pruning_speedup.pdf}
+\caption{(a) Exact evaluated leaf counts for Knuth--Moore best-ordered critical trees vs.\ adversarially ordered worst-case trees across $b\in\{2,3,5\}$ and $d=1,\dots,6$ (Theorems~\ref{thm:km-best}--\ref{thm:quad-sep}). (b) Exact leaf-evaluation reduction ratios across the kernel-certified Wikipedia tree ($36\to 18$), early-win Tic-Tac-Toe (ply~5 through ply~0), and critical tree $b=5,d=6$ ($15{,}625\to 249$).}
+\label{fig:km}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Selected certified Knuth--Moore best-case vs.\ adversarial worst-case counts (25 total $(b,d)$ pairs verified).}
+\label{tab:km-bench}
+\scriptsize
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+$b$ & $d$ & Total $b^d$ & Best $b^{\lceil d/2\rceil}+b^{\lfloor d/2\rfloor}-1$ & Worst $b^d$ & CPS $\abCPS$ & Integer ratio $\lfloor\mathrm{tot}/\mathrm{best}\rfloor$ & Remainder \\
+\midrule
+2 & 4 &    16 &   7 &    16 & 0 &  2 &   2 \\
+2 & 6 &    64 &  15 &    64 & 0 &  4 &   4 \\
+3 & 4 &    81 &  17 &    81 & 0 &  4 &  13 \\
+3 & 6 &   729 &  53 &   729 & 0 & 13 &  40 \\
+4 & 4 &   256 &  31 &   256 & 0 &  8 &   8 \\
+4 & 5 & 1,024 &  79 & 1,024 & 0 & 12 &  76 \\
+5 & 4 &   625 &  49 &   625 & 0 & 12 &  37 \\
+5 & 6 & 15,625 & 249 & 15,625 & 0 & 62 & 187 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Certified unambiguous early-win-terminating Tic-Tac-Toe benchmarks (ply~0--5; ply-by-ply optimal PV verified).}
+\label{tab:ttt-bench}
+\scriptsize
+\begin{tabular}{@{}lrrrrrl@{}}
+\toprule
+Position & Ply & Val & Terminal & AB leaves & Speedup & Optimal PV \\
+\midrule
+Empty \texttt{[]} & 0 & 0 & 255,168 & 7,330 & 3,481 ($34.81\times$) & \texttt{[0,4,1,2,6,3,5,7,8]} \\
+Center \texttt{[4]} & 1 & 0 & 25,872 & 973 & 2,658 ($26.58\times$) & \texttt{[0,1,7,3,5,2,6,8]} \\
+Corner \texttt{[0,4]} & 2 & 0 & 3,468 & 333 & 1,041 ($10.41\times$) & \texttt{[1,2,6,3,5,7,8]} \\
+\texttt{[0,4,1]} & 3 & 0 & 457 & 31 & 1,474 ($14.74\times$) & \texttt{[2,6,3,5,7,8]} \\
+\texttt{[0,4,1,2]} & 4 & 0 & 94 & 26 & 361 ($3.61\times$) & \texttt{[6,3,5,7,8]} \\
+\texttt{[0,4,1,2,6]} (v1) & 5 & 0 & 21 & 7 & 300 ($3.00\times$) & \texttt{[3,5,7,8]} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Adversarial Red-Team Suite.}
+All 6 adversarial test suites in \texttt{tests/test\_redteam.py} pass: (1) AST tamper injection of floats, divisions, and float imports; (2) rejection of empty internal nodes; (3) rejection of v1's spurious path \texttt{[0,0]} on $T_{\mathrm{cex}}$ and six forged paths on \texttt{wikiTree}; (4) rejection of degenerate/inverted windows and forged fail-soft values plus non-trivial CPS continuation mapping $k(x)=3x+7$; (5) immediate early-win termination and rejection of suboptimal Tic-Tac-Toe moves; and (6) live Lean~4.36.0 compilation (\texttt{-DwarningAsError=true}), comment-stripped ban check, exact 20-theorem name-by-name axiom verification (14 constructive / 6 classical, 0 custom axioms), and exact bit-for-bit equality with \texttt{verification\_report.json}.
+
+\paragraph{AI Assistance Disclosure.}
+Authored by Lluis Eriksson with AI-assisted Lean~4 proof engineering, pure-integer verification scripting, and manuscript preparation (Google Antigravity). All theorems are machine-checked independently by the Lean~4.36.0 kernel without external axioms or Mathlib dependencies.
+
+\begin{thebibliography}{4}
+\bibitem{KnuthMoore1975}
+D.~E.~Knuth and R.~W.~Moore, \emph{An analysis of alpha-beta pruning}, Artificial Intelligence \textbf{6}(4) (1975), 293--326.
+
+\bibitem{Pearl1982}
+J.~Pearl, \emph{The solution for the branching factor of the alpha-beta pruning algorithm and its optimality}, Communications of the ACM \textbf{25}(8) (1982), 559--564.
+
+\bibitem{EscardoOliva2026}
+M.~H.~Escardó and P.~Oliva, \emph{Alpha-beta pruning via monadic continuations}, arXiv:2611.32320 (2026).
+
+\bibitem{MouraUllrich2021}
+L.~de~Moura and S.~Ullrich, \emph{The Lean 4 theorem prover and programming language}, in \emph{CADE-28}, LNCS \textbf{12699}, Springer (2021), 625--635.
+\end{thebibliography}
+
+\end{document}
