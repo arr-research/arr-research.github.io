@@ -67,6 +67,41 @@ SITE_FULL_NAME = "Archive for Independent & Rigorous Research"
 EXTERNAL_CITATIONS: list[dict] = []
 EXTERNAL_CITED: dict[tuple[str, str], dict] = {}
 HOME_CITATION_LIMIT = 10
+HOME_FEATURED_CITATION_IDS = (
+    "arxiv-2611.12289",
+    "arxiv-2611.40522",
+    "github-openproblemsinnla-nr02",
+    "zenodo-24421104",
+    "zenodo-24801280",
+    "zenodo-24801260",
+    "zenodo-24776884",
+    "zenodo-24068417",
+    "zenodo-24047595",
+    "zenodo-23901247",
+)
+HOME_PRESTIGE_AFFILIATION_TERMS = (
+    "university",
+    "institute",
+    "college",
+    "school of",
+    "department of",
+    "eth ",
+    "mit",
+    "cnrs",
+    "max planck",
+    "stanford",
+    "cornell",
+    "harvard",
+    "oxford",
+    "cambridge",
+    "princeton",
+    "berkeley",
+    "caltech",
+    "tsinghua",
+    "glasgow",
+    "bologna",
+    "deepmind",
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -1103,11 +1138,67 @@ def external_citation_source_label(item: dict) -> str:
     return "External"
 
 
+def _has_prestige_affiliation(item: dict) -> bool:
+    for author in item.get("authors", []):
+        aff = (author.get("affiliation") or "").lower()
+        if aff and any(term in aff for term in HOME_PRESTIGE_AFFILIATION_TERMS):
+            return True
+    return False
+
+
+def home_featured_citations(items: list[dict], limit: int = HOME_CITATION_LIMIT) -> list[dict]:
+    """Select up to `limit` flagship citations (arXiv, university/institute, curated) for the home page,
+    while /citations/ continues to display the complete verified citation registry."""
+    featured_rank = {cid: idx for idx, cid in enumerate(HOME_FEATURED_CITATION_IDS)}
+    by_id = {item["id"]: item for item in items}
+
+    # Tier 0: All arXiv citations (curated order first, then newest arXiv papers automatically)
+    arxiv_items = [item for item in items if external_citation_source_label(item) == "arXiv"]
+    arxiv_items.sort(
+        key=lambda it: (
+            0 if it["id"] in featured_rank else 1,
+            featured_rank.get(it["id"], 9999),
+            it.get("date", ""),
+            it.get("id", ""),
+        )
+    )
+    # Keep newest uncurated arXiv ahead among uncurated arXiv
+    curated_arxiv = [it for it in arxiv_items if it["id"] in featured_rank]
+    other_arxiv = sorted(
+        [it for it in arxiv_items if it["id"] not in featured_rank],
+        key=lambda it: (it.get("date", ""), it.get("id", "")),
+        reverse=True,
+    )
+
+    # Tier 1: Remaining curated flagship citations in explicit prestige order
+    curated_rest = [
+        by_id[cid]
+        for cid in HOME_FEATURED_CITATION_IDS
+        if cid in by_id and external_citation_source_label(by_id[cid]) != "arXiv"
+    ]
+
+    # Tier 2: Any other university/institute-affiliated citations (newest first)
+    picked_ids = {it["id"] for it in curated_arxiv + other_arxiv + curated_rest}
+    affiliated_rest = sorted(
+        [it for it in items if it["id"] not in picked_ids and _has_prestige_affiliation(it)],
+        key=lambda it: (it.get("date", ""), it.get("id", "")),
+        reverse=True,
+    )
+
+    # Tier 3: Remaining verified citations if fewer than `limit`
+    picked_ids.update(it["id"] for it in affiliated_rest)
+    fallback_rest = [it for it in items if it["id"] not in picked_ids]
+
+    ordered = curated_arxiv + other_arxiv + curated_rest + affiliated_rest + fallback_rest
+    return ordered[:limit]
+
+
 def external_citations_home(base: str) -> str:
     if not EXTERNAL_CITATIONS:
         return ""
-    cards = "".join(external_citation_card(item, base) for item in EXTERNAL_CITATIONS[:HOME_CITATION_LIMIT])
-    return f'<section class="recent cited-in-literature"><div class="section-heading"><div><span>Cited in the literature</span><h2>Recent papers citing AIRR records</h2></div><a href="{base}/citations/">All citations</a></div>{cards}<p class="citing-method">Listed only after the citing paper’s own reference list has been checked against the exact AIRR record. AIRR checks the citation, not the citing paper. A citation is not an endorsement.</p></section>'
+    selected = home_featured_citations(EXTERNAL_CITATIONS, limit=HOME_CITATION_LIMIT)
+    cards = "".join(external_citation_card(item, base) for item in selected)
+    return f'<section class="recent cited-in-literature"><div class="section-heading"><div><span>Cited in the literature</span><h2>Selected papers citing AIRR records</h2></div><a href="{base}/citations/">All citations</a></div>{cards}<p class="citing-method">Listed only after the citing paper’s own reference list has been checked against the exact AIRR record. AIRR checks the citation, not the citing paper. A citation is not an endorsement.</p></section>'
 
 
 def paper_cited_by(paper_id: str, base: str) -> str:
