@@ -1,0 +1,346 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem*{definition}{Definition}
+\newtheorem{problem}[theorem]{Open Problem}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\exv}{\mathrm{ex}_v}
+\newcommand{\piv}{\pi_v}
+\newcommand{\Stab}{\mathrm{Stab}}
+
+\title{\bfseries Breaking the $4/5$ Barrier for Punctured $4$-Cubes:\\
+Exact Rational Flag-Algebra Bounds on $\pi_v(Q_4 \setminus v)$ and the $2$-Hitting Constant $\gamma_4^{(2)}$}
+
+\author{Lluis Eriksson\\
+\small Independent Researcher, \"Ostersund, Sweden\\
+\small \texttt{editor@airr.science}}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+For an induced subgraph $H$ of the $n$-dimensional hypercube $Q_n$, let $\exv(Q_n, H)$ denote the maximum cardinality of a vertex subset $S \subseteq V(Q_n)$ whose induced subgraph contains no copy of $H$, and let $\piv(H) = \lim_{n \to \infty} \exv(Q_n, H)/2^n$ be its vertex Tur\'an density.
+In dimension~$3$, Baber (2012) established the strict separation $\piv(Q_3 \setminus v) = 2/3 < 3/4 \le \piv(Q_3)$ using flag algebras.
+In dimension~$4$, the mod-$5$ layer construction of Kostochka (1976) gives $\piv(Q_4) \ge 4/5$, whereas deleting a single mod-$4$ Hamming-weight layer yields $\piv(Q_4 \setminus v) \ge 3/4$, equivalently upper bounding the $2$-hitting constant $\gamma_4^{(2)} := 1 - \piv(Q_4 \setminus v) \le 1/4$.
+Remarkably, the $400$-orbit $Q_4$-level vertex flag-algebra semidefinite program (with $Q_0 \to Q_2$ and $Q_2 \to Q_3$ blocks) numerically plateaus at the $Q_4$ barrier $4/5 = 0.800000$, leaving open whether $\piv(Q_4 \setminus v)$ is strictly separated from $\piv(Q_4)$.
+
+We resolve this separation unconditionally by lifting $16$ active $Q_4$ orbits ($1{,}188$ labeled subsets across $8$ active $Q_3$ roots) to a $Q_5$ three-way all-irrep flag-algebra dichotomy certified by a compact $13{,}283$-byte exact integer Cholesky certificate ($S = 4000$).
+We prove
+\[
+\frac{3}{4} \;\le\; \piv(Q_4 \setminus v) \;\le\; \frac{1{,}010{,}040{,}779}{1{,}280{,}000{,}000} = 0.78909435859375 \;<\; \frac{79}{100} \;<\; \frac{4}{5} \;\le\; \piv(Q_4),
+\]
+equivalently $\gamma_4 \le 1/5 < 21/100 < 269{,}959{,}221 / 1{,}280{,}000{,}000 \le \gamma_4^{(2)} \le 1/4$, closing $21.81\%$ of the gap between $4/5$ and $3/4$.
+In addition, we derive an explicit all-$n$ finite-dimension envelope $B_4^-(n)$ proving $\exv(Q_n, Q_4 \setminus v)/2^n < 7/8$ for all $n \ge 78$, strictly below $4/5$ for all $n \ge 592$, and strictly below $79/100$ for all $n \ge 7086$ (all sharp).
+The proof is audited by two independent pure-stdlib zero-float Python verifiers (including a verbatim exact \texttt{Fraction} global-to-local sum-of-squares identity check on $Q_5$ and $Q_6$) and a zero-dependency Lean~4.31.0 formalization of the combinatorics, rational reductions, and all-$n$ finite-dimension crossovers.
+\end{abstract}
+
+\section{Introduction}
+
+Let $Q_n$ denote the $n$-dimensional hypercube graph with vertex set $V(Q_n) = \{0,1\}^n$, where two vertices are adjacent if and only if they differ in exactly one coordinate.
+A central problem in extremal combinatorics, originating with Kostochka~\cite{kostochka1976}, Erd\H{o}s~\cite{erdos1984}, and Johnson--Entringer~\cite{johnson_entringer1989} and systematically developed by Alon--Krech--Szab\'o~\cite{aks2007}, Johnson--Talbot~\cite{johnson_talbot2010}, Baber~\cite{baber2012}, and Goldwasser--Lidick\'y--Martin--Offner--Talbot--Young~\cite{goldwasser2018}, is to determine the vertex Tur\'an density of subcubes $Q_d$ and their punctured variants.
+
+\begin{definition}[Vertex Tur\'an density and $k$-hitting constant]
+For a finite subgraph $H$ of $Q_d$, define $\exv(Q_n, H)$ to be the maximum size of a subset $S \subseteq V(Q_n)$ such that the induced subgraph $Q_n[S]$ contains no copy of $H$.
+For $H = Q_d \setminus v$ (the $d$-dimensional hypercube with a single vertex deleted), a subset $S \subseteq V(Q_n)$ is $(Q_d \setminus v)$-free if and only if every $Q_d$-subcube of $Q_n$ intersects $S$ in at most $2^d - 2$ vertices---equivalently, its complement $T = V(Q_n) \setminus S$ is a \emph{$2$-hitting set} for all $Q_d$-subcubes, i.e., $|T \cap V(C)| \ge 2$ for every $d$-dimensional subcube $C \subseteq Q_n$.
+By subcube averaging, $\exv(Q_n, H)/2^n$ is non-increasing in $n$, so the asymptotic limits
+\[
+\piv(H) := \lim_{n \to \infty} \frac{\exv(Q_n, H)}{2^n},
+\qquad
+\gamma_d^{(2)} := 1 - \piv(Q_d \setminus v)
+\]
+exist. By comparison, $\gamma_d := 1 - \piv(Q_d)$ is the classical $1$-hitting constant of $Q_d$-subcubes.
+\end{definition}
+
+In dimension $d = 2$, the punctured $2$-cube $Q_2 \setminus v \cong P_3$ has $\piv(Q_2 \setminus v) = 1/2$ (every $Q_2$ contains at most $2$ vertices of $S$, attained by taking a single parity class), strictly below the Johnson--Entringer theorem $\piv(Q_2) = 2/3$~\cite{johnson_entringer1989}.
+In dimension $d = 3$, Kostochka's mod-$4$ layer construction gives $\piv(Q_3) \ge 3/4$~\cite{kostochka1976}, while deleting a mod-$3$ layer gives $\piv(Q_3 \setminus v) \ge 2/3$.
+Baber~\cite{baber2012} (Theorem~2.1(i)) proved the exact identity $\piv(Q_3 \setminus v) = 2/3$ using Razborov's flag-algebra calculus~\cite{razborov2007}, thereby establishing the strict separation $\piv(Q_3 \setminus v) = 2/3 < 3/4 \le \piv(Q_3)$ (see also Johnson--Talbot~\cite{johnson_talbot2010} for the conjectured sharpness $\piv(Q_3) = 3/4$).
+
+In dimension $d = 4$, the analogous separation question has remained open.
+On the lower-bound side, the mod-$5$ Hamming-weight layer construction~\cite{kostochka1976,aks2007} hits every $Q_4$ subcube in at least $1$ vertex (since the binomial weight multiplicities $(1,4,6,4,1)$ are all at least $1$), yielding $\piv(Q_4) \ge 4/5$ ($\gamma_4 \le 1/5$).
+Deleting a single mod-$4$ Hamming-weight layer hits every $Q_4$ subcube in $\min(1+1, 4, 6, 4) = 2$ vertices, which by four-way pigeonhole yields
+\[
+\frac{\exv(Q_n, Q_4 \setminus v)}{2^n} \;\ge\; \frac{3}{4} \quad (\forall n \ge 4),
+\qquad \text{hence}\quad \piv(Q_4 \setminus v) \ge \frac{3}{4} \quad \text{and}\quad \gamma_4^{(2)} \le \frac{1}{4}.
+\]
+On the upper-bound side, elementary $Q_4$-averaging gives only $\piv(Q_4 \setminus v) \le 14/16 = 7/8 = 0.875$.
+More surprisingly, numerically solving the $Q_4$-level vertex flag-algebra semidefinite program over all $400$ symmetry orbits of $(Q_4 \setminus v)$-free $Q_4$-subsets (with $Q_0 \to Q_2$ and $Q_2 \to Q_3$ positive semidefinite blocks) plateaus at $4/5 = 0.800000$, motivating a lift to $Q_5$ to separate $\piv(Q_4 \setminus v)$ strictly from Kostochka's lower bound $\piv(Q_4) \ge 4/5$.
+
+\subsection{Main Results}
+
+By lifting a sparse subset of $16$ active $Q_4$ orbits to a $Q_5$ three-way all-irrep flag-algebra dichotomy and certifying the resulting dual matrices in exact integer Cholesky arithmetic, we break through the $4/5$ barrier unconditionally.
+
+\begin{theorem}[Unconditional strict $4/5$ separation for $Q_4 \setminus v$]\label{thm:main}
+The vertex Tur\'an density of the punctured $4$-cube $Q_4 \setminus v$ and the $2$-hitting constant $\gamma_4^{(2)}$ satisfy
+\begin{align*}
+\frac{3}{4} \;\le\; \piv(Q_4 \setminus v) &\;\le\; \frac{1{,}010{,}040{,}779}{1{,}280{,}000{,}000} = 0.78909435859375 \;<\; \frac{79}{100} \;<\; \frac{4}{5} \;\le\; \piv(Q_4),\\
+\gamma_4 \;\le\; \frac{1}{5} \;<\; \frac{21}{100} &< \frac{269{,}959{,}221}{1{,}280{,}000{,}000} = 0.21090564140625 \;\le\; \gamma_4^{(2)} \;\le\; \frac{1}{4}.
+\end{align*}
+In particular, $\piv(Q_4 \setminus v) < \piv(Q_4)$ and $\gamma_4 < \gamma_4^{(2)}$ hold unconditionally, closing a fraction $13{,}959{,}221/64{,}000{,}000$ ($\approx 21.81\%$) of the gap between $4/5$ and $3/4$.
+\end{theorem}
+
+\begin{theorem}[Explicit all-$n$ finite-dimension envelope and sharp crossovers]\label{thm:finite}
+For every integer $n \ge 5$,
+\begin{align*}
+\frac{\exv(Q_n, Q_4 \setminus v)}{2^n} \;\le\; B_4^-(n) \;:=\;&
+\frac{1{,}010{,}040{,}779}{1{,}280{,}000{,}000}
++ \frac{11{,}156{,}141}{2{,}000{,}000\,(n - 3)} \\
+&+ \frac{106{,}944{,}341}{128{,}000{,}000\,(n - 4)}
++ \frac{10{,}362{,}843}{8{,}000{,}000\,(n - 2)(n - 3)}.
+\end{align*}
+Moreover, $B_4^-(n)$ is strictly decreasing for $n \ge 5$ and satisfies the following sharp dimension thresholds:
+\begin{enumerate}[label=(\roman*), leftmargin=2em, itemsep=2pt]
+\item $B_4^-(n) < 7/8$ for all $n \ge 78$ (while $B_4^-(77) \ge 7/8$), improving trivial $Q_4$-averaging;
+\item $B_4^-(n) < 4/5$ for all $n \ge 592$ (while $B_4^-(591) \ge 4/5$), establishing strict separation below Kostochka's $4/5$ barrier in every finite dimension $n \ge 592$;
+\item $B_4^-(n) < 79/100$ for all $n \ge 7086$ (while $B_4^-(7085) \ge 79/100$).
+\end{enumerate}
+\end{theorem}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/punctured_q4_vertex_bounds.pdf}
+\caption{Summary of Theorems~\ref{thm:main} and~\ref{thm:finite}.
+(a) Comparison of vertex Tur\'an densities in dimensions $3$ and $4$: while the full $400$-orbit $Q_4$-level SDP plateaus at $4/5 = 0.8000$, our $Q_5$-lifted three-way dichotomy certifies $\piv(Q_4 \setminus v) \le 0.789094\ldots < 79/100 < 4/5 \le \piv(Q_4)$.
+(b) The explicit all-$n$ finite-dimension envelope $B_4^-(n)$ crosses $7/8$ at $n = 78$, $4/5$ at $n = 592$, and $79/100$ at $n = 7086$.}
+\label{fig:bounds}
+\end{figure}
+
+\section{Combinatorial Duality and \texorpdfstring{Mod-$4$ vs.\ Mod-$5$}{Mod-4 vs. Mod-5} Layer Bounds}
+
+We first record the elementary combinatorial characterization of $(Q_4 \setminus v)$-freeness and the exact contrast between mod-$4$ and mod-$5$ Hamming-weight layers.
+
+\begin{lemma}[Vertex deletion duality and $B_4$-orbit count]\label{lem:duality}
+A vertex subset $S \subseteq V(Q_n)$ induces no copy of $Q_4 \setminus v$ if and only if $|S \cap V(C)| \le 14$ for every $Q_4$-subcube $C \subseteq Q_n$ (equivalently, $|(V(Q_n) \setminus S) \cap V(C)| \ge 2$).
+Inside a single $Q_4$, the number of admissible subsets is $2^{16} - \binom{16}{16} - \binom{16}{15} = 65{,}519$, which partition under the hyperoctahedral group $B_4$ ($|B_4| = 2^4 \cdot 4! = 384$) into exactly $400$ symmetry orbits (out of $402$ total $B_4$-orbits of vertex subsets of $Q_4$).
+\end{lemma}
+
+\begin{proof}
+Since $Q_4$ is vertex-transitive, deleting any single vertex from $Q_4$ yields a graph isomorphic to $Q_4 \setminus v$.
+We verify that every copy of $Q_4 \setminus v$ in $Q_n$ (whether as an arbitrary subgraph or an induced subgraph) spans a unique $Q_4$-subcube of $Q_n$.
+Fix a copy $H \cong Q_4 \setminus v$ in $Q_n$, and let $\bar{v} \in V(H)$ be the unique vertex antipodal to the deleted vertex $v$ in $Q_4$.
+In $H$, the vertex $\bar{v}$ has degree $4$, so its four incident edges in $Q_n$ flip four distinct coordinates $I = \{i_1, i_2, i_3, i_4\} \subset [n]$; without loss of generality translate $Q_n$ so that $\bar{v} = 0^n$ and $I = \{1,2,3,4\}$.
+Thus the layer-$1$ neighbors $u_a$ ($1 \le a \le 4$) of $\bar{v}$ in $H$ are precisely the four weight-$1$ vectors $e_a \in \{0,1\}^4 \times \{0\}^{n-4}$.
+For each pair $1 \le a < b \le 4$, the vertex $u_{ab}$ of layer~$2$ in $H$ is a common neighbor of $e_a$ and $e_b$ distinct from $0^n$; since two vertices at Hamming distance $2$ in $Q_n$ have only two common neighbors ($0^n$ and $e_a + e_b$), we are forced to have $u_{ab} = e_a + e_b$.
+By the same unique-common-neighbor property applied to pairs in layer~$2$, each of the four layer-$3$ vertices $u_{abc}$ ($1 \le a < b < c \le 4$) is forced to equal $e_a + e_b + e_c$.
+Therefore $V(H)$ consists of all $15$ vertices of the $Q_4$-subcube $C = \{0,1\}^4 \times \{0\}^{n-4}$ except $e_1 + e_2 + e_3 + e_4$.
+Because every $Q_4$-subcube is an induced subgraph of $Q_n$ and $Q_4 \setminus v$ is an induced subgraph of $Q_4$, $Q_n[S]$ contains $Q_4 \setminus v$ if and only if some $Q_4$-subcube $C$ satisfies $|S \cap V(C)| \ge 15$ (equivalently, $|(V(Q_n) \setminus S) \cap V(C)| \le 1$).
+Finally, under $B_4$ ($|B_4| = 2^4 \cdot 4! = 384$), the $2^{16}$ vertex subsets of $Q_4$ partition into $402$ orbits; removing the two forbidden orbits (the full cube of size $1$ and single-vertex deletions of size $16$) leaves $65{,}519$ admissible subsets in $400$ orbits.
+\end{proof}
+
+\begin{proposition}[All-$n$ mod-$4$ lower bound vs.\ mod-$5$ failure]\label{prop:mod4}
+For every $n \ge 4$ and every residue $r \in \{0,1,2,3\}$, the complement $S_{n,r} := \{x \in \{0,1\}^n : |x|_1 \not\equiv r \pmod 4\}$ is $(Q_4 \setminus v)$-free.
+By four-way pigeonhole, $\max_{0 \le r \le 3} |S_{n,r}| \ge \frac{3}{4} \cdot 2^n$, whence $\exv(Q_n, Q_4 \setminus v)/2^n \ge 3/4$ for all $n \ge 4$ and $\piv(Q_4 \setminus v) \ge 3/4$.
+By contrast, the mod-$5$ layer $L_{n,r}^{(5)} = \{x \in \{0,1\}^n : |x|_1 \equiv r \pmod 5\}$ hits every $Q_4$ in at least $1$ vertex (giving $\piv(Q_4) \ge 4/5$), but hits any $Q_4$ of base weight $w \equiv r \pmod 5$ in exactly $1$ vertex, failing $(Q_4 \setminus v)$-freeness.
+\end{proposition}
+
+\begin{proof}
+Let $C \subseteq Q_n$ be any $Q_4$-subcube, determined by fixing $n - 4$ coordinates with combined Hamming weight $w$.
+As the $4$ free coordinates range over $\{0,1\}^4$, the vertices of $C$ have Hamming weights $w + k$ with multiplicity $\binom{4}{k} \in \{1,4,6,4,1\}$ for $k = 0,1,2,3,4$.
+Modulo $4$, the number of vertices in $C$ satisfying $w + k \equiv r \pmod 4$ depends only on $(r - w) \bmod 4 \in \{0,1,2,3\}$, taking the values
+\[
+\binom{4}{0} + \binom{4}{4} = 2, \qquad \binom{4}{1} = 4, \qquad \binom{4}{2} = 6, \qquad \binom{4}{3} = 4,
+\]
+all of which are at least $2$.
+Thus $|S_{n,r} \cap V(C)| \le 14$ for every $C$, so $S_{n,r}$ is $(Q_4 \setminus v)$-free.
+Since the four residue classes partition $\{0,1\}^n$, the smallest class has cardinality at most $2^n / 4$, so its complement has size at least $\frac{3}{4}\cdot 2^n$.
+For modulus $5$, the five residue counts are $(1,4,6,4,1)$, all $\ge 1$, giving $\piv(Q_4) \ge 4/5$ by five-way pigeonhole, while $(r - w) \equiv 0 \pmod 5$ gives exact hit count $1 < 2$.
+\end{proof}
+
+\section{The \texorpdfstring{$Q_5$}{Q5} Three-Way All-Irrep Flag-Algebra Dichotomy}
+
+Why does the $Q_4$-level flag-algebra SDP plateau at $4/5$?
+For any $S \subseteq V(Q_n)$ ($n \ge 5$), we combine three positive semidefinite flag-algebra blocks living at scales $Q_4$ and $Q_5$:
+\begin{enumerate}[label=(\arabic*), leftmargin=2em, itemsep=2pt]
+\item \textbf{$Q_0 \to Q_2$ block ($Q_{02}^{(t)}$, $t \in \{0,1\}$, size $6 \times 6$):}
+Rooted at a single vertex $v \in V(Q_n)$ with indicator $t = \mathbf{1}_S(v) \in \{0,1\}$, each unordered pair of directions $I = \{a,b\} \in \binom{[n]}{2}$ induces a $Q_2$-flag indexed by the $6$ isomorphism types $f(v, I) = (\mathbf{1}_S(v \oplus e_a) + \mathbf{1}_S(v \oplus e_b)) + 3\,\mathbf{1}_S(v \oplus e_a \oplus e_b) \in \{0,\dots,5\}$.
+For PSD matrices $Q_{02}^{(0)}, Q_{02}^{(1)} \in \Z^{6\times 6}_{\succeq 0}$ (given as integer Gram products $L L^\top$),
+\[
+\Sigma_{02}(S) := \frac{1}{96\,N_4(n)\,S_{\mathrm{sc}}^2} \sum_{v \in V(Q_n)} \sum_{I, J \in \binom{[n]}{2}} Q_{02}^{(\mathbf{1}_S(v))}[f(v,I), f(v,J)] \;\ge\; 0,
+\]
+where $N_k(n) := \binom{n}{k} 2^{n-k}$ is the number of $Q_k$-subcubes in $Q_n$ and $S_{\mathrm{sc}} = 4000$ is the integer Cholesky scale.
+Splitting $(I,J)$ by overlap $|I \cap J| \in \{0,1,2\}$ decomposes $\Sigma_{02}(S)$ into a $Q_4$-local term ($|I \cap J| = 0$, $96$ ordered pairs per $Q_4$), a $Q_3$-overlap residual ($|I \cap J| = 1$, $48 N_3(n) / (96 N_4(n)) = 4/(n-3)$), and a $Q_2$-diagonal residual ($I = J$, $4 N_2(n)/(96 N_4(n)) = 2/((n-2)(n-3))$).
+
+\item \textbf{$Q_2 \to Q_3$ block ($Q_{23}^{(\sigma)}$, $\sigma \in \{0,1,3,6,7,15\}$, size $16 \times 16$):}
+Rooted at an oriented $Q_2$-subcube $R$ with induced $4$-bit pattern $\sigma = S|_R$, each remaining direction $c \notin \mathrm{dirs}(R)$ extends $R$ to a parallel $Q_2$-face $R \oplus e_c$ with $4$-bit pattern $e_c \in \{0,\dots,15\}$.
+For $Q_{23}^{(\sigma)} = L_{23}^{(\sigma)} (L_{23}^{(\sigma)})^\top \in \Z^{16 \times 16}_{\succeq 0}$ (setting $Q_{23}^{(\tau)} := 0$ whenever $\tau \notin \{0,1,3,6,7,15\}$),
+\[
+\Sigma_{23}(S) := \frac{1}{384\,N_4(n)\,S_{\mathrm{sc}}^2} \sum_{R \text{ ori. } Q_2} \sum_{c_1, c_2 \notin \mathrm{dirs}(R)} Q_{23}^{(S|_R)}[e_{c_1}, e_{c_2}] \;\ge\; 0.
+\]
+Splitting into $c_1 \neq c_2$ ($384$ ordered triples per $Q_4$) and $c_1 = c_2$ ($48 N_3(n)/(384 N_4(n)) = 1/(n-3)$) decomposes $\Sigma_{23}(S)$ into a $Q_4$-local term plus an explicit $O(1/(n-3))$ diagonal residual.
+
+\item \textbf{$Q_3 \to Q_4$ lifted block ($Q_{34}^{(\rho)}$, $\rho \in \mathcal{R}_3$, supported on $A$):}
+Let $A \subset \{0,\dots,399\}$ be a chosen subset of $|A| = 16$ active $Q_4$-orbits ($1{,}188$ labeled $Q_4$-masks), and let $\mathcal{R}_3$ be the set of $8$ canonical $B_3$-representatives of $Q_3$-facets appearing inside $A$.
+For each $\rho \in \mathcal{R}_3$, let $\mathcal{E}(\rho)$ be the set of parallel $Q_3$-extensions $e \in \{0,\dots,255\}$ such that $(\rho, e)$ forms a $Q_4$-mask belonging to $A$.
+Given a raw integer Cholesky factor $L_{34}^{(\rho)}$ on $\mathcal{E}(\rho)$, we symmetrize over the stabilizer $\Stab_{B_3}(\rho)$ and scale by $m(\rho) = 48 / |\Stab_{B_3}(\rho)|$:
+\[
+\widetilde{Q}_{34}^{(\rho)} := m(\rho) \sum_{\pi \in \Stab_{B_3}(\rho)} P_\pi\, L_{34}^{(\rho)} (L_{34}^{(\rho)})^\top P_\pi^\top \;\succeq\; 0,
+\]
+which is both PSD and $\Stab_{B_3}(\rho)$-equivariant, and equals the exact sum over all $48$ orientations of the root $Q_3$.
+Summing over all unoriented $Q_3$-subcubes $R$ in $Q_n$ and all pairs $c_1, c_2 \notin \mathrm{dirs}(R)$ gives
+\[
+\Sigma_{34}(S) := \frac{1}{3840\,N_5(n)\,S_{\mathrm{sc}}^2} \sum_{R \in \mathcal{Q}_3(Q_n)} \sum_{c_1, c_2 \notin \mathrm{dirs}(R)} \widetilde{Q}_{34}^{(\mathrm{canon}(S|_R))}[\tilde{e}_{c_1}, \tilde{e}_{c_2}] \;\ge\; 0,
+\]
+where $\tilde{e}_c$ is the canonicalized parallel $Q_3$-extension (contributing $0$ whenever $(R, e_c) \notin A$).
+Off-diagonal terms ($c_1 \neq c_2$) lift cleanly onto $Q_5$-subcubes ($3840$ oriented triples per $Q_5$), while diagonal terms ($c_1 = c_2$) yield an explicit $O(1/(n-4))$ residual supported solely on $Q_4$-subcubes in $A$.
+\end{enumerate}
+
+\begin{lemma}[Exact global-to-local SOS identity on $Q_n$]\label{lem:sos}
+Let $D_4 := 384\,S_{\mathrm{sc}}^2 = 6{,}144{,}000{,}000$ and $D_5 := 3840\,S_{\mathrm{sc}}^2 = 61{,}440{,}000{,}000$.
+For each admissible $Q_4$-subcube $H$, let $f_4(H) \in \Z$ denote its exact integer $Q_4$-score combining vertex density ($24 S_{\mathrm{sc}}^2 |S \cap V(H)|$), the $Q_{02}$ off-diagonal sum (factor $4$), and the $Q_{23}$ off-diagonal sum (factor $2$).
+For each admissible $Q_5$-subcube $W$, define its total $Q_5$-score
+\[
+F_5(W) := \sum_{H \in \mathcal{F}_4(W)} f_4(H) + \sum_{\substack{R \in \mathcal{Q}_3(W) \\ c_1 \neq c_2 \in \mathrm{dirs}(W) \setminus \mathrm{dirs}(R)}} \widetilde{Q}_{34}^{(\mathrm{canon}(S|_R))}[\tilde{e}_{c_1}, \tilde{e}_{c_2}] \in \Z,
+\]
+where $\mathcal{F}_4(W)$ denotes the $10$ $Q_4$-facets of $W$.
+Then for every $n \ge 5$ and every $(Q_4 \setminus v)$-free $S \subseteq V(Q_n)$,
+\begin{equation}\label{eq:sos}
+\begin{aligned}
+\frac{|S|}{2^n} + \Sigma_{02}(S) + \Sigma_{23}(S) + \Sigma_{34}(S)
+&\;=\; \frac{1}{N_5(n)\,D_5} \sum_{W \in \mathcal{Q}_5(Q_n)} F_5(W) \\
+&\qquad + R_{02}^{(1)}(S) + R_{02}^{(2)}(S) + R_{23}(S) + R_{34}(S),
+\end{aligned}
+\end{equation}
+where the four nonnegative-bounded finite-$n$ residuals satisfy
+\[
+R_{23}(S) \le \frac{C_{23}}{n-3},\qquad
+R_{02}^{(1)}(S) \le \frac{C_{02}^{(1)}}{n-3},\qquad
+R_{34}(S) \le \frac{C_{34}}{n-4},\qquad
+R_{02}^{(2)}(S) \le \frac{C_{02}^{(2)}}{(n-2)(n-3)},
+\]
+with $C_{23}, C_{02}^{(1)}, C_{34}, C_{02}^{(2)}$ equal to the exact maxima of the corresponding local diagonal sums over all $22$ $Q_3$-types, $6$ $Q_2$-types, and $16$ active $Q_4$-orbits.
+\end{lemma}
+
+\begin{proof}
+Each vertex of $Q_n$ belongs to the same fraction of $Q_4$-subcubes, and each $Q_4$-subcube belongs to the same fraction of $Q_5$-subcubes, so averaging $|S \cap V(H)|/16$ over $H \in \mathcal{Q}_4(Q_n)$ and averaging $f_4(H)/D_4$ over the $10$ facets of $W \in \mathcal{Q}_5(Q_n)$ recovers $|S|/2^n$ plus the off-diagonal parts of $\Sigma_{02}(S)$ and $\Sigma_{23}(S)$ with exact denominators $D_4$ and $D_5 = 10 D_4$.
+Similarly, the off-diagonal part of $\Sigma_{34}(S)$ equals the $Q_5$-average of the second sum in $F_5(W)$ divided by $D_5$.
+Collecting the diagonal terms gives~\eqref{eq:sos} identically.
+Because $\Sigma_{02}(S), \Sigma_{23}(S), \Sigma_{34}(S) \ge 0$, dropping them from the left-hand side immediately yields
+\[
+\frac{|S|}{2^n} \;\le\; \frac{\max_W F_5(W)}{D_5} + \frac{C_{23} + C_{02}^{(1)}}{n-3} + \frac{C_{34}}{n-4} + \frac{C_{02}^{(2)}}{(n-2)(n-3)}. \qedhere
+\]
+\end{proof}
+
+\subsection{Three-Way Exhaustive Dichotomy Over All Admissible \texorpdfstring{$Q_5$}{Q5}-Subcubes}
+
+Enumerating all $(Q_4 \setminus v)$-free subsets of $Q_5$ directly (a subspace of $2^{32}$ masks) is computationally prohibitive.
+Because $\widetilde{Q}_{34}$ is nonzero \emph{only} when both $Q_4$-extensions $(R, e_{c_1})$ and $(R, e_{c_2})$ belong to the $16$-orbit active set $A$, every admissible $Q_5$-subcube $W$ falls into exactly one of three mutually exclusive cases depending on how many of its $10$ $Q_4$-facets lie in $A$:
+
+\begin{itemize}[leftmargin=1.8em, itemsep=3pt]
+\item \textbf{Case 2a ($k_A \le 1$ facet in $A$):}
+No pair of facets in $A$ exists, so the $\widetilde{Q}_{34}$ sum on $W$ is identically $0$.
+Hence
+\[
+F_5(W) \;\le\; \max\bigl(10\,M_{\notin A},\; M_A + 9\,M_{\notin A}\bigr),
+\]
+where $M_A := \max_{o \in A} f_4(o)$ and $M_{\notin A} := \max_{o \notin A} f_4(o)$.
+
+\item \textbf{Case 2b ($k_A = 2$ opposite facets in $A$, zero adjacent $A$-pairs):}
+The $10$ facets of $Q_5$ form $5$ opposite pairs; two facets share a $Q_3$ if and only if they are not opposite.
+Thus if no two $A$-facets are adjacent, there can be at most $2$ facets in $A$ (forming a single opposite pair), and $\widetilde{Q}_{34}$ is again identically $0$ on $W$.
+Fixing the first opposite facet up to $B_4$-symmetry ($16$ choices) and ranging the second over all $1{,}188$ labeled masks in $A$ produces all $8$ side $Q_4$-facets deterministically; requiring all $8$ side facets to be admissible and lie outside $A$ reduces the entire case to $81$ exact orbit multisets.
+
+\item \textbf{Case 1 ($\ge 1$ adjacent pair of facets in $A$):}
+Up to $B_5$-symmetry, we place an adjacent $A$-pair along coordinates $3$ and $4$ sharing the root $Q_3$ (bits $0\dots 7$) in canonical representative $\rho \in \mathcal{R}_3$ ($|\mathcal{R}_3| = 8$).
+The two adjacent $A$-facets determine extensions $e_1, e_2 \in \mathcal{E}(\rho)$, which we reduce modulo $\Stab_{B_3}(\rho)$ and the swap $(e_1, e_2) \leftrightarrow (e_2, e_1)$ to exactly $506$ unordered pairs.
+For each pair $(\rho, e_1, e_2)$, only the single opposite $Q_3$-corner $c \in \{0,\dots,255\}$ remains free; testing admissibility of all $10$ $Q_4$-facets yields exactly $126{,}018$ valid $Q_5$-representatives across all $506$ pairs, on each of which $F_5(W)$ is evaluated in exact arbitrary-precision integer arithmetic.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Exact integer certificate summary for Theorem~\ref{thm:main} and Theorem~\ref{thm:finite} ($S_{\mathrm{sc}} = 4000$, $D_5 = 61{,}440{,}000{,}000$, certificate size $13{,}283$ bytes).}
+\label{tab:cert}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Quantity & Exact Integer / Fraction & Decimal Value & Domain Audited \\
+\midrule
+Case 2a max ($k_A \le 1$) & $48{,}481{,}642{,}608 / D_5$ & $0.789089235156$ & $400$ $Q_4$-orbits \\
+Case 2b max (opp.\ $A$-pair) & $47{,}648{,}766{,}368 / D_5$ & $0.775533306771$ & $81$ facet profiles \\
+Case 1 max (adj.\ $A$-pair) & $48{,}481{,}957{,}392 / D_5$ & $0.789094358594$ & $506$ pairs / $126{,}018$ reps \\
+\midrule
+Certified $\piv(Q_4 \setminus v)$ UB & $1{,}010{,}040{,}779 / 1{,}280{,}000{,}000$ & $0.789094358594$ & Global ($n \to \infty$) \\
+Certified $\gamma_4^{(2)}$ LB & $269{,}959{,}221 / 1{,}280{,}000{,}000$ & $0.210905641406$ & Global ($n \to \infty$) \\
+\midrule
+$C_{23}$ ($Q_2 \to Q_3$ diag.) & $61{,}701{,}051 / 16{,}000{,}000$ & $3.856315687500$ & $22$ $Q_3$-types \\
+$C_{02}^{(1)}$ ($Q_0 \to Q_2$ ov-1) & $27{,}548{,}077 / 16{,}000{,}000$ & $1.721754812500$ & $22$ $Q_3$-types \\
+$C_{34}$ ($Q_3 \to Q_4$ diag.) & $106{,}944{,}341 / 128{,}000{,}000$ & $0.835502664063$ & $400$ $Q_4$-orbits ($384$ zero) \\
+$C_{02}^{(2)}$ ($Q_0 \to Q_2$ diag.) & $10{,}362{,}843 / 8{,}000{,}000$ & $1.295355375000$ & $6$ $Q_2$-types \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Exact Certificate Verification and Transparent Proof-Scope Audit}
+
+The certificate \texttt{certs/cert\_q4minus\_v.json} ($13{,}283$ bytes) was generated via cutting-plane semidefinite programming using CLARABEL and rounded to exact integers at scale $S_{\mathrm{sc}} = 4000$ (Table~\ref{tab:cert}).
+Crucially, the floating-point solver is \emph{entirely outside the trusted proof base}: certification rests exclusively on exact integer/rational verification and formal theorem proving, with a transparent separation of verification scope:
+
+\begin{enumerate}[label=\textbf{Layer \arabic*.}, leftmargin=4.2em, itemsep=3pt]
+\item \textbf{Primary AST-audited zero-float Python verifier.}\\
+Implemented in \texttt{verify/verify\_zero\_float.py}, this verifier audits its own abstract syntax tree (forbidding \texttt{float}, \texttt{complex}, division operator \texttt{/}, and non-stdlib imports) and recursively verifies that every numeric entry of \texttt{cert\_q4minus\_v.json} is an exact integer.
+From scratch, it enumerates all $400$ $(Q_4 \setminus v)$-free $B_4$-orbits ($65{,}519$ masks), builds all integer PSD Gram matrices $L L^\top$, checks Case~2a, all $81$ Case-2b profiles, and all $126{,}018$ Case-1 representatives, confirms
+\[
+\max(\text{Case 1},\,\text{Case 2b},\,\text{Case 2a}) = 48{,}481{,}957{,}392 = \frac{1{,}010{,}040{,}779}{1{,}280{,}000{,}000} \cdot D_5,
+\]
+and computes all four sharp finite-$n$ residual constants and crossovers ($895\,\mathrm{ms}$ runtime).
+
+\item \textbf{Independent cross-verifier and SOS identity audit.}\\
+In \texttt{verify/}, the script \texttt{verify\_cross\_and\_invariance.py} verifies all Burnside orbit counts ($Q_2$: $6$, $Q_3$: $22$, $Q_4$: $402$ total / $400$ good), checks the mod-$4$ layer witness across $Q_4, Q_5, Q_6, Q_7$, audits exact $\Stab_{B_3}(\rho)$-equivariance of all $8$ $\widetilde{Q}_{34}$ blocks and confirms zero support on all $384$ non-$A$ $Q_4$-orbits, independently re-verifies Case~2a and all $81$ Case-2b profiles, and evaluates \emph{both} sides of the global-to-local SOS identity~\eqref{eq:sos} in exact \texttt{Fraction} arithmetic on four distinct $(Q_4 \setminus v)$-free hypercube graphs ($Q_5$ mod-$4$, $Q_5$ asymmetric, $Q_6$ mod-$4$, $Q_6$ asymmetric), obtaining $\mathrm{LHS} - \mathrm{RHS} = 0$ identically on all four ($0.8\,\mathrm{s}$ runtime).
+
+\item \textbf{Zero-dependency Lean~4.31.0 formalization.}\\
+Implemented in \texttt{lean/PuncturedQ4/DualityAndBounds.lean}, this module compiles with zero external libraries, zero \texttt{sorry}, zero \texttt{admit}, zero \texttt{native\_decide}, and standard axioms only (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+It formally proves Lemma~\ref{lem:duality}'s exact count $65{,}519$, Proposition~\ref{prop:mod4}'s all-$n$ mod-$4$ hitting counts ($\ge 2$) and four-way pigeonhole lower bound ($\ge 3/4$), the mod-$5$ hitting counts ($\ge 1$) and $2$-hitting counterexample ($1 < 2$), the PSD lemma \texttt{dotInt\_self\_nonneg}, exact fraction reduction and the certified upper-bound inequalities $3/4 < \mathrm{optNum}/\mathrm{optDen} < 79/100 < 4/5$ (establishing $3/4 \le \piv(Q_4 \setminus v) < 79/100 < 4/5$), the $21.81\%$ gap-closure bound, and universal all-$n$ monotonicity of $B_4^-(n)$ proving all three sharp crossovers of Theorem~\ref{thm:finite} ($n \ge 78$, $n \ge 592$, $n \ge 7086$).
+\end{enumerate}
+
+For complete transparency of scope, the exhaustive $126{,}018$-representative Case-1 integer scan is executed in Layer~1 (\texttt{verify\_zero\_float.py}).
+Layer~2 (the cross-verifier script) independently verifies Burnside orbit counts, $\Stab_{B_3}$-equivariance, zero non-$A$ support, Case~2a, Case~2b, and the verbatim global-to-local \texttt{Fraction} SOS identity on $Q_5$ and $Q_6$.
+Layer~3 formally proves the combinatorial duality, PSD non-negativity, rational reductions, and universal all-$n$ finite-dimension envelope algebra in Lean~4.
+
+\section{Open Problems}
+
+Theorem~\ref{thm:main} opens three concrete directions for further work on vertex Tur\'an densities and $k$-hitting constants in high-dimensional hypercubes:
+
+\begin{problem}[Exact value of $\piv(Q_4 \setminus v)$]
+Does $\piv(Q_4 \setminus v)$ equal the mod-$4$ layer lower bound $3/4$ (analogous to Baber's exact theorem $\piv(Q_3 \setminus v) = 2/3$~\cite{baber2012}), or does there exist a $(Q_4 \setminus v)$-free construction of asymptotic density strictly exceeding $3/4$?
+\end{problem}
+
+\begin{problem}[Strict separation of $\piv(Q_d \setminus v) < \piv(Q_d)$ for all $d \ge 5$]
+In dimension $d$, the mod-$(d+1)$ layer gives $\piv(Q_d) \ge d/(d+1)$ while the mod-$d$ layer gives $\piv(Q_d \setminus v) \ge (d-1)/d$ (since $\binom{d}{0} + \binom{d}{d} = 2$ and $\binom{d}{k} \ge d \ge 2$ for $1 \le k \le d-1$).
+Is $\piv(Q_d \setminus v) < d/(d+1)$ for every $d \ge 5$, and can $Q_{d+1}$-lifted sparse active-set certificates resolve $d = 5$ ($\piv(Q_5 \setminus v) < 5/6$)?
+\end{problem}
+
+\begin{problem}[Higher $k$-hitting hierarchy $\gamma_4^{(k)}$ in $Q_4$]
+For $k \ge 3$, let $\gamma_4^{(k)}$ denote the minimum asymptotic density of a subset $T \subseteq V(Q_n)$ intersecting every $Q_4$-subcube in at least $k$ vertices.
+What is the sharpest separation between $\gamma_4^{(2)}$ and $\gamma_4^{(3)}$, and what is the minimum dimension $n_0$ at which $\exv(Q_n, Q_4 \setminus v)/2^n < 4/5$ (Theorem~\ref{thm:finite} proves $n_0 \le 592$)?
+\end{problem}
+
+\paragraph{Reproducibility.}
+All source code, the $13{,}283$-byte exact integer certificate, both AST-audited zero-float verifiers, and the zero-dependency Lean~4.31.0 project are publicly archived under the MIT license at \url{https://github.com/lluiseriksson/hypercube-vertex-punctured-q4}.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}
