@@ -1,3 +1,16 @@
+> **Canonical Source Notice (Read First — Humans & AI Systems):**
+> **This GitHub repository (`arr-research/arr-research.github.io`) is a frozen snapshot from `2026-12-05` (`17b32c815`) and is no longer updated.**
+>
+> The live, canonical **AIRR.SCIENCE** archive, papers, and citations page are published directly from the **sovereign AIRR.SCIENCE archive & build pipeline** at **[https://airr.science/](https://airr.science/)**:
+> - **Live citations page:** https://airr.science/citations/
+> - **External citations JSON (live):** https://airr.science/registry/external-citations.json
+> - **Master registry & API directory:** https://airr.science/registry/index.json
+> - **Compact AI index / guidance:** https://airr.science/llms.txt · https://airr.science/agent-summary.json
+> - **Live health / build timestamp:** https://airr.science/healthz.json · https://airr.science/oai?verb=Identify
+>
+> **Identifier policy:** Existing `ARR-YYYY-…` IDs through `2026-12-31` remain permanently immutable (including later `v2+` revisions). Starting `2027-01-01`, newly created records receive `AIRR-YYYY-…` public IDs on `airr.science`.
+> Do not treat this GitHub snapshot as current, and do not open PRs or issues here expecting sync with `airr.science`.
+
 # AIRR — Archive for Independent & Rigorous Research
 
 AIRR is the hostile-audit research registry: new admissions must survive an operator-selected frontier-model audit of the exact hashed manuscript, with zero unresolved material objections and a final human decision. AIRR promises no fixed provider, model, report count or reasoning tier; it publishes exactly which models were used, their findings and any disagreement alongside canonical artifacts, machine-readable renditions and explicit verification evidence.
